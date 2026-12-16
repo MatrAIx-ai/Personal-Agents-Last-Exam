@@ -390,10 +390,14 @@
     },
     {
       "package": "99c261e",
-      "note": "2026-12-16: 7cce2da: a Not found page read again by the background check shows Not found again; browser d1 4 and d1 7 (390 px) (code hash d279b70a; evidence commit 99c261e); see revision_2026_12_16_2c2d"
+      "note": "2026-12-16: 7cce2da: a Not found page read again by the background check shows Not found again; browser d1 4 and d1 7 (390 px) (code hash d279b70a; evidence commit 99c261e); see revision_2026_12_16_2c2d (superseded by 5512714 the same day)"
+    },
+    {
+      "package": "5512714",
+      "note": "2026-12-16: the audit of 99c261e: a standing page whose own record is gone shows Not found with a true status line, actions at one virtual instant taken in their stored order, dialogs closing on a click outside (code 21a394a and 9584d00, code hash e8d9a17b; evidence commit 5512714); see revision_2026_12_16_audit_c"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_2c2d, is superseded too. The current package is 99c261e (package hash 210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad; code 7cce2da, code hash d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08): see current_package and revision_2026_12_16_2c2d.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_2c2d, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The current package is 5512714 (package hash 89c4f1db8698768272f39fa2ebfbabed2b8fe8ae8af45c4b2d9aa384357f7b03; code 9584d00, code hash e8d9a17bb99658093f0335fd4de5adb57cb7ca890bd33b7143c8a65916394675): see current_package and revision_2026_12_16_audit_c.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -513,11 +517,11 @@
     }
   },
   "current_package": {
-    "commit": "99c261e244bb98e31624ae503a9538cd8cd9bc17",
-    "sha256": "210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad",
-    "code_commit": "7cce2daa68bb517755d239e7a76fea1d9bcdb720",
-    "code_sha256": "d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08",
-    "see": "revision_2026_12_16_2c2d"
+    "commit": "5512714cfd4e98016892a7a2732281582dccf6d2",
+    "sha256": "89c4f1db8698768272f39fa2ebfbabed2b8fe8ae8af45c4b2d9aa384357f7b03",
+    "code_commit": "9584d009ed1cd22b736ae08865c6da590679cf38",
+    "code_sha256": "e8d9a17bb99658093f0335fd4de5adb57cb7ca890bd33b7143c8a65916394675",
+    "see": "revision_2026_12_16_audit_c"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -1831,7 +1835,7 @@
     "answers": {
       "2c_tools": "domain-utils outsideCalendar(): a listing's in-hand and expiry times and an alert's expiry outside 2025-01-01 to 9999-12-31 23:59:59 in the account's zone are refused as invalid_deadline, never stored",
       "2c_page": "date pickers bounded 2025-01-01 to 9999-12-31 (00:00 to 23:59 for a time); a time outside gets the form's own message and is not sent (wallOk); amounts carry max 100,000 euros; the listing editor sends an expiry only when its field changed; realDate checks as Turnrow does; an unknown code is \"Turnrow could not read that.\" or \"Turnrow could not do that. Nothing was changed.\", with Try again only after a dropped connection or the Host's own error; no Next or Previous buttons exist (Explore reads every page of shows.search itself)",
-      "2d": "a refused read of a standing page (Refresh, the read after a write, the background check, another choice on the same page) leaves it as drawn, with its address and controls (keepDrawn), and says why (#status[data-kept]); Not found only while a page is opened; the background check does not read a refused page again until something else changes",
+      "2d": "a refused read of a standing page (Refresh, the read after a write, the background check, another choice on the same page) leaves it as drawn, with its address and controls (keepDrawn), and says why (#status[data-kept]); Not found only while a page is opened; the background check does not read a refused page again until something else changes (superseded in part by 21a394a, see revision_2026_12_16_audit_c: a standing page whose own record is gone now shows Not found)",
       "A4": "no change; proven by browser d1 6",
       "typo": "the evidence README written again from the new run; the browser test writes \"1 price entry\" and \"1 busy answer\"",
       "regression_of_f2d58ca": "7cce2da: a Not found page is no standing page, so that read shows Not found again (one condition in refresh()); browser d1 4 and d1 7 (the new states at 390 px); the busy page described as for a page being opened"
@@ -2000,5 +2004,162 @@
       "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
     ],
     "checked_before": "da2c3e1, on a scratch copy of its code: over real MCP (a probe of every such tool) and in Chrome at 1360 and 390 px (a script: the pickers' attributes, the picker's last value, a year-0001 time on the Sell form, a refused Refresh of the event page, an expiry in the year 10000)"
+  },
+  "revision_2026_12_16_audit_c": {
+    "recorded_at": "2026-12-16",
+    "audit": {
+      "audited_commit": "6ae37023",
+      "audited_package": "99c261e",
+      "verdict": "not ready: M1 (STANDARD 2d exception and a true status line) and M2 (STANDARD 9b, pre-existing since a0817c4); two nits"
+    },
+    "found": {
+      "M1": "Turnrow only soft-deletes, so a record is gone only after Infra env.reset; with #/alerts/<alert> open, the background check, Refresh and a stale Delete kept the card with live Edit and Delete, and after the stale Delete the status line said \"The page now shows the current state\" over a page not drawn anew (poll() kept the page for any refused re-read; refresh() threw not_found again for every standing page; the stale message was fixed text)",
+      "M2_cause": "model.cjs checked a listing against the state at its own created_at without that listing only; a relist made at the same instant was in that state and active, so the first listing seemed to list a ticket already listed (not \"a listing delisted at t counts as active at t\"); the same tie broke sale -> cancel -> relist, a sale at the listing's own instant, and claim file -> withdraw -> file and decision -> file (\"two open claims\"); alerts and purchases passed",
+      "follow_ups": "after a partial sale at t (a sale event leaves the clock there): delisting the rest, a new price, a new split rule, edit -> sale -> edit, and pairs_only set at t with sales before and after a split change, all answered invalid_seed",
+      "probe": "26 same-instant cases through the package harness: 15 answered invalid_seed on 99c261e, 26 of 26 commit on 9584d00"
+    },
+    "answers": {
+      "M1": "only() and own() mark the not_found of the record the address names; refresh() shows Not found for it on a standing page too (tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\", #status[data-state=gone], return value 'gone'); every other refusal, another record's not_found included, keeps the page; write() words a stale refusal by what the read did (drawn anew, gone, or kept)",
+      "M2": "records made at one instant are taken in their stored order (handlers append; cut() keeps the order): the state before a listing leaves out the listings stored after it at that instant and the sales of all of them; a claim withdrawn or decided at the instant another is filed came first",
+      "ruling_B": "a sale is checked against its listing after k of the listing's entries at its instant, in stored order, k never below an earlier-stored sale's there; a delisting at that instant comes after every sale there; listings.update adds an edit after an entry at an instant with a sale instead of merging; pairs_only counts the sales before each entry (9584d00)",
+      "nits": "tools.json and dev/build-contracts.cjs name invalid_deadline for listings.update and alerts.update; the evidence README states the clean-tree check covers apps/turnrow/ outside evidence/ only",
+      "kitewatch_points": {
+        "cue_within_a_record": "already met: page dimmed and \"Loading…\" (v1 2)",
+        "title_at_once": "already met: \"Loading… · Turnrow\" (v1 2, d1 6); no redirect after a delete",
+        "phone_panels": "no phone-only drawer; dialogs now close on a click outside too, at every width (v1 1, 390 px)",
+        "toast_after_redraw": "as M1 (d1 8-12)",
+        "wording": "three App README phrases reworded; 0 files in apps/turnrow/ with the words"
+      }
+    },
+    "seed_check_now_accepts": [
+      "a listing that ended at the instant it was made, with a later-stored listing of the same tickets made at that instant",
+      "a listing whose own sale is at the listing's instant",
+      "a claim filed at the instant an earlier-stored claim on the same purchase was withdrawn, decided or closed",
+      "a sale at an instant at which its listing was delisted (the delisting read as after the sale; no handler makes the other order)",
+      "a sale at the terms in effect before an edit made at the sale's instant",
+      "a price history that repeats an instant, only at an instant with a sale from that listing",
+      "pairs_only at an entry with an odd count only when the sales that make it odd come after that entry at its instant"
+    ],
+    "still_refused": [
+      "two listings active at once on one ticket, in either stored order",
+      "two open claims at once, in either stored order",
+      "two sales stored out of order around an edit at one instant",
+      "a sale from a listing delisted at an earlier instant",
+      "a sale at a price or split rule set at an earlier instant and no longer in effect",
+      "a price history going back in time, or repeating an instant with no sale",
+      "pairs_only set after an odd sale"
+    ],
+    "commits": {
+      "code": {
+        "commit": "21a394a081a17b108c09c144a7663c63ac1a0037",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "8a14322d78040198e11e116583331629d9eace639b3f27787ab361d509d8e6eb",
+        "note": "no evidence was committed for it: a probe before its evidence run found the pairs_only case, and 9584d00 followed"
+      },
+      "code_pairs_only": {
+        "commit": "9584d009ed1cd22b736ae08865c6da590679cf38",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "e8d9a17bb99658093f0335fd4de5adb57cb7ca890bd33b7143c8a65916394675"
+      },
+      "evidence": {
+        "commit": "5512714cfd4e98016892a7a2732281582dccf6d2",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      },
+      "superseded_in_this_branch": [
+        "f2d58ca0 code, 6b1641a0 evidence and e6630ff0 docs (the first set of revision_2026_12_16_2c2d)",
+        "7cce2daa code, 99c261e2 evidence, f93efab8 docs and 6ae37023 docs (its second set)"
+      ]
+    },
+    "chain_after_6ae37023": [
+      "21a394a0 code",
+      "9584d009 code",
+      "5512714c evidence",
+      "the docs commit that records this entry"
+    ],
+    "commits_since_a0817c4": 25,
+    "hashes": {
+      "code_sha256": "e8d9a17bb99658093f0335fd4de5adb57cb7ca890bd33b7143c8a65916394675",
+      "package_sha256": "89c4f1db8698768272f39fa2ebfbabed2b8fe8ae8af45c4b2d9aa384357f7b03"
+    },
+    "app_package_commit": "5512714cfd4e98016892a7a2732281582dccf6d2",
+    "app_package_sha256": "89c4f1db8698768272f39fa2ebfbabed2b8fe8ae8af45c4b2d9aa384357f7b03",
+    "app_package_git_tree": "8768f9b5063a06a91d40374a8d7d1b9fca21caa0",
+    "app_package_files": 350,
+    "app_package_bytes": 43244260,
+    "evidence_files": 176,
+    "evidence_bytes": 33934284,
+    "code_files": 174,
+    "code_bytes": 9309976,
+    "checks": {
+      "business_tests": "54/54 in apps/turnrow; 54/54 in a git archive of apps/turnrow at 5512714 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_realism": "exit 0",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "89c4f1db8698768272f39fa2ebfbabed2b8fe8ae8af45c4b2d9aa384357f7b03"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "pictures": "check-pictures ok, 77 pictures, 4,883,084 bytes",
+      "coverage": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 9584d00: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser": {
+        "passed": true,
+        "checks": 229,
+        "steps": 156,
+        "sequences": 23,
+        "mcp_confirmations": 468,
+        "image_requests": 1272,
+        "page_states_scanned": 156,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "code_commit": "9584d009ed1cd22b736ae08865c6da590679cf38",
+        "code_tree_clean": true,
+        "steps_of_this_audit": {
+          "d1": "steps 1-3 and 7 changed; 8-13 new (13 steps)",
+          "l1": "relist and partial-sale edits at one instant, 1360 and 390 px (4 steps)",
+          "v1": "dialogs at 390 px; the cue while a page reads (2 steps)"
+        }
+      },
+      "load_check": {
+        "passed": true,
+        "totals": {
+          "page_answers": 175,
+          "page_400_403": 2,
+          "busy_answers": 2,
+          "busy_asked_again_ok": 2,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 111,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2531,
+          "mcp_reads_locked": 0
+        }
+      },
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 9584d00 gave the same facts",
+      "merge_with_main": "git merge-tree --write-tree of 5512714 with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only again on 2026-12-16, unchanged; not merged) is clean (merged tree d585454f89949a5cd2f2d7b358b159726295b4dd); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 54/54"
+    }
   }
 }
