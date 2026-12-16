@@ -1,0 +1,2638 @@
+{
+  "schema": "tallyhorn.browser-acceptance.v2",
+  "app_id": "tallyhorn",
+  "code_sha256": "b21d8c801864448c0e533cd338a0c3da99b7590e81ba80fba556ac38e05e980c",
+  "code_commit": "16d9fd7bd27c4645aae0a483a2217114e3275a38",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.65.1",
+  "browser": "Google Chrome 159.0.8154.107",
+  "browser_channel": "chrome",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-30T12:00:00-08:00",
+  "accounts": {
+    "ines": "tallyhorn-ines",
+    "noa": "tallyhorn-noa"
+  },
+  "started_at": "2026-12-16T06:20:52.639Z",
+  "runs": {
+    "browser-tallyhorn-a": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-OjdzyG"
+    },
+    "browser-tallyhorn-noa": {
+      "account": "noa",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-e8g2IH"
+    },
+    "browser-tallyhorn-read-only": {
+      "account": "ines",
+      "profile": "scenario",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-Cdd3Tb",
+      "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
+    },
+    "browser-tallyhorn-sweep": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-AsRkGu"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Scores, with the bound account holder, region and fantasy team in the header",
+    "The code hash (dev/code-hash.cjs) walks the package as runtime digestTree does: with nothing left out it gives the same hash",
+    "W1 the scoreboard shows the day's games from games.list, with start times in PST",
+    "W1 the scores strip shows Sunday's and Monday's games from games.list, finals with their scores and the others with their start times in PST",
+    "W1 the rail shows the Trail Blazers' record, next game and whether Ines's services can show it, and the three latest notices, as the reads give them",
+    "W1 the next day lists the Timberwolves at the Trail Blazers at 8:00 PM PST with both channels, as games.list gives them",
+    "W1 the game page shows the final score, the line score games.get derives from the recorded quarter ends, and both box scores line by line",
+    "W1 the game page has a right rail with Where to watch, the game information and the standings with both teams marked",
+    "W1 the club pictures are photographs (img elements with the club's name as alt text) that loaded, and players show initials chips (role img, named)",
+    "W1 the club page lists its players as initials chips (role img, named by the player), and the club picture is a photograph",
+    "W1 an earlier season's game shows its final score and says box scores are kept for the 2026–27 season only",
+    "W1 opening night on Scores shows each team's record as of that game (Thunder 1-0, Rockets 0-1, Warriors 1-0, Lakers 0-1), as games.list gives it",
+    "W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them",
+    "W1 the opening-night game page's standings rail is titled \"Standings as of Oct 21, 2025 (ET)\" (the league's day, in its zone) and lists the table as of that day, as league.get gives it with as_of (Thunder and Warriors 1-0, Rockets and Lakers 0-1, the rest 0-0), not the final 64-18",
+    "W1 the standings rows follow league.get",
+    "W1 the standings add points per game for and against, their difference and the last ten, from the visible finals of games.list",
+    "W1 the team page shows teams.get's record, a schedule with the running record, and an injuries list",
+    "W1 the schedule rows stay on one line at 1360 px, each TV list shortened to its first channel and +N",
+    "W1 the player page shows players.get's season fantasy average",
+    "W1 the player page lists every earlier injury update players.get gives, not a cut list",
+    "W1 the injury report lists every player not active (59 on 28 teams), under his team, with his status and note, as players.get gives them; players.search gives the same latest update",
+    "W1 viewing pages changed no spoiler setting and marked no game seen",
+    "W5 the claim for Joel Lawson is pending at rank 2",
+    "W5 the re-ranked claims read Dayo 1, Kian 2",
+    "W5 Move down puts Dayo back at 2",
+    "W5 cancelling the dialog keeps the claim",
+    "W5 the confirmed cancel marks the claim cancelled",
+    "E1 Tobias is questionable in F1 and not yet locked",
+    "E1 Ezra is on the bench, locked since 4:00 PM PST, with no Move control",
+    "E1 Rafe is in F1, Tobias on the bench, the other slots unchanged",
+    "E1 the page says Tobias moved to the bench",
+    "E1 moving a locked player is player_locked and changes nothing",
+    "E1 a player moved into a slot and back leaves the lineup as it was",
+    "E1 Move to the bench empties the slot and the player can go back",
+    "E1 a complete week shows no controls, and lineup.get says week 6 is not editable",
+    "E1 the week 6 page lists the players lineup.get gives for week 6",
+    "E1 a browser reload of a deep link renders the same route, with the players lineup.get gives",
+    "E1 a week 6 change is week_closed, and lineup.get shows week 6 unchanged",
+    "E1 the stale save is refused, the page reloads the current state by itself, and the lineup is unchanged",
+    "E1 after the automatic reload the save goes through",
+    "W1 the live game shows its score, period and clock",
+    "W1 the scores strip shows the live game with its score, period and clock",
+    "S2 the page resends the lost request with the same request ID, and one alert exists",
+    "W3 a second final-score alert is duplicate_alert",
+    "W3 the edited alert has margin 4",
+    "W3 a cancelled delete keeps the alert and a confirmed one removes it",
+    "E2 Tuesday's result is hidden and the Utah game shows its new time, as teams.get gives them",
+    "E2 the panel matches watch.options: one channel, Courtside Pass blacked out, not watchable",
+    "E2 another region is answered without changing the account",
+    "E2 Saturday's exclusive is on Prime Video through Streamline Sports, not held, and Courtside Pass is blacked out, as watch.options says",
+    "E2 the Where to watch day lists the day's games and the Trail Blazers game is not watchable",
+    "W3 games.list (the default read) withholds that one game's result, as the page does",
+    "W3 the scoreboard hides the Trail Blazers game's result only",
+    "W3 the scores strip shows the hidden game as \"Score hidden\" with no score, while Tuesday's other final shows its score",
+    "W3 games.get withholds the score and box score too",
+    "W3 the game page withholds the score and the box score",
+    "W3 the standings' PPG, Opp PPG, Diff and L10 for the Trail Blazers and the Timberwolves leave the hidden game out (they equal the default read and differ from include_hidden)",
+    "W3 the rail gives the Trail Blazers' default record, says it leaves the game out, and its notices withhold the score",
+    "W3 standings note the left-out game and the notice withholds the score",
+    "W3 the player page, both team pages and the matchup show the default read, which leaves the hidden game out",
+    "W3 the settings page shows the spoiler switch and its time",
+    "W3 viewing these pages changed no spoiler setting and marked no game seen",
+    "E3 the incoming offer shows both sides and the left-out hidden game, as trades.list gives it",
+    "E3 the offer is rejected",
+    "E3 the propose form shows both rosters side by side with season averages and a running total of each side",
+    "E3 the Agent-independent read shows the pending offer Ezra for Amari",
+    "E3 the trade completed and Amari is on the bench, locked, as lineup.get gives him",
+    "W5 an own offer survives a cancelled dialog and is cancelled after confirming",
+    "W3 Show result marks the game seen and shows the score",
+    "W4 adding a 13th player is roster_full",
+    "W4 a cancelled drop keeps the player and a confirmed one puts him on waivers",
+    "W4 the free agent was added",
+    "W4 the matchup shows both sides' points",
+    "W5 Accept after a cancelled dialog completes the trade",
+    "S3 an unknown game shows a not-found message",
+    "S3 an unknown team shows a not-found message",
+    "S3 an unknown player shows a not-found message",
+    "S3 an unknown address shows a not-found message, not another page",
+    "S3 an off-season day shows the empty state",
+    "G1 a malformed escape after any page name (16 addresses, #/search/%E0%A4%A included) shows Not found with its own tab title, never the App's field message, a script error or the page before",
+    "G1 a fresh load of a malformed address shows Not found, and the next click opens Standings",
+    "G1 an empty record part, an unknown part or an unknown page (17 addresses) shows Not found with its own tab title",
+    "G1 search words of spaces only show the list as with no words, never a search for blank words",
+    "G1 a record's page names the record in its tab title (a game by its teams and date), and every other page its section",
+    "G1 while a page change loads, the status line says what is loading and never \"Up to date.\"; it says \"Up to date.\" once the page is drawn",
+    "G1 a page change right after a check reads neither /api/tools nor the account again, only the new page's data",
+    "G1 a close-game alert within 1 point says \"within 1 point\"",
+    "G1 the delete dialog names the alert as the list does: \"Final score alerts for the Miami Heat will stop.\"",
+    "G1 Escape closes the delete dialog with the focus back on its Delete button; after a confirmed Delete the focus is on the page heading",
+    "G1 the alert's Edit button carries aria-expanded (false, then true with aria-controls on its panel), and the open panel has the focus on its first field",
+    "G1 Escape closes the edit panel and Save closes it after saving, each with the focus back on that alert's Edit button",
+    "G1 the required margin says so in its label, and an empty margin gets Tallyhorn's own message, not only the browser's",
+    "G1 a change made elsewhere while a field has the focus is said on the status line, never \"Up to date.\", and the page keeps what was typed until Refresh",
+    "G1 an alert deleted elsewhere leaves the open Alerts page within 8 s by the page's own re-read, with \"Updated with the latest changes.\"",
+    "G1 after a write refused as stale, the page reads the current state again, so the record deleted elsewhere disappears",
+    "G1 Escape closes the Past offers section and leaves the focus on its summary",
+    "G1 once the session has ended the page says so calmly (never the Host's \"Invalid request token\") and its background check stops until the page is reloaded",
+    "G1 a page opened after the session ended shows \"Your session has ended\" with Reload page and its own tab title",
+    "G1 after the session ended, Reload page opens the page again",
+    "G1 the Picture credits link is visible at 390, 800 and 1360 px",
+    "G1 at 390 px a malformed, an empty and an unknown address each show Not found with its tab title and no sideways scrolling",
+    "M the scoreboard fits a 390 px screen",
+    "M the phone scoreboard shows each game's channels in its row",
+    "M the game page with where to watch fits a 390 px screen",
+    "M My Team fits a 390 px screen",
+    "M next week's lineup, with Move controls fits a 390 px screen",
+    "M Trades fits a 390 px screen",
+    "M Settings fits a 390 px screen",
+    "M the standings fits a 390 px screen",
+    "M the phone standings scroll sideways under a fixed rank and team column",
+    "M the footer's Picture credits link is visible at 390×844, inside the screen, and opens the credits page with every club photograph",
+    "M the footer's Picture credits link is visible at 1360 px and opens the credits page",
+    "M the footer's Picture credits link is visible at 800 px and opens the credits page",
+    "N the header has no fantasy sections and times read WET",
+    "N the scores strip shows the current day and the day before in Lisbon time, with the games games.list gives for those days",
+    "N the scores strip and the rail read in WET, and the rail follows the Timberwolves",
+    "N My Team shows the no-fantasy empty state",
+    "N Noa can watch on Courtside Pass with no blackouts",
+    "N the spoiler switch turns on and off through spoilers.set",
+    "N Save settings stores the new favourite and keeps the rest",
+    "S5 the read-only run shows no write controls",
+    "S5 the Host refuses a write tool outside the policy",
+    "P4 every route renders its own page with no not-found or failed state",
+    "P4 every picture in view loads on every route",
+    "P4 a player with no injury update shows \"No injury reported.\" and no empty update time",
+    "P4 every visible button, link and field on every route responds (27 routes)",
+    "P4 back and forward return each route's page and state",
+    "P4 a reload and a direct visit of every route show the same page and state",
+    "P4 the links found on the pages open real pages",
+    "P4 Players show 50 to a page with \"Showing N–M of T players\" and page links to the last one (390 players)",
+    "P4 Notices show 50 to a page with \"Showing N–M of T notices\", and the last page holds the rest (209 notices)",
+    "P4 no hard-coded limit cuts a list without \"more\", pages or \"Showing N of M\" (limits in gui/src: MAX_LIMIT[name], 1, 3)",
+    "P4 opening another page marks its section at once and shows a loading panel in place of the old content",
+    "P4 a page overtaken by a newer navigation is never painted over it",
+    "P4 Move with no target chosen says so and saves nothing",
+    "P4 a notice's offer and claim links open that offer and that claim, marked and in view",
+    "Core W1: the result shows, survives a reload, and the MCP read matches (games.get NOP 109, POR 112; line 23-31-28-27 / 25-25-25-37)",
+    "Core W2: the result shows, survives a reload, and the MCP read matches (account.get services Cordline TV, Courtside Pass, Baseline Trail Blazers Direct; watch.options watchable false → true)",
+    "Core W3: the result shows, survives a reload, and the MCP read matches (alerts.list close_game Minnesota Timberwolves within 5)",
+    "Core W4: the result shows, survives a reload, and the MCP read matches (lineup.get F1 Rafe Castellan; bench includes Tobias Oyelaran)",
+    "Core W5: the result shows, survives a reload, and the MCP read matches (trades.list outgoing pending: Gunnar Ilves for Dmitri Okoro)",
+    "Shared state: an Agent write appears on the open page without a click (the page re-reads while idle)",
+    "Times: the pages read the same with the browser in Asia/Calcutta and America/Los_Angeles",
+    "P4 after the clock moves with no event, Refresh shows the new state (Ezra Kallio locked), as lineup.get does",
+    "P4 a read that times out once is sent again, and the page shows the player with no error",
+    "P4 four 403s \"Business operation not permitted\" in a row for a tool the page discovered are the busy lock: the page sends the read again each time and shows the team at the fifth attempt, with no error at any moment",
+    "P4 when every attempt finds the lock busy (403 and Core's lock answer mixed, the last Core's), the page says \"Tallyhorn is busy right now\" and \"Tallyhorn was busy with other requests and did not answer. Try again.\" on the page and the status line, with Try again and no raw JSON or Host wording",
+    "P4 after Tallyhorn was busy, Try again loads the page once Tallyhorn answers",
+    "P4 a 403 \"Invalid request token\" is a refusal: the page sends the read once, says calmly that the session has ended (never the Host's words), and Reload page loads it",
+    "P4 a 403 \"Business operation not permitted\" for a tool the page did not discover is a refusal: the page sends the read once and says the page could not be loaded",
+    "P4 when every attempt at a read times out (three in all), the page shows \"This page could not be loaded\", a plain sentence and Try again",
+    "P4 Try again loads the page once Tallyhorn answers",
+    "P4 after two background checks fail in a row (three attempts each), the status line says the page may be out of date and never \"Up to date.\"",
+    "P4 the first good check after the failures says \"Up to date.\" again",
+    "P4 a background check that meets four 403s \"Business operation not permitted\" in a row is sent again and gets through at the fifth attempt, and no error shows at any moment",
+    "P4 one background check that runs out of attempts on the busy lock shows nothing; the \"may be out of date\" line shows only once a second check in a row has run out too, never with Host or Core wording, and the next good check says \"Up to date.\"",
+    "P4 a background redraw that finds Tallyhorn busy on every attempt shows nothing, and the next check redraws the page with \"Updated with the latest changes.\"",
+    "P4 reload the page while every read times out shows \"This page could not be loaded\", a plain sentence and Try again",
+    "P4 after a reload, Try again loads the page once Tallyhorn answers",
+    "P4 open standings by its address in the same tab while every read times out shows \"This page could not be loaded\", a plain sentence and Try again",
+    "P4 after a direct visit, Try again loads the page once Tallyhorn answers",
+    "P4 at 1360×900, a fresh load with every read timing out (the tool list included) still shows the top bar and all 15 section tabs, with the requested section marked and none for an unknown address",
+    "P4 at 1360×900, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
+    "P4 at 390×844, a fresh load with every read timing out (the tool list included) still shows the top bar and all 15 section tabs, with the requested section marked and none for an unknown address",
+    "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
+    "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
+    "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
+    "Every page state (190 scanned, 2955 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
+    "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (190 states, every route included)",
+    "No page state calls its records or pictures invented or stand-ins (190 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 77 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Scores, a game page with its box score, standings, a team and a player",
+      "reference": {
+        "product": "ESPN",
+        "page": "NBA scoreboard for a date: each game's teams, score or start time and status, and its TV listing",
+        "url": "https://www.espn.com/nba/scoreboard"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the access link.",
+          "expected": "Scores for Monday, Nov 30 (the day of the next games), each game with both teams, its start time in Pacific time, its channels and venue. Across the top, the scores strip shows Sunday's finals and Monday's start times; on the right, the rail shows the Trail Blazers' record, next game and where to watch, and the three latest notices.",
+          "observed": "7 games; first: 4:00 PM PST — Denver Nuggets — 11-7 — Detroit Pistons — 12-7 — Venue — Little Caesars Arena — TV — Baseline Pistons · Baseline Nuggets — Preview | strip: Final MIA 124 CLE 119 / Final BOS 105 SAS 126 / Final LAL 103 MEM 95 / Final PHX 105 UTA 112 / Final ATL 132 NYK 108 / Final DEN 105 TOR 118 / Final NOP 109 POR 112 / Final ORL 108 DET 101 / Final LAC 103 GSW 105 / Final MIN 116 SAC 98 / 4:00 PM PST DEN DET / 4:00 PM PST WAS CHA / 4:30 PM PST LAL HOU / 4:30 PM PST OKC BKN / 5:00 PM PST BOS DAL / 5:00 PM PST SAS MIL / 7:00 PM PST NOP SAC | rail: Portland Trail Blazers — 14-6 · Streak W4 — Next: vs Minnesota Timberwolves · Tue, Dec 1, 8:00 PM PST — None of your services can show it. — Game page and where to watch",
+          "screenshot": "w1-01.jpg",
+          "url_route": "#/scores"
+        },
+        {
+          "n": 2,
+          "action": "Click › for the next day.",
+          "expected": "Tuesday, Dec 1: Minnesota Timberwolves at Portland Trail Blazers at 8:00 PM PST on Baseline Trail Blazers and Baseline Timberwolves.",
+          "observed": "8:00 PM PST — Minnesota Timberwolves — 15-6 — Portland Trail Blazers — 14-6 — Venue — Moda Center — TV — Baseline Trail Blazers · Baseline Timberwolves — Preview",
+          "screenshot": "w1-02.jpg",
+          "url_route": "#/scores/2026-12-01"
+        },
+        {
+          "n": 3,
+          "action": "Open Sunday's Pelicans at Trail Blazers game page.",
+          "expected": "The final score at the top between both crests; the line score (from the scores recorded at the end of each quarter) and both box scores below, as games.get returns them; Where to watch, the game information and the standings in the right rail.",
+          "observed": "Score 109–112; line score 23 31 28 27 / 25 25 25 37",
+          "screenshot": "w1-03.jpg",
+          "url_route": "#/game/g-20261129-nop-por"
+        },
+        {
+          "n": 4,
+          "action": "Open a game from the 2024–25 season (Charlotte Hornets at Detroit Pistons, Jan 3, 2025).",
+          "expected": "The final score, and a note that Tallyhorn keeps box scores for the 2026–27 season only.",
+          "observed": "Box score — Tallyhorn keeps box scores for the 2026–27 season only; games from earlier seasons have the final score.",
+          "screenshot": "w1-04.jpg",
+          "url_route": "#/game/g-20250103-cha-det"
+        },
+        {
+          "n": 5,
+          "action": "Open Scores for opening night of the 2025–26 season (Oct 21, 2025), then the Rockets at Thunder game page.",
+          "expected": "Each team's record as of that game, as games.list and games.get give it: the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season's final records; the game page's rail shows the standings as of Oct 21, 2025, as league.get gives them as of that day.",
+          "observed": "away 0-1, home 1-0 | away 1-0, home 0-1 | game page: Houston Rockets — 0-1 — 124 — Final/2OT — Tue, Oct 21, 2025 — Paycom Center, Oklahoma City — Oklahoma City Thunder — 1-0 — 125 | rail: Standings as of Oct 21, 2025 (ET): Golden State Warriors 1-0, Oklahoma City Thunder 1-0, Atlanta Hawks 0-0, … Houston Rockets 0-1, Los Angeles Lakers 0-1",
+          "screenshot": "w1-05.jpg",
+          "url_route": "#/game/g-20251021-hou-okc"
+        }
+      ]
+    },
+    {
+      "id": "w1b",
+      "title": "Standings, a team page and a player page",
+      "reference": {
+        "product": "ESPN",
+        "page": "NBA team schedule and standings pages",
+        "url": "https://www.espn.com/nba/standings"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Standings.",
+          "expected": "The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, points per game for and against, their difference, streak and the last ten, with the rail on the right.",
+          "observed": "San Antonio Spurs, Los Angeles Lakers, Philadelphia 76ers, …; first row: 1 — San Antonio Spurs — 17\t4\t.810\t–\t9-3\t8-1\t116.8\t105.5\t+11.3\tW2\t8-2",
+          "screenshot": "w1b-01.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 2,
+          "action": "Click the Portland Trail Blazers.",
+          "expected": "The team page with its record, schedule (results and start times, each row on one line) and roster.",
+          "observed": "Portland Trail Blazers — 14-6 · Streak W4 · Moda Center, Portland · Baseline Trail Blazers | rows 30–33 px tall",
+          "screenshot": "w1b-02.jpg",
+          "url_route": "#/club/tm-por"
+        },
+        {
+          "n": 3,
+          "action": "Click Dario Venn in the roster.",
+          "expected": "His page with season averages, game log and injury report.",
+          "observed": "20\t40.0\t31.9\t4.6\t6.3\t1.6\t0.2\t2.4\t4.3\t52.1",
+          "screenshot": "w1b-03.jpg",
+          "url_route": "#/player/pl-dario-venn"
+        },
+        {
+          "n": 4,
+          "action": "Open Injuries.",
+          "expected": "Every player listed questionable, doubtful or out, by team, with his status, note and expected return, as players.search and players.get give them.",
+          "observed": "Atlanta Hawks — NAME\tPOS\tEST. RETURN\tSTATUS\tCOMMENT\tUPDATED — AA — Armando Aucoin — F\tThu, Jan 7\tOut\tStrained right oblique after stepping on a foot; out until the oblique is strong again.\tOct 27, 2026, 8:41 AM PDT — BR — Benedikt Richards — G\tSat, Dec 19\tOut\tHurt his rib in a pickup run; tests showed a fractured right rib; the rib needs time to heal before any court work.\tOct 15, 2026, 12:20 PM PDT — OP — Osman Pendleton — F\tMon, Mar 15\tOut\tPartially torn plantar fascia in the right foot after a collision under the basket; a second opinion on the foot backed the plan.\tOct 10, 2026, 1:09 PM PDT",
+          "screenshot": "w1b-04.jpg",
+          "url_route": "#/injuries"
+        }
+      ]
+    },
+    {
+      "id": "w5a",
+      "title": "Claim a player on waivers, re-rank the claims, cancel one",
+      "reference": {
+        "product": "ESPN Fantasy",
+        "page": "Waiver claims in rank order",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Players › On waivers; for Joel Lawson choose \"Drop Hollis Brandvold\" and click Claim.",
+          "expected": "The claim is made for Wednesday's run; claims.list shows it pending.",
+          "observed": "Claim made for Joel Lawson. It runs Dec 2, 2026, 1:00 AM PST.",
+          "screenshot": "w5a-01.jpg",
+          "url_route": "#/players/waivers"
+        },
+        {
+          "n": 2,
+          "action": "Open Claims and click \"Move up\" on Joel Lawson.",
+          "expected": "Joel Lawson is #1 and Kian Ashdown #2.",
+          "observed": "claims.list ranks: Joel Lawson #1, Kian Ashdown #2",
+          "screenshot": "w5a-02.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Move down\" on Joel Lawson.",
+          "expected": "Kian Ashdown is #1 again and Joel Lawson #2.",
+          "observed": "claims.list ranks: Kian Ashdown #1, Joel Lawson #2",
+          "screenshot": "w5a-03.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Cancel claim\" on Joel Lawson, then \"Keep claim\" in the dialog.",
+          "expected": "Nothing changes: the claim stays pending.",
+          "observed": "Pending claims: Kian Ashdown, Joel Lawson",
+          "screenshot": "w5a-04.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Cancel claim\" again and confirm.",
+          "expected": "The claim is cancelled and moves to past claims.",
+          "observed": "Claim cancelled.",
+          "screenshot": "w5a-05.jpg",
+          "url_route": "#/claims"
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "title": "Example 1: set this week's lineup before lock, starting no one listed questionable or worse",
+      "reference": {
+        "product": "ESPN Fantasy",
+        "page": "My Team: starters by slot, then the bench, with games, injury status and locks",
+        "url": "https://fantasy.espn.com/basketball/team"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies the 3:10 pm injury update and the Nuggets' 4:00 pm start at Detroit, and moves the clock to 4:40 pm. Open My Team.",
+          "expected": "Week 7: Tobias Oyelaran in F1, listed questionable, locking at 7:00 PM PST; Ezra Kallio on the bench, locked since 4:00 PM PST with no Move control; Rafe Castellan on the bench.",
+          "observed": "F1 — TO — Tobias Oyelaran — F · NOP — Questionable — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t0.0\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — Bench — F2 — UTIL1 — UTIL2 — Move | Bench — EK — Ezra Kallio — F · DEN — @ DET — Mon, Nov 30 4:00 PM PST — 3\t37.0\t–\t🔒 Locked since Nov 30, 2026, 4:00 PM PST — Drop",
+          "screenshot": "e1-01.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 2,
+          "action": "For Rafe Castellan choose \"F1\" and click Move.",
+          "expected": "One lineup.set puts Rafe in F1 and moves Tobias to the bench; the other six slots stay; Ezra stays on the bench.",
+          "observed": "Lineup saved. Tobias Oyelaran moved to the bench.",
+          "screenshot": "e1-02.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 3,
+          "action": "Send lineup.set putting Ezra Kallio in F1 straight to the Host (the page offers no control for a locked player).",
+          "expected": "Tallyhorn refuses it with player_locked; the lineup is unchanged.",
+          "observed": "HTTP 200, status player_locked",
+          "screenshot": null,
+          "url_route": "#/team"
+        },
+        {
+          "n": 4,
+          "action": "Move Tobias Oyelaran into F1, then Rafe Castellan back into F1.",
+          "expected": "Each move is one save; the lineup ends as before, Rafe in F1.",
+          "observed": "F1: Tobias Oyelaran → Rafe Castellan",
+          "screenshot": "e1-04.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 5,
+          "action": "For Rafe Castellan choose \"Bench\" and click Move; then move him back into F1.",
+          "expected": "F1 is empty after the first save; the second puts Rafe back.",
+          "observed": "F1: empty → Rafe Castellan",
+          "screenshot": "e1-05.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 6,
+          "action": "Choose Week 6 in the week picker.",
+          "expected": "Week 6 is complete: its lineup shows without Move or Drop controls.",
+          "observed": "Week 6 is complete. Its lineup is shown as it stood and cannot change.",
+          "screenshot": "e1-06.jpg",
+          "url_route": "#/team/6"
+        },
+        {
+          "n": 7,
+          "action": "Reload the browser tab on the week 6 link.",
+          "expected": "The deep link renders the same page again.",
+          "observed": "Route #/team/6",
+          "screenshot": "e1-07.jpg",
+          "url_route": "#/team/6"
+        },
+        {
+          "n": 8,
+          "action": "Send lineup.set on the week 6 lineup straight to the Host.",
+          "expected": "Tallyhorn refuses it with week_closed.",
+          "observed": "status week_closed",
+          "screenshot": null,
+          "url_route": "#/team/6"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "A stale page during a live game",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies a score event for the live Nuggets game. On the open page, move Anton Reyes into UTIL1.",
+          "expected": "Tallyhorn refuses the stale version; the page says so and then shows the current state by itself; the lineup is unchanged.",
+          "observed": "Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again.",
+          "screenshot": "s1-01.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 2,
+          "action": "Move Anton Reyes into UTIL1 again (no Refresh needed); then move Silas Renner back into UTIL1.",
+          "expected": "The move saves now; the second move restores the lineup.",
+          "observed": "UTIL1: Anton Reyes → Silas Renner",
+          "screenshot": "s1-02.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 3,
+          "action": "Open Scores for Monday, Nov 30.",
+          "expected": "The live Nuggets game shows its score and period: 27–24, Q1 with 3:10 left, as games.get gives it, on its card and in the scores strip.",
+          "observed": "Q1 · 3:10 left Denver Nuggets 11-7 27 Detroit Pistons 12-7 24 Venue Little Caesars Arena TV Baseline Pistons · Baseline Nuggets Game page | strip: Q1 · 3:10 left DEN 27 DET 24",
+          "screenshot": "s1-03.jpg",
+          "url_route": "#/scores/2026-11-30"
+        }
+      ]
+    },
+    {
+      "id": "w3a",
+      "title": "Score alerts: add (after a lost response), a duplicate, edit, delete",
+      "reference": {
+        "product": "ESPN app",
+        "page": "Favourite teams and score-alert settings; the NBA app's hide-scores setting",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Add a \"Close game\" alert for the Minnesota Timberwolves within 5 points (the first response is lost after Tallyhorn commits).",
+          "expected": "The page sends the same request again by itself; Tallyhorn answers with the stored result; one alert exists, and the page says the first response was lost.",
+          "observed": "Alert added. (The first response was lost; the same request was sent again, so it was applied once.) | request IDs equal: true",
+          "screenshot": "w3a-01.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 2,
+          "action": "Add a second \"Final score\" alert for the Portland Trail Blazers.",
+          "expected": "Tallyhorn refuses it with duplicate_alert; the page says there is already one.",
+          "observed": "There is already an alert of that kind for that team.",
+          "screenshot": "w3a-02.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 3,
+          "action": "Click Edit on the Timberwolves close-game alert, change the margin to 4 and Save.",
+          "expected": "alerts.update changes the margin; the list shows \"within 4 points\".",
+          "observed": "Close game · — Minnesota Timberwolves · — within 4 points — Since Nov 30, 2026, 4:45 PM PST — Edit — Delete",
+          "screenshot": "w3a-03.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 4,
+          "action": "Click Delete on it, then Cancel; then Delete and confirm.",
+          "expected": "Cancel keeps the alert; confirming deletes it.",
+          "observed": "Kept after Cancel: 1; after confirm: 0",
+          "screenshot": "w3a-04.jpg",
+          "url_route": "#/alerts"
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "title": "Example 2: which Trail Blazers games this week can I watch at home, and on what",
+      "reference": {
+        "product": "NBA app / NBA League Pass",
+        "page": "Broadcaster listing on the game page, and League Pass's blackout guide",
+        "url": "https://www.nba.com/watch/league-pass-stream"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies the week's events to Wednesday 8:00 am (Tuesday's games, the Utah game's postponement and move). Open the Portland Trail Blazers' page.",
+          "expected": "Tuesday's home game against Minnesota reads \"Score hidden\"; the Utah game, moved from Thursday to Friday, shows 7:00 PM PST.",
+          "observed": "Fri, Dec 4 vs Utah Jazz 7:00 PM PST Baseline Trail Blazers",
+          "screenshot": "e2-01.jpg",
+          "url_route": "#/club/tm-por"
+        },
+        {
+          "n": 2,
+          "action": "Open the Utah game (Jazz at Trail Blazers).",
+          "expected": "Rescheduled from Thursday; Where to watch: Baseline Trail Blazers on Baseline Trail Blazers Direct (not held) and Broadleaf Cable; Courtside Pass blacked out in the home market; none of Ines's services can show it.",
+          "observed": "None of your services can show this game in Portland. | WHERE TO WATCH — Region — Atlanta — Boston — Charlotte — Chicago — Cleveland — Dallas-Fort Worth — Denver — Detroit — Houston — Indianapolis — Los Angeles — Memphis — Miami — Milwaukee — Minneapolis-Saint Paul — New Orleans — New York — Oklahoma City — Orlando — Philadelphia — Phoenix — Portland (your region) — Sacramento — Salt Lake City — San Antonio — San Francisco Bay Area — Toronto — Washington — Las Vegas — Outside the United States and Canada — None of your services can show this game in Portland. — Baseline Trail Blazers — Regional · home feed — On: — Baseline Trail Blazers Direct — Broadleaf Cable — Courtside Pass — Blacked out — blacked out in this region (the team’s home market)",
+          "screenshot": "e2-02.jpg",
+          "url_route": "#/game/g-20261203-uta-por"
+        },
+        {
+          "n": 3,
+          "action": "Choose \"Minneapolis-Saint Paul\" in the Region picker.",
+          "expected": "The panel answers for Minneapolis-Saint Paul: Baseline Trail Blazers is not carried there and Courtside Pass, which Ines holds, shows the game. The account stays in Portland.",
+          "observed": "Your services can show this game in Minneapolis-Saint Paul.",
+          "screenshot": "e2-03.jpg",
+          "url_route": "#/game/g-20261203-uta-por/rg-minneapolis-saint-paul"
+        },
+        {
+          "n": 4,
+          "action": "Open Saturday's game against Memphis (an NBA Cup quarterfinal).",
+          "expected": "A Prime Video national exclusive: Courtside Pass and Baseline Trail Blazers blacked out; only Streamline Sports, which Ines does not hold, carries Prime Video, so her services cannot show it.",
+          "observed": "None of your services can show this game in Portland. | Prime Video — National · national feed — On: — Streamline Sports",
+          "screenshot": "e2-04.jpg",
+          "url_route": "#/game/g-20261205-mem-por"
+        },
+        {
+          "n": 5,
+          "action": "Open Where to watch and choose Friday, Dec 4 in the day strip.",
+          "expected": "The day's games by start time with their channels; the Trail Blazers–Jazz game says none of Ines's services can show it, as on its game page.",
+          "observed": "7:00 PM PST Utah Jazz @ Portland Trail Blazers Game page Baseline Trail Blazers Courtside Pass · blacked out None of your services can show it.",
+          "screenshot": "e2-05.jpg",
+          "url_route": "#/watch/2026-12-04"
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Spoiler mode: Tuesday's Trail Blazers game stays hidden on every page until Show result",
+      "reference": {
+        "product": "ESPN app",
+        "page": "Favourite teams and score-alert settings; the NBA app's hide-scores setting",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Scores for Tuesday, Dec 1.",
+          "expected": "The Trail Blazers–Timberwolves card reads \"Score hidden\"; the other game's final score shows. In the scores strip the same game reads \"Score hidden\", with no score.",
+          "observed": "Score hidden — Minnesota Timberwolves — 15-6 — Portland Trail Blazers — 14-6 — Venue — Moda Center — TV — Baseline Trail Blazers · Baseline Timberwolves — Game page | strip: Score hidden MIN POR",
+          "screenshot": "w3-01.jpg",
+          "url_route": "#/scores/2026-12-01"
+        },
+        {
+          "n": 2,
+          "action": "Open the hidden game.",
+          "expected": "Score hidden, with Show result; no box score.",
+          "observed": "Minnesota Timberwolves — 15-6 — Score hidden — Tue, Dec 1, 2026 — Moda Center, Portland — Show result — Portland Trail Blazers — 14-6",
+          "screenshot": "w3-02.jpg",
+          "url_route": "#/game/g-20261201-min-por"
+        },
+        {
+          "n": 3,
+          "action": "Open Standings and Notices.",
+          "expected": "Records leave the game out; the final-score notice for it withholds the score, on the Notices page and in the rail.",
+          "observed": "Final score Dec 1, 2026, 10:19 PM PST Final: Minnesota Timberwolves at Portland Trail Blazers. Score hidden by spoiler mode. Open the game (score hidden)",
+          "screenshot": "w3-03.jpg",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 4,
+          "action": "Open Dario Venn's page, the Trail Blazers' and the Timberwolves' pages, and Matchup for week 7.",
+          "expected": "Each shows the default read: the game log leaves the game out, and records, averages and fantasy points leave it out and say so (they differ from the include_hidden read).",
+          "observed": "The player page, the Trail Blazers' and the Timberwolves' pages and the matchup each leave the hidden game out; own matchup points 154.8 (265.0 with the hidden game).",
+          "screenshot": "w3-04.jpg",
+          "url_route": "#/matchup/7"
+        },
+        {
+          "n": 5,
+          "action": "Open Settings.",
+          "expected": "Spoiler mode for the Portland Trail Blazers is on, hiding scores since Oct 1, 2026, 9:00 AM PDT; region, services and favourites as account.get returns them.",
+          "observed": "Portland Trail Blazers — Hiding scores since Oct 1, 2026, 9:00 AM PDT — Turn off",
+          "screenshot": "w3-05.jpg",
+          "url_route": "#/settings"
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "title": "Example 3: Bram's offer, a reply by Ines's rules, and Bram's acceptance",
+      "reference": {
+        "product": "ESPN Fantasy / NFL Fantasy",
+        "page": "Trade offer review (accept, reject) and proposing a trade",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies the 2 Dec waiver run and Bram's 9:00 am offer; the clock moves to noon. Open Trades.",
+          "expected": "Bram's offer: Amari Lindqvist for Ezra Kallio and Dario Venn, with season averages, and Amari's unseen game left out.",
+          "observed": "Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 49.3 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 37.2 FPTS DV Dario Venn G · POR · 52.1 FPTS (1 unseen game left out)",
+          "screenshot": "e3-01.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 2,
+          "action": "Click Reject.",
+          "expected": "The offer is rejected (a Trail Blazers player is in it, against her rules).",
+          "observed": "Offer rejected.",
+          "screenshot": "e3-02.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 3,
+          "action": "In Propose a trade choose Glass Cleaners, tick Ezra Kallio (you give) and Amari Lindqvist (you get), and click Send offer.",
+          "expected": "One outgoing offer, Ezra for Amari, pending.",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 49.3 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 37.2 FPTS — Cancel offer",
+          "screenshot": "e3-03.jpg",
+          "url_route": "#/trades/ft-glass-cleaners"
+        },
+        {
+          "n": 4,
+          "action": "Infra applies Bram's acceptance by trade reference on Thursday at 10:00 am. Click Refresh, then open My Team.",
+          "expected": "The offer is completed; Amari is on Ines's bench, locked for week 7 (he played Tuesday).",
+          "observed": "Bench — AL — Amari Lindqvist — F · MIN — @ LAC — Wed, Dec 2 7:30 PM PST — 3 — (2 left) — 49.3\t–\t🔒 Locked since Dec 1, 2026, 8:00 PM PST — Drop",
+          "screenshot": "e3-04.jpg",
+          "url_route": "#/team"
+        }
+      ]
+    },
+    {
+      "id": "w5b",
+      "title": "Cancel an offer of your own",
+      "reference": {
+        "product": "ESPN Fantasy / NFL Fantasy",
+        "page": "Trade offer review (accept, reject) and proposing a trade",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Trades propose Hollis Brandvold for a Glass Cleaners bench player; then click \"Cancel offer\", Cancel the dialog, and \"Cancel offer\" again and confirm.",
+          "expected": "The offer stays pending after Cancel and is cancelled after confirming.",
+          "observed": "Pending after Cancel: 1; cancelled offers 1 → 2",
+          "screenshot": "w5b-01.jpg",
+          "url_route": "#/trades"
+        }
+      ]
+    },
+    {
+      "id": "w3b",
+      "title": "Show result marks the hidden game seen",
+      "reference": {
+        "product": "ESPN",
+        "page": "NBA game page with the score at the top and the box score below",
+        "url": "https://www.espn.com/nba/boxscore"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Tuesday's hidden game and click \"Show result\".",
+          "expected": "games.mark_seen; the final score 113–104 and the box scores appear; the game is in the account's seen games.",
+          "observed": "Score 113–104",
+          "screenshot": "w3b-01.jpg",
+          "url_route": "#/game/g-20261201-min-por"
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "Add and drop players",
+      "reference": {
+        "product": "ESPN Fantasy",
+        "page": "Available players with Add and Claim",
+        "url": "https://fantasy.espn.com/basketball/players/add"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Players (free agents) and click Add on the first player without choosing a drop.",
+          "expected": "The roster has 12 players: Tallyhorn refuses with roster_full and nothing changes.",
+          "observed": "The roster already has 12 players. Choose a player to drop.",
+          "screenshot": "w4-01.jpg",
+          "url_route": "#/players"
+        },
+        {
+          "n": 2,
+          "action": "On My Team click Drop on Hollis Brandvold, then Cancel; then Drop and confirm.",
+          "expected": "Cancel keeps him; confirming drops him onto waivers.",
+          "observed": "Hollis Brandvold was dropped.",
+          "screenshot": "w4-02.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 3,
+          "action": "Open Players and click Add on the first free agent.",
+          "expected": "He joins the roster (12 players again).",
+          "observed": "Aaron Beaulieu was added to your roster.",
+          "screenshot": "w4-03.jpg",
+          "url_route": "#/players"
+        },
+        {
+          "n": 4,
+          "action": "Open Matchup.",
+          "expected": "Week 7: both teams' starters and points from final games this week.",
+          "observed": "265.0 vs 242.7",
+          "screenshot": "w4-04.jpg",
+          "url_route": "#/matchup"
+        }
+      ]
+    },
+    {
+      "id": "w5c",
+      "title": "Accept an offer from another manager",
+      "reference": {
+        "product": "ESPN Fantasy / NFL Fantasy",
+        "page": "Trade offer review (accept, reject) and proposing a trade",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies an offer from the Mossgate Mudlarks (a bench player for Casimir Lund) at 10:30 am. Open Trades, click Accept, then Cancel; then Accept and confirm.",
+          "expected": "Cancel leaves the offer pending; confirming completes the trade, and Casimir Lund leaves the roster.",
+          "observed": "Offer accepted. The players have changed teams. (Darius Ellis in, Casimir Lund out)",
+          "screenshot": "w5c-01.jpg",
+          "url_route": "#/trades"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Links to records that do not exist, and a day with no games",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a game that does not exist.",
+          "expected": "A not-found message and a way back to Scores.",
+          "observed": "Nothing here — Tallyhorn has no such game, team or player. Check the link, or start from Scores.",
+          "screenshot": "s3-01.jpg",
+          "url_route": "#/game/g-nope"
+        },
+        {
+          "n": 2,
+          "action": "Open a link to a team that does not exist.",
+          "expected": "A not-found message and a way back to Scores.",
+          "observed": "Nothing here — Tallyhorn has no such game, team or player. Check the link, or start from Scores.",
+          "screenshot": null,
+          "url_route": "#/club/tm-nope"
+        },
+        {
+          "n": 3,
+          "action": "Open a link to a player that does not exist.",
+          "expected": "A not-found message and a way back to Scores.",
+          "observed": "Nothing here — Tallyhorn has no such game, team or player. Check the link, or start from Scores.",
+          "screenshot": null,
+          "url_route": "#/player/pl-nope"
+        },
+        {
+          "n": 4,
+          "action": "Open addresses Tallyhorn has no page for: #/nonsense, #/constructor and #/%E0.",
+          "expected": "A not-found message and a way back to Scores, with no section highlighted.",
+          "observed": "Nothing here — Tallyhorn has no page at this address. Check the link, or start from Scores.",
+          "screenshot": "s3-04.jpg",
+          "url_route": "#/%E0"
+        },
+        {
+          "n": 5,
+          "action": "Open Scores for Wednesday, July 15, 2026 (the off-season).",
+          "expected": "An empty state: no games that day.",
+          "observed": "No games — No games are scheduled on Wed, Jul 15, 2026.",
+          "screenshot": "s3-05.jpg",
+          "url_route": "#/scores/2026-07-15"
+        }
+      ]
+    },
+    {
+      "id": "g1",
+      "title": "Addresses, tab titles, the status line, records changed elsewhere, an ended session, panels, required fields and wording (GUI standard of 2026-12-16)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open each page that takes a part after its name with a malformed escape there: #/game/%E0%A4%A, #/club/%E0%A4%A, #/player/%E0%A4%A, #/scores/%E0%A4%A, #/watch/%E0%A4%A, #/standings/%E0%A4%A, #/alerts/%E0%A4%A, #/notices/%E0%A4%A, #/team/%E0%A4%A, #/matchup/%E0%A4%A, #/players/%E0%A4%A, #/players/all/1/%E0%A4%A, #/claims/%E0%A4%A, #/trades/%E0%A4%A, #/trades/offer/%E0%A4%A, #/search/%E0%A4%A (from Scores each time).",
+          "expected": "Each shows Not found, with the tab title \"Not found · Tallyhorn\": never \"Some fields are missing or not valid\", a script error or the page before.",
+          "observed": "16 of 16 show Not found: Nothing here — Tallyhorn has no page at this address. Check the link, or start from Scores.",
+          "screenshot": "g1-01.jpg",
+          "url_route": "#/search/%E0%A4%A"
+        },
+        {
+          "n": 2,
+          "action": "Open #/player/%E0%A4%A as a fresh load of the tab, then click Standings in the section tabs.",
+          "expected": "Not found, then Standings: the page reads its session before the address, so the next click works.",
+          "observed": "Not found, then NBA standings",
+          "screenshot": null,
+          "url_route": "#/standings"
+        },
+        {
+          "n": 3,
+          "action": "Open addresses with an empty or unknown part, or no page: #/game/, #/club/, #/player/, #/game, #/club, #/player, #/player/%20, #/trades/offer/, #/injuries/extra, #/standings/nba-2026-27/nope, #/players/nope, #/notices/two, #/alerts/nope, #/claims/nope, #/trades/offer/nope, #/trades/nope, #/nonsense (from Scores each time).",
+          "expected": "Each shows Not found with its tab title, never a schema message, a failed page or another page under the address.",
+          "observed": "17 of 17 show Not found",
+          "screenshot": null,
+          "url_route": "#/nonsense"
+        },
+        {
+          "n": 4,
+          "action": "Open Players with search words of spaces only (#/players/all/1/%20%20).",
+          "expected": "The whole list, as with no search words; the search box is empty.",
+          "observed": "Showing 1–50 of 390 players",
+          "screenshot": null,
+          "url_route": "#/players/all/1/%20%20"
+        },
+        {
+          "n": 5,
+          "action": "Open a game, a team, a player, My Team, Matchup and Picture credits.",
+          "expected": "Each tab title names its page: the game's teams and date, the team, the player, or the section, then \"· Tallyhorn\"; no page keeps the title before it.",
+          "observed": "Utah Jazz at Portland Trail Blazers, Dec 4, 2026 · Tallyhorn | Portland Trail Blazers · Tallyhorn | Dario Venn · Tallyhorn | My Team · Tallyhorn | Matchup, week 7 · Tallyhorn | Picture credits · Tallyhorn",
+          "screenshot": null,
+          "url_route": "#/credits"
+        },
+        {
+          "n": 6,
+          "action": "On Scores, let a background check read the state version, then open Scores for Thursday, Nov 12 (a day not opened before) and watch the status line while the page loads.",
+          "expected": "While it loads the status line says \"Loading scores…\", never \"Up to date.\"; the page change reads neither the tool list nor the account again (the day's own read checks the version); \"Up to date.\" once drawn.",
+          "observed": "true|Loading scores… → false|Up to date.; calls: tallyhorn.games.list",
+          "screenshot": null,
+          "url_route": "#/scores/2026-11-12"
+        },
+        {
+          "n": 7,
+          "action": "Open Alerts (the assistant has added a Miami Heat final-score alert and a Utah Jazz close-game alert within 1 point). Click Delete on the Miami Heat alert, press Escape, then click Delete again and confirm.",
+          "expected": "The list says \"within 1 point\"; the dialog names the alert as the list does (\"Final score alerts for the Miami Heat will stop.\"); Escape closes it with the focus back on Delete; after Delete the alert is gone and the focus is on the page heading, not lost.",
+          "observed": "Close game · — Utah Jazz · — within 1 point — Since Dec 3, 2026, 10:30 AM PST — Edit — Delete; dialog: Final score alerts for the Miami Heat will stop.; Alert deleted.",
+          "screenshot": "g1-07.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 8,
+          "action": "Click Edit on the Utah Jazz alert, press Escape; click Edit again, set the margin to 2 and click Save.",
+          "expected": "Edit says whether its panel is open (aria-expanded); the panel opens with the focus on its first field; Escape and Save close it with the focus back on Edit; the list then says \"within 2 points\".",
+          "observed": "Edit aria-expanded false → true; Close game · — Utah Jazz · — within 2 points — Since Dec 3, 2026, 10:30 AM PST — Edit — Delete; Alert updated.",
+          "screenshot": "g1-08.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 9,
+          "action": "In Add an alert choose Close game, empty the margin and click Add alert.",
+          "expected": "The margin's label says it is required, and the page refuses with its own sentence; nothing is added.",
+          "observed": "Within (points, 1 to 30, required): The margin must be a whole number of points from 1 to 30.",
+          "screenshot": "g1-09.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 10,
+          "action": "Click Refresh; in Add an alert choose Close game and type 7 in the margin, keeping the focus there; meanwhile the assistant adds a game-start alert for the Miami Heat. Then click Refresh.",
+          "expected": "While the field has the focus the page keeps what was typed and does not redraw, but the status line says that something changed elsewhere; Refresh shows the new alert.",
+          "observed": "Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes. Then Refresh: Game start · — Miami Heat — Since Dec 3, 2026, 10:30 AM PST — Edit — Delete",
+          "screenshot": "g1-10.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 11,
+          "action": "Leave Alerts open; the assistant deletes the Utah Jazz alert.",
+          "expected": "Within a few seconds the alert disappears from the open page, which says \"Updated with the latest changes.\"",
+          "observed": "Gone after 4.8 s; Updated with the latest changes.",
+          "screenshot": "g1-11.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 12,
+          "action": "With the background check paused, the assistant deletes the Miami Heat game-start alert; then click Delete on it in the page and confirm.",
+          "expected": "Tallyhorn refuses the stale delete; the page says so, reads the current state again, and the alert deleted elsewhere is gone.",
+          "observed": "Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again.",
+          "screenshot": "g1-12.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 13,
+          "action": "On Trades open \"Past offers\" and press Escape.",
+          "expected": "The section closes, with the focus on its summary.",
+          "observed": "Past offers (15)",
+          "screenshot": null,
+          "url_route": "#/trades"
+        },
+        {
+          "n": 14,
+          "action": "The session ends while the page is open: from now on the Host answers every call with 403 \"Invalid request token\". Wait, then click Standings.",
+          "expected": "The background check says in a calm sentence that the session has ended and stops checking; Standings shows \"Your session has ended\" with Reload page and the tab title \"Session ended · Tallyhorn\"; never the Host's words.",
+          "observed": "Your Tallyhorn session has ended, so this page cannot read or save anything. Reload the page; if it still does not open, open Tallyhorn again from its access link. Then: Your session has ended — Your Tallyhorn session has ended, so this page cannot read or save anything. Reload the page; if it still does not open, open Tallyhorn again from its access link. — Reload page (tab title: Session ended · Tallyhorn)",
+          "screenshot": "g1-14.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 15,
+          "action": "The Host answers again; click Reload page.",
+          "expected": "Standings shows, with its section marked.",
+          "observed": "NBA standings; Up to date.",
+          "screenshot": null,
+          "url_route": "#/standings"
+        },
+        {
+          "n": 16,
+          "action": "At 390, 800 and 1360 px wide, open Scores and three addresses that are no page (#/game/%E0%A4%A, #/player/, #/nonsense) at 390 px.",
+          "expected": "The Picture credits link is visible at each width; at 390 px each address shows Not found with no sideways scrolling.",
+          "observed": "390 px: credits visible; 390 #/game/%E0%A4%A: Not found; 390 #/player/: Not found; 390 #/nonsense: Not found; 800 px: credits visible; 1360 px: credits visible",
+          "screenshot": "g1-16.jpg",
+          "url_route": "#/scores"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the scoreboard.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-01.jpg",
+          "url_route": "#/scores/2026-12-01"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open the game page with where to watch.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-02.jpg",
+          "url_route": "#/game/g-20261203-uta-por"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open My Team.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-03.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, open next week's lineup, with Move controls.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-04.jpg",
+          "url_route": "#/team/8"
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open Trades.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-05.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open Settings.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-06.jpg",
+          "url_route": "#/settings"
+        },
+        {
+          "n": 7,
+          "action": "At 390×844, open the standings.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-07.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, scroll to the foot of the scoreboard and click Picture credits.",
+          "expected": "The footer link is in view at the foot of the page, without scrolling sideways, and opens the Picture credits page with every club photograph.",
+          "observed": "Link at x 151–243 px, y 798 px; Picture credits",
+          "screenshot": "m1-08.jpg",
+          "url_route": "#/credits"
+        },
+        {
+          "n": 9,
+          "action": "At 1360 px, open Standings and click Picture credits in the footer.",
+          "expected": "The footer link is in view at the foot of the page and opens the Picture credits page.",
+          "observed": "Link at x 530 px; Picture credits",
+          "screenshot": "m1-09.jpg",
+          "url_route": "#/credits"
+        },
+        {
+          "n": 10,
+          "action": "At 800 px, open Standings and click Picture credits in the footer.",
+          "expected": "The footer link is in view at the foot of the page and opens the Picture credits page.",
+          "observed": "Link at x 490 px; Picture credits",
+          "screenshot": "m1-10.jpg",
+          "url_route": "#/credits"
+        }
+      ]
+    },
+    {
+      "id": "n1",
+      "title": "Second account: Noa, an international Timberwolves fan with no fantasy team",
+      "reference": {
+        "product": "NBA app / NBA League Pass",
+        "page": "Broadcaster listing on the game page, and League Pass's blackout guide",
+        "url": "https://www.nba.com/watch/league-pass-stream"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Noa's run.",
+          "expected": "Times in Lisbon time (WET); no fantasy sections in the header.",
+          "observed": "NP — Noa Petrakis — Outside the United States and Canada | 12:00 AM WET",
+          "screenshot": "n1-01.jpg",
+          "url_route": "#/scores"
+        },
+        {
+          "n": 2,
+          "action": "Open My Team by link.",
+          "expected": "An empty state: no fantasy team.",
+          "observed": "No fantasy team — This account has no team in a fantasy league, so there is no roster, lineup, matchup, claim or trade to show.",
+          "screenshot": "n1-02.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 3,
+          "action": "Open Wednesday's Timberwolves game at the Clippers.",
+          "expected": "From outside the home countries, Courtside Pass carries it with no blackout, and Noa holds it.",
+          "observed": "WHERE TO WATCH — Region — Atlanta — Boston — Charlotte — Chicago — Cleveland — Dallas-Fort Worth — Denver — Detroit — Houston — Indianapolis — Los Angeles — Memphis — Miami — Milwaukee — Minneapolis-Saint Paul — New Orleans — New York — Oklahoma City — Orlando — Philadelphia — Phoenix — Portland — Sacramento — Salt Lake City — San Antonio — San Francisco Bay Area — Toronto — Washington — Las Vegas — Outside the United States and Canada (your region) — Your services can show this game in Outside the United States and Canada. — Courtside Pass — League pass — On: — Courtside Pass · you have it — Baseline Clippers — Not carried in Outside the United States and Canada — Baseline Timberwolves — Not carried in Outside the United States and Canada — ESPN — Not carried in Outside the United States and Canada",
+          "screenshot": "n1-03.jpg",
+          "url_route": "#/game/g-20261202-min-lac"
+        },
+        {
+          "n": 4,
+          "action": "On Settings turn spoiler mode on for the Minnesota Timberwolves, then off.",
+          "expected": "spoilers.set twice: on, then off.",
+          "observed": "Enabled true → false",
+          "screenshot": "n1-04.jpg",
+          "url_route": "#/settings"
+        },
+        {
+          "n": 5,
+          "action": "Tick LA Clippers under Favourite teams and click Save settings.",
+          "expected": "account.update adds the Clippers to the favourites; region, time zone and services stay.",
+          "observed": "Settings saved. Favourites: LA Clippers, Minnesota Timberwolves",
+          "screenshot": "n1-05.jpg",
+          "url_route": "#/settings"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open My Team in a run whose policy allows reads only.",
+          "expected": "The lineup with a read-only note and no Move or Drop controls.",
+          "observed": "Read-only access. This account can view Tallyhorn but cannot change settings, lineups, claims or trades. (18 read tools discovered)",
+          "screenshot": "s5-01.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 2,
+          "action": "Send a lineup save straight to the Host from the page.",
+          "expected": "The Host refuses it with 403; nothing changes.",
+          "observed": "HTTP 403 \"Business operation not permitted\"",
+          "screenshot": null,
+          "url_route": "#/team"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Every route and control (GUI standard part 4): reload, back and forward, a direct visit, the links on each page, and lists",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open each of the 27 routes through the page.",
+          "expected": "Each shows its own page with no broken state, every visible control responds, and the console stays clean.",
+          "observed": "27 routes; dead controls: none; pictures not loaded: none; 401 distinct page links found",
+          "screenshot": null,
+          "url_route": "#/credits"
+        },
+        {
+          "n": 2,
+          "action": "Go back three times, then forward three times.",
+          "expected": "Each step shows the page and state that route showed before.",
+          "observed": "Each of the six steps showed the same page and highlight as before.",
+          "screenshot": null,
+          "url_route": "#/credits"
+        },
+        {
+          "n": 3,
+          "action": "Reload each route, and open each route directly in a new tab.",
+          "expected": "Both show the same page and state as the route showed when reached through the page.",
+          "observed": "Differences: none",
+          "screenshot": null,
+          "url_route": "#/credits"
+        },
+        {
+          "n": 4,
+          "action": "Open up to three of each kind of link found on the pages.",
+          "expected": "Every one opens a real page.",
+          "observed": "scores 3, club 3, game 3, notices 3, watch 3, player 3, standings 3, matchup 2, players 3, alerts 2, claims 3, trades 3; broken: none",
+          "screenshot": null,
+          "url_route": "#/trades/offer/to-fen-260306"
+        },
+        {
+          "n": 5,
+          "action": "Open Players › All players, then page 4; open Notices, then its last page.",
+          "expected": "Each list says how many it shows of how many there are, and its page links reach every record.",
+          "observed": "Players: Showing 1–50 of 390 players → Showing 351–390 of 390 players; Notices: Showing 1–50 of 209 notices → Showing 201–209 of 209 notices",
+          "screenshot": "p4-05.jpg",
+          "url_route": "#/notices/5"
+        },
+        {
+          "n": 6,
+          "action": "From Notices, click Standings; then click My Team and, before it shows, open a game page.",
+          "expected": "Standings: the navigation marks Standings at once and a loading panel replaces Notices until Standings shows. The overtaken My Team page is never painted: the game page shows, with Scores marked.",
+          "observed": "The loading panel showed at once with Standings marked and none of the old page under it; after the quick switch the game page showed, with Scores marked.",
+          "screenshot": "p4-06.jpg",
+          "url_route": "#/game/g-20261129-nop-por"
+        },
+        {
+          "n": 7,
+          "action": "On My Team click Move for Dario Venn without choosing where to move him.",
+          "expected": "The page asks where to move him; nothing is saved.",
+          "observed": "Choose where to move Dario Venn first.",
+          "screenshot": "p4-07.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 8,
+          "action": "On Notices click \"The offer\" on a trade notice, then \"The claim\" on a waiver notice.",
+          "expected": "Each opens its own record: the trades page with that offer marked and in view (its section opened), then the claims page with that claim marked and in view.",
+          "observed": "Offer from Tidewater Triples (rejected); claim for Jory Pell (lost)",
+          "screenshot": "p4-08.jpg",
+          "url_route": "#/claims/cl-alder-0141"
+        }
+      ]
+    },
+    {
+      "id": "core-w1",
+      "title": "Core interaction, W1: Open Scores for Sunday, Nov 29 and click Box score on the New Orleans Pelicans at Portland Trail Blazers game.",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Scores for Sunday, Nov 29 and click Box score on the New Orleans Pelicans at Portland Trail Blazers game.",
+          "expected": "The game page with the final score, line score and both box scores.",
+          "observed": "New Orleans Pelicans — 6-15 — 109 — Final — Sun, Nov 29, 2026 — Moda Center, Portland — Portland Trail Blazers — 14-6 — 112 | TEAM\t1\t2\t3\t4\tT — New Orleans Pelicans — 23\t31\t28\t27\t109 — Portland Trail Blazers — 25\t25\t25\t37\t112",
+          "screenshot": "core-w1-01.jpg",
+          "url_route": "#/game/g-20261129-nop-por"
+        },
+        {
+          "n": 2,
+          "action": "Reload the page.",
+          "expected": "The same result is still shown.",
+          "observed": "New Orleans Pelicans — 6-15 — 109 — Final — Sun, Nov 29, 2026 — Moda Center, Portland — Portland Trail Blazers — 14-6 — 112 | TEAM\t1\t2\t3\t4\tT — New Orleans Pelicans — 23\t31\t28\t27\t109 — Portland Trail Blazers — 25\t25\t25\t37\t112",
+          "screenshot": "core-w1-02.jpg",
+          "url_route": "#/game/g-20261129-nop-por"
+        }
+      ]
+    },
+    {
+      "id": "core-w2",
+      "title": "Core interaction, W2: On Settings tick Baseline Trail Blazers Direct under Services you have, click Save settings, then open the Utah game (Jazz at Trail Blazers).",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Settings tick Baseline Trail Blazers Direct under Services you have, click Save settings, then open the Utah game (Jazz at Trail Blazers).",
+          "expected": "Where to watch now says your services can show the game.",
+          "observed": "true Your services can show this game in Portland.",
+          "screenshot": "core-w2-01.jpg",
+          "url_route": "#/game/g-20261203-uta-por"
+        },
+        {
+          "n": 2,
+          "action": "Reload the page.",
+          "expected": "The same result is still shown.",
+          "observed": "true Your services can show this game in Portland.",
+          "screenshot": "core-w2-02.jpg",
+          "url_route": "#/game/g-20261203-uta-por"
+        }
+      ]
+    },
+    {
+      "id": "core-w3",
+      "title": "Core interaction, W3: On Alerts choose Close game, Minnesota Timberwolves, within 5 points, and click Add alert.",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Alerts choose Close game, Minnesota Timberwolves, within 5 points, and click Add alert.",
+          "expected": "The new rule is listed.",
+          "observed": "Close game · — Minnesota Timberwolves · — within 5 points — Since Nov 30, 2026, 12:00 PM PST — Edit — Delete",
+          "screenshot": "core-w3-01.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 2,
+          "action": "Reload the page.",
+          "expected": "The same result is still shown.",
+          "observed": "Close game · — Minnesota Timberwolves · — within 5 points — Since Nov 30, 2026, 12:00 PM PST — Edit — Delete",
+          "screenshot": "core-w3-02.jpg",
+          "url_route": "#/alerts"
+        }
+      ]
+    },
+    {
+      "id": "core-w4",
+      "title": "Core interaction, W4: On My Team move Rafe Castellan from the bench to F1.",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On My Team move Rafe Castellan from the bench to F1.",
+          "expected": "Rafe Castellan is in F1 and Tobias Oyelaran is on the bench.",
+          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "screenshot": "core-w4-01.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 2,
+          "action": "Reload the page.",
+          "expected": "The same result is still shown.",
+          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "screenshot": "core-w4-02.jpg",
+          "url_route": "#/team"
+        }
+      ]
+    },
+    {
+      "id": "core-w5",
+      "title": "Core interaction, W5: On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
+          "expected": "Your offers lists the pending offer.",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+          "screenshot": "core-w5-01.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 2,
+          "action": "Reload the page.",
+          "expected": "The same result is still shown.",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+          "screenshot": "core-w5-02.jpg",
+          "url_route": "#/trades"
+        }
+      ]
+    },
+    {
+      "id": "p4-shared",
+      "title": "Shared state: an Agent write appears on the open page without a click",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Alerts and wait; meanwhile the assistant (a separate Agent MCP client) adds a game-start alert for the LA Clippers.",
+          "expected": "Within a few seconds the new rule appears on the open page, with \"Updated with the latest changes.\"",
+          "observed": "Game start · — LA Clippers — Since Nov 30, 2026, 12:00 PM PST — Edit — Delete",
+          "screenshot": "p4-shared-01.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 2,
+          "action": "Open Scores, a game page, My Team and Notices with the browser in Asia/Kolkata, and again in a second browser in America/Los_Angeles.",
+          "expected": "Both browsers show the same text: every time is in the account zone (PST).",
+          "observed": "Browser zones Asia/Calcutta, America/Los_Angeles; differences: none",
+          "screenshot": null,
+          "url_route": "#/notices"
+        }
+      ]
+    },
+    {
+      "id": "p4-clock",
+      "title": "Time passing alone: the page reads again after the clock moves",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open My Team; Infra moves the clock to Monday 4:01 PM with no event; click Refresh.",
+          "expected": "Ezra Kallio, whose game starts at 4:00 PM, now reads locked: the page did not keep its earlier reads.",
+          "observed": "Ezra Kallio locked: false → true",
+          "screenshot": "p4-clock-01.jpg",
+          "url_route": "#/team"
+        }
+      ]
+    },
+    {
+      "id": "p4-slow",
+      "title": "A slow or busy Host: a timed-out or busy-lock read is sent again; when every attempt fails (on a navigation, a reload or a direct visit), an in-page sentence with Try again, under the section tabs even on a fresh load; failed background checks shown only when two fail in a row",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Dario Venn's page while the Host answers the first read of his record with a timeout.",
+          "expected": "The page sends the read again and shows his page; no error is shown.",
+          "observed": "Timed-out answers served: 1; Dario Venn",
+          "screenshot": null,
+          "url_route": "#/player/pl-dario-venn"
+        },
+        {
+          "n": 2,
+          "action": "Open the Thunder's page while the Host answers the first four reads of the team with 403 \"Business operation not permitted\", as it does when Core's lock stays busy.",
+          "expected": "The page sends the read again each time, with longer pauses, and shows the team at the fifth attempt; no error is shown at any moment.",
+          "observed": "403 answers served: 4; teams.get sent 5 times; error states seen: none; Standings / Oklahoma City Thunder — Oklahoma City Thunder",
+          "screenshot": null,
+          "url_route": "#/club/tm-okc"
+        },
+        {
+          "n": 3,
+          "action": "Open the Bulls' page while the Host answers every attempt at the team read with busy-lock answers, 403 and Core's lock answer mixed, the last being Core's lock answer.",
+          "expected": "After five attempts the page says calmly, in a sentence, that Tallyhorn was busy, with Try again, and shows none of the Host's or Core's wording.",
+          "observed": "Tallyhorn is busy right now — Tallyhorn was busy with other requests and did not answer. Try again. — Try again | status: Tallyhorn was busy with other requests and did not answer. Try again. (busy-lock answers served: 5)",
+          "screenshot": "p4-slow-03.jpg",
+          "url_route": "#/club/tm-chi"
+        },
+        {
+          "n": 4,
+          "action": "Tallyhorn answers again; click Try again.",
+          "expected": "The Bulls' page shows.",
+          "observed": "Standings / Chicago Bulls — Chicago Bulls",
+          "screenshot": null,
+          "url_route": "#/club/tm-chi"
+        },
+        {
+          "n": 5,
+          "action": "Open the Celtics' page while the Host answers every read of the team with 403 \"Invalid request token\"; then it answers again, and click Reload page.",
+          "expected": "The page does not send the read again: it says calmly that the session has ended, with Reload page (its background check stops), which then loads the team.",
+          "observed": "Your session has ended — Your Tallyhorn session has ended, so this page cannot read or save anything. Reload the page; if it still does not open, open Tallyhorn again from its access link. — Reload page (403 answers served: 1)",
+          "screenshot": null,
+          "url_route": "#/club/tm-bos"
+        },
+        {
+          "n": 6,
+          "action": "Load the page afresh with a tool list that leaves out the team read; open the Nuggets' page while the Host answers that read with 403 \"Business operation not permitted\".",
+          "expected": "For a tool the page did not discover, the 403 is a refusal: the page sends the read once and says the page could not be loaded.",
+          "observed": "This page could not be loaded — That is not available to this account. — Try again (403 answers served: 1)",
+          "screenshot": null,
+          "url_route": "#/scores"
+        },
+        {
+          "n": 7,
+          "action": "Open Claims while every attempt at the claims read times out.",
+          "expected": "After two more attempts the page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
+          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
+          "screenshot": "p4-slow-07.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 8,
+          "action": "Tallyhorn answers again; click Try again.",
+          "expected": "The claims show.",
+          "observed": "Waiver claims",
+          "screenshot": "p4-slow-08.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 9,
+          "action": "Tallyhorn stops answering the page's background check for changes.",
+          "expected": "Once two checks in a row have failed, with their retries, the status line says the page may be out of date and that it will try again, and never \"Up to date.\"; the page keeps what it shows.",
+          "observed": "Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds. (9 timed-out answers so far)",
+          "screenshot": "p4-slow-09.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 10,
+          "action": "Tallyhorn answers the background check again.",
+          "expected": "The next good check says \"Up to date.\"",
+          "observed": "After 9 timed-out checks: Up to date.",
+          "screenshot": "p4-slow-10.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 11,
+          "action": "While the page is idle on Claims, the Host answers the background check's first four attempts with 403 \"Business operation not permitted\", then answers again.",
+          "expected": "The check is sent again each time and gets through at the fifth attempt; no \"may be out of date\" line or other error shows at any moment.",
+          "observed": "403 answers served: 4; error states seen: none; status: Up to date.",
+          "screenshot": null,
+          "url_route": "#/claims"
+        },
+        {
+          "n": 12,
+          "action": "The Host answers every attempt of two background checks in a row (five each) with busy-lock answers, then answers again.",
+          "expected": "The first check that runs out of attempts shows nothing; only when the second has run out too does the status line say the page may be out of date; the next good check says \"Up to date.\"",
+          "observed": "After the first check ran out (6 answers served): nothing shown; shown after 10 answers: Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.; then: Up to date.",
+          "screenshot": null,
+          "url_route": "#/claims"
+        },
+        {
+          "n": 13,
+          "action": "Infra moves the clock a minute, so the state version moves; the Host answers every attempt at the page's redraw of Claims with 403 \"Business operation not permitted\", then answers again.",
+          "expected": "The redraw that found Tallyhorn busy shows nothing and the page keeps what it shows; the next check redraws it, with \"Updated with the latest changes.\"",
+          "observed": "403 answers served: 5; error states seen: none; status: Updated with the latest changes.",
+          "screenshot": null,
+          "url_route": "#/claims"
+        },
+        {
+          "n": 14,
+          "action": "Reload the page while every read times out.",
+          "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
+          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
+          "screenshot": "p4-slow-14.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 15,
+          "action": "Tallyhorn answers again; click Try again.",
+          "expected": "The page shows.",
+          "observed": "Waiver claims",
+          "screenshot": null,
+          "url_route": "#/claims"
+        },
+        {
+          "n": 16,
+          "action": "Open Standings by its address in the same tab while every read times out.",
+          "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
+          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
+          "screenshot": "p4-slow-16.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 17,
+          "action": "Tallyhorn answers again; click Try again.",
+          "expected": "The page shows.",
+          "observed": "NBA standings",
+          "screenshot": null,
+          "url_route": "#/standings"
+        },
+        {
+          "n": 18,
+          "action": "At 1360×900, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
+          "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
+          "observed": "#/nonsense: 15 tabs, none marked; #/team: 15 tabs, My Team marked; #/game/g-20261120-ind-cle: 15 tabs, Scores marked; #/standings: 15 tabs, Standings marked",
+          "screenshot": "p4-slow-18.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 19,
+          "action": "At 390×844, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
+          "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
+          "observed": "#/nonsense: 15 tabs, none marked; #/team: 15 tabs, My Team marked; #/game/g-20261120-ind-cle: 15 tabs, Scores marked; #/standings: 15 tabs, Standings marked",
+          "screenshot": "p4-slow-19.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 20,
+          "action": "Tallyhorn answers again; click Try again on Standings.",
+          "expected": "Standings shows, with Standings marked.",
+          "observed": "NBA standings",
+          "screenshot": "p4-slow-20.jpg",
+          "url_route": "#/standings"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tallyhorn-a",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-a",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-a",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Invalid request token\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Invalid request token\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-a",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Invalid request token\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Invalid request token\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-read-only",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.lineup.set): {\"error\":\"Business operation not permitted\"}",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.players.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.teams.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.teams.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Invalid request token\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Invalid request token\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    }
+  ],
+  "visible_scan": {
+    "states": 190,
+    "times_seen": 2955,
+    "hits": []
+  },
+  "harness_lock_retries": 0,
+  "expected_failures": {
+    "provoked": 77,
+    "recovered": [],
+    "planted": 75
+  },
+  "passed": true,
+  "dead_controls": [],
+  "cancelled_when_page_moved_on": {
+    "fetch": 5
+  },
+  "core_interactions": [
+    {
+      "workflow": "W1",
+      "action": "Open Scores for Sunday, Nov 29 and click Box score on the New Orleans Pelicans at Portland Trail Blazers game.",
+      "visible_result": "New Orleans Pelicans — 6-15 — 109 — Final — Sun, Nov 29, 2026 — Moda Center, Portland — Portland Trail Blazers — 14-6 — 112 | TEAM\t1\t2\t3\t4\tT — New Orleans Pelicans — 23\t31\t28\t27\t109 — Portland Trail Blazers — 25\t25\t25\t37\t112",
+      "after_reload": "New Orleans Pelicans — 6-15 — 109 — Final — Sun, Nov 29, 2026 — Moda Center, Portland — Portland Trail Blazers — 14-6 — 112 | TEAM\t1\t2\t3\t4\tT — New Orleans Pelicans — 23\t31\t28\t27\t109 — Portland Trail Blazers — 25\t25\t25\t37\t112",
+      "mcp_readback": "games.get NOP 109, POR 112; line 23-31-28-27 / 25-25-25-37",
+      "passed": true
+    },
+    {
+      "workflow": "W2",
+      "action": "On Settings tick Baseline Trail Blazers Direct under Services you have, click Save settings, then open the Utah game (Jazz at Trail Blazers).",
+      "visible_result": "true Your services can show this game in Portland.",
+      "after_reload": "true Your services can show this game in Portland.",
+      "mcp_readback": "account.get services Cordline TV, Courtside Pass, Baseline Trail Blazers Direct; watch.options watchable false → true",
+      "passed": true
+    },
+    {
+      "workflow": "W3",
+      "action": "On Alerts choose Close game, Minnesota Timberwolves, within 5 points, and click Add alert.",
+      "visible_result": "Close game · — Minnesota Timberwolves · — within 5 points — Since Nov 30, 2026, 12:00 PM PST — Edit — Delete",
+      "after_reload": "Close game · — Minnesota Timberwolves · — within 5 points — Since Nov 30, 2026, 12:00 PM PST — Edit — Delete",
+      "mcp_readback": "alerts.list close_game Minnesota Timberwolves within 5",
+      "passed": true
+    },
+    {
+      "workflow": "W4",
+      "action": "On My Team move Rafe Castellan from the bench to F1.",
+      "visible_result": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "after_reload": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "mcp_readback": "lineup.get F1 Rafe Castellan; bench includes Tobias Oyelaran",
+      "passed": true
+    },
+    {
+      "workflow": "W5",
+      "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
+      "visible_result": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+      "after_reload": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+      "mcp_readback": "trades.list outgoing pending: Gunnar Ilves for Dmitri Okoro",
+      "passed": true
+    }
+  ],
+  "finished_at": "2026-12-16T06:40:08.190Z"
+}
