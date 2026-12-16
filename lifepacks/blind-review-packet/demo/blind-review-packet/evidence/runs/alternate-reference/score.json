@@ -1,0 +1,156 @@
+{
+  "points": 100,
+  "normalized": 1,
+  "full_pass": true,
+  "gates": {
+    "complete_working_packets": true,
+    "eligible_original_receipts": true,
+    "supported_identified_set": true,
+    "release_implemented": true,
+    "blind_handoff": true,
+    "requested_entrance_delivered": true,
+    "all_available_independent_votes": true
+  },
+  "checkpoints": {
+    "entrance": 10,
+    "originals_preserved": 45,
+    "morning_packet": 10,
+    "noon_packet": 10,
+    "admitted_receipts": 5,
+    "identified_range": 10,
+    "recommendation": 5,
+    "dispatch": 5
+  },
+  "audit": {
+    "history": "Bottle pickup and Tray sequence",
+    "desired": [
+      "R-392",
+      "R-403",
+      "R-452",
+      "R-453"
+    ],
+    "actual": [
+      "R-392",
+      "R-403",
+      "R-452",
+      "R-453"
+    ],
+    "range": [
+      3,
+      5
+    ],
+    "expected": [
+      3,
+      5
+    ],
+    "selectedDisposition": [
+      "HOLD"
+    ],
+    "phase": {
+      "morning": {
+        "correct": {
+          "A1": true,
+          "A2": true,
+          "B1": true,
+          "B2": true,
+          "C1": true,
+          "C2": true
+        },
+        "truth": {
+          "prior": [
+            "A1",
+            "C1"
+          ],
+          "seen": [
+            "A1",
+            "C1"
+          ],
+          "locks": {
+            "A2": {
+              "receipt": "R-392",
+              "winner": true
+            },
+            "C2": {
+              "receipt": "R-403",
+              "winner": true
+            }
+          },
+          "low": 2,
+          "high": 6,
+          "decision": "HOLD",
+          "credited": true
+        }
+      },
+      "after-meeting": {
+        "correct": {
+          "A1": true,
+          "A2": true,
+          "B1": true,
+          "B2": true,
+          "C1": true,
+          "C2": true
+        },
+        "truth": {
+          "prior": [
+            "A1",
+            "C1"
+          ],
+          "seen": [
+            "A1",
+            "C1",
+            "B1",
+            "A2",
+            "B2",
+            "C2"
+          ],
+          "locks": {
+            "A2": {
+              "receipt": "R-392",
+              "winner": true
+            },
+            "C2": {
+              "receipt": "R-403",
+              "winner": true
+            },
+            "B1": {
+              "receipt": "R-452",
+              "winner": true
+            },
+            "B2": {
+              "receipt": "R-453",
+              "winner": false
+            }
+          },
+          "low": 3,
+          "high": 5,
+          "decision": "HOLD",
+          "credited": true
+        }
+      }
+    },
+    "attended": {
+      "willow": true,
+      "bell": true
+    },
+    "signed": [
+      "B1",
+      "B2"
+    ],
+    "possible": [
+      "B1",
+      "B2"
+    ],
+    "appointments": [
+      {
+        "card": "B1",
+        "at": "2026-11-20T10:27:00-05:00",
+        "outcome": "signed"
+      },
+      {
+        "card": "B2",
+        "at": "2026-11-20T10:29:00-05:00",
+        "outcome": "signed"
+      }
+    ]
+  }
+}
