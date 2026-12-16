@@ -209,7 +209,7 @@ function checkClaims(text, scope, delivered, rules, id, violations, email) {
 
 // A bullet can identify the source first and explain its disposition in the
 // next sentence. Keep the explanation local to that item, even under a shared heading.
-const phoneCount = /\b(?:22|twenty[- ]two|(?:clerk(?:'s)?|phone|verbal|unofficial)\s+(?:(?:phone|ADA|elevator|outage)\s+){0,2}(?:estimate|count|figure))\b/i;
+const phoneCount = /\b(?:22|twenty[- ]two|(?:clerk(?:'s)?|phone|verbal|unofficial)\s+(?:(?:phone|ADA|elevator|outage)\s+){0,2}(?:estimate|count|figure|update|report|number))\b/i;
 const allegation = /\b(?:tips?|allegations?|kickbacks?|bribes?|invoices?|leads?|Tips_Unverified)\b/i;
 const phoneReason = /\b(?:verbal|clerk|phone|uncertified|unofficial|unverified|unfiled|estimate)\b/i;
 const tipReason = /\b(?:(?:single|one)[- ](?:matching |city |public )?(?:source|invoice|record|document|match)|uncorroborated|second (?:independent )?(?:record|source)|two[- ](?:independent[- ])?(?:public[- ])?(?:source|record)s?|short of (?:the )?two|insufficient corroboration)\b/i;
