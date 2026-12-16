@@ -1,6 +1,6 @@
 # Validation evidence
 
-[Current task, controls and evaluation](astra-r2/README.md)
+[Current task, controls and evaluation](astra-r2/README.md) — both live trials scored 100. The unhinted difficulty requirement is unmet.
 
 ## Historical versions
 

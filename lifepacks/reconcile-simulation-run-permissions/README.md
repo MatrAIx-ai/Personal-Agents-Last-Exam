@@ -4,6 +4,8 @@ Nadia Rao audits a partial CP21 campaign before authorizing a single rehearsal d
 
 [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Current evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r2/README.md) · [Earlier attempts](demo/reconcile-simulation-run-permissions/evidence/astra-responses/README.md)
 
+**Current result.** The [two fresh trials](demo/reconcile-simulation-run-permissions/evidence/astra-r2/README.md) each scored 100. Both pairs of drafts were saved. The task misses the unhinted difficulty requirement.
+
 ## Decision and scoring
 
 In the August 10 audit, r01 is running and r02 is queued. At the second audit r01 has completed and its receipt matches the output, but the Benchline result is still a candidate. At draft time r02 is still waiting. Both jobs share a configuration and submission script. Their submission times differ by 60 seconds. With Nadia's 90-second boundary, the peer keeps the handoff on hold and she wants scratch seed 90101. Changing just that boundary to 30 seconds excludes the peer. The same evidence then calls for the missing registered run r03 and seed 74103. The expansion remains a proposal in both histories.
