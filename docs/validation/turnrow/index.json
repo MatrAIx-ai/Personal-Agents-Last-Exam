@@ -367,6 +367,10 @@
     {
       "package": "bb26067",
       "note": "2026-12-16: the GUI standard of 2026-12-16 and the review of 2026-12-16 (code commit 6b5b8d0), and the GUI evidence moved from docs/validation/turnrow/evidence/ into apps/turnrow/evidence/ (evidence commit bb26067); see revision_2026_12_16"
+    },
+    {
+      "package": "6ffb0dc",
+      "note": "2026-12-16: evidence README only: the W5 Guarantee claims row links w5-05 (the decided claim); package hash f437a20d; the code (6b5b8d0, code hash 952e6275) is unchanged; see revision_2026_12_16"
     }
   ],
   "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3) and the reports listed in historical_reports. The current package is revision_2026_12_15_audit (package a94a174). The files mcp-walkthrough.node22.json, dataset-demo.node22.json, coverage.json, evidence/report.json, evidence/README.md, evidence/load-check.json, the evidence screenshots, browser-acceptance.revision.node22.json and public-runtime.revision.node22.json now hold the runs on a94a174; their versions for 65955d3 are in git history (commit bead2c5), for 48dd9cd at 3860171, and earlier ones at f5a16a8.",
@@ -489,8 +493,8 @@
     }
   },
   "current_package": {
-    "commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
-    "sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
+    "commit": "6ffb0dc2f18a5fb52b4b943504b4134133ab2ce5",
+    "sha256": "f437a20d82cb8cebe867ddee119b329687f3713f2c769f1728efc7d61d37c125",
     "code_commit": "6b5b8d0ae39178b0744d0f6c645da4feaadb8e89",
     "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
     "see": "revision_2026_12_16"
@@ -1161,7 +1165,7 @@
       "must_fix_2_sell_without_event_and_unknown_view": "noPage(): unknown view (Object.hasOwn), extra parts, empty or malformed record ID, unknown quantity or section on the event page show Not found; an empty search is Explore (g1 steps 3-4)",
       "must_fix_3_up_to_date_and_stale_records": "'Up to date.' only after a read; a loading panel and 'Loading…' on a page change; a 3 s background check of the account's version redraws the page in place when it changed (a record deleted elsewhere disappears without a click), waits while a dialog, a focused field, a write or Sell form entries are in use and says a change is waiting; a stale write reads the page again; two failed checks in a row show a warning; an expired session stops the checks (g1 steps 6-11 and 16; W2 steps 6-8)",
       "must_fix_4_report_a_problem_note": "the note stays required (turnrow.claims.file requires note, minLength 1, pattern \\S): label 'What happened? (required)', aria-required, and the dialog's own message for an empty or blank note; the dialog has novalidate (W5 step 3)",
-      "must_fix_5_evidence_location": "docs/validation/turnrow/evidence/ moved into apps/turnrow/evidence/ (merged with layout/) in bb26067 and removed from docs/validation/ in the docs commit"
+      "must_fix_5_evidence_location": "docs/validation/turnrow/evidence/ moved into apps/turnrow/evidence/ (merged with layout/) in bb26067 and removed from docs/validation/ in b247606; the evidence README's W5 Guarantee claims link corrected in 6ffb0dc"
     },
     "gui_standard_2026_12_16": {
       "A1_malformed_addresses": "g1 steps 1-2",
@@ -1188,6 +1192,15 @@
         "commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
         "scope": "apps/turnrow/evidence/ only"
       },
+      "docs_first": {
+        "commit": "b2476067",
+        "scope": "docs/validation/ only",
+        "status": "superseded in this branch by the docs commit after 6ffb0dc"
+      },
+      "evidence_fix": {
+        "commit": "6ffb0dc2f18a5fb52b4b943504b4134133ab2ce5",
+        "scope": "apps/turnrow/evidence/README.md only: the W5 Guarantee claims row links w5-05 (the decided claim) instead of w5-04; the other 25 screen links outside the sequence tables checked against their steps, unchanged"
+      },
       "docs": {
         "scope": "docs/validation/ only (the commit that records this entry)"
       }
@@ -1195,12 +1208,12 @@
     "hashes": {
       "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
       "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder, by the verifier's digestTree algorithm (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
-      "package_sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
+      "package_sha256": "f437a20d82cb8cebe867ddee119b329687f3713f2c769f1728efc7d61d37c125",
       "package_sha256_covers": "all of apps/turnrow/, evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package"
     },
-    "app_package_commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
-    "app_package_sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
-    "app_package_git_tree": "251ae5652b33ad572f49fbea3a7537f666d1db53",
+    "app_package_commit": "6ffb0dc2f18a5fb52b4b943504b4134133ab2ce5",
+    "app_package_sha256": "f437a20d82cb8cebe867ddee119b329687f3713f2c769f1728efc7d61d37c125",
+    "app_package_git_tree": "ecb3e733dfcb9977e2a0a2c6b73c5bb1372f424f",
     "app_package_files": 316,
     "app_package_bytes": 37105934,
     "evidence_files": 143,
@@ -1309,7 +1322,7 @@
       "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
       "coverage_report": "byte-identical to coverage.json",
       "offline_rebuild": "git archive of bb26067: build-contracts, build-fixtures, build-dataset, import-real-events --offline and collect-pictures --offline (TURNROW_RAW and PICTURE_CACHE set to the contributor's folders) leave apps/turnrow/ byte-identical",
-      "merge_with_main": "git merge-tree of bb26067 with 40393ae (the newest main in this clone) is clean; on an archive of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 50/50",
+      "merge_with_main": "git merge-tree --write-tree of 6ffb0dc with upstream main at 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only, not merged) is clean (merged tree afcaa9f3ec7b6f50493ebda6cc9d7ecb3c13e75c; upstream's 58 changed files since the merge base 4d815e7 touch neither apps/turnrow/ nor runtime/); on a scratch copy of the merged tree the verifier passes (49 checks, package hash f437a20d...) and the business tests pass 50/50",
       "browser": {
         "passed": true,
         "checks": 183,
@@ -1334,7 +1347,8 @@
         "report": "apps/turnrow/evidence/report.json",
         "index": "apps/turnrow/evidence/README.md"
       },
-      "load_check": "passed; see load_check"
+      "load_check": "passed; see load_check",
+      "runs_on": "verifier, walkthrough, dataset demo and the merge check on 6ffb0dc; the other checks on bb26067 or on the code commit 6b5b8d0 (6ffb0dc changes one line of apps/turnrow/evidence/README.md; the code hash is unchanged)"
     },
     "not_rerun": [
       "Node 18",
@@ -1342,6 +1356,12 @@
       "CI job command and the independent base validator",
       "browser run in Playwright's own Chromium",
       "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
-    ]
+    ],
+    "previous_package_this_revision": {
+      "commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
+      "sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
+      "git_tree": "251ae5652b33ad572f49fbea3a7537f666d1db53",
+      "status": "superseded in this branch by 6ffb0dc (one line of the evidence README)"
+    }
   }
 }
