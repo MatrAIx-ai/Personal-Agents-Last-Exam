@@ -1,5 +1,5 @@
 'use strict';
-// The invented players for the evaluation dataset: 390, thirteen on each of the NBA's 30 teams (the smoke fixture's 56
+// The authored players for the evaluation dataset: 390, thirteen on each of the NBA's 30 teams (the smoke fixture's 56
 // on seven teams, topped up, and 334 generated), with roles and per-player profiles. The league, its teams and its
 // schedule are real (dev/real-league.cjs); only the players and what follows from them (box scores, fantasy) are
 // synthetic, because the free data has no current rosters and no box scores.

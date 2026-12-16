@@ -125,7 +125,7 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
     period: null, clock: null, player_id: others[i].player_id, injury_update_id: others[i].injury_update_id}));
   for (const n of noted.notices.filter(x => x.kind === 'injury')) noted.injury_updates.find(u => u.injury_update_id === n.injury_update_id).note = 'Sore left knee in a scrimmage; trainers will decide.';
   assert.ok(realism(noted, {clock: INES.clock}).some(p => p.rule === 'notice text' && /" is in \d+ notices/.test(p.detail)));
-  // The names rule fires on an invented stem in three channel names, on a cross-product of fantasy team names, and on two
+  // The names rule fires on an authored stem in three channel names, on a cross-product of fantasy team names, and on two
   // managers sharing a surname.
   const stems = structuredClone(INES.seed);
   stems.channels.filter(ch => ch.kind === 'regional').slice(0, 3).forEach((ch, i) => {ch.name = ['Quarrowfield Sports', 'Quarrowdale Network', 'Quarrowmere Live'][i];});

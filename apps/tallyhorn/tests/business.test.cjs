@@ -1361,3 +1361,86 @@ test('Extreme values: the last day of the calendar reads as an empty day, a whol
   const shown = f.call('tallyhorn.fantasy.trades.list', {direction: 'outgoing'}).offers.find(o => o.offer_id === made.receipt.object_id);
   assert.deepEqual([shown.expires_at, shown.local_expires_at, shown.status], ['9999-12-30T00:00:00Z', '9999-12-30T14:00:00+14:00', 'pending']);
 });
+
+// ---- Re-create at the same instant (GUI standard 9b of 2026-12-16) ----
+// The page's sandbox clock does not move, so every ordinary sequence of writes happens at one instant: create, delete or
+// cancel, then create the same again; edit between; an event at T, then writes at T. None may collide on an ID or answer
+// a seed or internal code; the genuine conflicts (a second active alert of a kind for a team, a second pending claim for
+// a player) still fail.
+const sameInstant = (f, name, args) => {
+  try { return {ok: true, result: f.call(name, args)}; }
+  catch (error) { assert.ok(error.code && error.code !== 'ERR_ASSERTION' && !/seed|internal|plugin/.test(error.code), name + ': ' + error.message); return {ok: false, code: error.code}; }
+};
+
+test('9b: at one unchanged clock, alerts, spoiler mode, favourites, a lineup, claims and offers can be made, changed, removed and made again, with new IDs; duplicates still fail', () => {
+  const f = fixture(), clock = f.ctx.virtual_now;
+  const alert = {kind: 'game_start', team_id: 'tm-gsw'};
+  const first = sameInstant(f, 'tallyhorn.alerts.create', alert).result.receipt.object_id;
+  assert.deepEqual(sameInstant(f, 'tallyhorn.alerts.create', alert), {ok: false, code: 'duplicate_alert'}, 'a second active rule is a genuine conflict');
+  sameInstant(f, 'tallyhorn.alerts.delete', {id: first});
+  const again = sameInstant(f, 'tallyhorn.alerts.create', alert).result.receipt.object_id;
+  assert.notEqual(again, first);
+  const close = sameInstant(f, 'tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-den', margin: 3}).result.receipt.object_id;
+  sameInstant(f, 'tallyhorn.alerts.update', {id: close, patch: {margin: 4}});
+  sameInstant(f, 'tallyhorn.alerts.delete', {id: close});
+  sameInstant(f, 'tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-den', margin: 3});
+  sameInstant(f, 'tallyhorn.alerts.delete', {id: 'ar-blazers-final'});
+  sameInstant(f, 'tallyhorn.alerts.create', {kind: 'game_final', team_id: 'tm-por'});
+  assert.deepEqual(f.call('tallyhorn.alerts.list', {}).alerts.map(a => a.kind + ' ' + a.team.team_id).sort(), ['close_game tm-den', 'game_final tm-por', 'game_start tm-gsw']);
+  for (const enabled of [false, true, false, true]) sameInstant(f, 'tallyhorn.spoilers.set', {id: 'tm-por', patch: {enabled}});
+  for (const ids of [['tm-por', 'tm-gsw'], ['tm-por'], ['tm-por', 'tm-gsw']]) sameInstant(f, 'tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {favorite_team_ids: ids}});
+  for (const patch of [{UTIL1: 'pl-rafe-castellan'}, {UTIL1: null}, {UTIL1: 'pl-rafe-castellan'}]) sameInstant(f, 'tallyhorn.fantasy.lineup.set', {id: W07, patch});
+  assert.equal(slotOf(lineup(f, {lineup_id: W07}), 'UTIL1'), 'pl-rafe-castellan');
+  // A claim cancelled and made again, edited, cancelled and made once more; a second pending claim is refused.
+  sameInstant(f, 'tallyhorn.fantasy.claims.cancel', {id: 'cl-alder-0418'});
+  const claim = {player_id: 'pl-0418', drop_player_id: 'pl-anton-reyes'};
+  const c1 = sameInstant(f, 'tallyhorn.fantasy.claims.create', claim).result.receipt.object_id;
+  assert.deepEqual(sameInstant(f, 'tallyhorn.fantasy.claims.create', {player_id: 'pl-0418'}), {ok: false, code: 'duplicate_claim'}, 'a second pending claim is a genuine conflict');
+  sameInstant(f, 'tallyhorn.fantasy.claims.update', {id: c1, patch: {rank: 1}});
+  sameInstant(f, 'tallyhorn.fantasy.claims.cancel', {id: c1});
+  const c2 = sameInstant(f, 'tallyhorn.fantasy.claims.create', claim).result.receipt.object_id;
+  const claims = f.call('tallyhorn.fantasy.claims.list', {}).claims.filter(c => c.add_player.player_id === 'pl-0418');
+  assert.deepEqual(claims.map(c => c.status).sort(), ['cancelled', 'cancelled', 'pending']);
+  assert.equal(new Set([c1, c2, 'cl-alder-0418']).size, 3);
+  // An offer proposed, cancelled and proposed again.
+  const offer = {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-ezra-kallio'], get_player_ids: ['pl-amari-lindqvist']};
+  const o1 = sameInstant(f, 'tallyhorn.fantasy.trades.propose', offer).result.receipt.object_id;
+  sameInstant(f, 'tallyhorn.fantasy.trades.cancel', {id: o1});
+  const o2 = sameInstant(f, 'tallyhorn.fantasy.trades.propose', offer).result.receipt.object_id;
+  assert.notEqual(o1, o2);
+  // A free agent added and dropped goes on waivers, so adding him again is refused by the waiver rule, and he can be claimed.
+  const fa = f.call('tallyhorn.players.search', {fantasy_status: 'free_agent', limit: 1}).players[0].player_id;
+  sameInstant(f, 'tallyhorn.fantasy.roster.add', {player_id: fa, drop_player_id: 'pl-hollis-brandvold'});
+  sameInstant(f, 'tallyhorn.fantasy.roster.drop', {id: fa});
+  assert.deepEqual(sameInstant(f, 'tallyhorn.fantasy.roster.add', {player_id: fa}), {ok: false, code: 'player_unavailable'});
+  assert.ok(sameInstant(f, 'tallyhorn.fantasy.claims.create', {player_id: fa}).ok);
+  assert.equal(f.ctx.virtual_now, clock, 'the clock never moved');
+});
+
+test('9b: right after each of the week\'s events, at the event\'s own instant, alerts, a lineup, claims, offers and spoiler mode can be written, removed and written again', () => {
+  const sorted = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  let calls = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    const f = fixture();
+    for (const e of sorted.slice(0, i + 1)) f.event(e);
+    const T = f.ctx.virtual_now, write = (name, args) => { calls++; return sameInstant(f, name, args); };
+    write('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-gsw'});
+    const al = f.call('tallyhorn.alerts.list', {}).alerts.find(x => x.kind === 'game_start' && x.team.team_id === 'tm-gsw');
+    write('tallyhorn.alerts.delete', {id: al.alert_id});
+    assert.ok(write('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-gsw'}).ok);
+    const lu = f.call('tallyhorn.fantasy.lineup.get', {}).lineup, bench = lu.bench.find(p => !p.locked), slot = lu.slots.find(s => !s.player || !s.player.locked);
+    if (bench && slot && lu.editable) { write('tallyhorn.fantasy.lineup.set', {id: lu.lineup_id, patch: {[slot.slot]: bench.player_id}}); write('tallyhorn.fantasy.lineup.set', {id: lu.lineup_id, patch: {[slot.slot]: slot.player ? slot.player.player_id : null}}); }
+    const w = f.call('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 1}).players[0], drop = f.call('tallyhorn.fantasy.roster.get', {}).roster.players[0];
+    if (w && !f.call('tallyhorn.fantasy.claims.list', {status: ['pending']}).claims.some(c => c.add_player.player_id === w.player_id)) {
+      const made = write('tallyhorn.fantasy.claims.create', {player_id: w.player_id, drop_player_id: drop.player_id});
+      if (made.ok) { write('tallyhorn.fantasy.claims.cancel', {id: made.result.receipt.object_id}); assert.ok(write('tallyhorn.fantasy.claims.create', {player_id: w.player_id, drop_player_id: drop.player_id}).ok); }
+    }
+    const theirs = f.call('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'}).roster.players[0];
+    const offer = {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [drop.player_id], get_player_ids: [theirs.player_id]};
+    const o = write('tallyhorn.fantasy.trades.propose', offer);
+    if (o.ok) { write('tallyhorn.fantasy.trades.cancel', {id: o.result.receipt.object_id}); assert.ok(write('tallyhorn.fantasy.trades.propose', offer).ok); }
+    for (const enabled of [true, false, true]) write('tallyhorn.spoilers.set', {id: 'tm-gsw', patch: {enabled}});
+    assert.equal(f.ctx.virtual_now, T);
+  }
+  assert.ok(calls > 200, calls + ' writes');
+});

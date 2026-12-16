@@ -3,7 +3,7 @@
 // clock.json), the second account's separate-run task data (examples/task-data/seed.json, binding.json, dataset.json),
 // examples/scenario.json, examples/events.json and the record counts in contribution/dataset.json.
 // The league is the real NBA (dev/real-league.cjs, from the snapshot in data/real/): its 30 teams, arenas, seasons,
-// national partners, and the real games, tip-off times and scores the fixture uses. Synthetic and invented: the 56
+// national partners, and the real games, tip-off times and scores the fixture uses. Synthetic, written for Tallyhorn: the 56
 // players and their per-game profiles, the regional channels, the services and their carriage, which games a national
 // partner carries, the injury updates, the accounts and the fantasy league. Box-score lines are worked out from each
 // player's listed profile and the game's real final score by the fixed arithmetic in line() and box(); nothing is drawn
@@ -32,11 +32,11 @@ const people = [
 ];
 const binding = owner => ({people, accounts: [{app_id: 'tallyhorn', account_id: 'tallyhorn-' + owner, owner_person_id: 'person-' + owner}], objects: {}});
 
-// ---- League catalog: real teams, arenas, seasons and national partners; invented regional channels, league pass and
+// ---- League catalog: real teams, arenas, seasons and national partners; authored regional channels, league pass and
 // services (dev/real-league.cjs) ----
 const {league, seasons, regions, venues, teams, channels, services, league_dates} = R;
 
-// ---- Players (invented): [id, name, team abbreviation, positions, jersey, per-game profile {pts, reb, ast, stl, blk, tov,
+// ---- Players (authored): [id, name, team abbreviation, positions, jersey, per-game profile {pts, reb, ast, stl, blk, tov,
 // three share, min}]. Five players and three reserves on each of ten real teams. ----
 const P = (player_id, name, team, positions, jersey_number, pts, reb, ast, stl, blk, tov, three, min) =>
   ({player: {player_id, name, team_id: 'tm-' + team, positions, jersey_number}, profile: {pts, reb, ast, stl, blk, tov, three, min}});
@@ -406,7 +406,7 @@ function dataset(id, description, seed, transformations) {
   return {schema_version: 'pale.dataset.v1', dataset_id: id, version: '1.0.0', description, record_source_ids: SOURCES.map(x => x.source_id),
     sources: [...SOURCES.filter(x => x.kind === 'collected'),
       {source_id: 'authored', kind: 'synthetic',
-        description: 'Synthetic records authored for this package by @byshail: the ' + players.length + ' invented players and their per-game profiles, the regional channels, the league pass, the services and their carriage, which games a national partner carries, the injury updates, the two accounts, their alert rules, notices and seen marks, and the Mossgate fantasy league. Every one is a literal in dev/build-fixtures.cjs or dev/real-league.cjs; box-score lines are worked out from the listed per-player profiles and each game\'s real final score by fixed arithmetic. All people are invented.',
+        description: 'Synthetic records authored for this package by @byshail: the ' + players.length + ' authored players and their per-game profiles, the regional channels, the league pass, the services and their carriage, which games a national partner carries, the injury updates, the two accounts, their alert rules, notices and seen marks, and the Mossgate fantasy league. Every one is a literal in dev/build-fixtures.cjs or dev/real-league.cjs; box-score lines are worked out from the listed per-player profiles and each game\'s real final score by fixed arithmetic. All people are authored for Tallyhorn.',
         uri: null, license: 'MIT', usage: 'permitted', collection: null,
         generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}}],
     transformations, expected_counts: {records: records(seed).length, assets: 0},
@@ -422,7 +422,7 @@ write('examples/events.json', events);
 write('examples/task-data/seed.json', noa);
 write('examples/task-data/binding.json', binding('noa'));
 const realTransform = 'The league, its teams, arenas, seasons, national partners and the games the fixture uses come from the snapshot in data/real/ (dev/import-balldontlie.cjs, dev/import-venues.cjs), through dev/real-league.cjs; a game\'s ID, season and tip-off time in its home arena\'s zone are derived from it.';
-write('contribution/dataset.json', dataset('tallyhorn-smoke', 'Smoke fixtures for Tallyhorn on the real NBA: its ' + teams.length + ' teams, arenas, seasons and national partners, and ' + games.length + ' real games of ten teams (with their real tip-off times and scores) from November and December 2026 and one from December 2025; ' + players.length + ' invented players on those ten teams; invented regional channels, league pass, services and carriage; Ines Albarran\'s account with the Mossgate fantasy league.',
+write('contribution/dataset.json', dataset('tallyhorn-smoke', 'Smoke fixtures for Tallyhorn on the real NBA: its ' + teams.length + ' teams, arenas, seasons and national partners, and ' + games.length + ' real games of ten teams (with their real tip-off times and scores) from November and December 2026 and one from December 2025; ' + players.length + ' authored players on those ten teams; authored regional channels, league pass, services and carriage; Ines Albarran\'s account with the Mossgate fantasy league.',
   ines, [realTransform]));
 write('examples/task-data/dataset.json', dataset('tallyhorn-noa', 'The second account\'s task data for a separate run: Noa Petrakis, an international fan of the Minnesota Timberwolves who holds Courtside Pass and has no fantasy team, with the smoke fixtures\' league, players and games.',
   noa, [realTransform, 'The league catalog, games and injury updates are those of fixtures/minimal.json; the account state is Noa\'s own and there is no fantasy league.']));

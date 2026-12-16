@@ -4,7 +4,7 @@
 // score (current season) or the score alone (earlier seasons). realGameEvents() takes the score from the real game: the
 // final score, the number of periods and the end-of-quarter scores are real; the minutes between tip-off and each event,
 // and the late-fourth-quarter score (interpolated between the real end of the third quarter and the final), are
-// synthetic. Box scores share 240 minutes (25 more per overtime) among the invented players available that day by role,
+// synthetic. Box scores share 240 minutes (25 more per overtime) among the authored players available that day by role,
 // then points (adding up to the real team score), shooting, rebounds, assists, steals, blocks and turnovers by profile.
 const {rng, clamp, allocate, plus} = require('./util.cjs');
 const {tzOf} = require('./league.cjs');

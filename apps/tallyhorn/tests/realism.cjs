@@ -3,7 +3,7 @@
 // its teams, arenas and games are real, so they are checked against the committed snapshot (data/real/, through
 // dev/real-league.cjs): every game, its date, tip-off, season and score must be the real one ('real data'). Everything
 // synthetic is held to realism rules: shooting ranges and stat lines, minutes and roles, the timing of game events,
-// injury-note wording, manager habits, date rules and invented names. realism(seed, {clock}) returns problems as {rule, detail}. tests/dataset.test.cjs runs it on
+// injury-note wording, manager habits, date rules and authored names. realism(seed, {clock}) returns problems as {rule, detail}. tests/dataset.test.cjs runs it on
 // both delivered accounts (no problems) and on a deliberately bad copy for each rule (each rule fires). The smoke
 // fixture is hand-made test data and is not held to these rules.
 const ms = Date.parse;
@@ -42,8 +42,8 @@ const ANCHORS = [['g-20250622-ind-okc', {home: 103, away: 91}, 4], ['g-20251021-
 // Real players' names are checked by hash (dev/dataset/util.cjs keeps no names in clear).
 const {REAL_PEOPLE_SHA256, REAL_PLAYER_HASHES, personHash} = require('../dev/dataset/util.cjs');
 const plugin = require('../plugin.cjs');
-// Words that real venue, channel and service names share, which are not invented prefixes.
-// 'baseline' is the invented regional network's brand, shared by its channels as a real regional network's name is.
+// Words that real venue, channel and service names share, which are not authored prefixes.
+// 'baseline' is the authored regional network's brand, shared by its channels as a real regional network's name is.
 const GENERIC_NAME_WORDS = new Set(['arena', 'center', 'fieldhouse', 'pavilion', 'hall', 'coliseum', 'sports', 'network', 'channel', 'live', 'plus', 'direct', 'cable', 'pass',
   'baseline']);
 // The words of the App's own notice templates (src/notices.cjs) and its reason codes: fixed product wording.
@@ -78,7 +78,7 @@ function measures(seed, {clock}) {
 }
 function nameMeasures(seed) {
   const cityWords = new Set(seed.teams.flatMap(t => t.name.toLowerCase().split(' ').slice(0, -1))), nicknames = new Set(seed.teams.map(t => t.name.toLowerCase().split(' ').at(-1).replace(/s$/, '')));
-  // Only invented names: the teams, arenas and national partners are real.
+  // Only authored names: the teams, arenas and national partners are real.
   const groups = {channels: seed.channels.filter(c => c.kind !== 'national').map(c => c.name), services: seed.services.map(c => c.name),
     fantasy_teams: (seed.fantasy?.teams ?? []).map(t => t.name)};
   const stems = new Map();
@@ -330,7 +330,7 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
       flag('fixed times', label + ' cluster at a few clock times');
     }
   }
-  // 11. Player names are invented and varied: no given name or surname used by more than two players, no run of three names
+  // 11. Player names are authored and varied: no given name or surname used by more than two players, no run of three names
   // with one given name at the top of the alphabetical list, and no real team, league or player name.
   const nameUses = new Map();
   for (const p of seed.players) {const [given, ...rest] = p.name.split(' '); for (const k of ['given name ' + given, 'surname ' + rest.join(' ')]) nameUses.set(k, (nameUses.get(k) ?? 0) + 1);}
@@ -339,7 +339,7 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
   for (let i = 2; i < alphabetical.length; i++) {
     if (given(alphabetical[i]) === given(alphabetical[i - 1]) && given(alphabetical[i]) === given(alphabetical[i - 2])) flag('names', 'three names in a row start with ' + given(alphabetical[i]));
   }
-  // Players are invented: none has a real player's name (kept only as hashes) or a real team's or league's.
+  // Players are authored: none has a real player's name (kept only as hashes) or a real team's or league's.
   for (const p of seed.players) if (REAL_NAMES.test(p.name) || realPeople.includes(personHash(p.name)) || REAL_PLAYER_HASHES.has(personHash(p.name))) flag('names', p.player_id + ' is named ' + p.name);
   // 12. Nothing arrives in batches. For kinds of 25 records or more, no local day (Pacific) holds more than 3% of the kind
   // (at least 2). The fantasy league's own calendar explains its clusters, and only those are allowed: the draft (one
@@ -376,7 +376,7 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
       flag('central tendency', label.replace(/_/g, ' ') + ': ' + (x.within_sd * 100).toFixed(1) + '% within one sd and ' + (x.within_half_sd * 100).toFixed(1) + '% within half of one');
     }
   }
-  // 14. Other names: no invented word stem starts words in more than two names (home cities, nicknames and generic words
+  // 14. Other names: no authored word stem starts words in more than two names (home cities, nicknames and generic words
   // aside), no category of names is a word-list cross-product, and the eight managers have their own given names and
   // surnames.
   for (const x of m.names.stems_in_more_than_2) flag('names', 'the stem "' + x.stem + '" starts words in ' + x.names + ' names');

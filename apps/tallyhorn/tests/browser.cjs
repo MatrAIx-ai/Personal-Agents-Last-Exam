@@ -10,8 +10,8 @@
 // Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT] [--channel chrome]
 // --out defaults to .artifacts/tallyhorn-web; the committed evidence run writes into the package's evidence folder with
 // --out apps/tallyhorn/evidence (its screenshots and report.json; the folder's other files are left as they are).
-// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port); a run opens five Hosts (G2
-// restarts the fifth on its own port).
+// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port); a run opens six Hosts (G2
+// restarts the fifth on its own port; G3 resets the sixth).
 // --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
@@ -154,7 +154,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       const id = ID_PATTERN.exec(t);
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
       for (const m of t.matchAll(EMPTY_VALUE)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
-      // No page calls its records or pictures invented or stand-ins (the reviewers' wording rule).
+      // No page uses the wording the reviewers ruled out ("invented", "stand-in").
       for (const m of t.matchAll(/\binvent(?:ed|ion)\b|\bstand-?ins?\b|\bstands? in for\b/gi)) hit('wording', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
       // Core's and the Host's own words never reach the page (GUI standard 2c).
       for (const m of t.matchAll(CORE_WORDS)) hit('core-words', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
@@ -1425,21 +1425,70 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && /within 4 points/.test(await text(page, CHI)));
       return seen.join(' → ');
     }, {shot: false});
+    // The GUI standard's item 2d, with its ruling of 2026-12-16: a standing page whose own record no longer exists (here an
+    // alert deleted over MCP) becomes Not found within one re-read, on Refresh, and after a write refused as stale; the
+    // status line says so only once the page has been redrawn.
+    const notFoundNow = async p => ({nf: await count(p, '[data-not-found]'), title: await p.title(), code: await p.getAttribute('#status', 'data-code'), status: await text(p, '#status'),
+      hash: await p.evaluate(() => location.hash), raw: await coreWords(p)});
+    const GONE = 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset).';
+    const GONE_NOT_SAVED = 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere (deleted, or the run was reset).';
+    const made2d = {};
+    for (const team of ['tm-bos', 'tm-nyk']) {
+      const r = await a.agent.call('tallyhorn.alerts.create', {kind: 'game_final', team_id: team, expected_version: await a.version(), request_id: 'g3-2d-' + team});
+      assert.equal(r.status, 'committed', JSON.stringify(r)); made2d[team] = r.receipt.object_id;
+    }
+    await step(page, 'Open the Boston Celtics final-score alert\'s edit panel (#/alerts/<alert>) and move the focus off its fields; the assistant deletes that alert over MCP. Then press Back, and open the same address again.',
+      'Within one re-read (the check runs every 3 s) Not found replaces the page, with the tab title "Not found · Tallyhorn" and, once redrawn, a status line saying it no longer exists; Back shows the Alerts list, and the address opened again is Not found.', async () => {
+      await go(page, '#/alerts'); await go(page, '#/alerts/' + made2d['tm-bos']);
+      await page.evaluate(() => document.activeElement?.blur());
+      const r = await a.agent.call('tallyhorn.alerts.delete', {id: made2d['tm-bos'], expected_version: await a.version(), request_id: 'g3-2d-delete-bos'});
+      const t0 = Date.now();
+      await page.waitForSelector('[data-not-found]', {timeout: 15000}); await settled(page);
+      const secs = (Date.now() - t0) / 1000, x = await notFoundNow(page);
+      await act(page, () => page.goBack());
+      const back = {hash: await page.evaluate(() => location.hash), alerts: await count(page, '[data-alerts]'), nf: await count(page, '[data-not-found]')};
+      await go(page, '#/alerts/' + made2d['tm-bos']);
+      const again = await notFoundNow(page);
+      check('G3 a standing page whose own record is deleted elsewhere becomes Not found within one re-read, and says so only after the redraw; Back and opening the address again still work',
+        r.status === 'committed' && secs < 8 && x.nf === 1 && x.title === 'Not found · Tallyhorn' && x.code === 'gone' && x.status === GONE && !x.raw
+        && back.hash === '#/alerts' && back.alerts === 1 && back.nf === 0 && again.nf === 1 && again.title === 'Not found · Tallyhorn');
+      return 'Not found after ' + secs.toFixed(1) + ' s; ' + x.status + ' Back: ' + back.hash + ' (the list); opened again: Not found';
+    });
+    await step(page, 'With the background check paused, open the New York Knicks final-score alert\'s edit panel; the assistant deletes that alert; click Refresh.',
+      'Refresh reads the page again and, as its alert has gone, shows Not found, with the status line saying so.', async () => {
+      await go(page, '#/alerts');
+      await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await go(page, '#/alerts/' + made2d['tm-nyk']);
+      const r = await a.agent.call('tallyhorn.alerts.delete', {id: made2d['tm-nyk'], expected_version: await a.version(), request_id: 'g3-2d-delete-nyk'});
+      const n = await renders(page);
+      await page.click('[data-action=refresh]');
+      await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+      const x = await notFoundNow(page);
+      await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      check('G3 Refresh on a standing page whose own record was deleted elsewhere shows Not found, with a true status line', r.status === 'committed' && x.nf === 1 && x.title === 'Not found · Tallyhorn' && x.code === 'gone' && x.status === GONE);
+      return x.status + ' (' + x.title + ')';
+    }, {shot: false});
     await step(page, 'With the background check paused, click Edit on the Denver Nuggets alert; the assistant deletes that alert; click Save.',
-      'Tallyhorn refuses the stale save; the page reads the current state again and stays: the address is the Alerts list, which says the alert was deleted elsewhere; never Not found.', async () => {
+      'Tallyhorn refuses the stale save; the page reads the current state again, and as the alert has gone it shows Not found; only then does the status line say that nothing was saved because the alert no longer exists.', async () => {
       await go(page, '#/alerts');
       await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
       await act(page, () => page.click(DEN + ' [data-action=edit-alert]'));
       const r = await a.agent.call('tallyhorn.alerts.delete', {id: g3made['tm-den'], expected_version: await a.version(), request_id: 'g3-delete-den'});
+      await page.evaluate(() => {
+        const s = document.querySelector('#status'), seen = window.__statusSeen = [];
+        window.__statusWatch = new MutationObserver(() => seen.push((document.querySelector('[data-not-found]') ? 'notfound|' : 'page|') + s.textContent));
+        window.__statusWatch.observe(s, {childList: true, characterData: true, subtree: true});
+      });
       const n = await renders(page);
       await page.click('#alert-edit-form [data-action=save-alert]');
       await after(page, n); await settled(page);
-      const x = {hash: await page.evaluate(() => location.hash), nf: await count(page, '[data-not-found]'), note: (await page.locator('[data-address-note]').allInnerTexts()).join(' '),
-        gone: await count(page, DEN), title: await page.title(), code: await page.getAttribute('#status', 'data-code')};
+      const seen = await page.evaluate(() => { window.__statusWatch.disconnect(); return window.__statusSeen; });
+      const x = await notFoundNow(page);
       await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
-      check('G3 a Save refused because the alert was deleted elsewhere keeps the Alerts page (address #/alerts) with a sentence saying so, never Not found',
-        r.status === 'committed' && x.hash === '#/alerts' && x.nf === 0 && x.note === 'The alert you were editing has been deleted elsewhere, so it is no longer listed.' && x.gone === 0 && x.title === 'Alerts · Tallyhorn' && x.code === 'stale_version');
-      return x.note + ' (' + x.hash + ', ' + x.title + '); status: ' + await text(page, '#status');
+      check('G3 a Save refused as stale because its alert was deleted elsewhere reads again and shows Not found; the status line says nothing was saved only after the redraw',
+        r.status === 'committed' && x.nf === 1 && x.title === 'Not found · Tallyhorn' && x.code === 'gone' && x.status === GONE_NOT_SAVED
+        && seen.includes('notfound|' + GONE_NOT_SAVED) && !seen.includes('page|' + GONE_NOT_SAVED) && !seen.some(t => /now shows the current state/.test(t)));
+      return seen.join(' → ');
     });
     await step(page, 'Click Edit on the Chicago Bulls alert, then press the browser\'s Back button.', 'The panel closes with the address (#/alerts), and the focus goes back to that alert\'s Edit button, which says it is collapsed.', async () => {
       await go(page, '#/alerts');
@@ -1481,6 +1530,58 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && (await count(page, '[data-available] tr[data-player="Dario Venn"]')) === 1);
       return 'Week ' + lastWeek + ' tabs: ' + tabs.join(' | ') + '; box: ' + box.said + '; address: ' + fromAddress.note;
     }, {shot: false});
+    await step(page, 'On Standings click the W column to sort by it; then click the Portland Trail Blazers, while the test slows the team read.',
+      'A change of view inside the page (the sort) shows the loading panel at once, not only aria-busy; on the way to the team the tab title changes at once to "Team · Tallyhorn", then to the team\'s name.', async () => {
+      await go(page, '#/standings');
+      const watchCue = () => page.evaluate(() => {
+        const seen = window.__cueSeen = [];
+        const note = () => { const l = document.querySelector('[data-loading]'); seen.push((l && l.getClientRects().length ? 'cue' : 'none') + '|' + document.title); };
+        window.__cueWatch = new MutationObserver(note); window.__cueWatch.observe(document.documentElement, {subtree: true, childList: true, characterData: true});
+      });
+      const stopCue = () => page.evaluate(() => { window.__cueWatch.disconnect(); return window.__cueSeen; });
+      await watchCue();
+      await act(page, () => page.click('[data-sort=w]'));
+      const sortSeen = await stopCue(), sorted = await page.evaluate(() => location.hash);
+      const slowTeam = async route => { const b = route.request().postDataJSON(); if (b.name === 'tallyhorn.teams.get') await new Promise(z => setTimeout(z, 1200)); return route.continue(); };
+      await page.route('**/api/call', slowTeam);
+      await watchCue();
+      await act(page, () => page.click('[data-team-row="Portland Trail Blazers"] a'));
+      const teamSeen = await stopCue();
+      await page.unroute('**/api/call', slowTeam);
+      check('G3 a change of view inside a page (a standings sort) shows the visible loading panel, not only aria-busy', /#\/standings\/[^/]+\/w$/.test(sorted) && sortSeen.some(x => x.startsWith('cue|')));
+      check('G3 the tab title changes at once on navigation ("Team · Tallyhorn" while the team loads), then names the team', teamSeen.includes('cue|Team · Tallyhorn') && (await page.title()) === 'Portland Trail Blazers · Tallyhorn');
+      return 'sort: ' + [...new Set(sortSeen)].slice(0, 3).join(' → ') + '; team: ' + [...new Set(teamSeen)].slice(0, 4).join(' → ');
+    }, {shot: false});
+    // GUI standard item 9b: create, delete or cancel, then create the same again, at the run's unchanged clock.
+    await step(page, 'At the run\'s unchanged clock: in Add an alert choose Game start and the Atlanta Hawks and click Add alert; delete that alert; add the same alert again. Then on Players › On waivers claim the first player (dropping the first player offered), cancel that claim on Claims, and claim him again.',
+      'Each re-creation works at the same instant: one active Atlanta Hawks game-start alert and one pending claim for that player exist over MCP (the cancelled claim beside it), with no seed or internal code on the page.', async () => {
+      const clock = await a.now();
+      await go(page, '#/alerts');
+      const form = '[data-alert-form=new]', hawks = '[data-alert="Atlanta Hawks game_start"]';
+      const addHawks = async () => { await page.selectOption(form + ' select[name=kind]', 'game_start'); await page.selectOption(form + ' select[name=team_id]', {label: 'Atlanta Hawks'});
+        await act(page, () => page.click(form + ' [data-action=add-alert]')); await statusIs(page, 'Alert added'); };
+      await addHawks();
+      await page.click(hawks + ' [data-action=delete-alert]'); await act(page, () => page.click('dialog [data-action=dialog-ok]')); await statusIs(page, 'Alert deleted');
+      await addHawks();
+      const alerts = (await a.read('tallyhorn.alerts.list')).alerts.filter(x => x.kind === 'game_start' && x.team.name === 'Atlanta Hawks');
+      await go(page, '#/players/waivers');
+      // The first player on waivers that the account has no pending claim for.
+      const pendingFor = new Set((await a.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.add_player.name));
+      const row = '[data-available] tr[data-fantasy-status=waivers]', who = (await page.locator(row).evaluateAll(xs => xs.map(x => x.dataset.player))).find(n => !pendingFor.has(n));
+      assert.ok(who, 'a player on waivers with no pending claim');
+      const claimHim = async () => { await go(page, '#/players/waivers'); const r = row + '[data-player="' + who + '"]';
+        await page.selectOption(r + ' select[name=drop]', {index: 1}); await act(page, () => page.click(r + ' [data-action=claim]')); await statusIs(page, 'Claim made for ' + who); };
+      await claimHim();
+      await go(page, '#/claims');
+      await page.click('[data-claim="' + who + '"] [data-action=cancel-claim]'); await act(page, () => page.click('dialog [data-action=dialog-ok]')); await statusIs(page, 'Claim cancelled');
+      await claimHim();
+      const claims = (await a.read('tallyhorn.fantasy.claims.list')).claims.filter(c => c.add_player.name === who);
+      const after = await a.now(), raw = await coreWords(page), status = await page.getAttribute('#status', 'data-code');
+      check('G3 at one unchanged instant an alert can be added, deleted and added again, and a claim made, cancelled and made again, from the page, with no ID collision and no seed or internal code',
+        clock === after && alerts.length === 1 && (await count(page, '#status[data-error]')) === 0 && claims.filter(c => c.status === 'pending').length === 1
+        && claims.filter(c => c.status === 'cancelled').length >= 1 && new Set(claims.map(c => c.claim_id)).size === claims.length && !raw && !status);
+      return 'Clock ' + clock + ' throughout; Atlanta Hawks game-start alerts: ' + alerts.length + '; claims for ' + who + ': ' + claims.map(c => c.status).join(', ');
+    });
     // Menus, panels and focus at 390 px, as at 1360 px in G1.
     const small = await open(a, PHONE);
     await step(small, 'At 390×844: on Alerts click Edit on the Chicago Bulls alert and press Escape; click Delete on it and press Escape; on Trades open Past offers and press Escape; on My Team click Drop on a bench player and press Escape; '
@@ -1517,6 +1618,66 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       return JSON.stringify(seen);
     });
     await small.close();
+    // Claims and offers are only ever cancelled or decided, never deleted: such a record keeps its page, with its new
+    // status. Its "gone" case comes from Infra env.reset, which returns the run to its seed, so a claim made in the run no
+    // longer exists. On a run of its own, so the other sequences keep their state: Not found within one re-read, on
+    // Refresh, and after a write refused as stale.
+    const rr = await host('browser-tallyhorn-reset');
+    const rp = await open(rr);
+    const claimInRun = async () => {
+      const w = (await rr.read('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 1})).players[0];
+      const drop = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players[0];
+      const r = await rr.agent.call('tallyhorn.fantasy.claims.create', {player_id: w.player_id, drop_player_id: drop.player_id, expected_version: await rr.version(), request_id: 'g3-reset-claim'});
+      assert.equal(r.status, 'committed', JSON.stringify(r)); return {id: r.receipt.object_id, name: w.name};
+    };
+    const reset = async () => { const r = await rr.infra.call('env.reset', {expected_version: await rr.version()}); assert.equal(r.status, 'ready', JSON.stringify(r)); };
+    await step(rp, 'On a run of its own, the assistant makes a waiver claim and the page opens it (#/claims/<claim>); Infra resets the run (env.reset), so the claim no longer exists.',
+      'Within one re-read the page becomes Not found, and only then does the status line say that what it showed no longer exists.', async () => {
+      const c = await claimInRun();
+      await go(rp, '#/claims/' + c.id);
+      const shown = await count(rp, '[data-claim="' + c.name + '"][data-focus]');
+      await rp.evaluate(() => document.activeElement?.blur());
+      await reset();
+      const t0 = Date.now();
+      await rp.waitForSelector('[data-not-found]', {timeout: 15000}); await settled(rp);
+      const secs = (Date.now() - t0) / 1000, x = await notFoundNow(rp);
+      check('G3 a claim that no longer exists after env.reset turns its standing page into Not found within one re-read, with a true status line',
+        shown === 1 && secs < 8 && x.nf === 1 && x.title === 'Not found · Tallyhorn' && x.code === 'gone' && x.status === GONE && !x.raw);
+      return 'Not found after ' + secs.toFixed(1) + ' s; ' + x.status;
+    });
+    await step(rp, 'The assistant makes the claim again and the page opens it; with the background check paused, Infra resets the run; click Refresh.', 'Refresh shows Not found, with the status line saying so.', async () => {
+      const c = await claimInRun();
+      await go(rp, '#/claims/' + c.id);
+      await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await reset();
+      const n = await renders(rp);
+      await rp.click('[data-action=refresh]');
+      await rp.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+      const x = await notFoundNow(rp);
+      check('G3 Refresh after env.reset shows Not found for the claim the page showed', x.nf === 1 && x.code === 'gone' && x.status === GONE);
+      return x.status;
+    }, {shot: false});
+    await step(rp, 'The assistant makes the claim again and the page opens it; with the background check paused, Infra resets the run; click "Cancel claim" on it and confirm.',
+      'Tallyhorn refuses the stale cancel; the page reads the current state, shows Not found, and only then says that nothing was saved because the claim no longer exists.', async () => {
+      const c = await claimInRun();
+      await go(rp, '#/claims');
+      await go(rp, '#/claims/' + c.id);
+      await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await reset();
+      await rp.evaluate(() => {
+        const s = document.querySelector('#status'), seen = window.__statusSeen = [];
+        window.__statusWatch = new MutationObserver(() => seen.push((document.querySelector('[data-not-found]') ? 'notfound|' : 'page|') + s.textContent));
+        window.__statusWatch.observe(s, {childList: true, characterData: true, subtree: true});
+      });
+      const n = await renders(rp);
+      await rp.click('[data-claim="' + c.name + '"] [data-action=cancel-claim]'); await rp.click('dialog [data-action=dialog-ok]');
+      await after(rp, n); await settled(rp);
+      const seen = await rp.evaluate(() => { window.__statusWatch.disconnect(); return window.__statusSeen; }), x = await notFoundNow(rp);
+      check('G3 a write refused as stale after env.reset reads again, shows Not found for the claim, and says nothing was saved only after the redraw',
+        x.nf === 1 && x.code === 'gone' && x.status === GONE_NOT_SAVED && seen.includes('notfound|' + GONE_NOT_SAVED) && !seen.includes('page|' + GONE_NOT_SAVED));
+      return seen.join(' → ');
+    });
+    await rp.close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
@@ -2159,7 +2320,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     check('The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them',
       ['AVG null', 'undefined PTS', 'NaN%', '[object Object]', 'Invalid Date', '(null)'].every(flagged) && !['Nullarbor', 'nullable', 'Nanaimo', 'undefinedness', 'non-null'].some(flagged));
     check('No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (' + scanned.states + ' states, every route included)', hits(['empty-value']).length === 0);
-    check('No page state calls its records or pictures invented or stand-ins (' + scanned.states + ' states, every route included)', hits(['wording']).length === 0);
+    check('No page state uses the wording the reviewers ruled out ("invented", "stand-in"; ' + scanned.states + ' states, every route included)', hits(['wording']).length === 0);
     check('No page state shows Core\'s or the Host\'s own words ("App handler failed", internal_error, "MCP request …", "Invalid request token" and the like; ' + scanned.states + ' states, every route included)', hits(['core-words']).length === 0);
     await classifyFailures();
     const unexpected = report.console.filter(x => !x.expected), rec = kind => report.expected_failures.recovered.filter(x => x.kind === kind).reduce((s, x) => s + x.count, 0);

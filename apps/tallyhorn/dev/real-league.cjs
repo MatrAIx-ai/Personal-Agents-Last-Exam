@@ -9,7 +9,7 @@
 //   the standings nor in the playoffs): its date, tip-off, teams, final score and the score of each period;
 // - the league calendar: dated league events (draft, free agency, Summer League, NBA Cup rounds ...) with their sources.
 // Authored here (synthetic, labelled in contribution/dataset.json): the regions each team's channel reaches, one regional
-// channel per team ("Baseline <team>", an invented network), the league-pass channel ("Courtside Pass"), the TV services
+// channel per team ("Baseline <team>", a network written for Tallyhorn), the league-pass channel ("Courtside Pass"), the TV services
 // and their carriage, and which games each national partner carries. No source this App may reuse says which games a
 // national partner aired, so feedsFor() spreads them by weekday the way each season's deals are described, and marks
 // the broadcast-network and streaming games exclusive.
@@ -59,7 +59,7 @@ const teams = REAL.teams.map(t => ({team_id: teamId(t.abbreviation), name: t.nam
   home_region_id: regionOf(t.abbreviation), venue_id: 'v-' + t.abbreviation.toLowerCase()}));
 const teamByAbbr = new Map(teams.map(t => [t.abbreviation, t]));
 
-// ---- Channels (national partners real; regional channels and the league pass invented) ----
+// ---- Channels (national partners real; regional channels and the league pass authored) ----
 const NATIONAL = {ESPN: 'ch-espn', ABC: 'ch-abc', TNT: 'ch-tnt', NBC: 'ch-nbc', 'Prime Video': 'ch-prime-video'};
 const regionalId = abbr => 'ch-baseline-' + abbr.toLowerCase();
 const channels = [
@@ -74,7 +74,7 @@ const ownRegions = abbr => carry(regionalId(abbr), regionsOfChannel(regionalId(a
 const LINEAR = ['ESPN', 'ABC', 'TNT', 'NBC'];
 const WEST = ['POR', 'SAC', 'GSW', 'LAC', 'LAL', 'UTA', 'PHX', 'DEN'], NORTH = ['MIN', 'MIL', 'CHI', 'DET', 'DEN', 'UTA'];
 
-// ---- Services (invented, with invented carriage) ----
+// ---- Services (authored, with authored carriage) ----
 const services = [
   {service_id: 'sv-cordline', name: 'Cordline TV', description: 'Live TV bundle streamed over the internet: ESPN, ABC, TNT and NBC everywhere in the United States and Canada, and every team\'s regional channel in its own region except Baseline Trail Blazers.',
     carriage: [...LINEAR.map(n => carry(NATIONAL[n], DOMESTIC)), ...REAL.teams.filter(t => t.abbreviation !== 'POR').map(t => ownRegions(t.abbreviation))]},

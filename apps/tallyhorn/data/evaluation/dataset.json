@@ -2,7 +2,7 @@
  "schema_version": "pale.dataset.v1",
  "dataset_id": "tallyhorn-evaluation-2025-2026",
  "version": "1.0.0",
- "description": "Evaluation dataset for Tallyhorn, 2025-01-01 through 2026-12-31 (America/Los_Angeles), on the real NBA: its 30 teams, arenas and seasons, 3146 real games (2937 played by the dataset clock, with their real scores; the rest scheduled), 390 invented players with synthetic box scores, 1610 synthetic injury updates, and the account of Ines Albarran with the Mossgate fantasy league. The dataset clock is 2026-11-30T12:00:00-08:00; real games after it are scheduled.",
+ "description": "Evaluation dataset for Tallyhorn, 2025-01-01 through 2026-12-31 (America/Los_Angeles), on the real NBA: its 30 teams, arenas and seasons, 3146 real games (2937 played by the dataset clock, with their real scores; the rest scheduled), 390 authored players with synthetic box scores, 1610 synthetic injury updates, and the account of Ines Albarran with the Mossgate fantasy league. The dataset clock is 2026-11-30T12:00:00-08:00; real games after it are scheduled.",
  "record_source_ids": [
   "balldontlie",
   "wikidata",
@@ -67,7 +67,7 @@
   {
    "source_id": "authored",
    "kind": "synthetic",
-   "description": "Synthetic records copied verbatim from the hand-written smoke fixture (dev/build-fixtures.cjs) by @byshail: the 80 named players, three injury updates, the account settings and the week 5 and week 7 lineups; and the carriage authored in dev/real-league.cjs (the regions each channel reaches, the invented regional channels, league pass and services, and which games a national partner carries). All people are invented.",
+   "description": "Synthetic records copied verbatim from the hand-written smoke fixture (dev/build-fixtures.cjs) by @byshail: the 80 named players, three injury updates, the account settings and the week 5 and week 7 lineups; and the carriage authored in dev/real-league.cjs (the regions each channel reaches, the authored regional channels, league pass and services, and which games a national partner carries). All people are authored for Tallyhorn.",
    "uri": null,
    "license": "MIT",
    "usage": "permitted",
@@ -83,7 +83,7 @@
   {
    "source_id": "generated",
    "kind": "synthetic",
-   "description": "Synthetic records written by dev/build-dataset.cjs from hand-written outlines (dev/dataset/) and a fixed-seed generator: 310 more invented players (none sharing a real NBA player's name), box scores whose lines add up to each real team score, the minutes between tip-off and each game's start and final events and one late-fourth-quarter score per current-season game, injuries, one change of broadcast feeds, the fantasy league, and Ines Albarran's history replayed through the App's own tools and events.",
+   "description": "Synthetic records written by dev/build-dataset.cjs from hand-written outlines (dev/dataset/) and a fixed-seed generator: 310 more authored players (none sharing a real NBA player's name), box scores whose lines add up to each real team score, the minutes between tip-off and each game's start and final events and one late-fourth-quarter score per current-season game, injuries, one change of broadcast feeds, the fantasy league, and Ines Albarran's history replayed through the App's own tools and events.",
    "uri": null,
    "license": "MIT",
    "usage": "permitted",
@@ -111,7 +111,7 @@
       },
       "league-events.json": {
        "bytes": 395946,
-       "sha256": "87429d71b7b66587891303a14f0a6422021ed5fde701c82ddd31be33b18a3403"
+       "sha256": "863e9da20fbfd0eed9447704d4d7efcd7e7dcc61866c4fabf90a21ec620b99aa"
       }
      }
     }
@@ -132,7 +132,7 @@
   }
  ],
  "transformations": [
-  "Real games come from data/real/ through dev/real-league.cjs: each gets an ID, its season (regular season, or play-in and playoffs), its tip-off time in the home arena's zone, invented carriage (or, for the games listed in data/real/national-tv.json, the real network), and, if played before the dataset clock, a start and a final event with its real score (and, in the current season, its real end-of-quarter scores and a box score for the invented players). Real games after the clock are scheduled. The three NBA Cup championships are left out.",
+  "Real games come from data/real/ through dev/real-league.cjs: each gets an ID, its season (regular season, or play-in and playoffs), its tip-off time in the home arena's zone, authored carriage (or, for the games listed in data/real/national-tv.json, the real network), and, if played before the dataset clock, a start and a final event with its real score (and, in the current season, its real end-of-quarter scores and a box score for the authored players). Real games after the clock are scheduled. The three NBA Cup championships are left out.",
   "The account's history from 2025-01-01 to the dataset clock is replayed in time order through the App's tools (spoiler mode, seen marks, alert rules, the account's fantasy moves) and events (game results, injuries, waiver runs, trade offers); the replay's activity rows are dropped.",
   "Games from 22 October to 31 December 2024 are outside the coverage window; they are kept so the 2024-25 standings are complete.",
   "Each seed record and its source: teams (tm-<abbr>), seasons and games (g-<date>-<away>-<home>, the date in the home arena's zone) correspond one to one to data/real/teams.json, seasons.json and games.json, whose records carry their balldontlie id; venues (v-<abbr>) to data/real/venues.json, each with its Wikidata item; the national channels and the networks of the games listed there to data/real/national-tv.json; each league date carries its page (source_url). Players, regions, regional channels, the league pass, services, the other per-game feeds, box scores, injuries and the account's records are authored or generated."

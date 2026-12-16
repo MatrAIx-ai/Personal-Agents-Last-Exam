@@ -1,5 +1,5 @@
 'use strict';
-// Shared helpers for dev/build-dataset.cjs: a seeded random number generator, calendar and time-zone helpers, invented
+// Shared helpers for dev/build-dataset.cjs: a seeded random number generator, calendar and time-zone helpers, authored
 // names and the list of real league, team and player names the generator refuses.
 const {zonedInstant, zonedTime, localDate, addDays, weekday, wallParts} = require('../../src/domain-utils.cjs');
 
@@ -109,7 +109,7 @@ const REAL_PEOPLE_SHA256 = [
   'f2c213d814247a0b', 'f2e1a88bd41f4a6b', 'f856674072fd2091', 'fa398f4dac357210'];
 const personName = name => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 const personHash = name => require('node:crypto').createHash('sha256').update(personName(name)).digest('hex').slice(0, 16);
-// Real NBA players' names the invented-name lists could form (dev/import-real-names.cjs).
+// Real NBA players' names the authored name lists could form (dev/import-real-names.cjs).
 const REAL_PLAYER_HASHES = new Set(require('./real-player-names.json').hashes);
 const isRealPerson = name => REAL_PEOPLE_SHA256.includes(personHash(name)) || REAL_PLAYER_HASHES.has(personHash(name));
 function checkNames(names) {

@@ -389,6 +389,8 @@ const MESSAGES = {
   // Any answer the page has no sentence for (Core's internal_error, an App result it could not check, a fault in the page
   // itself): the page's own calm sentence, never Core's or the browser's words, which stay in `detail`.
   unexpected: 'Tallyhorn could not answer this request.',
+  gone: 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset).',
+  gone_not_saved: 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere (deleted, or the run was reset).',
   changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
@@ -504,10 +506,13 @@ function route() {
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(x => encodeURIComponent(String(x))).join('/');
 // The not-found page, with the page's own sentence when it has one ("There is no fantasy week 0.").
-const notFound = say => Object.assign(Error(MESSAGES.not_found), {code: 'not_found', ...(say ? {say} : {})});
+// gone: the record the address names no longer exists (Tallyhorn answered not_found, or its list no longer has it), as
+// opposed to an address Tallyhorn refuses as not valid. Only a gone record turns a standing page into Not found (see
+// refresh).
+const notFound = (say, gone = false) => Object.assign(Error(MESSAGES.not_found), {code: 'not_found', gone, ...(say ? {say} : {})});
 // A read of a record named in the address: when Tallyhorn finds the name not valid (it is no ID at all) or has no such
 // record, the page is the not-found page, never the App's "Some fields are missing or not valid".
-const byAddress = (promise, say) => promise.catch(e => { throw ['invalid_arguments', 'not_found'].includes(e.code) ? notFound(say) : e; });
+const byAddress = (promise, say) => promise.catch(e => { throw ['invalid_arguments', 'not_found'].includes(e.code) ? notFound(say, e.code === 'not_found') : e; });
 // The tools' pattern for a record's ID, and the longest search words players.search takes (tools.json).
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/, QUERY_MAX = 200;
 // players.search matches the letters and digits of a name; search words need at least one.
@@ -653,10 +658,18 @@ async function write(tool, args, {done, then, box} = {}) {
     const error = thrown && thrown.code ? thrown : Object.assign(Error(MESSAGES.unexpected), {code: 'unexpected', detail: String(thrown && thrown.message || thrown)});
     if (['connection_lost', 'timed_out'].includes(error.code)) fail(Object.assign(Error(MESSAGES[error.code === 'timed_out' ? 'write_timed_out' : error.code]), {code: error.code}), box);
     else {
-      pending.delete(signature); fail(error, box);
+      pending.delete(signature);
       // Refused because the state moved on or the record is gone or decided: the page reads the current state again, so
-      // a record deleted elsewhere disappears.
-      if (['stale_version', 'not_found', 'not_pending', 'offer_expired'].includes(error.code)) { busy = false; versionReadAt = 0; await refresh({keepStatus: true}); refocus(was); }
+      // a record deleted elsewhere disappears. The refusal is said only after the redraw, so a sentence such as "The page
+      // now shows the current state" is true when it appears; when the page's own record has gone, the page is Not found
+      // and the status line says nothing was saved because of that.
+      if (['stale_version', 'not_found', 'not_pending', 'offer_expired'].includes(error.code)) {
+        busy = false; versionReadAt = 0;
+        say('Not saved. Reading the current state…');
+        await refresh({keepStatus: true});
+        if (goneShown) { fail(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); } else fail(error, box && box.isConnected ? box : null);
+        refocus(was);
+      } else fail(error, box);
     }
     return null;
   } finally { busy = false; loading(false); }
@@ -1165,15 +1178,10 @@ async function showAlerts(r) {
   // be read, the list stands and the forms say so in their place.
   const [{alerts}, teamsRead] = await Promise.all([call(T.alerts), softPart(call(T.league).then(x => x.standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name))), () => null)]);
   const teams = teamsRead || [], formsMissing = () => unread('The teams for this form', {'data-part-missing': 'alert-teams'});
-  let editing = r.args[0], gone = false;
-  if (editing && !alerts.some(a => a.alert_id === editing)) {
-    // Opening #/alerts/<alert> for an alert that does not exist is Not found. On the page already standing (a Save
-    // refused because the alert was deleted elsewhere, or a redraw after the change), the page stays: the address goes
-    // back to the list, which says the alert has gone.
-    if (root.dataset.rendered !== location.hash) throw notFound('There is no such alert.');
-    history.replaceState(null, '', hashOf('alerts'));
-    editing = null; gone = true;
-  }
+  const editing = r.args[0];
+  // #/alerts/<alert> for an alert that does not exist is Not found, also when it was deleted elsewhere while its panel
+  // was open (a redraw, Refresh, or a Save refused as stale then reading again): the record the address names is gone.
+  if (editing && !alerts.some(a => a.alert_id === editing)) throw notFound('There is no such alert.', true);
   // #/alerts/<alert> opens that alert's edit panel under its Edit button (aria-expanded). Edit again, Cancel, Escape and
   // Save close it, and the focus goes back to Edit; opening it puts the focus on its first field.
   const editOf = id => '[data-key="' + id + '"] [data-action=edit-alert]';
@@ -1214,7 +1222,6 @@ async function showAlerts(r) {
         }) : null));
   };
   return paint(el('h2', {class: 'title'}, 'Alerts'), readOnlyNote(),
-    gone ? addressNote('The alert you were editing has been deleted elsewhere, so it is no longer listed.') : null,
     el('section', {class: 'card pad', 'data-alerts': ''}, alerts.length ? alerts.map(row) : empty('No alerts', 'Add an alert to hear when a team’s game starts, is close late or ends.')),
     can(T.createAlert) ? el('section', {class: 'card pad'}, el('h3', {}, 'Add an alert'),
       teamsRead ? form(null, (v, box) => write(T.createAlert, {kind: v.kind, team_id: v.team_id, ...(v.margin ? {margin: v.margin} : {})}, {box, done: 'Alert added.'}), 'Add alert') : formsMissing()) : null);
@@ -1423,7 +1430,7 @@ async function showClaims(r) {
   const open = claims.filter(c => c.status === 'pending').sort((a, b) => a.run_at.localeCompare(b.run_at) || a.rank - b.rank), past = claims.filter(c => c.status !== 'pending');
   // #/claims/<claim> opens the page on that claim (from a notice): it is marked and scrolled into view.
   const focus = r.args[0] || null, focused = c => (c.claim_id === focus ? {'data-focus': '', tabindex: '-1'} : {});
-  if (focus && !claims.some(c => c.claim_id === focus)) throw notFound('There is no such claim.');
+  if (focus && !claims.some(c => c.claim_id === focus)) throw notFound('There is no such claim.', true);
   const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, 'data-key': c.claim_id, ...focused(c)},
     el('div', {}, el('span', {class: 'teamline'}, el('strong', {}, '#' + c.rank), avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name)), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null,
       el('div', {class: 'muted'}, 'Runs ', timeEl(c.run_at))),
@@ -1451,7 +1458,7 @@ async function showTrades(r) {
   // #/trades/offer/<offer> opens the page on that offer (from a notice): it is marked, its section opened and scrolled to.
   // #/trades/<team> opens the trade form with that team.
   const focus = r.args[0] === 'offer' ? r.args[1] : null;
-  if (focus && !offers.some(o => o.offer_id === focus)) throw notFound('There is no such offer.');
+  if (focus && !offers.some(o => o.offer_id === focus)) throw notFound('There is no such offer.', true);
   if (r.args[0] && r.args[0] !== 'offer' && r.args.length > 1) throw notFound();
   const partnerOk = !r.args[0] || r.args[0] === 'offer' || fl.teams.some(t => !t.own && t.fantasy_team_id === r.args[0]);
   const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status, 'data-key': o.offer_id,
@@ -1575,8 +1582,12 @@ function endPage(error) { renderNav(route()); fail(error); page.replaceChildren(
 // a write and a redraw after a change always read the account first.
 const FRESH_MS = 5000;
 let versionReadAt = 0;
+// Whether the last render replaced a standing page with Not found because its record had gone: the status line then
+// says so, once the page has been redrawn (never before).
+let goneShown = false;
 async function refresh({keepStatus = false, background = false, nav = false, acc: given = null} = {}) {
   const mine = ++ticket, r = route(), shownAt = pageVersion;
+  goneShown = false;
   if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
   loading(true);
   showLoading(r);
@@ -1608,10 +1619,13 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     if (!missing) {
       try { content = await VIEWS[r.view](r); }
       catch (error) {
-        // Not found applies only while a page is being opened: on a page already standing (Refresh, a redraw after a
-        // change), a refused read of its own record keeps the page, and the status line says so.
-        if (error.code !== 'not_found' || root.dataset.rendered === location.hash) throw error;
+        // Not found applies while a page is being opened. On a page already standing (Refresh, a redraw after a change,
+        // a write refused as stale) a refused read keeps the page, with the status line saying so, except when the
+        // record the address names is gone (deleted elsewhere, or the run was reset): then the page is Not found too.
+        const standing = root.dataset.rendered === location.hash;
+        if (error.code !== 'not_found' || (standing && !error.gone)) throw error;
         missing = error.say || true;  // only the page's own sentences, never the App's message
+        goneShown = standing;
       }
     }
     if (missing) {
@@ -1647,6 +1661,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
       if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
     }
     if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.'); status.dataset.code = 'part_missing'; }
+    else if (goneShown && !keepStatus) { say(MESSAGES.gone); status.dataset.code = 'gone'; }
     else if (!keepStatus) say('Up to date.');
     failedChecks = 0;
     rendered();
@@ -1694,7 +1709,8 @@ async function checkForChanges() {
     } else if (moved && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
       // A good check ends an earlier failed one: the page is known to be current again, once redrawn.
       await refresh({keepStatus: true, background: true, acc: r});
-      if (!status.dataset.error || status.dataset.code === 'check_failed') say('Updated with the latest changes.');
+      // Said only now, after the redraw.
+      if (!status.dataset.error || status.dataset.code === 'check_failed') { if (goneShown) { say(MESSAGES.gone); status.dataset.code = 'gone'; } else say('Updated with the latest changes.'); }
     } else if (!moved) {
       versionReadAt = Date.now();
       if (status.dataset.code === 'check_failed') say('Up to date.');

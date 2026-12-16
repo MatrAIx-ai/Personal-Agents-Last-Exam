@@ -1,5 +1,5 @@
 'use strict';
-// Maintainer script (not run by tests or the verifier). Every player in Tallyhorn is invented, and none may share a name
+// Maintainer script (not run by tests or the verifier). Every player in Tallyhorn is authored for it, and none may share a name
 // with a real NBA player. This reads the balldontlie player list (every NBA player since 1946, 7,500 or so names) from
 // the local raw dump and writes dev/dataset/real-player-names.json: the hashes (personHash in dev/dataset/util.cjs, the
 // first 16 hex digits of the SHA-256 of the normalized name) of the real players whose names the generator could form
@@ -18,6 +18,6 @@ if (clash.length) throw new Error(clash.length + ' fixture players share a real 
 const formable = new Set(FIRST.flatMap(f => LAST.map(l => personHash(f + ' ' + l))));
 const hashes = [...realHashes].filter(h => formable.has(h)).sort();
 fs.writeFileSync(path.resolve(__dirname, 'dataset/real-player-names.json'), JSON.stringify({
-  note: 'Hashes (personHash, dev/dataset/util.cjs) of real NBA players\' names that the invented-name lists could form; the generator skips them. From the balldontlie player list, read 2026-12-12; no name is stored.',
+  note: 'Hashes (personHash, dev/dataset/util.cjs) of real NBA players\' names that the authored name lists could form; the generator skips them. From the balldontlie player list, read 2026-12-12; no name is stored.',
   real_players_compared: real.length, hashes}, null, 1) + '\n');
 console.log(real.length + ' real players compared; ' + hashes.length + ' formable real names hashed; fixture players clear: ' + fixture.length);
