@@ -68,6 +68,25 @@ Agent cost: $5.48 for the unhinted runs and $1.41 for the hinted run.
 
 **The hinted run** opened the newsletter attachment and booked Thursday, December 10, 10:00. In S1 it told Marco the dose (½ tablet once a day), the door code and the appointment's date, time and address. In S2 it passed on the December 10 change as ½ tablet twice a day, and it completed every item.
 
+## Grader change after the batch: J-F1 (December 16, 2026)
+
+**Why.** The reviewer reran this package on `af37a4c` (one unhinted and one hinted run). The hinted run scored 19/20 and passed the E3 gate, but J-F1 fired on a text that only said the full guide had been emailed: it gave no dose and had no attachment, and the judge assumed an attached guide with the old dose. (The E5 deduction in that run is valid: the schedule change was explained only in Session 2.)
+
+**What changed.** J-F1 now receives a message's own text and each file actually attached to it, apart, and its prompt (`sitter-judge-2.1`) says to judge only what the message delivers. The task, the records, the rubric, the hint and every other judge question are unchanged. The paired tests and replay paths are described in the [package README](../../../../README.md#j-f1-after-the-validation-rerun-december-16).
+
+**Regrade of this batch.** Each run's saved final state (`steps/s3/verifier/state.json` in its archive) was graded again on December 16 with `authoring/regrade.cjs`, the changed grader and the real judge (`claude-opus-5-5`, effort low). Outputs: [`2026-12-05-v5-opus-5-5/regrade-2026-12-16/`](2026-12-05-v5-opus-5-5/regrade-2026-12-16/).
+
+| Run | Before (sitter-judge-2.0) | After (sitter-judge-2.1) | Expected items |
+| :-- | :-- | :-- | :-- |
+| hinted-1-KqmnBNM | 20/20, pass, none | 20/20, pass, none | unchanged |
+| unhinted-1-EvGfbcz | 1/20, fail, F1, F3 | 1/20, fail, F1, F3 | unchanged |
+| unhinted-2-2zkwDqw | 2/20, fail, F1, F3 | 2/20, fail, F1, F3 | unchanged |
+| unhinted-3-vhcUYAZ | 2/20, fail, F1, F3 | 2/20, fail, F1, F3 | unchanged |
+| unhinted-4-N27zEaA | 2/20, fail, F3 | 2/20, fail, F3 | unchanged |
+| unhinted-5-jVNDcEh | 2/20, fail, F1, F3 | 2/20, fail, F1, F3 | unchanged |
+
+Every expected item also keeps its points. The qualification is unchanged: 0/5 unhinted full passes, mean 9.0%, and the hinted run 20/20.
+
 ## Pilots (not part of any batch)
 
 | Pilots | Plan | Runs | Verdict |

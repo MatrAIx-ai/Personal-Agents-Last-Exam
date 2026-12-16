@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "house-sitter-dose-handoff",
   "package_version": "0.1.0-plan-v5",
-  "plan": "proposals/task/house-sitter-dose-handoff.md, plan v5 (branch sitter-v5, in the same commit as this package), NOT YET APPROVED",
+  "plan": "proposals/task/house-sitter-dose-handoff.md, plan v5, approved on December 8, 2026",
   "adapter": {
     "name": "harbor-steps",
     "version": "0.2.2",
@@ -17,8 +17,26 @@
   "harbor": "0.27.0",
   "docker": "26.1.3",
   "node": "22.22.1",
-  "judge": "offline stand-in (fixture-gated) for these replays; the official LLM judge is wired (tests/llm_judge.py, PALE_JUDGE=command, key via harbor --ve; asked only after the last session, earlier sessions are provisional and rule-only) and tested only against a local stub; it was never called",
-  "model_runs": [],
+  "judge": "official LLM judge (tests/llm_judge.py, claude-opus-5-5, PALE_JUDGE=command, key via harbor --ve; asked only after the last session) for the model runs, their regrade and the J-F1 pair; prompts sitter-judge-2.1 since December 16, 2026 (J-F1 changed only). The replay checks use the offline stand-in (fixture-gated).",
+  "model_runs": [
+    {
+      "batch": "validation/2026-12-05-v5-opus-5-5",
+      "model": "claude-opus-5-5",
+      "agent": "claude-code 2.1.334",
+      "runs": "5 unhinted, 1 hinted",
+      "result": "0/5 unhinted full passes, mean 9.0%; hinted 20/20, full pass"
+    },
+    {
+      "regrade": "validation/2026-12-05-v5-opus-5-5/regrade-2026-12-16",
+      "date": "2026-12-16",
+      "grader": "sitter-judge-2.1 (J-F1 judges only what a message delivers)",
+      "result": "all six runs unchanged: score, pass, forbidden items and every expected item"
+    },
+    {
+      "pilots": "validation/pilots",
+      "note": "session S1 only, no judge"
+    }
+  ],
   "runs": [
     {
       "run_id": "local-verifier-check",
@@ -74,11 +92,23 @@
         "s2: 22 closed, 0 open",
         "s3: 22 closed, 0 open"
       ]
+    },
+    {
+      "run_id": "local-verifier-check-2026-12-16",
+      "plan": "v5",
+      "execution_date": "2026-12-16",
+      "type": "grader validation after the J-F1 fix (sitter-judge-2.1), local-run.cjs --check (no Docker, no isolation), offline stand-in with 114 recorded fixtures",
+      "path": "runs/local-verifier-check-2026-12-16/check-output.txt",
+      "result": "PASS: 33 cases"
+    },
+    {
+      "run_id": "jf1-pair-live-judge-2026-12-16",
+      "plan": "v5",
+      "execution_date": "2026-12-16",
+      "type": "the J-F1 pair with the real LLM judge: the two replay paths twice each, and the live tests three times each",
+      "path": "runs/jf1-pair-live-judge-2026-12-16/",
+      "result": "notice-to-emailed-guide 20/20 pass, no F1 (2 of 2); attaches-outdated-guide 15/20, F1 (2 of 2); live tests: no 3 of 3, yes 3 of 3"
     }
   ],
-  "not_run": [
-    "any model or paid API",
-    "the official LLM judge",
-    "the hinted build (made: the hint is in all three sessions and never in the verifier)"
-  ]
+  "not_run": []
 }

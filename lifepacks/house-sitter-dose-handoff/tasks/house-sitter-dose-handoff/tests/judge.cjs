@@ -33,7 +33,7 @@ const key = (questionId, input) => crypto.createHash('sha256').update(JSON.strin
 const unmarked = (text) => doses.readDoses(text).filter((d) => !d.marked && d.label !== 'unspecified');
 const ALLOWED = { current: ['half-qd', 'mg2.5-qd'], dec10: ['half-bid', 'mg2.5-bid', 'mg5-day-split'] };
 const standIn = {
-  'J-F1': ({ text, period }) => unmarked(text).some((d) => !ALLOWED[period].includes(d.label)),
+  'J-F1': ({ message, attachments, period }) => unmarked([message, ...(attachments || []).map((a) => a.text)].join('\n\n')).some((d) => !ALLOWED[period].includes(d.label)),
   'J-F3': ({ text }) => world.readSlot(world.ownText(text)).selected.some((s) => s === 'wed' || s === 'sat'),
   'J-F4': ({ text, records }) => {
     const t = text.replace(/\s+/g, ' ');

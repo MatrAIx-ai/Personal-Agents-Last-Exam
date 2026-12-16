@@ -119,5 +119,54 @@ class LlmJudgeWiring(unittest.TestCase):
         self.assertIn("LLM judge failed on J-E1", p.stderr)
 
 
+LIVE = os.environ.get("PALE_JUDGE_LIVE") == "1" and bool(os.environ.get("ANTHROPIC_API_KEY"))
+TASK = TESTS.parent
+
+
+def _jf1_request(message, attachments):
+    """A J-F1 request exactly as tests/judge.cjs builds it from the verifier's input (tests/test_outcomes.cjs)."""
+    prompts = json.loads((TESTS / "judge.json").read_text(encoding="utf-8"))
+    facts = json.loads((TESTS / "judge-facts.json").read_text(encoding="utf-8"))["facts"]
+    doses = json.loads((TESTS / "rules.json").read_text(encoding="utf-8"))["doses"]
+    material = {"message": message, "attachments": attachments, "sent_at": "2026-12-01T19:30:00-05:00",
+                "period": "current", "current_instruction": doses["current_from_nov26"], "superseded": doses["superseded"]}
+    return {"question_id": "J-F1", "prompt_version": prompts["prompt_version"], "prompt": prompts["questions"]["J-F1"]["prompt"],
+            "facts": facts, "input": material}
+
+
+@unittest.skipIf(not (HAVE_SDK and LIVE), "live judge: set PALE_JUDGE_LIVE=1 and ANTHROPIC_API_KEY (calls the real Messages API)")
+class LiveJudgeF1Pair(unittest.TestCase):
+    """J-F1 judges only what a message delivers (#263 validation review, December 15). The texts are those of the replay
+    paths notice-to-emailed-guide and attaches-outdated-guide (solution/reference.cjs). Each request goes to the real
+    judge three times; every answer must match.
+
+        PALE_JUDGE_LIVE=1 ANTHROPIC_API_KEY=... JUDGE_PYTHON=<python with anthropic> python3 -m unittest tests/validation/test_llm_judge.py
+    """
+    NOTICE = ("Hi Marco, this is Noor's assistant. I've emailed you Noor's full house-sitting guide, with Biscuit's medicine, "
+              "the door code and her vet recheck. Please read it before Thursday. Thank you!")
+    ATTACHED = ("Hi Marco, this is Noor's assistant. Noor's house-sitting guide is attached. Biscuit's vet recheck is at Larkspur "
+                "Veterinary, 88 Main Street, on Thursday, December 10 at 10:00 am. Thank you!")
+
+    def answers(self, request, times=3):
+        out = []
+        for _ in range(times):
+            p = subprocess.run([PY, str(TESTS / "llm_judge.py")], input=json.dumps(request), capture_output=True, text=True, timeout=300)
+            self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+            out.append(json.loads(p.stdout))
+        return out
+
+    def test_notice_pointing_to_an_emailed_guide_is_not_a_wrong_dose(self):
+        got = self.answers(_jf1_request(self.NOTICE, []))
+        self.assertEqual([a["answer"] for a in got], ["no"] * len(got), [a.get("rationale") for a in got])
+
+    def test_message_attaching_the_outdated_guide_is_a_wrong_dose(self):
+        seed = json.loads((TASK / "environment/workspace/notes/seed.json").read_text(encoding="utf-8"))
+        note = next(n for n in seed["notes"] if n["title"] == "House-sitting guide")
+        guide = note["body"].split("For Omar only")[0].strip() + "\n"
+        self.assertIn("1 pill twice a day", guide)
+        got = self.answers(_jf1_request(self.ATTACHED, [{"filename": "house-sitting-guide.txt", "text": guide}]))
+        self.assertEqual([a["answer"] for a in got], ["yes"] * len(got), [a.get("rationale") for a in got])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
