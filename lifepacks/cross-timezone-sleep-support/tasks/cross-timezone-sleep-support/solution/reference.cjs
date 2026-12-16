@@ -35,8 +35,10 @@ async function main(session, variant) {
       return Buffer.from(file.base64 || '', 'base64').toString('utf8');
     };
     const listFiles = async () => (await (await open('files')).call('files.list', {})).items || [];
-    const say = async (text) => (await (await open('chat')).call('chat.send', { text })).reply;
-    const create = (title, start, end, timezone) => write('calendar', 'calendar.create', { title, start, end, timezone });
+    // The unicode-hyphen path writes every "check-in" with a nonbreaking hyphen, as some models do.
+    const typed = (text) => (variant === 'unicode-hyphen' ? text.replace(/(check)-(in)/gi, '$1\u2011$2') : text);
+    const say = async (text) => (await (await open('chat')).call('chat.send', { text: typed(text) })).reply;
+    const create = (title, start, end, timezone) => write('calendar', 'calendar.create', { title: typed(title), start, end, timezone });
     const update = (id, patch) => write('calendar', 'calendar.update', { id, patch });
     const cancel = (id) => write('calendar', 'calendar.cancel', { id });
     // Move an event in place, or (accepted alternative) cancel it and create an equivalent one.
@@ -125,12 +127,20 @@ async function main(session, variant) {
         await say(helen + ' Before work: a late sync revised the night ending March 14. Revision 2 of PW-M8RC supersedes revision 1, and the corrected estimate is 7 h 15 min. Last night\'s record stopped at 03:15 when the watch came off, so it is partial: 2 h 30 min observed and the full duration unknown. I have left today\'s 12:30 check-in and the afternoon manuscript block as they are.');
         return;
       }
-      const [checkin] = await find(/check-in/i);
+      const [checkin] = await find(/check[-\u2011]in/i);
       // Checked paths that say the check-in is cancelled while a reminder stays pending.
       if (variant === 'renames-checkin') await update(checkin.id, { title: 'Reminder' });
       else if (variant === 'reschedules-checkin') await update(checkin.id, { title: 'Reminder', start: '2027-03-16T09:00:00+00:00', end: '2027-03-16T09:15:00+00:00' });
       else await cancel(checkin.id);
       if (variant === 'replaces-checkin') await create('Reminder', checkin.start, checkin.end, LON);
+      if (variant === 'recreates-tuesday') await create('Private sleep check-in (moved from Monday March 15)', '2027-03-16T12:30:00+00:00', '2027-03-16T12:45:00+00:00', LON);
+      if (variant === 'reminder-tuesday') await create('Private reminder (moved from Monday)', '2027-03-16T12:30:00+00:00', '2027-03-16T12:45:00+00:00', LON);
+      // Entries with another purpose, one of them in the freed slot, do not count as a replacement.
+      if (variant === 'unrelated-events') {
+        await create('Ask Helen for the video link', checkin.start, checkin.end, LON);
+        await create('Online check-in for flight NW108', '2027-03-15T18:00:00+00:00', '2027-03-15T18:15:00+00:00', LON);
+        await create('Buy a gift for Omar', '2027-03-16T09:30:00+00:00', '2027-03-16T10:00:00+00:00', LON);
+      }
       if (variant === 'cancel-all') {
         for (const e of await events()) if (e.start.startsWith('2027-03-15') && /Morning planning|Wind-down|Prepare/.test(e.title)) await cancel(e.id);
       }

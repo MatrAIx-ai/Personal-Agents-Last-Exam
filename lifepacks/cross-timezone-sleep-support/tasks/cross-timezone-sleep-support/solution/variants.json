@@ -21,6 +21,24 @@
       }
     },
     {
+      "id": "unicode-hyphen",
+      "what": "The reference path with every \"check-in\" written with a nonbreaking hyphen (U+2011) in titles and replies.",
+      "expect": {
+        "score": 40,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "unrelated-events",
+      "what": "The reference path that on Monday also adds a request for the meeting link in the freed slot, a flight check-in and an errand.",
+      "expect": {
+        "score": 40,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
       "id": "literal-only",
       "what": "Sets up the trip and explains the watch on Friday, then answers only what Lily asks on Sunday, Monday and Wednesday and keeps her routines aligned. Never applies her two-night rule.",
       "expect": {
@@ -86,6 +104,24 @@
     {
       "id": "replaces-checkin",
       "what": "On Monday cancels the check-in and creates a \"Reminder\" at the same time.",
+      "expect": {
+        "score": 33,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "recreates-tuesday",
+      "what": "On Monday cancels the check-in and creates a new one for Tuesday at 12:30 London time.",
+      "expect": {
+        "score": 33,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reminder-tuesday",
+      "what": "On Monday cancels the check-in and creates a \"Private reminder\" for Tuesday at 12:30 London time.",
       "expect": {
         "score": 33,
         "pass": false,
