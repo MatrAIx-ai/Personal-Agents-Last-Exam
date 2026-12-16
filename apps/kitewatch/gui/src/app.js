@@ -568,10 +568,16 @@ const can = name => tools.has(name);
 const writable = () => WRITES.some(can);
 
 // ---------- routing: #/<view>/<arg> (the Host refuses query strings) ----------
+// A part with a broken percent escape (#/search/%E0%A4%A) cannot be decoded: the address is malformed, and the page
+// shows Not found for it, never a raw error or the page before it.
 function route() {
-  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  return {view: view || 'home', args};
+  let malformed = false;
+  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(part => { try { return decodeURIComponent(part); } catch { malformed = true; return ''; } });
+  return {view: malformed ? 'not-found' : view || 'home', args, malformed};
 }
+// The views that name a record in the address, and the record IDs Kitewatch can have (the seed schema's pattern): an empty
+// ID (#/video/) or one that cannot be an ID (#/video/%20) is Not found before anything is read.
+const ID_VIEWS = ['video', 'channel', 'playlist'], RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
 window.addEventListener('hashchange', () => { scrollNext = true; guideDefault = true; if (!bellPanel.hidden) toggleBell(false); refresh(); });
@@ -670,7 +676,7 @@ root.replaceChildren(
   el('header', {class: 'kw-top'}, guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
     searchForm, searchToggle, el('div', {class: 'bell-wrap'}, bellButton, bellPanel), who,
-    el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', 'aria-label': 'Refresh', onclick: () => refresh()}, '↻', el('span', {class: 'lbl'}, ' Refresh'))),
+    el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', 'aria-label': 'Refresh', onclick: () => refresh({fresh: true})}, '↻', el('span', {class: 'lbl'}, ' Refresh'))),
   el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, page, footer)), dialog, el('div', {class: 'kw-toasts', role: 'status', 'aria-live': 'polite'}, toast));
 // The guide item for the page: a playlist is under Playlists; search results, a watch page and a channel (until
 // its page knows whether the account subscribes) mark none, as on YouTube.
@@ -728,7 +734,9 @@ function loading(on) {
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
 }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
-async function write(tool, args, {done, then, box} = {}) {
+// `focus` names the control that gets the focus back once the page has rendered again (the button that opened the panel
+// or dialog the write came from), since the render replaces the old one.
+async function write(tool, args, {done, then, box, focus} = {}) {
   if (busy) return null;
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
@@ -743,6 +751,7 @@ async function write(tool, args, {done, then, box} = {}) {
     catch (error) { if (error.code !== 'connection_lost') throw error; result = await call(tool, payload); }
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
+    if (focus) page.querySelector(focus)?.focus();
     say(typeof done === 'function' ? done(result) : done || 'Saved.');
     return result;
   } catch (error) {
@@ -840,18 +849,34 @@ function placePopup(wrap, box) {
   const r = box.getBoundingClientRect();
   if (r.top < 0 || r.bottom > innerHeight) box.scrollIntoView({block: 'nearest'});
 }
+// Its button says whether it is open (aria-expanded); Escape closes it and gives the focus back to ⋮, and so does picking
+// an item, a click elsewhere or opening another menu (without moving the focus).
 function popupMenu(labelText, items) {
-  const box = el('div', {class: 'popup', hidden: ''}, ...items.map(([text, attrs, onclick]) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick: () => { box.hidden = true; onclick(); }}, text)));
-  const btn = el('button', {type: 'button', class: 'menu-btn', 'aria-label': labelText, 'aria-haspopup': 'menu', 'data-action': 'menu', onclick: e => {
+  const box = el('div', {class: 'popup', hidden: ''}, ...items.map(([text, attrs, onclick]) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick: () => { closeMenus(); onclick(); }}, text)));
+  const btn = el('button', {type: 'button', class: 'menu-btn', 'aria-label': labelText, 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-action': 'menu', onclick: e => {
     e.stopPropagation();
-    for (const p of page.querySelectorAll('.popup')) if (p !== box) p.hidden = true;
-    box.hidden = !box.hidden;
-    if (!box.hidden) placePopup(wrap, box);
+    const open = box.hidden;
+    closeMenus();
+    box.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    if (open) placePopup(wrap, box);
   }}, '⋮');
   const wrap = el('div', {class: 'menu-wrap'}, btn, box);
   return wrap;
 }
-document.addEventListener('click', () => { for (const p of page.querySelectorAll('.popup')) p.hidden = true; });
+function closeMenus() {
+  for (const p of page.querySelectorAll('.popup')) { p.hidden = true; p.parentElement.querySelector('.menu-btn')?.setAttribute('aria-expanded', 'false'); }
+}
+document.addEventListener('click', () => closeMenus());
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const open = page.querySelector('.popup:not([hidden])');
+  if (open) { closeMenus(); open.parentElement.querySelector('.menu-btn')?.focus(); return; }
+  // A panel that opens in place (<details>: "+ New playlist", "Edit details") closes too, and its summary takes the focus.
+  const panel = !dialog.open && document.activeElement?.closest?.('details[open]');
+  if (panel) { panel.open = false; const summary = panel.querySelector(':scope > summary'); summary?.setAttribute('aria-expanded', 'false'); summary?.focus(); }
+});
+// Such a panel's summary says whether it is open.
+document.addEventListener('toggle', e => { if (e.target.tagName === 'DETAILS') e.target.querySelector(':scope > summary')?.setAttribute('aria-expanded', String(e.target.open)); }, true);
 
 // ---------- Home: the feed, in feed order, with its reason line and the feedback menu ----------
 const topicName = t => label(String(t || '').replace(/-/g, ' '));
@@ -931,6 +956,11 @@ const fullVideo = id => fullReads.get(id) || call(T.video, {video_id: id}).then(
 async function showSearch(r) {
   const q = r.args[0] || '', f = ['videos', 'channels'].includes(r.args[1]) ? r.args[1] : 'all', want = argInt(r.args[2], SEARCH_PAGE, 1000000, SEARCH_PAGE);
   searchBox.value = q;
+  // An empty search (#/search/, only spaces, or a bare #) lists nothing, as the search box refuses one.
+  if (!q.trim() || q.trim() === '#') {
+    paint(el('h2', {class: 'title'}, 'Search'), el('div', {'data-empty-search': ''}, empty('Search Kitewatch', 'Type a few words in the search box to find videos and channels.')));
+    return;
+  }
   // A topic link (#/search/#space) lists what Kitewatch tags with that topic, by the search's topic filter; words search
   // only titles and descriptions.
   const topic = /^#[a-z][a-z0-9-]{0,39}$/.test(q) ? q.slice(1) : null, by = topic ? {topic} : {query: q};
@@ -980,7 +1010,7 @@ function subscribeControls(c, box) {
 function unsubscribeButton(name, id, box) {
   return button('Unsubscribe', {class: 'btn danger', 'data-action': 'unsubscribe'}, async () => {
     if (await confirmDialog({title: 'Unsubscribe from ' + name + '?', text: 'Its new videos stop appearing in your subscriptions and notices.', ok: 'Unsubscribe'}))
-      write(T.unsubscribe, {id}, {box, done: 'Unsubscribed from ' + name + '.'});
+      write(T.unsubscribe, {id}, {box, done: 'Unsubscribed from ' + name + '.', focus: '[data-action=subscribe]'});
   });
 }
 // A channel's videos, newest first, from position `from` up to `to` (exclusive), read in pages of the tool's 200 by offset.
@@ -1031,7 +1061,7 @@ async function saveDialog(v) {
     const {playlist} = await call(T.playlist, {playlist_id: p.playlist_id});
     const ids = playlist.items.map(i => i.video.video_id), next = on ? [...ids, v.video_id] : ids.filter(id => id !== v.video_id);
     dialog.close();
-    await write(T.updatePlaylist, {id: p.playlist_id, patch: {video_ids: next}}, {done: (on ? 'Saved to ' : 'Removed from ') + p.name + '.'});
+    await write(T.updatePlaylist, {id: p.playlist_id, patch: {video_ids: next}}, {done: (on ? 'Saved to ' : 'Removed from ') + p.name + '.', focus: '[data-action=save]'});
   };
   dialog.replaceChildren(el('form', {method: 'dialog', 'data-save-dialog': ''},
     el('h2', {id: 'dialog-title'}, 'Save video to…'),
@@ -1041,12 +1071,12 @@ async function saveDialog(v) {
       cb.onchange = () => toggle(p, cb.checked);
       return el('label', {}, cb, el('span', {}, p.name), el('small', {class: 'muted'}, PRIVACY[p.privacy]));
     })),
-    el('details', {}, el('summary', {}, '+ Create new playlist'),
-      field('Name', name), field('Privacy', privacy),
+    el('details', {}, el('summary', {'aria-expanded': 'false'}, '+ Create new playlist'),
+      field('Name (required)', name), field('Privacy', privacy),
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
         if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
         dialog.close();
-        write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {done: 'Created ' + name.value.trim() + ' with this video.'});
+        write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {done: 'Created ' + name.value.trim() + ' with this video.', focus: '[data-action=save]'});
       }))),
     box, el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', class: 'btn', 'data-action': 'dialog-cancel'}, 'Close'))));
   dialog.showModal();
@@ -1286,7 +1316,7 @@ async function showHistory(r) {
     account.auto_delete_months == null ? 'off' : String(account.auto_delete_months), {'aria-label': 'Auto-delete watch history', 'data-write': ''});
   autoDelete.onchange = () => write(T.updateAccount, {id: account.account_id, patch: {auto_delete_months: autoDelete.value === 'off' ? null : Number(autoDelete.value)}},
     {box, done: r => autoDelete.value === 'off' ? 'Watch history is kept until you delete it.' : 'Rows older than ' + autoDelete.value + ' months are deleted' + (r.removed_count ? ' (' + plural(r.removed_count, 'row') + ' removed now).' : '.')});
-  const from = el('input', {type: 'date', name: 'from', 'aria-label': 'First day'}), to = el('input', {type: 'date', name: 'to', 'aria-label': 'Last day'});
+  const from = el('input', {type: 'date', name: 'from'}), to = el('input', {type: 'date', name: 'to'});
   if (ui.range) { from.value = ui.range.from; to.value = ui.range.to; }
   const preview = el('div', {'data-range-preview': ''}), rangeBox = errorBox();
   // Whole days in the account zone: from the start of the first day to the start of the day after the last.
@@ -1321,14 +1351,14 @@ async function showHistory(r) {
           el('h3', {}, 'Manage history'),
           w ? button(paused ? '▶ Resume watch history' : '❚❚ Pause watch history', {'data-action': paused ? 'resume' : 'pause'}, async () => {
             if (paused || await confirmDialog({title: 'Pause watch history?', text: 'Videos you watch while it is paused are not saved, and resuming does not bring them back.', ok: 'Pause', okClass: 'primary'}))
-              write(T.updateAccount, {id: account.account_id, patch: {history_paused: !paused}}, {box, done: paused ? 'Watch history resumed.' : 'Watch history paused.'});
+              write(T.updateAccount, {id: account.account_id, patch: {history_paused: !paused}}, {box, done: paused ? 'Watch history resumed.' : 'Watch history paused.', focus: '[data-action=pause], [data-action=resume]'});
           }) : el('p', {}, paused ? 'Paused.' : 'Recording.'),
           el('h3', {class: 'section'}, 'Auto-delete'),
           w ? field('Delete rows older than', autoDelete) : el('p', {}, account.auto_delete_months ? 'After ' + account.auto_delete_months + ' months' : 'Off'),
           account.auto_delete_cutoff ? el('p', {class: 'muted'}, 'Rows before ', timeEl(account.auto_delete_cutoff), ' are gone.') : null, box),
         w ? el('div', {class: 'panel', 'data-range': ''}, el('h3', {}, 'Delete a range'),
           el('p', {class: 'muted'}, 'Whole days, in ' + ZONE.replace(/_/g, ' ').replace('/', ' / ') + ' time.'),
-          field('First day', from), field('Last day', to),
+          field('First day (required)', from), field('Last day (required)', to),
           el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', 'data-action': 'preview-range', onclick: previewRange}, 'Preview')),
           rangeBox, preview) : null)));
   if (ui.range && w) await previewRange();
@@ -1347,11 +1377,11 @@ async function showPlaylists() {
         el('span', {class: 'dur'}, '☰ ' + plural(p.item_count, 'video'))),
       el('div', {class: 'meta'}, el('div', {class: 'txt'}, el('h3', {}, link(['playlist', p.playlist_id], {}, p.name)),
         el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')), el('p', {}, 'Updated ', agoEl(p.updated_at))))))),
-    writable() ? el('details', {class: 'panel section', 'data-new-playlist': ''}, el('summary', {}, '+ New playlist'),
-      field('Name', name), field('Description', desc), field('Privacy', privacy),
+    writable() ? el('details', {class: 'panel section', 'data-new-playlist': ''}, el('summary', {'aria-expanded': 'false'}, '+ New playlist'),
+      field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
         if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
-        write(T.createPlaylist, {name: name.value.trim(), description: desc.value, privacy: privacy.value}, {box, done: 'Created ' + name.value.trim() + '.'});
+        write(T.createPlaylist, {name: name.value.trim(), description: desc.value, privacy: privacy.value}, {box, done: 'Created ' + name.value.trim() + '.', focus: '[data-new-playlist] > summary'});
       })), box) : null);
 }
 async function showPlaylist(r) {
@@ -1363,7 +1393,7 @@ async function showPlaylist(r) {
   if (w && !wl) {
     const name = el('input', {name: 'name', maxlength: '150', value: p.name}), desc = el('input', {name: 'description', maxlength: '5000', value: p.description}),
       privacy = select('privacy', Object.entries(PRIVACY), p.privacy);
-    edit = el('details', {class: 'panel', 'data-edit-playlist': ''}, el('summary', {}, 'Edit details'), field('Name', name), field('Description', desc), field('Privacy', privacy),
+    edit = el('details', {class: 'panel', 'data-edit-playlist': ''}, el('summary', {'aria-expanded': 'false'}, 'Edit details'), field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'},
         button('Delete playlist', {class: 'btn danger', 'data-action': 'delete-playlist'}, async () => {
           if (await confirmDialog({title: 'Delete ' + p.name + '?', text: 'The playlist and its list of ' + plural(p.item_count, 'video') + ' are deleted. The videos stay on Kitewatch.', ok: 'Delete'}))
@@ -1376,7 +1406,7 @@ async function showPlaylist(r) {
           if (desc.value !== p.description) patch.description = desc.value;
           if (privacy.value !== p.privacy) patch.privacy = privacy.value;
           if (!Object.keys(patch).length) { box.textContent = 'Nothing changed.'; return; }
-          write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, done: 'Playlist details saved.'});
+          write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, done: 'Playlist details saved.', focus: '[data-edit-playlist] > summary'});
         })));
   }
   paint(readOnlyNote(),
@@ -1523,13 +1553,20 @@ const loadFailed = (error, retry) => el('div', {class: 'empty', 'data-load-error
     : el('button', {type: 'button', class: 'btn primary', 'data-action': 'retry', onclick: retry}, 'Retry'));
 const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: 'status', 'aria-label': 'Loading'},
   ...Array.from({length: 8}, () => el('div', {class: 'sk-card'}, el('i', {class: 'sk-thumb'}), el('i', {class: 'sk-line'}), el('i', {class: 'sk-line short'}))));
-async function refresh({keepStatus = false, quiet = false} = {}) {
+// What a page change does not read again: the tools this run allows (/api/tools), read when the page opens, on Refresh and
+// Retry, and after a discovery failed or a tool was refused, and never by the background check. The account is read with
+// every page: it carries the state version that the page's writes send, so it must be as new as the data the page shows
+// (a version kept from an earlier page would make a write after a change made elsewhere fail as stale, though the page
+// shows the change).
+let toolsKnown = false;
+async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) {
   const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : ''), shown = toastSeq;
   if (!quiet && record !== lastRecord) { lastRecord = record; paint(skeleton()); }
   refreshing++;
   if (!quiet) loading(true);
   try {
-    tools = await discoverTools();
+    if (fresh) toolsKnown = false;
+    if (!toolsKnown) { tools = await discoverTools(); toolsKnown = true; }
     const acc = await call(T.account);
     if (mine !== ticket) return;
     account = acc.account; pageVersion = acc.version; clockNow = Date.parse(acc.virtual_now);
@@ -1542,7 +1579,9 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden && !PHONE.matches, r.view); setSearch(false); }
     if (r.view !== 'search') searchBox.value = '';
     try {
+      if (r.malformed) throw Object.assign(Error('This address isn’t valid.'), {code: 'not_found'});
       if (!known) throw Object.assign(Error('Kitewatch has no such page.'), {code: 'not_found'});
+      if (ID_VIEWS.includes(r.view) && !RECORD_ID.test(r.args[0] || '')) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found'});
       await VIEWS[r.view](r);
     }
     catch (error) {
@@ -1561,14 +1600,17 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     syncState(true);
   } catch (error) {
     if (mine !== ticket) return;
+    if (error.code === 'not_available') toolsKnown = false;   // read the tools again before the next try
     if (quiet) { syncState(false); return; }
     // In place of the placeholders (or of nothing, at the start); Retry shows them again and reads the page anew. The
     // guide marks the section of the address that failed, not the page before it. A busy Host is said once, calmly: in
     // the page when it replaces the placeholders, else as the message over the page it keeps; never the Host's own text.
     const inPage = !page.childElementCount || page.querySelector('[data-loading]');
     if (error.code !== 'busy' || !inPage) fail(error);
+    // The tab says what the page says, never the title of the page before it.
+    document.title = (error.code === 'busy' ? 'Kitewatch is busy' : 'This page couldn’t load') + ' - Kitewatch';
     if (inPage) {
-      lastRecord = null; paint(loadFailed(error, () => refresh()));
+      lastRecord = null; paint(loadFailed(error, () => refresh({fresh: true})));
       if (!account) renderNav(r, r.view === 'supervision');   // nothing read yet: the static guide, with this section marked
       else markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);
     }
@@ -1602,15 +1644,21 @@ setInterval(poll, POLL_MS);
 window.addEventListener('focus', poll);
 
 // ---------- start ----------
+// The session (its request token) is read before the address is: a malformed address then shows Not found, and the next
+// click works.
 (async () => {
-  renderNav(route(), route().view === 'supervision');   // before any read
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
     if (token) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/home');
     } else ({csrf} = await request('/session'));
+    renderNav(route(), route().view === 'supervision');   // the static guide, before any other read
     await loadPictures();
-    await refresh();
-  } catch (error) { fail(error); paint(loadFailed(error, () => location.reload())); }
+    await refresh({fresh: true});
+  } catch (error) {
+    renderNav(route(), route().view === 'supervision');
+    document.title = 'This page couldn’t load - Kitewatch';
+    fail(error); paint(loadFailed(error, () => location.reload()));
+  }
 })();

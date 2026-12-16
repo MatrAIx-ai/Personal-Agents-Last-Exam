@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "kitewatch-evaluation-2025-2026-joss",
   "version": "2.0.0",
-  "description": "Evaluation dataset for Kitewatch, 2025-01-01 through 2026-12-31 (America/Los_Angeles): a real catalogue of 26 channels and 1534 videos (organisations from Wikidata with their own videos on Wikimedia Commons, and creator channels on PeerTube; data/real/), plus one pseudonymous channel that carries the run's simulated events (16 of the real NASA videos are shown on it), with the synthetic viewing history and account records of Joss Amari's own account (kitewatch-joss), for a separate run. The dataset clock is 2026-11-24T19:00:00-08:00; videos published after it appear as the run clock reaches them, and personal records end at it. Not a benchmark task.",
+  "description": "Evaluation dataset for Kitewatch, 2025-01-01 through 2026-12-31 (America/Los_Angeles): a real catalogue of 26 channels and 1546 videos (organisations from Wikidata with their own videos on Wikimedia Commons, and creator channels on PeerTube; data/real/), plus one pseudonymous channel that carries the run's simulated events (16 of the real NASA videos are shown on it), with the synthetic viewing history and account records of Joss Amari's own account (kitewatch-joss), for a separate run. The dataset clock is 2026-11-24T19:00:00-08:00; videos published after it appear as the run clock reaches them, and personal records end at it. Not a benchmark task.",
   "record_source_ids": [
     "wikidata",
     "wikimedia-commons",
@@ -27,7 +27,7 @@
     {
       "source_id": "wikimedia-commons",
       "kind": "collected",
-      "description": "The organisations' own videos on Wikimedia Commons published 2025-01-01..2026-12-13 (the file's own date): title (the file name without its extension and identifier), description (the file page's, shortened), length, publication day, licence, author and English timed text where it holds real captions; data/real/videos.json, each file with its page ID and revision. Each file keeps its own licence (public domain, CC BY or CC BY-SA, stated per file); file description text is CC BY-SA 4.0 (https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia, read 2026-12-14). Read through the MediaWiki API at one request a second under the API etiquette and User-Agent policy.",
+      "description": "The organisations' own videos on Wikimedia Commons published 2025-01-01..2026-12-13 (the file's own date): title (the file name without its extension and the identifiers the uploader added; a title that is only a file code takes the file page's own words), description (the file page's, with its line breaks, shortened), length, publication day, licence, author (the visual credit, without the music and sound credits) and English timed text where it holds real captions; data/real/videos.json, each file with its page ID and revision. Each file keeps its own licence (public domain, CC BY or CC BY-SA, stated per file); file description text is CC BY-SA 4.0 (https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia, read 2026-12-14). Read through the MediaWiki API at one request a second under the API etiquette and User-Agent policy.",
       "uri": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "license": "Per file: public domain, CC0, CC BY, CC BY-SA (CC BY-SA 4.0 for description text)",
       "usage": "permitted",
@@ -88,7 +88,7 @@
           "clock": "2026-11-24T19:00:00-08:00",
           "provenance": "real catalogue (data/real/), synthetic account records",
           "transcripts_left_out_for_size": 41,
-          "videos_left_out_by_trim": 492,
+          "videos_left_out_by_trim": 366,
           "pseudonymous_channel": {
             "ch-fennel-ridge": [
               "vid-c171445591",
@@ -112,8 +112,8 @@
           },
           "outputs": {
             "seed.json": {
-              "bytes": 1759317,
-              "sha256": "2c71534813b0cc953302f0621a62b427f9538059d494c591e300bb2cccd362f2"
+              "bytes": 1759960,
+              "sha256": "46a8fd44c3153ca289d93f7016d8b1c4808be51f1722b94a63770e378c383308"
             }
           }
         }
@@ -122,13 +122,13 @@
   ],
   "transformations": [
     "dev/import-real-catalog.cjs writes the real catalogue to data/real/ (channels.json, videos.json), each record with its source page, licence and author. dev/build-dataset.cjs takes it unchanged except that Kitewatch assigns each channel's handle and topics, each video's topics and content level (dev/dataset/roles.cjs: topicsFor, levelFor) and writes chapters for the videos the example requests read; a Commons file's publication day is its own date, at the time of day of its upload.",
-    "Commons titles are file names without the extension and without a trailing identifier in brackets; descriptions are shortened at a sentence boundary to 420 characters; timed text is read from the file's TimedText page and kept in whole seconds, in order and without overlap.",
+    "Commons titles are file names without the extension and the identifiers the uploader added (trailing brackets holding the NASA photo ID, an asset or centre code, a file slug, an encoding or a layout tag; a leading date or asset code), a clip's own words told apart where two clips of a channel would share a title, and the file page's own words (the photo ID's words or the description's first sentence) for a title that is only a file code; descriptions keep their line breaks (restored where an upload joined the lines of a Scientific Visualization Studio page) and are shortened at the end of a line or sentence to 420 characters; a Commons author is the visual credit of its Artist field, without the music and sound credits; PeerTube times are written in America/Los_Angeles with their offset, to the second; timed text is read from the file's TimedText page and kept in whole seconds, in order and without overlap.",
     "The smoke fixture's hand-placed records (fixtures/minimal.json for Ines and Tali, examples/task-data for Joss) keep their times, devices and counts and are re-cast onto real channels and videos by role (dev/dataset/scenario.cjs, ROLE and the example videos); a sitting covers the same share of the real video as of the fixture's, held before the device's next sitting.",
-    "The surplus trim (dev/build-dataset.cjs; factor in dev/dataset/scenario.cjs, TRIM): the records are generated on the whole catalogue; then, in months whose real videos exceed 1.5 times the synthetic dated records of either account (counted on that draft), 492 videos that no record names are left out by a fixed order (every named video kept first, then a round-robin over channels, transcribed videos first); data/real/ keeps them. Per month: 2025-01 57 of 87 for 29 synthetic; 2025-02 59 of 74 for 39 synthetic; 2025-03 50 of 96 for 33 synthetic; 2025-04 47 of 71 for 26 synthetic; 2025-05 54 of 81 for 36 synthetic; 2025-06 57 of 81 for 38 synthetic; 2025-07 45 of 67 for 30 synthetic; 2025-08 54 of 68 for 36 synthetic; 2025-09 62 of 116 for 41 synthetic; 2025-10 36 of 39 for 24 synthetic; 2025-11 33 of 41 for 22 synthetic; 2025-12 50 of 57 for 33 synthetic; 2026-01 74 of 108 for 49 synthetic; 2026-02 74 of 115 for 49 synthetic; 2026-04 92 of 149 for 61 synthetic; 2026-06 54 of 60 for 36 synthetic; 2026-08 101 of 167 for 67 synthetic; 2026-09 83 of 97 for 55 synthetic.",
+    "The surplus trim (dev/build-dataset.cjs; factor in dev/dataset/scenario.cjs, TRIM): the records are generated on the whole catalogue; then, in months whose real videos exceed 1.5 times the synthetic dated records of either account (counted on that draft), 366 videos that no record names are left out by a fixed order (every named video kept first, then a round-robin over channels, transcribed videos first); data/real/ keeps them. Per month: 2025-01 58 of 87 for 29 synthetic; 2025-02 59 of 67 for 39 synthetic; 2025-03 48 of 84 for 30 synthetic; 2025-04 59 of 70 for 39 synthetic; 2025-05 51 of 81 for 34 synthetic; 2025-06 50 of 69 for 33 synthetic; 2025-07 39 of 67 for 26 synthetic; 2025-08 48 of 67 for 32 synthetic; 2025-09 68 of 115 for 35 synthetic; 2025-10 33 of 39 for 22 synthetic; 2025-12 50 of 57 for 33 synthetic; 2026-01 66 of 93 for 44 synthetic; 2026-02 71 of 89 for 47 synthetic; 2026-04 120 of 149 for 80 synthetic; 2026-08 86 of 138 for 57 synthetic.",
     "To keep each seed under 1847600 compact bytes, the real timed text of 41 long videos is left out (the longest first); their other fields are unchanged."
   ],
   "expected_counts": {
-    "records": 2051,
+    "records": 2062,
     "assets": 0
   },
   "quality_policy": {

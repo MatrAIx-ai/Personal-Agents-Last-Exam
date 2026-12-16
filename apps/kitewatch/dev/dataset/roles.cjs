@@ -43,7 +43,7 @@ const CHANNELS = {
     picture: {file: 'Terraced Wall Crater on the Lunar Limb - GPN-2000-001487.jpg', what: 'craters on the Moon, photographed from Apollo', instead: 'a frame of the channel\'s own video, which shows text or a screenshot'}},
   'ch-docs-yoyo': {topics: ['yo-yo', 'tricks'], level: 'all', description: 'Yo-yo tricks, tutorials and old performance footage.',
     picture: {file: 'Wooden yo-yo.jpg', what: 'a wooden yo-yo', instead: 'a frame of the channel\'s own video, which shows a drawn face and a signature'}},
-  'ch-moosadee': {topics: ['gaming', 'animation'], level: 'all', description: 'Short programming lessons, comic animations of bad video game ideas, and game-making streams.',
+  'ch-moosadee': {topics: ['programming', 'technology'], level: 'all', description: 'Short programming lessons, comic animations of bad video game ideas, and game-making streams.',
     picture: {file: 'Hitachi HD61700 microprocessor top metal die shot - standard cells close-up.jpg', what: 'the circuits of a microprocessor chip', instead: 'a frame of the channel\'s own video, which shows program code'}},
   'ch-gis-opencourseware': {topics: ['maps', 'gis'], level: 'all', description: 'Free lessons on QGIS and open geodata, with chapters in every video.',
     picture: {file: 'Total station construction set-out at sunset.jpg', what: 'a surveying total station in the field', instead: 'a frame of the channel\'s own video, which shows a title card, slide or screenshot'}},
@@ -64,16 +64,30 @@ const CHANNELS = {
 };
 
 // ---------- Topics and content levels ----------
-// Topics: the channel's two, then up to two more from words of the title (and PeerTube tags), in this order.
-const TITLE_TOPICS = [[/\bmars\b|perseverance|curiosity rover|martian/i, 'mars'], [/\bmoon\b|lunar|artemis/i, 'moon'], [/\bsun\b|solar|heliospher|coron(a|al)\b|sunspot/i, 'sun'],
-  [/telescope|webb\b|hubble|roman space|chandra|xrism|observatory/i, 'telescopes'], [/launch|rocket|liftoff|booster|falcon|starship|\bsls\b/i, 'launches'],
-  [/astronaut|spacewalk|\bcrew\b|space station|\biss\b/i, 'astronauts'], [/galax|nebula|black hole|exoplanet|comet|asteroid|meteor|eclipse|aurora|supernova|\bstars?\b/i, 'astronomy'],
-  [/skywatching|what's up|night sky/i, 'skywatching'], [/earth|climate|ocean|sea level|hurricane|storm|wildfire|glacier|\bice\b|river|flood|vegetation|forest|drought/i, 'earth-science'],
-  [/aircraft|aeronaut|x-59|supersonic|flight test|wind tunnel/i, 'aeronautics'], [/wikipedia|wikimedia|wikidata|wiki\b/i, 'wikipedia'], [/qgis|\bmaps?\b|\bgis\b|point cloud|raster|geodata/i, 'maps'],
-  [/garden|plant|seed|soil|perennial/i, 'gardening'], [/animat|blender/i, 'animation']];
+// Topics: the channel's two, then up to two more from whole words of the title (and PeerTube tags), in this order. A word
+// adds a topic only on a channel of that field: the space words (Mars, Moon, Sun, telescopes, launches, astronauts,
+// astronomy, skywatching, aeronautics) only on a space channel (one whose topics include space or astronomy), so "Launch
+// Webinar" on a QGIS course is not a rocket launch and "Subspacewalker", a Luanti mod, is no spacewalk; the game-making
+// words only on a programming channel; the earth-science words not on an animation or game channel (an animated series'
+// "Earth" episode is no earth science); the gardening words only on a gardening or nature channel ("soil" in a synthetic
+// biology talk is no gardening).
+const SPACE = topics => topics.includes('space') || topics.includes('astronomy'), CODE = topics => topics.includes('programming'), ANY = () => true;
+const NOT_FICTION = topics => !topics.includes('animation') && !topics.includes('gaming'), GROWING = topics => topics.includes('gardening') || topics.includes('nature');
+const TITLE_TOPICS = [[/\bmars\b|\bperseverance\b|curiosity rover|\bmartian\b/i, 'mars', SPACE], [/\bmoon\b|\blunar\b|\bartemis\b/i, 'moon', SPACE],
+  [/\bsun\b|\bsolar\b|\bheliospher\w*|\bcorona(l)?\b|\bsunspots?\b/i, 'sun', SPACE],
+  [/\btelescopes?\b|\bwebb\b|\bhubble\b|\broman space|\bchandra\b|\bxrism\b|\bobservator(y|ies)\b/i, 'telescopes', SPACE],
+  [/\b(pre)?launch(es|ed|ing)?\b|\brockets?\b|\bliftoff\b|\blift-off\b|\bboosters?\b|\bfalcon\b|\bstarship\b|\bsls\b/i, 'launches', SPACE],
+  [/\bastronauts?\b|\bspacewalk(s|ing|ers?)?\b|\bcrew\b|\bspace station\b|\biss\b/i, 'astronauts', SPACE],
+  [/\bgalax(y|ies)\b|\bnebula[es]?\b|\bblack holes?\b|\bexoplanets?\b|\bcomets?\b|\basteroids?\b|\bmeteors?\b|\beclipses?\b|\baurora[es]?\b|\bsupernova[es]?\b|\bstars?\b/i, 'astronomy', SPACE],
+  [/\bskywatching\b|\bwhat's up\b|\bnight sky\b/i, 'skywatching', SPACE],
+  [/\bearth\b|\bclimate\b|\boceans?\b|\bsea level\b|\bhurricanes?\b|\bstorms?\b|\bwildfires?\b|\bglaciers?\b|\bice\b|\brivers?\b|\bfloods?\b|\bflooding\b|\bvegetation\b|\bforests?\b|\bdroughts?\b/i, 'earth-science', NOT_FICTION],
+  [/\baircraft\b|\baeronaut\w*|\bx-59\b|\bsupersonic\b|\bflight test\b|\bwind tunnel\b/i, 'aeronautics', SPACE],
+  [/\bwikipedia\b|\bwikimedia\b|\bwikidata\b|\bwiki\b/i, 'wikipedia', ANY], [/\bqgis\b|\bmaps?\b|\bgis\b|\bpoint clouds?\b|\brasters?\b|\bgeodata\b/i, 'maps', ANY],
+  [/\bgarden(s|ing)?\b|\bplants?\b|\bplanting\b|\bseeds?\b|\bseedlings?\b|\bsoil\b|\bperennials?\b/i, 'gardening', GROWING], [/\banimat(ion|ions|ed|ing)\b|\bblender\b/i, 'animation', ANY],
+  [/\bgame ?dev\b|\bgamedev\b|\bgame programming\b|\bgames?\b/i, 'game-development', CODE]];
 function topicsFor(v) {
-  const out = [...CHANNELS[v.channel_id].topics], text = v.title + ' ' + (v.peertube_tags ?? []).join(' ');
-  for (const [re, topic] of TITLE_TOPICS) if (out.length < 4 && re.test(text) && !out.includes(topic)) out.push(topic);
+  const own = CHANNELS[v.channel_id].topics, out = [...own], text = v.title + ' ' + (v.peertube_tags ?? []).join(' ');
+  for (const [re, topic, field] of TITLE_TOPICS) if (out.length < 4 && field(own) && re.test(text) && !out.includes(topic)) out.push(topic);
   return out;
 }
 // Content level (Kitewatch's own classification; no source gives one). The household's child sees videos up to 9+.

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Checks gui/public/img/ against the evaluation records and its credits. Exits 1 with the list of problems.
-// - Every video of the evaluation seeds and the premiere has its own picture, or is listed in credits.json's no_picture.
+// - Every video of the evaluation seeds and the premiere has its own picture: credits.json's no_picture must be empty (a
+//   video with no picture of its own is left out of the catalogue, dev/screen-frames.py DROP).
 //   The picture is a frame of that video (Commons) or its creator's thumbnail (PeerTube), credited to that video's own page,
 //   author and licence as data/real/videos.json records them; for a video dev/dataset/frame-picks.json picks a frame for, it
 //   is that frame (20%, 40% or 60% of the video), and no video frame-picks.json leaves out is in a dataset.
@@ -43,7 +44,7 @@ for (const c of channels) wanted.add('c/' + c + '.jpg');
 for (const p of people) wanted.add('p/' + slug(p) + '.jpg');
 for (const v of noPicture) if (!videos.has(v)) problems.push('no_picture lists a video that is not in the evaluation seeds: ' + v);
 for (const v of videos) if (FRAMES.dropped[v]) problems.push('A video frame-picks.json leaves out is in a dataset: ' + v);
-if (noPicture.size > videos.size * 0.05) problems.push(noPicture.size + ' videos without a picture (more than 5%)');
+if (noPicture.size) problems.push(noPicture.size + ' videos without a picture: ' + [...noPicture].join(' '));
 if (!/black/.test(creditFile.frame_rule || '') || !/flat/.test(creditFile.frame_rule || '') || !/plain card/.test(creditFile.frame_rule || '')) problems.push('credits.json does not state the frame rule');
 // The videos the scenario and the pages name always have their own picture.
 const ROLES = require(path.join(pkg, 'dev/dataset/roles.cjs'));

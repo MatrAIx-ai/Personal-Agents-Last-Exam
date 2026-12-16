@@ -88,6 +88,8 @@ const EXCLUDED_VIDEOS = {
   'vid-c187908006': TWICE('vid-c187800815', 'the Artemis II crew\'s arrival, about 50 minutes', 'later the same day'),
   'vid-p-ssdxJSBNQeqTLC5F1BUyVs': 'the same tutorial as vid-p-3DNjBzRMVTeYvCLJqkJ4Su (271 s), uploaded again by the creator six days later; the catalogue keeps the first',
   'vid-p-cG6sULQLBBxBYVJRvtb7VM': 'the same webinar as vid-p-6V9ukMHyu5Z1C6imRG1DSm (4,153 s), uploaded again by the creator five days later; the catalogue keeps the first',
+  // Found when the trim of 2026-12-16 brought both into the seeds with the same poster frame.
+  'vid-c191866465': TWICE('vid-c187619918', 'What Do Astronauts Eat In Space, 93 s', 'by NASA the same day under another file name'),
 };
 // Videos whose own picture and every frame dev/screen-frames.py tried (20%, 40%, 60%) is a title, logo or warning card.
 for (const [id, why] of Object.entries(JSON.parse(fs.readFileSync(path.join(pkg, 'dev/dataset/frame-picks.json'), 'utf8')).dropped))
@@ -150,14 +152,49 @@ async function get(url, opts) {
 }
 
 // ---------- text and dates ----------
-const strip = s => (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;|&#8217;/g, '’')
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;|&#160;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/\s+/g, ' ').trim();
-const sentences = text => text.split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/).filter(Boolean);
+const entities = s => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;|&#8217;/g, '’')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;|&#160;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n));
+const strip = s => entities((s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+// A description keeps its line breaks: a new line, <br>, a paragraph or a list item of the source is a new line here, and
+// an empty line between paragraphs is kept (one at most). Spaces inside a line are collapsed.
+// Some Commons descriptions were copied from NASA's Scientific Visualization Studio with their line breaks lost, so a line
+// runs into the next with no space ("Produced VideoWatch this video on the NASA Goddard YouTube channel.Complete
+// transcript available.Music Credit: …"). Those joins are restored as new lines where they can be told for certain: a
+// full stop, "!" or "?" directly followed by a capitalised word, and one of the studio's own line openings (GLUED_LINES)
+// directly after a letter or a closing mark. A capital inside a word (YouTube, SpaceX, BepiColombo) is never split.
+const GLUED_LINES = /(?<=[A-Za-z0-9)\]”"’])(?=(?:Music(?: [Cc]redits?)?|Sound [Ee]ffects|Additional (?:[Ii]magery|[Gg]raphics|[Vv]ideo|[Ff]ootage|[Aa]nimation)|Video [Cc]redit|Credits?|Alt text):|(?:Watch this video|Complete transcript|Horizontal version|Vertical version|Get the (?:vertical|horizontal) version|Produced by|Download (?:the|this))\b)/g;
+const unglue = line => line.replace(/(?<=[a-z0-9)\]”"’][.!?])(?=[A-Z][a-z])/g, '\n').replace(GLUED_LINES, '\n');
+function lines(html) {
+  const text = entities(String(html || '').replace(/\r/g, '').replace(/<br\s*\/?>|<\/?p\b[^>]*>|<\/?li\b[^>]*>|<\/?div\b[^>]*>|<\/h\d>/gi, '\n').replace(/<[^>]+>/g, ' '));
+  return text.split('\n').flatMap(l => unglue(l.replace(/[^\S\n]+/g, ' ').trim()).split('\n')).map(l => l.trim())
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+// Shortened to at most max characters at the end of a line or a sentence, keeping the line breaks; a text with no such
+// end inside the limit is cut at a word, with "…".
 const shorten = (text, max) => {
+  if (text.length <= max) return text;
+  const parts = text.split(/((?<=[.!?])[^\S\n]+(?=[A-Z0-9“"(])|\n+)/);
   let out = '';
-  for (const s of sentences(text)) {if ((out + ' ' + s).trim().length > max) break; out = (out + ' ' + s).trim();}
-  return out || (text.length > max ? text.slice(0, text.lastIndexOf(' ', max - 1)) + '…' : text);
+  for (let i = 0; i < parts.length; i += 2) {const next = out + (i ? parts[i - 1] : '') + parts[i]; if (next.length > max) break; out = next;}
+  out = out.trim();
+  return out || text.slice(0, text.lastIndexOf(' ', max - 1)).trim() + '…';
 };
+// The person or body credited for the picture of a video. A Commons Artist field from the Scientific Visualization Studio
+// or ESO lists every credit of the video, the music among them ("NASA's Scientific Visualization Studio - “Aglow and
+// Just So – Instrumental” by Jay Price [PRS] via Universal Production MusicSound Effects: pixabay.com…"). The author kept
+// is the visual credit: the music and sound credits, and lines that are no credit ("Watch this video…", "Complete
+// transcript available", "Alt text: …"), are left out.
+const CREDIT_LINES = /(?<=^|[\sA-Za-z0-9)\]”"’.])(?=(?:Music(?: [Cc]redits?)?|Sound [Ee]ffects|Additional (?:[Ii]magery|[Gg]raphics|[Vv]ideo|[Ff]ootage)|Video [Cc]redit|Alt text|Directed by|Editing|Written by|Web and technical support|Footage and photos):|(?:Watch this video|Complete transcript|Get the (?:vertical|horizontal) version)\b)/g;
+const SOUND = /\[(?:PRS|ASCAP|BMI|GMR|SACEM|STIM|SESAC|SOCAN|APRA)[\]}]|\bmusic\b|sound effects|pixabay|^["“]/i;
+const NOT_CREDIT = /^(?:watch this video|complete transcript|alt text|get the (?:vertical|horizontal) version)/i;
+function visualAuthor(artist) {
+  const text = strip(artist), dash = /^(NASA['’]s Scientific Visualization Studio) - (.*)$/.exec(text);
+  const [head, rest] = dash ? [dash[1], dash[2]] : ['', text];
+  const parts = rest.split(CREDIT_LINES), kept = parts.filter(s => s.trim() && !SOUND.test(s.trim()) && !NOT_CREDIT.test(s.trim()));
+  if (kept.length === parts.length) return text.slice(0, 300);     // nothing to leave out: the field as it is
+  const credit = kept.map(s => s.replace(/[\s;,]+$/, '').replace(/(?<![A-Z.]\w?)\.$/, '').trim()).join('; ');
+  return (head && credit ? head + ' - ' + credit : head || credit).slice(0, 300);
+}
 const MON = {january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12};
 const pad = n => String(n).padStart(2, '0');
 // The file's own date as YYYY-MM-DD, from the Commons "date" field in its common spellings; null when it has no day.
@@ -253,13 +290,83 @@ const assetKey = title => {
   return t.toLowerCase().replace(/\.(webm|ogv|mpg|mpeg)$/, '').replace(/\b(\d{3,4}p|4k|uhd|hd|lq|hq|vp9|av1|\d+fps|vert(ical)?|horz|horizontal|[hv]|9-16|16-9|4-5|1-1)\b/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 };
-// A display title: the file name without its extension and without a trailing identifier in brackets.
-const displayTitle = title => {
-  let t = title.replace(/^File:/, '').replace(/\.(webm|ogv|mpg|mpeg)$/i, '').replace(/_/g, ' ');
-  for (let i = 0; i < 2; i++) t = t.replace(/\s*\((?:[A-Z]{2,5}-\d{8}[^()]*|SVS\d{4,5}[^()]*|jsc\d{4}[me]\d+[^()]*|JPL-\d{8}[^()]*|ESA\d{6}|potm\d+[a-z]?|eso\d{4}[a-z]?|[A-Za-z0-9_-]{11}|\d{11,})\)\s*$/i, '');
-  t = t.replace(/\s+-\s+(?:720p|1080p|4K|2160p|HD)\s*$/i, '').replace(/\s+/g, ' ').trim();
-  return t.length > 200 ? t.slice(0, t.lastIndexOf(' ', 197)) + '…' : t;
-};
+// ---------- titles ----------
+// A Commons video's title is its own title: the file name without its extension and without what the uploader added to
+// make the file name unique. Commons has no title field apart from the file name, so the title is the file name minus:
+// - trailing identifiers in brackets (up to three): the NASA Library photo ID that the file page's source names (in full,
+//   or its start), a centre or asset code (KSC…, MSFC…, MAF…, SVS…, iss072m…, jsc2026m…, art002m…, a long number), a file
+//   slug (one word of eight or more characters with digits, hyphens or underscores, not a year range), an encoding
+//   ("2160p 30fps VP9 LQ-128kbit AAC", "NO AUDIO") and a layout tag ("Horizontal", "Vertical Mode");
+// - a leading date ("2026-04-06 ") or NASA asset code ("AFRC-2025-14521-01 "), and a trailing " - 720p";
+// - a spacewalk segment's time range written as a file code ("93-04.30.00.000-05.45.00.000"), shown as its times.
+// Brackets that are part of the title stay: "(Official NASA Trailer)", "(2025)", "(EMRIs)", "(URT-12)", "(Part 2 of 2)".
+// Where that leaves two or more videos of one channel with the same title, a removed bracket that holds a clip's own words
+// ("SVS2 - 14760 - Drone - Mirrors Pushed into Cleanroom") gives each its label without the codes ("Drone - Mirrors Pushed
+// into Cleanroom"); a label that is itself a code is not used, and those videos keep the same title, as their source
+// gives it (CLIP_LABEL in main()).
+// A title that is only a file code ("AFS-8-101", "2609 023 AR EN", "Video1027055359", "WP25Netha") is replaced by the
+// file page's own words: the descriptive part of its NASA photo ID ("Artemis III Firing Room 1 Launch Sim"), else the
+// first sentence of its description, cut at a word before 100 characters with "…" when it is longer.
+const normId = s => String(s).toLowerCase().replace(/\.(webm|ogv|mp4|mov|mpg)$/i, '').replace(/[_\s.]+/g, ' ').replace(/\s*-\s*/g, '-').trim();
+const photoId = credit => /Photo\sID:<\/b>\s*<a[^>]*>([^<]+)<\/a>/.exec(credit || '')?.[1] ?? null;
+const CODE = /^(?:(?:KSC|MSFC|MAF|SSC|AFRC|GSFC|GRC|LRC|JSC|JPL|NHQ|SLS|WSTF|ARC|HQ)(?:[- ]|\d|$)|SVS\s?\d|iss0\d\dm|jsc\d{4}m|art0\d\dm|\d{6,}|\d{4}-\d{2}-\d{2}\b)/i;
+const ENCODING = /\b(?:\d{3,4}p(?:\d{2})?|\d+ ?fps|vp9|av1|aac|h\.?26[45]|uhd|\d+k(?:bit)?|prores(?:lt)?|no ?audio|nocaptions|4k|8k)\b/i;
+const LAYOUT = /^(?:horizontal|vertical)(?: (?:video|mode|version))?$/i;
+function identifierKind(inner, pid) {
+  const b = normId(inner), p = pid ? normId(pid) : null, s = inner.trim();
+  if (p && (b === p || p.startsWith(b) || b.startsWith(p) || b.split(' ')[0].length >= 6 && b.split(' ')[0] === p.split(/[ -]/)[0])) return 'photo ID';
+  if (CODE.test(s)) return 'code';
+  if (!/\s/.test(s) && s.length >= 8 && /[\d_-]/.test(s) && !/^\d{4}(?:-\d{4})?$/.test(s)) return 'slug';
+  if (ENCODING.test(s) && !/[a-z]{4,}/i.test(s.replace(new RegExp(ENCODING.source, 'gi'), '').replace(/\b(?:LQ|kbit|VOY|YT|version|copy)\b/gi, ''))) return 'encoding';
+  if (LAYOUT.test(s)) return 'layout';
+  return null;
+}
+const lastBracket = t => {const m = /\s*\(((?:[^()]|\([^()]*\))*)\)\s*$/.exec(t); return m ? [t.slice(0, m.index), m[1]] : null;};
+const plainWords = t => t.split(/[\s-]+/).map(w => w.replace(/^["“‘'(]+|["”’')!?.,:;]+$/g, '')).filter(w => /^[A-Za-z][a-z]{2,}(?:['’]s)?$/.test(w) || /^[A-Z]{4,}$/.test(w)).length;
+const hms = s => s.replace(/^0(?=\d)/, '');
+const FILE_LABEL = /\b(?:b-?roll|broll|largeform|cutdown|stringout|final|slate|copy|horiz|vert|sots?)\b/i;
+function displayTitle(fileTitle, pid, description) {
+  let t = fileTitle.replace(/^File:/, '').replace(/\.(webm|ogv|mpg|mpeg)$/i, '').replace(/_/g, ' ');
+  const removed = [];
+  for (let i = 0; i < 3; i++) {
+    const last = lastBracket(t); if (!last) break;
+    const kind = identifierKind(last[1], pid); if (!kind) break;
+    removed.push({kind, text: last[1]}); t = last[0];
+  }
+  t = t.replace(/^\d{4}-\d{2}-\d{2}\s+/, '').replace(/^[A-Z]{2,5}-\d{4}-\d{4,5}(?:-\d{2})?\s+/, '').replace(/^(?:jsc\d{4}m|iss0\d\dm|art0\d\dm)\d+\s+/i, '')
+    .replace(/\s+-\s+(?:720p|1080p|4K|2160p|HD)\s*$/i, '')
+    .replace(/-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}$/, (_, a, b, c, d, e, f) => ` (${hms(a)}:${b}:${c} to ${hms(d)}:${e}:${f})`)
+    .replace(/\s+/g, ' ').trim();
+  // A title longer than YouTube allows (100 characters) is often the description's first sentence, cut by Commons' limit on
+  // file names, with NASA's short title in the photo-ID bracket ("… (Orion's Preparations for Artemis II)"): that short
+  // title is used, when it is words and no file label.
+  const short = removed.find(r => r.kind === 'photo ID')?.text.trim();
+  if (t.length > 100 && short && plainWords(short) >= 2 && !FILE_LABEL.test(short) && !/[A-Za-z]\d{3,}|\d{5,}/.test(short)) {removed.splice(removed.findIndex(r => r.kind === 'photo ID'), 1); t = short;}
+  let replaced = null;
+  if (plainWords(t) === 0) {
+    // Only a file code: the photo ID's words (without its centre, date and job codes), else the description's first sentence.
+    const fromId = pid && pid.replace(/_/g, ' ').replace(/^[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{4})?-/, '').replace(/-(?:WON[\s-]?)?M\d{4,}\b.*$/, '').trim();
+    const first = (description.split('\n')[0].replace(/^\S*\d\S*\s+\([^)]*\)\s+-\s+/, '').split(/(?<=[.!?])\s+/)[0] || '').replace(/[.]$/, '').trim();
+    replaced = {code: t, from: fromId && plainWords(fromId) >= 2 && !/\d{5,}/.test(fromId) ? 'photo ID' : 'description'};
+    t = replaced.from === 'photo ID' ? fromId : first.length <= 100 ? first : first.slice(0, first.lastIndexOf(' ', 98)).replace(/[\s,;:–-]+$/, '') + '…';
+  }
+  return {title: t.length > 200 ? t.slice(0, t.lastIndexOf(' ', 197)) + '…' : t, removed, replaced};
+}
+// The words of a removed bracket that tell a clip from the others of the same title: without the codes and without the
+// words it repeats from the start of the title; null when that leaves no two plain words, or a code.
+function clipLabel(inner, base) {
+  let t = inner.replace(/_/g, ' ').replace(/\.(mp4|mov)$/i, '')
+    .replace(/^[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{4})?-/, '').replace(/^JPL-\d{8}-[A-Za-z0-9]+-\d{4}-/, '')
+    .replace(/[-\s](?:WON[\s-]?)?M\d{4,}\b.*$/, '').replace(/WON$/, '')
+    .replace(/\bSVS\s?\d+\s*-?\s*(?:\d{5}\s*-\s*)?/gi, '').replace(/^(?:(?:MAF|MSFC|SSC|AFRC|GSFC|NHQ|SLS|KSC)\b[\s-]*(?:\d{4,}[\s-]*)*)+/i, '')
+    .replace(/\b\d{6,8}\b/g, ' ').replace(/\b(?:4k|8k|YT|UHD|v\d)\b/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
+  const words = t.split(' '), lead = base.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  for (let i = 0; i < lead.length && words.length && words[0].toLowerCase().replace(/[^a-z0-9]/g, '') === lead[i]; i++) words.shift();
+  t = words.join(' ').replace(/^[\s-]+|[\s-]+$/g, '');
+  const clean = t.split(/\s+/).filter(w => /^[A-Za-z][a-z]{2,}$/.test(w)).length >= 2 && !t.split(/[\s-]+/).some(w => /[A-Za-z]\d|\d[A-Za-z]/.test(w) && w.length >= 4 || /\d{5,}/.test(w));
+  const inTitle = new Set(base.toLowerCase().split(/[^a-z0-9]+/));
+  return clean && t.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).some(w => !inTitle.has(w)) ? t : null;
+}
 const SILENT = /ISS0\d\d-E-\d+|\b(Day and Night|Night|Both)\s*$/;
 const SEGMENT = /noDate|EQUIREC|final beauty|\b\d{3,4}p\d{2}\b|MapWithLabels|\b\d{4}x\d{4}\b|\blevel\d\b/i;
 const FREE = /^(public domain|pd\b|pd-|cc0|cc[- ]zero|cc[- ]by(-sa)?(\s|-)?\d|cc by-sa 3\.0 igo|cc by 3\.0 igo)/i, NONFREE = /\b(nc|nd|non-?commercial|no derivatives|fair use)\b/i;
@@ -417,6 +524,14 @@ const at = (day, uploadIso) => {
   return `${day}T${t}${off}`;
 };
 
+// PeerTube time: PeerTube gives UTC with milliseconds ("2026-01-07T17:32:13.783Z"); the catalogue gives every time as the
+// wall time in Los Angeles with its offset, to the second ("2026-01-07T09:32:13-08:00"), as for a Commons file.
+const zoned = iso => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
+    minute: '2-digit', second: '2-digit', timeZoneName: 'longOffset'}).formatToParts(new Date(Math.floor(Date.parse(iso) / 1000) * 1000)).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${/GMT([+-]\d{2}:\d{2})/.exec(p.timeZoneName)?.[1] ?? '+00:00'}`;
+};
+
 async function main() {
   const entities = await wikidata();
   const {works, stats} = await commonsVideos();
@@ -428,7 +543,7 @@ async function main() {
   const results = await Promise.all([...byHost.values()].map(async specs => {const out = []; for (const s of specs) out.push(await peertubeChannel(s)); return out;}));
   for (const list of results) pt.push(...list);
 
-  const channels = [], videos = [];
+  const channels = [], videos = [], titled = new Map();
   for (const o of ORGS) {
     const e = entities[o.qid], own = works.filter(w => w.org.key === o.key);
     if (!own.length) continue;
@@ -438,17 +553,32 @@ async function main() {
     for (const w of own) {
       // Timed text is kept for videos up to 15 minutes (longer ones are long briefings and launch coverage).
       const t = w.v.duration <= 900 ? tt.get(w.page.title) : null, name = w.page.title.replace(/^File:/, '');
-      videos.push({video_id: 'vid-c' + w.page.pageid, channel_id: 'ch-' + o.key, title: displayTitle(w.page.title),
-        description: shorten(strip(w.e.ImageDescription?.value).replace(/^Description\s*/i, ''), 420), duration_s: Math.max(1, Math.round(w.v.duration)),
+      const text = lines(w.e.ImageDescription?.value).replace(/^Description\s*/i, ''), shown = displayTitle(w.page.title, photoId(w.e.Credit?.value), text);
+      titled.set('vid-c' + w.page.pageid, shown);
+      videos.push({video_id: 'vid-c' + w.page.pageid, channel_id: 'ch-' + o.key, title: shown.title,
+        description: shorten(text, 420), duration_s: Math.max(1, Math.round(w.v.duration)),
         published_at: at(w.day, w.v.timestamp), published_day: w.day, width: w.v.width, height: w.v.height, chapters: [],
         transcript: t ? t.cues : null,
         commons_categories: strip(w.e.Categories?.value).split('|').map(s => s.trim()).filter(Boolean).slice(0, 12),
         source: {kind: 'commons', file: name, url: `https://commons.wikimedia.org/w/index.php?curid=${w.page.pageid}&oldid=${w.page.lastrevid}`, page_id: w.page.pageid,
-          revision: w.page.lastrevid, uploaded: w.v.timestamp, uploader: w.v.user, author: strip(w.e.Artist?.value).slice(0, 300), credit: strip(w.e.Credit?.value).slice(0, 300),
+          revision: w.page.lastrevid, uploaded: w.v.timestamp, uploader: w.v.user, author: visualAuthor(w.e.Artist?.value), credit: strip(w.e.Credit?.value).slice(0, 300),
           licence: w.licence, licence_url: strip(w.e.LicenseUrl?.value) || null, description_licence: COMMONS_TEXT.licence, thumbnail: w.v.thumburl || null, read: COLLECTED,
           timed_text: t ? {page: t.page, revision: t.revision} : null}});
     }
   }
+  // CLIP_LABEL: videos of one channel left with the same title get their clip's own words from a removed bracket (the
+  // layout tag itself for a vertical cut), where those words are no code.
+  const sameTitle = new Map();
+  for (const v of videos) {const k = v.channel_id + '\n' + v.title; if (!sameTitle.has(k)) sameTitle.set(k, []); sameTitle.get(k).push(v);}
+  for (const group of sameTitle.values()) if (group.length > 1) for (const v of group) {
+    const {removed, replaced} = titled.get(v.video_id), layout = removed.find(r => r.kind === 'layout');
+    // A title that replaced a code takes the code's own name part, if it has one ("WP25Netha": "Netha").
+    const named = replaced && /^[A-Za-z]{0,4}\d+([A-Z][a-z]{2,})$/.exec(replaced.code)?.[1];
+    const label = layout ? layout.text : named || (removed.length ? clipLabel(removed[0].text, v.title) : null);
+    if (label) v.title = v.title + ' (' + label + ')';
+  }
+  // A title that replaces a file code says where its words come from.
+  for (const v of videos) {const r = titled.get(v.video_id)?.replaced; if (r) v.source.title_from = `the file name is a code ("${r.code}"); the title is the ${r.from === 'photo ID' ? 'NASA photo ID\'s words' : 'first sentence of the file page\'s description'}`;}
   const ptSkipped = [];
   for (const c of pt) {
     if (c.error) {ptSkipped.push({channel: c.spec, reason: c.error}); continue;}
@@ -460,7 +590,7 @@ async function main() {
     for (const x of c.videos) {
       const [licence, licence_url] = PT_LICENCES[x.list.licence.id], d = x.detail;
       videos.push({video_id: 'vid-p-' + (x.list.shortUUID || x.list.uuid.slice(0, 12)), channel_id: id, title: strip(x.list.name).slice(0, 200),
-        description: shorten(strip(x.desc.split(/\n\s*\n/)[0] || x.desc), 420), duration_s: Math.round(x.list.duration), published_at: x.list.publishedAt, published_day: x.day,
+        description: shorten(lines((x.desc.split(/\n\s*\n/)[0] || x.desc).trim()), 420), duration_s: Math.round(x.list.duration), published_at: zoned(x.list.publishedAt), published_day: x.day,
         width: null, height: null, chapters: x.chapters, transcript: null,
         peertube_category: d.category?.label ?? x.list.category?.label ?? null, peertube_tags: (d.tags || []).slice(0, 8), language: d.language?.id ?? x.list.language?.id ?? null,
         source: {kind: 'peertube', url: x.list.url || `https://${c.host}/w/${x.list.shortUUID || x.list.uuid}`, uuid: x.list.uuid, host: c.host, author: c.info.ownerAccount?.displayName || c.info.displayName,

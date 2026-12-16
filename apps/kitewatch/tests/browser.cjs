@@ -4,10 +4,12 @@
 // real controls in Chromium and checks each outcome through a separate Agent MCP client on the same run. The example
 // events (a deleted video, a retitled video, Tali's tablet, a channel's reply, a premiere; all on the pseudonymous channel but Tali's) are applied through a
 // separate Infra MCP client, the independent update path; the page itself never calls Infra. Writes an ordered,
-// annotated sequence per workflow, screenshots and report.json.
+// annotated sequence per workflow, screenshots and report.json, into the package's evidence folder (apps/kitewatch/evidence/)
+// unless --out names another. The report names the code hash (tests/code-hash.cjs: the package without evidence/) and the
+// commit of the code it ran, never the full package hash, which changes when the report is added.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR] [--port FIRST]
+// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR] [--port FIRST] [--chrome]
 // --port gives the first loopback port; each run's Host takes the next one (default: any free port).
 // --chrome runs in installed Google Chrome (channel 'chrome', which reviewers use) instead of Playwright's Chromium.
 const assert = require('node:assert/strict');
@@ -18,9 +20,9 @@ const {startKitewatch} = require('../examples/web.cjs');
 const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
 const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
 const {Client} = require(path.join(runtime, 'client.cjs'));
-const {digestTree} = require(path.join(runtime, 'verify.cjs'));
+const {codeDigest} = require('./code-hash.cjs');
 const outIndex = process.argv.indexOf('--out');
-const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kitewatch-web'));
+const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(pkg, 'evidence'));
 const portIndex = process.argv.indexOf('--port');
 let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
@@ -77,12 +79,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  // Step screenshots of an earlier run (e1-01.jpg, s2-16.jpg, …) are replaced; the evidence folder's other files stay.
+  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f) || /^[a-z]{1,2}\d?-\d\d\.jpg$/.test(f)) fs.rmSync(path.join(out, f));
   const CHROME = process.argv.includes('--chrome');
   const browser = await chromium.launch(CHROME ? {headless: true, channel: 'chrome'} : {headless: true});
   const report = {
-    schema: 'kitewatch.browser-acceptance.v1', app_id: 'kitewatch', package_sha256: digestTree(pkg),
-    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
+    schema: 'kitewatch.browser-acceptance.v1', app_id: 'kitewatch', code_sha256: codeDigest(fs.realpathSync(pkg)),
+    // The code commit and a clean tree are of the package outside evidence/, where this report is written.
+    code_commit: git(['log', '-1', '--format=%H', '--', '.', ':(exclude)evidence']), code_tree_clean: git(['status', '--porcelain', '--', '.', ':(exclude)evidence']) === '',
     runtime_version: require(path.join(runtime, 'package.json')).version, host: 'runtime/web/server.cjs (unmodified)',
     node: process.version, playwright: require('playwright/package.json').version, browser: (CHROME ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time, example_clock: EXAMPLE_CLOCK,
@@ -731,8 +735,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.fill('[data-new-playlist] input[name=name]', 'Winter shop list');
     await click(page, '[data-new-playlist] [data-action=create-playlist]');
     const created = (await a.read('playlists.list')).playlists.find(p => p.name === 'Winter shop list');
-    await step(page, 'Click “+ New playlist”, name it “Winter shop list” and click Create.', 'The playlist appears, private and empty.', async () => {
+    const createFocus = await page.evaluate(() => document.activeElement?.closest('[data-new-playlist]') && document.activeElement.tagName);
+    await step(page, 'Click “+ New playlist”, name it “Winter shop list” and click Create.', 'The playlist appears, private and empty; the focus is back on “+ New playlist”.', async () => {
       check('W5 the new playlist exists, private and empty', created?.privacy === 'private' && created.item_count === 0);
+      check('W5 after Create in “+ New playlist” the focus returns to its summary', createFocus === 'SUMMARY');
       return await message(page);
     });
     await route(page, '#/playlist/' + created.playlist_id);
@@ -740,11 +746,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W5 an empty playlist shows an empty state', (await count(page, '[data-empty]')) === 1);
       return await text(page, '[data-empty]');
     });
+    const saveFocus = [];
     for (const id of [CARD, SLAB, TRESTLE]) {
       await route(page, '#/video/' + id);
       await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
       await act(page, () => page.check('dialog [data-playlist="' + created.playlist_id + '"]'));
+      saveFocus.push(await page.evaluate(() => document.activeElement?.dataset.action));
     }
+    check('W5 after a save from the Save panel the focus returns to Save', saveFocus.every(x => x === 'save'));
     await route(page, '#/playlist/' + created.playlist_id);
     await click(page, '[data-item="' + CARD + '"] [data-action=move-down]');
     await step(page, 'Save three videos to it from their pages, open it and click “Move down” on the first.', 'The first two swap places.', async () => {
@@ -756,9 +765,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.click('[data-edit-playlist] summary');
     await page.selectOption('[data-edit-playlist] select[name=privacy]', 'unlisted');
     await click(page, '[data-action=save-playlist]');
-    await step(page, 'Remove the last item (confirming), then open “Edit details”, set Unlisted and click Save.', 'Two items remain and the playlist is unlisted.', async () => {
+    const editFocus = await page.evaluate(() => document.activeElement?.closest('[data-edit-playlist]') && document.activeElement.tagName);
+    await step(page, 'Remove the last item (confirming), then open “Edit details”, set Unlisted and click Save.', 'Two items remain and the playlist is unlisted; the focus is back on “Edit details”.', async () => {
       const p = (await a.read('playlists.get', {playlist_id: created.playlist_id})).playlist;
       check('W5 Remove and the privacy change are saved', p.item_count === 2 && p.privacy === 'unlisted');
+      check('W5 after Save in “Edit details” the focus returns to its summary', editFocus === 'SUMMARY');
       return 'MCP ' + p.item_count + ' items, ' + p.privacy;
     });
     // The 12-09 review: a name of spaces in Edit details gets the Save panel's own message.
@@ -956,6 +967,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n || !!document.querySelector('[data-load-error]'), n);
       await settled(page);
     };
+    // The page discovers its tools (GET /api/tools) when it loads, on Refresh and on Retry, never on a page change; the steps
+    // about tool discovery therefore load the page afresh on their address.
+    const loadOn = async (hash, setup) => {
+      await setup();
+      await page.goto('about:blank'); await page.goto(new URL(a.accessUrl).origin + '/' + hash);
+      await page.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 || !!document.querySelector('[data-load-error]'), null, {timeout: 25000});
+      await settled(page);
+    };
     const refuse = (error, calls, times) => page.route('**/api/call', r => { const name = r.request().postDataJSON()?.name;
       if (name === K('feed.get')) { calls.push(Date.now()); if (calls.length <= times) return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error})}); }
       return r.continue(); });
@@ -993,10 +1012,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.route('**/api/tools', async r => { const res = await r.fetch(), body = await res.json();
       return r.fulfill({response: res, body: JSON.stringify({...body, tools: body.tools.filter(t => t.name !== K('feed.get'))})}); });
     const undiscoveredCalls = [];
-    await homeVia('#/home', () => refuse('Business operation not permitted', undiscoveredCalls, 99));
-    await step(page, 'Open Home when /api/tools does not list the feed read, and the Host refuses it with 403 "Business operation not permitted".', 'The page does not ask again for a tool it did not discover: it says calmly that the action isn\'t available, with Retry, and shows none of the Host\'s words.', async () => {
+    await loadOn('#/home', () => refuse('Business operation not permitted', undiscoveredCalls, 99));
+    await step(page, 'Load the page on Home when /api/tools does not list the feed read, and the Host refuses it with 403 "Business operation not permitted".', 'The page does not ask again for a tool it did not discover: it says calmly that the action isn\'t available, with Retry, and shows none of the Host\'s words; the tab says the page couldn’t load.', async () => {
       const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
       check('S2 a 403 for a tool the page did not discover is not asked again', undiscoveredCalls.length === 1 && (await count(page, '[data-load-error]')) === 1);
+      check('S2 a page that could not load sets its own tab title', (await page.title()) === 'This page couldn’t load - Kitewatch');
       check('S2 a 403 for a tool the page did not discover says the action isn\'t available, and never the Host\'s words', /isn.t available/i.test(inPage) && /isn.t available/i.test(toastNow)
         && (await count(page, '[data-load-error="not_available"] [data-action=retry]')) === 1 && !/Business operation not permitted/i.test(inPage + ' ' + toastNow + ' ' + await page.evaluate(() => document.body.innerText)));
       provoked('s2', 'The Host refuses a read of a tool that /api/tools did not list (403 "Business operation not permitted")', inPage, 'Retry, once the tool is listed again');
@@ -1017,6 +1037,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.locator('[data-load-error]').waitFor({state: 'visible', timeout: 20000});
     await step(page, 'Open Home while every read of the feed is refused in turn with the Host\'s lock 403, Core\'s lock 400 ({"code":-32001,…}) and the Host\'s timeout 400.', 'After five tries the page says, calmly, that Kitewatch is busy, with Retry; none of the Host\'s or Core\'s own words show.', async () => {
       const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '', all = await page.evaluate(() => document.body.innerText);
+      check('S2 the busy page sets its own tab title', (await page.title()) === 'Kitewatch is busy - Kitewatch');
       check('S2 a mix of lock 403s and 400s that outlasts the retries shows the calm busy message and none of the raw Host or Core text', mixCalls.length === 5
         && (await page.getAttribute('[data-load-error]', 'data-load-error')) === 'busy' && /Kitewatch is busy/.test(inPage)
         && !/Business operation not permitted|App is locked|-32001|timed out|tools\/call|\{/.test(inPage + ' ' + toastNow + ' ' + all));
@@ -1030,16 +1051,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const toolCalls = [], failTools = times => page.route('**/api/tools', r => { toolCalls.push(Date.now());
       return toolCalls.length <= times ? r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'Tool discovery failed'})}) : r.continue(); });
     const toastText = async () => (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
-    const openWith = async (hash, setup) => {
-      await setup();
-      const n = await renders(page);
-      await page.evaluate(h => { location.hash = h; }, hash);
-      await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n || !!document.querySelector('[data-load-error]'), n, {timeout: 25000});
-      await settled(page);
-    };
+    const openWith = loadOn;   // tool discovery runs on a page load
     await act(page, () => page.evaluate(() => { location.hash = '#/history'; }));
     await openWith('#/home', () => failTools(1));
-    await step(page, 'Open Home while the Host answers the first tool discovery with 400 "Tool discovery failed".', 'The page asks again after a short wait and shows Home, with no message.', async () => {
+    await step(page, 'Load the page on Home while the Host answers the first tool discovery with 400 "Tool discovery failed".', 'The page asks again after a short wait and shows Home, with no message.', async () => {
       const later = toolCalls.slice(1).find(t => t - toolCalls[0] >= 350), shownFeed = await count(page, '[data-feed] [data-video]');
       check('S2 a failed tool discovery (HTTP 400) is asked again after a short wait, and the page loads with no error', toolCalls.length >= 2 && !!later
         && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !/Tool discovery failed/.test(await toastText()));
@@ -1052,7 +1067,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const droppedTools = [];
     await act(page, () => page.evaluate(() => { location.hash = '#/history'; }));
     await openWith('#/home', () => page.route('**/api/tools', r => { droppedTools.push(Date.now()); return droppedTools.length === 1 ? r.abort('connectionreset') : r.continue(); }));
-    await step(page, 'Open Home while the connection of the first tool discovery drops before the Host answers.', 'The page asks again after a short wait and shows Home, with no message.', async () => {
+    await step(page, 'Load the page on Home while the connection of the first tool discovery drops before the Host answers.', 'The page asks again after a short wait and shows Home, with no message.', async () => {
       const shownFeed = await count(page, '[data-feed] [data-video]'), gap = droppedTools.length > 1 ? droppedTools[1] - droppedTools[0] : 0;
       check('S2 a tool discovery whose connection dropped is asked again after a short wait, and the page loads with no error', droppedTools.length >= 2 && gap >= 350
         && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !(await page.locator('#toast[data-error]').isVisible()));
@@ -1064,7 +1079,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     toolCalls.length = 0;
     await openWith('#/history', () => failTools(1e6));
     await page.waitForSelector('[data-load-error]', {timeout: 25000});
-    await step(page, 'Open History while every tool discovery fails with 400 "Tool discovery failed".', 'After five tries the page says, calmly, that Kitewatch is busy, with Retry; no raw Host text on the page or in a message.', async () => {
+    await step(page, 'Load the page on History while every tool discovery fails with 400 "Tool discovery failed".', 'After five tries the page says, calmly, that Kitewatch is busy, with Retry; no raw Host text on the page or in a message.', async () => {
       const shown = await text(page, '[data-load-error]'), toastNow = await toastText();
       check('S2 when every tool discovery fails, the page says Kitewatch is busy, with Retry, and shows no raw Host text', toolCalls.length >= 5
         && (await page.getAttribute('[data-load-error]', 'data-load-error')) === 'busy' && /Kitewatch is busy/.test(shown) && !/Tool discovery failed/.test(shown + ' ' + toastNow)
@@ -1193,6 +1208,102 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await page.goto(page.url().replace(/#.*$/, '') + '#/video/' + CARD); await page.reload(); await after(page, 0);
       check('S3 a deep link reload opens the watch page', (await page.getAttribute('[data-watch]', 'data-watch')) === CARD);
       return await text(page, '.watch h2');
+    });
+
+    // ---------- S6: the GUI standard of 2026-12-16 (addresses, titles, menus and panels, reads on a page change) ----------
+    sequence('s6', 'Malformed and empty addresses, tab titles, menus and panels by keyboard, and no repeated reads on a page change', null);
+    const origin = new URL(a.accessUrl).origin, BAD = '%E0%A4%A';
+    await step(page, 'Load each address that takes an ID with a malformed percent escape (' + BAD + '), and a search with one, then click History in the guide.',
+      'Each shows Not found with the tab title "Not found - Kitewatch", never a raw error or an empty page; the next click works, as the session was read first.', async () => {
+      const seen = [], errors = []; const onError = e => errors.push(e.message); page.on('pageerror', onError);
+      for (const view of ['video', 'channel', 'playlist', 'search']) {
+        await page.goto('about:blank'); await page.goto(origin + '/#/' + view + '/' + BAD);
+        await page.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 || !!document.querySelector('[data-load-error]'), null, {timeout: 25000}); await settled(page);
+        const row = {view, notFound: (await count(page, '[data-not-found]')) === 1, title: await page.title(), loadError: await count(page, '[data-load-error]')};
+        await nav(page, 'History');
+        row.next = (await count(page, '[data-history]')) === 1 && (await count(page, '[data-load-error="session_expired"]')) === 0;
+        seen.push(row);
+      }
+      page.off('pageerror', onError);
+      check('S6 a malformed address loaded directly shows Not found, with its own tab title, for every view that takes an ID and for search', seen.every(x => x.notFound && x.title === 'Not found - Kitewatch' && !x.loadError));
+      check('S6 after a malformed address the next click works (the session is read before the address)', seen.every(x => x.next) && errors.length === 0);
+      provoked('s6', 'Addresses with a malformed percent escape (#/video/' + BAD + ', #/channel/…, #/playlist/…, #/search/…), loaded directly', 'Not found, “This address isn’t valid.”', 'The Go to Home button and the guide');
+      return seen.map(x => '#/' + x.view + '/' + BAD + ': ' + (x.notFound ? 'Not found' : 'NOT Not found') + ', tab “' + x.title + '”, then History ' + (x.next ? 'opened' : 'FAILED')).join('; ');
+    });
+    await step(page, 'From Home, follow links to the same malformed addresses, to empty IDs (#/video/, #/channel/, #/playlist/) and to IDs that cannot exist (#/video/%20, #/channel/a%2Fb).',
+      'Each replaces the page before it with Not found and its tab title; no schema message.', async () => {
+      const seen = [];
+      for (const hash of ['#/video/' + BAD, '#/channel/' + BAD, '#/playlist/' + BAD, '#/search/' + BAD, '#/video/', '#/channel/', '#/playlist/', '#/video/%20', '#/channel/a%2Fb']) {
+        await route(page, '#/home'); await route(page, hash);
+        seen.push({hash, notFound: (await count(page, '[data-not-found]')) === 1, feed: await count(page, '[data-feed]'), title: await page.title(),
+          schema: /fields are missing/.test(await page.evaluate(() => document.body.innerText))});
+      }
+      check('S6 a malformed, empty or impossible ID reached by a link shows Not found with its tab title, never the page before it or a schema message',
+        seen.every(x => x.notFound && !x.feed && x.title === 'Not found - Kitewatch' && !x.schema));
+      provoked('s6', 'Links to malformed, empty and impossible IDs', await text(page, '[data-not-found]'), 'The Go to Home button and the guide');
+      return seen.map(x => x.hash + ': ' + (x.notFound ? 'Not found' : 'NOT Not found')).join('; ');
+    });
+    await step(page, 'Open an empty search: #/search/, #/search/%20 (a space) and #/search/%23 (a bare #).', 'An empty search page titled Search, with no results and no “Results for “””.', async () => {
+      const seen = [];
+      for (const hash of ['#/search/', '#/search/%20', '#/search/%23']) {
+        await route(page, hash);
+        seen.push({hash, empty: (await count(page, '[data-empty-search]')) === 1, results: await count(page, 'main [data-video], main [data-channel]'), title: await page.title(),
+          quotes: /Results for/.test(await text(page, 'main'))});
+      }
+      check('S6 an empty search shows an empty search page with its tab title and no results', seen.every(x => x.empty && !x.results && !x.quotes && x.title === 'Search - Kitewatch'));
+      return seen.map(x => x.hash + ': ' + (x.empty ? 'empty search' : 'NOT empty') + ', ' + x.results + ' results, tab “' + x.title + '”').join('; ');
+    });
+    await step(page, 'Go through six pages by the guide and by links, with no Refresh.', 'No page change reads /api/tools again (the account, which carries the state version the page\'s writes send, is read with each page).', async () => {
+      const tools = [], accounts = [];
+      const onReq = r => { const u = new URL(r.url()).pathname; if (u === '/api/tools') tools.push(u); if (u === '/api/call' && r.postDataJSON()?.name === K('account.get')) accounts.push(Date.now()); };
+      page.on('request', onReq);
+      for (const hash of ['#/home', '#/history', '#/playlists', '#/subscriptions', '#/notices', '#/video/' + CARD]) await route(page, hash);
+      page.off('request', onReq);
+      check('S6 a page change never reads /api/tools again', tools.length === 0);
+      return '6 page changes: ' + tools.length + ' tool discoveries, ' + accounts.length + ' account reads (the background check included)';
+    });
+    await route(page, '#/home');
+    await step(page, 'On Home, open a video’s ⋮ menu, press Escape; open it again and click elsewhere.', 'The menu button says it is open (aria-expanded="true"); Escape closes it and gives the focus back to ⋮; a click elsewhere closes it and resets aria-expanded.', async () => {
+      const btn = page.locator('[data-feed] [data-action=menu]').first();
+      await btn.click();
+      const opened = {expanded: await btn.getAttribute('aria-expanded'), menus: await count(page, '.popup:not([hidden])')};
+      await page.keyboard.press('Escape');
+      const escaped = {expanded: await btn.getAttribute('aria-expanded'), menus: await count(page, '.popup:not([hidden])'), focus: await page.evaluate(() => document.activeElement?.dataset.action)};
+      await btn.click(); await page.evaluate(() => document.body.click());
+      const clicked = {expanded: await btn.getAttribute('aria-expanded'), menus: await count(page, '.popup:not([hidden])')};
+      check('S6 the ⋮ menu sets aria-expanded, closes with Escape and gives the focus back to its button', opened.expanded === 'true' && opened.menus === 1
+        && escaped.expanded === 'false' && escaped.menus === 0 && escaped.focus === 'menu' && clicked.expanded === 'false' && clicked.menus === 0);
+      return 'Open: aria-expanded ' + opened.expanded + '; after Escape: ' + escaped.menus + ' open, aria-expanded ' + escaped.expanded + ', focus on ' + escaped.focus + '; after a click elsewhere: aria-expanded ' + clicked.expanded;
+    });
+    await route(page, '#/playlists');
+    await step(page, 'On Playlists, open “+ New playlist” from the keyboard, then press Escape.', 'The summary says the panel is open; Escape closes it and the focus is back on “+ New playlist”; its Name field says it is required.', async () => {
+      await page.focus('[data-new-playlist] summary'); await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelector('[data-new-playlist] summary')?.getAttribute('aria-expanded') === 'true');
+      const label = await text(page, '[data-new-playlist] label.field:has(input[name=name])');
+      await page.focus('[data-new-playlist] input[name=name]'); await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('[data-new-playlist]').open && document.querySelector('[data-new-playlist] summary').getAttribute('aria-expanded') === 'false');
+      const after_ = {expanded: await page.getAttribute('[data-new-playlist] summary', 'aria-expanded'), focus: await page.evaluate(() => document.activeElement?.tagName)};
+      check('S6 a panel that opens in place sets aria-expanded on its summary, closes with Escape and gives the focus back to the summary', after_.expanded === 'false' && after_.focus === 'SUMMARY');
+      check('S6 the playlist name field says in its label that it is required', /\(required\)/.test(label));
+      return 'Label “' + label + '”; after Escape: aria-expanded ' + after_.expanded + ', focus on ' + after_.focus;
+    });
+    await route(page, '#/video/' + CARD);
+    const focusName = 'Focus after Create';
+    await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+    await page.click('dialog [data-save-dialog] summary'); await page.fill('dialog [data-save-dialog] input[name=name]', focusName);
+    await act(page, () => page.click('dialog [data-action=create-playlist]'));
+    await page.waitForFunction(() => document.activeElement?.dataset.action === 'save', null, {timeout: 10000}).catch(() => {});
+    const focusPl = (await a.read('playlists.list')).playlists.find(p => p.name === focusName);
+    await step(page, 'On a watch page, click Save, open “+ Create new playlist”, name it and click Create.', 'The playlist is created with the video, and the focus is back on Save.', async () => {
+      check('S6 after Create in the Save panel the focus returns to Save', !!focusPl && focusPl.item_count === 1 && (await page.evaluate(() => document.activeElement?.dataset.action)) === 'save');
+      return 'MCP: “' + focusName + '” with ' + plural(focusPl?.item_count || 0, 'video') + '; focus on ' + await page.evaluate(() => document.activeElement?.dataset.action || document.activeElement?.tagName);
+    });
+    if (focusPl) await a.write('playlists.delete', {id: focusPl.playlist_id});
+    await route(page, '#/history');
+    await step(page, 'On History, read the labels of “Delete a range”.', 'Both days say they are required.', async () => {
+      const labels = await page.locator('[data-range] label.field').allInnerTexts();
+      check('S6 the range fields say in their labels that they are required', labels.filter(l => /\(required\)/.test(l)).length === 2);
+      return labels.map(l => '“' + l.trim() + '”').join(', ');
     });
 
     // ================= Run B: an early-clock run, for empty states =================

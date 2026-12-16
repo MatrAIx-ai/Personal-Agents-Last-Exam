@@ -33,7 +33,7 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 | `#/supervision[/<child>[/<rows>]]` | Supervision |
 | `#/credits[/<count>]` | Picture credits: every picture with its source page, author and licence |
 
-A deep link opens the same page and state after a reload, and Back and Forward return them. Any other address (`#/nonsense`) shows Not found with Go to Home, and no guide item is marked.
+A deep link opens the same page and state after a reload, and Back and Forward return them. Any other address (`#/nonsense`), an address with a broken percent escape (`#/search/%E0%A4%A`), an empty ID (`#/video/`) or an ID that cannot be one (`#/video/%20`) shows Not found with Go to Home, and no guide item is marked; the page reads its session before the address, so the next click works. An empty search (`#/search/`) shows an empty search page (`[data-empty-search]`).
 
 **Signals for tests and assistive tools:**
 
@@ -46,7 +46,11 @@ A deep link opens the same page and state after a reload, and Back and Forward r
 - `[data-loading]` marks the placeholders shown while another page or record loads;
 - `time[data-age]` is an age ("4 days ago") measured from the run clock, with the full time as its `title`.
 
-**Footer and tab title:** every page ends with a footer holding the **Picture credits** link (`[data-footer-link=credits]`), at every width, outside the guide drawer. The tab title is the page's heading followed by " - Kitewatch"; Home's is "Kitewatch".
+**Footer and tab title:** every page ends with a footer holding the **Picture credits** link (`[data-footer-link=credits]`), at every width, outside the guide drawer. The tab title is the page's heading followed by " - Kitewatch"; Home's is "Kitewatch". A page that could not load is "This page couldn’t load - Kitewatch" ("Kitewatch is busy - Kitewatch" when the Host stayed busy).
+
+**Menus and panels:** the ⋮ menu's button carries `aria-expanded`; Escape closes it and gives the focus back to the button. A panel that opens in place is a `<details>` whose summary carries `aria-expanded`; Escape closes it and focuses the summary. After a write from a panel or the Save dialog, the focus returns to the control that opened it.
+
+**Reads:** `GET /api/tools` is read when the page loads, on Refresh and on Retry, never on a page change or by the background check; the account (with the state version writes send) is read with every page.
 
 **Times** are shown in the account's IANA zone, from `kitewatch.account.get`, with the zone abbreviation; ages are measured from the run clock that the same read returns (`virtual_now`). No Kitewatch ID is shown.
 

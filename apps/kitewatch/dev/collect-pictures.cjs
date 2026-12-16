@@ -96,6 +96,11 @@ function stats(file) {
 }
 // The frame rule: skip a nearly black frame, a nearly flat one, and a plain card (a title, name or logo on one colour).
 const usable = file => {try {const s = stats(file); return s.mean >= 12 && s.std >= 6 && s.plain < 0.95;} catch {return false;}};
+// When no picture tried passes the frame rule, the video still shows its own picture, dark as it is, as YouTube shows a
+// dark thumbnail: the first one tried that is not black (mean brightness 3 or more and pixel standard deviation 5 or more).
+// Each picture this let in was looked at: none is a title card, logo or text slide. A video whose every picture is black
+// is left out of the catalogue instead (dev/screen-frames.py, DROP).
+const notBlack = file => {try {const s = stats(file); return s.mean >= 3 && s.std >= 5;} catch {return false;}};
 const dims = file => {const o = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file]).toString(); return [+/pixelWidth: (\d+)/.exec(o)[1], +/pixelHeight: (\d+)/.exec(o)[1]];};
 // Resize to cover w x h, then crop the middle.
 function resize(src, dest, w, h, quality) {
@@ -118,9 +123,11 @@ async function frameFor(id) {
   }
   const tries = r.source.kind === 'commons' ? [[r.source.thumbnail.replace(/\?.*$/, ''), null], ...[1 / 3, 2 / 3, 1 / 2, 1 / 6, 5 / 6].map(f => Math.max(1, Math.floor(r.duration_s * f))).map(t => [seekUrl(r.source.thumbnail, t), t])]
     : [[r.source.thumbnail, null]];
-  let got = 0;
-  for (const [url, at] of tries) {const f = await download(url); if (f) got++; if (f && usable(f)) return {file: f, url, at};}
-  return {none: got ? 'every frame tried is nearly black, nearly flat or a plain card' : 'no frame could be downloaded'};
+  const got = [];
+  for (const [url, at] of tries) {const f = await download(url); if (f) got.push({file: f, url, at}); if (f && usable(f)) return {file: f, url, at};}
+  const dark = got.find(g => notBlack(g.file));
+  if (dark) return {...dark, dark: true};
+  return {none: got.length ? 'every frame tried is black' : 'no frame could be downloaded'};
 }
 
 async function main() {
@@ -224,7 +231,7 @@ async function main() {
   for (const dir of ['v', 'c', 'p']) for (const f of fs.readdirSync(path.join(out, dir))) if (!keep.has(dir + '/' + f)) fs.rmSync(path.join(out, dir, f));
   fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'kitewatch.credits.v2',
     note: 'Each video picture is a picture of that video (a Wikimedia Commons file\'s own frame, the creator\'s own thumbnail on PeerTube, or, where that is mostly text, a frame of the video at 20%, 40% or 60%), under the video\'s licence, resized and cropped to 16:9; each channel picture is the photograph Wikidata gives for the organisation or a named photograph from Wikimedia Commons that shows no face, logo or readable text (for the pseudonymous channel Fennel Ridge Skywatch, and for each channel whose own frame or Wikidata photograph shows a face, a logo, text or game or animation graphics); each commenter picture is a photograph from Wikimedia Commons. Every file names its source, author and licence; no source is under a non-commercial (NC) or no-derivatives (ND) licence.',
-    frame_rule: FRAMES.rule + ' Then: a frame that is nearly black (mean brightness under 12 of 255), nearly flat (pixel standard deviation under 6) or a plain card (95% or more of its pixels in one colour) is skipped; for a Commons file the frames at one third, two thirds, one half, one sixth and five sixths of the video are tried in turn; a video with no usable frame shows the page\'s placeholder.',
+    frame_rule: FRAMES.rule + ' Then: a frame that is nearly black (mean brightness under 12 of 255), nearly flat (pixel standard deviation under 6) or a plain card (95% or more of its pixels in one colour) is skipped; for a Commons file the frames at one third, two thirds, one half, one sixth and five sixths of the video are tried in turn. When none passes, the video shows the first picture tried that is dark but not black (mean brightness 3 or more, standard deviation 5 or more), as YouTube shows a dark thumbnail; each such picture was looked at, and none is a title card, logo or text slide. A video whose every picture is black is left out of the catalogue.',
     no_picture: noFrame, pictures: credits}, null, 1) + '\n');
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   const bytes = [...keep].reduce((n, k) => n + fs.statSync(path.join(out, k)).size, 0);
