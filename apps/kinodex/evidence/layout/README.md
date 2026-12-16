@@ -4,7 +4,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill, for pa
 - **How it measures:** both sides are opened in a real browser at the same viewport, and the structure the browser laid out is compared: top bar, columns, cards, list rows and picture share.
 - **What it is not:** a score supports the layout review; it is not App acceptance.
 
-**Status: complete.** All 14 expected pairs are scored, at 1360 x 900 on both sides (measured again on 2026-12-12 for the real catalog, with the watchlist pair added, on 2026-12-13 after the guide revision, again on 2026-12-13 after eleven real series were added, and on 2026-12-14 after the film genres were revised; see [Revision of 2026-12-12](#revision-of-2026-12-12) and [Revision of 2026-12-14](#revision-of-2026-12-14-film-genres)). Every other original page or Kinodex page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons).
+**Status: complete.** All 14 expected pairs are scored, at 1360 x 900 on both sides (measured again on 2026-12-12 for the real catalog, with the watchlist pair added, on 2026-12-13 after the guide revision, again on 2026-12-13 after eleven real series were added, and on 2026-12-14 after the film genres were revised; see [Revision of 2026-12-12](#revision-of-2026-12-12) and [Revision of 2026-12-14](#revision-of-2026-12-14-film-genres)). On 2026-12-16 the Kinodex side was measured again after the round's GUI changes, with identical facts ([Revision of 2026-12-16](#revision-of-2026-12-16-the-guis-loading-state-titles-and-texts)). Every other original page or Kinodex page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons).
 
 ## Result
 
@@ -43,6 +43,10 @@ The re-review of 2026-12-14 found that real films carried wrong genres (the pack
 - **Scores:** every pair's score is the same to two places, and the average stays **0.57**. The pictures of 12 Kinodex pages changed (for example *Moana*'s title page shows its new genres).
 - **Labels:** the [qualitative label](#one-rule-for-the-qualitative-label) was added in this revision, under the rule another PR's layout evidence uses (Wirewalk, PR #209); it applies to `watchlist` only.
 - **Series genres (same day):** series genres were revised twice, first without TVmaze's setting tags and then from each series' Wikipedia lead (20 of the 47 series changed; *The Pitt*, the series the measured pages show, is Drama throughout), and source wording changed. The whole Kinodex side was measured again after each, at about 08:35 and 09:25 UTC: all 14 pairs gave the same facts, so the facts, scores and pictures above are kept.
+
+### Revision of 2026-12-16: the GUI's loading state, titles and texts
+
+The round of 2026-12-16 changed every Kinodex page (a loading panel and status line, a tab title per page, notes for address values, partial pages, the background check) and some texts on them (film synopses; review texts). All 14 Kinodex pages were measured again with `capture/measure.py app` on a Host started from code commit `71d02b1a` (Google Chrome, the skill's unmodified scripts, the evaluation dataset at its clock), into a scratch copy of `candidate.json`. Every fact of every pair is identical to the committed one; only the tab title, which no fact uses, changed. `layout_compare.py` on that copy gives output byte-identical to `layout-compare.txt` (average 0.57 over 14 pairs). So this folder's measurement files and pictures are kept as they were.
 
 ### One rule for the qualitative label
 

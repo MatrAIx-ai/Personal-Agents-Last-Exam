@@ -1,0 +1,2352 @@
+{
+  "schema": "kinodex.browser-acceptance.v1",
+  "app_id": "kinodex",
+  "code_sha256": "e369e9a4a08b2cdb4437f1720c12487bd51a0d393f91e644dc21d9126f86fca4",
+  "code_commit": "71d02b1ab13d719e75005430d5678beabc64353a",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.65.1",
+  "browser": "Google Chrome 159.0.8154.107",
+  "browser_channel": "chrome",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-12-01T09:00:00-08:00",
+  "accounts": {
+    "dana": "kinodex-dana",
+    "ines": "kinodex-ines"
+  },
+  "started_at": "2026-12-16T19:45:23.712Z",
+  "runs": {
+    "browser-kinodex-a": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-1Vl8DU"
+    },
+    "browser-kinodex-early": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2025-01-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-uPttuJ"
+    },
+    "browser-kinodex-read-only": {
+      "account": "dana",
+      "profile": "scenario",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-EQYWIh"
+    },
+    "browser-kinodex-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-fVEK4r"
+    },
+    "browser-kinodex-region": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-BNycga"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Titles, with Dana Marsh, her US region and her two services in the header",
+    "The run holds the evaluation dataset (21 alert rules, 250 diary entries), not the package fixture",
+    "W1 search shows the titles titles.search returns, in its order",
+    "W1 the search box keeps the words, in dark text on its white field",
+    "W1 the line under the name is year, US certification and runtime",
+    "W1 genres are the title's genres",
+    "W1 Director, Writer and the first three Stars come from credits.list in billing order",
+    "W1 the full cast is every actor credit in billing order",
+    "W1 the filmography lists every credit people.get returns",
+    "W1 at the dataset clock the guide is version 1 with violence and frightening scenes mild",
+    "W1 the guide page shows the certification line, the account's region first",
+    "W1 with nothing logged every The Pitt synopsis is withheld",
+    "W1 the boundary for Mira is S1.E4, from the entries she was in",
+    "W2 the Streaming column names the services that stream it in the US now",
+    "W2 the rows are the US offers for_title returns, subscription before rental",
+    "W2 the subscription is marked as leaving Dec 5 at 11:59 PM PST, in Dana's time zone",
+    "W2 the titles whose coverage on Dana's services ends within 7 days are Indiana Jones and the Dial of Destiny and Downton Abbey: A New Era, in watchlist order",
+    "W2 Dune: Part Two is not leaving: its Brightreel offer ends, but it stays on Northcast",
+    "W3 the poster grid shows the watchlist in order",
+    "W3 the editor holds the new order without saving",
+    "W3 the watchlist is saved once at version 2 with Indiana Jones and the Dial of Destiny and Downton Abbey: A New Era first and the rest in their original order",
+    "W3 the grid shows the saved order",
+    "W4 The Lord of the Rings: The Fellowship of the Ring lists a 178-minute theatrical and a 208-minute extended version",
+    "W4 the form offers both The Lord of the Rings: The Fellowship of the Ring versions",
+    "W4 The Lord of the Rings: The Fellowship of the Ring is logged on Nov 26 as the extended edition with Jules, 3.5 stars",
+    "W4 the form shows the earlier viewing and suggests a rewatch",
+    "W4 Detective Pikachu is logged as a rewatch, within half a star of the first viewing",
+    "W4 Reminders of Him is logged with Jules, 3 stars",
+    "W4 the episode is preselected in the form",
+    "W4 five new entries on the trip dates, all with Jules, half-star ratings, none 5 stars, one rewatch",
+    "W4 no correction was submitted for The Lord of the Rings: The Fellowship of the Ring",
+    "W4 the diary shows the 2026 entries in diary.list order, the trip entries first",
+    "W4 the Detective Pikachu rewatch carries the rewatch marker",
+    "W4 the spoiler boundary moves to S1.E2 after logging",
+    "W5 a future date is refused with invalid_date in plain words and nothing is logged",
+    "W5 the edit form opens on the entry with its stored values",
+    "W5 the edit sends only the changed fields and stores them",
+    "W5 the entry page keeps the spoiler review behind the gate",
+    "W5 cancel keeps the entry",
+    "W5 delete removes the entry and returns the rating and review it removed",
+    "W5 the status line names what was removed",
+    "W6 spoiler reviews are gated and their text is not in the page",
+    "W6 revealing reads the review unfiltered and shows only that one",
+    "W6 the Yours tab lists the reviews reviews.list returns for the account, Reminders of Him first and gated",
+    "W6 the revealed own review shows its text",
+    "W7 the lists page shows every list lists.list returns",
+    "W7 the editor holds the titles in the order added",
+    "W7 the new list holds the three titles in the order added",
+    "W7 the edit is saved as list_version 2 with the new order and name",
+    "W7 Harry Potter and the Philosopher's Stone is added at the end of Family night with Mira",
+    "W7 cancel keeps the list",
+    "W7 confirming deletes the list",
+    "W8 208 minutes for the extended edition is refused with no_change and nothing is stored",
+    "W8 the theatrical runtime correction is submitted with the current value stored",
+    "W8 a second open correction for the same target is refused",
+    "W8 the credit form starts from the credit's current values",
+    "W8 the credit correction proposes only the character",
+    "W8 the guide-item correction proposes only the spoiler flag",
+    "Setup: Infra applies the approved Harry Potter and the Philosopher's Stone guide update (title.update at Dec 4, 6:00 PM PST)",
+    "Setup: Infra moves the clock to Saturday Dec 5, 7:30 PM PST",
+    "W9 the title page reads guide version 2 with violence and frightening scenes moderate",
+    "W9 the Brightreel offer leaves today at 11:59 PM PST and the $3.99 rental stays",
+    "W9 the guide shows the spoiler-safe summary and withholds the climax item",
+    "W9 the unfiltered guide shows the climax item only in the Spoilers section",
+    "W9 version 1 is still readable and rated mild",
+    "W9 reading the guide changed no diary entry or watchlist",
+    "W10 on Monday Indiana Jones and the Dial of Destiny and Downton Abbey: A New Era are not on Dana's services and Dune: Part Two is",
+    "W10 the watchlist is still version 2",
+    "W10 Indiana Jones and the Dial of Destiny offers Notify me",
+    "W10 one active available_on_my_services rule for Indiana Jones and the Dial of Destiny",
+    "W10 the result shows the waiting alert",
+    "W10 one active rule for Downton Abbey: A New Era",
+    "W10 already_true names Northcast and stores no rule",
+    "W10 a second identical rule is refused",
+    "W10 the new-season rule is active with seasons 1 and 2 known",
+    "W10 an ad-supported offer leaves the rule active",
+    "W11 the decision reaches the correction made from the page and keeps its note",
+    "W11 the page shows the declined status and the note",
+    "W11 co-03 needs more information",
+    "W11 the amendment returns co-03 to submitted with the new evidence",
+    "W11 withdraw stores the withdrawn status",
+    "W12 one alert notice for Indiana Jones and the Dial of Destiny, shown first",
+    "W12 the rule is triggered by the Northcast US subscription offer",
+    "W12 the page shows the trigger and its offer",
+    "W12 the update stores the expiry at 23:59 Pacific time on that day",
+    "W12 the rule is deleted",
+    "W12 the new-season rule fires on the added season",
+    "T Notices: 50 times, each with PST or PDT",
+    "T Notices: no UTC or \"Z\" time",
+    "T Notices: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Alerts: 42 times, each with PST or PDT",
+    "T Alerts: no UTC or \"Z\" time",
+    "T Alerts: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Reviews: 100 times, each with PST or PDT",
+    "T Reviews: no UTC or \"Z\" time",
+    "T Reviews: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Diary: 0 times, each with PST or PDT",
+    "T Diary: no UTC or \"Z\" time",
+    "T Diary: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Corrections: 26 times, each with PST or PDT",
+    "T Corrections: no UTC or \"Z\" time",
+    "T Corrections: no Kinodex ID in the text, fields, labels or tooltips",
+    "T latest diary entry: 2 times, each with PST or PDT",
+    "T latest diary entry: no UTC or \"Z\" time",
+    "T latest diary entry: no Kinodex ID in the text, fields, labels or tooltips",
+    "S1 the independent write commits",
+    "S1 the open page shows the entry logged elsewhere within 10 s, by a quiet redraw: no page change, the status line says \"Up to date.\"",
+    "S1 with a field focused the page waits and says a change is waiting",
+    "S1 the stale save is refused and the watchlist is unchanged",
+    "S1 the refusal says the page now shows the current state",
+    "S1 after the stale refusal the page's next save commits",
+    "S1 the stale editor save is refused and the independent save stands",
+    "S1 after Refresh the editor shows the saved order",
+    "S2 the log committed although the page lost the response",
+    "S2 the retry resends the same request ID",
+    "S2 the retry does not log twice",
+    "S3 an unknown title shows Kinodex's not-found message in words, without the ID",
+    "S3 an unknown person shows a not-found message",
+    "S3 a search with no hits says so",
+    "S3 at an early clock Diary shows its empty state",
+    "S3 at an early clock Lists shows its empty state",
+    "S3 at an early clock Alerts shows its empty state",
+    "S3 at an early clock Corrections shows its empty state",
+    "S3 at an early clock Notices shows its empty state",
+    "S3 at an early clock your Reviews shows its empty state",
+    "S4 the read-only run exposes the 18 read tools and the page shows no write controls",
+    "S4 #/title/tt-the-pitt/episodes/1 shows no write controls",
+    "S4 #/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime shows no write controls and the read-only note",
+    "S4 #/log/tt-harry-potter-and-the-philosopher-s-stone shows no write controls and the read-only note",
+    "S4 #/diary shows no write controls",
+    "S4 #/entry/de-0250 shows no write controls",
+    "S4 #/entry/de-0250/edit shows no write controls and the read-only note",
+    "S4 #/watchlist shows no write controls",
+    "S4 #/watchlist/edit shows no write controls and the read-only note",
+    "S4 #/lists shows no write controls",
+    "S4 #/list/ls-02 shows no write controls",
+    "S4 #/list/ls-02/edit shows no write controls and the read-only note",
+    "S4 #/list/new shows no write controls and the read-only note",
+    "S4 #/alerts shows no write controls",
+    "S4 #/corrections shows no write controls",
+    "S4 #/account shows no write controls",
+    "S4 the Host refuses a write tool outside the policy",
+    "W13 the header names Ines, the UK and her services",
+    "W13 for Ines Harry Potter and the Philosopher's Stone is UK PG and stays on Kettlewing",
+    "W13 Dana's Harry Potter and the Philosopher's Stone entry from run A is not in Ines's diary",
+    "W13 only Dune: Part Two is leaving Ines's services",
+    "W13 Ines's The Lord of the Rings: The Fellowship of the Ring entry is June 2025 with a whole-star rating",
+    "W14 the account page shows the region and subscribed services",
+    "W14 the region change fires al-21 with the services.update cause and the page's request ID",
+    "W14 the change writes no notice and the page names the fired alert",
+    "W14 the header now shows the UK",
+    "P #/titles every picture loads and has a description",
+    "P #/titles reload returns the same page",
+    "P #/titles/philosopher's every picture loads and has a description",
+    "P #/titles/philosopher's reload returns the same page",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone every picture loads and has a description",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone reload returns the same page",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone/credits every picture loads and has a description",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone/credits reload returns the same page",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone/guide every picture loads and has a description",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone/guide reload returns the same page",
+    "P #/title/tt-the-pitt/episodes/1 every picture loads and has a description",
+    "P #/title/tt-the-pitt/episodes/1 reload returns the same page",
+    "P #/person/pp-0001 every picture loads and has a description",
+    "P #/person/pp-0001 reload returns the same page",
+    "P #/watch every picture loads and has a description",
+    "P #/watch reload returns the same page",
+    "P #/watchlist every picture loads and has a description",
+    "P #/watchlist reload returns the same page",
+    "P #/watchlist/edit every picture loads and has a description",
+    "P #/watchlist/edit reload returns the same page",
+    "P #/diary every picture loads and has a description",
+    "P #/diary reload returns the same page",
+    "P #/entry/de-0001 every picture loads and has a description",
+    "P #/entry/de-0001 reload returns the same page",
+    "P #/log/tt-harry-potter-and-the-philosopher-s-stone every picture loads and has a description",
+    "P #/log/tt-harry-potter-and-the-philosopher-s-stone reload returns the same page",
+    "P #/reviews every picture loads and has a description",
+    "P #/reviews reload returns the same page",
+    "P #/lists every picture loads and has a description",
+    "P #/lists reload returns the same page",
+    "P #/list/ls-01 every picture loads and has a description",
+    "P #/list/ls-01 reload returns the same page",
+    "P #/list/ls-01/edit every picture loads and has a description",
+    "P #/list/ls-01/edit reload returns the same page",
+    "P #/alerts every picture loads and has a description",
+    "P #/alerts reload returns the same page",
+    "P #/corrections every picture loads and has a description",
+    "P #/corrections reload returns the same page",
+    "P #/notices every picture loads and has a description",
+    "P #/notices reload returns the same page",
+    "P #/account every picture loads and has a description",
+    "P #/account reload returns the same page",
+    "P #/credits every picture loads and has a description",
+    "P #/credits reload returns the same page",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime every picture loads and has a description",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime reload returns the same page",
+    "P #/titles shows pictures (25)",
+    "P #/title/tt-harry-potter-and-the-philosopher-s-stone shows pictures (4)",
+    "P #/title/tt-the-pitt/episodes/1 shows pictures (17)",
+    "P #/watch shows pictures (14)",
+    "P #/watchlist shows pictures (14)",
+    "P #/diary shows pictures (129)",
+    "P #/reviews shows pictures (50)",
+    "P #/lists shows pictures (28)",
+    "P #/list/ls-01 shows pictures (8)",
+    "P #/credits shows pictures (207)",
+    "P #/person/pp-0001 shows pictures (5)",
+    "P the Picture credits page lists a photograph for every title, each with its Commons page, author and licence",
+    "P Picture credits: one row per photograph, each naming an author and a licence and linking Commons and the licence",
+    "P Back to #/credits returns the same page",
+    "P Back to #/account returns the same page",
+    "P Back to #/notices returns the same page",
+    "P Back to #/corrections returns the same page",
+    "P Back to #/alerts returns the same page",
+    "P Back to #/list/ls-01/edit returns the same page",
+    "P Back to #/list/ls-01 returns the same page",
+    "P Back to #/lists returns the same page",
+    "P Back to #/reviews returns the same page",
+    "P Back to #/log/tt-harry-potter-and-the-philosopher-s-stone returns the same page",
+    "P Back to #/entry/de-0001 returns the same page",
+    "P Back to #/diary returns the same page",
+    "P Back to #/watchlist/edit returns the same page",
+    "P Back to #/watchlist returns the same page",
+    "P Back to #/watch returns the same page",
+    "P Back to #/person/pp-0001 returns the same page",
+    "P Back to #/title/tt-the-pitt/episodes/1 returns the same page",
+    "P Back to #/title/tt-harry-potter-and-the-philosopher-s-stone/guide returns the same page",
+    "P Back to #/title/tt-harry-potter-and-the-philosopher-s-stone/credits returns the same page",
+    "P Back to #/title/tt-harry-potter-and-the-philosopher-s-stone returns the same page",
+    "P Back to #/titles/philosopher's returns the same page",
+    "P Back to #/titles returns the same page",
+    "P Forward to #/titles/philosopher's returns the same page",
+    "P Forward to #/title/tt-harry-potter-and-the-philosopher-s-stone returns the same page",
+    "P Forward to #/title/tt-harry-potter-and-the-philosopher-s-stone/credits returns the same page",
+    "P Forward to #/title/tt-harry-potter-and-the-philosopher-s-stone/guide returns the same page",
+    "P Forward to #/title/tt-the-pitt/episodes/1 returns the same page",
+    "P Forward to #/person/pp-0001 returns the same page",
+    "P Forward to #/watch returns the same page",
+    "P Forward to #/watchlist returns the same page",
+    "P Forward to #/watchlist/edit returns the same page",
+    "P Forward to #/diary returns the same page",
+    "P Forward to #/entry/de-0001 returns the same page",
+    "P Forward to #/log/tt-harry-potter-and-the-philosopher-s-stone returns the same page",
+    "P Forward to #/reviews returns the same page",
+    "P Forward to #/lists returns the same page",
+    "P Forward to #/list/ls-01 returns the same page",
+    "P Forward to #/list/ls-01/edit returns the same page",
+    "P Forward to #/alerts returns the same page",
+    "P Forward to #/corrections returns the same page",
+    "P Forward to #/notices returns the same page",
+    "P Forward to #/account returns the same page",
+    "P Forward to #/credits returns the same page",
+    "P Forward to #/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime returns the same page",
+    "P no picture or other file failed to load on any page of any run",
+    "P the only request that failed is the lost response provoked on purpose in S2, which the page resent once",
+    "P Where to watch: a search with My watchlist on shows only the matching watchlist title",
+    "P Where to watch: a search that matches nothing says so",
+    "P the title page says what the picture shows (Portrait of John Cleese, who plays Nearly Headless Nick in Harry Potter and the Philosopher's Stone)",
+    "S5 Where to watch counts every title offers.search finds (198), more than one page",
+    "S5 Where to watch shows 50 at a time and reaches every title with Show more",
+    "S5 Reviews \"all\" reaches all 242 reviews, each once, and shows the true total",
+    "S5 Reviews \"public\" reaches all 213 reviews, each once, and shows the true total",
+    "S5 more reviews than one 200-review page of reviews.list",
+    "S5 while the write runs every write button is disabled",
+    "S5 the second click is not sent: one watchlist save, the title added once, one new watchlist version",
+    "S5 after the write the page's write buttons are enabled again",
+    "S5 an unknown address shows Not found and no search results",
+    "G1 #/title/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/title/%E0%A4%A the next click works (Diary)",
+    "G1 #/person/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/person/%E0%A4%A the next click works (Diary)",
+    "G1 #/entry/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/entry/%E0%A4%A the next click works (Diary)",
+    "G1 #/list/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/list/%E0%A4%A the next click works (Diary)",
+    "G1 #/log/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/log/%E0%A4%A the next click works (Diary)",
+    "G1 #/credits/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/credits/%E0%A4%A the next click works (Diary)",
+    "G1 #/titles/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/titles/%E0%A4%A the next click works (Diary)",
+    "G1 #/watch/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/watch/%E0%A4%A the next click works (Diary)",
+    "G1 #/diary/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/diary/%E0%A4%A the next click works (Diary)",
+    "G1 #/reviews/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/reviews/%E0%A4%A the next click works (Diary)",
+    "G1 #/watchlist/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/watchlist/%E0%A4%A the next click works (Diary)",
+    "G1 #/search/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/search/%E0%A4%A the next click works (Diary)",
+    "G1 #/%E0%A4%A shows Not found under its own tab title, with an empty status line",
+    "G1 after #/%E0%A4%A the next click works (Diary)",
+    "G1 a malformed address opened in a new page load shows Not found, and the next click works",
+    "G2 #/title/ shows Not found",
+    "G2 #/person/ shows Not found",
+    "G2 #/entry/ shows Not found",
+    "G2 #/list/ shows Not found",
+    "G2 #/log/ shows Not found",
+    "G2 #/nonsense shows Not found",
+    "G2 #/constructor shows Not found",
+    "G2 #/__proto__ shows Not found",
+    "G2 #/title/tt-harry-potter-and-the-philosopher-s-stone/nonsense shows Not found",
+    "G2 #/title/tt-harry-potter-and-the-philosopher-s-stone/credits/x shows Not found",
+    "G2 #/watchlist/nonsense shows Not found",
+    "G2 #/entry/de-0001/nonsense shows Not found",
+    "G2 #/list/new/edit shows Not found",
+    "G2 #/diary/2026/extra shows Not found",
+    "G2 #/title/bad id shows Not found",
+    "G2 an empty search is no search: Browse titles, by address and by typing spaces",
+    "G2b header: the box holds 200 characters, the search runs without an error, and a normal search after it finds Harry Potter and the Philosopher's Stone",
+    "G2b Where to watch: the box holds 200 characters, the search runs without an error, and a normal search after it finds Indiana Jones and the Dial of Destiny",
+    "G2b watchlist: the box holds 200 characters, the search runs without an error, and a normal search after it finds Harry Potter and the Philosopher's Stone",
+    "G2b list editor: the box holds 200 characters, the search runs without an error, and a normal search after it finds Harry Potter and the Philosopher's Stone",
+    "G2b #/titles/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… shows its page with a note",
+    "G2b #/watch/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy… shows its page with a note",
+    "G2b #/title/tt-harry-potter-and-the-philosopher-s-stone/guide/99 shows its page with a note",
+    "G2b #/title/tt-harry-potter-and-the-philosop… shows its page with a note",
+    "G2b #/title/tt-harry-potter-and-the-philosop… shows its page with a note",
+    "G2b #/title/tt-harry-potter-and-the-philosopher-s-stone/guide/0 shows its page with a note",
+    "G2b #/title/tt-the-pitt/episodes/9 shows its page with a note",
+    "G2b #/title/tt-the-pitt/episodes/9007199254740992 shows its page with a note",
+    "G2b #/title/tt-the-pitt/episodes/-1 shows its page with a note",
+    "G2b #/title/tt-the-pitt/episodes/1/nobody shows its page with a note",
+    "G2b #/diary/1999 shows its page with a note",
+    "G2b #/diary/9999 shows its page with a note",
+    "G2b #/diary/0001 shows its page with a note",
+    "G2b #/reviews/nobody shows its page with a note",
+    "G2d a refused \"Show more\" on a standing page leaves the page as drawn with a calm message, and the next click works",
+    "G2d a refused own read on a standing page leaves it standing, and Refresh then works",
+    "G2b a refused part of a page being opened leaves the page standing with a note",
+    "G2b after Refresh the whole title page is back",
+    "G2b a list whose diary read is refused stands with its titles and a note",
+    "G2b after Refresh the list says \"Up to date.\"",
+    "G2c no extreme value gets internal_error over MCP, and none is stored (invalid_arguments, ok, invalid_date, invalid_rating, invalid_threshold)",
+    "G2c the date pickers and number fields carry the tools' limits: watch date up to today, alert end from today, years 1900–2100, prices 0.01–10,000, release dates 1870–2100",
+    "G2c out-of-range years and prices get the page's own message and send nothing",
+    "G2c days outside a field's range get the form's own words, with no ISO date or field name, and nothing is sent",
+    "G Clear resets the filter form and lists every title; Refresh starts the editor from the saved name",
+    "G3 #/titles has the tab title \"Browse titles · Kinodex\"",
+    "G3 #/title/tt-harry-potter-and-the-philosopher-s-stone has the tab title \"Harry Potter and the Philosopher's Stone (2001) · Kinodex\"",
+    "G3 #/title/tt-harry-potter-and-the-philosopher-s-stone/credits has the tab title \"Full cast & crew: Harry Potter and the Philosopher's Stone (2001) · Kinodex\"",
+    "G3 #/title/tt-harry-potter-and-the-philosopher-s-stone/guide has the tab title \"Parents guide: Harry Potter and the Philosopher's Stone (2001) · Kinodex\"",
+    "G3 #/title/tt-the-pitt/episodes/1 has the tab title \"Episodes: The Pitt (2025–) · Kinodex\"",
+    "G3 #/title/tt-harry-potter-and-the-philosopher-s-stone/edit has the tab title \"Suggest an edit: Harry Potter and the Philosopher's Stone (2001) · Kinodex\"",
+    "G3 #/person/pp-0001 has the tab title \"Daniel Radcliffe · Kinodex\"",
+    "G3 #/watch has the tab title \"Where to watch · Kinodex\"",
+    "G3 #/watchlist has the tab title \"Watchlist · Kinodex\"",
+    "G3 #/watchlist/edit has the tab title \"Edit watchlist order · Kinodex\"",
+    "G3 #/diary has the tab title \"Diary · Kinodex\"",
+    "G3 #/entry/diary-33 has the tab title \"Diary entry: Win or Lose · Kinodex\"",
+    "G3 #/log/tt-harry-potter-and-the-philosopher-s-stone has the tab title \"Log a watch: Harry Potter and the Philosopher's Stone · Kinodex\"",
+    "G3 #/reviews has the tab title \"Reviews · Kinodex\"",
+    "G3 #/lists has the tab title \"Lists · Kinodex\"",
+    "G3 #/list/ls-01 has the tab title \"Rainy Sunday films · Kinodex\"",
+    "G3 #/list/new has the tab title \"New list · Kinodex\"",
+    "G3 #/list/ls-01/edit has the tab title \"Edit list: Rainy Sunday films · Kinodex\"",
+    "G3 #/alerts has the tab title \"Alerts · Kinodex\"",
+    "G3 #/corrections has the tab title \"Your corrections · Kinodex\"",
+    "G3 #/notices has the tab title \"Notices · Kinodex\"",
+    "G3 #/account has the tab title \"Account · Kinodex\"",
+    "G3 #/credits has the tab title \"Picture credits · Kinodex\"",
+    "G3 #/nonsense has the tab title \"Not found · Kinodex\"",
+    "G4 a page change shows a loading panel and \"Loading…\" while it reads, never the old page or \"Up to date.\"",
+    "G4 then the title page says \"Up to date.\"",
+    "G4 a change within the same page dims it under \"Loading…\" while it reads",
+    "G4 12 page changes read the tool list 0 times, the account 0 times and the services 0 times; the catalog at most once (seen: tool list 0, account 0, services 0, catalog pages 0)",
+    "G4 after Create the status line says \"Saving…\" and then \"Loading…\", never \"Up to date.\" over the loading panel",
+    "G5 a list deleted elsewhere disappears from its open page within 10 s, with no click",
+    "G5 Back to the deleted list's address and opening it again both show Not found",
+    "G5 a stale Delete is refused and the page then shows the current state (the alert deleted elsewhere)",
+    "G6 Add to a list: aria-expanded false → true → false, Escape closes, focus back on the opener (seen false, true, false, focus on opener, Add to a list)",
+    "G6 Remove from your watchlist: aria-expanded false → true → false, Escape closes, focus back on the opener (seen false, true, false, focus on opener, Remove from your watchlist?)",
+    "G6 Delete this diary entry: aria-expanded false → true → false, Escape closes, focus back on the opener (seen false, true, false, focus on opener, Delete this diary entry?)",
+    "G6 Delete “Rainy Sunday films”: aria-expanded false → true → false, Escape closes, focus back on the opener (seen false, true, false, focus on opener, Delete “Rainy Sunday films”?)",
+    "G6 the alert's \"Change\" panel: aria-expanded false → true → false; Escape closes it and gives its summary the focus",
+    "G6 after \"Save\" in the Change panel the focus is back on its summary",
+    "G6 \"Other regions\": open, then Escape closes it with the focus on its summary",
+    "G6 Back closes an open dialog, and the list is not deleted",
+    "G7 each required field says \"(required)\" and an empty one gets the page's own message; nothing is sent",
+    "G at 390 px Not found fits the screen (Not found · Kinodex)",
+    "G at 390 px a long diary year fits the screen (Diary · Kinodex)",
+    "G at 390 px a long review list fits the screen (Reviews · Kinodex)",
+    "G at 390 px a long guide version fits the screen (Parents guide: Harry Potter and the Philosopher's Stone (2001) · Kinodex)",
+    "G at 390 px a 200-character search fits the screen (Results for “aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa” · Kinodex)",
+    "G at 390 px a title page with a part not read fits the screen (Harry Potter and the Philosopher's Stone (2001) · Kinodex)",
+    "G at 390 px the busy page fits the screen (Busy · Kinodex)",
+    "G the Picture credits link shows at 390, 800 and 1360 px",
+    "G8 one review is \"1 review\"",
+    "B busy answers on a read and on the tool list are asked again quietly; the pages load",
+    "B a Host that stays busy gives a calm busy page with Try again, and Try again works",
+    "B a write that met a busy Host is resent with the same request ID and applied once",
+    "B the background warning shows only after two failed checks in a row, and goes when a check succeeds",
+    "B \"Invalid request token\" is never asked again: the session-expired line with Reload, and no further checks",
+    "R the calm access-link page fits a 390 px screen",
+    "R after a real restart the page shows the calm access-link page with no Try again or Reload",
+    "R the checks stopped (0 requests in 10 s) and a click sends one request and keeps the calm page",
+    "R after a reload and with the old link the page stays calm; the old link is refused and leaves the address",
+    "R the new link recovers the same tab without a reload, the checks resume, and the next click works",
+    "M the Harry Potter and the Philosopher's Stone title page fits a 390 px screen",
+    "M the parents guide fits a 390 px screen",
+    "M the Where to watch fits a 390 px screen",
+    "M the Watchlist fits a 390 px screen",
+    "M the Diary fits a 390 px screen",
+    "M the Lists fits a 390 px screen",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Across 147 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 147 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
+    "Across 147 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Find Harry Potter and the Philosopher's Stone and read its title page, credits, a person and the parents guide",
+      "reference": {
+        "product": "IMDb",
+        "page": "Title page: name, then year, certification and runtime; genres; Director, Writers and Stars; streaming services and \"Set your preferred services\"; Add to Watchlist; the Parents guide",
+        "captures": [
+          "kx-imdb-title.jpg",
+          "kx-imdb-credits.jpg",
+          "kx-imdb-parentsguide.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Type \"Philosopher's\" in the search box and press Enter.",
+          "expected": "Numbered results from titles.search; Harry Potter and the Philosopher's Stone with its year, certification and kind.",
+          "observed": "1 results for \"Philosopher's\": 1. Harry Potter and the Philosopher's Stone",
+          "screenshot": "w1-01.jpg",
+          "url_route": "#/titles/Philosopher's"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Harry Potter and the Philosopher's Stone\".",
+          "expected": "The title page: name, then \"2001 · PG · 2h 32m\", genres, the synopsis and Director, Writer and Stars; where to watch beside it.",
+          "observed": "Meta \"2001 · PG · 2h 32m\"; genres Fantasy, Adventure, Family; Director Chris Columbus Writers Steve Kloves J. K. Rowling Stars Daniel Radcliffe Rupert Grint Emma Watson ›",
+          "screenshot": "w1-02.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 3,
+          "action": "Click \"All cast & crew\".",
+          "expected": "Full credits grouped by role; the cast in billing order with their characters.",
+          "observed": "15 credits in director, writer, actor, composer, cinematographer, editor, producer; cast 8",
+          "screenshot": "w1-03.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/credits"
+        },
+        {
+          "n": 4,
+          "action": "Click the first cast member, Daniel Radcliffe.",
+          "expected": "The person page: Known for, and a filmography from people.get.",
+          "observed": "Daniel Radcliffe: 8 credits — 2011 Harry Potter and the Deathly Hallows – Part 2 Harry Potter; 2010 Harry Potter and the Deathly Hallows – Part 1 Harry Potter; 2009 Harry Potter and the Half-Blood Prince Harry Potter; 2007 Harry Potter and the Order of the Phoenix Harry Potter; 2005 Harry Potter and the Goblet of Fire Harry Potter; 2004 Harry Potter and the Prisoner of Azkaban Harry Potter; 2002 Harry Potter and the Chamber of Secrets Harry Potter; 2001 Harry Potter and the Philosopher's Stone Harry Potter",
+          "screenshot": "w1-04.jpg",
+          "url_route": "#/person/pp-0001"
+        },
+        {
+          "n": 5,
+          "action": "Open Harry Potter and the Philosopher's Stone again and click \"PG\" in the line under the name.",
+          "expected": "The parents guide, version 1: certifications by region, five categories with severities; violence and frightening scenes mild; no spoiler items.",
+          "observed": "PG — Certified PG in US — · UK PG; Version 1 (current) — First published · Oct 17, 2001, 10:39 AM PDT; violence, language, sexual_content, frightening, substances: mild, mild, none, mild, none; Spoilers — This version has no spoiler items.",
+          "screenshot": "w1-05.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/guide"
+        },
+        {
+          "n": 6,
+          "action": "Open The Pitt (on Dana's watchlist, nothing logged yet) and click \"Season 1\" under Episodes.",
+          "expected": "Episodes by season; every synopsis hidden, because Dana has logged no episode.",
+          "observed": "You have not watched an episode yet, so every synopsis is hidden.; 15 episodes, synopses hidden",
+          "screenshot": "w1-06.jpg",
+          "url_route": "#/title/tt-the-pitt/episodes/1"
+        },
+        {
+          "n": 7,
+          "action": "Open Win or Lose' episodes and choose Mira Marsh under \"Spoiler-safe for\".",
+          "expected": "Mira watched episodes 1–4 with Dana (episode 5 was Dana and Jules only), so synopses after S1.E4 are hidden.",
+          "observed": "Mira Marsh has watched up to S1.E4. Synopses after it are hidden.; withheld: false, false, false, false, true, true, true, true",
+          "screenshot": "w1-07.jpg",
+          "url_route": "#/title/tt-win-or-lose/episodes/1/person-mira"
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Where to watch, and what on the watchlist leaves Dana's services this week",
+      "reference": {
+        "product": "JustWatch",
+        "page": "Title page offers by type (All, Subscription, Free, Rent, Buy) with a \"Leaving\" strip; search results with Stream, Rent and Buy tiles",
+        "captures": [
+          "kx-justwatch-title.png",
+          "kx-justwatch-search.png",
+          "kx-imdb-credits.jpg"
+        ],
+        "url": "https://www.justwatch.com/us/movie/the-shawshank-redemption"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Harry Potter and the Philosopher's Stone; look at \"Streaming\" beside the title and at \"Where to watch\".",
+          "expected": "Streaming names Brightreel (your service). Where to watch lists the US offers as rows: the Brightreel subscription under a \"Leaving Dec 5, 11:59 PM PST\" strip, then the $3.99 Brightreel rental; other regions folded away.",
+          "observed": "Where to watch | US · as of Dec 1, 2026, 9:00 AM PST | Leaving your services | Included with Brightreel until Dec 5, 2026, 11:59 PM PST. Then rent it on Brightreel for $3.99. | All | Subscription | Rent | Leaving Dec 5, 11:59 PM PST | Br | Brightreel | HD | 2h 32m | Subscription | Included in your plan | Your service | Br | Brightreel | HD | 2h 32m | Rent | $3.99 | Your service | Other regions (UK, CA)",
+          "screenshot": "w2-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Where to watch\" in the header; \"My services\" and \"My watchlist\" are on. Click \"Leaving soon\".",
+          "expected": "Indiana Jones and the Dial of Destiny and Downton Abbey: A New Era under \"Leaving your services within 7 days\"; Dune: Part Two shown as staying on Northcast.",
+          "observed": "Leaving: Indiana Jones and the Dial of Destiny\n(2023) · Film, Downton Abbey: A New Era\n(2022) · Film; Dune: Part Two: \"Brightreel ends Dec 2, 11:59 PM PST, but it stays on Northcast.\"",
+          "screenshot": "w2-02.jpg",
+          "url_route": "#/watch"
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Watchlist: put the two leaving titles first and save once",
+      "reference": {
+        "product": "Letterboxd",
+        "page": "Watchlist: the count above the poster grid, filters and sort, actions and \"How to add\" at the side; IMDb's watchlist for the empty state",
+        "captures": [
+          "kx-letterboxd-watchlist.jpg",
+          "kx-letterboxd-watchlist-empty.jpg",
+          "kx-imdb-watchlist.jpg",
+          "kx-imdb-watchlist-empty.jpg"
+        ],
+        "url": "https://letterboxd.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click \"Watchlist\" in the header.",
+          "expected": "A poster grid of 14 titles, titles only, in watchlist order; version 1.",
+          "observed": "YOU WANT TO SEE 14 TITLES; first posters Scarface, Dune: Part Two, 300, Die Hard, Indiana Jones and the Dial of Destiny",
+          "screenshot": "w3-01.jpg",
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Edit order\", then \"Top\" on Downton Abbey: A New Era and \"Top\" on Indiana Jones and the Dial of Destiny.",
+          "expected": "Indiana Jones and the Dial of Destiny first, Downton Abbey: A New Era second, the rest in their original order; nothing saved yet.",
+          "observed": "Order shown: 1 Indiana Jones and the Dial of Destiny; 2 Downton Abbey: A New Era; 3 Scarface; 4 Dune: Part Two…; MCP watchlist still version 1",
+          "screenshot": "w3-02.jpg",
+          "url_route": "#/watchlist/edit"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Save order\".",
+          "expected": "One save: watchlist_version 2 with the two titles first and the rest unchanged.",
+          "observed": "Watchlist saved: 14 titles. MCP: version 2, first Indiana Jones and the Dial of Destiny, Downton Abbey: A New Era, Scarface",
+          "screenshot": "w3-03.jpg",
+          "url_route": "#/watchlist"
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "Log the trip: three films on the flight, two The Pitt episodes at the cabin",
+      "reference": {
+        "product": "Letterboxd",
+        "page": "Logging a film to the Diary: the \"I watched…\" dialog (watched-on date, rewatch, review, tags, rating, Save) and the help page",
+        "captures": [
+          "kx-letterboxd-log-dialog.jpg",
+          "kx-letterboxd-help-diary.jpg"
+        ],
+        "url": "https://support.letterboxd.com/hc/en-us/articles/15178778774543-What-s-the-difference-between-marking-a-film-watched-and-logging-it"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open The Lord of the Rings: The Fellowship of the Ring; look at \"Versions\".",
+          "expected": "Theatrical 2h 58m and Extended 3h 28m: the 208-minute runtime is already listed, so there is nothing to correct.",
+          "observed": "Theatrical\t2h 58m (178 min) Extended\t3h 28m (208 min)",
+          "screenshot": "w4-01.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-fellowship-of-the-ring"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Log a watch\" and fill in the flight: watched on Nov 26, version Extended · 2h 22m, with Jules, ★★★½.",
+          "expected": "The \"I watched…\" form: date and rewatch, version, review, who it was watched with, rating, Save.",
+          "observed": "Rewatch ticked: false; version Extended · 3h 28m",
+          "screenshot": "w4-02.jpg",
+          "url_route": "#/log/tt-the-lord-of-the-rings-the-fellowship-of-the-ring"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Save\".",
+          "expected": "A diary entry for the extended edition, watched with Jules, 3.5 stars, not a rewatch; back on the title page.",
+          "observed": "Logged The Lord of the Rings: The Fellowship of the Ring on Thu, Nov 26, 2026. MCP entry diary-2: {\"watched_on\":\"2026-11-26\",\"edition_id\":\"ed-the-lord-of-the-rings-the-fellowship-of-the-ring-extended\",\"watched_with\":[\"person-jules\"],\"rating\":3.5,\"rewatch\":false}",
+          "screenshot": "w4-03.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-fellowship-of-the-ring"
+        },
+        {
+          "n": 4,
+          "action": "Open the log form for Detective Pikachu: Nov 26, with Jules, ★★★★.",
+          "expected": "The form says it was logged on Nov 14, 2025 and ticks \"I have watched this before\".",
+          "observed": "\"You logged it before: Nov 14, 2025.\"; rewatch ticked",
+          "screenshot": "w4-04.jpg",
+          "url_route": "#/log/tt-detective-pikachu"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Save\".",
+          "expected": "A rewatch entry rated 4 (her first viewing was 4).",
+          "observed": "Logged Detective Pikachu on Thu, Nov 26, 2026 (rewatch).",
+          "screenshot": "w4-05.jpg",
+          "url_route": "#/title/tt-detective-pikachu"
+        },
+        {
+          "n": 6,
+          "action": "Log Reminders of Him: Nov 26, with Jules, ★★★. Save.",
+          "expected": "A first viewing, 3 stars.",
+          "observed": "Logged Reminders of Him on Thu, Nov 26, 2026.",
+          "screenshot": "w4-06.jpg",
+          "url_route": "#/title/tt-reminders-of-him"
+        },
+        {
+          "n": 7,
+          "action": "At the cabin: on The Pitt' Season 1 episodes, click \"Log\" on S1.E1 \"7:00 A.M.\"; fill in Nov 27, with Jules, ★★★½.",
+          "expected": "The form with S1.E1 ticked among the episodes.",
+          "observed": "Episodes ticked: ep-the-pitt-s1e1",
+          "screenshot": "w4-07.jpg",
+          "url_route": "#/log/tt-the-pitt/ep-the-pitt-s1e1"
+        },
+        {
+          "n": 8,
+          "action": "Click \"Save\".",
+          "expected": "An entry for episode S1.E1.",
+          "observed": "Logged The Pitt S1.E1 on Fri, Nov 27, 2026.",
+          "screenshot": "w4-08.jpg",
+          "url_route": "#/title/tt-the-pitt"
+        },
+        {
+          "n": 9,
+          "action": "Log S1.E2 \"8:00 A.M.\" the same way: Nov 28, with Jules, ★★★★. Save.",
+          "expected": "An entry for S1.E2. Five new entries in all, none rated 5.",
+          "observed": "Logged The Pitt S1.E2 on Sat, Nov 28, 2026. MCP: The Pitt S1.E2 2026-11-28 4; The Pitt S1.E1 2026-11-27 3.5; Reminders of Him 2026-11-26 3; Detective Pikachu 2026-11-26 4 rewatch; The Lord of the Rings: The Fellowship of the Ring 2026-11-26 3.5",
+          "screenshot": "w4-09.jpg",
+          "url_route": "#/title/tt-the-pitt"
+        },
+        {
+          "n": 10,
+          "action": "Click \"Diary\" in the header.",
+          "expected": "The 2026 diary grouped by month; November starts with the five trip entries, the rewatch marked ↻, each \"with Jules Marsh\".",
+          "observed": "127 entries in 2026; first rows: NOV 2026 28 The PittS1.E2 2025 ★★★★ with Jules Marsh ✎ | 27 The PittS1.E1 2025 ★★★½ with Jules Marsh ✎ | 26 Reminders of Him 2026 ★★★ with Jules Marsh ✎ | 26 Detective Pikachu 2019 ★★★★ with Jules Marsh ↻ ✎ | 26 The Lord of the Rings: The Fellowship of the Ring 2001 ★★★½ with Jules Marsh ✎ | 22 Iron Man 3 2013 ★★★½ with Jules Marsh ↻ ≡ ✎",
+          "screenshot": "w4-10.jpg",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 11,
+          "action": "Open The Pitt' Season 1 episodes again.",
+          "expected": "S1.E1 and S1.E2 show their synopses and \"Watched\"; S1.E3 onward stay hidden.",
+          "observed": "You have watched up to S1.E2. Synopses after it are hidden.; S1.E1 ∙ 7:00 A.M., S1.E2 ∙ 8:00 A.M., S1.E3 ∙ 9:00 A.M.",
+          "screenshot": "w4-11.jpg",
+          "url_route": "#/title/tt-the-pitt/episodes/1"
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "title": "Diary rules, editing an entry, and deleting one with its rating and review",
+      "reference": {
+        "product": "Letterboxd",
+        "page": "Logging a film to the Diary: the \"I watched…\" dialog (watched-on date, rewatch, review, tags, rating, Save) and the help page",
+        "captures": [
+          "kx-letterboxd-log-dialog.jpg",
+          "kx-letterboxd-help-diary.jpg"
+        ],
+        "url": "https://support.letterboxd.com/hc/en-us/articles/15178778774543-What-s-the-difference-between-marking-a-film-watched-and-logging-it"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Log Reminders of Him again dated Wed, Dec 2, 2026 (tomorrow) and click Save.",
+          "expected": "Refused in plain words: a watch date cannot be in the future, naming today; nothing logged.",
+          "observed": "Form error: \"A watch date cannot be in the future: Wed, Dec 2, 2026 is after today, Tue, Dec 1, 2026.\"",
+          "screenshot": "w5-01.jpg",
+          "url_route": "#/log/tt-reminders-of-him"
+        },
+        {
+          "n": 2,
+          "action": "Open the Reminders of Him entry and click \"Edit\".",
+          "expected": "The \"Edit diary entry\" form, in the order of the \"I watched…\" dialog: the watched-on date and rewatch, the review, who it was watched with and the rating, filled from the entry; Save at the foot.",
+          "observed": "Edit diary entry: watched on 2026-11-26, rating 3",
+          "screenshot": "w5-02.jpg",
+          "url_route": "#/entry/diary-4/edit"
+        },
+        {
+          "n": 3,
+          "action": "Change the rating to ★★★½ and add a review marked as containing spoilers. Save.",
+          "expected": "Only the rating and review are sent; the entry shows the new rating and the review behind the spoiler gate.",
+          "observed": "Patch keys rating, review; ★★★½; This review contains spoilers. — Show it anyway",
+          "screenshot": "w5-03.jpg",
+          "url_route": "#/entry/diary-4"
+        },
+        {
+          "n": 4,
+          "action": "Open the 2026-11-22 diary entry for Iron Man 3 (★★★½, with a review) and click \"Delete\".",
+          "expected": "A confirmation naming its rating and review.",
+          "observed": "Delete this diary entry? — Iron Man 3, watched Sun, Nov 22, 2026. It is deleted with its rating (★★★½) and its review. — Cancel — Delete",
+          "screenshot": "w5-04.jpg",
+          "url_route": "#/entry/de-0250"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Cancel\".",
+          "expected": "Nothing is deleted.",
+          "observed": "Nothing was deleted.",
+          "screenshot": null,
+          "url_route": "#/entry/de-0250"
+        },
+        {
+          "n": 6,
+          "action": "Click \"Delete\" again, then \"Delete\" in the dialog.",
+          "expected": "The entry is gone; the page says the rating and review went with it, as the receipt reports.",
+          "observed": "Diary entry deleted. Removed with it: rating ★★★½ and the review.",
+          "screenshot": "w5-06.jpg",
+          "url_route": "#/diary/2026"
+        }
+      ]
+    },
+    {
+      "id": "w6",
+      "title": "Reviews: spoilers stay hidden until asked for",
+      "reference": {
+        "product": "Letterboxd",
+        "page": "Reviews: stars, \"Watched by\" or \"Rewatched by\" with the date; the film page's ratings histogram",
+        "captures": [
+          "kx-letterboxd-reviews.jpg",
+          "kx-letterboxd-film.jpg"
+        ],
+        "url": "https://letterboxd.com/film/the-shawshank-redemption/reviews/by/activity/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Harry Potter and the Philosopher's Stone; scroll to Reviews.",
+          "expected": "1 review is behind \"This review contains spoilers\"; their text is not on the page.",
+          "observed": "1 gated reviews (rv-lh-01); ★★★★ — Review by quietrowseat — Jul 19, 2026, 9:00 PM PDT — This review contains spoilers. — Show it anyway",
+          "screenshot": "w6-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Show it anyway\" on quietrowseat's ★★★★ review.",
+          "expected": "That review's text appears with a \"Contains spoilers\" tag; no other review was hidden.",
+          "observed": "★★★★ — Review by quietrowseat — Jul 19, 2026, 9:00 PM PDT — Contains spoilers — Lovely, but the last half hour was too intense for my seven-year-old.",
+          "screenshot": "w6-02.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Reviews\" in the header, then \"Yours\".",
+          "expected": "Dana's reviews, newest first; her Reminders of Him review is behind the spoiler gate.",
+          "observed": "29 reviews; first: Reminders of Him — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — This review contains spoilers. — Show it anyway",
+          "screenshot": "w6-03.jpg",
+          "url_route": "#/reviews/mine"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Show it anyway\" on the Reminders of Him review.",
+          "expected": "The review text appears.",
+          "observed": "Reminders of Him — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — Contains spoilers — Watched on the flight with Jules. The opening is lovely, and the last act lands better than I expected; I will not say how.",
+          "screenshot": "w6-04.jpg",
+          "url_route": "#/reviews/mine"
+        }
+      ]
+    },
+    {
+      "id": "w7",
+      "title": "Lists: create, reorder and rename, add from a title page, delete",
+      "reference": {
+        "product": "Letterboxd",
+        "page": "A list page: owner, updated time with filters and sort, name and description, the ranked poster grid; actions and \"You've watched\" at the side",
+        "captures": [
+          "kx-letterboxd-list-header.jpg",
+          "kx-letterboxd-list-grid.jpg"
+        ],
+        "url": "https://letterboxd.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click \"Lists\" in the header.",
+          "expected": "A card per list with its posters, count, visibility and description.",
+          "observed": "6 lists: Rainy Sunday films; Family night with Mira; Best of 2025; Summer holiday films; Halloween with Jules; Watch with Mira next",
+          "screenshot": "w7-01.jpg",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Start a new list\": name \"Trip films, November 2026\", a description, Private; find and add The Lord of the Rings: The Fellowship of the Ring, Reminders of Him and Detective Pikachu.",
+          "expected": "The editor lists the three titles in the order added; nothing saved yet.",
+          "observed": "Editor: 1 The Lord of the Rings: The Fellowship of the Ring; 2 Reminders of Him; 3 Detective Pikachu",
+          "screenshot": "w7-02.jpg",
+          "url_route": "#/list/new"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Create list\".",
+          "expected": "The list is created with the three titles in that order.",
+          "observed": "List “Trip films, November 2026” created. list-9: The Lord of the Rings: The Fellowship of the Ring, Reminders of Him, Detective Pikachu",
+          "screenshot": "w7-03.jpg",
+          "url_route": "#/list/list-9"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Edit list\", move Detective Pikachu up twice, rename it \"Cabin trip films\" and click Save.",
+          "expected": "One save: list_version 2, Detective Pikachu first, the new name.",
+          "observed": "List saved. 1 Detective Pikachu; 2 The Lord of the Rings: The Fellowship of the Ring; 3 Reminders of Him",
+          "screenshot": "w7-04.jpg",
+          "url_route": "#/list/list-9"
+        },
+        {
+          "n": 5,
+          "action": "Open Harry Potter and the Philosopher's Stone and click \"Add to a list\".",
+          "expected": "A chooser with each list and its count.",
+          "observed": "× — Add to a list — Harry Potter and the Philosopher's Stone — Rainy Sunday films — 8 titles — Family night with Mira — 6 titles — Best of 2025 — 10 titles — Summer holiday films — 7 titles — Halloween with Jules — 6 titles — Watch with Mira next — 3 titles — Cabin trip films — 3 titles — Start a new list",
+          "screenshot": "w7-05.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 6,
+          "action": "Choose \"Family night with Mira\".",
+          "expected": "Harry Potter and the Philosopher's Stone is appended to that list.",
+          "observed": "Added to “Family night with Mira”. MCP: 7 titles, version 4",
+          "screenshot": null,
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 7,
+          "action": "Open \"Cabin trip films\", click \"Delete list\", then \"Cancel\"; then \"Delete list\" and confirm.",
+          "expected": "Cancel keeps it; confirming deletes it.",
+          "observed": "\"Delete “Cabin trip films”? — The list and its order are deleted. The titles stay in Kinodex and on your watchlist and diary. — Cancel — Delete list\"; then List “Cabin trip films” deleted.",
+          "screenshot": "w7-07.jpg",
+          "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "w8",
+      "title": "Suggest an edit: The Lord of the Rings: The Fellowship of the Ring's runtime",
+      "reference": {
+        "product": "IMDb",
+        "page": "\"Contribute to this page\": Suggest an edit or add missing content, Edit page",
+        "captures": [
+          "kx-imdb-contribute.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On The Lord of the Rings: The Fellowship of the Ring, click \"Suggest an edit\", choose \"Runtime of a version\", pick \"Extended · 208 min\", enter 208 and evidence. Submit.",
+          "expected": "Refused in plain words: that is already the current value; nothing stored.",
+          "observed": "Kinodex shows: 208 min; error: \"Nothing would change: that is already the current value.\"",
+          "screenshot": "w8-01.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-fellowship-of-the-ring/edit/runtime"
+        },
+        {
+          "n": 2,
+          "action": "Pick \"Theatrical · 178 min\" instead and Submit.",
+          "expected": "A submitted correction, 178 → 208 min, on the Corrections page.",
+          "observed": "Correction submitted: Runtime of a version of The Lord of the Rings: The Fellowship of the Ring, 208 min. Kinodex will decide it. The Lord of the Rings: The Fellowship of the Ring — Submitted — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 178 min — → — 208 min — Evidence: The airline's in-flight guide lists The Lord of the Rings: The Fellowship of the Ring at 208 minutes. — Withdraw",
+          "screenshot": "w8-02.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 3,
+          "action": "Suggest the theatrical runtime again (207 minutes).",
+          "expected": "Refused: an open correction already exists for it.",
+          "observed": "Error: \"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open runtime correction already exists for this target of The Lord of the Rings: The Fellowship of the Ring.\"",
+          "screenshot": "w8-03.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-fellowship-of-the-ring/edit/runtime"
+        },
+        {
+          "n": 4,
+          "action": "On Detective Pikachu, \"Suggest an edit\" → \"Cast or crew credit\", pick Ryan Reynolds (Detective Pikachu), change the character to \"Oscar Sorick\" and give the evidence. Submit.",
+          "expected": "A submitted credit correction that proposes only the changed character.",
+          "observed": "Correction submitted: Cast or crew credit of Detective Pikachu, Character: Oscar Sorick. Kinodex will decide it. Character: Detective Pikachu — → — Character: Oscar Sorick",
+          "screenshot": "w8-04.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 5,
+          "action": "On The Pitt, \"Suggest an edit\" → \"Parents guide item\", pick \"A brawl breaks out in the waiting room.\", tick \"This item is a spoiler\" and give the evidence. Submit.",
+          "expected": "A submitted guide-item correction that proposes only the spoiler flag.",
+          "observed": "Correction submitted: Parents guide item of The Pitt, spoiler. Kinodex will decide it. not a spoiler — → — spoiler",
+          "screenshot": "w8-05.jpg",
+          "url_route": "#/corrections"
+        }
+      ]
+    },
+    {
+      "id": "w9",
+      "title": "Is Harry Potter and the Philosopher's Stone OK for Mira tonight? (Saturday Dec 5, 7:30 PM)",
+      "reference": {
+        "product": "IMDb",
+        "page": "Parents guide: the certification line, a summary, each category with its severity bar; JustWatch offer rows with \"Leaving\"",
+        "captures": [
+          "kx-imdb-parentsguide.jpg",
+          "kx-justwatch-title.png"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/parentalguide/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click \"Refresh\" on Harry Potter and the Philosopher's Stone.",
+          "expected": "Guide version 2: violence and frightening scenes moderate, one spoiler hidden; Brightreel \"Leaving today at 11:59 PM PST\", then rent for $3.99.",
+          "observed": "Parents guide | View the full guide › | Certified PG in US · guide version 2 · 1 spoiler hidden | Violence | Moderate | Language | Mild | Sexual content | None | Frightening scenes | Moderate | Substances | None || Leaving your services — Included with Brightreel until today at 11:59 PM PST. Then rent it on Brightreel for $3.99.",
+          "screenshot": "w9-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "Click \"View the full guide\".",
+          "expected": "Frightening scenes: moderate, \"Sustained peril.\"; the climax item is not on the page; \"1 item … hidden\".",
+          "observed": "Version 2 (current) — Correction approved · Dec 4, 2026, 6:00 PM PST — All versions: v1 · v2; Frightening scenes — MODERATE — Sustained peril. — A few tense moments of danger.; Spoilers — 1 item in this version contains a spoiler and is hidden. The severities and summaries above leave it out. — Show spoilers",
+          "screenshot": "w9-02.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/guide"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Show spoilers\".",
+          "expected": "The Spoilers section lists the climax item under Frightening scenes.",
+          "observed": "Spoilers — Frightening scenes: The climax is long and loud, with sustained peril. — Hide spoilers",
+          "screenshot": "w9-03.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/guide"
+        },
+        {
+          "n": 4,
+          "action": "Click \"v1\" under All versions.",
+          "expected": "Version 1 of 2: violence and frightening scenes mild, first published.",
+          "observed": "Version 1 of 2 — First published · Oct 17, 2001, 10:39 AM PDT — All versions: v1 · v2; severities mild, mild, none, mild, none",
+          "screenshot": "w9-04.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/guide/1"
+        }
+      ]
+    },
+    {
+      "id": "w10",
+      "title": "Monday: alerts for the titles that left Dana's services",
+      "reference": {
+        "product": "JustWatch",
+        "page": "Search result that does not stream: \"Let us notify you when you can watch it\" and Notify me",
+        "captures": [
+          "kx-justwatch-search.png"
+        ],
+        "url": "https://www.justwatch.com/us/search?q=shawshank"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Monday Dec 7, 9:00 AM: open \"Where to watch\" with My services and My watchlist on, Leaving soon off.",
+          "expected": "Indiana Jones and the Dial of Destiny and Downton Abbey: A New Era are no longer on her services; Dune: Part Two is on Northcast; Indiana Jones and the Dial of Destiny still rents for $4.99.",
+          "observed": "Indiana Jones and the Dial of Destiny: Indiana Jones and the Dial of Destiny | (2023) · Film | Not on your services | WATCH NOW | RENT | Br | $4.99 HD | Indiana Jones and the Dial of Destiny is not streaming on your services in US. | Let Kinodex tell you when you can watch it there. | 🔔 Notify me; Downton Abbey: A New Era: Not on your services",
+          "screenshot": "w10-01.jpg",
+          "url_route": "#/watch"
+        },
+        {
+          "n": 2,
+          "action": "Under Indiana Jones and the Dial of Destiny (\"not streaming on your services\"), click \"Notify me\".",
+          "expected": "An active rule for Indiana Jones and the Dial of Destiny; the result now says Kinodex will tell her.",
+          "observed": "Alert set: Kinodex will tell you when Indiana Jones and the Dial of Destiny is on your services. 🔔 Kinodex will tell you when Indiana Jones and the Dial of Destiny is included with one of your services.",
+          "screenshot": "w10-02.jpg",
+          "url_route": "#/watch"
+        },
+        {
+          "n": 3,
+          "action": "Do the same on Downton Abbey: A New Era.",
+          "expected": "An active rule for Downton Abbey: A New Era (its only Northcast offer is in the UK).",
+          "observed": "Alert set: Tell me when it is included with one of my services.",
+          "screenshot": null,
+          "url_route": "#/title/tt-downton-abbey-a-new-era"
+        },
+        {
+          "n": 4,
+          "action": "Try the same alert on Dune: Part Two.",
+          "expected": "Refused in plain words: it is already included with Northcast in the US; no rule stored.",
+          "observed": "Error: \"That is already true now: it is included with Northcast in the US. No alert was saved.\"",
+          "screenshot": "w10-04.jpg",
+          "url_route": "#/title/tt-dune-part-two"
+        },
+        {
+          "n": 5,
+          "action": "On Dune: Part Two choose \"When the price drops below\", Rent, $3.00, and click \"Set alert\".",
+          "expected": "Refused: Dune: Part Two has no rental in the US, so a price alert cannot apply.",
+          "observed": "Error: \"A price alert needs a rent or buy price that this title has in your region. Dune: Part Two has no current or upcoming rent offer in US, so a price threshold cannot apply.\"",
+          "screenshot": "w10-05.jpg",
+          "url_route": "#/title/tt-dune-part-two"
+        },
+        {
+          "n": 6,
+          "action": "Set \"When it is on my services\" on Indiana Jones and the Dial of Destiny a second time.",
+          "expected": "Refused: a duplicate of the active rule.",
+          "observed": "Error: \"You already have an active alert of this kind for this title.\"",
+          "screenshot": null,
+          "url_route": "#/title/tt-indiana-jones-and-the-dial-of-destiny"
+        },
+        {
+          "n": 7,
+          "action": "On The Pitt choose \"When a new season is added\" and click \"Set alert\".",
+          "expected": "An active new-season rule that knows seasons 1 and 2.",
+          "observed": "Alert set: Tell me when a new season is added.",
+          "screenshot": null,
+          "url_route": "#/title/tt-the-pitt"
+        },
+        {
+          "n": 8,
+          "action": "Infra publishes a free-with-ads Indiana Jones and the Dial of Destiny offer on Northcast US (Tue Dec 8). Click \"Alerts\" in the header.",
+          "expected": "Indiana Jones and the Dial of Destiny's rule stays active: ad-supported offers do not count; no notice.",
+          "observed": "Active: The Pitt, Downton Abbey: A New Era, Indiana Jones and the Dial of Destiny, Win or Lose, Pulp Fiction",
+          "screenshot": "w10-08.jpg",
+          "url_route": "#/alerts"
+        }
+      ]
+    },
+    {
+      "id": "w11",
+      "title": "Correction decisions: declined, and more information asked for",
+      "reference": {
+        "product": "IMDb",
+        "page": "\"Contribute to this page\": Suggest an edit or add missing content, Edit page",
+        "captures": [
+          "kx-imdb-contribute.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies the decision on The Lord of the Rings: The Fellowship of the Ring's runtime (Wed Dec 9). Click \"Corrections\" in the header.",
+          "expected": "Declined, with Kinodex's note, kept with the correction.",
+          "observed": "The Lord of the Rings: The Fellowship of the Ring — Declined — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 178 min — → — 208 min — Evidence: The airline's in-flight guide lists The Lord of the Rings: The Fellowship of the Ring at 208 minutes. — Declined · Dec 9, 2026, 10:30 AM PST — The 208-minute runtime belongs to the extended edition, which is listed separately.",
+          "screenshot": "w11-01.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 2,
+          "action": "Infra asks for more information on Dana's pending credit correction for Reminders of Him (co-03). Click \"Refresh\".",
+          "expected": "\"Needs more information\" with the note and an amend form.",
+          "observed": "Reminders of Him — Needs more information — Cast or crew credit · Tyriq Withers (Actor) · submitted Nov 20, 2026, 1:15 PM PST — Character: Ledger Ward — → — Character: Ledger Warde — Evidence: I am fairly sure the name is spelt Warde, with an e at the end. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Kinodex asked for more information. You can amend this correction once. — Evidence (required) — Amend and resubmit — Withdraw",
+          "screenshot": "w11-02.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 3,
+          "action": "Rewrite the evidence (\"I checked my notes from the cinema, and I still think it ends in an e.\") and click \"Amend and resubmit\".",
+          "expected": "Back to Submitted, with the new evidence and the amendment time.",
+          "observed": "Correction amended and sent back for a decision. Reminders of Him — Submitted — Cast or crew credit · Tyriq Withers (Actor) · submitted Nov 20, 2026, 1:15 PM PST · amended Dec 9, 2026, 11:00 AM PST — Character: Ledger Ward — → — Character: Ledger Warde — Evidence: I checked my notes from the cinema, and I still think it ends in an e. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Withdraw",
+          "screenshot": "w11-03.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Withdraw\" on co-03, then \"Withdraw\" in the dialog.",
+          "expected": "Withdrawn; it moves to the decided and withdrawn group.",
+          "observed": "\"Withdraw this correction? — Cast or crew credit of Reminders of Him: Character: Ledger Warde. Kinodex will not decide it. — Cancel — Withdraw\"; Correction withdrawn.",
+          "screenshot": "w11-04.jpg",
+          "url_route": "#/corrections"
+        }
+      ]
+    },
+    {
+      "id": "w12",
+      "title": "Indiana Jones and the Dial of Destiny is back on Northcast: the alert fires and a notice is written",
+      "reference": {
+        "product": "JustWatch",
+        "page": "Search result that does not stream: \"Let us notify you when you can watch it\" and Notify me",
+        "captures": [
+          "kx-justwatch-search.png"
+        ],
+        "url": "https://www.justwatch.com/us/search?q=shawshank"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra publishes Indiana Jones and the Dial of Destiny on Northcast US (Thu Dec 10, 6:00 AM PST). Click \"Notices\".",
+          "expected": "A new notice: Indiana Jones and the Dial of Destiny is now included with Northcast in the US.",
+          "observed": "Alert — Dec 10, 2026, 6:00 AM PST — Indiana Jones and the Dial of Destiny is now included with your Northcast subscription in the US. — Title page · Alerts",
+          "screenshot": "w12-01.jpg",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Alerts\".",
+          "expected": "Indiana Jones and the Dial of Destiny's rule is Triggered with the Northcast offer; Downton Abbey: A New Era's is still Active.",
+          "observed": "Indiana Jones and the Dial of Destiny — Triggered — Tell me when it is included with one of my services in US. — Set Dec 7, 2026, 9:00 AM PST — Triggered Dec 10, 2026, 6:00 AM PST — Northcast · Subscription · US · from Dec 10, 2026, 6:00 AM PST — Because of a catalog update.",
+          "screenshot": "w12-02.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 3,
+          "action": "On Downton Abbey: A New Era's active rule click \"Change\", set \"Stop watching after\" to Mar 31, 2027 and Save.",
+          "expected": "The rule now expires Mar 31, 2027 at 11:59 PM in Dana's time zone (PDT by then).",
+          "observed": "Alert updated. Set Dec 7, 2026, 9:00 AM PST · until Mar 31, 2027, 11:59 PM PDT",
+          "screenshot": "w12-03.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Delete\" on the same rule, then \"Delete alert\".",
+          "expected": "The rule is deleted and shown under Deleted.",
+          "observed": "\"Delete this alert? — Downton Abbey: A New Era: Tell me when it is included with one of my services. Kinodex stops watching for it. — Cancel — Delete alert\"; Alert deleted.",
+          "screenshot": null,
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 5,
+          "action": "Infra adds The Pitt season 3 (Fri Dec 11). Open The Pitt.",
+          "expected": "The new-season rule fired; Season 3 appears under Episodes.",
+          "observed": "Episodes | 31 episodes › | Season 1 · 15 | Season 2 · 15 | Season 3 · 1 | You have logged up to S1.E2. Later synopses are hidden. || Triggered — Tell me when a new season is added",
+          "screenshot": "w12-05.jpg",
+          "url_route": "#/title/tt-the-pitt"
+        }
+      ]
+    },
+    {
+      "id": "t1",
+      "title": "Times and names: notices, alerts, reviews and the diary in Dana's time zone, with no internal IDs",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Notices.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "50 times, e.g. 8:00 AM PST; 6:00 AM PST; 11:00 AM PST",
+          "screenshot": "t1-01.jpg",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 2,
+          "action": "Open Alerts.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "42 times, e.g. 11:40 AM PDT; 7:46 PM PDT; 11:59 PM PDT",
+          "screenshot": "t1-02.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 3,
+          "action": "Open Reviews.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "100 times, e.g. 1:30 AM PST; 10:40 PM PST; 9:23 PM PST",
+          "screenshot": "t1-03.jpg",
+          "url_route": "#/reviews"
+        },
+        {
+          "n": 4,
+          "action": "Open Diary.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "0 times, e.g. ",
+          "screenshot": "t1-04.jpg",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 5,
+          "action": "Open Corrections.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "26 times, e.g. 9:00 AM PST; 9:00 AM PST; 9:00 AM PST",
+          "screenshot": "t1-05.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 6,
+          "action": "Open latest diary entry.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "2 times, e.g. 9:00 AM PST; 9:00 AM PST",
+          "screenshot": "t1-06.jpg",
+          "url_route": "#/entry/diary-6"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Changes made elsewhere: the open page shows them by itself; a write on a stale page is refused",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Harry Potter and the Philosopher's Stone; note \"Your diary\".",
+          "expected": "The title page with Dana's diary entries for it.",
+          "observed": "0 diary entries",
+          "screenshot": null,
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "A separate Agent MCP session logs Harry Potter and the Philosopher's Stone, watched Dec 5 with Jules and Mira. Wait, without clicking.",
+          "expected": "Within 10 s the open page shows the new entry by itself (the background check), still under \"Up to date.\", without a page change.",
+          "observed": "MCP diary.log committed; the page showed it after 2.6 s with no click",
+          "screenshot": "s1-02.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 3,
+          "action": "Open The Guilty (not on the watchlist) and put the focus in the alert form's \"Tell me\" field. A separate Agent MCP session logs Downton Abbey: A New Era.",
+          "expected": "The page does not redraw under the person; the status line says a change made elsewhere is waiting.",
+          "observed": "Status \"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"",
+          "screenshot": "s1-03.jpg",
+          "url_route": "#/title/tt-the-guilty"
+        },
+        {
+          "n": 4,
+          "action": "Click \"+ Add to watchlist\".",
+          "expected": "Kinodex refuses the stale version and nothing is saved; the page reads its data again and says so.",
+          "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). The page now shows the current state: check it, then try again.\"",
+          "screenshot": "s1-04.jpg",
+          "url_route": "#/title/tt-the-guilty"
+        },
+        {
+          "n": 5,
+          "action": "Click \"+ Add to watchlist\" again.",
+          "expected": "Saved on the current version, with no Refresh needed.",
+          "observed": "Added to your watchlist. MCP watchlist version 3",
+          "screenshot": "s1-05.jpg",
+          "url_route": "#/title/tt-the-guilty"
+        },
+        {
+          "n": 6,
+          "action": "Click \"Watchlist\", \"Edit order\", then \"Top\" on The Pitt (not saved yet).",
+          "expected": "The Pitt first in the editor.",
+          "observed": "Editor order: tt-the-pitt, tt-indiana-jones-and-the-dial-of-destiny, tt-downton-abbey-a-new-era…",
+          "screenshot": null,
+          "url_route": "#/watchlist/edit"
+        },
+        {
+          "n": 7,
+          "action": "A separate Agent MCP session removes The Guilty from the watchlist; then click \"Save order\" on the open editor.",
+          "expected": "Refused: the page says the watchlist changed since editing started; nothing is saved.",
+          "observed": "MCP watchlist.save committed; page: \"Your watchlist changed since you started editing (in another window, by the assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.\"",
+          "screenshot": "s1-07.jpg",
+          "url_route": "#/watchlist/edit"
+        },
+        {
+          "n": 8,
+          "action": "Click \"Refresh\".",
+          "expected": "The editor starts again from the saved watchlist, without The Guilty.",
+          "observed": "Editor: 14 titles, first tt-indiana-jones-and-the-dial-of-destiny",
+          "screenshot": "s1-08.jpg",
+          "url_route": "#/watchlist/edit"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Log Win or Lose S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it.",
+          "expected": "The page reports the dropped connection and that a retry cannot apply it twice.",
+          "observed": "Status \"The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP shows the entry committed",
+          "screenshot": "s2-01.jpg",
+          "url_route": "#/log/tt-win-or-lose/ep-win-or-lose-s1e6"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Save\" again.",
+          "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
+          "observed": "Request IDs web-8cee7cdc-6640-4312-ac69-09c6e0dc208a = web-8cee7cdc-6640-4312-ac69-09c6e0dc208a; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
+          "screenshot": "s2-02.jpg",
+          "url_route": "#/title/tt-win-or-lose"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Unknown title and person, a search with no results, and an account with no history",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a title that does not exist (#/title/tt-no-such-title).",
+          "expected": "A not-found page in plain words.",
+          "observed": "Nothing here — Kinodex has no such page, title, person or record. That title does not exist in Kinodex. Check the link, or search for the title.",
+          "screenshot": "s3-01.jpg",
+          "url_route": "#/title/tt-no-such-title"
+        },
+        {
+          "n": 2,
+          "action": "Open a link to a person who does not exist (#/person/pp-9999).",
+          "expected": "A not-found page.",
+          "observed": "Nothing here — Kinodex has no such page, title, person or record. That person does not exist in Kinodex. Check the link, or search for the title.",
+          "screenshot": null,
+          "url_route": "#/person/pp-9999"
+        },
+        {
+          "n": 3,
+          "action": "Search for \"zzqx\".",
+          "expected": "No titles found.",
+          "observed": "No titles found — Try other words, or clear a filter.",
+          "screenshot": "s3-03.jpg",
+          "url_route": "#/titles/zzqx"
+        },
+        {
+          "n": 4,
+          "action": "Dana's account at Jan 1, 2025 (before any of her history): open Diary.",
+          "expected": "An empty-state message.",
+          "observed": "No diary entries yet — Log a film or an episode from its title page and it appears here.",
+          "screenshot": "s3-04.jpg",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 5,
+          "action": "Dana's account at Jan 1, 2025 (before any of her history): open Lists.",
+          "expected": "An empty-state message.",
+          "observed": "No lists yet — Start a list to collect titles in your own order.",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 6,
+          "action": "Dana's account at Jan 1, 2025 (before any of her history): open Alerts.",
+          "expected": "An empty-state message.",
+          "observed": "No alerts yet — Open a title and choose “Set alert” in its Where to watch panel.",
+          "screenshot": "s3-06.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 7,
+          "action": "Dana's account at Jan 1, 2025 (before any of her history): open Corrections.",
+          "expected": "An empty-state message.",
+          "observed": "No corrections yet — Use “Suggest an edit” on a title page when something is wrong.",
+          "screenshot": null,
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 8,
+          "action": "Dana's account at Jan 1, 2025 (before any of her history): open Notices.",
+          "expected": "An empty-state message.",
+          "observed": "No notices — Nothing has fired or been decided yet.",
+          "screenshot": null,
+          "url_route": "#/notices"
+        },
+        {
+          "n": 9,
+          "action": "Dana's account at Jan 1, 2025 (before any of her history): open your Reviews.",
+          "expected": "An empty-state message.",
+          "observed": "No reviews yet — Write a review when you log a watch.",
+          "screenshot": null,
+          "url_route": "#/reviews/mine"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Harry Potter and the Philosopher's Stone in a run whose policy allows reads only.",
+          "expected": "The title page with a read-only note and no watchlist, log, list, alert or edit controls.",
+          "observed": "Read-only access — This account can browse Kinodex but cannot log watches, change the watchlist or lists, set alerts or suggest edits. (18 read tools discovered)",
+          "screenshot": "s4-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "Open every page that can write, by link: #/title/tt-the-pitt/episodes/1, #/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime, #/log/tt-harry-potter-and-the-philosopher-s-stone, #/diary, #/entry/de-0250, #/entry/de-0250/edit, #/watchlist, #/watchlist/edit, #/lists, #/list/ls-02, #/list/ls-02/edit, #/list/new, #/alerts, #/corrections, #/account.",
+          "expected": "None shows a write control or form; the pages that write show the read-only note instead.",
+          "observed": "#/title/tt-the-pitt/episodes/1: 0 controls; #/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime: 0 controls, note; #/log/tt-harry-potter-and-the-philosopher-s-stone: 0 controls, note; #/diary: 0 controls, note; #/entry/de-0250: 0 controls; #/entry/de-0250/edit: 0 controls, note; #/watchlist: 0 controls, note; #/watchlist/edit: 0 controls, note; #/lists: 0 controls, note; #/list/ls-02: 0 controls; #/list/ls-02/edit: 0 controls, note; #/list/new: 0 controls, note; #/alerts: 0 controls, note; #/corrections: 0 controls, note; #/account: 0 controls, note",
+          "screenshot": null,
+          "url_route": "#/account"
+        },
+        {
+          "n": 3,
+          "action": "Open the log form for Harry Potter and the Philosopher's Stone by link (#/log/tt-harry-potter-and-the-philosopher-s-stone).",
+          "expected": "The read-only note and a Back link, no form.",
+          "observed": "Log a watch — Read-only access — This account can browse Kinodex but cannot log watches, change the watchlist or lists, set alerts or suggest edits. — Back",
+          "screenshot": "s4-03.jpg",
+          "url_route": "#/log/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 4,
+          "action": "Send a diary log directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is logged.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP diary unchanged",
+          "screenshot": null,
+          "url_route": "#/log/tt-harry-potter-and-the-philosopher-s-stone"
+        }
+      ]
+    },
+    {
+      "id": "w13",
+      "title": "Ines Calloway's account (UK): the same title, a different answer",
+      "reference": {
+        "product": "JustWatch",
+        "page": "Title page offers by type (All, Subscription, Free, Rent, Buy) with a \"Leaving\" strip; search results with Stream, Rent and Buy tiles",
+        "captures": [
+          "kx-justwatch-title.png",
+          "kx-justwatch-search.png",
+          "kx-imdb-credits.jpg"
+        ],
+        "url": "https://www.justwatch.com/us/movie/the-shawshank-redemption"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Ines's run (a second account with the same catalog): open Harry Potter and the Philosopher's Stone.",
+          "expected": "UK PG; included with Kettlewing, with no end date; no Dana entries.",
+          "observed": "2001 · PG · 2h 32m; On your services — Included with Kettlewing.",
+          "screenshot": "w13-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "Open \"Where to watch\" with Leaving soon on.",
+          "expected": "Only Dune: Part Two leaves her services (Kettlewing UK until Dec 3, 11:59 PM GMT, in her London time).",
+          "observed": "Leaving your services within 7 days — Dune: Part Two — (2024) · Film — Leaving Dec 3, 11:59 PM GMT — WATCH NOW — STREAM — Ke — Subs HD — Leaves Dec 3",
+          "screenshot": "w13-02.jpg",
+          "url_route": "#/watch"
+        },
+        {
+          "n": 3,
+          "action": "Open The Lord of the Rings: The Fellowship of the Ring.",
+          "expected": "Her own diary shows the June 2025 viewing, rated in whole stars.",
+          "observed": "Your diary | Log a watch › | Sat, Jun 21, 2025\t\t★★★★\t\tTomas Calloway",
+          "screenshot": "w13-03.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-fellowship-of-the-ring"
+        }
+      ]
+    },
+    {
+      "id": "w14",
+      "title": "Account settings: switching region fires a return alert",
+      "reference": {
+        "product": "IMDb",
+        "page": "\"Set your preferred services\" under Streaming (JustWatch's settings page was not captured)",
+        "captures": [
+          "kx-imdb-credits.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click Dana's name, then look at \"Your region\" and \"Your streaming services\".",
+          "expected": "US, with Brightreel and Northcast ticked; settings version 3.",
+          "observed": "Region US; ticked Brightreel, Northcast; Dana Marsh, updated Feb 8, 2026, 11:00 AM PST",
+          "screenshot": "w14-01.jpg",
+          "url_route": "#/account"
+        },
+        {
+          "n": 2,
+          "action": "Choose UK and click Save.",
+          "expected": "Saved; the alert waiting on Pulp Fiction fires, because one of her services carries it in the UK; no notice is written.",
+          "observed": "Saved: Brightreel, Northcast in UK. 1 alert fired because of this change: Pulp Fiction.",
+          "screenshot": "w14-02.jpg",
+          "url_route": "#/account"
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "title": "Pictures, direct links, reload, Back and Forward",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Visit each of the 23 routes by a direct link, then reload it.",
+          "expected": "The same page and state both times, with every picture loaded and described.",
+          "observed": "23 routes by direct link and reload",
+          "screenshot": "p1-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime"
+        },
+        {
+          "n": 2,
+          "action": "Open the Picture credits page by its link in the footer.",
+          "expected": "The page lists every photograph with its Commons page, author and licence; every link opens a Commons or Creative Commons address.",
+          "observed": "207 photographs listed",
+          "screenshot": "p1-02.jpg",
+          "url_route": "#/credits"
+        },
+        {
+          "n": 3,
+          "action": "Click through the routes in order, then press Back to the first and Forward to the last.",
+          "expected": "Back and Forward return the same page and state as the first visit.",
+          "observed": "Back through 22 pages and Forward again",
+          "screenshot": "p1-03.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Show more on Where to watch and Reviews, buttons while a write runs, and an unknown address",
+      "reference": {
+        "product": "JustWatch",
+        "page": "Title page offers by type (All, Subscription, Free, Rent, Buy) with a \"Leaving\" strip; search results with Stream, Rent and Buy tiles",
+        "captures": [
+          "kx-justwatch-title.png",
+          "kx-justwatch-search.png",
+          "kx-imdb-credits.jpg"
+        ],
+        "url": "https://www.justwatch.com/us/movie/the-shawshank-redemption"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Where to watch, turn \"My services\" and \"My watchlist\" off, and click \"Show N more\" until none is left.",
+          "expected": "The count above the list is offers.search's total, not the length of a page; 50 titles at a time; every title is reached.",
+          "observed": "198 titles; 50 first; 3 clicks on Show more; 198 listed in the end",
+          "screenshot": "s5-01.jpg",
+          "url_route": "#/watch"
+        },
+        {
+          "n": 2,
+          "action": "Open Reviews (\"All\") and click \"Show N more\" until none is left; then the same on \"From others\".",
+          "expected": "Each tab says \"Showing X of N\" with N from reviews.list's total; Show more reaches every review, with none twice.",
+          "observed": "All 242, From others 213, every one listed",
+          "screenshot": "s5-02.jpg",
+          "url_route": "#/reviews/public"
+        },
+        {
+          "n": 3,
+          "action": "Hold each watchlist save for 1.5 s on its way to the Host; on a title not on the watchlist click \"+ Add to watchlist\", then try again at once.",
+          "expected": "While the write runs every write button is disabled, so the second click does nothing; afterwards the title is added once and the buttons are back.",
+          "observed": "Harry Potter and the Philosopher's Stone: 3 write buttons disabled during the write; 1 watchlist save sent; watchlist version 5",
+          "screenshot": "s5-03.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 4,
+          "action": "Open an address that is no page, #/nonsense/x.",
+          "expected": "\"Not found\", not a title search.",
+          "observed": "Not found: Nothing here — Kinodex has no such page, title, person or record. Check the link, or search for the title.",
+          "screenshot": "s5-04.jpg",
+          "url_route": "#/nonsense/x"
+        }
+      ]
+    },
+    {
+      "id": "g1",
+      "title": "Addresses, address values, tab titles, loading, stale records, panels, forms and plurals (round of 2026-12-16)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a malformed address (a broken percent escape) for every view that takes an ID or words: #/title/%E0%A4%A, #/person/%E0%A4%A, #/entry/%E0%A4%A, #/list/%E0%A4%A, #/log/%E0%A4%A, #/credits/%E0%A4%A, #/titles/%E0%A4%A, #/watch/%E0%A4%A, #/diary/%E0%A4%A, #/reviews/%E0%A4%A, #/watchlist/%E0%A4%A, #/search/%E0%A4%A, #/%E0%A4%A. After each, click \"Diary\".",
+          "expected": "\"Not found\" each time, under the tab title \"Not found · Kinodex\", with nothing on the status line; never an error or the page before. The click after it opens Diary.",
+          "observed": "13 addresses: Not found each time, and Diary after each",
+          "screenshot": "g1-01.jpg",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 2,
+          "action": "Open #/title/%E0%A4%A directly in a new page load, then click \"Lists\".",
+          "expected": "The session is read first, the page says Not found, and the next click opens Lists.",
+          "observed": "Not found, then Lists",
+          "screenshot": "g1-02.jpg",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 3,
+          "action": "Open addresses that name no page: #/title/, #/person/, #/entry/, #/list/, #/log/, #/nonsense, #/constructor, #/__proto__, #/title/tt-harry-potter-and-the-philosopher-s-stone/nonsense, #/title/tt-harry-potter-and-the-philosopher-s-stone/credits/x, #/watchlist/nonsense, #/entry/de-0001/nonsense, #/list/new/edit, #/diary/2026/extra, #/title/bad id; then an empty search (#/titles/%20%20) and a search of spaces typed in the box.",
+          "expected": "Not found for each address; an empty search shows Browse titles, never \"Results for “”\" with everything.",
+          "observed": "15 addresses: Not found; empty searches: \"Browse titles\"",
+          "screenshot": "g1-03.jpg",
+          "url_route": "#/titles"
+        },
+        {
+          "n": 4,
+          "action": "Type 201 characters into each search box (the header, Where to watch, the watchlist's \"Add a title\", the list editor's \"Find a title to add\") and search; then search for \"Philosopher's\".",
+          "expected": "Each box holds 200 characters, its tool's limit (titles.search and offers.search take at most 200); the search runs and the page stays; a normal search right after works.",
+          "observed": "header 200; Where to watch 200; watchlist 200; list editor 200",
+          "screenshot": "g1-04.jpg",
+          "url_route": "#/list/new"
+        },
+        {
+          "n": 5,
+          "action": "Open addresses whose values a tool would refuse or that name nothing: #/titles/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…(210 characters), #/watch/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…(209 characters), #/title/tt-harry-potter-and-the-philosopher-s-stone/guide/99, #/title/tt-harry-potter-and-the-philosop…(61 characters), #/title/tt-harry-potter-and-the-philosop…(62 characters), #/title/tt-harry-potter-and-the-philosopher-s-stone/guide/0, #/title/tt-the-pitt/episodes/9, #/title/tt-the-pitt/episodes/9007199254740992, #/title/tt-the-pitt/episodes/-1, #/title/tt-the-pitt/episodes/1/nobody, #/diary/1999, #/diary/9999, #/diary/0001, #/reviews/nobody.",
+          "expected": "Each page is drawn with a note in place saying what it could not use; the status line says \"Up to date.\"; no read is refused.",
+          "observed": "14 addresses, each its page with a note",
+          "screenshot": "g1-05.jpg",
+          "url_route": "#/reviews/nobody"
+        },
+        {
+          "n": 6,
+          "action": "On Reviews (\"All\"), let reviews.list refuse the next page (a planted invalid_arguments answer) and click \"Show 50 more\"; then let it answer and click again.",
+          "expected": "The reviews stay on the page; the status line says the details were not valid, in Kinodex's words; the next click shows the next page.",
+          "observed": "50 reviews; refused: \"Some fields are missing or not valid.\"; then 100",
+          "screenshot": "g1-06.jpg",
+          "url_route": "#/reviews/all"
+        },
+        {
+          "n": 7,
+          "action": "On Harry Potter and the Philosopher's Stone, let its own read be refused (planted) and click \"Refresh\"; then let it answer and click \"Refresh\".",
+          "expected": "The title page stands with the reason on the status line (a page already standing is never replaced); Refresh then reads it again.",
+          "observed": "\"Some fields are missing or not valid.\", then \"Up to date.\"",
+          "screenshot": "g1-07.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 8,
+          "action": "Open Harry Potter and the Philosopher's Stone while kinodex.offers.for_title is refused (planted); then let it answer and click \"Refresh\".",
+          "expected": "The title page opens without its Where to watch part, with a note in its place and on the status line, never an error page; Refresh then shows the whole page.",
+          "observed": "\"Part of this page could not be read just now (where to watch). Refresh to try again.\"",
+          "screenshot": "g1-08.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 9,
+          "action": "Open the list \"Rainy Sunday films\" while its diary read is refused (planted); then let it answer and click \"Refresh\".",
+          "expected": "The list stands with its titles and a note that what Dana has watched of it could not be read, never an error page; Refresh shows the whole page.",
+          "observed": "\"Part of this page could not be read just now (what you have watched of it). Refresh to try again.\"; 8 titles",
+          "screenshot": "g1-09.jpg",
+          "url_route": "#/list/ls-01"
+        },
+        {
+          "n": 10,
+          "action": "Over Agent MCP, send extreme dates and numbers to every tool that takes one (19 calls: years and offsets of 2^53, versions 0 and 2^53, 0001-01-01, 9999-12-31, 2026-02-31, ratings of 2^53, negative prices). In the page, look at the date and number fields.",
+          "expected": "Each answer is a refusal or a valid result, never internal_error; every date picker and number field carries the limits the tools take.",
+          "observed": "MCP answers: invalid_arguments, ok, invalid_date, invalid_rating, invalid_threshold; watch date 2001-11-16…2026-12-11; alert end from 2026-12-11",
+          "screenshot": "g1-10.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/edit/release_date"
+        },
+        {
+          "n": 11,
+          "action": "Type years outside 1900–2100 into the Titles filters, and a price of 99999 into an alert; press Apply and Set alert.",
+          "expected": "The page's own message for each; nothing is sent.",
+          "observed": "\"Enter a year from 1900 to 2100.\"; \"The first year comes before the last.\"; \"Enter a price from 0.01 to 10,000.\"",
+          "screenshot": "g1-11.jpg",
+          "url_route": "#/title/tt-indiana-jones-and-the-dial-of-destiny"
+        },
+        {
+          "n": 12,
+          "action": "Type days outside what each date field takes: 0001-01-01 as a watch date, 9999-12-31 as a corrected release date, 0001-01-01 as an alert's end; press Save, Submit and Set alert.",
+          "expected": "The form's own message for each, in words, with no ISO date or field name; nothing is sent.",
+          "observed": "\"A watch date cannot be before Harry Potter and the Philosopher's Stone came out, on Fri, Nov 16, 2001.\"; \"Choose a day from Jan 1, 1870 to Dec 31, 2100.\"; \"Choose a day from Dec 11, 2026 to Dec 31, 2099.\"",
+          "screenshot": "g1-12.jpg",
+          "url_route": "#/title/tt-indiana-jones-and-the-dial-of-destiny"
+        },
+        {
+          "n": 13,
+          "action": "On Titles choose Series and press Apply, then press Clear; in the list editor of \"Rainy Sunday films\" type a new name, then press Refresh.",
+          "expected": "Clear shows the form reset and every title; Refresh starts the editor again from the saved name. A redraw the person asks for shows what was read, not what was typed before.",
+          "observed": "Series 47, after Clear 207 with Type \"Films and series\"; the editor shows \"Rainy Sunday films\" after Refresh",
+          "screenshot": "g1-13.jpg",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 14,
+          "action": "Open every kind of page in turn: #/titles, #/title/tt-harry-potter-and-the-philosopher-s-stone, #/title/tt-harry-potter-and-the-philosopher-s-stone/credits, #/title/tt-harry-potter-and-the-philosopher-s-stone/guide, #/title/tt-the-pitt/episodes/1, #/title/tt-harry-potter-and-the-philosopher-s-stone/edit, #/person/pp-0001, #/watch, #/watchlist, #/watchlist/edit, #/diary, #/entry/diary-33, #/log/tt-harry-potter-and-the-philosopher-s-stone, #/reviews, #/lists, #/list/ls-01, #/list/new, #/list/ls-01/edit, #/alerts, #/corrections, #/notices, #/account, #/credits, #/nonsense.",
+          "expected": "Each sets its own tab title, \"<page or item> · Kinodex\"; none keeps the title of the page before.",
+          "observed": "24 pages, 24 titles, e.g. \"Harry Potter and the Philosopher's Stone (2001) · Kinodex\"",
+          "screenshot": "g1-14.jpg",
+          "url_route": "#/nonsense"
+        },
+        {
+          "n": 15,
+          "action": "On Titles, hold the title page's reads for 1.5 s and click a title.",
+          "expected": "While it reads: a loading panel in place of the old page, \"Loading…\" on the status line and as the tab title, never the old page with \"Up to date.\"; then the title page.",
+          "observed": "During: \"Loading…\", tab \"Loading… · Kinodex\"; then 28 Years Later",
+          "screenshot": "g1-15.jpg",
+          "url_route": "#/title/tt-28-years-later"
+        },
+        {
+          "n": 16,
+          "action": "Hold titles.search for 1.5 s and press \"Apply\" on the Titles filters.",
+          "expected": "The page stays, dimmed, with \"Loading…\" while it reads; then the filtered list and \"Up to date.\"",
+          "observed": "Opacity 0.943282 with \"Loading…\"",
+          "screenshot": "g1-16.jpg",
+          "url_route": "#/titles"
+        },
+        {
+          "n": 17,
+          "action": "Walk 12 pages (Titles, a title, Where to watch, Watchlist, Diary, Reviews, Lists, Alerts, Notices, Corrections, a series' episodes, a person) and count the page's own reads.",
+          "expected": "No page change reads the tool list, the services or the account again; the catalog is read at most once.",
+          "observed": "44 page reads; tool list 0, account 0, services 0, catalog pages 0; background checks 0",
+          "screenshot": "g1-17.jpg",
+          "url_route": "#/person/pp-0001"
+        },
+        {
+          "n": 18,
+          "action": "Start a new list \"Loading check\", add The Lord of the Rings: The Fellowship of the Ring, and click \"Create list\"; record the status line while it saves and moves.",
+          "expected": "\"Saving…\", then \"Loading…\" while the list page loads, never \"Up to date.\" over the loading panel; then \"List “Loading check” created.\"",
+          "observed": "Saving… → Loading… → List “Loading check” created.",
+          "screenshot": "g1-18.jpg",
+          "url_route": "#/list/list-35"
+        },
+        {
+          "n": 19,
+          "action": "With the new list open, a separate Agent MCP session deletes it. Wait, without clicking; then click Lists, press Back, and open the address again.",
+          "expected": "Within 10 s the page says \"Not found\" by itself: the list is gone. Back to that address and opening it again both say Not found.",
+          "observed": "Deleted over MCP; the page showed Not found after 1.6 s; Back and opening it again: Not found",
+          "screenshot": "g1-19.jpg",
+          "url_route": "#/list/list-35"
+        },
+        {
+          "n": 20,
+          "action": "Open Alerts and click \"Delete\" on The Pitt's new-season alert; while the dialog is open a separate Agent MCP session deletes that alert; then confirm.",
+          "expected": "While the dialog is open the status line says a change is waiting; the stale Delete is refused, the page reads again and shows the alert as deleted, and the dialog is closed.",
+          "observed": "Waiting: \"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"; refused: \"Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). The page now shows the current state: check it, then try again.\"; the alert shows as deleted",
+          "screenshot": "g1-20.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 21,
+          "action": "Open each dialog (Add to a list, Remove from your watchlist, Delete a diary entry, Delete a list) and press Escape; open the alert's \"Change\" panel and the title's \"Other regions\" and press Escape.",
+          "expected": "Each opener says aria-expanded \"true\" while open and \"false\" after; Escape closes it; the focus is back on the opener.",
+          "observed": "Add to a list, Remove from your watchlist, Delete this diary entry, Delete “Rainy Sunday films”; the Change panel and Other regions",
+          "screenshot": "g1-21.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 22,
+          "action": "On \"Rainy Sunday films\" click \"Delete list\", then press the browser's Back.",
+          "expected": "Back closes the dialog and moves to the page before; nothing is deleted.",
+          "observed": "Dialog closed; on Lists; ls-01 still exists",
+          "screenshot": "g1-22.jpg",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 23,
+          "action": "Leave each required field empty and submit: the log form's date, a new list's name, a runtime correction's value and evidence, and a price alert's price.",
+          "expected": "Each label says \"(required)\", and each empty field gets the page's own message, with nothing sent.",
+          "observed": "\"Enter the day you watched it.\"; \"Give the list a name.\"; \"Enter the correct runtime in minutes.\"; \"Say where you saw the right value: the evidence is required.\"; \"Enter the price to watch for.\"",
+          "screenshot": "g1-23.jpg",
+          "url_route": "#/title/tt-indiana-jones-and-the-dial-of-destiny"
+        },
+        {
+          "n": 24,
+          "action": "At 390×844, open the states of this round: Not found, notes that echo long address values (a 300-character diary year, review list and guide version), a 200-character search, a title page with a part it could not read, and the busy page.",
+          "expected": "Each fits the phone screen: no page scrolls sideways; each has its own tab title. The Picture credits link shows at 390, 800 and 1360 px.",
+          "observed": "Not found 390; a long diary year 390; a long review list 390; a long guide version 390; a 200-character search 390; a title page with a part not read 390; the busy page 390; credits link: 390 px shown, 800 px shown, 1360 px shown",
+          "screenshot": "g1-24.jpg",
+          "url_route": "#/title/tt-indiana-jones-and-the-dial-of-destiny"
+        },
+        {
+          "n": 25,
+          "action": "Open Coyote vs. Acme, which has one review.",
+          "expected": "The counts say \"1 review\", not \"1 reviews\".",
+          "observed": "1 review · 1 diary entry",
+          "screenshot": "g1-25.jpg",
+          "url_route": "#/title/tt-coyote-vs-acme"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "title": "A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Let the Host answer the first two reads of the next page \"busy\" (403 Business operation not permitted, and Core's lock 400), and the tool list \"Tool discovery failed\" once; open Notices and click \"Refresh\".",
+          "expected": "Each read is asked again after a short pause and the pages load as usual: \"Up to date.\", nothing of the Host's words on screen.",
+          "observed": "Notices loaded after 1 × 403 and 1 × 400; Refresh after 1 × \"Tool discovery failed\"",
+          "screenshot": "b1-01.jpg",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 2,
+          "action": "Let the Host stay busy for every read of the next page (each answered 403), and open Alerts; then let it answer and click \"Try again\".",
+          "expected": "After about 7 s of quiet retries a calm \"Kinodex is busy right now\" page under the tab title \"Busy · Kinodex\", with Try again, never the Host's words; Try again then opens Alerts.",
+          "observed": "\"Kinodex is busy right now\"; then Alerts",
+          "screenshot": "b1-02.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 3,
+          "action": "On a new list \"Busy check\" with The Lord of the Rings: The Fellowship of the Ring, let the Host answer the save \"busy\" once, then click \"Create list\" again.",
+          "expected": "The first answer says Kinodex is busy and that trying again resends the same request; the second sends the same request ID; one list is created.",
+          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-0f79491e-6eb5-476e-80b0-7106055575f8 = web-0f79491e-6eb5-476e-80b0-7106055575f8; 1 list",
+          "screenshot": "b1-03.jpg",
+          "url_route": "#/list/list-41"
+        },
+        {
+          "n": 4,
+          "action": "Let the background check meet a busy Host twice in a row, then answer again.",
+          "expected": "One failed check shows nothing; after two the status line says the page could not check for changes; the next good check says \"Up to date.\" again.",
+          "observed": "\"Up to date.\" → \"Kinodex could not check this page for changes. It checks again every few seconds.\" → \"Up to date.\"",
+          "screenshot": "b1-04.jpg",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 5,
+          "action": "Let the Host answer a read with 403 \"Invalid request token\" (a session that no longer matches), then wait 7 s.",
+          "expected": "Not asked again: the page says the session has expired, with Reload, and the background check stops; Reload opens a working page.",
+          "observed": "\"Your session has expired. Reload the page to continue. Reload\"; 1 request, 0 more in 7 s; after Reload \"Up to date.\"",
+          "screenshot": "b1-05.jpg",
+          "url_route": "#/notices"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "title": "A real Host restart: the page stops its checks and asks for the new access link, which works in the same tab",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Lists on a Host, then stop the Host and start it again on the same port and state folder (it prints a new access link).",
+          "expected": "At the next check (within 3 s) the Host answers 401; the page says its access link is no longer valid, under \"Access link needed · Kinodex\", with no Try again or Reload.",
+          "observed": "\"This page's access link is no longer valid. Open the link the Host printed.\"; the new link differs from the old one; the run kept its state",
+          "screenshot": "r1-01.jpg",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 2,
+          "action": "Wait 10 s, then click \"Notices\".",
+          "expected": "No request at all while waiting (the checks stopped); the click sends one request, answered 401, and the calm page stays.",
+          "observed": "0 requests in 10 s; 1 after the click (401)",
+          "screenshot": "r1-02.jpg",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 3,
+          "action": "Reload the page, then paste the old access link into the same tab.",
+          "expected": "Reload: the session read gives 401 and the same calm page. The old link is refused (403) and the calm page stays; the link leaves the address.",
+          "observed": "Reload: Access link needed · Kinodex; old link: /session 403",
+          "screenshot": "r1-03.jpg",
+          "url_route": "#/titles"
+        },
+        {
+          "n": 4,
+          "action": "Paste the new access link into the same tab, then wait 7 s and click \"Lists\".",
+          "expected": "The new session opens Titles in the same document (no reload); the checks resume; Lists opens.",
+          "observed": "Titles in the same document; 2 checks in 7 s; then Lists",
+          "screenshot": "r1-04.jpg",
+          "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the Harry Potter and the Philosopher's Stone title page.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "m1-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open the parents guide.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "m1-02.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/guide"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open the Where to watch.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "m1-03.jpg",
+          "url_route": "#/watch"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, open the Watchlist.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "m1-04.jpg",
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open the Diary.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "m1-05.jpg",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open the Lists.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "m1-06.jpg",
+          "url_route": "#/lists"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    }
+  ],
+  "http_errors": [
+    {
+      "run": "browser-kinodex-read-only",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 400,
+      "error": "{\"code\":-32001,\"message\":\"App is locked; try again\"}"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 400,
+      "error": "Tool discovery failed"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Business operation not permitted"
+    },
+    {
+      "run": "browser-kinodex-a",
+      "status": 403,
+      "error": "Invalid request token"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "status": 401,
+      "error": "Access link required"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "status": 401,
+      "error": "Access link required"
+    }
+  ],
+  "file_errors": [],
+  "expected_failures": [
+    {
+      "run": "browser-kinodex-a",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-iron-man-3.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-mickey-17.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-star-wars-episode-vii-the-force-awakens.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-the-shining.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-companion.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-scarface.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-goodfellas.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-pulp-fiction.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-mission-impossible-the-final-reckoning.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-how-to-train-your-dragon.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-paddington-in-peru.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    }
+  ],
+  "pictures": {
+    "#/titles": 25,
+    "#/titles/philosopher's": 1,
+    "#/title/tt-harry-potter-and-the-philosopher-s-stone": 4,
+    "#/title/tt-harry-potter-and-the-philosopher-s-stone/credits": 5,
+    "#/title/tt-harry-potter-and-the-philosopher-s-stone/guide": 2,
+    "#/title/tt-the-pitt/episodes/1": 17,
+    "#/person/pp-0001": 5,
+    "#/watch": 14,
+    "#/watchlist": 14,
+    "#/watchlist/edit": 14,
+    "#/diary": 129,
+    "#/entry/de-0001": 1,
+    "#/log/tt-harry-potter-and-the-philosopher-s-stone": 1,
+    "#/reviews": 50,
+    "#/lists": 28,
+    "#/list/ls-01": 8,
+    "#/list/ls-01/edit": 8,
+    "#/alerts": 0,
+    "#/corrections": 0,
+    "#/notices": 0,
+    "#/account": 0,
+    "#/credits": 207,
+    "#/title/tt-harry-potter-and-the-philosopher-s-stone/edit/runtime": 0
+  },
+  "routes": {},
+  "passed": true,
+  "text_scan": {
+    "pages": 147,
+    "ids": [],
+    "utc": [],
+    "unzoned": [],
+    "plural": []
+  },
+  "finished_at": "2026-12-16T19:54:45.711Z"
+}
