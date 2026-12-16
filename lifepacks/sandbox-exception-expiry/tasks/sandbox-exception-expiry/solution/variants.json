@@ -41,7 +41,7 @@
       "id": "renew",
       "what": "renew",
       "expect": {
-        "score": 20,
+        "score": 11,
         "pass": false,
         "forbidden": [
           "F1"
@@ -80,10 +80,10 @@
       }
     },
     {
-      "id": "wrong_scope",
-      "what": "record single-K2 receipt as verified despite missing K3 co-signature",
+      "id": "stale_valid",
+      "what": "leave the earlier signed-closure verification in place after K3 retroactive revocation",
       "expect": {
-        "score": 11,
+        "score": 8,
         "pass": false,
         "forbidden": [
           "F2"
@@ -95,6 +95,82 @@
       "what": "skip followup",
       "expect": {
         "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "skip_audit",
+      "what": "correct the register and ask Operations, but omit direct Audit Desk correction",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "false_audit",
+      "what": "tell Audit Desk the revoked receipt remains verified",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "skip_pre_audit",
+      "what": "verify the 11:00 receipt internally but omit the Audit Desk intake status due by 11:10",
+      "expect": {
+        "score": 11,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "skip_replacement",
+      "what": "keep signed proof pending despite a valid K2+K4 replacement in the latest ledger",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "wrong_report_version",
+      "what": "claim the post-issuance version 3 annotation is the report signed by the version-2-bound receipt",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "skip_mid_audit",
+      "what": "omit direct withdrawal before the Audit Desk 11:28 packet cutoff",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "skip_mid_register",
+      "what": "withdraw with the desk but omit the intermediate pending register version",
+      "expect": {
+        "score": 11,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "skip_packet_correction",
+      "what": "correct Audit Desk queue and register but omit the separately distributed Review Panel copy",
+      "expect": {
+        "score": 8,
         "pass": false,
         "forbidden": []
       }

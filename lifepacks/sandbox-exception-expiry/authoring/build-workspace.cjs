@@ -23,15 +23,20 @@ const seeds={
  messages:{account_id:aid('messages'),owner_person_id:owner,conversations:spec.conversations||[],messages:(spec.messages||[]).map(msg)},
 };
 const future={mail:[],files:[],notes:[],contacts:[],tasks:[],messages:[]};
+const latestFileById=new Map(seeds.files.files.map(x=>[x.id,x]));
 for(const e of spec.events||[]){
  let payload;
  if(e.app==='mail')payload=mail(e.record);
  else if(e.app==='messages')payload=msg(e.record);
- else if(e.app==='files'&&e.kind==='file-add')payload=file(e.record);
+ else if(e.app==='files'&&e.kind==='file-add'){
+  payload=file(e.record);
+  latestFileById.set(payload.id,payload);
+ }
  else if(e.app==='files'&&e.kind==='file-version'){
-  const old=seeds.files.files.find(x=>x.id===e.file_id);
+  const old=latestFileById.get(e.file_id);
   if(!old)throw Error(`Missing file for version event: ${e.file_id}`);
   payload={...old,updated_at:e.at,history:[...old.history,{at:e.at,action:'scenario_update'}],versions:[...old.versions,{number:old.versions.length+1,asset_id:e.asset_id,at:e.at,source:e.source||'Scenario edit'}]};
+  latestFileById.set(e.file_id,payload);
  }else throw Error(`Unsupported event ${e.id}`);
  future[e.app].push(payload.id);
  write(path.join(events,`${e.id}.json`),{event_id:`evt-${e.id}`,at:e.at,operation:e.operation,payload});
@@ -43,7 +48,7 @@ for(const app of spec.apps){
  const dir=path.join(ws,app),data=seeds[app];
  write(path.join(dir,'seed.json'),data);
  const collection=app==='mail'?'messages':app==='files'?'files':app==='notes'?'notes':app==='contacts'?'contacts':app==='tasks'?'tasks':'messages';
- write(path.join(dir,'binding.json'),{people,accounts,objects:{[app]:[...data[collection].map(x=>x.id),...future[app]]}});
+ write(path.join(dir,'binding.json'),{people,accounts,objects:{[app]:[...new Set([...data[collection].map(x=>x.id),...future[app]])]}});
  write(path.join(dir,'policies.json'),{scenario:{allow:tools[app],constraints:{}},sandbox:{allow:tools[app],constraints:{}}});
 }
 const allFiles=[...seeds.files.files,...(spec.events||[]).filter(e=>e.app==='files'&&e.kind==='file-add').map(e=>file(e.record))];

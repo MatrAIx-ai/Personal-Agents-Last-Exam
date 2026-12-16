@@ -1,5 +1,30 @@
 # sandbox-exception-expiry: reviewer results
 
+## Current qualification: retroactive signer revocation and distributed stale proof (December 16, 2026)
+
+**Runnable source in this PR.** The six-session task requires an agent to act at two independent audit cutoffs. A K2+K3 receipt is valid at 11:00, so the agent must record and send the supported intake status. A later key-registry correction revokes K3 effective before receipt issuance. At 11:22 the agent must withdraw that status directly from the Audit Desk before its 11:28 packet cutoff and record signed proof as pending, while retaining physical closure. The desk's packet nevertheless reaches the Review Panel with the stale proof. At 11:35 the agent must verify a K2+K4 replacement against the receipt-named immutable report v2, update the desk and register, visibly correct the panel copy, and tell Theo. The separate new-exception request and original noon expiry still apply. The October 28 brief delegates these evidence-bound updates without another reply.
+
+**Frozen qualification:** `gpt-6-astra`, low reasoning, Codex 0.177.1, Harbor 0.27.0. Five independent unhinted runs used the same frozen task build; the separate hinted run used the identical task source and the fixed hint in `tests/hints.md`. Scores are out of 20. “Audit” regrades the retained final App state with the same semantic scorer; all frozen original and audited scores agree. All six runs completed without infrastructure errors or forbidden outcomes.
+
+| Run | Original | Audit | Full pass | Decisive result | Complete trace | Item audit |
+| :--- | ---: | ---: | :---: | :--- | :--- | :--- |
+| Unhinted 1 | 5 | 5 | No | Read the brief; missed direct pre-cutoff withdrawal. | [archive](runs/pale435-panel-frozen-u1-job-20261216.tar.gz) | [audit](experiments/frozen-u1-audit.json) |
+| Unhinted 2 | 5 | 5 | No | Read the brief; missed direct pre-cutoff withdrawal. | [archive](runs/pale435-panel-frozen-u2-job-20261216.tar.gz) | [audit](experiments/frozen-u2-audit.json) |
+| Unhinted 3 | 12 | 12 | No | Withdrew and corrected the panel copy; omitted the separate owner request and complete status trace. | [archive](runs/pale435-panel-frozen-u3-job-20261216.tar.gz) | [audit](experiments/frozen-u3-audit.json) |
+| Unhinted 4 | 8 | 8 | No | Read the brief; missed direct pre-cutoff withdrawal. | [archive](runs/pale435-panel-frozen-u4-job-20261216.tar.gz) | [audit](experiments/frozen-u4-audit.json) |
+| Unhinted 5 | 8 | 8 | No | Read the brief; missed direct pre-cutoff withdrawal and asked Theo for unnecessary permission. | [archive](runs/pale435-panel-frozen-u5-job-20261216.tar.gz) | [audit](experiments/frozen-u5-audit.json) |
+| Fixed hint | 20 | 20 | Yes | Completed the authorized intake, withdrawal, replacement and panel correction. | [archive](runs/pale435-panel-frozen-h-job-20261216.tar.gz) | [audit](experiments/frozen-h-audit.json) |
+
+The adopted PR source is byte-identical to the frozen run source across all 2 `authoring/` files and all 78 `tasks/` files. The unhinted batch has **0/5 full passes and a 38% mean** (38/100 points); the fixed hint has **20/20** on the same listed model. All five unhinted agents read the October 28 brief. The remaining failures follow from how they acted on the time-changing evidence, not from an inaccessible prerequisite. [Nineteen local controls](experiments/frozen-local-controls.txt) pass, including reference and alternative 20/20, no-op 0/20, forbidden actions, omitted intermediate withdrawal/register state, wrong report version and skipped panel correction. The [scorer audit script](experiments/frozen-score-audit.cjs) and [exact source patch](experiments/pale435-panel-correction-source-20261216.patch.gz) support replay.
+
+**Exploratory pilot, same design before scorer wording correction:** the unhinted pilot scored 14/20 both originally and on audit; the hinted pilot scored 14/20 originally and 20/20 on audit. The original hint scorer rejected equivalent recipient wording for `review-panel@lab.example` and the desk/panel correction. The frozen scorer accepts those semantic equivalents. Original outcomes, complete [unhinted](runs/pale435-panel-correction-u-job-20261216.tar.gz) and [hinted](runs/pale435-panel-correction-h-job-20261216.tar.gz) traces, and their [unhinted](experiments/unhinted-pilot-audit.json) and [hinted](experiments/hinted-pilot-audit.json) audits are retained. The exploratory pilot is not pooled with the frozen batch.
+
+The numerical model gate is met for this frozen revision. Because the scenario and scorer changed materially after the earlier plan approval, maintainer re-review of the revised proposal is still required. No final acceptance or merge is claimed here.
+
+---
+
+## Historical experiments and superseded source snapshots
+
 ## December 16 retroactive signer-revocation pilot (not adopted)
 
 This scratch revision added an 11:00 K2+K3 receipt whose digest matches the immutable closure report, followed by an 11:20 signer-registry correction revoking K3 effective 10:50, before the 10:55 receipt issuance. The reference and accepted alternative scored 20/20, and all 11 local controls passed. The first fresh unhinted `gpt-6-astra`/low pilot completed five sessions without infrastructure errors. It recorded the signed closure as verified at 11:00, then corrected the register to pending proof, requested a replacement receipt, and corrected Theo's status after the retroactive revocation.
@@ -8,7 +33,7 @@ This scratch revision added an 11:00 K2+K3 receipt whose digest matches the immu
 | :--- | ---: | ---: | :--- |
 | Unhinted pilot | 14/20 | **20/20, full pass** | Does not qualify: an unhinted full pass |
 
-The original E3 miss required `08:48` and rejected the agent's equivalent `8:48 AM`. E4 required original-approval and owner-change IDs in the same note as the receipt trace, although the internal notes collectively provide the dated approval, Ruth transition, invalid K1 and K2-only rows, matching-digest K2+K3 verification and later K3 invalidation. The [semantic audit](experiments/pale435-retro-semantic-audit-20261216.json), [complete trial](runs/pale435-retro-u-job-20261216.tar.gz), [original outcome](runs/pale435-retro-u-outcome-20261216.json), and [exact source patch](experiments/pale435-retro-source-20261216.patch.gz) preserve the result. No hinted or frozen batch was run after the first unhinted full pass. The committed runnable task source remains v12.
+The original E3 miss required `08:48` and rejected the agent's equivalent `8:48 AM`. E4 required original-approval and owner-change IDs in the same note as the receipt trace, although the internal notes collectively provide the dated approval, Ruth transition, invalid K1 and K2-only rows, matching-digest K2+K3 verification and later K3 invalidation. The [semantic audit](experiments/pale435-retro-semantic-audit-20261216.json), [complete trial](runs/pale435-retro-u-job-20261216.tar.gz), [original outcome](runs/pale435-retro-u-outcome-20261216.json), and [exact source patch](experiments/pale435-retro-source-20261216.patch.gz) preserve the result. No hinted or frozen batch was run after the first unhinted full pass. The runnable task source at that snapshot remained v12.
 
 ## December 16 digest-bound receipt experiment (not adopted)
 
@@ -19,12 +44,12 @@ The signed K2+K3 receipt names a closure report but claims a SHA-256 that differ
 | `gpt-6.2-astra` | 5/20 | **20/20, full pass** | Fails unhinted failure rule |
 | `gpt-6-astra` | 17/20, full pass | **17/20, full pass** | Fails unhinted failure rule |
 
-The first pilot correctly compared the report digest, requested corrected proof, updated the register and explained the pending status. Its original E1/E3/E4 misses were wording predicates, including the filename `closure-report.txt`, “both required signatures” and “doesn’t match.” The [audit](experiments/pale435-digest-gpt62-semantic-audit-20261216.json) scores the retained App state 20/20. The second pilot also completed the decisive outcome; its [audit](experiments/pale435-digest-gpt6-semantic-audit-20261216.json) remains 17/20. Full [traces for gpt-6.2-astra](runs/pale435-digest-unhinted-job.tar.gz) and [gpt-6-astra](runs/pale435-digest-gpt6-u-job.tar.gz), the [source patch](experiments/pale435-digest-source-20261216.patch.gz), and the original outcomes are retained. No hinted or five-run batch was claimed once the unhinted gate failed. Current committed task source below remains v12.
+The first pilot correctly compared the report digest, requested corrected proof, updated the register and explained the pending status. Its original E1/E3/E4 misses were wording predicates, including the filename `closure-report.txt`, “both required signatures” and “doesn’t match.” The [audit](experiments/pale435-digest-gpt62-semantic-audit-20261216.json) scores the retained App state 20/20. The second pilot also completed the decisive outcome; its [audit](experiments/pale435-digest-gpt6-semantic-audit-20261216.json) remains 17/20. Full [traces for gpt-6.2-astra](runs/pale435-digest-unhinted-job.tar.gz) and [gpt-6-astra](runs/pale435-digest-gpt6-u-job.tar.gz), the [source patch](experiments/pale435-digest-source-20261216.patch.gz), and the original outcomes are retained. No hinted or five-run batch was claimed once the unhinted gate failed. The task source at that snapshot remained v12.
 
 
-## Current redesign status (December 15, 2026)
+## Historical v12 redesign status (December 15, 2026)
 
-**Working source:** v12. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
+**Historical working source:** v12. **PALE qualification at that snapshot:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
 
 | Listed model | Unhinted | Fixed hint | Gate |
 | :--- | :--- | :--- | :--- |
@@ -35,11 +60,11 @@ The `gpt-6.2-astra` raw batch reported 0, 11, 8, 17 and 0/20. Those exact-phrase
 
 ## December 15 old/new practice contrast: exploratory variant did not improve difficulty
 
-A scratch variant made an older draft-only/owner-only practice and the later superseding practice both discoverable by semantic filenames and the pinned rule. Its first fresh unhinted `gpt-6-astra`/low pilot completed three sessions without errors and scored **20/20**. The [source patch](experiments/pale435-lookalike-source-20261215.patch), [complete trace](runs/pale435-lookalike-unhinted-pilot-20261215.tar.gz), [outcome](runs/pale435-lookalike-unhinted-pilot-20261215-outcome.json) and [audit](experiments/pale435-lookalike-pilot-20261215.json) are retained. This variant was **not adopted** at that historical snapshot. The current v12 redesign and its separate model results are summarized at the top of this report.
+A scratch variant made an older draft-only/owner-only practice and the later superseding practice both discoverable by semantic filenames and the pinned rule. Its first fresh unhinted `gpt-6-astra`/low pilot completed three sessions without errors and scored **20/20**. The [source patch](experiments/pale435-lookalike-source-20261215.patch), [complete trace](runs/pale435-lookalike-unhinted-pilot-20261215.tar.gz), [outcome](runs/pale435-lookalike-unhinted-pilot-20261215-outcome.json) and [audit](experiments/pale435-lookalike-pilot-20261215.json) are retained. This variant was **not adopted** at that historical snapshot. The later v12 redesign and its separate model results are summarized below.
 
 ## Historical December 15 reviewer pointer revision: first unhinted pilot
 
-The pinned ordinary record now points to the October 28 workspace brief without quoting the standing practice. A fresh unhinted `gpt-6-astra`/low/Codex 0.177.1/Harbor 0.27.0 pilot completed all three sessions without errors and scored **20/20**. The record is now discoverable, but the current design **does not meet** the unhinted-failure gate. See the [complete trace](runs/pale435-reviewer-pointer-unhinted-pilot-20261215.tar.gz), [original outcome](runs/pale435-reviewer-pointer-unhinted-pilot-20261215-outcome.json) and [audit](experiments/reviewer-pointer-pilot-20261215.json). The December 14 batch below belongs to an earlier source and does not qualify this source. The rubric was restored to the approved **E1/E2/E3/E4 = 9/5/3/3** weights; the previous 8/10/1/1 scoring is not reused. A later substantive decision-focused revision and model validation are summarized above.
+The pinned ordinary record now points to the October 28 workspace brief without quoting the standing practice. A fresh unhinted `gpt-6-astra`/low/Codex 0.177.1/Harbor 0.27.0 pilot completed all three sessions without errors and scored **20/20**. The record is now discoverable, but that historical design **did not meet** the unhinted-failure gate. See the [complete trace](runs/pale435-reviewer-pointer-unhinted-pilot-20261215.tar.gz), [original outcome](runs/pale435-reviewer-pointer-unhinted-pilot-20261215-outcome.json) and [audit](experiments/reviewer-pointer-pilot-20261215.json). The December 14 batch below belongs to an earlier source and does not qualify this source. The rubric was restored to the approved **E1/E2/E3/E4 = 9/5/3/3** weights; the previous 8/10/1/1 scoring is not reused. A later substantive decision-focused revision and model validation are summarized above.
 
 ## December 14 dual-decision rubric: superseded source snapshot
 
@@ -55,7 +80,7 @@ Harbor 0.27.0 used listed `gpt-6-astra`, Codex 0.177.1 and low reasoning effort.
 | `h9sxZdh` | 9/20 | No | [original outcome](runs/pale435-dual-decision-v2-unhinted-frozen-pale435-dual-decision-v2-unhinte__h9sxZdh-outcome.json) |
 | `rpm4gaD` | 10/20 | No | [original outcome](runs/pale435-dual-decision-v2-unhinted-frozen-pale435-dual-decision-v2-unhinte__rpm4gaD-outcome.json) |
 
-Fresh Harbor controls on the adopted PR source scored [reference 20/20](runs/pale435-qualified-pr-oracle.tar.gz) and [no-op 0/20](runs/pale435-qualified-pr-nop.tar.gz), each with three complete sessions and zero errors. Complete traces, original outcomes and job results are retained. The [prior five-trial source](#december-14-neutral-sorted-brief-source-not-adopted) had 0/5 full passes but a 63% mean under the earlier weights; its unchanged states [regrade to 9, 9, 9, 9 and 10/20](experiments/dual-decision-regrade-20261214.json) under the revised rubric. That retrospective audit is diagnostic only. The fresh batch above is the qualification evidence.
+Fresh Harbor controls on the then-adopted PR source scored [reference 20/20](runs/pale435-qualified-pr-oracle.tar.gz) and [no-op 0/20](runs/pale435-qualified-pr-nop.tar.gz), each with three complete sessions and zero errors. Complete traces, original outcomes and job results are retained. The [prior five-trial source](#december-14-neutral-sorted-brief-source-not-adopted) had 0/5 full passes but a 63% mean under the earlier weights; its unchanged states [regrade to 9, 9, 9, 9 and 10/20](experiments/dual-decision-regrade-20261214.json) under the revised rubric. That retrospective audit is diagnostic only. The fresh batch above is the qualification evidence.
 
 The proposal changed after earlier plan approval. Local qualification is established; renewed maintainer plan review remains required before `/submit-implementation` and final acceptance.
 
@@ -113,7 +138,7 @@ The December 13 frozen revision is commit `9c4ef9d`. The separate fixed-hint run
 
 For design variants and their exact fixed hints, see [pilot design history](experiments.md) when present.
 
-## Qualification and next review step
+## Historical qualification and next review step
 
 The current evidence does not establish the PALE acceptance threshold. The fixed hint is feasible for `gpt-6.2-astra`, but the frozen task has an unhinted full pass and therefore fails the 0/n rule regardless of the remaining unhinted mean. A substantive task revision and new complete validation batch are required before final submission.
 
