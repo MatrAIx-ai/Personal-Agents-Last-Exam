@@ -181,11 +181,9 @@ function validateSeed(ctx, data) {
       need(held && V.ticketState(before, held).status === 'held', label + ' lists ticket ' + k.ticket_id + ', which was not held then (a ticket in two active listings).');
     }
     for (const h of l.price_history) {
-      const at = showAt(l.show_id, h.at), remaining = tickets.filter(k => !data.sales.some(s => s.listing_id === l.listing_id && s.ticket_ids.includes(k.ticket_id)
-        && instant(s.sold_at) <= instant(h.at))).length;
+      const at = showAt(l.show_id, h.at);
       need(h.pricing === 'fixed' ? h.floor_cents === null : h.floor_cents !== null && h.floor_cents <= h.price_per_ticket_cents, label + ' has an invalid floor.');
       need(capOk(show, places[0].section_id, h.price_per_ticket_cents), label + ' is priced above the show\'s cap.');
-      need(h.split_rule !== 'pairs_only' || remaining % 2 === 0, label + ' is pairs_only with an odd number of seats.');
       need(h.expires_at === null || instant(h.expires_at) > instant(h.at), label + ' sets an expiry in the past.');
       need(at.starts_at === null || instant(h.in_hand_at) <= instant(P.latestInHand(at.starts_at, venue.time_zone)), label + ' is in hand later than 2 hours before the start.');
     }
@@ -201,7 +199,8 @@ function validateSeed(ctx, data) {
   // after k of its entries at that instant (the terms it was sold at), k never below what an earlier-stored sale at that
   // instant used; a delisting at that instant came after every sale there (a delisted listing sells nothing). Anything
   // stored at an earlier instant (a delisting, a price, a split rule) binds every later sale as before.
-  const fees = data.fee_schedule, used = new Map();
+  // placed: for each sale, the index in its listing's price history of the terms it was sold at.
+  const fees = data.fee_schedule, used = new Map(), placed = new Map();
   function saleProblem(s, label, before, l, at, venue) {
     const o = V.ownState(before, l);
     if (o.status !== 'active') return label + ' sells from a listing that was ' + o.status + ' then.';
@@ -229,7 +228,7 @@ function validateSeed(ctx, data) {
     for (let k = used.get(key) ?? 0; k <= history.length - fixed; k++) {
       const terms = {...shown, price_history: history.slice(0, fixed + k), delisted_at: delisted};
       problem = saleProblem(s, label, before, {...terms, status: c.listingStatus(terms, sales, showThen)}, at, venue);
-      if (problem === null) {used.set(key, k); break;}
+      if (problem === null) {used.set(key, k); placed.set(s, fixed + k - 1); break;}
     }
     need(problem === null, problem);
     need(s.subtotal_cents === s.price_per_ticket_cents * s.quantity && s.seller_fee_cents === P.sellerFee(fees, s.subtotal_cents), label + ' has wrong amounts.');
@@ -256,6 +255,17 @@ function validateSeed(ctx, data) {
     need(s.cancelled_by !== 'seller' || s.delivered_at === null && data.ledger.some(e => e.kind === 'penalty' && e.sale_id === s.sale_id
       && same(e.at, s.cancelled_at) && e.amount_cents === P.penalty(fees, s.subtotal_cents)), label + ' is cancelled by the seller without its penalty.');
     need(s.status === c.saleStatus(s), label + ' status ' + s.status + ' does not match its history.');
+  }
+  // pairs_only at every entry of a listing's history: an even number of its seats left then. The sales counted are those
+  // made before the entry: at an earlier instant, or at the entry's own instant and before it in the order the sale
+  // check found (placed), so a split changed between two sales at one instant is judged on the seats left at the change.
+  for (const l of data.listings) {
+    const sales = data.sales.filter(s => s.listing_id === l.listing_id);
+    l.price_history.forEach((h, i) => {
+      if (h.split_rule !== 'pairs_only') return;
+      const t = instant(h.at), sold = new Set(sales.filter(s => instant(s.sold_at) < t || instant(s.sold_at) === t && placed.get(s) < i).flatMap(s => s.ticket_ids));
+      need(l.ticket_ids.filter(id => !sold.has(id)).length % 2 === 0, 'Listing ' + l.listing_id + ' is pairs_only with an odd number of seats.');
+    });
   }
 
   // Purchases: from another fan's listing active at purchased_at, at its price then, seats lowest-numbered first.

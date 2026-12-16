@@ -2002,10 +2002,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     // made (a sale by an Infra sale.create event; the event by moving the clock past its announcement) and then removed by
     // env.reset; the background check makes each page Not found.
     await step(deskD, 'Five times, a page that names one record is opened alone and the run is then reset over Infra MCP (env.reset), clicking nothing: a sale (#/sales/<sale>, a listing sold by an Infra sale.create event), a purchase (#/purchases/<purchase>, bought over MCP), a claim (#/claims/<claim>, filed over MCP on the late Chicago purchase), an event announced after the dataset clock (#/show/<show>, the clock moved over Infra MCP past its announcement) and its Sell form (#/sell/<show>).',
-      'Each page shows its record, then, within one background check of the reset, Turnrow\'s Not found page, tab "Not found · Turnrow", with the status line saying what the page showed is no longer on Turnrow.', async () => {
+      'Each page shows its record, then, within one background check of the reset, Turnrow\'s Not found page, tab "Not found · Turnrow", with the status line saying what the page showed is no longer on Turnrow. The event\'s two pages keep that status line and read the event no more while nothing changes (7 s each).', async () => {
       const clock = data('clock.json').initial_time, seen = [];
       const later = data('seed.json').shows.filter(s => Date.parse(s.announced_at) > Date.parse(clock)).sort((p, q) => Date.parse(p.announced_at) - Date.parse(q.announced_at))[0];
-      const goneBy = async (what, hash, sel) => {
+      // For the event and its Sell form, the Not found page is then watched for 7 s more: it keeps its status line and
+      // does not read the event again while nothing changes.
+      const goneBy = async (what, hash, sel, watch) => {
         await nav(deskD, hash);
         const before = {shown: await deskD.locator(sel).count(), status: await text(deskD, '#status'), view: await deskD.getAttribute('#app', 'data-view')};
         const r0 = await renders(deskD), t0 = Date.now();
@@ -2013,7 +2015,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         await deskD.waitForSelector('#app[data-view=not-found]', {timeout: 8000});
         await settled(deskD);
         const o = {what, before, seconds: (Date.now() - t0) / 1000, title: await deskD.title(), status: await text(deskD, '#status'), shown: await deskD.locator(sel).count(), renders: (await renders(deskD)) - r0};
-        o.ok = before.shown >= 1 && before.status === 'Up to date.' && o.title === 'Not found · Turnrow' && o.status === GONE && o.shown === 0 && o.renders === 0 && o.seconds <= 6.5;
+        if (watch) {const mark = deskD.calls.length; await deskD.waitForTimeout(7000); o.later = {reads: deskD.calls.slice(mark).filter(c => c.tool === watch).length, status: await text(deskD, '#status')};}
+        o.ok = before.shown >= 1 && before.status === 'Up to date.' && o.title === 'Not found · Turnrow' && o.status === GONE && o.shown === 0 && o.renders === 0 && o.seconds <= 6.5
+          && (!watch || o.later.reads === 0 && o.later.status === GONE);
         seen.push(o);
       };
       const held = (await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets[0];
@@ -2027,11 +2031,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const filed = (await x.write('turnrow.claims.file', {purchase_id: 'pur-ch-pl7', reason: 'not_delivered', preferred_remedy: 'refund', note: 'The tickets never arrived.'})).claim;
       await goneBy('claim', '#/claims/' + filed.claim_id, '[data-claim="' + filed.claim_id + '"]');
       await x.world.advance(later.announced_at);
-      await goneBy('event', '#/show/' + later.show_id, '.tr-event');
+      await goneBy('event', '#/show/' + later.show_id, '.tr-event', 'turnrow.shows.get');
       await x.world.advance(later.announced_at);
-      await goneBy('Sell form', '#/sell/' + later.show_id, '#app[data-view=sell]');
+      await goneBy('Sell form', '#/sell/' + later.show_id, '#app[data-view=sell]', 'turnrow.shows.get');
       check('D a sale, a purchase, a claim, an event and its Sell form removed elsewhere (env.reset) each become Not found within one background check, with a true status line (STANDARD 2d)', seen.length === 5 && seen.every(o => o.ok), seen.filter(o => !o.ok));
-      return seen.map(o => o.what + ': ' + o.before.view + ' → Not found after ' + o.seconds.toFixed(1) + ' s, "' + o.status + '"').join('; ');
+      return seen.map(o => o.what + ': ' + o.before.view + ' → Not found after ' + o.seconds.toFixed(1) + ' s, "' + o.status + '"' + (o.later ? ' (7 s later the same, ' + count(o.later.reads, 'event read') + ')' : '')).join('; ');
     });
 
     // L. STANDARD 9b: the same seat listed, taken down and listed again at one unchanged virtual instant (the run's clock

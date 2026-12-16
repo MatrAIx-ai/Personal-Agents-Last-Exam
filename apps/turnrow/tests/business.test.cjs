@@ -998,6 +998,24 @@ test('Same instant after a sale (STANDARD 9b): a sale event leaves the clock at 
   rejected(f, s => {listing(s).price_history.push(entry(s, {split_rule: 'all_together'}));}, /breaks the split rule/);
   rejected(f, s => {listing(s).price_history.push(entry(s, {at: '2026-12-08T19:00:00+01:00'}));}, /in time order/);
   rejected(f, s => {listing(s).price_history.push(entry(s, {at: T0}));}, /in time order/);
+  // pairs_only is judged on the seats left when it was set: four seats listed pairs_only and two sold, the split changed
+  // to any and one more sold, all at the instant the listing was made.
+  const p = fixture(), four = [F(7), F(8), F(9), F(10)], now = p.ctx.virtual_now;
+  const pid = p.call('turnrow.listings.create', {ticket_ids: four, price_per_ticket_cents: 10200, split_rule: 'pairs_only', delivery_method: 'mobile_transfer'}).receipt.object_id;
+  const sellNow = (id, quantity) => p.event({event_id: id, at: now, operation: 'sale.create', payload: {sale_id: id, quantity, listing_ref: {seller_account_id: 'acct-ines', show_id: SC},
+    buyer: {label: 'Paul W.', transfer_to: id + '@market.turnrow.example'}}});
+  sellNow('sale-p1', 2);
+  p.call('turnrow.listings.update', {id: pid, patch: {split_rule: 'any'}});
+  sellNow('sale-p2', 1);
+  assert.deepEqual(p.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === pid).quantity_remaining, 1);
+  // pairs_only set after an odd sale, at a later instant or after that sale at its instant, still fails.
+  const q = fixture(), qid = q.call('turnrow.listings.create', {ticket_ids: four, price_per_ticket_cents: 10200, split_rule: 'any', delivery_method: 'mobile_transfer'}).receipt.object_id;
+  q.advance(T1);
+  q.event({event_id: 'sale-q1', at: T1, operation: 'sale.create', payload: {sale_id: 'sale-q1', quantity: 1, listing_ref: {seller_account_id: 'acct-ines', show_id: SC},
+    buyer: {label: 'Paul W.', transfer_to: 'q1@market.turnrow.example'}}});
+  const pairsAt = at => s => {const l = s.listings.find(x => x.listing_id === qid); l.price_history.push({...l.price_history[0], at, split_rule: 'pairs_only', request_id: 'later'});};
+  rejected(q, pairsAt('2026-12-08T22:00:00+01:00'), /pairs_only with an odd number of seats/);
+  rejected(q, pairsAt(T1), /pairs_only with an odd number of seats/);
 });
 
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {
