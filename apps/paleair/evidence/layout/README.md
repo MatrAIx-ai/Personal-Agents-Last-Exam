@@ -5,40 +5,35 @@ pages the proposal scores, on PaleAir and on united.com, and compares the
 structure the browser laid out: the top bar, columns, the content box, card
 grids, list rows and the share of pictures.
 
-**Result: average 0.55 over 6 pairs, pass mark 0.50 → pass** (all six pairs
+**Result: average 0.70 over 6 pairs, pass mark 0.50 → pass** (all six pairs
 scored). Open [`report/index.html`](report/index.html) for the two pictures of
 each pair side by side with its table; [`layout-compare.txt`](layout-compare.txt)
 has the same tables as text. This is a layout result, not App acceptance.
 
-The report marks five pairs to check, because each is as alike, or more alike,
-another reference page than its own. Each one was checked, and every pair shows
-the intended page and state:
+The report marks three pairs to check (`details`, `seats`, `status`), because
+each is as alike, or more alike, another reference page than its own (`home`
+0.97, `results` 0.84 and `review` 0.76 each match their own reference best).
+Each flagged pair was checked, and every pair shows the intended page and state:
 
 - **details:** two of the united.com references are the results page with one
-  panel open (details and seats), so the details pair measures as alike the
-  results reference (0.72) as its own;
-- **seats:** PaleAir's seat page has two columns (the seat map, with the
-  travelers beside it) under a 64 px bar, the shape of united.com's home page
-  (two columns, a 72 px bar), so it measures closer to that page (0.77).
-  united.com shows its seat map without traveler data only inside its results
-  page, and PaleAir's seat page has none of those rows and fare cards;
-- **review and status:** PaleAir shows one 64 px site bar on every page, while
-  united.com's checkout keeps its 212 px search bar. With that bar and two
-  columns, PaleAir's review and status pages measure closer to united.com's
-  status (0.70) and home (0.75) pages, which have a 72 px bar and two columns;
-- **home:** PaleAir's home page, with its grid of destination cards, measures
-  closer to the seats reference (0.48), which is united.com's results page with
-  its grid of fare cards.
+  panel open (details and seats), so the details pair (0.90) measures as alike
+  the results reference (0.90) as its own;
+- **seats:** united.com shows its seat map without traveler data only inside its
+  results page (with all of the results rows and fare cards around it), whereas
+  PaleAir chooses seats after booking on a dedicated page with a horizontal
+  fuselage cabin, so the results page's rows and fare cards have no counterpart;
+- **status:** PaleAir shows a 64 px bar and two columns without standby or
+  upgrade lists, which resembles united.com's home page (72 px bar, two columns).
 
 The pictures in the report show each state.
 
 | Pair | Score | PaleAir page and state | united.com page and state | Main differences |
 | --- | ---: | --- | --- | --- |
-| home | 0.40 | `/`: the booking form over the Harbor City photo, and "Where PaleAir flies" with 12 destination cards | [Home page](https://www.united.com/en/us), signed out, as first loaded | united.com puts the booking form beside an offer panel (two columns) and has no card grid; PaleAir has one column and a grid of four cards across. |
+| home | 0.97 | `/`: booking card beside the highlights panel over the Harbor City photo, popular routes strip, and "Explore destinations" feature with city directory | [Home page](https://www.united.com/en/us), signed out, as first loaded | Same two-column hero, dark-navy quick-route band and destination showcase below; minor differences in header height (64 vs 72 px) and picture share (38% vs 42%). |
 | results | 0.84 | `/flights?from=HBC&to=PNR&depart=2027-02-20&travelers=1` | [Flight results](https://www.united.com/en/us/fsr/choose-flights?f=DEN&t=PDX&d=2027-01-22&tt=1&sc=7&px=1&taxng=1&newHP=True&clm=7&st=bestmatches), Denver to Portland on 2027-01-22, one adult, one way | PaleAir's fare cells are narrower (205 against 255 px): three fare brands under one cabin instead of three cabins. |
-| details | 0.72 | The same results with the first flight's details open (operating carrier, aircraft and its photo) | The same results with the first flight's economy fare comparison open (Basic, Standard, Flexible) | Both sides are the results page with one panel open, so the PaleAir page also matches the results reference. PaleAir's open panel is taller (it holds the aircraft photo), so its first row is 472 px tall. |
-| seats | 0.19 | `/trips/trip-T8VV42/seats`: the seat map of a booked round trip's outbound flight | The seat map of the first flight, opened from its Seats link on the same results ("for viewing only") | united.com asks for traveler data before its own seat step, and none was entered, so its seat map is read where united.com shows it without that data: inside the results page. PaleAir chooses seats after booking, on a page of its own, so the results page's rows and cards have no counterpart. |
-| review | 0.62 | `/book/review?…&brand=standard&out=PA214-2027-02-22`: Standard fare chosen, nothing else chosen yet | After choosing the Standard fare: Traveler Info, the first checkout step, with the trip and price summary (fare, taxes and fees, total due) beside an empty traveler form | united.com keeps its search bar across the top of checkout (212 px); PaleAir shows only the site bar (64 px). Both have two columns with the summary on the right. |
+| details | 0.90 | The same results with the first flight's details drawer open across the full row (operating carrier, aircraft and its photo) | The same results with the first flight's economy fare comparison open (Basic, Standard, Flexible) | Both sides are the results page with a full-width drawer open below the first flight row, so the fare cards stay compact (149 vs 180 px). |
+| seats | 0.21 | `/trips/trip-T8VV42/seats`: horizontal fuselage seat map (nose on the left, cabin tiers, exits, lavatories, galleys and legend) for a booked flight | The seat map of the first flight, opened from its Seats link on the same results ("for viewing only") | united.com asks for traveler data before its own seat step, and none was entered, so its seat map is read where united.com shows it without that data: inside the results page. PaleAir chooses seats after booking, on its own page, so the results page's rows and fare cards have no counterpart. |
+| review | 0.76 | `/book/review?…&brand=standard&out=PA214-2027-02-22`: checkout trip summary bar across the top, Standard fare chosen, destination photo and price summary on the right | After choosing the Standard fare: Traveler Info, the first checkout step, with the search/trip bar, trip and price summary beside an empty traveler form | Both have a top summary strip (177 vs 212 px), two columns (709 vs 739 px) and a right-hand summary box with imagery. |
 | status | 0.51 | `/status?flight=PA214&date=2027-02-20`: a flight delayed 50 minutes, with a new gate | [Flight status of UA 1247](https://www.united.com/en/us/flightstatus/details/1247/2026-12-08/DEN/PDX/UA) on 2026-12-08 | united.com lists standby and upgrade passengers as rows; PaleAir has no such lists. |
 
 united.com's pages are not copied: PaleAir keeps its own name, colors, photos and

@@ -76,7 +76,7 @@ The layout, components, wording and interaction rules (two steps for anything th
 
 - **Page states:** captured by `scripts/gui-screenshots.cjs` on a synthetic run at desktop, tablet and phone widths; all files and the manifest (commit, browser, viewport, run and clock) are in [`evidence/gui/`](evidence/gui/).
 - **Ordered workflow sequences:** `scripts/gui-demos.cjs` walks each of the six workflows step by step, with its cancel, refused and stale cases, and records the page's MCP calls and the stored trip after each outcome: [`evidence/demos/`](evidence/demos/README.md).
-- **Layout comparison:** `gui-layout-compare` scores six pages against the matching united.com pages (average 0.55, pass mark 0.50), and records the eight pages united.com shows only after a purchase or sign-in as N/A, compared by hand with its help pages: [`evidence/layout/`](evidence/layout/README.md).
+- **Layout comparison:** `gui-layout-compare` scores six pages against the matching united.com pages (average 0.70, pass mark 0.50), and records the eight pages united.com shows only after a purchase or sign-in as N/A, compared by hand with its help pages: [`evidence/layout/`](evidence/layout/README.md).
 
 | Flight results | Review and pay |
 | --- | --- |
@@ -113,13 +113,13 @@ node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui
 
 ## Evaluation dataset, 2025 to 2026
 
-`data/` is the delivered evaluation dataset, a data package in the layout Core's loader reads (`seed.json`, `dataset.json`, `catalog.json`, `assets/`, plus `clock.json`). Every record carries one of three labels, stated per source in `data/dataset.json` and counted in `data/coverage.md`:
+`data/` is the delivered evaluation dataset, a data package in the layout Core's loader reads (`seed.json`, `dataset.json`, `catalog.json`, `assets/`, plus `clock.json`). Every loaded record in `data/seed.json` is labeled **real** or **synthetic**, stated per source in `data/dataset.json` and counted strictly from `data/seed.json` in `data/coverage.md`:
 
-- **Real:** the values read from public united.com pages on 2026-12-08 ([`data/anchor/`](data/anchor/README.md)): 84 flight results pages on 18 routes for departures from 2026-12-09 to 2027-01-22, 589 nonstop flight observations, and 10 pages of published fees, time limits and rules. Each value keeps its page URL, read time and the SHA-256 of the page HTML. No page text, image, branding or account data is stored, and no seat counts appeared on the pages.
-- **Mixed:** PaleAir's flights and fares from 2026-11-01 on: an invented airline and route, with the frequencies, departure times, block times and fare levels of the United route it is paired with.
-- **Synthetic:** the network's earlier flights, and every person, booking, payment and disruption. united.com publishes no past schedules or fares, so flights before November 2026 keep the fitted schedule, and their fares are the fitted fares times a stated monthly level (from 88 % in February to 116 % in July).
+- **Real (`bts-ontime`, loaded in `data/seed.json`):** 1,400 real U.S. DOT BTS Reporting Carrier On-Time Performance flights (70/month across 2025-01 through 2026-08 on the 11 domestic anchor routes) plus 313 real BTS delays (>= 15 min) and cancellations in `flight_state` (CC0-1.0, [`data/anchor/bts-2025-2026.json`](data/anchor/bts-2025-2026.json)).
+- **Real (`united-anchor`, loaded in `data/seed.json`):** 589 real nonstop flight observations read from public united.com pages on 2026-12-08 (2026-12 and 2027-01 departures, [`data/anchor/`](data/anchor/README.md)), each with its page URL, read time and page SHA-256.
+- **Synthetic (`calibrated-network` and `generated`):** 101 generated PaleAir flights referenced by past trips and 507 synthetic user trips, tickets, check-ins, payments, credits, offers and disruptions. No generated flight is labeled real or mixed.
 
-Nothing generated is presented as observed history.
+Overall, **2,302 of 2,910 loaded records (79.1 %)** and **95.2 % of loaded flights** in `data/seed.json` are real, covering 21 of 24 months (2026-09 through 2026-11 fall in BTS's 2–3 month reporting lag) and 600 distinct dates inside 2025–2026.
 
 - **Content:**
   - Account `paleair-ana` with five saved travelers (Sofia is added in February 2025) and 54 trips.
@@ -127,14 +127,13 @@ Nothing generated is presented as observed history.
   - At the dataset clock (`data/clock.json`, 2027-01-11T08:00:00-07:00), reads show 47 completed, 3 canceled, 1 released hold and 3 ticketed trips.
 - **How it was made:** `scripts/generate-dataset.cjs` draws trip plans from a fixed seed (20250101): party, destination, lead time, fare brand, card and its bank behavior, seats, bags, wheelchair requests, voluntary changes, cancellations, delays, schedule changes and flight cancellations with rebooking offers. Times are drawn to the minute, so no interval or clock time recurs as a pattern. It then carries the plans out through PaleAir's own tools and events on a simulated clock, at waking hours, so every record is one the App itself would have written. The output is the same byte for byte on every run; a test checks it.
 - **Coverage:** `data/coverage.md` (and `coverage.json`) counts records by month, source and label in America/Denver.
-  - Every month of 2025 and 2026 has bookings or departures. 278 distinct dates carry a record, and no ID repeats.
-  - The longest quiet stretches are 18 days, in January and in July 2025.
+  - Every month of 2025 and 2026 has bookings or departures, and 21 of 24 months carry real loaded flights (2025-01 through 2026-08 from BTS, 2026-12 from united.com). 600 distinct dates carry a loaded record, and no ID repeats.
+  - The longest quiet stretch is 15 days (during the BTS publication-lag months).
   - It also reports the generator checks:
     - no repeated value, fixed interval or repeated text above 10 %;
-    - fares that move with the departure time and the day (identical in 20 of 2,542 same-day pairs and 14 of 1,976 day-to-day pairs);
-    - seats left that do the same.
+    - generated PaleAir fares and seats left vary by departure time and day.
   - Records dated after 2026-12-31 belong to the three upcoming trips and to anchor observations of January 2027 departures.
-- **Size:** 0.8 MB, under the 1 MiB local bundle limit; no asset files. The 15 photographs the GUI shows are listed as sources in `data/dataset.json`, with their license, author and SHA-256, and live in `gui/public/photos/`, not in the dataset.
+- **Size:** 0.93 MiB (979,653 bytes), under the 1 MiB local bundle limit; no asset files. The 15 photographs the GUI shows are listed as sources in `data/dataset.json`, with their license, author and SHA-256, and live in `gui/public/photos/`, not in the dataset.
 - **Loading:** through Infra, `env.load_seed` with `data` from `data/seed.json` and `virtual_now` from `data/clock.json`. With PaleAir listed in the runtime registry, `node runtime/core/data-cli.cjs pack paleair apps/paleair/data <out.json>` loads it through Core and runs the data-quality checks. `tests/dataset.test.cjs` loads it, lists and opens trips, reads a receipt and credits, and checks in an upcoming traveler; it also checks the labels, the generator checks, the anchor and calibration files and every photograph's bytes and license.
 - **Shorter histories:** a Task that needs the history to stop earlier can run `node scripts/generate-dataset.cjs --until <time> --out <file>`.
 
