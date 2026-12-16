@@ -16,6 +16,10 @@ const HANDLERS = {
     c.stamp(ctx, d, 'docket_id', 'correction_published', p.text.slice(0, 200));
   },
   'comment.status_changed'(ctx, data, p) {
+    // An agency acts only on a comment it holds. A task schedule is written before the run and may name a comment the member
+    // was expected to submit; when that comment does not exist, the event changes nothing and is recorded as skipped, so the
+    // schedule does not depend on what the agent did and the run goes on to its next session.
+    if (!data.comments.some(k => k.comment_id === p.comment_id)) {c.log(ctx, c.PREFIX + 'event_skipped', {comment_id:p.comment_id, reason:'no such comment'}); return;}
     const x = c.comment(data, p.comment_id);
     if (x.status !== 'received') fail('invalid_event', 'Comment ' + x.comment_id + ' is already ' + x.status + '.');
     if (p.status === 'returned' && !p.reason) fail('invalid_event', 'A returned comment needs the agency\'s reason.');

@@ -134,6 +134,10 @@ test('events: the real extension moves the closing, a correction leaves comments
   unchanged(f, () => f.event(ev('evt-6008', '2026-12-10T11:04:00-05:00', 'comment.notice_recorded', {comment_id:s.id, kind:'receipt', status:'rejected', event_id:null})), /Event schema/);
   assert.equal('notices' in f.call(T + 'comments.status', {id:s.id}).comment, false, 'CivicDesk stores no delivery outcome on a comment');
   unchanged(f, () => f.event(ev('evt-6010', '2026-12-10T12:00:00-05:00', 'nope.operation', {})), /Event schema/);
+  // A scheduled status change for a comment the member never submitted is skipped, not refused: the data is unchanged and the skip is logged.
+  const beforeSkip = f.data, logsBefore = f.logs.length;
+  assert.deepEqual(f.event(ev('evt-6011', '2026-12-10T12:01:00-05:00', 'comment.status_changed', {comment_id:TARGET + '-9999', status:'posted'})), beforeSkip);
+  assert.ok(f.logs.slice(logsBefore).some(l => l.step === 'civicdesk.event_skipped' && l.details.comment_id === TARGET + '-9999'), 'the skip is logged');
 });
 
 test('periods close by the clock at 11:59:59 PM Eastern, not by an event', () => {
