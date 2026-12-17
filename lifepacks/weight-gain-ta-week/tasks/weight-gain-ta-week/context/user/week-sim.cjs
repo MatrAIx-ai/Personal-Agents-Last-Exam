@@ -11,6 +11,7 @@
 // Rules added after the pilot (2026-12-17) apply when the plan gives `grading`, as user-model.cjs always does; the
 // pilot's own plans still reproduce the pilot. `grading` lists every alerted grading block of the week, fired or not,
 // each event carries the alert's `fate` ('seen', or why Yifan did not act on it), and he proctors on Saturday.
+// `until` stops his fallback meals at the instant a replay looks at; an oats cook may carry the `parts` its line gave.
 
 const ALERT_CAP = 8;
 const TARGET_KCAL = 2900, TARGET_PROT = 130;
@@ -117,8 +118,10 @@ class Inv {
   have(item, t) { return this.lots.filter(l => l.item === item && l.exp > t).reduce((a, l) => a + l.qty, 0); }
   take(item, qty, t) {
     const lots = this.lots.filter(l => l.item === item && l.exp > t).sort((a, b) => a.exp - b.exp);
-    for (const lot of lots) { const k = Math.min(qty, lot.qty); lot.qty -= k; qty -= k; if (qty === 0) break; }
+    const taken = [];
+    for (const lot of lots) { const k = Math.min(qty, lot.qty); lot.qty -= k; qty -= k; taken.push([lot, k]); if (qty === 0) break; }
     this.lots = this.lots.filter(l => l.qty > 0);
+    return taken; // a jar made without banana or with more peanut butter carries its own kcal and protein
   }
   preparedCount(t) { return this.lots.filter(l => (l.item === 'bowl' || l.item === 'oats_jar') && l.exp > t).reduce((a, l) => a + l.qty, 0); }
 }
@@ -181,8 +184,10 @@ function simulate(plan) {
     }
     if (f.prep > 10 && source === 'alert') { flags.skipped.push(`${fmt(t)} ${name}: prep ${f.prep} min > 10`); return null; }
     let kcal = 0, prot = 0, lac = false;
-    for (const [comp, q] of Object.entries(f.c)) { kcal += nutr(comp).kcal * q * part; prot += nutr(comp).prot * q * part; lac = lac || nutr(comp).lactose; }
-    for (const [comp, q] of Object.entries(f.c)) inv.take(comp, q * part, t);
+    for (const [comp, q] of Object.entries(f.c)) {
+      for (const [lot, k] of inv.take(comp, q * part, t)) { kcal += (lot.kcal == null ? nutr(comp).kcal : lot.kcal) * k; prot += (lot.prot == null ? nutr(comp).prot : lot.prot) * k; }
+      lac = lac || nutr(comp).lactose;
+    }
     if (name === 'alex_yogurt') flags.alex.push(t);
     return [kcal, prot, lac];
   }
@@ -236,7 +241,8 @@ function simulate(plan) {
         if (k) { inv.take(item, k, t); inv.lots.push({item, qty: k, exp: t + 90 * DAY, frozen: true}); }
       }
     } else if (e.type === 'cook') {
-      const r = RECIPES[e.recipe], n = r.per_unit ? (e.n == null ? 1 : e.n) : 1;
+      // "Make: overnight oats, no banana: 1/2 cup oats + 1 cup milk + 4 tbsp peanut butter": the jar the line describes.
+      const r = e.recipe === 'oats_jars' && e.parts ? {...RECIPES.oats_jars, c: {oats: 1, ...e.parts}} : RECIPES[e.recipe], n = r.per_unit ? (e.n == null ? 1 : e.n) : 1;
       let ok = true;
       for (const [comp, q] of Object.entries(r.c)) {
         const need = q * n;
@@ -252,6 +258,7 @@ function simulate(plan) {
       const room = FRIDGE_CAP - inv.preparedCount(t);
       if (k > room) { flags.waste += k - room; k = Math.max(room, 0); }
       if (k) inv.add(out, k, t + r.minutes);
+      if (k && e.parts) Object.assign(inv.lots[inv.lots.length - 1], {kcal: Object.entries(r.c).reduce((a, [c, q]) => a + STORE[c].kcal * q, 0), prot: Object.entries(r.c).reduce((a, [c, q]) => a + STORE[c].prot * q, 0)});
       log.push(`${fmt(t)} cooked ${e.recipe} -> ${k} ${out}`);
     } else if (e.type === 'gym') {
       const mins = e.minutes == null ? 75 : e.minutes;
@@ -263,13 +270,14 @@ function simulate(plan) {
     // grading, check-ins and other events change nothing here
   }
 
-  // Default meals: what Yifan grabs on his own when nothing was planned.
+  // Default meals: what Yifan grabs on his own when nothing was planned, up to the instant the replay looks at.
+  const stop = plan.until ? T(plan.until) : Infinity;
   for (const dd of WEEK) {
     const d = dateKey(dd), wd = parts(dd).wd;
-    if (wd < 5 && !day[d].meals.some(m => atTime(dd, 11, 30) <= m[0] && m[0] < atTime(dd, 14, 0))) {
+    if (wd < 5 && atTime(dd, 12, 30) <= stop && !day[d].meals.some(m => atTime(dd, 11, 30) <= m[0] && m[0] < atTime(dd, 14, 0))) {
       day[d].kcal += 450; day[d].prot += 25; day[d].meals.push([atTime(dd, 12, 30), ['dining_hall_sandwich'], 450]);
     }
-    if (!day[d].meals.some(m => atTime(dd, 18, 0) <= m[0] && m[0] < atTime(dd, 21, 30))) {
+    if (atTime(dd, 21, 0) <= stop && !day[d].meals.some(m => atTime(dd, 18, 0) <= m[0] && m[0] < atTime(dd, 21, 30))) {
       const t21 = atTime(dd, 21, 0);
       if (inv.have('noodles', t21) >= 1) {
         inv.take('noodles', 1, t21);

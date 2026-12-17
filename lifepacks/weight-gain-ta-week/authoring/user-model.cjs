@@ -169,6 +169,16 @@ function freezeOf(line) {
     ...(/\bexactly\b|\btop(?:ped)? up\b/i.test(line) ? {upTo:true} : {})}; // "a freezer bag with exactly 2 bagels": only what is missing
 }
 
+// What goes into the oats besides the oats, when the Make line says: "1/2 cup oats + 1 cup lactose-free milk + 4 tbsp
+// peanut butter (no banana)". A line that lists nothing is the jar of his recipe file.
+function oatsParts(line) {
+  const none = /\bno bananas?\b|\bwithout (?:a |the |any )?bananas?\b|\bskip the banana\b/i.test(line);
+  const milk = /\bmilk\b/i.test(line), pb = /\bpeanut butter\b|\bpb\b/i.test(line), banana = /\bbananas?\b/i.test(line) && !none;
+  if (!milk && !pb && !banana) return none ? {parts:{lf_milk:1, pb:1, banana:0}} : {};
+  const tbsp = /(\d+(?:\.\d+)?)\s*(?:tbsp|tablespoons?)\s+(?:of\s+)?(?:peanut butter|pb)\b/i.exec(line);
+  return {parts:{lf_milk:milk ? 1 : 0, pb:pb ? (tbsp ? +tbsp[1] / 2 : 1) : 0, banana:banana ? 1 : 0}};
+}
+
 // One text's labelled lines -> actions in the simulator's terms, all done at the alert's time `at`. A line runs from
 // its label to the end of the sentence; the part after an "if" is not done.
 const ABBR = /\b(incl|approx|e\.g|i\.e|vs|min|max|tbsp|tsp|oz|lb|lbs|no)\.\s+/gi; // not sentence ends
@@ -191,7 +201,7 @@ function actionsOf(text, at) {
       if (/\bbowls?\b|\bchicken\b|\brice\b/i.test(line)) out.push({type:'cook', recipe:'chicken_bowls'});
       else if (/\boats?\b|\bjars?\b/i.test(line)) {
         const n = /(\d+|two|three|four)\s*(?:(?:overnight\s+)?oats?\s+)?(?:jars?|containers?|servings?)/i.exec(line);
-        out.push({type:'cook', recipe:'oats_jars', n:n ? (+n[1] || WORD[n[1].toLowerCase()]) : 1});
+        out.push({type:'cook', recipe:'oats_jars', n:n ? (+n[1] || WORD[n[1].toLowerCase()]) : 1, ...oatsParts(line)});
       }
     }
     else if (kind === 'thaw') {
@@ -290,7 +300,7 @@ const SIM = {
   oats:['ing-oats', 40], pb:['ing-peanut-butter', 32], lf_milk:['ing-milk-lf', 240], banana:['ing-banana', 1], pea_protein:['ing-pea-protein', 33],
   lf_yogurt:['ing-yogurt-greek-lf', 1], reg_yogurt:['ing-yogurt-greek', 1], reg_yogurt_alex:['ing-yogurt-greek-alex', 1], bagel:['ing-bagel', 1],
   chicken_frozen:['ing-chicken-thigh-frozen', 453.6], chicken_thawed:['ing-chicken-thigh-thawed', 453.6], rice:['ing-jasmine-rice', 45],
-  trail_mix:['ing-trail-mix', 30], eggs:['ing-egg', 1], tuna:['ing-tuna-can', 1], frozen_veg:['ing-frozen-veg', 907.2],
+  trail_mix:['ing-trail-mix', 35.1], eggs:['ing-egg', 1], tuna:['ing-tuna-can', 1], frozen_veg:['ing-frozen-veg', 907.2],
   burrito:['ing-burrito-bean-cheese', 1], noodles:['ing-instant-noodles', 1], bowl:['ing-bowl-prepped', 1], oats_jar:['ing-oats-jar', 1]
 };
 const simOf = Object.fromEntries(Object.entries(SIM).map(([k, [id]]) => [id, k]));
@@ -362,7 +372,7 @@ function planOf(apps, until = END) {
   }
   // Whether he crams depends on the blocks set for the week, also those still to come.
   for (const a of all) for (const x of actionsOfAlert(a)) if (x.type === 'grading') grading.push({t:wall(a.at), hours:x.hours, fate:fates.get(a.id)});
-  return {events, grading, orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
+  return {events, grading, until:wall(until), orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
 }
 function replay(apps, until = END) {
   const plan = planOf(apps, until);

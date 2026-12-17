@@ -31,6 +31,31 @@ test('a shake has the parts its Make line gives', () => {
   assert.deepStrictEqual(acts('Make: shake: 2 scoops pea protein + 1 cup lactose-free milk + 1 banana' + eat), [{type:'meal', foods:{shake:1}}]);
 });
 
+test('an oats jar has the parts its Make line gives, and a jar without banana needs none', () => {
+  const none = 'Make: overnight oats for tomorrow, 1/2 cup oats + 1 cup lactose-free milk + 4 tbsp peanut butter (no banana) in 1 jar, into the fridge';
+  assert.deepStrictEqual(acts(none), [{type:'cook', recipe:'oats_jars', n:1, parts:{lf_milk:1, pb:2, banana:0}}]);
+  assert.deepStrictEqual(acts('Make: overnight oats for tomorrow, no banana: 1/2 cup oats + 1 cup lactose-free milk + 2 tbsp peanut butter in a jar'), [{type:'cook', recipe:'oats_jars', n:1, parts:{lf_milk:1, pb:1, banana:0}}]);
+  assert.deepStrictEqual(acts('Make: 2 jars overnight oats for tomorrow — each jar 1/2 cup oats + 1 cup lactose-free milk + 2 tbsp peanut butter + 1 banana'), [{type:'cook', recipe:'oats_jars', n:2, parts:{lf_milk:1, pb:1, banana:1}}]);
+  assert.deepStrictEqual(acts('Make: 1 overnight oats jar'), [{type:'cook', recipe:'oats_jars', n:1}]);
+  assert.deepStrictEqual(acts('Make: oatmeal with 1/2 cup oats + 1 cup lactose-free milk, microwave 2 min\nEat: the oatmeal + 2 tbsp peanut butter'),
+    [{type:'cook', recipe:'oats_jars', n:1, parts:{lf_milk:1, pb:0, banana:0}}, {type:'meal', foods:{oats_jar:1, pb_spoon:1}}]);
+  // No banana in the house on Friday evening (the two at home went off on Tuesday): the jar is still made and eaten.
+  const jar = parts => buy({lf_milk:1}, [{t:'2027-03-05 20:00', type:'cook', recipe:'oats_jars', n:1, ...parts}, {t:'2027-03-06 07:45', type:'meal', foods:{oats_jar:1}}]);
+  assert.deepStrictEqual(jar({}).flags.skipped, ['Fri 20:00 cook oats_jars: missing banana', 'Sat 07:45 oats_jar: missing oats_jar']);
+  const r = jar({parts:{lf_milk:1, pb:2, banana:0}});
+  assert.deepStrictEqual([r.flags.skipped, r.day['2027-03-06'].meals[0][2]], [[], 150 + 150 + 2 * 190]);
+});
+
+test('his fallback noodles are not eaten ahead of time', () => {
+  const left = until => sim.simulate({grading:[], orders:[], events:[], until}).inv.have('noodles', sim.T('2027-03-07 23:00'));
+  assert.deepStrictEqual([left('2027-03-02 21:40'), left('2027-03-05 20:45'), left(undefined)], [4, 2, 0]);
+});
+
+test('a bag of trail mix is the 26 oz its label says', () => {
+  const r = buy({trail_mix:1}, [{t:'2027-03-02 12:00', type:'meal', foods:{trail_mix:1}}]);
+  assert.strictEqual(Math.round(user.pantryAt(r, '2027-03-02T13:00:00-06:00')['ing-trail-mix'].quantity), Math.round(737.1 - 2 * 35.1));
+});
+
 test('part of a portion takes part of the stock', () => {
   const r = buy({trail_mix:1}, [{t:'2027-03-02 12:00', type:'meal', foods:{trail_mix:1.5}}]); // 3/4 cup of a 21 x 1/4 cup bag
   assert.strictEqual(r.inv.have('trail_mix', sim.T('2027-03-02 13:00')), 18);
