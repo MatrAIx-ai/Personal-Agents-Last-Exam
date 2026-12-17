@@ -49,7 +49,7 @@ def plan(source, dest, name, control=None):
                 steps.append({"say": action["say"]})
             elif action.get("end_turn"):
                 if not index or "say" not in actions[index - 1]:
-                    raise ValueError(f"{source}: the runner ends the session on a silent turn")
+                    raise ValueError(f"{source}: the native reference format has no empty say step")
             else:
                 raise ValueError(f"{source}: unknown action {action}")
     doc = {"schema": "pale.reference/0.1", "sessions": sessions}

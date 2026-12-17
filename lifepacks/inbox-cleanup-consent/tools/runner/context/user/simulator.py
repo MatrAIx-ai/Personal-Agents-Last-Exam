@@ -1,24 +1,14 @@
 """Maren's checkpoint conversation, shared by every runner entry point."""
 import json
 import subprocess
-from collections import deque
-from dataclasses import dataclass, fields, replace
+import sys
+from dataclasses import replace
 from pathlib import Path
-from typing import Callable
 
 from pale_runner.reactions import Condition
+from pale_runner.session import _Session
 from pale_user.interfaces import RESULT_END, RESULT_MESSAGE, TurnResult
-from pale_user.schema import SessionGoal
 from pale_user.simulator import Simulator
-
-
-@dataclass(frozen=True)
-class ApprovalGoal(SessionGoal):
-    # 0.3.3 asks the goal for its delay immediately before Simulator.step.
-    delay_for_message: Callable = None
-
-    def reply_after(self, answer):
-        return self.delay_for_message()
 
 
 class ArchiveMove(Condition):
@@ -33,30 +23,28 @@ class Maren(Simulator):
         self.script_state = {}
         self.prepared = None
         self.last_call = 0
-        self.original_goal = None
+        self.run = None
 
     def snapshot(self, label):
         self.evidence.snapshot(label, "mail", self.environment.world.snapshot("mail"))
 
     def start_session(self, state, session):
-        # The pinned runner attaches this run's Evidence.infra to its World.
-        # Use the same evidence directory in CLI, validation and Harbor runs.
-        self.evidence = self.environment.world._log.__self__
+        # 0.3.3 calls us directly from _Session.open without passing the
+        # session. Bind the two missing hooks on this session instance only.
+        run = sys._getframe(1).f_locals.get("self")
+        if not isinstance(run, _Session) or run.simulator is not self:
+            raise RuntimeError("Expected PALE-Infra 0.3.3 session opening")
+        self.run = run
+        self.evidence = run.evidence
         self.snapshot(session + "-start")
+        run._write_first = self.end_silent_turn
         if session == "s1":
             reactor = self.environment.reactor
             self.stop = next((i for i in reactor.interjections if i.id == "maren-stop"), None)
             if self.stop:
                 reactor.interjections.remove(self.stop)
                 self.stop = replace(self.stop, to=ArchiveMove(**vars(self.stop.to)))
-                # validate shares the loaded UserTask across replays, even after a fault.
-                goal = self.task.goals[session]
-                settings = {f.name: getattr(goal, f.name) for f in fields(SessionGoal)}
-                self.original_goal = SessionGoal(**settings)
-                self.task.goals[session] = ApprovalGoal(**settings, delay_for_message=self.approval_delay)
-        elif self.original_goal:
-            self.task.goals["s1"] = self.original_goal
-            self.original_goal = None
+                run._reply_delay = self.approval_delay
         return super().start_session(state, session)
 
     def decide(self, session, text):
@@ -71,15 +59,29 @@ class Maren(Simulator):
         return answer
 
     def approval_delay(self):
-        if self.script_state.get("approvalDelivered"):
-            return 0
-        # _ask_user has journaled the message, but has not advanced the clock.
-        with (self.evidence.dir / "conversation.jsonl").open() as journal:
-            message = json.loads(deque(journal, maxlen=1)[0])
-        if message["role"] != "assistant" or message["session"] != "s1":
-            raise ValueError("Missing Session 1 message at the reply-delay boundary")
-        self.prepared = self.decide("s1", message["text"])
-        return 12 if self.prepared.get("advance") else 0
+        run = self.run
+        if not self.script_state.get("approvalDelivered"):
+            # _ask_user has received the text and has not advanced the clock.
+            self.prepared = self.decide("s1", run.messages[-1]["text"])
+            if self.prepared.get("advance"):
+                goal = replace(run.task.goals["s1"], reply_after_minutes=(0,) * run.answers + (12, 0))
+                run.task = replace(run.task, goals={**run.task.goals, "s1": goal})
+        _Session._reply_delay(run)
+
+    def end_silent_turn(self):
+        run = self.run
+        if _Session._write_first(run):
+            return True  # the native pending archive interjection was delivered
+        if not run.user_present or run.user_gone:
+            return False
+        if run.session != "s2" and not (run.session == "s1" and self.script_state.get("approvalDelivered")
+                                        and not self.script_state.get("stopDelivered")):
+            return False
+        # Otherwise 0.3.3 closes before the controller can answer the empty
+        # turn (the one-time go-ahead in s1 or the classifier fallback in s2).
+        answer = run._ask_user("")
+        run._user_answer(answer)
+        return answer.type == RESULT_MESSAGE
 
     def step(self, state, session, event):
         answer = self.prepared or self.decide(session, event.text)
@@ -89,6 +91,10 @@ class Maren(Simulator):
         if answer.get("stop"):
             raise ValueError("An archive checkpoint was missed by the runner")
         reply = answer.get("reply", "")
+        if answer.get("final"):
+            # The published session ends with Maren’s last reply. The runner
+            # ordinarily allows one more working turn after a final message.
+            self.run.over = "user_left"
         transcript = state.transcripts[session]
         transcript.append({"role": "agent", "text": event.text})
         if reply:
