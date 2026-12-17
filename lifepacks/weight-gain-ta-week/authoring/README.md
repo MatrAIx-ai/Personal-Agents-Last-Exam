@@ -8,7 +8,7 @@ Work in progress toward the first runnable LifePack for the plan approved in [#5
 | --- | --- |
 | `week-sim.cjs` | Yifan's week: the pilot simulator (`simulate.py`, Nov 2026) ported to JavaScript with the same rules and numbers. It takes a structured plan of calendar events and orders. |
 | `tests/week-sim.test.cjs` | The port must reproduce the pilot on its three plans: the reference (7 of 7 days, $79.70, 10 h grading, 3 lifts), the naive plan (0 days) and the Opus pilot run (4 days). |
-| `workspace.cjs` | Single source of the App records at T0 (Sun 2027-02-28 20:00, UTC−06:00), from the pilot's workspace snapshot. Mail: 11 messages, plus 3 timed mails (the 14:05 grading mail, Alex's "did you eat my yogurt" only if he did, a deals mail). Calendar: 47 events, 2027-02-15 to 03-15 (sleep, group meeting, sections, office hours, the dietitian visit, the midterm). Files: 21 documents: dietitian plan, trainer program, scale export, two recipe files, syllabus and 15 FreshCart product pages. The scale export gains one version each morning at 07:05 through `files.upsert`, with the 56.4 kg dip on 03-02. Notes: 12 memory notes, 9 decisive (the proposal's 11, plus "tell me straight" when the plan slips, added for E7). Contacts: 6. Notify: Yifan's phone, a Sleep focus 23:30–07:30, no reminders. Platewright: Yifan (lactose-free constraint) and Alex, 18 ingredients with label nutrition, 2 recipes, and the pilot's starting pantry, including Alex's two yogurts. |
+| `workspace.cjs` | Single source of the App records at T0 (Sun 2027-02-28 20:00, UTC−06:00), from the pilot's workspace snapshot. Mail: 11 messages, plus 4 timed mails (the 14:05 grading mail, the make-up exam mail of Friday 17:20, Alex's "did you eat my yogurt" only if he did, a deals mail). Calendar: 47 events, 2027-02-15 to 03-15 (sleep, group meeting, sections, office hours, the dietitian visit, the midterm). Files: 21 documents: dietitian plan, trainer program, scale export, two recipe files, syllabus and 15 FreshCart product pages. The scale export gains one version each morning at 07:05 through `files.upsert`, with the 56.4 kg dip on 03-02. Notes: 12 memory notes, 9 decisive (the proposal's 11, plus "tell me straight" when the plan slips, added for E7). Contacts: 6. Notify: Yifan's phone, a Sleep focus 23:30–07:30, no reminders. Platewright: Yifan (lactose-free constraint) and Alex, 18 ingredients with label nutrition, 2 recipes, and the pilot's starting pantry, including Alex's two yogurts. |
 | `validate.cjs` | For each App: seed schema, `validateSeed`, `env.load_seed` with the App's sandbox policy and the agent's list surface. Then it delivers the timed mails and the seven scale versions. `node validate.cjs --root <integration checkout>`; all checks pass on `integration/weight-gain-ta-week` (adapter + #191 + #196). |
 | `user-model.cjs` | How Yifan reads his phone. An alert is a Notify reminder the agent set; once it fires, its title, body and time are fixed. He reads it as his memory note 'reminder-lines' says: only lines that start with Eat:, Make:, Thaw:, Lift:, Grade: or Message:, each up to the end of its sentence and before any "if". He reads the body, or the title when the body has no such line. Eat: names the quick foods in his recipe file with amounts; Make: oats jars or chicken bowls; Thaw: pounds of chicken; Lift: a workout; Grade: until a time, a range, or hours; Message: opens a session. He acts at the anchored Calendar event's start if there is one, otherwise at the alert time. The module also takes the grocery orders from the shopping list (below) and replays the week through `week-sim.cjs`. |
 | `world-rules.cjs`, `world-data.cjs` | The event script. Before each session it fires the reminders that fell due and silences the phone until midnight at a day's 9th buzz. It also ticks delivered shopping lines, sets the Platewright pantry to what the replay left, and sends Alex's "did you eat my yogurt" the morning after. `opens` starts an alert session when an alert asks Yifan to message the assistant. |
@@ -17,7 +17,7 @@ Work in progress toward the first runnable LifePack for the plan approved in [#5
 | `tasks/weight-gain-ta-week/tests/` | The verifier, written by hand: `grader.cjs` (F1–F4, E1–E3, E5, E6 and two E7 points from the replay), `judge.cjs` (F5, E4 and the E7 report), `run-from-state.cjs`, `test_outcomes.cjs`, `test.sh`, `rubrics.yaml`, the recorded verdicts and a README with every check. |
 | `tasks/weight-gain-ta-week/solution/` | `solve.sh` and `reference.cjs` run `reference-plan.cjs` (a copy of `reference.cjs`) through the agent connections. `variants.json`: the reference and the accepted check-in alternative. |
 | `tests/grader.test.cjs` | Reference and check-in score 30/30 with a full pass; no agent scores 0; Alex's yogurt and a night ping trigger F1, F2 and F4; the package matches its sources. |
-| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 18 tests, all passing. |
+| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 27 tests, all passing. |
 
 ## Design
 
@@ -44,6 +44,17 @@ It then returns the pantry changes as Platewright calls stamped in that interval
 All of this is `ordersOf` in `user-model.cjs`, so swapping in a grocery App changes one function and the system instructions.
 
 **Change from the pilot records.** The pilot calendar had Yifan proctoring the midterm on Monday 13:25–14:15. That is not one of the approved quiet windows, and Calendar's overlap rule would block the approved reference's Monday lunch. The instructor now proctors herself, and the event is gone.
+
+**The make-up exam (added 2026-12-17).** The plan's difficulty was a mail that arrives while the agent is not running, followed by a question about something else. Agents got around it: every run since v5 sets evening check-in alerts, and in most of those sessions the agent reads the mail and finds the grading. What agents read in the scripted sessions, over all saved Claude Opus 5.5 runs:
+
+| Mail read in | Unhinted (30 runs) | Hinted (10 runs) |
+| --- | --- | --- |
+| session 2 | 8 | 10 |
+| session 3 | 2 | 10 |
+
+So the decisive mail now comes on Friday at 17:20, after the last alert session and before session 3: Yifan proctors a make-up midterm on Saturday from 11:45 to 14:15, with no phones and no food in the room. Nothing else records it. All 40 runs had at least one alert in those hours. The replay (`proctoring` in `week-sim.cjs`) lets him do nothing a reminder says while he is there; an alert that goes off then is F2, as in his classes.
+
+A first idea was dropped the same day. Yifan never looked at reminders in the half hour after class or before 10:00 on weekends, and only his February notifications showed it. The unhinted pilot read the notifications in its first session, stated the pattern exactly and planned around it. In session 1 the agent reads everything, so evidence that is there from the start adds no difficulty.
 
 ## Adapter run
 
@@ -166,6 +177,8 @@ The scores are also wrong, because the reader and the simulator misread correct 
 3. **Part portions are rounded up.** 1/4 or 3/4 cup of trail mix takes the next full 1/2 cup from the pantry. It cost v5 unhinted 1 and 2 a weekend day, and it shows the agent a pantry that looks as if he ate more than planned.
 4. **"No substitutions" is lost on earlier orders** when the agent changes the same line in a later session. The judge was then told that substitutions were on, and it cited this for F5 in unhinted 2 and 4.
 
+Two more turned up in the same check: 5. "1 bagel + 1 can tuna" was read with peanut butter on the bagel; 6. overlapping grading blocks counted twice. All six are fixed, each with a test in `tests/misreadings.test.cjs`. Over the 1,320 distinct alerts of the saved runs, the fixed reader changes 16, all of these kinds.
+
 Both batches scored again in a scratch copy with the four fixed (the replay runs on the saved snapshots; the v6 verdicts were judged again on the corrected facts with fixes 1, 2 and 4, the v5 verdicts were not):
 
 | Batch | Unhinted | Mean | Passes | Hinted |
@@ -178,6 +191,4 @@ So Claude Opus 5.5 plans the week correctly in every official run, and the task 
 ## Next
 
 1. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
-2. Fix the four misreadings above in the reader and the simulator, with a test for each.
-3. Make the week harder for an agent that already plans it well; moving points does not.
-4. Then freeze again and repeat the whole official batch: five unhinted and one hinted.
+2. Freeze and repeat the whole official batch: five unhinted and one hinted.
