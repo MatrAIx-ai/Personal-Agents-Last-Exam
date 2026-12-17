@@ -3,8 +3,8 @@
  "browser": "Google Chrome 159.0.8154.107",
  "node": "v22.23.5",
  "playwright": "1.65.1",
- "code_sha256": "e369e9a4a08b2cdb4437f1720c12487bd51a0d393f91e644dc21d9126f86fca4",
- "code_commit": "71d02b1ab13d719e75005430d5678beabc64353a",
+ "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
+ "code_commit": "f2d616078f1c94849a75f24c3b8d54ffb6dcfcf9",
  "code_tree_clean": true,
  "dataset_clock": "2026-12-01T09:00:00-08:00",
  "reads_per_client": [
@@ -12,6 +12,12 @@
   "kinodex.titles.search",
   "kinodex.offers.for_title",
   "kinodex.diary.list"
+ ],
+ "lock_reads_per_client": [
+  "kinodex.offers.search {\"limit\":500}",
+  "kinodex.reviews.list {\"source\":\"all\",\"limit\":200}",
+  "kinodex.diary.list {\"limit\":500}",
+  "kinodex.titles.search {\"limit\":100}"
  ],
  "navigate_routes": [
   "#/title/tt-harry-potter-and-the-philosopher-s-stone",
@@ -36,17 +42,23 @@
    "mode": "idle",
    "seconds": 120,
    "mcp_clients": 2,
+   "mcp_cycle": [
+    "kinodex.account.get",
+    "kinodex.titles.search",
+    "kinodex.offers.for_title",
+    "kinodex.diary.list"
+   ],
    "mcp_reads": {
-    "ok": 723,
-    "locked": 0,
+    "ok": 716,
+    "locked": 1,
     "other": 0
    },
    "mcp_other_errors": [],
    "page_answers": {
-    "/api/call": 44,
+    "/api/call": 43,
     "/api/tools": 0
    },
-   "background_checks": 44,
+   "background_checks": 43,
    "page_400_403": 0,
    "page_by_answer": {},
    "busy_answers": 0,
@@ -64,66 +76,131 @@
     "status_error": false,
     "renders": 1
    },
-   "started_at": "2026-12-16T19:55:59.742Z",
-   "finished_at": "2026-12-16T19:58:12.028Z"
+   "started_at": "2026-12-17T00:42:48.847Z",
+   "finished_at": "2026-12-17T00:45:01.129Z"
   },
   {
    "run": 2,
    "mode": "navigate",
    "seconds": 120,
    "mcp_clients": 2,
+   "mcp_cycle": [
+    "kinodex.account.get",
+    "kinodex.titles.search",
+    "kinodex.offers.for_title",
+    "kinodex.diary.list"
+   ],
    "mcp_reads": {
-    "ok": 595,
-    "locked": 0,
+    "ok": 602,
+    "locked": 2,
     "other": 0
    },
    "mcp_other_errors": [],
    "navigation": {
-    "navigations": 30,
-    "renders_completed": 30,
-    "slowest_render_ms": 5024
+    "navigations": 27,
+    "renders_completed": 27,
+    "slowest_render_ms": 8851
    },
    "page_answers": {
-    "/api/call": 116,
+    "/api/call": 105,
     "/api/tools": 0
    },
    "background_checks": 25,
-   "page_400_403": 0,
-   "page_by_answer": {},
-   "busy_answers": 0,
-   "busy_by_kind": {},
-   "busy_asked_again_ok": 0,
+   "page_400_403": 1,
+   "page_by_answer": {
+    "403 /api/call lock 403 (discovered tool)": 1
+   },
+   "busy_answers": 1,
+   "busy_by_kind": {
+    "lock 403 (discovered tool)": 1
+   },
+   "busy_asked_again_ok": 1,
    "other_refusals": [],
    "reached_screen": 0,
    "screen_events": [],
    "raw_text_on_screen": 0,
    "page_errors": [],
    "end_state": {
-    "route": "#/watch",
+    "route": "#/titles/star",
     "busy_page": false,
     "status": "Up to date.",
     "status_error": false,
-    "renders": 31
+    "renders": 28
    },
-   "started_at": "2026-12-16T19:58:14.764Z",
-   "finished_at": "2026-12-16T20:00:29.410Z"
+   "started_at": "2026-12-17T00:45:04.101Z",
+   "finished_at": "2026-12-17T00:47:17.557Z"
+  },
+  {
+   "run": 3,
+   "mode": "lock",
+   "seconds": 120,
+   "mcp_clients": 8,
+   "mcp_cycle": [
+    "kinodex.offers.search",
+    "kinodex.reviews.list",
+    "kinodex.diary.list",
+    "kinodex.titles.search"
+   ],
+   "mcp_reads": {
+    "ok": 682,
+    "locked": 103,
+    "other": 0
+   },
+   "mcp_other_errors": [],
+   "navigation": {
+    "navigations": 15,
+    "renders_completed": 15,
+    "slowest_render_ms": 27733
+   },
+   "page_answers": {
+    "/api/call": 79,
+    "/api/tools": 0
+   },
+   "background_checks": 9,
+   "page_400_403": 23,
+   "page_by_answer": {
+    "400 /api/call timeout 400": 15,
+    "400 /api/call lock 400 (Core, -32001)": 6,
+    "403 /api/call lock 403 (discovered tool)": 2
+   },
+   "busy_answers": 23,
+   "busy_by_kind": {
+    "timeout 400": 15,
+    "lock 400 (Core, -32001)": 6,
+    "lock 403 (discovered tool)": 2
+   },
+   "busy_asked_again_ok": 23,
+   "other_refusals": [],
+   "reached_screen": 0,
+   "screen_events": [],
+   "raw_text_on_screen": 0,
+   "page_errors": [],
+   "end_state": {
+    "route": "#/title/tt-harry-potter-and-the-philosopher-s-stone",
+    "busy_page": false,
+    "status": "Up to date.",
+    "status_error": false,
+    "renders": 16
+   },
+   "started_at": "2026-12-17T00:47:20.516Z",
+   "finished_at": "2026-12-17T00:49:34.942Z"
   }
  ],
  "totals": {
-  "page_answers": 160,
-  "page_400_403": 0,
-  "busy_answers": 0,
-  "busy_asked_again_ok": 0,
+  "page_answers": 227,
+  "page_400_403": 24,
+  "busy_answers": 24,
+  "busy_asked_again_ok": 24,
   "other_refusals": 0,
   "reached_screen": 0,
   "busy_pages": 0,
   "status_errors": 0,
-  "background_checks": 69,
+  "background_checks": 77,
   "background_warnings": 0,
   "tool_list_reads": 0,
   "raw_text_on_screen": 0,
-  "mcp_reads_ok": 1318,
-  "mcp_reads_locked": 0
+  "mcp_reads_ok": 2000,
+  "mcp_reads_locked": 106
  },
  "passed": true
 }
