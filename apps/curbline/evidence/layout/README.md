@@ -6,11 +6,11 @@ Output of the [`gui-layout-compare`](../../../../skills/env/skills/gui-layout-co
 
 | Pair | Workflow | Curbline page and state | Uber page and state | Layout |
 | :-- | :-- | :-- | :-- | --: |
-| `book` | W1 Book a ride: booking entry | `/`, "Northgate" typed into **Pickup location**; the suggestion list open | `m.uber.com/go/home`, "JFK Terminal 4" typed into the pickup; the suggestion list open | 0.98 |
+| `book` | W1 Book a ride: booking entry | `/`, "JFK" typed into **Pickup location**; the suggestion list open | `m.uber.com/go/home`, "JFK Terminal 4" typed into the pickup; the suggestion list open | 0.98 |
 | `schedule` | W1 Book a ride: pickup time | `/reserve?from=…&to=…&date=2026-12-04&time=06:00`: **When do you want to be picked up?** | `m.uber.com/go/select-time?drop[0]=…&pickup=…`: **When do you want to be picked up?** (Uber Reserve) | 0.94 |
 | `choose` | W1 Book a ride: choose a ride | `/choose?from=…&to=…&date=2026-12-04&time=06:00`: **Choose a ride**, Standard selected | `m.uber.com/go/product-selection?drop[0]=…&pickup=…`: **Choose a ride**; signed out, Uber hides the prices behind "Log in to see ride options" | 0.96 |
 | `trips` | W2 Trips | `/trips`: Maya's two upcoming rides as large cards with their route maps, then **Past**: the newest past ride as a large card with its map, the next six two across with the car's photo | `riders.uber.com/trips`, signed in: an empty upcoming card, then **Past**: the newest ride as a large card with its map, the others two across with a car picture | 0.31 |
-| `trip` | W3/W8 Trip detail of a finished ride | `/trips/bk-80`: Maya's completed ride of Friday, November 13 (Midtown Tower to 14 Linden Court, driver Aisha) | `riders.uber.com/trips/<trip>`, signed in: a completed ride's page (back button, **Your trip**, date and driver, route map, rating, trip details, route) | 0.67 |
+| `trip` | W3/W8 Trip detail of a finished ride | `/trips/bk-77`: Maya's last completed ride, Thursday, November 12 (Garfield Pl & 7th Ave to One Bryant Park) | `riders.uber.com/trips/<trip>`, signed in: a completed ride's page (back button, **Your trip**, date and driver, route map, rating, trip details, route) | 0.67 |
 
 Remaining differences, from the worst rows of each structure table:
 
@@ -36,7 +36,7 @@ python3 apps/curbline/scripts/layout-measure.py --reference --signed-in DIR   # 
 - **App commit:** `75708fcbe5c52ac40d1c275294c780cb2f6c6421`, clean; the App's GUI files are unchanged after it.
 - **Host and browser:** the shared Web Host (`runtime/web/server.cjs`, runtime 1.6.0), sandbox profile; Playwright 1.56.0 for Python with its Chromium 141.0.7390.37, headless.
 - **Viewport:** 1280 × 900, device scale 1, the desktop viewport of the GUI evidence. Settle time 2500 ms after load and after typing.
-- **Run:** the household pack (synthetic, `examples/packs/household`) at 2026-12-03 19:00 America/New_York, Maya's account. Booking trip: 14 Linden Court to Northgate International (NGI) Terminal 2, Friday, December 4, 6:00 AM.
+- **Run:** the household pack (`examples/packs/household`, New York) at 2026-12-03 19:00 America/New_York, Maya's account. Booking trip: Garfield Pl & 7th Ave (Park Slope) to JFK Terminal 8, Friday, December 4, 6:00 AM.
 - **Live references (`book`, `schedule`, `choose`):** pages of m.uber.com, signed out, measured 2026-12-02. The trip is JFK Terminal 4 to 30 Rockefeller Plaza, the nearest real match to Curbline's airport ride; the page URLs carry only those two public places. Uber's own cookie notice was dismissed with its **Got it** button. The browser reports a Midtown Manhattan location so Uber's map shows the trip's city.
 - **Signed-in references (`trips`, `trip`):** riders.uber.com pages saved as MHTML ("Save as, Webpage, Single File") on 2026-12-05 from the contributor's own Uber account, with its trip history: the Trips page and one completed ride's page. As the skill requires, the MHTML files are not committed; they are kept on the contributor's machine. The pages were saved with Chrome's page translation on, so their wording is partly translated. The layout facts measure structure, not wording.
 - **Masking:** after the facts of a signed-in page are measured, every text line and every picture (the map included) is blurred before its screenshot is taken, so no name, address, route, date or price of that account appears in [`shots-ref/`](shots-ref/) or the report. `reference.json` names these pages by file name only (`file://trips.mhtml`, `file://trip-detail.mhtml`), and records `masked` for them.

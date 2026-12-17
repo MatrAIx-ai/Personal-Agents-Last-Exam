@@ -225,7 +225,7 @@ function dataset(records) {
       'TLC miles are stored as km (x 1.609344); the GUI shows miles.'],
     expected_counts: {records, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records: approved. A second reviewer also checked the data and agreed. On 2026-12-04 the drawn GUI pictures were replaced by credited Wikimedia Commons photographs (gui/public/img/CREDITS.md); Oshikaka reviewed the photographs and their credits on 2026-12-05: approved. The delivered evaluation data is declared in examples/packs/dataset.json.'}};
+    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-17 of the real New York version (places and their positions, zones, sample fares and New York surcharges, travel times, the flights, notification wording and the OpenStreetMap map): approved by Oshikaka. Earlier reviews: the records on 2026-12-02 (a second reviewer also agreed) and the Wikimedia Commons photographs and their credits (gui/public/img/CREDITS.md) on 2026-12-05. The delivered evaluation data is declared in examples/packs/dataset.json.'}};
 }
 
 // The delivered evaluation data: the three scenario packs, one synthetic partition each.
@@ -249,7 +249,7 @@ function packDataset(counts) {
       `Notification records older than ${NOTIFICATION_DAYS} days before virtual_now are left out of each seed to keep it under 1 MiB; delivery outcomes are recorded as Messaging commits a few seconds after each notification.`],
     expected_counts: {records: Object.values(counts).reduce((a, b) => a + b, 0), assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records: approved. A second reviewer also checked the data and agreed. On 2026-12-04 the drawn GUI pictures were replaced by credited Wikimedia Commons photographs (gui/public/img/CREDITS.md); Oshikaka reviewed the photographs and their credits on 2026-12-05: approved.'}};
+    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-17 of the real New York version (places and their positions, zones, sample fares and New York surcharges, travel times, the flights, notification wording and the OpenStreetMap map): approved by Oshikaka. Earlier reviews: the records on 2026-12-02 (a second reviewer also agreed) and the Wikimedia Commons photographs and their credits (gui/public/img/CREDITS.md) on 2026-12-05.'}};
 }
 
 // Large account seeds keep one record per line: close to compact JSON in size, still readable in a diff.

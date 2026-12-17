@@ -13,6 +13,13 @@ const {chromium} = require(require.resolve('playwright', {paths: [repo, process.
 const {launch} = require('./start.cjs');
 const {Client} = require(path.join(process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime'), 'client.cjs'));
 const out = path.resolve(process.argv[2] || path.join(pkg, 'evidence/gui'));
+// The household pack's rides each page shows: the upcoming ride without and with a flight, the last completed and
+// the last cancelled one (taken from the pack, so the pages follow the data).
+const RIDE = (() => {
+  const B = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/packs/household/seed.json'))).bookings, last = st => B.filter(b => b.status === st).slice(-1)[0].booking_id;
+  const up = B.filter(b => b.status === 'scheduled');
+  return {reserved: up.find(b => !b.flight).booking_id, flight: up.find(b => b.flight).booking_id, completed: last('completed'), cancelled: last('cancelled')};
+})();
 
 const Q = 'from=pl-maya-home&to=pl-jfk-t5&date=2026-12-04&time=06:00';
 const PAGES = [
@@ -20,10 +27,10 @@ const PAGES = [
   ['When to be picked up', '/reserve?' + Q], ['When, airport pickup with a flight', '/reserve?from=pl-lga-b&to=pl-maya-home&date=2026-12-05&time=14:30&mode=flight&flight=AA2178'],
   ['Choose a ride', '/choose?' + Q], ['Confirm', '/confirm?' + Q + '&ride=standard'],
   ['Trips, upcoming', '/trips'], ['Trips, past', '/trips/past'],
-  ['Trip detail, reserved', '/trips/bk-81'], ['Trip detail, airport pickup with a flight', '/trips/bk-82'],
-  ['Change pickup', '/trips/bk-82/change'], ['Flight', '/trips/bk-82/flight'], ['Share trip status', '/trips/bk-82/share'], ['Cancel ride', '/trips/bk-82/cancel'],
-  ['Trip detail, completed', '/trips/bk-80'], ['Receipt', '/trips/bk-80/receipt'], ['Help', '/trips/bk-80/help'],
-  ['Trip detail, cancelled', '/trips/bk-78'], ['Activity', '/activity'], ['Unknown address', '/no-such-page']];
+  ['Trip detail, reserved', '/trips/' + RIDE.reserved], ['Trip detail, airport pickup with a flight', '/trips/' + RIDE.flight],
+  ['Change pickup', `/trips/${RIDE.flight}/change`], ['Flight', `/trips/${RIDE.flight}/flight`], ['Share trip status', `/trips/${RIDE.flight}/share`], ['Cancel ride', `/trips/${RIDE.flight}/cancel`],
+  ['Trip detail, completed', '/trips/' + RIDE.completed], ['Receipt', `/trips/${RIDE.completed}/receipt`], ['Help', `/trips/${RIDE.completed}/help`],
+  ['Trip detail, cancelled', '/trips/' + RIDE.cancelled], ['Activity', '/activity'], ['Unknown address', '/no-such-page']];
 
 const TAG = `() => {
   const vis = n => { const r = n.getBoundingClientRect(), s = getComputedStyle(n); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && !n.closest('[hidden]'); };
