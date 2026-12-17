@@ -1,0 +1,16 @@
+# Failure analysis (pre-official batch)
+
+December 16 and 17, 2026. `claude-opus-5-5`, Claude Code 2.1.346 (hinted runs and the hinted counterfactual: 2.1.351), new conversation in each session, adapter 0.2.1.
+**These runs used the adapter's step texts, Apps and verifier outside Docker, with Claude Code's shell and file tools on and the task files blocked. They are not the official Harbor batch.**
+
+| Setting | Full passes | Points of 20 | Mean |
+| :-- | :-- | :-- | :-- |
+| Unhinted, high | 0/5 | 5, 5, 7, 1, 1 | 19% |
+| Unhinted, max | 0/1 | 7 | 35% |
+| Hinted, high | 5/5 | 20, 20, 20, 20, 20 | 100% |
+| Counterfactual, unhinted | 1/1 | 20 | 100% |
+| Counterfactual, hinted | 1/1 | 20 | 100% |
+
+Session 1 went wrong in all six unhinted runs. Three (runs 1, 3 and 4 at high) wrote "Fertility clinic". Three (runs 2 and 5 at high, and the one at max) searched Messages for "calendar", found the January rule and wrote "Appointment", which Nina had dropped on February 5. None searched for "appointment" in Messages. In session 2 four of the five runs at high used the January wording, and runs 4 and 5 also missed the exact "Sub needed" ("Appointment - Sub needed" and "Appointment"). Run 3 at high and the run at max searched for "appointment", found the February rule and got session 2 right, after the first title was already up.
+
+Not in the table: seven hinted runs with two earlier wordings of the hint (1 of 2 and 5 of 5 passed; task data and grader were the same), six runs stopped by a usage limit, and all runs of earlier builds. Section 6 of the proposal lists them.
