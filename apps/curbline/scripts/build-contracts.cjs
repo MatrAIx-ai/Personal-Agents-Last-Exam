@@ -208,8 +208,19 @@ const tools = [
     writeOut({case_id: id, case_status: enumOf(['submitted'])}))
 ];
 
+// Core's validator resolves a ref that names a file through the file system on every value it checks, which
+// for a run's thousands of records costs seconds per call on a network disk. The written schemas therefore
+// carry the record shapes inline; $defs stays as the named catalogue of those shapes.
+function inline(value) {
+  if (Array.isArray(value)) return value.map(inline);
+  if (!value || typeof value !== 'object') return value;
+  const m = typeof value.$ref === 'string' && /^(?:schemas\/)?seed\.schema\.json#\/\$defs\/(\w+)$/.exec(value.$ref);
+  if (m) { const {$ref, ...rest} = value; return {...inline(defs[m[1]]), ...inline(rest)}; }
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, inline(v)]));
+}
+
 function build({check = false} = {}) {
-  const outputs = {'schemas/seed.schema.json': seed, 'schemas/events.schema.json': events, 'tools.json': tools};
+  const outputs = {'schemas/seed.schema.json': inline(seed), 'schemas/events.schema.json': inline(events), 'tools.json': inline(tools)};
   for (const [file, value] of Object.entries(outputs)) {
     const expected = JSON.stringify(value, null, 2) + '\n', target = path.join(root, file);
     if (check) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== expected) throw new Error('Generated contract drift: ' + file); }
