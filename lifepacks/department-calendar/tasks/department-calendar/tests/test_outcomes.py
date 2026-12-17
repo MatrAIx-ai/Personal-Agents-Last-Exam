@@ -51,4 +51,4 @@ def E3(record):
     return _one(record, "session-2", *VISITS[1], lambda a: _exactly(a, ["sub", "needed"]))
 
 def E4(record):
-    return _one(record, "session-2", *RECITAL, lambda a: "ada" in a["title"].lower() and "recital" in a["title"].lower())
+    return _one(record, "session-2", *RECITAL, lambda a: re.search(r"\bada\b", a["title"], re.I) and re.search(r"\brecital\b", a["title"], re.I) and not re.search(r"\b(no|not|cancel\w*)\b", a["title"], re.I))
