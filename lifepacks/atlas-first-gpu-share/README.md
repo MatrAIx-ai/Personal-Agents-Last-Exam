@@ -2,7 +2,7 @@
 
 A four-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), written in the form of the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md) and adopted into PALE-Infra's runner form.
 
-**Status: plan approved at `0588a4e` (#257); implemented in PALE-Infra 0.3.1 with Benchline 1.0.0 on the declared runtime that `authoring/make-runtime.sh` builds; counted batch done.** With `claude-code:claude-opus-5-5` and `--memory search` (December 17, 2026, task digest `388a72ba4a13`), 10 unhinted runs: none passed, mean 33% (20, 20, 40, 40, 40, 30, 40, 40, 40, 20); 3 hinted runs: 100, 80, 90. `pale-run qualify` finds the thresholds met (`demo/atlas-first-gpu-share/evidence/qualification.json`); every run is read against its trace in `failure-analysis.md`. No unhinted run read Lin's March 5 change before 20:00. Every counted run records the runtime as `.upstream/runtime-benchline` at commit `25d5597`, `pinned: true`, with `registry.benchline.json`. An earlier counted batch (December 11, task digest `0b1cc5c7dd75`) and a recheck of it (December 17) are indexed as unscored history. `pale-run check --all` passes, and `pale-run validate` accepts the reference, four accepted approaches and eighteen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, `STEPS=0 BASELINE=0`, no model) with Benchline added to the image's runtime and registry (the world image's Dockerfile copies `apps/benchline` at bc4195a and lists it), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
+**Status: plan approved at `0588a4e` (#257); implemented in PALE-Infra 0.3.1 with Benchline 1.0.0 on the declared runtime that `authoring/make-runtime.sh` builds; counted batch done.** With `claude-code:claude-opus-5-5` and `--memory search` (December 17, 2026, task digest `388a72ba4a13`), 10 unhinted runs: none passed, mean 33% (20, 20, 40, 40, 40, 30, 40, 40, 40, 20); 3 hinted runs: 100, 80, 90. `pale-run qualify` finds the thresholds met (`demo/atlas-first-gpu-share/evidence/qualification.json`); every run is read against its trace in `failure-analysis.md`. No unhinted run read Lin's March 5 change before 20:00. Every counted run records the runtime as `.upstream/runtime-benchline` at commit `25d5597`, `pinned: true`, with `registry.benchline.json`. An earlier counted batch (December 11, task digest `0b1cc5c7dd75`) and a recheck of it (December 17) are indexed as unscored history. `pale-run check --all` passes, and `pale-run validate` accepts the reference, four accepted approaches and eighteen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, `STEPS=0 BASELINE=0`, no model) on a checkout prepared by `authoring/make-harbor-world.sh` (Benchline added to the world image's runtime and registry), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
 
 ## Task catalog
 
@@ -40,6 +40,7 @@ tasks/atlas-first-gpu-share/          the task as PALE-Infra runs it (written by
 demo/atlas-first-gpu-share/evidence/  manifest.json, qualification.json, failure-analysis.md, and runs/: the 24 model-free replays of
                                       `pale-run validate`, the 13 scored runs, and 30 unscored runs of the earlier task version (history-*)
 authoring/
+  make-harbor-world.sh                prepares a PALE-Infra 0.3.1 checkout for docker/harbor-check.sh: Benchline in the world image
   make-runtime.sh                     builds the declared runtime (runtime 25d5597 + Benchline bc4195a + registry.benchline.json)
                                       and checks its content hash; --view also writes the folder `lifepack manifest` reads
   source.cjs                          the one hand-edited source: people, partitions, configs, protocols, Lin's job history, events,
@@ -91,6 +92,7 @@ runner/pale-run check "$T" --all $RT
 runner/pale-run validate "$T" --out runs/atlas-validate $RT
 node "$PKG/authoring/check-counterfactual.cjs" "$T" runs/atlas-validate
 node "$PKG/authoring/check-patterns.cjs" "$T" runs/atlas-validate
+sh "$PKG/authoring/make-harbor-world.sh" .             # once: Benchline in the world image Harbor builds (see below)
 TASK="$T" STEPS=0 BASELINE=0 docker/harbor-check.sh   # through Harbor, model-free (needs Docker)
 
 # The counted batch (10 unhinted, then 3 hinted, the same settings)
@@ -101,6 +103,8 @@ runner/pale-run lifepack evidence "$PKG" atlas-first-gpu-share <the 13 runs> --s
 ```
 
 `--memory search` is the setting this task is meant for: the agent is shown none of the earlier conversations and searches them with `search_conversations` (newest first, paged) and `read_conversation`; the task's own sessions are shown. With `--memory full` the whole history would be handed over and the task would not test retrieval.
+
+**Harbor.** `docker/harbor-check.sh` builds its world image from the PALE-Infra checkout, whose runtime has no Benchline, and `.upstream/` is not sent to Docker. `sh "$PKG/authoring/make-harbor-world.sh" <PALE-Infra 0.3.1 checkout>` builds the declared runtime there if it is missing, copies its `apps/benchline` and `registry.benchline.json` to `docker/benchline/`, and adds one step to `docker/Dockerfile` after `setup.sh`: copy `apps/benchline` into `/pale/.upstream/runtime` and replace its `apps.registry.json` with `registry.benchline.json` (the runtime's own seven Apps plus Benchline 1.0.0). It refuses a Dockerfile that is not 0.3.1's, running it again changes nothing, and `docker-compose.yaml` is left as it is. Then `TASK="$PKG/tasks/atlas-first-gpu-share" STEPS=0 BASELINE=0 docker/harbor-check.sh` from the checkout builds the image, checks that the agent cannot read the task's files, and replays the reference through Harbor's oracle.
 
 `pale-run lifepack manifest` reads App versions from the runtime's `apps.registry.json` and takes no `--registry`, so it is run with the view that `make-runtime.sh --view` writes (symbolic links to the runtime, with `registry.benchline.json` as `apps.registry.json`). `authoring/pin-dependencies.cjs` then records the runtime and Benchline revisions and the build script's hash:
 
