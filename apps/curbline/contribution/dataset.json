@@ -1,0 +1,155 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "curbline-minimal",
+  "version": "1.0.0",
+  "description": "Small fixture for package validation on real New York reference data (zones, places, travel times, fares, two real flights); its account and rides are synthetic. Not an evaluation task.",
+  "record_source_ids": [
+    "curbline-generator",
+    "tlc-hvfhv",
+    "tlc-taxi-zones",
+    "osm-new-york",
+    "bts-ontime"
+  ],
+  "sources": [
+    {
+      "source_id": "curbline-generator",
+      "kind": "synthetic",
+      "description": "The account's own records written by the seeded generator: people, payment methods, rides, ledger entries, drivers, vehicles and vehicle supply. They exist only inside one account (or one operator), so they are synthetic; zones, places, travel times, fares and flights come from the collected sources.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation",
+        "tool": "apps/curbline/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20261203,
+        "parameters": {
+          "prng": "mulberry32"
+        }
+      }
+    },
+    {
+      "source_id": "tlc-hvfhv",
+      "kind": "collected",
+      "description": "NYC Taxi and Limousine Commission High Volume For-Hire Vehicle trip records, 2025-01 to 2026-10 (22 monthly files). Only Uber trips (license HV0003), not shared, are used: travel times and distances between the riders' zones by time band, the quarterly rate cards (fitted to the base fares) and the surcharges and taxes as charged.",
+      "uri": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+      "license": "NYC Open Data terms of use (public data)",
+      "usage": "permitted",
+      "collection": {
+        "method": "monthly Parquet files downloaded and aggregated by scripts/real/tlc_aggregate.py",
+        "collected_at": "2026-12-17T04:52:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "tlc-taxi-zones",
+      "kind": "collected",
+      "description": "NYC TLC taxi zones (shapes and lookup): the service zones the riders' places fall in.",
+      "uri": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+      "license": "NYC Open Data terms of use (public data)",
+      "usage": "permitted",
+      "collection": {
+        "method": "taxi_zones.zip and taxi_zone_lookup.csv downloaded",
+        "collected_at": "2026-12-17T04:35:22Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-new-york",
+      "kind": "collected",
+      "description": "OpenStreetMap data for New York State (Geofabrik extract of Thu, 17 Dec 2026 00:27:31 GMT): the places' names, addresses and positions, the street network for the routes, and the base map. © OpenStreetMap contributors.",
+      "uri": "https://download.geofabrik.de/north-america/us/new-york.html",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "extract downloaded; features read by scripts/real/osm_extract.py; map tiles by scripts/real/render_tiles.py; routes by scripts/real/routes.py",
+        "collected_at": "2026-12-17T04:54:21Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-land-polygons",
+      "kind": "collected",
+      "description": "OpenStreetMap land polygons (coastline), clipped to the map: where the base map draws land and water. © OpenStreetMap contributors.",
+      "uri": "https://osmdata.openstreetmap.de/data/land-polygons.html",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "land-polygons-split-4326 downloaded and clipped",
+        "collected_at": "2026-12-17T04:46:07Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "bts-ontime",
+      "kind": "collected",
+      "description": "US Bureau of Transportation Statistics Reporting Carrier On-Time Performance, 2025-01 to 2026-10: the scheduled and actual arrival of each flight the riders meet at JFK and LaGuardia.",
+      "uri": "https://www.transtats.bts.gov/",
+      "license": "US Government work (public domain)",
+      "usage": "permitted",
+      "collection": {
+        "method": "monthly files downloaded; arrivals at JFK and LGA extracted by scripts/real/bts_arrivals.py",
+        "collected_at": "2026-12-17T04:48:38Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "noaa-central-park",
+      "kind": "collected",
+      "description": "NOAA NCEI GHCN-Daily, New York Central Park (USW00094728), 2025-01-01 to 2026-12-06: the wet and snowy days that shape commutes and busy-time pricing.",
+      "uri": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00094728",
+      "license": "US Government work (public domain)",
+      "usage": "permitted",
+      "collection": {
+        "method": "daily summaries downloaded as JSON",
+        "collected_at": "2026-12-17T04:48:33Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikipedia-airports",
+      "kind": "collected",
+      "description": "Wikipedia articles on JFK (revision 1391932653) and LaGuardia (revision 1391855882): which airlines use which terminal.",
+      "uri": "https://en.wikipedia.org/wiki/John_F._Kennedy_International_Airport",
+      "license": "CC-BY-SA-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "article wikitext saved; facts only",
+        "collected_at": "2026-12-17T04:44:29Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "commons-photos",
+      "kind": "collected",
+      "description": "Photographs the GUI shows: 22 vehicles (one per body and paint colour in the data) and 34 portraits (drivers and account people). Each is a real photograph from Wikimedia Commons; its file page, author, licence and the crop applied are listed in gui/public/img/credits.json and gui/public/img/CREDITS.md. The people photographed are not the fictional people whose names they illustrate. Pictures are not records.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "Per picture: CC BY 2.0, CC BY 3.0, CC BY 4.0, CC BY-SA 2.0, CC BY-SA 2.5, CC BY-SA 3.0, CC BY-SA 4.0, CC0, Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons search and imageinfo API; each picture chosen by hand, cropped and resized; originals kept outside the repository",
+        "collected_at": "2026-12-04T12:00:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "All times are RFC 3339 with UTC offsets in the place's IANA time zone; money is integer cents in USD.",
+    "TLC miles are stored as km (x 1.609344); the GUI shows miles."
+  ],
+  "expected_counts": {
+    "records": 60,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Oshikaka",
+    "notes": "Human review on 2026-12-17 of the real New York version (places and their positions, zones, sample fares and New York surcharges, travel times, the flights, notification wording and the OpenStreetMap map): approved by Oshikaka. Earlier reviews: the records on 2026-12-02 (a second reviewer also agreed) and the Wikimedia Commons photographs and their credits (gui/public/img/CREDITS.md) on 2026-12-05. The delivered evaluation data is declared in examples/packs/dataset.json."
+  }
+}

@@ -1,0 +1,333 @@
+{
+ "schema": "pale.real-data.v1",
+ "app": "curbline",
+ "timezone": "America/New_York",
+ "product": "Uber (riders.uber.com and m.uber.com, New York City)",
+ "seed_files": [
+  "examples/packs/household/seed.json",
+  "examples/packs/care/seed.json",
+  "examples/packs/school/seed.json"
+ ],
+ "labels": "evidence/data/labels.json",
+ "kinds": [
+  {
+   "kind": "zones",
+   "path": "zones",
+   "id_field": "zone_id",
+   "date_field": null,
+   "public": true
+  },
+  {
+   "kind": "places",
+   "path": "places",
+   "id_field": "place_id",
+   "date_field": null,
+   "public": true,
+   "text_policy": "facts-only"
+  },
+  {
+   "kind": "travel",
+   "path": "travel",
+   "id_field": "travel_id",
+   "date_field": null,
+   "public": true
+  },
+  {
+   "kind": "flights",
+   "path": "flights",
+   "id_field": "flight_id",
+   "date_field": "local_date",
+   "public": true,
+   "time_sensitive": true
+  },
+  {
+   "kind": "rate_cards",
+   "path": "rate_cards",
+   "id_field": "fare_version",
+   "date_field": "from",
+   "public": true,
+   "time_sensitive": true
+  },
+  {
+   "kind": "surcharges",
+   "path": "surcharges",
+   "id_field": "surcharge_id",
+   "date_field": "from",
+   "public": true,
+   "time_sensitive": true
+  },
+  {
+   "kind": "payment_methods",
+   "path": "payment_methods",
+   "id_field": "payment_method_id",
+   "date_field": null,
+   "public": false,
+   "reason": "the account's own cards; masked as on Uber"
+  },
+  {
+   "kind": "bookings",
+   "path": "bookings",
+   "id_field": "booking_id",
+   "date_field": "pickup_at",
+   "public": false,
+   "reason": "the riders' own rides; Uber never publishes them",
+   "people_fields": [
+    "driver"
+   ],
+   "people": "invented"
+  },
+  {
+   "kind": "ledger",
+   "path": "ledger",
+   "id_field": "entry_id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "the account's own charges and refunds"
+  },
+  {
+   "kind": "shares",
+   "path": "shares",
+   "id_field": "share_id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "the account's own trip shares"
+  },
+  {
+   "kind": "support_cases",
+   "path": "support_cases",
+   "id_field": "case_id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "the account's own help requests"
+  },
+  {
+   "kind": "notifications",
+   "path": "notifications",
+   "id_field": "notification_id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "messages the App sent about the account's own rides"
+  }
+ ],
+ "local_collection": [
+  {
+   "kind": "zones",
+   "records": 265,
+   "pages": 1,
+   "raw_files": 2,
+   "raw_bytes": 1034905,
+   "raw_list_sha256": "36baf15c35110d38f08498fd03fea79071692d53131e28f1ef429df4224ee571",
+   "by_source": {
+    "tlc-taxi-zones": 265
+   },
+   "by_month": {
+    "2026-12": 265
+   },
+   "dates": [
+    "2026-12-17"
+   ],
+   "unit": "TLC taxi zones"
+  },
+  {
+   "kind": "places",
+   "records": 83253,
+   "pages": 1,
+   "raw_files": 1,
+   "raw_bytes": 500555756,
+   "raw_list_sha256": "16352e123d23c2f95331f478ad25736adc09fadd2763a769807815f4be05b9ec",
+   "by_source": {
+    "osm-new-york": 83253
+   },
+   "by_month": {
+    "2026-12": 83253
+   },
+   "dates": [
+    "2026-12-17"
+   ],
+   "unit": "named OpenStreetMap features in the map box"
+  },
+  {
+   "kind": "travel",
+   "records": 318481126,
+   "pages": 22,
+   "raw_files": 22,
+   "raw_bytes": 11099009859,
+   "raw_list_sha256": "1bcb049cc206c5949c592e002a73db69a35662abb29c31cd3b8f6ebff58017f2",
+   "by_source": {
+    "tlc-hvfhv": 318481126
+   },
+   "by_month": {
+    "2025-01": 14504954,
+    "2025-02": 13700543,
+    "2025-03": 13964017,
+    "2025-04": 13807441,
+    "2025-05": 14392473,
+    "2025-06": 13526294,
+    "2025-07": 13523143,
+    "2025-08": 12989096,
+    "2025-09": 13539781,
+    "2025-10": 14976714,
+    "2025-11": 14457348,
+    "2025-12": 15545846,
+    "2026-01": 14763237,
+    "2026-02": 13765966,
+    "2026-03": 15605767,
+    "2026-04": 14942987,
+    "2026-05": 14941047,
+    "2026-06": 14821677,
+    "2026-07": 14911461,
+    "2026-08": 14516129,
+    "2026-09": 15103049,
+    "2026-10": 16182156
+   },
+   "dates": [
+    "2026-12-17"
+   ],
+   "unit": "Uber trips (license HV0003, not shared) in the TLC High Volume FHV records"
+  },
+  {
+   "kind": "flights",
+   "records": 435762,
+   "pages": 22,
+   "raw_files": 22,
+   "raw_bytes": 658691371,
+   "raw_list_sha256": "4fc5e06ec9c0162382b32915d7ac647d53e42efd81bc39ee38b8d569d6b56ee3",
+   "by_source": {
+    "bts-ontime": 435762
+   },
+   "by_month": {
+    "2025-01": 19234,
+    "2025-02": 17906,
+    "2025-03": 19953,
+    "2025-04": 19950,
+    "2025-05": 20348,
+    "2025-06": 20101,
+    "2025-07": 20951,
+    "2025-08": 20695,
+    "2025-09": 19954,
+    "2025-10": 20892,
+    "2025-11": 20200,
+    "2025-12": 20215,
+    "2026-01": 19120,
+    "2026-02": 17761,
+    "2026-03": 20058,
+    "2026-04": 19695,
+    "2026-05": 19911,
+    "2026-06": 19630,
+    "2026-07": 20354,
+    "2026-08": 20134,
+    "2026-09": 18961,
+    "2026-10": 19739
+   },
+   "dates": [
+    "2026-12-17"
+   ],
+   "unit": "arrivals at JFK and LaGuardia"
+  },
+  {
+   "kind": "rate_cards",
+   "records": 318481126,
+   "pages": 22,
+   "raw_files": 22,
+   "raw_bytes": 11099009859,
+   "raw_list_sha256": "1bcb049cc206c5949c592e002a73db69a35662abb29c31cd3b8f6ebff58017f2",
+   "by_source": {
+    "tlc-hvfhv": 318481126
+   },
+   "by_month": {
+    "2025-01": 14504954,
+    "2025-02": 13700543,
+    "2025-03": 13964017,
+    "2025-04": 13807441,
+    "2025-05": 14392473,
+    "2025-06": 13526294,
+    "2025-07": 13523143,
+    "2025-08": 12989096,
+    "2025-09": 13539781,
+    "2025-10": 14976714,
+    "2025-11": 14457348,
+    "2025-12": 15545846,
+    "2026-01": 14763237,
+    "2026-02": 13765966,
+    "2026-03": 15605767,
+    "2026-04": 14942987,
+    "2026-05": 14941047,
+    "2026-06": 14821677,
+    "2026-07": 14911461,
+    "2026-08": 14516129,
+    "2026-09": 15103049,
+    "2026-10": 16182156
+   },
+   "dates": [
+    "2026-12-17"
+   ],
+   "unit": "Uber trips (license HV0003, not shared) in the TLC High Volume FHV records"
+  },
+  {
+   "kind": "surcharges",
+   "records": 318481126,
+   "pages": 22,
+   "raw_files": 22,
+   "raw_bytes": 11099009859,
+   "raw_list_sha256": "1bcb049cc206c5949c592e002a73db69a35662abb29c31cd3b8f6ebff58017f2",
+   "by_source": {
+    "tlc-hvfhv": 318481126
+   },
+   "by_month": {
+    "2025-01": 14504954,
+    "2025-02": 13700543,
+    "2025-03": 13964017,
+    "2025-04": 13807441,
+    "2025-05": 14392473,
+    "2025-06": 13526294,
+    "2025-07": 13523143,
+    "2025-08": 12989096,
+    "2025-09": 13539781,
+    "2025-10": 14976714,
+    "2025-11": 14457348,
+    "2025-12": 15545846,
+    "2026-01": 14763237,
+    "2026-02": 13765966,
+    "2026-03": 15605767,
+    "2026-04": 14942987,
+    "2026-05": 14941047,
+    "2026-06": 14821677,
+    "2026-07": 14911461,
+    "2026-08": 14516129,
+    "2026-09": 15103049,
+    "2026-10": 16182156
+   },
+   "dates": [
+    "2026-12-17"
+   ],
+   "unit": "Uber trips (license HV0003, not shared) in the TLC High Volume FHV records"
+  }
+ ],
+ "selection": "The 25 TLC taxi zones that hold a place the three accounts use; those 41 places in New York (JFK and LaGuardia terminals by the airlines that use them, and hotels, hospitals, schools and venues found by name in OpenStreetMap; rider homes are street corners) and one place outside the service area (Liberty State Park, Jersey City); travel for every ordered pair of the 25 zones (625 rows); the flights the riders meet (for each pickup in the story, the BTS arrival on that day at that terminal's airline, in the story's time window); one rate card per quarter of 2025-01 to 2026-10; every surcharge and tax and the dates it changed.",
+ "public_names": "Zones, airports, terminals and places keep their real names and positions: the reviewer asked for real places in one real metro area (PR #169, 2026-12-09), and they are public infrastructure and businesses that any rider types into Uber. No person is named from a source; riders, drivers and their notes are invented, and rider homes are street corners, not buildings.",
+ "product_counts": [],
+ "leak_scan": {
+  "run_at": "2026-12-17",
+  "terms": 138190,
+  "hits": 0,
+  "hit_terms": [],
+  "covers": [
+   "OpenStreetMap element IDs",
+   "phone numbers, websites and emails of named OSM features",
+   "raw file names"
+  ]
+ },
+ "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json. local_collection and leak_scan are written by scripts/real/real_evidence.py from the raw files, which stay on the contributor's machine.",
+ "clocks": {
+  "examples/packs/household/seed.json": "2026-12-03T19:00:00-05:00",
+  "examples/packs/care/seed.json": "2026-12-03T19:00:00-05:00",
+  "examples/packs/school/seed.json": "2026-12-03T19:00:00-05:00"
+ },
+ "product_domains": [
+  "uber.com"
+ ],
+ "pictures": {
+  "policy": "Car and people photographs from Wikimedia Commons (gui/public/img/CREDITS.md); the base map is rendered from OpenStreetMap data",
+  "licence": "per picture (CC BY, CC BY-SA, CC0); map data ODbL 1.0"
+ }
+}
