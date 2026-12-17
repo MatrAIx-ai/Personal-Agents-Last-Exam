@@ -1,10 +1,10 @@
 # Lintel
 
-Lintel is a resettable rental search and tenancy portal for PALE tasks. It is an invented product: the workflows follow common rental-search and resident-portal conventions (reference: Zillow Rentals), and every listing, landlord, address, price and rule in it is made up.
+Lintel is a resettable rental search and tenancy portal for PALE tasks. It is an invented product: the workflows follow common rental-search and resident-portal conventions (reference: Zillow Rentals). The smoke fixture is made up entirely. The evaluation dataset's listings carry facts from real Zillow Rentals listings, anonymised (see [Evaluation dataset](#evaluation-dataset)); landlords, agents, renters and their records are invented.
 
-This is **version 0.3.0**, milestones M1 to M4 of the scope in [`proposals/environment/rental-marketplace.md`](../../proposals/environment/rental-marketplace.md). It covers all eight workflows (search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate), the tour export for Calendar and the publisher side of Mail delivery. The remaining work is listed at the end.
+This is **version 0.4.0**: milestones M1 to M4 of the scope in [`proposals/environment/rental-marketplace.md`](../../proposals/environment/rental-marketplace.md), the App-owned pages, and M5's dataset generator with its coverage and real-data reports. It covers all eight workflows (search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate), the tour export for Calendar and the publisher side of Mail delivery. The remaining work is listed at the end.
 
-- App `lintel` 0.3.0, Core API 1.2.0, built and checked on public runtime 1.6.0, with Mail 1.3.0 and Calendar 1.3.0 as integration peers.
+- App `lintel` 0.4.0, Core API 1.2.0, built and checked on public runtime 1.6.0, with Mail 1.3.0 and Calendar 1.3.0 as integration peers.
 - App-owned pages on the public Web Host (see [Pages](#pages)); no external service and no dependency on another App. Mail and Calendar are run-assembly Apps: Lintel declares what it publishes and exports a file, and never calls either one. See [Mail and Calendar](#mail-and-calendar).
 - Node.js 18 or newer. Nothing to install.
 
@@ -23,7 +23,7 @@ Open the printed link. Routes: `/rentals` (search, filters in the URL), `/listin
 apply), `/updates` (saved searches and their matches), `/plan/tours`, `/plan/applications[/<id>]`, `/plan/lease`,
 `/plan/renewal`, `/plan/offers`, `/plan/notice`, `/plan/payments`, `/inbox` (notifications) and `/help`. Every
 write sends `expected_version` and one `request_id` reused on a retry; quoted writes show the quote in a dialog
-first. Listing pictures are generated drawings (`node scripts/build-pictures.cjs`) until the dataset brings photographs.
+first. Listing pictures are generated drawings: picture files for the fixture's listings (`node scripts/build-pictures.cjs`) and the same drawing as SVG for any other listing. Photographs are not used. On an evaluation seed the search map places each neighborhood at its centre from the city's public boundary file (`gui/web/neighborhoods.json`) and each listing near its neighborhood's centre, never at its address; the fixture's invented neighborhoods keep fixed spots on a schematic map.
 
 Browser acceptance (Playwright from the root `devDependencies`): `node apps/lintel/tests/gui.browser.cjs`, 40 checks.
 The layout comparison is in [`evidence/layout`](evidence/layout/README.md).
@@ -108,6 +108,21 @@ Each speaks MCP over stdio. The Agent connection lists Lintel's tools. The Infra
 
 `tests/integration.check.cjs` (`npm run check:integrations`) starts the real processes from the checkout's `examples/registry.mail.json` and `examples/registry.calendar.json`, or from the files given with `--mail-registry` and `--calendar-registry`. It names no other App's folder.
 
+## Evaluation dataset
+
+`fixtures/evaluation/` holds 12 loadable seeds, four renter accounts in each of Chicago, Austin and Philadelphia (`settled`, `renewing`, `moving`, `first`), each 655 to 834 KB, with the clock at 17 December 2026 09:00 New York time. History starts in January 2025.
+
+- Listings: 1,056 from Zillow Rentals pages saved by hand on 16 December 2026 (15 results pages and 30 listing pages), anonymised in `data/catalog.json`: building, landlord and agent names invented, each address moved to another street in its neighborhood, descriptions written from the facts, no URL, phone or Zillow ID. Each city's catalog is in all four of its seeds. Fields a page did not show are filled from the same city's listing pages and named in each listing's label.
+- Earlier months: from January 2025 to November 2026, 12 listings per city each month, made from real ones with the rent scaled back 3% a year, then leased.
+- Renter records (tours, applications, fees, leases, renewal offers, notices, saved searches, notifications): generated and replayed through Lintel's own handlers.
+
+```sh
+node apps/lintel/scripts/generate-dataset.cjs          # writes fixtures/evaluation/ and evidence/data/labels.json; --check compares
+node apps/lintel/scripts/coverage.cjs --write          # loads each seed with env.load_seed and counts by month
+```
+
+[`evidence/data/coverage.md`](evidence/data/coverage.md) gives the real share by record kind and month; [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md), [`real-data-report.md`](evidence/data/real-data-report.md) and [`real-data-accounts-report.md`](evidence/data/real-data-accounts-report.md) give the collection, the labels, the leak scan and the env-real-data check (both pass). The raw pages, the parser and the anonymiser's name and address mapping stay on the collector's machine.
+
 ## Generated files
 
 `scripts/definitions.cjs` is the single source for record shapes, event payloads and the tool catalog. `npm run build` writes `schemas/seed.schema.json`, `schemas/events.schema.json`, `tools.json` and the fixture from it. A business test fails if any of them is out of date. `schemas/state.schema.json` and the asset, bundle, dataset, quality and resources schemas are the runtime's provided copies. After changing the tool list, run `node runtime/sdk/sync.cjs` from the repository root so `contribution/contribution.json` lists the same operations.
@@ -116,7 +131,7 @@ Each speaks MCP over stdio. The Agent connection lists Lintel's tools. The Infra
 
 The delivery evidence index, with the saved reports, is [`evidence/README.md`](evidence/README.md).
 
-| Check | Command | Result on runtime 1.6.0 |
+| Check | Command | Result on runtime 1.6.0, Node 26.15.0 and 24.24.0 |
 | :--- | :--- | :--- |
 | Business tests, App only | `npm test` | 36 of 36 pass. One success and the refusals for each workflow, every event, time-derived cases, seed validation, the fixture's history, determinism, the tour export after confirm, reschedule, renter and landlord cancel, the wire message for all nine notification kinds checked against the pinned schema, the publisher's stop rule, and seeded random walks over all 34 tools and 8 events that re-check every invariant after each step. |
 | Public verifier | `npm run app:verify -- --app apps/lintel` | Passed: package and contracts load, real MCP discovery and read, Agent cannot call Infra operations, history load and rejection, event commit, retry and conflict, reset to baseline. |
@@ -150,13 +165,10 @@ The delivery evidence index, with the saved reports, is [`evidence/README.md`](e
 
 ## Not in this version
 
-Planned in the proposal and not implemented yet:
-
-1. The reference side of the layout run as MHTML captures with pictures, and layout pair 4, which needs a fresh sandbox account (see [`evidence/layout`](evidence/layout/README.md)).
-2. The evaluation dataset covering 2025-01-01 through 2026-12-31, with its monthly coverage report and provenance, and the full validation report. Per the review of 11 December, listings are to come from real Zillow Rentals pages, anonymised, with the renter's own records synthetic.
+Planned in the proposal and not done yet: M5's review fixes, which wait for review of this version.
 
 Also out of scope: real payments, lease signing, joint applications and landlord-facing tools.
 
 ## License and provenance
 
-MIT, see `LICENSE`. All data is invented. No Zillow code, assets, listings or data are used, and no code, schema or data from any real rental platform. Fees, deadlines and policies are benchmark rules, not statements about any real product.
+MIT, see `LICENSE`. No Zillow code, assets, text or photographs are used. The evaluation listings keep facts (rent, bedrooms, bathrooms, size, move-in date, fees, lease terms, pet policy, neighborhood) from Zillow Rentals pages, anonymised as above. Neighborhood centres come from the City of Chicago, City of Austin and OpenDataPhilly boundary files (the Philadelphia file is CC BY 4.0, Abaca Labs). Everything else is invented. Fees, deadlines and policies are benchmark rules, not statements about any real product.

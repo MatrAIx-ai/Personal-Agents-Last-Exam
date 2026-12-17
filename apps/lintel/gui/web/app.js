@@ -127,26 +127,64 @@ const PALETTES = [['#c9b79c', '#8a6f4d'], ['#b8c4cf', '#56687a'], ['#d8c3b0', '#
 // The fixture's listings have generated pictures (scripts/build-pictures.cjs); a listing
 // added later by an event falls back to the same drawing in CSS.
 function picture(id, view, big = false) {
+  if (!/^lst-\d{4}$/.test(id)) return facade(id + '-' + view, big);   // only the fixture's listings have picture files
   const img = h('img', { class: 'photo' + (big ? ' big' : ''), src: '/img/' + id + '-' + view + '.png', alt: 'Picture of the building', loading: 'lazy' });
   img.addEventListener('error', () => img.replaceWith(facade(id + '-' + view, big)), { once: true });
   return img;
 }
+const SVG = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs, ...children) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, String(v));
+  node.append(...children);
+  return node;
+}
+// A generated drawing of the building, as an SVG picture: sky, facade with windows, a tree and the street.
 function facade(id, big = false) {
   const n = hash(id), [wall, trim] = PALETTES[n % PALETTES.length];
   const floors = 3 + (n % 3), cols = 3 + ((n >> 3) % 3);
-  const pic = h('div', { class: 'facade' + (big ? ' big' : ''), role: 'img', 'aria-label': 'Illustration of the building' });
-  pic.style.setProperty('--wall', wall); pic.style.setProperty('--trim', trim);
-  pic.style.setProperty('--sky', ['#cfe3f6', '#f3dcc4', '#dbe7f0', '#e9e1f3'][(n >> 5) % 4]);
-  const building = h('div', { class: 'building' });
-  building.style.setProperty('--cols', cols);
-  building.style.width = (52 + (n >> 7) % 30) + '%';
-  for (let i = 0; i < floors * cols; i++) building.append(h('span', { class: 'window' + ((hash(id + i) % 5 === 0) ? ' lit' : '') }));
-  pic.append(h('div', { class: 'tree' }), building, h('div', { class: 'ground' }));
+  const sky = ['#cfe3f6', '#f3dcc4', '#dbe7f0', '#e9e1f3'][(n >> 5) % 4];
+  const W = 400, H = 260, bw = W * (52 + (n >> 7) % 30) / 100, bh = H * 0.72, bx = (W - bw) / 2, by = H * 0.86 - bh;
+  const pic = svg('svg', { class: 'facade' + (big ? ' big' : ''), viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Illustration of the building' },
+    svg('rect', { width: W, height: H, fill: sky }),
+    svg('rect', { x: bx, y: by, width: bw, height: bh, fill: wall }),
+    svg('rect', { x: bx, y: by, width: bw, height: 8, fill: trim }));
+  const padX = 14, padTop = 22, padBottom = 22, gapX = 10, gapY = 9;
+  const ww = (bw - 2 * padX - (cols - 1) * gapX) / cols, wh = (bh - padTop - padBottom - (floors - 1) * gapY) / floors;
+  for (let i = 0; i < floors * cols; i++) {
+    const r = Math.floor(i / cols), c = i % cols;
+    pic.append(svg('rect', { x: bx + padX + c * (ww + gapX), y: by + padTop + r * (wh + gapY), width: ww, height: wh, rx: 2,
+      fill: hash(id + i) % 5 === 0 ? '#f3d58a' : '#5b6b7d', stroke: trim, 'stroke-width': 2 }));
+  }
+  pic.append(svg('ellipse', { cx: W * 0.145, cy: H * 0.71, rx: W * 0.065, ry: H * 0.17, fill: '#6f9a5b' }),
+    svg('rect', { y: H * 0.86, width: W, height: H * 0.14, fill: '#9aa3a7' }));
   return pic;
+}
+// The map's base for real cities: a street grid with a few wider avenues, as an SVG picture.
+function streetGrid() {
+  const g = svg('svg', { class: 'map-base', viewBox: '0 0 1000 1000', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('rect', { width: 1000, height: 1000, fill: '#eef1ea' }));
+  for (let i = 40; i < 1000; i += 80) {
+    const wide = i % 320 === 200;
+    g.append(svg('line', { x1: i, y1: 0, x2: i, y2: 1000, stroke: wide ? '#fbe7b5' : '#fff', 'stroke-width': wide ? 7 : 3 }),
+      svg('line', { x1: 0, y1: i, x2: 1000, y2: i, stroke: wide ? '#fbe7b5' : '#fff', 'stroke-width': wide ? 7 : 3 }));
+  }
+  return g;
 }
 
 // ---------------------------------------------------------------- search
 const NEIGHBORHOOD_SPOTS = [[24, 26], [62, 22], [26, 78], [70, 76], [46, 34], [86, 40]];
+let centreTable = null;
+async function mapCentres(names) {
+  if (!centreTable) centreTable = await fetch('/neighborhoods.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  // The city is the one whose table names most of these neighborhoods; its whole extent sets the scale.
+  const [city, table] = Object.entries(centreTable).map(([c, t]) => [c, t, names.filter(n => t[n]).length]).sort((a, b) => b[2] - a[2])[0] || [];
+  if (!table || names.filter(n => table[n]).length * 2 < names.length) return { real: false, spots: new Map() };
+  const pts = Object.values(table), lat = pts.map(p => p[0]), lng = pts.map(p => p[1]);
+  const [a, b, c, d] = [Math.min(...lat), Math.max(...lat), Math.min(...lng), Math.max(...lng)];
+  const span = Math.max(b - a, (d - c) * 0.75) || 1;
+  const spots = new Map(Object.entries(table).map(([n, [y, x]]) => [n, [8 + 84 * ((x - c) * 0.75 + (span - (d - c) * 0.75) / 2) / span, 8 + 84 * ((b - y) + (span - (b - a)) / 2) / span]]));
+  return { real: true, city, spots };
+}
 function filtersFromQuery() {
   const q = new URLSearchParams(location.search), f = {};
   for (const key of ['max_rent', 'min_rent', 'min_bedrooms', 'bedrooms', 'lease_months']) if (q.get(key)) f[key] = Number(q.get(key));
@@ -178,10 +216,12 @@ async function searchPage() {
   else if (sort === 'price_high') items.sort((a, b) => b.rent - a.rent);
   else items.sort((a, b) => (b.listed_at > a.listed_at ? 1 : b.listed_at < a.listed_at ? -1 : a.id < b.id ? -1 : 1));
   const neighborhoods = [...new Set(all.items.map(x => x.neighborhood))].sort();
+  const centres = await mapCentres(neighborhoods);
+  const hoodOptions = centres.real ? [...new Set([...neighborhoods, ...centres.spots.keys()])].sort() : neighborhoods;
 
   const where = h('input', { class: 'search-input', type: 'search', placeholder: 'Neighborhood', 'aria-label': 'Neighborhood', list: 'hoods', value: f.neighborhood || '' });
   const searchForm = h('form', { class: 'search-box', role: 'search', onsubmit: e => { e.preventDefault(); setFilters({ ...f, neighborhood: where.value.trim() || undefined }); } },
-    where, h('datalist', { id: 'hoods' }, neighborhoods.map(n => h('option', { value: n }))),
+    where, h('datalist', { id: 'hoods' }, hoodOptions.map(n => h('option', { value: n }))),
     where.value ? h('button', { class: 'icon-button clear', type: 'button', 'aria-label': 'Clear neighborhood', onclick: () => setFilters({ ...f, neighborhood: undefined }) }) : null,
     h('button', { class: 'icon-button magnifier', type: 'submit', 'aria-label': 'Search' }));
 
@@ -210,19 +250,30 @@ async function searchPage() {
     dropdown('For rent', true, h('div', { class: 'panel-form' }, h('p', { class: 'panel-title' }, 'Listing type'), h('p', { class: 'muted' }, 'Lintel lists rentals only, so every result is for rent.'))),
     price, bedsBaths, more, save);
 
-  // A schematic map: neighborhoods placed on a street grid, one price pin per listing.
-  const spots = new Map(neighborhoods.map((n, i) => [n, NEIGHBORHOOD_SPOTS[i % NEIGHBORHOOD_SPOTS.length]]));
-  const map = h('section', { class: 'map', 'aria-label': 'Map of results' }, h('img', { class: 'map-base', src: '/img/map.png', alt: '' }),
-    neighborhoods.map(n => { const [x, y] = spots.get(n); const tag = h('span', { class: 'hood-label' }, n); tag.style.left = x + '%'; tag.style.top = (y - 11) + '%'; return tag; }),
+  // The map: each neighborhood at its centre from the city's public boundary file, scaled to the city's
+  // extent; a listing's pin sits near its neighborhood's centre, offset by a hash of its ID. Neighborhoods
+  // not in the file (the sandbox's invented ones) fall back to fixed spots on the schematic grid.
+  const spot = n => centres.spots.get(n) || NEIGHBORHOOD_SPOTS[Math.max(0, neighborhoods.indexOf(n)) % NEIGHBORHOOD_SPOTS.length];
+  const dense = items.length > 40;
+  const perHood = new Map();
+  for (const item of items) perHood.set(item.neighborhood, (perHood.get(item.neighborhood) || 0) + 1);
+  const labelled = [...perHood.keys()].sort((a, b) => perHood.get(b) - perHood.get(a) || (a < b ? -1 : 1)).slice(0, centres.real ? 8 : 6);
+  const map = h('section', { class: 'map' + (dense ? ' dense' : '') + (centres.real ? ' real' : ''), 'aria-label': 'Map of results' }, centres.real ? streetGrid() : h('img', { class: 'map-base', src: '/img/map.png', alt: '' }),
+    labelled.map(n => { const [x, y] = spot(n); const tag = h('span', { class: 'hood-label' }, n); tag.style.left = Math.min(88, Math.max(12, x)) + '%'; tag.style.top = Math.max(2, y - (centres.real ? 5 : 11)) + '%'; return tag; }),
     items.map(item => {
-      // Pins of one neighborhood sit in two staggered columns under its label, in listing-ID order so they never overlap.
-      const [x, y] = spots.get(item.neighborhood) || [50, 50];
-      const i = all.items.filter(other => other.neighborhood === item.neighborhood).map(other => other.id).sort().indexOf(item.id);
-      const pin = link('/listing/' + item.id, { class: 'pin', dataset: { listing: item.id }, 'aria-label': money(item.rent) + ', ' + item.address }, money(item.rent));
-      pin.style.left = Math.min(92, Math.max(4, x + (i % 2 ? 6 : -6))) + '%'; pin.style.top = Math.min(95, Math.max(6, y + Math.floor(i / 2) * 5 + (i % 2) * 2.5)) + '%';
+      const [x, y] = spot(item.neighborhood);
+      const pin = link('/listing/' + item.id, { class: 'pin', dataset: { listing: item.id }, 'aria-label': money(item.rent) + ', ' + item.address, title: money(item.rent) + ' · ' + item.address }, dense ? '' : money(item.rent));
+      let dx, dy;
+      if (centres.real) { const r = hash(item.id); dx = ((r & 1023) / 1023 - 0.5) * 6; dy = (((r >> 10) & 1023) / 1023 - 0.5) * 6; }
+      else {
+        // Pins of one neighborhood sit in two staggered columns under its label, in listing-ID order so they never overlap.
+        const i = all.items.filter(other => other.neighborhood === item.neighborhood).map(other => other.id).sort().indexOf(item.id);
+        dx = i % 2 ? 6 : -6; dy = Math.floor(i / 2) * 5 + (i % 2) * 2.5;
+      }
+      pin.style.left = Math.min(96, Math.max(4, x + dx)) + '%'; pin.style.top = Math.min(96, Math.max(4, y + dy)) + '%';
       return pin;
     }),
-    h('div', { class: 'map-attrib' }, 'Schematic map · not to scale'));
+    h('div', { class: 'map-attrib' }, centres.real ? 'Neighborhood centres from city open data · pins placed by neighborhood, not by address' : 'Schematic map · not to scale'));
 
   const sortSelect = h('select', { class: 'sort', 'aria-label': 'Sort', onchange: () => { const q = new URLSearchParams(location.search); q.set('sort', sortSelect.value); go('/rentals?' + q); } },
     [['newest', 'Newest'], ['price_low', 'Price (low to high)'], ['price_high', 'Price (high to low)']].map(([v, t]) => h('option', { value: v, selected: sort === v }, t)));
@@ -230,9 +281,12 @@ async function searchPage() {
   const cards = items.length ? h('ul', { class: 'cards' }, items.map(card)) :
     h('div', { class: 'empty' }, h('h3', {}, 'No matching results'), h('p', {}, 'Try removing a filter.'), h('button', { class: 'secondary', type: 'button', onclick: () => setFilters({}) }, 'Clear filters'));
   const list = h('section', { class: 'results', 'aria-label': 'Results' },
-    h('div', { class: 'results-head' }, h('h1', {}, heading), h('div', { class: 'results-meta' }, h('span', { class: 'count' }, items.length + (items.length === 1 ? ' rental' : ' rentals') + ' available'), h('label', { class: 'sort-label' }, 'Sort: ', sortSelect))),
+    h('div', { class: 'results-head' }, h('h1', {}, heading), h('div', { class: 'results-meta' }, h('span', { class: 'count' }, result.total + (result.total === 1 ? ' rental' : ' rentals') + ' available' + (result.total > items.length ? ' · showing the ' + items.length + ' lowest rents' : '')), h('label', { class: 'sort-label' }, 'Sort: ', sortSelect))),
     cards, h('footer', { class: 'results-foot' }, h('p', {}, 'Listings, fees and terms are set by each landlord in Lintel. Tour times are held only after you confirm.')));
   shell('search', h('div', { class: 'search-page' }, filterBar, h('div', { class: 'split' }, map, list)));
+}
+function leaseText(months) {
+  return months.length > 3 ? months[0] + '–' + months[months.length - 1] : months.join(' or ');
 }
 function card(item) {
   const badges = [item.pets !== 'none' ? PETS[item.pets] : null, 'Available ' + shortDay(item.available_from)].filter(Boolean);
@@ -241,7 +295,7 @@ function card(item) {
     h('div', { class: 'card-body' },
       h('div', { class: 'price-row' }, h('span', { class: 'price' }, money(item.rent) + '/mo'), h('span', { class: 'price-note' }, 'Rent before utilities')),
       link('/listing/' + item.id, { class: 'card-address' }, item.address + ', ' + item.neighborhood),
-      h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('b', {}, beds(item.bedrooms)), ' ' + item.bathrooms + ' ba'), h('span', { class: 'chip' }, item.lease_months.join(' or ') + ' mo lease'), h('span', { class: 'chip' }, item.walk_to_transit_minutes + ' min to transit')),
+      h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('b', {}, beds(item.bedrooms)), ' ' + item.bathrooms + ' ba'), h('span', { class: 'chip' }, leaseText(item.lease_months) + ' mo lease'), h('span', { class: 'chip' }, item.walk_to_transit_minutes + ' min to transit')),
       h('p', { class: 'card-landlord' }, item.landlord.name, ' · ', item.open_slots + (item.open_slots === 1 ? ' tour time open' : ' tour times open')),
       link('/listing/' + item.id + '#tour', { class: 'button primary wide' }, 'Request a tour')));
 }
@@ -274,7 +328,7 @@ async function listingPage(id) {
       withdrawn ? h('span', { class: 'flag off' }, 'No longer available') : h('span', { class: 'flag' }, 'Available ' + day(listing.available_from)),
       h('h1', {}, listing.address), h('h2', { class: 'subhead' }, listing.neighborhood + ' · listed by ' + listing.landlord.name + (listing.agent ? ' · agent ' + listing.agent.name : '')),
       h('div', { class: 'headline-price' }, h('span', { class: 'price' }, money(listing.rent) + '/mo'), h('span', { class: 'muted' }, beds(listing.bedrooms) + ' · ' + listing.bathrooms + ' ba'))),
-    h('ul', { class: 'fact-tiles' }, [['building', 'Apartment'], ['bed', beds(listing.bedrooms) + ', ' + listing.bathrooms + ' bath'], ['paw', PETS[listing.pets]], ['transit', listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', listing.lease_months.join(' or ') + ' month lease']]
+    h('ul', { class: 'fact-tiles' }, [['building', 'Apartment'], ['bed', beds(listing.bedrooms) + ', ' + listing.bathrooms + ' bath'], ['paw', PETS[listing.pets]], ['transit', listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', leaseText(listing.lease_months) + ' month lease']]
       .map(([icon, text]) => h('li', { class: 'fact-tile' }, h('span', { class: 'tile-icon ti-' + icon, 'aria-hidden': 'true' }), text))),
     tabs,
     h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'),
@@ -338,6 +392,14 @@ function confirmDialog(title, rows, action, onConfirm) {
 }
 
 // ------------------------------------------------------------ updates
+// The past digests are listed only once the reader opens them; a closed list is not laid out.
+function pastDigests(digests) {
+  const box = h('details', {}, h('summary', {}, digests.length + ' past digests'));
+  box.addEventListener('toggle', () => {
+    if (box.open && !box.querySelector('ul')) box.append(h('ul', { class: 'mini-list' }, digests.map(d => h('li', {}, day(d.at || d.created_at) + ': ' + (d.count ?? (d.listing_ids || []).length) + ' listings'))));
+  });
+  return box;
+}
 async function updatesPage() {
   shell('updates', spinner());
   const { saved_searches: searches } = await read('lintel.saved_searches.list');
@@ -349,11 +411,11 @@ async function updatesPage() {
     const del = h('button', { class: 'ghost danger', type: 'button', disabled: s.status !== 'active', onclick: () => act(del, async () => { await write('lintel.saved_searches.delete', { id: s.id }); toast('Saved search deleted.', 'ok'); route(); }) }, s.status === 'active' ? 'Delete' : 'Deleted');
     blocks.push(h('li', { class: 'saved' + (s.status !== 'active' ? ' inactive' : ''), dataset: { search: s.id } },
       h('div', { class: 'saved-head' }, h('h3', {}, describeCriteria(s.criteria)), h('div', { class: 'row' }, link('/rentals?' + q, { class: 'button secondary' }, 'View results'), del)),
-      h('p', { class: 'muted' }, 'Saved ' + day(s.created_at) + ' · ' + s.current_matches + ' current matches · ' + (s.last_digest_at ? 'last digest ' + day(s.last_digest_at) : 'no digest yet')),
-      alert.pending.length ? h('div', {}, h('h4', {}, 'New and changed since your last digest'), h('ul', { class: 'mini-list' }, alert.pending.map(p => h('li', {}, link('/listing/' + (p.listing_id || p.id), {}, (p.address || p.listing_id || p.id)), ' ', h('span', { class: 'tag' }, label(p.change || p.kind || 'new')))))) : h('p', {}, 'No new matches since your last digest.'),
-      alert.digests.length ? h('details', {}, h('summary', {}, alert.digests.length + ' past digests'), h('ul', { class: 'mini-list' }, alert.digests.map(d => h('li', {}, day(d.at || d.created_at) + ': ' + (d.count ?? (d.listing_ids || []).length) + ' listings')))) : null));
+      h('div', { class: 'saved-body' }, h('p', { class: 'muted' }, 'Saved ' + day(s.created_at) + ' · ' + s.current_matches + ' current matches · ' + (s.last_digest_at ? 'last digest ' + day(s.last_digest_at) : 'no digest yet')),
+      alert.pending.length ? h('div', {}, h('h4', {}, 'New and changed since your last digest'), h('ul', { class: 'mini-list' }, alert.pending.map(p => h('li', {}, link('/listing/' + (p.listing_id || p.id), {}, (p.address || p.listing_id || p.id)), ' ', h('span', { class: 'tag' }, label(p.change || p.kind || 'new')))))) : h('p', {}, s.last_digest_at ? 'No new matches since your last digest.' : 'No new matches yet.'),
+      alert.digests.length ? pastDigests(alert.digests) : null)));
   }
-  shell('updates', h('div', { class: 'page narrow' }, h('h1', {}, 'Updates'), h('p', { class: 'lede' }, 'Saved searches collect new and changed listings, with one digest a day at 08:00 when there is anything new.'),
+  shell('updates', h('div', { class: 'page wide' }, h('div', { class: 'page-head' }, h('h1', {}, 'Updates'), link('/rentals', { class: 'new-search' }, 'New search')), h('p', { class: 'lede' }, 'Saved searches collect new and changed listings, with one digest a day at 08:00 when there is anything new.'),
     searches.length ? h('ul', { class: 'saved-list' }, blocks) : h('div', { class: 'empty' }, h('h3', {}, 'No saved searches yet'), h('p', {}, 'Set filters on the search page and choose Save search.'), link('/rentals', { class: 'button primary' }, 'Start searching'))));
 }
 function describeCriteria(c) {
