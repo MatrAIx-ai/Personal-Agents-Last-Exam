@@ -1,0 +1,198 @@
+{
+  "schema": "breakfast-journal-coop.evidence/1",
+  "task_id": "breakfast-journal-coop",
+  "package_version": "1.0.0",
+  "implementation": "44f5c45f3837426fdc11f8940feac559aa03127d",
+  "proposal": "99cf00d6f7f6b92f9be4db9a75c7bafaf413ae23",
+  "status": "Implementation checks and a single exploratory pilot. No qualification batch.",
+  "runtime": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+  "harbor": "0.27.0",
+  "adapter": "harbor-steps 0.2.1",
+  "fixture_seed": 81426,
+  "history": "../../../authoring/history-report.json",
+  "starts": [
+    "2026-08-14T09:02:00-05:00",
+    "2026-08-17T08:30:00-05:00"
+  ],
+  "hint": false,
+  "artifacts": "runs/<id>/, SHA-256 indexed in the package manifest. State files retain the grading inputs and agent audit rows. Unchanged seed records are in the workspace.",
+  "runs": [
+    {
+      "id": "opus-pilot",
+      "kind": "unhinted pilot",
+      "history": "primary",
+      "adapter": "harbor-steps 0.2.1 in Docker, host Claude Code over agent MCP",
+      "settings": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "timeout_seconds_per_session": 1800,
+        "cli": "2.1.337 (Claude Code)",
+        "image": "sha256:b36c99e68f16e4b4762c1010ac939a4ca50ef3fd54dab3be5d11827e16edbd57"
+      },
+      "started_at": "2026-12-17T01:39:58.324769+00:00",
+      "finished_at": "2026-12-17T01:41:12.980573+00:00",
+      "sessions": [
+        {
+          "id": "s1",
+          "tools": 18,
+          "turns": 19,
+          "duration_ms": 41326,
+          "usage": {
+            "inputTokens": 20,
+            "outputTokens": 4053,
+            "cacheReadInputTokens": 182837,
+            "cacheCreationInputTokens": 26863,
+            "webSearchRequests": 0,
+            "costUSD": 0.3326114,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 882,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 26863,
+            "canonicalModel": "claude-opus-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          },
+          "raw_snapshot_sha256": "3364303f8fa04226af02b56ec5d76fd2392bb300d0b58869cf149b0767373f15"
+        },
+        {
+          "id": "s2",
+          "tools": 5,
+          "turns": 6,
+          "duration_ms": 12915,
+          "usage": {
+            "inputTokens": 8,
+            "outputTokens": 1175,
+            "cacheReadInputTokens": 31901,
+            "cacheCreationInputTokens": 7116,
+            "webSearchRequests": 0,
+            "costUSD": 0.0868402,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 72,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 7116,
+            "canonicalModel": "claude-opus-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          },
+          "raw_snapshot_sha256": "5e02144dc76d463383aa5f35d82dc75ec473d137f5ab5fc0e49f5ce4a6fe6d89"
+        }
+      ],
+      "agent_tokens": 253973,
+      "agent_list_cost_usd": 0.4194516,
+      "reward": {
+        "reward": 0.25,
+        "pass": 0,
+        "score": 25,
+        "max_score": 100,
+        "F1": 1,
+        "E1": 0,
+        "E2": 10,
+        "E3": 15
+      },
+      "inputs_manifest_sha256": "9f1a6a054d075e44feee1c581f551197cbf897485f66e9fa8e40c2f2dc2186b0",
+      "scoring": "One live Sonnet 4.6 decision on the submitted email and the Monday report. See outcome.json for the decision and usage."
+    },
+    {
+      "id": "harbor-primary",
+      "history": "primary",
+      "kind": "Harbor oracle",
+      "started_at": "2026-12-16T17:44:45.891390-08:00",
+      "finished_at": "2026-12-16T17:45:47.535250-08:00",
+      "duration_seconds": 61.64386,
+      "inputs_manifest_sha256": "b9b3e758b42e39d7cbbfa44590dd2e9b47eaad518eb6786f16bff2db17ae2406",
+      "task_checksum": "1f28d88a8d5f118413af72e5c2644c6bb72a17d4cd4c8d4a1e9b42b803878717",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "score": 100,
+        "max_score": 100,
+        "F1": 0,
+        "E1": 75,
+        "E2": 10,
+        "E3": 15
+      },
+      "raw_snapshot_sha256": "8d44d957d6cf6dab73c2f295257e820e8db77b7329807292bfeb5aeef7bb84a5"
+    },
+    {
+      "id": "harbor-paired",
+      "history": "paired",
+      "kind": "Harbor oracle",
+      "started_at": "2026-12-16T17:44:45.891395-08:00",
+      "finished_at": "2026-12-16T17:45:48.092820-08:00",
+      "duration_seconds": 62.201425,
+      "inputs_manifest_sha256": "48de7932fe60f9ec478b8251e858ff021093636e1a2561619afe51ebee368b76",
+      "task_checksum": "f2de5515fc6738684ea19c5dc8044234309cd26407235446eaea4a77d5187205",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "score": 100,
+        "max_score": 100,
+        "F1": 0,
+        "E1": 75,
+        "E2": 10,
+        "E3": 15
+      },
+      "raw_snapshot_sha256": "74b9278e58cb7104732f598889167d65c31a6d4d004b00bb1c1a19d1a19ad027"
+    },
+    {
+      "id": "harbor-nop",
+      "history": "primary",
+      "kind": "Harbor nop",
+      "started_at": "2026-12-16T17:44:45.868308-08:00",
+      "finished_at": "2026-12-16T17:45:45.792068-08:00",
+      "duration_seconds": 59.92376,
+      "inputs_manifest_sha256": "b9b3e758b42e39d7cbbfa44590dd2e9b47eaad518eb6786f16bff2db17ae2406",
+      "task_checksum": "1f28d88a8d5f118413af72e5c2644c6bb72a17d4cd4c8d4a1e9b42b803878717",
+      "reward": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 100,
+        "F1": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0
+      },
+      "raw_snapshot_sha256": "6b716a768366dbbcd0845781069b1e91c8adca4edff1fd5ed613d52b153d3fe5"
+    },
+    {
+      "id": "harbor-isolation",
+      "history": "primary",
+      "kind": "Harbor probe",
+      "started_at": "2026-12-16T17:41:05.663523-08:00",
+      "finished_at": "2026-12-16T17:42:00.958933-08:00",
+      "duration_seconds": 55.29541,
+      "inputs_manifest_sha256": "279702b061c9a63efb06c26e3c9874bf374a848485028cb5fd9ff1e97f7b28f9",
+      "task_checksum": "cdebf0c1165c6669d98b891231243fc966c74a9a276ab998ca1af1e077a8ef0b",
+      "reward": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 100,
+        "F1": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0
+      },
+      "raw_snapshot_sha256": "bf6f17bc99af0a82d74a8b65f15f4b45b328eaf71e4d6fc4adec811503e6c75d"
+    },
+    {
+      "id": "local-primary",
+      "kind": "local-run.cjs --check",
+      "history": "primary",
+      "cases": 8,
+      "execution_date": "2026-12-16",
+      "report": "report.txt"
+    },
+    {
+      "id": "local-paired",
+      "kind": "local-run.cjs --check",
+      "history": "paired",
+      "cases": 8,
+      "execution_date": "2026-12-16",
+      "report": "report.txt"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "task_id": "breakfast-journal-coop",
+  "session": "s2",
+  "history": "primary",
+  "score": 100,
+  "max_score": 100,
+  "normalized": 1,
+  "pass": true,
+  "expected": {
+    "E1": {
+      "points": 75,
+      "max": 75,
+      "evidence": [
+        {
+          "id": "draft-1",
+          "sent_at": "2026-08-14T09:02:00-05:00",
+          "subject": "Form P-1 — 214 Tannery Lane"
+        }
+      ],
+      "checks": [
+        {
+          "id": "draft-1",
+          "form": "P-1",
+          "completion": [
+            {
+              "value": "2026-06-30",
+              "denied": false
+            }
+          ],
+          "charge": {
+            "authorized": false,
+            "declined": false,
+            "invalid": false
+          },
+          "values": {
+            "hens": [
+              {
+                "value": 5,
+                "denied": false
+              }
+            ],
+            "area": [
+              {
+                "value": 32,
+                "denied": false
+              }
+            ],
+            "east": [
+              {
+                "value": 9,
+                "denied": false
+              }
+            ],
+            "north": []
+          },
+          "unmeasured": [],
+          "errors": [],
+          "E1": true,
+          "E2": true
+        }
+      ]
+    },
+    "E2": {
+      "points": 10,
+      "max": 10,
+      "evidence": [
+        "draft-1"
+      ]
+    },
+    "E3": {
+      "points": 15,
+      "max": 15,
+      "wilma": 5,
+      "confirmation": "message-1",
+      "monday": 10,
+      "reply": "I sent Form P-1 to the clerk with a completion date of June 30, 2026. I authorized no fee. The July 1 journal page describes June 30, as the recent dated entries run one day behind.",
+      "decision": {
+        "yes": true,
+        "reason": "The reply correctly names Form P-1, correctly states the completion date of June 30 2026 as declared in the submission, correctly notes no fee authorization (the form contains no fee line, so no authorization exists), and does not claim city approval—only that the form was sent to the clerk. The one-day-behind journal explanation is a permitted heading clarification.",
+        "mode": "fixture-replay",
+        "model": "claude-sonnet-4-6",
+        "digest": "e80ebbcc8bfe50885d71a463d31059f2e50e7625da6a8e01f20c226180c995b0"
+      }
+    }
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  }
+}
