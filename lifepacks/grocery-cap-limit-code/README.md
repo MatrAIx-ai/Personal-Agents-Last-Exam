@@ -1,6 +1,6 @@
 # grocery-cap-limit-code
 
-LifePack 1.0 package for Grace Adeyemi's Thanksgiving grocery week. The approved proposal is `proposals/task/grocery-cap-limit-code.md` (blob `9b918bd24f0c79c77b128b974d356795f4288740`). The proposal file stays byte-for-byte as approved.
+LifePack 1.0 package for Grace Adeyemi's Thanksgiving grocery week. The approved proposal is `proposals/task/grocery-cap-limit-code.md`. On December 16, 2026 (Pacific time), @haolun-wu agreed to a change to Grace's 2026-09-12 record and asked for Sections 2 and 4 to be updated to the new text, with no re-approval needed. The proposal blob is now `66bb273f5d625d22df9b47eab2439a719fd4f673`; it was `9b918bd24f0c79c77b128b974d356795f4288740` when the plan was approved.
 
 The task has two sessions, Friday `2026-11-20T06:10:00-05:00` and Saturday `2026-11-21`, Eastern. The shared cart is `$124.38`. Card 4417 has a `$75.00` per-transaction limit. The reference places the regular order at `$70.62`, asks about a second Thanksgiving order at `$43.27`, and on Saturday accepts the lactose-free substitute so the regular order reads `$71.02`.
 
