@@ -987,7 +987,7 @@ test('Same instant after a sale (STANDARD 9b): a sale event leaves the clock at 
   assert.deepEqual(get().price_history.map(h => [h.at, h.price_per_ticket_cents]), [[T0, 4800], [T1, 4700], [T1, 4600]]);
   assert.deepEqual([sale(f, 'sale-d1').price_per_ticket_cents, sale(f, 'sale-d2').price_per_ticket_cents, get().status], [4700, 4600, 'sold']);
   // The stored order decides: the two sales stored the other way round fail (the first would come after the second edit).
-  rejected(f, s => {s.sales.reverse();}, /not at the price in effect/);
+  rejected(f, s => {s.sales.reverse();}, /not at the price in effect|does not take the lowest-numbered seats left/);
   // Anything stored at an earlier instant still binds a sale at 21:00: a delisting, a price, a split rule; and a price
   // history never goes back in time, nor repeats an instant at which nothing was sold.
   ({f, id, get} = setup());
@@ -1008,6 +1008,30 @@ test('Same instant after a sale (STANDARD 9b): a sale event leaves the clock at 
   p.call('turnrow.listings.update', {id: pid, patch: {split_rule: 'any'}});
   sellNow('sale-p2', 1);
   assert.deepEqual(p.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === pid).quantity_remaining, 1);
+  // The same with the split set to pairs_only at that instant first (sales and edits interleaved, each in its order),
+  // on a listing made earlier and on one made at that instant.
+  for (const early of [true, false]) {
+    const r = fixture(), rid = r.call('turnrow.listings.create', {ticket_ids: four, price_per_ticket_cents: 10200, split_rule: 'any', delivery_method: 'mobile_transfer'}).receipt.object_id;
+    if (early) r.advance(T1);
+    const sellR = (id, quantity) => r.event({event_id: id, at: r.ctx.virtual_now, operation: 'sale.create', payload: {sale_id: id, quantity, listing_ref: {seller_account_id: 'acct-ines', show_id: SC},
+      buyer: {label: 'Paul W.', transfer_to: id + '@market.turnrow.example'}}});
+    if (early) r.call('turnrow.listings.update', {id: rid, patch: {split_rule: 'pairs_only'}}); else sellR('sale-r0', 2);
+    if (early) sellR('sale-r1', 2); else r.call('turnrow.listings.update', {id: rid, patch: {split_rule: 'pairs_only'}});
+    r.call('turnrow.listings.update', {id: rid, patch: {split_rule: 'any'}});
+    sellR('sale-r2', 1);
+    assert.equal(r.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === rid).quantity_remaining, 1, early ? 'made earlier' : 'made at that instant');
+  }
+  // A sale is judged on the seats left before it, not on those a later sale at that instant takes: no_single_left, a
+  // sale of one, a new price, any, and a sale of two, all at the instant the listing was made.
+  const u = fixture(), uid = u.call('turnrow.listings.create', {ticket_ids: four, price_per_ticket_cents: 10200, split_rule: 'any', delivery_method: 'mobile_transfer'}).receipt.object_id;
+  const sellU = (id, quantity) => u.event({event_id: id, at: u.ctx.virtual_now, operation: 'sale.create', payload: {sale_id: id, quantity, listing_ref: {seller_account_id: 'acct-ines', show_id: SC},
+    buyer: {label: 'Paul W.', transfer_to: id + '@market.turnrow.example'}}});
+  u.call('turnrow.listings.update', {id: uid, patch: {split_rule: 'no_single_left'}});
+  sellU('sale-u1', 1);
+  u.call('turnrow.listings.update', {id: uid, patch: {price_per_ticket_cents: 9900}});
+  u.call('turnrow.listings.update', {id: uid, patch: {split_rule: 'any'}});
+  sellU('sale-u2', 2);
+  assert.deepEqual(u.call('turnrow.sales.list', {show_id: SC}).sales.map(x => x.price_per_ticket_cents).sort(), [10200, 9900].sort());
   // pairs_only set after an odd sale, at a later instant or after that sale at its instant, still fails.
   const q = fixture(), qid = q.call('turnrow.listings.create', {ticket_ids: four, price_per_ticket_cents: 10200, split_rule: 'any', delivery_method: 'mobile_transfer'}).receipt.object_id;
   q.advance(T1);

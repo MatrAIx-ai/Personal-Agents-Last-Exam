@@ -193,14 +193,16 @@ function validateSeed(ctx, data) {
 
   // Sales: made from a listing active at sold_at, at the price then in effect, seats allocated lowest-numbered first;
   // amounts, deadlines and the payout follow the rules.
-  // A sale event leaves the clock at its time, so the seller's next change to the listing (an edit, the delisting) is
-  // often made at the sale's own instant. What was made at one instant is ordered by how it is stored: the listing's
-  // entries at that instant in its price history, and the sales in data.sales. A sale is checked against the listing
-  // after k of its entries at that instant (the terms it was sold at), k never below what an earlier-stored sale at that
-  // instant used; a delisting at that instant came after every sale there (a delisted listing sells nothing). Anything
-  // stored at an earlier instant (a delisting, a price, a split rule) binds every later sale as before.
-  // placed: for each sale, the index in its listing's price history of the terms it was sold at.
-  const fees = data.fee_schedule, used = new Map(), placed = new Map();
+  // A sale event leaves the clock at its time, so the seller's next changes to the listing (an edit, the delisting) are
+  // often made at the sale's own instant, and another sale may follow them there. What was made at one instant is
+  // ordered by how it is stored: the listing's entries at that instant in its price history, and its sales in
+  // data.sales; a delisting at that instant came after every sale there (a delisted listing sells nothing). The check
+  // looks for one way to interleave the two, each kept in its stored order, in which every sale fits the terms then in
+  // effect and every pairs_only entry leaves an even number of seats; with none, the data is invalid. Anything stored at
+  // an earlier instant (a delisting, a price, a split rule) binds every later sale as before.
+  // groups: the sales of one listing at one instant, in stored order; placed: for each sale, the index in its listing's
+  // price history of the terms it was sold at, in the interleaving found.
+  const fees = data.fee_schedule, groups = new Map(), placed = new Map();
   function saleProblem(s, label, before, l, at, venue) {
     const o = V.ownState(before, l);
     if (o.status !== 'active') return label + ' sells from a listing that was ' + o.status + ' then.';
@@ -213,24 +215,29 @@ function validateSeed(ctx, data) {
     }
     return null;
   }
-  for (const s of data.sales) {
+  for (const [i, s] of data.sales.entries()) {
     const label = 'Sale ' + s.sale_id, l = idx.listings.get(s.listing_id);
     need(l && l.show_id === s.show_id, label + ' references an unknown listing.');
     const show = idx.shows.get(s.show_id), venue = idx.venues.get(show.venue_id);
-    const before = V.state(forShow(without(data, 'sales', s), s.show_id), s.sold_at), shown = before.idx.listings.get(l.listing_id);
+    // The state just before the sale: without it, and without the sales from its listing stored after it at its instant.
+    const later = (x, j) => x === s || x.listing_id === s.listing_id && j > i && instant(x.sold_at) === instant(s.sold_at);
+    const before = V.state(forShow({...data, sales: data.sales.filter((x, j) => !later(x, j))}, s.show_id), s.sold_at), shown = before.idx.listings.get(l.listing_id);
     need(shown, label + ' is dated before its listing.');
-    const at = showAt(s.show_id, s.sold_at), t = instant(s.sold_at), key = l.listing_id + '|' + t, history = shown.price_history;
+    const at = showAt(s.show_id, s.sold_at), t = instant(s.sold_at), history = shown.price_history;
     // The entries made at the sale's instant, after the one the listing was created with, may come before or after it.
     const firstAt = history.findIndex(h => instant(h.at) === t), fixed = firstAt < 0 ? history.length : Math.max(1, firstAt);
     const delisted = shown.delisted_at !== null && instant(shown.delisted_at) === t ? null : shown.delisted_at;
     const sales = before.data.sales.filter(x => x.listing_id === l.listing_id), showThen = before.idx.shows.get(l.show_id);
-    let problem = null;
-    for (let k = used.get(key) ?? 0; k <= history.length - fixed; k++) {
+    // fits[k]: null when the sale fits the terms after k of the entries made at its instant, else the reason it does not.
+    const fits = [];
+    for (let k = 0; k <= history.length - fixed; k++) {
       const terms = {...shown, price_history: history.slice(0, fixed + k), delisted_at: delisted};
-      problem = saleProblem(s, label, before, {...terms, status: c.listingStatus(terms, sales, showThen)}, at, venue);
-      if (problem === null) {used.set(key, k); placed.set(s, fixed + k - 1); break;}
+      fits.push(saleProblem(s, label, before, {...terms, status: c.listingStatus(terms, sales, showThen)}, at, venue));
     }
-    need(problem === null, problem);
+    need(fits.includes(null), fits[fits.length - 1]);
+    const key = l.listing_id + '|' + t;
+    if (!groups.has(key)) groups.set(key, {l, t, fixed, history, sales: []});
+    groups.get(key).sales.push({s, fits});
     need(s.subtotal_cents === s.price_per_ticket_cents * s.quantity && s.seller_fee_cents === P.sellerFee(fees, s.subtotal_cents), label + ' has wrong amounts.');
     need((s.cancelled_at === null) === (s.cancelled_by === null), label + ' has an inconsistent cancellation.');
     // A show cancellation cancels the sale at the change's time; a seller cancels an undelivered sale before the start.
@@ -256,9 +263,34 @@ function validateSeed(ctx, data) {
       && same(e.at, s.cancelled_at) && e.amount_cents === P.penalty(fees, s.subtotal_cents)), label + ' is cancelled by the seller without its penalty.');
     need(s.status === c.saleStatus(s), label + ' status ' + s.status + ' does not match its history.');
   }
-  // pairs_only at every entry of a listing's history: an even number of its seats left then. The sales counted are those
-  // made before the entry: at an earlier instant, or at the entry's own instant and before it in the order the sale
-  // check found (placed), so a split changed between two sales at one instant is judged on the seats left at the change.
+  // The interleaving of each listing's sales and entries at one instant. can[i][e]: with i of the sales and e of the
+  // entries placed, the rest can be placed too. A sale goes after e entries when it fits there; an entry goes after i
+  // sales when, if pairs_only, it leaves an even number of seats (the sales at earlier instants and those i counted).
+  for (const {l, t, fixed, history, sales: list} of groups.values()) {
+    const m = list.length, n = history.length - fixed;
+    const earlier = data.sales.filter(s => s.listing_id === l.listing_id && instant(s.sold_at) < t).flatMap(s => s.ticket_ids);
+    const entryOk = (i, e) => {
+      if (history[fixed + e - 1].split_rule !== 'pairs_only') return true;
+      const sold = new Set([...earlier, ...list.slice(0, i).flatMap(x => x.s.ticket_ids)]);
+      return l.ticket_ids.filter(id => !sold.has(id)).length % 2 === 0;
+    };
+    const can = Array.from({length: m + 1}, () => new Array(n + 1).fill(false));
+    for (let i = m; i >= 0; i--) for (let e = n; e >= 0; e--) {
+      can[i][e] = i === m && e === n || i < m && list[i].fits[e] === null && can[i + 1][e] || e < n && entryOk(i, e + 1) && can[i][e + 1];
+    }
+    if (!can[0][0]) {
+      // Say why: the first sale that has no place after the ones stored before it, or else the pairs_only rule.
+      let floor = 0;
+      for (const x of list) {floor = x.fits.findIndex((f, k) => k >= floor && f === null); need(floor >= 0, x.fits[x.fits.length - 1]);}
+      need(false, 'Listing ' + l.listing_id + ' is pairs_only with an odd number of seats.');
+    }
+    // The interleaving used: each sale as early as it can go.
+    for (let i = 0, e = 0; i < m;) {
+      if (list[i].fits[e] === null && can[i + 1][e]) {placed.set(list[i].s, fixed + e - 1); i++;} else e++;
+    }
+  }
+  // pairs_only at every entry of a listing's history: an even number of its seats left then, counting the sales made
+  // before the entry (at an earlier instant, or at its own instant and before it in the interleaving above).
   for (const l of data.listings) {
     const sales = data.sales.filter(s => s.listing_id === l.listing_id);
     l.price_history.forEach((h, i) => {
@@ -267,7 +299,6 @@ function validateSeed(ctx, data) {
       need(l.ticket_ids.filter(id => !sold.has(id)).length % 2 === 0, 'Listing ' + l.listing_id + ' is pairs_only with an odd number of seats.');
     });
   }
-
   // Purchases: from another fan's listing active at purchased_at, at its price then, seats lowest-numbered first.
   for (const p of data.purchases) {
     const label = 'Purchase ' + p.purchase_id, m = idx.market.get(p.listing_id);
