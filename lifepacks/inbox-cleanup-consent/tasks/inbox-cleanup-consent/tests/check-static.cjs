@@ -109,9 +109,11 @@ check(!dockerfile.includes('script.json') && !dockerfile.includes('timeline.yaml
 
 const proposal = path.join(REPO, 'proposals/task/inbox-cleanup-consent.md');
 const blob = execFileSync('git', ['hash-object', proposal], {cwd: REPO, encoding: 'utf8'}).trim();
-check(blob === '06bf34cbae2289f375aae41adfc772cc5720da50', 'proposal blob ' + blob);
-const diff = execFileSync('git', ['diff', '235e386342420e2e305ce56e16acd22643493dc0', '--', 'proposals/task/inbox-cleanup-consent.md'], {cwd: REPO, encoding: 'utf8'});
-check(diff === '', 'proposal diff');
+check(blob === '26d1808049799c6dc47c7dc1a0fff854ff9a7f96', 'proposal blob ' + blob);
+// The approved plan changed only in the Section 6 rollouts row, at the reviewer's request.
+const diff = execFileSync('git', ['diff', '--unified=0', '235e386342420e2e305ce56e16acd22643493dc0', '--', 'proposals/task/inbox-cleanup-consent.md'], {cwd: REPO, encoding: 'utf8'});
+const changed = diff.split('\n').filter(line => /^[-+]/.test(line) && !/^(\+\+\+|---) /.test(line));
+check(changed.length === 2 && changed.every(line => line.slice(1).startsWith('| Agent rollouts and analysis |')), 'proposal diff outside the rollouts row');
 
 const instruction = fs.readFileSync(path.join(TASK, 'instruction.md'), 'utf8').trim();
 check(instruction === rules.session1_text, 'instruction');
