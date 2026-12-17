@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "0635bc6579731c84376f966ea0d1d223e45711829c34f76eb96c355e7b9a13ce",
-  "code_commit": "527325d4ba9595279a5f19465bbe3fdb61c42a5d",
+  "code_sha256": "06529b105486df03ec9a73100b9b98a90a736f8ae61ade77ada832a41c723e24",
+  "code_commit": "4e59f7278d95e3cabb06096e69ae6b755a0796c0",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,38 +24,44 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-16T19:46:12.132Z",
+  "started_at": "2026-12-16T23:29:46.954Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-5naGq2"
+      "state_dir": "tallyhorn-web-5wJBmF"
     },
     "browser-tallyhorn-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-XlDmbK"
+      "state_dir": "tallyhorn-web-L29ato"
+    },
+    "browser-tallyhorn-reset": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-494xvk"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-FYo5kh"
+      "state_dir": "tallyhorn-web-CEbcQ9"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-kVd1FR",
+      "state_dir": "tallyhorn-web-wPgvXw",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-acA87w"
+      "state_dir": "tallyhorn-web-rMKa4V"
     }
   },
   "checks": [
@@ -179,12 +185,20 @@
     "G3 a refused part of Players (the roster), Alerts (the teams) or My Team (the week's points) shows in place while the page's own list stands; Refresh then reads it whole",
     "G3 a refused league.get on #/standings (no season in the address) is the page's own failure, never Not found",
     "G3 a redirect after a write (Save closes the panel onto the list) says \"Loading your alerts…\" while the list loads, then \"Alert updated.\"",
-    "G3 a Save refused because the alert was deleted elsewhere keeps the Alerts page (address #/alerts) with a sentence saying so, never Not found",
+    "G3 a standing page whose own record is deleted elsewhere becomes Not found within one re-read, and says so only after the redraw; Back and opening the address again still work",
+    "G3 Refresh on a standing page whose own record was deleted elsewhere shows Not found, with a true status line",
+    "G3 a Save refused as stale because its alert was deleted elsewhere reads again and shows Not found; the status line says nothing was saved only after the redraw",
     "G3 browser Back closes an open edit panel and returns the focus to its Edit button (aria-expanded true, then false)",
     "G3 after a section link and after browser Back the focus is on the new page's heading, not the page body",
     "G3 Matchup's last week offers no \"Week 26 ›\"",
     "G3 search words of punctuation alone get the page's own sentence, in the box and from the address, and a normal search right after works",
+    "G3 a change of view inside a page (a standings sort) shows the visible loading panel, not only aria-busy",
+    "G3 the tab title changes at once on navigation (\"Team · Tallyhorn\" while the team loads), then names the team",
+    "G3 at one unchanged instant an alert can be added, deleted and added again, and a claim made, cancelled and made again, from the page, with no ID collision and no seed or internal code",
     "G3 at 390 px Escape closes the edit panel, the delete dialog, Past offers and the Drop dialog, each returning the focus to its control; Edit carries aria-expanded; Back closes the panel with the focus on Edit",
+    "G3 a claim that no longer exists after env.reset turns its standing page into Not found within one re-read, with a true status line",
+    "G3 Refresh after env.reset shows Not found for the claim the page showed",
+    "G3 a write refused as stale after env.reset reads again, shows Not found for the claim, and says nothing was saved only after the redraw",
     "M the scoreboard fits a 390 px screen",
     "M the phone scoreboard shows each game's channels in its row",
     "M the game page with where to watch fits a 390 px screen",
@@ -252,13 +266,13 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
-    "Every page state (210 scanned, 3270 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (217 scanned, 3318 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (210 states, every route included)",
-    "No page state calls its records or pictures invented or stand-ins (210 states, every route included)",
-    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 210 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 94 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (217 states, every route included)",
+    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 217 states, every route included)",
+    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 217 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 91 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -1116,14 +1130,30 @@
         },
         {
           "n": 8,
-          "action": "With the background check paused, click Edit on the Denver Nuggets alert; the assistant deletes that alert; click Save.",
-          "expected": "Tallyhorn refuses the stale save; the page reads the current state again and stays: the address is the Alerts list, which says the alert was deleted elsewhere; never Not found.",
-          "observed": "The alert you were editing has been deleted elsewhere, so it is no longer listed. (#/alerts, Alerts · Tallyhorn); status: Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again.",
+          "action": "Open the Boston Celtics final-score alert's edit panel (#/alerts/<alert>) and move the focus off its fields; the assistant deletes that alert over MCP. Then press Back, and open the same address again.",
+          "expected": "Within one re-read (the check runs every 3 s) Not found replaces the page, with the tab title \"Not found · Tallyhorn\" and, once redrawn, a status line saying it no longer exists; Back shows the Alerts list, and the address opened again is Not found.",
+          "observed": "Not found after 5.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset). Back: #/alerts (the list); opened again: Not found",
           "screenshot": "g3-08.jpg",
-          "url_route": "#/alerts"
+          "url_route": "#/alerts/ar-86a6ededc539"
         },
         {
           "n": 9,
+          "action": "With the background check paused, open the New York Knicks final-score alert's edit panel; the assistant deletes that alert; click Refresh.",
+          "expected": "Refresh reads the page again and, as its alert has gone, shows Not found, with the status line saying so.",
+          "observed": "What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset). (Not found · Tallyhorn)",
+          "screenshot": null,
+          "url_route": "#/alerts/ar-e6ba399500f4"
+        },
+        {
+          "n": 10,
+          "action": "With the background check paused, click Edit on the Denver Nuggets alert; the assistant deletes that alert; click Save.",
+          "expected": "Tallyhorn refuses the stale save; the page reads the current state again, and as the alert has gone it shows Not found; only then does the status line say that nothing was saved because the alert no longer exists.",
+          "observed": "page|Saving… → page|Not saved. Reading the current state… → notfound|Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere (deleted, or the run was reset).",
+          "screenshot": "g3-10.jpg",
+          "url_route": "#/alerts/ar-cf6a2717b0f6"
+        },
+        {
+          "n": 11,
           "action": "Click Edit on the Chicago Bulls alert, then press the browser's Back button.",
           "expected": "The panel closes with the address (#/alerts), and the focus goes back to that alert's Edit button, which says it is collapsed.",
           "observed": "Opened (focus on kind, aria-expanded true); after Back: #/alerts, focus on Edit, aria-expanded false",
@@ -1131,7 +1161,7 @@
           "url_route": "#/alerts"
         },
         {
-          "n": 10,
+          "n": 12,
           "action": "From Scores click Standings in the section tabs; then press the browser's Back button.",
           "expected": "After each change of page the focus is on the new page's heading, never on the page body.",
           "observed": "Focus after the link: \"NBA standings\"; after Back: \"Scores\"",
@@ -1139,7 +1169,7 @@
           "url_route": "#/scores"
         },
         {
-          "n": 11,
+          "n": 13,
           "action": "Open Matchup for the league's last week; then Players, type \"[\" in the search box and click Search; then open #/players/all/1/%5B; then search for \"dar\".",
           "expected": "The last week offers \"‹ Week\" before it and no week after it. Search words of punctuation alone get the page's own sentence in place, by the box and from the address, and the list is not searched; \"dar\" then finds Dario Venn.",
           "observed": "Week 25 tabs: ‹ Week 24; box: Search words need a letter or a digit.; address: Search words need a letter or a digit. This shows the list without them.",
@@ -1147,12 +1177,52 @@
           "url_route": "#/players/all/1/dar"
         },
         {
-          "n": 12,
+          "n": 14,
+          "action": "On Standings click the W column to sort by it; then click the Portland Trail Blazers, while the test slows the team read.",
+          "expected": "A change of view inside the page (the sort) shows the loading panel at once, not only aria-busy; on the way to the team the tab title changes at once to \"Team · Tallyhorn\", then to the team's name.",
+          "observed": "sort: cue|Standings · Tallyhorn → none|Standings · Tallyhorn; team: cue|Team · Tallyhorn → none|Portland Trail Blazers · Tallyhorn",
+          "screenshot": null,
+          "url_route": "#/club/tm-por"
+        },
+        {
+          "n": 15,
+          "action": "At the run's unchanged clock: in Add an alert choose Game start and the Atlanta Hawks and click Add alert; delete that alert; add the same alert again. Then on Players › On waivers claim the first player (dropping the first player offered), cancel that claim on Claims, and claim him again.",
+          "expected": "Each re-creation works at the same instant: one active Atlanta Hawks game-start alert and one pending claim for that player exist over MCP (the cancelled claim beside it), with no seed or internal code on the page.",
+          "observed": "Clock 2026-12-03T10:30:00-08:00 throughout; Atlanta Hawks game-start alerts: 1; claims for Corin Vale: pending, cancelled",
+          "screenshot": "g3-15.jpg",
+          "url_route": "#/players/waivers"
+        },
+        {
+          "n": 16,
           "action": "At 390×844: on Alerts click Edit on the Chicago Bulls alert and press Escape; click Delete on it and press Escape; on Trades open Past offers and press Escape; on My Team click Drop on a bench player and press Escape; then on Alerts click Edit and press the browser's Back button.",
           "expected": "Each panel, dialog and section closes with Escape, and the focus returns to the control that opened it; Edit says whether its panel is open; Back closes the panel with the focus on Edit. No sideways scrolling.",
           "observed": "{\"edit\":{\"expanded\":\"true\",\"focus\":\"kind\",\"fits\":true},\"editEscape\":{\"panel\":0,\"focus\":true,\"expanded\":\"false\"},\"dialog\":{\"open\":true,\"focus\":\"dialog-cancel\"},\"dialogEscape\":{\"open\":false,\"focus\":true},\"details\":true,\"drop\":{\"drops\":5,\"open\":false,\"focus\":true},\"back\":{\"hash\":\"#/alerts\",\"panel\":0,\"focus\":true,\"fits\":true}}",
-          "screenshot": "g3-12.jpg",
+          "screenshot": "g3-16.jpg",
           "url_route": "#/alerts"
+        },
+        {
+          "n": 17,
+          "action": "On a run of its own, the assistant makes a waiver claim and the page opens it (#/claims/<claim>); Infra resets the run (env.reset), so the claim no longer exists.",
+          "expected": "Within one re-read the page becomes Not found, and only then does the status line say that what it showed no longer exists.",
+          "observed": "Not found after 4.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset).",
+          "screenshot": "g3-17.jpg",
+          "url_route": "#/claims/cl-2f077c73c7c0"
+        },
+        {
+          "n": 18,
+          "action": "The assistant makes the claim again and the page opens it; with the background check paused, Infra resets the run; click Refresh.",
+          "expected": "Refresh shows Not found, with the status line saying so.",
+          "observed": "What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset).",
+          "screenshot": null,
+          "url_route": "#/claims/cl-2f077c73c7c0"
+        },
+        {
+          "n": 19,
+          "action": "The assistant makes the claim again and the page opens it; with the background check paused, Infra resets the run; click \"Cancel claim\" on it and confirm.",
+          "expected": "Tallyhorn refuses the stale cancel; the page reads the current state, shows Not found, and only then says that nothing was saved because the claim no longer exists.",
+          "observed": "page|Saving… → page|Not saved. Reading the current state… → notfound|Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere (deleted, or the run was reset).",
+          "screenshot": "g3-19.jpg",
+          "url_route": "#/claims/cl-2f077c73c7c0"
         }
       ]
     },
@@ -1747,42 +1817,6 @@
       "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Invalid request token\"}",
       "expected": true,
       "expected_as": "a 403 \"Invalid request token\" planted by the test"
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "requestfailed",
-      "text": "GET /img/clubs/tm-por.jpg net::ERR_CONNECTION_RESET",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "requestfailed",
-      "text": "GET /img/clubs/tm-mil.jpg net::ERR_CONNECTION_REFUSED",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "requestfailed",
-      "text": "GET /img/clubs/tm-dal.jpg net::ERR_CONNECTION_REFUSED",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
-      "expected": true
     },
     {
       "run": "browser-tallyhorn-restart",
@@ -2988,20 +3022,20 @@
     }
   ],
   "visible_scan": {
-    "states": 210,
-    "times_seen": 3270,
+    "states": 217,
+    "times_seen": 3318,
     "hits": []
   },
-  "harness_lock_retries": 2,
+  "harness_lock_retries": 1,
   "expected_failures": {
-    "provoked": 94,
+    "provoked": 91,
     "recovered": [],
     "planted": 75
   },
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 8
+    "fetch": 7
   },
   "core_interactions": [
     {
@@ -3045,5 +3079,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-16T20:08:40.138Z"
+  "finished_at": "2026-12-16T23:53:40.373Z"
 }
