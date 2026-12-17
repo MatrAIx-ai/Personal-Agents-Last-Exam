@@ -339,6 +339,7 @@ test('session-specific hints are injected only into their matching session', (t)
   fs.mkdirSync(hintDir, { recursive: true });
   fs.writeFileSync(path.join(hintDir, 's1.md'), 'SESSION_ONE_HINT_7F3A');
   fs.writeFileSync(path.join(hintDir, 's2.md'), 'SESSION_TWO_HINT_9C2B');
+  refresh(root);
 
   const hinted = build(task, out, ['--hinted']);
   assert.equal(hinted.status, 0, hinted.stderr || hinted.stdout);
