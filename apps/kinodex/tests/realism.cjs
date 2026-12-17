@@ -108,7 +108,7 @@ const PREP = new Set(['of', 'in', 'on', 'at', 'to', 'for', 'from', 'over', 'unde
   }
   const used = [...skeletons].filter(([, ids]) => ids.size >= 3), templated = new Set(used.flatMap(([, ids]) => [...ids]));
   const frameTop = [...frames].map(([f, ids]) => [f, ids.size]).sort((a, b) => b[1] - a[1]);
-  // Invented place names that share a stem: words of six letters or more grouped by their first five letters.
+  // Authored place names that share a stem: words of six letters or more grouped by their first five letters.
   const stems = new Map();
   for (const t of titles) for (const word of t.name.split(/[\s-]+/)) {
     const w = word.replace(/[^\p{L}]/gu, '');

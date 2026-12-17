@@ -752,7 +752,7 @@ test('T13 fixture checks from the construction plan: scale, references, diary ra
   }
   // The runtime reads an MCP request as one line of at most 2 MiB (runtime/core/mcp.cjs). env.load_seed sends the seed as
   // compact JSON with the binding, policies and dataset, so each compact seed stays under 1,950,000 bytes to leave room for them.
-  // (The real catalog is larger than the invented one was, so the earlier 1.5 MiB margin no longer holds.) The evaluation
+  // (The real catalog is larger than the authored one was, so the earlier 1.5 MiB margin no longer holds.) The evaluation
   // dataset's seed, the largest, is held to the same bound.
   const size = ['../fixtures/minimal.json', '../examples/task-data/seed.json', '../data/evaluation/seed.json'].map(file => Buffer.byteLength(JSON.stringify(require(file))));
   assert.ok(size.every(n => n < 1950000), 'Each compact seed leaves room in the 2 MiB MCP request line: ' + size.join(', '));
@@ -918,7 +918,7 @@ function early(at, change) {
 }
 
 // The latest rule that fired when a title arrived on one of Dana's services (an offer.publish trigger) exists from its
-// creation; its early cases run a day later. (It was in October 2026 in the invented catalog; the real catalog's offers move it.)
+// creation; its early cases run a day later. (It was in October 2026 in the authored catalog; the real catalog's offers move it.)
 const pacificMonth = iso => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit'}).format(Date.parse(iso));
 const CO03 = seed.corrections.find(co => co.correction_id === 'co-03'), PELLMOOR_CREDIT = CO03.target.credit_id;
 const al13 = require('../data/evaluation/seed.json').alerts.filter(a => a.kind === 'available_on_my_services' && a.trigger && a.trigger.operation === 'offer.publish')
@@ -1374,8 +1374,9 @@ test('review texts name places and characters as a viewer writes them: no raw pl
   assert.equal(TEXT.placeInText('Miami metropolitan area'), 'Miami');
   for (const [label, written] of [['United States', 'the United States'], ['Titanic', 'the Titanic'], ['Washington, D.C.', 'Washington'], ['Peru', 'Peru'], [null, null]])
     assert.equal(TEXT.placeInText(label), written);
-  // Characters: a nickname, a given name after a title or rank, a surname after an initial, a description, no label in another script.
-  for (const [label, written] of [['Lieutenant Colonel William "Bill" Kilgore', 'Bill'], ['Col. Steven J. Lockjaw', 'Steven'], ['J. Robert Oppenheimer', 'Oppenheimer'],
+  // Characters: a nickname, a given name after a title or rank, a surname after an initial, a description, no label in another script;
+  // a character the plot summary calls by the surname (audit of 2026-12-16: Lockjaw, not "Steven").
+  for (const [label, written] of [['Lieutenant Colonel William "Bill" Kilgore', 'Bill'], ['Col. Steven J. Lockjaw', 'Lockjaw'], ['J. Robert Oppenheimer', 'Oppenheimer'],
     ['Bride of Frankenstein', 'the Bride'], ['Frankenstein\'s monster', 'the monster'], ['The Narrator', 'the Narrator'], ['Hal Jordan / Green Lantern', 'Hal'],
     ['Robert Crawley, 7th Earl of Grantham', 'Robert'], ['Special Agent Leroy Jethro Gibbs', 'Leroy'], ['Granny Pinch', 'Granny Pinch'], ['고범석', null], ['Tony Montana', 'Tony']])
     assert.equal(TEXT.characterInText(label), written, label);
@@ -1389,7 +1390,7 @@ test('review texts name places and characters as a viewer writes them: no raw pl
   for (const [id, text] of texts) {
     for (const p of RAW_PLACES) if (text.includes(p)) bad.push(id + ': the raw place label "' + p + '"');
     if (/\b(?:of|makes|about|seeing|captures) (?:United States|Titanic|Faroe Islands)\b/.test(text)) bad.push(id + ': a place without "the"');
-    if (/\bas (?:Col|Lt|Dr|Gen|Capt|J)\.[;,. ]|\bas (?:Lieutenant|Private|Special|Prince|Princess|Nurse|Deputy|CIA|FBI)\b/.test(text)) bad.push(id + ': a title or rank in place of a name');
+    if (/\bas (?:Col|Lt|Dr|Gen|Capt|J)\.[;,. ]|\bas (?:Lieutenant|Private|Special|Prince|Princess|Nurse|Deputy|Coach|CIA|FBI)\b(?! \p{Lu})/u.test(text)) bad.push(id + ': a title or rank in place of a name');
     if (/\bliked (?:Bride|Frankenstein's)\b/.test(text)) bad.push(id + ': a description without "the"');
     if (/\bA (?:April|August|October)\b/.test(text)) bad.push(id + ': "A" before a vowel');
     if (/\bscares is\b/.test(text)) bad.push(id + ': "scares is"');
@@ -1444,4 +1445,143 @@ test('the importer sends its contact only to Wikimedia\'s hosts, and keeps a spl
   const marty = imp.filmSynopsis('Back to the Future is a 1985 film. Set in 1985, it follows Marty McFly (Fox), a teenager.', {actors: ['Michael J. Fox'], characters: ['Marty McFly'], crew: []});
   assert.equal(marty.text, 'Back to the Future is a 1985 film. Set in 1985, it follows Marty McFly (Michael J. Fox), a teenager.');
   assert.throws(() => imp.checkSynopsis('x', 'It follows the son of Lt.'), /cut/);
+  // A lead that dates the film by an earlier release or showing than its US release (300, Paddington in Peru, Obsession)
+  // loses that year, with the right article, and says so; one that agrees keeps it. checkSynopsis refuses another year.
+  const people = {actors: [], characters: [], crew: []};
+  const three = imp.filmSynopsis('300 is a 2006 epic historical fantasy action film directed by Zack Snyder.', people, 2007);
+  assert.equal(three.text, '300 is an epic historical fantasy action film directed by Zack Snyder.');
+  assert.match(three.changes.join('; '), /the lead's year 2006 \(an earlier release or showing\) left out, as Kinodex dates the film by its US release in 2007/);
+  assert.equal(imp.filmSynopsis('Paddington in Peru is a 2024 live-action animated adventure comedy film.', people, 2025).text, 'Paddington in Peru is a live-action animated adventure comedy film.');
+  assert.equal(imp.filmSynopsis('Alien is a 1979 science fiction horror film.', people, 1979).text, 'Alien is a 1979 science fiction horror film.');
+  assert.throws(() => imp.checkSynopsis('Obsession', 'Obsession is a 2025 American supernatural horror film.', {year: 2026}), /dates the film 2025, the record 2026/);
+  for (const f of require('../data/real/films.json').films) imp.checkSynopsis(f.name, f.synopsis, {joined: true, year: f.year});
+});
+
+test('a review names a character as the film or series does: a title and one name whole, a surname where the plot summary uses it (audit of 2026-12-16)', () => {
+  const {characterInText} = require('../dev/authored-text.cjs');
+  for (const [label, written] of [['Coach Beard', 'Coach Beard'], ['Gramma Tala', 'Gramma Tala'], ['Colonel Kurtz', 'Colonel Kurtz'], ['Granny Pinch', 'Granny Pinch'],
+    ['Col. Steven J. Lockjaw', 'Lockjaw'], ['Karl Mordo', 'Mordo'], ['Jackson Lamb', 'Lamb'], ['Adam Karadec', 'Karadec'],
+    ['Jack Torrance', 'Jack'], ['Lieutenant Colonel William "Bill" Kilgore', 'Bill'], ['J. Robert Oppenheimer', 'Oppenheimer'], ['Bride of Frankenstein', 'the Bride']]) {
+    assert.equal(characterInText(label), written, label);
+  }
+  const reviews = require('../data/evaluation/seed.json').public_reviews;
+  const text = id => reviews.find(r => r.review_id === id).text;
+  assert.match(text('rv-0172'), /Brendan Hunt as Coach Beard/);
+  assert.match(text('rv-0206'), /Sean Penn is the surprise as Lockjaw/);
+  assert.match(text('rv-0072'), /Chiwetel Ejiofor is the surprise as Mordo/);
+});
+
+test('creating the same thing again after deleting it works at one unchanged instant, with a new ID and no seed code (round of 2026-12-16)', () => {
+  const f = fixture(), at = f.ctx.virtual_now, day = at.slice(0, 10);
+  const review = {text: 'The same words, written twice.', contains_spoilers: false, visibility: 'public'};
+  const runtime = {title_id: SY, field: 'runtime', target: {edition_id: SY_TH.edition_id}, proposed_value: SY_EX.runtime_minutes,
+    evidence: 'The in-flight edition ran ' + SY_EX.runtime_minutes + ' minutes.'};
+  const pairs = [
+    ['lists', () => f.call('kinodex.lists.create', {name: 'Same name', title_ids: [SY]}).id, id => f.call('kinodex.lists.delete', {id})],
+    ['diary', () => f.call('kinodex.diary.log', {title_id: LH, watched_on: day, rating: 4, review}).id, id => f.call('kinodex.diary.delete', {id})],
+    ['alerts', () => f.call('kinodex.alerts.create', {kind: 'available_on_my_services', title_id: AV}).id, id => f.call('kinodex.alerts.delete', {id})],
+    ['corrections', () => f.call('kinodex.corrections.submit', runtime).id, id => f.call('kinodex.corrections.withdraw', {id})]];
+  const ids = [];
+  for (const [what, create, remove] of pairs) {
+    const first = create();
+    remove(first);
+    const again = create();
+    assert.notEqual(again, first, what + ': a new ID');
+    ids.push(first, again);
+  }
+  assert.equal(new Set(ids).size, ids.length, 'No ID is used twice');
+  assert.equal(f.ctx.virtual_now, at, 'The clock did not move');
+  assert.deepEqual(f.call('kinodex.lists.list', {}).lists.filter(l => l.name === 'Same name').map(l => l.list_id), [ids[1]]);
+  const logged = f.call('kinodex.diary.list', {title_id: LH, limit: 500}).entries.filter(e => e.watched_on === day);
+  assert.deepEqual(logged.map(e => [e.entry_id, e.review?.text]), [[ids[3], review.text]]);
+  assert.deepEqual(f.call('kinodex.alerts.list', {}).alerts.filter(a => a.title_id === AV && a.status === 'active').map(a => a.alert_id), [ids[5]]);
+  assert.deepEqual(f.call('kinodex.corrections.list', {title_id: SY}).corrections.filter(c => c.status === 'submitted').map(c => c.correction_id), [ids[7]]);
+  // The watchlist: add, remove and add the same title again.
+  const start = f.call('kinodex.watchlist.get', {}).items.map(x => x.title_id), extra = seed.titles.find(t => !start.includes(t.title_id)).title_id;
+  for (const title_ids of [[...start, extra], start, [...start, extra]]) f.call('kinodex.watchlist.save', {title_ids});
+  assert.deepEqual(f.call('kinodex.watchlist.get', {}).items.map(x => x.title_id), [...start, extra]);
+});
+
+test('same-instant follow-ups: create, edit, delete, create again and edit again at one instant, also at the instant a catalog event moved the clock to; two active records where one may exist still fail (round of 2026-12-16)', () => {
+  const f = fixture(), at = f.ctx.virtual_now, day = at.slice(0, 10);
+  // Lists: create, rename and reorder, delete, the same name again, then edit it.
+  const l1 = f.call('kinodex.lists.create', {name: 'Follow-ups', title_ids: [SY, LH]}).id;
+  f.call('kinodex.lists.save', {id: l1, patch: {name: 'Follow-ups, renamed', title_ids: [LH, SY]}});
+  f.call('kinodex.lists.delete', {id: l1});
+  const l2 = f.call('kinodex.lists.create', {name: 'Follow-ups', title_ids: [SY]}).id;
+  f.call('kinodex.lists.save', {id: l2, patch: {title_ids: [SY, CS], description: 'Edited at the same instant.'}});
+  const list = f.call('kinodex.lists.get', {list_id: l2}).list;
+  assert.deepEqual([list.name, list.items.map(x => x.title_id), list.description], ['Follow-ups', [SY, CS], 'Edited at the same instant.']);
+  // Diary: log, edit the rating and the review, delete, log again, edit again.
+  const review = {text: 'Written at the same instant.', contains_spoilers: false, visibility: 'private'};
+  const d1 = f.call('kinodex.diary.log', {title_id: LH, watched_on: day, rating: 3}).id;
+  f.call('kinodex.diary.update', {id: d1, patch: {rating: 4, review}});
+  f.call('kinodex.diary.delete', {id: d1});
+  const d2 = f.call('kinodex.diary.log', {title_id: LH, watched_on: day, rating: 3}).id;
+  f.call('kinodex.diary.update', {id: d2, patch: {rating: 4.5, review}});
+  const entries = f.call('kinodex.diary.list', {title_id: LH, limit: 500}).entries.filter(e => e.watched_on === day);
+  assert.deepEqual(entries.map(e => [e.entry_id, e.rating, e.review?.text]), [[d2, 4.5, review.text]]);
+  // Alerts: create, change the price, delete, create again, change again; a second active alert of that kind is refused.
+  const a1 = f.call('kinodex.alerts.create', {kind: 'price_below', title_id: SY, offer_type: 'buy', threshold: 10}).id;
+  f.call('kinodex.alerts.update', {id: a1, patch: {threshold: 12}});
+  f.call('kinodex.alerts.delete', {id: a1});
+  const a2 = f.call('kinodex.alerts.create', {kind: 'price_below', title_id: SY, offer_type: 'buy', threshold: 10}).id;
+  assert.equal(f.call('kinodex.alerts.update', {id: a2, patch: {threshold: 11}}).alert.threshold, 11);
+  unchanged(f, () => f.call('kinodex.alerts.create', {kind: 'price_below', title_id: SY, offer_type: 'buy', threshold: 9}), code('duplicate_alert'));
+  // Corrections: submit, withdraw, submit again; a second open correction for the same target is refused.
+  const runtime = value => ({title_id: SY, field: 'runtime', target: {edition_id: SY_TH.edition_id}, proposed_value: value, evidence: 'The in-flight edition ran ' + value + ' minutes.'});
+  const c1 = f.call('kinodex.corrections.submit', runtime(SY_EX.runtime_minutes)).id;
+  f.call('kinodex.corrections.withdraw', {id: c1});
+  const c2 = f.call('kinodex.corrections.submit', runtime(SY_EX.runtime_minutes)).id;
+  unchanged(f, () => f.call('kinodex.corrections.submit', runtime(SY_EX.runtime_minutes - 1)), code('already_submitted'));
+  // The watchlist: add, reorder, remove, add again.
+  const start = f.call('kinodex.watchlist.get', {}).items.map(x => x.title_id), extra = seed.titles.find(t => !start.includes(t.title_id)).title_id;
+  for (const title_ids of [[...start, extra], [extra, ...start], start, [...start, extra]]) f.call('kinodex.watchlist.save', {title_ids});
+  assert.deepEqual(f.call('kinodex.watchlist.get', {}).items.map(x => x.title_id), [...start, extra]);
+  assert.equal(new Set([l1, l2, d1, d2, a1, a2, c1, c2]).size, 8, 'No ID is used twice');
+  assert.equal(f.ctx.virtual_now, at, 'Nothing above moved the clock');
+
+  // A catalog event moves the clock (Core's env.apply_event leaves it at the event's time), so the person's next actions
+  // happen at that instant. Season 3 of the named series fires its new-season alert; at that instant the same alert is set
+  // again, deleted and set again, and a second active one is refused.
+  const ns = f.call('kinodex.alerts.create', {kind: 'new_season', title_id: HL}).id;
+  const season = ev('harbor-lights-season-3');
+  f.event(season);
+  assert.equal(f.ctx.virtual_now, season.at);
+  assert.equal(f.call('kinodex.alerts.list', {title_id: HL}).alerts.find(a => a.alert_id === ns).status, 'triggered');
+  const n1 = f.call('kinodex.alerts.create', {kind: 'new_season', title_id: HL}).alert;
+  assert.deepEqual([n1.status, n1.created_at, n1.known_seasons.includes(3)], ['active', season.at, true]);
+  f.call('kinodex.alerts.update', {id: n1.alert_id, patch: {expires_at: '2027-06-01T00:00:00Z'}});
+  f.call('kinodex.alerts.delete', {id: n1.alert_id});
+  const n2 = f.call('kinodex.alerts.create', {kind: 'new_season', title_id: HL}).id;
+  unchanged(f, () => f.call('kinodex.alerts.create', {kind: 'new_season', title_id: HL}), code('duplicate_alert'));
+  assert.deepEqual(f.call('kinodex.alerts.list', {title_id: HL}).alerts.map(a => [a.alert_id, a.status]).sort(),
+    [[n1.alert_id, 'deleted'], [n2, 'active'], [ns, 'triggered']].sort());
+  // A decision event asks for more information at T; at T the person amends, a second decision approves at T, and a new
+  // correction for the same item is submitted at T, withdrawn and submitted again.
+  const item = guideItems(HL, 'frightening').find(i => !i.spoiler), ref = {title_id: HL, field: 'guide_item', target: {item_id: item.item_id}};
+  const g = f.call('kinodex.corrections.submit', {...ref, proposed_value: {spoiler: true}, evidence: 'This reads as a spoiler to me.'}).id;
+  const T = PT('2026-12-12', '09:00');
+  f.event({event_id: 'same-instant-needs-info', at: T, operation: 'correction.decision', payload: {correction_ref: ref, decision: 'needs_info', note: 'Which episode?'}});
+  assert.equal(f.call('kinodex.corrections.amend', {id: g, patch: {evidence: 'Season 1; it gives away the ending.'}}).correction.amended_at, T);
+  f.event({event_id: 'same-instant-approved', at: T, operation: 'correction.decision', payload: {correction_ref: ref, decision: 'approved'}});
+  const decided = f.call('kinodex.corrections.list', {title_id: HL}).corrections.find(c => c.correction_id === g);
+  assert.deepEqual([decided.status, decided.decisions.map(d => d.decision)], ['approved', ['needs_info', 'approved']]);
+  assert.deepEqual(f.call('kinodex.guide.get', {title_id: HL}).guide.published_at, T);
+  const back = {...ref, proposed_value: {spoiler: false}, evidence: 'On a rewatch it gives nothing away.'};
+  const g2 = f.call('kinodex.corrections.submit', back).id;
+  f.call('kinodex.corrections.withdraw', {id: g2});
+  const g3 = f.call('kinodex.corrections.submit', back).id;
+  unchanged(f, () => f.call('kinodex.corrections.submit', back), code('already_submitted'));
+  assert.deepEqual(f.call('kinodex.corrections.list', {title_id: HL}).corrections.filter(c => [g, g2, g3].includes(c.correction_id)).map(c => [c.correction_id, c.status]).sort(),
+    [[g, 'approved'], [g2, 'withdrawn'], [g3, 'submitted']].sort());
+  // An episode of the series logged, edited, deleted, logged again and edited again at T (season 3 airs later).
+  const e1 = f.call('kinodex.diary.log', {title_id: HL, episode_ids: [HL_E2], watched_on: T.slice(0, 10)}).id;
+  f.call('kinodex.diary.update', {id: e1, patch: {rating: 4}});
+  f.call('kinodex.diary.delete', {id: e1});
+  const e2 = f.call('kinodex.diary.log', {title_id: HL, episode_ids: [HL_E2], watched_on: T.slice(0, 10)}).id;
+  f.call('kinodex.diary.update', {id: e2, patch: {rating: 3.5}});
+  const logged = f.call('kinodex.diary.list', {title_id: HL, limit: 500}).entries.filter(e => e.logged_at === T);
+  assert.deepEqual(logged.map(e => [e.entry_id, e.rating]), [[e2, 3.5]]);
+  assert.equal(f.ctx.virtual_now, T, 'Every follow-up above happened at the instant the last event moved the clock to');
 });

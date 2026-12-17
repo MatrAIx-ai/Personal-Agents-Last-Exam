@@ -225,7 +225,13 @@ function nameInFull(first, plot, {actors, characters, crew}) {
 // pronoun for a person. People the lead names there by surname alone are named in full (nameInFull).
 // Spelling mistakes found in the leads when every synopsis was read (2026-12-16), corrected and listed as a change.
 const SPELLING = {fufill: 'fulfill'};
-function filmSynopsis(extract, people) {
+// The year a lead dates the film by ("300 is a 2006 epic … film"): Wikipedia's is the first release or showing anywhere,
+// Kinodex's (the record's `year`) the US release. Where they differ (300, first shown in 2006 and released in the US in
+// 2007; Paddington in Peru, released in the UK in 2024; Obsession, shown at a festival in 2025), the lead's year is left
+// out ("300 is an epic … film"), so the synopsis never gives another year than the title page, and the change is listed.
+const LEAD_YEAR = /\b(is|was) (a|an) (\d{4}) (\S)/;
+const article = next => (/^[aeiou]/i.test(next) ? 'an' : 'a');
+function filmSynopsis(extract, people, year) {
   const paras = extract.split(/\n+/).map(p => p.trim()).filter(Boolean), all = sentences(paras.join(' '));
   if (!all.length) return null;
   const plot = all.slice(1).find(s => PLOT_CUE.test(s) && !NOT_PLOT.test(s) && !SPOILER.test(s) && !PRONOUN_START.test(s));
@@ -234,17 +240,25 @@ function filmSynopsis(extract, people) {
   for (const [wrong, right] of Object.entries(SPELLING)) if (new RegExp('\\b' + wrong + '\\b').test(out.text)) {
     out.text = out.text.replace(new RegExp('\\b' + wrong + '\\b', 'g'), right); out.changes.push('the spelling "' + wrong + '" corrected to "' + right + '"');
   }
+  const lead = LEAD_YEAR.exec(out.text);
+  if (year && lead && Number(lead[3]) !== year) {
+    out.text = out.text.replace(LEAD_YEAR, (m, verb, a, y, next) => verb + ' ' + article(next) + ' ' + next);
+    out.changes.push('the lead\'s year ' + lead[3] + ' (an earlier release or showing) left out, as Kinodex dates the film by its US release in ' + year);
+  }
   return out;
 }
 // What every synopsis must be: whole sentences, each starting with a capital, a digit or an opening quote or bracket,
 // and the last not cut at an abbreviation or mid-word. A film's synopsis joins two sentences from different places in the
 // lead, so its second may not open with a pronoun for a person (a summary from TVmaze is its first sentences, in order).
-function checkSynopsis(where, text, {joined = false} = {}) {
+// A film's synopsis never dates the film by another year than its record (`year`).
+function checkSynopsis(where, text, {joined = false, year = null} = {}) {
   const all = sentences(text), problems = [];
   for (const [i, s] of all.entries()) {
     if (!/^["“‘(]?[\p{Lu}0-9]/u.test(s)) problems.push('a sentence starts mid-sentence: ' + s.slice(0, 60));
     if (joined && i && PRONOUN_START.test(s)) problems.push('a sentence opens with a pronoun: ' + s.slice(0, 60));
   }
+  const lead = LEAD_YEAR.exec(text);
+  if (year && lead && Number(lead[3]) !== year) problems.push('it dates the film ' + lead[3] + ', the record ' + year);
   if (!/[.!?"”)’…]$/.test(text) || ABBREVIATION.test(text)) problems.push('the last sentence is cut: …' + text.slice(-40));
   if (problems.length) throw Error('Synopsis of ' + where + ': ' + problems.join('; '));
 }
@@ -488,15 +502,15 @@ async function main() {
     // person the synopsis gives by surname alone.
     const people = {actors: castSt.map(c => c.name), characters: castSt.map(c => c.character),
       crew: Object.keys(CREW).flatMap(p => claimValues(e, p).map(st => label(labels, st.mainsnak.datavalue.value.id)))};
-    const written = filmSynopsis(f.p.extract, people);
+    const year = Number(f.us.slice(0, 4)), written = filmSynopsis(f.p.extract, people, year);
     if (!written) throw Error('No synopsis for ' + f.name);
     const synopsis = written.text;
-    checkSynopsis(f.name, synopsis, {joined: true});
+    checkSynopsis(f.name, synopsis, {joined: true, year});
     const editions = [{label: 'Theatrical', runtime_minutes: f.runtime, from: f.rtFrom}];
     // A festival screening or premiere the infobox gives before the US release (not a release; Kinodex does not list it).
     const fest = releaseDates(f.p.wikitext).filter(x => FESTIVAL.test(x.place) && x.date < f.us).sort((a, b) => a.date.localeCompare(b.date))[0];
     const premiere = fest ? {date: fest.date, place: fest.place.replace(/\s+/g, ' ').trim()} : null;
-    films.push({wikidata: f.id, name: f.name, year: Number(f.us.slice(0, 4)), role, genres, genres_from: genresFrom, releases, editions, place, premiere, synopsis, cast, crew,
+    films.push({wikidata: f.id, name: f.name, year, role, genres, genres_from: genresFrom, releases, editions, place, premiere, synopsis, cast, crew,
       sources: {wikidata: wdUrl, wikipedia: wpUrl}, synopsis_source: {url: wpUrl, licence: 'CC BY-SA 4.0',
         change: ['shortened from the lead', ...written.changes].join('; ')}});
   }

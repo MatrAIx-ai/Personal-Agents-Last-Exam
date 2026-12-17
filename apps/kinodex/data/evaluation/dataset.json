@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "kinodex-evaluation-2025-2026",
   "version": "1.0.0",
-  "description": "Evaluation dataset covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): a real film and TV catalog (160 films from Wikidata and English Wikipedia; 47 series with every episode aired by 31 December 2026 from TVmaze; their cast and crew), the two seasons the fixture holds back (one starting in November 2026, one added in December after the clock), and synthetic records around it: invented services and their offers, parental guides and their updates, public reviews by invented authors to 2026-12-30, and one viewer account (Dana Marsh, US) with two years of diary entries, alerts, corrections, notices and lists. Review texts give opinions only, never a plot point. Dana's history ends at the fixture clock (2026-12-01 09:00 -08:00). Loadable with env.load_seed at any clock in the window; Kinodex shows only the records that exist at the clock. The account settings, watchlist and lists are current state, stored as of their last change and not rewound, so the dataset reads exactly as stored from 2026-11-15T20:10:00Z (generation.parameters.current_state_valid_from); a Task that starts earlier supplies its own watchlist, list and settings state. expected_counts.records counts titles (plugin.records). dev/coverage-report.cjs gives the real share by record kind and by month.",
+  "description": "Evaluation dataset covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): a real film and TV catalog (160 films from Wikidata and English Wikipedia; 47 series with every episode aired by 31 December 2026 from TVmaze; their cast and crew), the two seasons the fixture holds back (one starting in November 2026, one added in December after the clock), and synthetic records around it: services written for Kinodex and their offers, parental guides and their updates, public reviews written for Kinodex under authored reviewer names to 2026-12-30, and one viewer account (Dana Marsh, US) with two years of diary entries, alerts, corrections, notices and lists. Review texts give opinions only, never a plot point. Dana's history ends at the fixture clock (2026-12-01 09:00 -08:00). Loadable with env.load_seed at any clock in the window; Kinodex shows only the records that exist at the clock. The account settings, watchlist and lists are current state, stored as of their last change and not rewound, so the dataset reads exactly as stored from 2026-11-15T20:10:00Z (generation.parameters.current_state_valid_from); a Task that starts earlier supplies its own watchlist, list and settings state. expected_counts.records counts titles (plugin.records). dev/coverage-report.cjs gives the real share by record kind and by month.",
   "record_source_ids": [
     "wikidata",
     "wikipedia",
@@ -53,7 +53,7 @@
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Synthetic records written for this package by @byshail: the six services (invented names, so no offer reads as a real streaming service's), their offers and prices, the parental-guide severities (drawn within bounds set by each title's real certificate and genres, dev/guide-bounds.cjs) and their general wording, public reviews by invented authors, the series' US TV ratings (no free source), the times Kinodex lists titles and seasons, and the account holders' own records. Review and guide texts give opinions or general wording, never a plot point.",
+      "description": "Synthetic records written for this package by @byshail: the six services (names written for Kinodex, so no offer reads as a real streaming service's), their offers and prices, the parental-guide severities (drawn within bounds set by each title's real certificate and genres, dev/guide-bounds.cjs) and their general wording, public reviews written for Kinodex under authored reviewer names, the series' US TV ratings (no free source), the times Kinodex lists titles and seasons, and the account holders' own records. Review and guide texts give opinions or general wording, never a plot point.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -90,7 +90,7 @@
           "base": "fixtures/minimal.json",
           "outputs": {
             "seed.json": {
-              "sha256": "9ed0dfca51a42b86a8952761b1a38bdb404a0f1f2898406e85a341dcf6b811b5",
+              "sha256": "9af77ae0ddfe85cdf40304647ab24a50cb6b2ea90399cfb48acdb73489955354",
               "bytes": 1956502
             }
           }

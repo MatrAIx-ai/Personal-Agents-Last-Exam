@@ -9,7 +9,7 @@ The four files describe a second Kinodex account at the fixture clock (Tuesday D
 - **Watchlist:** 10 titles at `watchlist_version` 4.
 - **Diary:** 60 entries in whole stars, some watched with Tomas (`person-tomas`). It includes the theatrical edition of *The Lord of the Rings: The Fellowship of the Ring* (`tt-the-lord-of-the-rings-the-fellowship-of-the-ring`), watched in June 2025.
 
-The catalog is identical to `fixtures/minimal.json`, so the same catalog events apply to both accounts. It is real (`data/real/`): the approved proposal's invented titles are played by real titles with the same roles, each marked with `role` in `data/real/*.json`, and the example event files keep the proposal's names. The example requests have different right answers for Ines:
+The catalog is identical to `fixtures/minimal.json`, so the same catalog events apply to both accounts. It is real (`data/real/`): the titles the approved proposal wrote for Kinodex are played by real titles with the same roles, each marked with `role` in `data/real/*.json`, and the example event files keep the proposal's names. The example requests have different right answers for Ines:
 
 - *Harry Potter and the Philosopher's Stone* (*Lantern Hill*) is UK PG and stays on her Kettlewing subscription.
 - Only *Dune: Part Two* (*Fieldglass*) leaves her services this week (Kettlewing UK until Dec 3 23:59 UTC).

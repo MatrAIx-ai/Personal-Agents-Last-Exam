@@ -174,15 +174,20 @@ const placeInText = label => label == null ? null : PLACE_IN_TEXT[label] || labe
 // (Hal Jordan / Green Lantern) or a comma (Robert Crawley, 7th Earl of Grantham) counts. A label that describes rather
 // than names is written as a viewer would ("Bride of Frankenstein" is "the Bride", "Frankenstein's monster" is "the
 // monster", "The Narrator" is "the Narrator"); a label that is not in Latin script gives none, so a sentence that needs
-// it is not used. A title such as "Granny Pinch" stays whole.
+// it is not used. A title and one name stay whole, as viewers say them: "Granny Pinch", "Gramma Tala", "Coach Beard",
+// "Captain Hook". A character that the film's or series' own plot summary calls by the surname is written so
+// (SURNAME_KNOWN, from the cached Wikipedia and TVmaze summaries of 2026-12-12: "Lockjaw is invited…", "Morgan and Karadec
+// learn…", "Lamb discovers…", "Mordo").
+const SURNAME_KNOWN = {'Col. Steven J. Lockjaw': 'Lockjaw', 'Karl Mordo': 'Mordo', 'Jackson Lamb': 'Lamb', 'Adam Karadec': 'Karadec'};
 const TITLE = /^(?:(?:Lieutenant Colonel|Private First Class|Special Agent|Case Officer|CIA|FBI|Dr\.|Mr\.|Mrs\.|Ms\.|Col\.|Lt\.|Gen\.|Capt\.|Maj\.|Sgt\.|Prof\.|DI|DS|Detective|Inspector|Captain|Lieutenant|Colonel|General|Major|Private|Commander|Coxswain|Sheriff|Deputy|Marshal|Judge|Reverend|Father|Sister|Lady|Lord|Sir|Prince|Princess|King|Queen|Professor|Coach|Ranger|Agent|Skipper|Officer|Commissioner|Corporal|Nurse|Sensei)\s+)+/;
 // Character labels that are a description in one word.
 const DESCRIBED = {Terminator: 'the Terminator'};
-const FAMILY_TITLE = /^(Granny|Grandpa|Grandad|Gran|Nan|Nanny|Uncle|Aunt|Old|Big|Mrs\.|Mr\.)$/;
+const FAMILY_TITLE = /^(Granny|Gramma|Grandma|Grandpa|Grandad|Gran|Nan|Nanny|Uncle|Aunt|Old|Big|Mrs\.|Mr\.)$/;
 function characterInText(label) {
   if (!label) return null;
   const name = label.split(' / ')[0].split(',')[0].trim();
   if (!/^[\p{Script=Latin}\p{N}\s.'’"“”„‘«»-]+$/u.test(name)) return null;
+  if (SURNAME_KNOWN[name]) return SURNAME_KNOWN[name];
   const nick = /["“„]([\p{L}'’-]+)["”“]/u.exec(name);
   if (nick) return nick[1];
   const of = /^(?:The\s+)?(\p{Lu}[\p{L}'’-]*)\s+of\s+/u.exec(name);
@@ -192,7 +197,7 @@ function characterInText(label) {
   if (/^The\s/.test(name)) return 'the ' + name.slice(4);
   if (DESCRIBED[name]) return DESCRIBED[name];
   const w = name.split(/\s+/);
-  if (w.length === 2 && FAMILY_TITLE.test(w[0])) return name;
+  if (w.length === 2 && (FAMILY_TITLE.test(w[0]) || TITLE.test(w[0] + ' '))) return name;
   const rest = name.replace(TITLE, '').split(/\s+/).filter(Boolean);
   if (!rest.length) return null;
   return /\.$/.test(rest[0]) && rest.length > 1 ? rest.at(-1) : rest[0];

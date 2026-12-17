@@ -608,7 +608,7 @@ const poster = (t, size = 'sm') => {
 };
 const svcTile = id => el('span', {class: 'svc sv' + hashOf8(id, 6), 'aria-hidden': 'true'}, (serviceName(id).replace(/\s.*/, '').slice(0, 2)));
 const starText = r => r == null ? '' : '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '');
-const stars = r => r == null ? el('span', {class: 'stars none'}, 'No rating') : el('span', {class: 'stars', 'aria-label': r + ' stars', 'data-rating': String(r)}, starText(r));
+const stars = r => r == null ? el('span', {class: 'stars none'}, 'No rating') : el('span', {class: 'stars', 'aria-label': r === 1 ? '1 star' : r + ' stars', 'data-rating': String(r)}, starText(r));
 const badge = (text, tone) => el('span', {class: 'badge', 'data-tone': tone || false}, text);
 const personName = id => people.find(p => p.person_id === id)?.name || label(String(id).replace(/^person-/, ''));
 const serviceName = id => services.find(s => s.service_id === id)?.name || label(id);
@@ -918,6 +918,12 @@ dialog.addEventListener('close', () => {
     if (!refocus(was.key)) page.focus({preventScroll: true});
   });
 });
+// A click outside the dialog (on its backdrop) closes it as Cancel does, at every width; a confirmation so closed does nothing.
+dialog.addEventListener('click', e => {
+  if (e.target !== dialog) return;
+  const b = dialog.getBoundingClientRect();
+  if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) dialog.close();
+});
 // The attributes of a button that opens a dialog.
 const opens = {'aria-haspopup': 'dialog', 'aria-expanded': 'false'};
 // Adds what Kinodex reported to the plain wording: today's date for a future watch, the offer that already matches.
@@ -948,8 +954,13 @@ function explain(error) {
 // twice; any other answer clears it. The status line says "Saving…" while it runs, and the page it moves to says
 // "Loading…" until its data is read; then the line confirms the write. A write refused as stale reads the page again,
 // so it shows the current state (a record deleted elsewhere disappears), and closes a dialog built from the old record;
-// an editor (`stale`) keeps the person's unsaved changes and says how to start again.
-async function write(tool, args, {done, then, box, version, stale} = {}) {
+// the line then says what is true: the page now shows the current state, the record is gone, or the current state could
+// not be read. An editor (`stale`) keeps the person's unsaved changes and says how to start again, unless its record is
+// gone (`exists`, a read of it): then the editor closes and the page says Not found.
+const GONE = 'This record is no longer in Kinodex: it was deleted elsewhere since this page was loaded, so nothing was changed.';
+const UNREAD = 'Something changed since this page was loaded, and Kinodex could not read the current state just now. Nothing was changed: Refresh, then try again.';
+const afterStale = (code, outcome) => Object.assign(Error(outcome === 'not-found' ? GONE : outcome === 'drawn' ? MESSAGES[code] : UNREAD), {code});
+async function write(tool, args, {done, then, box, version, stale, exists} = {}) {
   if (busy) return null;
   const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
@@ -963,7 +974,11 @@ async function write(tool, args, {done, then, box, version, stale} = {}) {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
-    if (!sessionExpired) say(typeof done === 'function' ? done(result) : done || 'Saved.');
+    if (!sessionExpired) {
+      const said = typeof done === 'function' ? done(result) : done || 'Saved.';
+      // The write is done even when the page it moves to could not load: both are said.
+      if (['busy', 'error'].includes(root.dataset.view)) status.textContent = said + ' ' + status.textContent; else say(said);
+    }
     return result;
   } catch (error) {
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
@@ -971,9 +986,10 @@ async function write(tool, args, {done, then, box, version, stale} = {}) {
     const conflict = ['stale_version', 'object_version_conflict'].includes(error.code);
     if (conflict && !stale) {
       if (dialog.open) dialog.close();
-      await refresh({keepStatus: true, keepFields: true});
-    }
-    fail(conflict && stale ? Object.assign(Error(stale), {code: error.code}) : explain(error), box);
+      fail(afterStale(error.code, await refresh({keepStatus: true, keepFields: true})), box);
+    } else if (conflict && exists && !(await exists())) {
+      fail(afterStale(error.code, await refresh({keepStatus: true})), box);
+    } else fail(conflict ? Object.assign(Error(stale), {code: error.code}) : explain(error), box);
     return null;
   } finally { busy = false; loading(false); for (const b of locked) if (b.isConnected) b.disabled = false; }
 }
@@ -1749,7 +1765,8 @@ async function showWatchlist(r) {
       el('h4', {class: 'side-head'}, 'How to add'),
       el('p', {class: 'muted'}, 'Add titles you want to see with “+ Add to watchlist” on a title page. They stay in your own order: Edit order moves them, and Where to watch shows which ones your services carry and which are leaving.'),
       el('h4', {class: 'side-head'}, 'Add a title'),
-      el('form', {class: 'lb-search', onsubmit: e => { e.preventDefault(); if (words.value.trim()) navigate(['titles', words.value.trim()]); }}, words))));
+      // A search like the header's: the address changes, and the Titles page reads and says "Up to date." when drawn.
+      el('form', {class: 'lb-search', onsubmit: e => { e.preventDefault(); const w = words.value.trim(); if (!w) return; ui.titles = {}; const h = hashOf('titles', w); if (location.hash === h) refresh(); else location.hash = h; }}, words))));
 }
 async function showWatchlistEdit(r) {
   if (!can(T.saveWatchlist)) return readOnlyPage(r, 'Edit watchlist order', ['watchlist']);
@@ -2028,10 +2045,16 @@ async function showListEdit(r, id) {
     if (s.visibility !== s.original.visibility) patch.visibility = s.visibility;
     if (ids.join() !== s.original.ids.join()) patch.title_ids = ids;
     if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; box.dataset.code = 'no_change'; return null; }
+    // A stale save reads the list: still there, the editor stays with the person's changes and says how to start again;
+    // deleted elsewhere, the editor closes and the page says Not found.
     return write(T.saveList, {id, patch, expected_list_version: s.lv}, {box, version: s.base,
       stale: 'This list changed since you started editing it. Refresh to start again from the saved list; your unsaved changes are discarded.',
+      exists: () => call(T.list, {list_id: id}).then(() => true, e => { if (e.code !== 'not_found') return true; ui.listEdit = null; return false; }),
       then: async () => { ui.listEdit = null; await navigate(['list', id]); }, done: res => 'List saved.'});
   };
+  // Enter in the Find box finds; it does not save the list.
+  const find = () => { s.query = q.value.trim(); refresh(); };
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); find(); } });
   paint(r, crumbs({text: 'Lists', path: ['lists']}, isNew ? {text: 'New list'} : {text: s.original.name, path: ['list', id]}, ...(isNew ? [] : [{text: 'Edit'}])),
     el('h2', {class: 'title-l'}, isNew ? 'New list' : 'Edit list'),
     el('form', {class: 'card pad', novalidate: '', 'data-list-form': id, onsubmit: e => { e.preventDefault(); if (!missing(e.currentTarget, box)) save(); }},
@@ -2043,7 +2066,7 @@ async function showListEdit(r, id) {
           el('button', {type: 'button', 'data-action': 'up', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' up', onclick: () => move(i, i - 1)}, '↑'),
           el('button', {type: 'button', 'data-action': 'down', disabled: i === s.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
           el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { s.items = s.items.filter((_, k) => k !== i); rerender(); }}, 'Remove'))))) : el('p', {class: 'muted'}, 'No titles yet.'),
-      el('div', {class: 'section'}, el('div', {class: 'inline-search'}, q, el('button', {type: 'button', 'data-action': 'find', onclick: () => { s.query = q.value.trim(); refresh(); }}, 'Find')),
+      el('div', {class: 'section'}, el('div', {class: 'inline-search'}, q, el('button', {type: 'button', 'data-action': 'find', onclick: find}, 'Find')),
         found.length ? el('div', {class: 'pick', 'data-found': ''}, ...found.map(t => el('div', {'data-title-id': t.title_id}, poster(t, 'xs'), el('span', {}, t.name + ' (' + yearOf(t) + ')'),
           s.items.some(x => x.title_id === t.title_id) ? el('small', {class: 'muted'}, 'On the list') : el('button', {type: 'button', 'data-action': 'add', onclick: () => { s.items = [...s.items, {title_id: t.title_id, name: t.name}]; rerender(); }}, 'Add')))) :
           s.query ? el('p', {class: 'muted'}, 'No titles match “' + s.query + '”.') : null),
@@ -2245,8 +2268,14 @@ const notFoundPage = error => [el('h2', {class: 'title-l'}, 'Not found'),
   el('div', {'data-not-found': ''}, empty('Nothing here', 'Kinodex has no such page, title, person or record.' + (error.code === 'not_found' && error.detail ? ' ' + scrub(error.detail) : '')
     + ' Check the link, or search for the title.')),
   el('p', {class: 'section'}, link(['titles'], {class: 'btn primary', 'data-action': 'go-titles'}, 'Browse titles'))];
+// refresh() answers what it did, so a caller says only what is true: 'drawn' (the page was read and drawn anew), 'not-found'
+// (the address names nothing, or its record is gone), 'kept' (a page already standing stayed as drawn, with the reason on
+// the status line), 'replaced' (the busy, error or access page took its place) or 'superseded' (a newer render took over).
+// keepStatus: the caller says what happened once the page is drawn (a write confirms, a refusal explains); a page change's
+// "Loading…" is never left on the line, with or without it.
 async function refresh({keepStatus = false, quiet = false, full = false, local = false, keepFields = false} = {}) {
   const mine = ++ticket, r = route(), same = root.dataset.rendered === location.hash && !['access', 'busy', 'error'].includes(root.dataset.view);
+  let outcome = 'drawn';
   r.ticket = mine; r.version = null; r.missed = []; rendering = r;
   const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same && !local ? keepView({fields: quiet || keepFields}) : null;
   pendingFocus = null;
@@ -2262,14 +2291,14 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     if (full || !account || (latest && !sameVersion(latest, accountVersion))) setAccount(await call(T.account));
     if (full || !services.length) services = (await call(T.services)).services;
     if (full) catalogCache = null;
-    if (mine !== ticket) return;
+    if (mine !== ticket) return 'superseded';
     const known = !noPage(r);
     renderHeader(known ? r : {view: ''});
     if (r.view !== 'titles') searchBox.value = '';
     try {
       if (!known) throw notFound();
       await VIEWS[r.view](r);
-      if (mine !== ticket) return;
+      if (mine !== ticket) return 'superseded';
       if (r.missed.length) { r.partial = 'Part of this page could not be read just now (' + [...new Set(r.missed)].join(', ') + '). Refresh to try again.'; page.prepend(pageNote([r.partial])); }
       root.dataset.view = r.view;
       setTitle(r.title || page.querySelector('h2')?.textContent.trim() || '');
@@ -2278,12 +2307,13 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
       // page is being opened, its own read is refused for what the address gave (invalid_arguments). On a page already
       // standing, any other refusal leaves the page as drawn (below).
       if (!(error.own && (error.code === 'not_found' || (error.code === 'invalid_arguments' && !same)))) throw error;
-      if (!paint(r, notFoundPage(error))) return;
+      if (!paint(r, notFoundPage(error))) return 'superseded';
       root.dataset.view = 'not-found';
       renderHeader({view: ''});
       setTitle('Not found');
+      outcome = 'not-found';
     }
-    if (mine !== ticket) return;
+    if (mine !== ticket) return 'superseded';
     markPanels();
     if (restore) restore();
     // The control that had the focus is found again; if it is gone (the record changed), the page itself takes the focus.
@@ -2295,28 +2325,35 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
       // action now says "Up to date."; a refusal stays until the person's next action.
       if (r.partial) sayState('message', r.partial, 'partial'); else if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state)) current();
       root.dataset.syncs = String(++syncs);
-      return;
+      return outcome;
     }
-    // A page drawn without a part it could not read says so, not "Up to date.".
-    if (!keepStatus && !local) { if (r.partial) sayState('message', r.partial, 'partial'); else current(); }
+    // A page drawn without a part it could not read says so, not "Up to date.". "Loading…" never outlives the render that
+    // said it: with keepStatus the caller's own line stays, but a page change's "Loading…" gives way to the page's state
+    // (the write that asked for it confirms next). A local redraw clears a "Loading…" left by a render it took over.
+    if ((!keepStatus && !local) || status.dataset.state === 'loading') { if (r.partial) sayState('message', r.partial, 'partial'); else current(); }
     root.dataset.renders = String(++renders);
     if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+    return outcome;
   } catch (error) {
-    if (mine !== ticket) return;
+    if (mine !== ticket) return 'superseded';
     if (quiet) throw error;
-    if (error.code === 'access_link') { linkView(); return; }
+    if (error.code === 'access_link') { linkView(); return 'replaced'; }
     // A page already standing stays as drawn, with the reason on the status line; a page being opened is replaced by a
     // calm page that says why, so the old page never stays under the new address.
     if (same && !['session_expired'].includes(error.code)) {
       fail(error.code === 'busy' ? Object.assign(Error(MESSAGES.busy), {code: 'busy'}) : error);
       root.dataset.renders = String(++renders);
-    } else if (error.code === 'busy') busyView(r); else failedView(r, error);
+      return 'kept';
+    }
+    if (error.code === 'busy') busyView(r); else failedView(r, error);
+    return 'replaced';
   } finally { refreshing--; if (mine === ticket && !quiet && !local) loading(false); }
 }
-// The Host stayed busy past the retries: a calm page in place of this one, with Try again, never the Host's words.
+// The Host stayed busy past the retries: a calm page in place of this one, with Try again, never the Host's words. After a
+// write (the page it moves to) it does not say that nothing was changed: the write's own confirmation goes on the line.
 function busyView(r) {
   renderHeader(account ? r : {view: ''});
-  page.replaceChildren(el('div', {'data-busy': ''}, empty('Kinodex is busy right now', 'Kinodex is answering other requests and could not load this page in time. Nothing was changed.')),
+  page.replaceChildren(el('div', {'data-busy': ''}, empty('Kinodex is busy right now', 'Kinodex is answering other requests and could not load this page in time.' + (busy ? '' : ' Nothing was changed.'))),
     el('p', {class: 'section'}, el('button', {type: 'button', class: 'btn primary', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again')));
   setTitle('Busy');
   sayState('busy', MESSAGES.busy, 'busy');
@@ -2348,15 +2385,17 @@ function linkView() {
   root.setAttribute('aria-busy', 'false');
 }
 // Exchanges an access link for a session and reads everything again. The token leaves the address either way; a link the
-// Host refuses (an older one) keeps the calm page, or, on a page whose session still works, changes nothing but the line.
+// Host refuses (an older one) keeps the calm page, or, on a page whose session still works, draws Titles and then says on
+// the line that the link is no longer valid.
 const accessToken = () => new URLSearchParams(location.hash.slice(1)).get('access');
 async function openSession(token) {
   history.replaceState(null, '', location.pathname + '#/titles');
   try { ({csrf} = await request('/session', 'POST', {token})); }
   catch (error) {
+    // The page is drawn first, then the refusal goes on the line, where it stays until the person's next action.
     if (started && !sessionExpired && error.code === 'http_403') {
+      await refresh();
       fail(Object.assign(Error('That access link is no longer valid; this page keeps its session.'), {code: 'link_refused'}));
-      await refresh({keepStatus: true});
       return;
     }
     if (['access_link', 'http_403'].includes(error.code) || !started) linkView(); else fail(error);

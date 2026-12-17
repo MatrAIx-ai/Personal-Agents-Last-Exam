@@ -67,8 +67,8 @@ const ORIGIN = {
   seasons: () => 'mixed',
 };
 const REASON_SYNTHETIC = {
-  offers: 'No source allows offer history to be republished: JustWatch and the services\' own pages bar scraping and reuse, and none keeps dated history (checked 2026-12-09). The six services are invented, so no offer reads as a real service\'s.',
-  public_reviews: 'No review site allows its reviews to be redistributed (IMDb and Letterboxd terms; Letterboxd\'s API is by request only). Reviews are written by invented authors and give opinions only, never a plot point.',
+  offers: 'No source allows offer history to be republished: JustWatch and the services\' own pages bar scraping and reuse, and none keeps dated history (checked 2026-12-09). The six services are written for Kinodex, so no offer reads as a real service\'s.',
+  public_reviews: 'No review site allows its reviews to be redistributed (IMDb and Letterboxd terms; Letterboxd\'s API is by request only). Reviews are written for Kinodex under authored reviewer names and give opinions only, never a plot point.',
   guide_versions: 'IMDb\'s parents guide and Common Sense Media bar reuse. Each severity is synthetic, drawn within bounds set by the title\'s real certificate and genres (dev/guide-bounds.cjs); each item is a general wording for its severity and names no scene.',
   diary: 'Dana\'s own private record (the reviewer agreed the account\'s records stay synthetic).',
   alerts: 'Dana\'s own private record.', corrections: 'Dana\'s own private record; no correction changes a real value.', notices: 'Written by Kinodex to Dana about her own records.',
@@ -202,7 +202,7 @@ const BY_KIND = [
   ['episodes', seed.episodes.length, 'real', 'TVmaze (season, number, name, air date, runtime, summary)'],
   ['people', seed.people.length, 'real', 'Wikidata (film cast and crew) and TVmaze (series cast and crew)'],
   ['credits', seed.credits.length, 'real', 'Wikidata and TVmaze (role, character, billing order from the Wikipedia infobox)'],
-  ['services', seed.services.length, 'synthetic', 'Invented, so that synthetic offers never read as a real streaming service\'s'],
+  ['services', seed.services.length, 'synthetic', 'Written for Kinodex, so that synthetic offers never read as a real streaming service\'s'],
   ['offers', seed.offers.length, 'synthetic', REASON_SYNTHETIC.offers],
   ['parental guides (version 1 of each title)', seed.guides.length, 'synthetic', REASON_SYNTHETIC.guide_versions],
   ['parental-guide updates (versions 2+)', seed.guides.reduce((n, g) => n + g.versions.length - 1, 0), 'synthetic', REASON_SYNTHETIC.guide_versions],
