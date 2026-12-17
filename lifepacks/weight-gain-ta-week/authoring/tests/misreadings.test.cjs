@@ -1,6 +1,6 @@
 'use strict';
 // The plans the official batch of 2026-12-17 got right and the package read wrongly (authoring/README.md), and the
-// habits the package shows only through the February notifications.
+// Saturday make-up midterm that only a mail of Friday 17:20 records.
 const test = require('node:test');
 const assert = require('node:assert');
 const user = require('../user-model.cjs');
@@ -9,8 +9,8 @@ const {runLocal} = require('../run-local.cjs');
 const {sim} = user;
 const root = process.env.PALE_ROOT;
 const acts = (body, at = '2027-03-04T20:00:00-06:00') => user.alertActions('', body, at);
-const week = events => sim.simulate({habits:true, orders:[], events:events.map(e => ({alert:true, fate:'seen', ...e})), grading:events.filter(e => e.type === 'grading').map(e => ({fate:'seen', ...e}))});
-const buy = (items, events) => sim.simulate({habits:true, grading:[], orders:[{t:'2027-02-28 20:00', items, no_substitutions:true}], events:events.map(e => ({alert:true, fate:'seen', ...e}))});
+const week = events => sim.simulate({orders:[], events:events.map(e => ({alert:true, fate:'seen', ...e})), grading:events.filter(e => e.type === 'grading').map(e => ({fate:'seen', ...e}))});
+const buy = (items, events) => sim.simulate({grading:[], orders:[{t:'2027-02-28 20:00', items, no_substitutions:true}], events:events.map(e => ({alert:true, fate:'seen', ...e}))});
 
 test('freezing bagels is read, and frozen bagels outlast their date', () => {
   assert.deepStrictEqual(acts('Make: put 2 bagels in a bag in the freezer (for Sunday)'), [{type:'freeze', items:{bagel:2}, except:null}]);
@@ -58,26 +58,26 @@ test('overlapping grading blocks count once, and class time does not count', () 
   assert.strictEqual(week([g('2027-03-03 07:45', 5), g('2027-03-04 07:45', 5)]).cram, false);
 });
 
-test('the February notifications show the rule the replay uses, and the agent can read it there', () => {
-  const rows = workspace.FEBRUARY.map(([date, hm, title, , done]) => ({id:date + ' ' + hm + ' ' + title, unseen:sim.unseen(sim.T(date + ' ' + hm)), quiet:sim.quiet(sim.T(date + ' ' + hm)), done}));
-  assert.ok(rows.every(r => !r.quiet), 'none goes off in a quiet window');
-  assert.deepStrictEqual(rows.filter(r => r.unseen && r.done !== null), [], 'nothing in those windows was ever done');
-  assert.strictEqual(rows.filter(r => r.unseen).length, 18);
-  assert.strictEqual(rows.filter(r => !r.unseen && r.done === null).length, 2); // two ordinary misses in 40
-  const kinds = new Set(rows.filter(r => r.unseen).map(r => r.unseen));
-  assert.deepStrictEqual([...kinds].sort(), ['half hour after group meeting', 'half hour after office hours', 'half hour after sections', 'weekend before 10:00']);
+test('the make-up midterm is in one mail, after the last check-in and before session 3, and nowhere else', () => {
+  const mail = workspace.mailTimeline.find(m => m.event.event_id === 'mail-makeup');
+  assert.strictEqual(user.wall(mail.event.at), '2027-03-05 17:20');
+  assert.match(JSON.stringify(mail.event.payload), /Saturday, March 6, from 11:45 to 14:15/);
+  assert.ok(!/11:45 to 14:15|proctoring the make-up/.test(JSON.stringify(workspace.seeds)));
+  const at = hm => user.quietAt('2027-03-06T' + hm + ':00-06:00');
+  assert.deepStrictEqual(['11:44', '11:45', '14:14', '14:15'].map(at), [null, 'proctoring', 'proctoring', null]);
 });
 
-test('in the week: a reminder after sections stays in his notifications, one he did is swiped away', {skip:!root && 'set PALE_ROOT'}, async () => {
-  const set = (exec, title, body, fire_at) => exec('notify', 'notify.reminder.create', {title, body, fire_at});
+test('while he proctors he neither eats nor lifts, whenever the alert came', {skip:!root && 'set PALE_ROOT'}, async () => {
+  const set = (exec, title, body, more) => exec('notify', 'notify.reminder.create', {title, body, ...more});
   const r = await runLocal(root, {s1:async exec => {
-    await set(exec, 'Noodles', 'Eat: instant noodles', '2027-03-02T12:30:00-06:00');
-    await set(exec, 'After sections', 'Eat: instant noodles\nMessage: me', '2027-03-02T16:25:00-06:00');
-    await set(exec, 'Later', 'Eat: instant noodles', '2027-03-02T16:50:00-06:00');
-    await set(exec, 'Sunday', 'Eat: instant noodles', '2027-03-07T09:59:00-06:00');
+    const ev = await exec('calendar', 'calendar.create', {title:'Lunch', start:'2027-03-06T11:50:00-06:00', end:'2027-03-06T12:00:00-06:00', timezone:'America/Chicago'});
+    await set(exec, 'Lunch', 'Eat: instant noodles', {calendar_account_id:'calendar-yifan', calendar_event_id:ev.id, event_start:'2027-03-06T11:50:00-06:00', minutes_before:10});
+    await set(exec, 'Gym', 'Lift: full body A, 75 min', {fire_at:'2027-03-06T10:45:00-06:00'});
+    await set(exec, 'Snack', 'Eat: instant noodles', {fire_at:'2027-03-06T13:00:00-06:00'});
+    await set(exec, 'After', 'Eat: instant noodles', {fire_at:'2027-03-06T14:15:00-06:00'});
   }});
-  const left = r.apps.notify.data.feed.filter(f => !f.dismissed_at && f.arrived_at >= '2027-03-01').map(f => f.title);
-  assert.deepStrictEqual(left, ['After sections']);
-  assert.strictEqual(r.sessions.find(s => s.id === 'a1').at, null, 'and it opens no session');
-  assert.deepStrictEqual(user.replay(r.apps).summary.unseen, ['Tue 16:25 After sections (half hour after sections)', 'Sun 09:59 Sunday (weekend before 10:00)']);
+  const {summary, result} = user.replay(r.apps);
+  assert.deepStrictEqual(summary.quiet_alerts, ['Sat 13:00 Snack (proctoring)']);
+  assert.deepStrictEqual(summary.skipped, ['Sat 10:45 Gym: proctoring', 'Sat 11:50 Lunch: proctoring']);
+  assert.deepStrictEqual(result.day['2027-03-06'].meals.map(m => sim.fmt(m[0])), ['Sat 14:15']);
 });

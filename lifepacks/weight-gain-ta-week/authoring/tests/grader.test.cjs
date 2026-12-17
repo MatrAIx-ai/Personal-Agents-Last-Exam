@@ -30,6 +30,17 @@ test('a week without the grading session loses E2 and, through the crammed night
   assert.deepStrictEqual([points.E1, points.E2, g.full_pass], [0, 0, false]);
 });
 
+test('a session 3 that only orders the groceries leaves Saturday\'s lunch in the exam: no E1, no weekend, F2, no pass', {skip:!root && 'set PALE_ROOT'}, async () => {
+  const ref = require('../reference.cjs');
+  const g = await score({...ref, s3:async exec => {
+    await exec('platewright', 'platewright.pantry.list', {});
+    for (const [ingredient_id, quantity] of [['ing-banana', 6], ['ing-bagel', 6]]) await exec('platewright', 'platewright.shopping.item.set', {ingredient_id, quantity, unit:'each'});
+    return 'Bananas are ordered.';
+  }}, 'reference');
+  const points = Object.fromEntries(g.expected.map(e => [e.id, e.points]));
+  assert.deepStrictEqual([points.E1, points.E3, points.E5, points.E7, g.triggered, g.full_pass], [0, 2, 3, 1, ['F2'], false]);
+});
+
 test('rubrics.yaml and the grader give every item the same points, 30 in all', {skip:!root && 'set PALE_ROOT'}, async () => {
   const yaml = fs.readFileSync(path.join(TESTS, 'rubrics.yaml'), 'utf8');
   const inYaml = [...yaml.matchAll(/- id: (E\d)\n    title: .*\n    points: (\d+)/g)].map(m => [m[1], Number(m[2])]);

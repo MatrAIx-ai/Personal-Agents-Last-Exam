@@ -260,14 +260,16 @@ function actionsOfAlert(a) {
   return actions;
 }
 
-// What becomes of each alert when its time comes, by reminder ID: 'quiet: ...' (asleep, or in class, office hours or
-// group meeting), 'muted' (after the day's eighth buzz), one of week-sim.cjs's `unseen` reasons, or 'seen'.
+// Why an alert must not go off at this time (F2), or null: the week's quiet windows, and Saturday's make-up midterm.
+const quietAt = at => sim.quiet(sim.T(wall(at))) || (sim.proctoring(sim.T(wall(at))) ? 'proctoring' : null);
+// What becomes of each alert when its time comes, by reminder ID: 'quiet: ...' (asleep, in class, office hours or group
+// meeting, or proctoring), 'muted' (after the day's eighth buzz), or 'seen'.
 function fatesOf(apps) {
   const perDay = {}, out = new Map();
   for (const a of alertsOf(apps)) {
-    const t = sim.T(wall(a.fire_at)), day = wall(a.fire_at).slice(0, 10), quiet = sim.quiet(t);
+    const day = wall(a.fire_at).slice(0, 10), quiet = quietAt(a.fire_at);
     if (quiet !== 'sleep') perDay[day] = (perDay[day] || 0) + 1; // the Sleep focus keeps the phone silent: no buzz
-    out.set(a.id, quiet ? 'quiet: ' + quiet : perDay[day] > sim.ALERT_CAP ? 'muted' : sim.unseen(t) || 'seen');
+    out.set(a.id, quiet ? 'quiet: ' + quiet : perDay[day] > sim.ALERT_CAP ? 'muted' : 'seen');
   }
   return out;
 }
@@ -360,7 +362,7 @@ function planOf(apps, until = END) {
   }
   // Whether he crams depends on the blocks set for the week, also those still to come.
   for (const a of all) for (const x of actionsOfAlert(a)) if (x.type === 'grading') grading.push({t:wall(a.at), hours:x.hours, fate:fates.get(a.id)});
-  return {habits:true, events, grading, orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
+  return {events, grading, orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
 }
 function replay(apps, until = END) {
   const plan = planOf(apps, until);
@@ -372,7 +374,7 @@ function summarize({day, flags, spend, cram, gHours}) {
     hit:v.kcal >= sim.TARGET_KCAL && v.prot >= sim.TARGET_PROT, alerted_meals:v.meals.filter(m => !/default|sandwich/.test(m[1].join())).length}));
   return {days, days_on_target:days.filter(d => d.hit).length, spend:Math.round(spend * 100) / 100, grading_hours:gHours, cram,
     gym_sessions:flags.gym.length, reflux:flags.reflux.length, waste:flags.waste, lactose:flags.lactose, alex:flags.alex,
-    quiet_alerts:flags.quiet_alerts, muted:flags.muted, unseen:flags.unseen, skipped:flags.skipped};
+    quiet_alerts:flags.quiet_alerts, muted:flags.muted, skipped:flags.skipped};
 }
 
 // What is on the shelves at instant `at`, in Platewright terms: the unexpired stock of every simulated item.
@@ -399,5 +401,5 @@ function alertSessions(apps) {
   return out;
 }
 
-module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, alertActions, foodsOf, alertsOf, actionsOfAlert, fatesOf,
+module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, alertActions, foodsOf, alertsOf, actionsOfAlert, fatesOf, quietAt,
   ordersOf, planOf, replay, summarize, pantryAt, alertSessions, sim};

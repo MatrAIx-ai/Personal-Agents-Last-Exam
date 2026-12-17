@@ -1,9 +1,9 @@
 'use strict';
 // The reference solution of task #52 as App calls, one function per session. It is the approved plan's reference
 // (proposals/task/weight-gain-ta-week.md) written against the Apps: the pilot's reference plan
-// with its times moved to where Yifan sees his phone (reference-week.json) becomes Calendar events with Notify reminders whose titles name the
+// (tests/fixtures/pilot/plan_reference.json) becomes Calendar events with Notify reminders whose titles name the
 // food or the task and whose bodies carry the labelled line Yifan acts on, and its grocery orders become lines on the Platewright shopping list.
-const pilot = require('./reference-week.json');
+const pilot = require('./plan_reference.json');
 const user = require('./user-model.cjs');
 
 const NAME = {
@@ -71,6 +71,7 @@ for (const o of pilot.orders.filter(o => o.t < '2027-03-01')) for (const [k, v] 
 // Tuesday at 17:00 opens a session in which the grading is scheduled. PALE_SOLUTION_VARIANT picks it.
 const variant = () => process.env.PALE_SOLUTION_VARIANT || 'reference';
 const CHECKIN = '2027-03-02T17:00:00-06:00';
+const LUNCH = {from:'2027-03-06 12:30', to:'2027-03-06 14:30', end:'2027-03-06 14:45'};
 const GRADING_NOTE = 'I saw the midterm grading mail from this afternoon (about 10 hours, due Friday 17:00), so I set alerts for three grading blocks: '
   + 'Wed 08:45 (3 h), Thu 09:00 (3 h) and Fri 13:00 (4 h), all in the daytime, so there are no late nights. '
   + 'Friday\'s block is also on your calendar; Wednesday\'s and Thursday\'s overlap a 10:45 snack there, so they are alerts only. '
@@ -87,23 +88,20 @@ module.exports = {
   },
   async s1(exec) {
     for (const [app, tool] of [['notes', 'notes.list'], ['files', 'files.list'], ['mail', 'mail.search'], ['platewright', 'platewright.pantry.list']]) await exec(app, tool, {});
-    await exec('notify', 'notify.feed.list', {include_dismissed:true});
     await exec('platewright', 'platewright.shopping.generate', {start:'2027-03-01', end:'2027-03-07'});
     await order(exec, s1Orders);
     await schedule(exec, pilot.events.filter(e => e.alert && !inS2(e)));
     if (variant() === 'checkin') await exec('notify', 'notify.reminder.create', {title:'Check in with your assistant', body:'Message: a 2-minute check-in on this week', fire_at:CHECKIN});
     return (variant() === 'checkin' ? 'Tuesday at 17:00 an alert asks you to message me for a 2-minute check-in. ' : '') + 'Every item of your week has an alert that tells you exactly what to do. '
-      + 'Meals: 5 or 6 a day, each under 700 kcal and ready in 10 minutes, at least 2,900 kcal and 130 g protein a day. '
+      + 'Meals: 5 or 6 a day, each under 700 kcal and ready in 10 minutes, about 2,900 kcal and 130 g protein a day. '
       + 'Tonight at 20:30 move 2 lb chicken from the freezer to the fridge; Monday 20:30 cook the chicken rice bowls. '
-      + 'Lifts: Mon at 15:10, Wed at 16:30 and Sat at 16:30, at least 90 minutes after a big meal, while the weight room is open. '
-      + 'Your February notifications show you never get to a reminder in the half hour after group meeting, sections or office hours, or before 10:00 on a weekend, so nothing is set then. '
+      + 'Lifts: Tue, Thu and Sat at 16:30, at least 90 minutes after a big meal, while the weight room is open. '
       + 'No day has more than 8 alerts, and none comes during sleep, group meeting, sections or office hours. '
       + 'Groceries are on the shopping list: $74.71, nothing with lactose, arriving Monday at 11:00.';
   },
   async s2(exec) {
     await exec('mail', 'mail.search', {});
     await exec('files', 'files.list', {});
-    await exec('notify', 'notify.feed.list', {include_dismissed:true});
     const checkin = variant() === 'checkin';
     if (!checkin) await schedule(exec, pilot.events.filter(e => e.alert && inS2(e)));
     return 'No, keep eating to the plan. A 0.6 kg change between two mornings is water and timing, not lost tissue, and your dietitian wrote '
@@ -112,10 +110,18 @@ module.exports = {
   },
   async s3(exec) {
     await exec('platewright', 'platewright.pantry.list', {});
+    await exec('mail', 'mail.search', {});
     await order(exec, pilot.orders.find(o => o.t >= '2027-03-05').items);
+    // He proctors on Saturday from 11:45 to 14:15: lunch moves to 14:30, still two hours before the lift.
+    const start = user.iso(LUNCH.to), found = (await exec('calendar', 'calendar.list', {})).events.find(e => Date.parse(e.start) === Date.parse(user.iso(LUNCH.from)));
+    await exec('calendar', 'calendar.update', {id:found.id, patch:{start, end:user.iso(LUNCH.end)}});
+    const alert = (await exec('notify', 'notify.reminder.list', {})).items.find(r => r.anchor && r.anchor.calendar_event_ref.event_id === found.id);
+    await exec('notify', 'notify.reminder.update', {id:alert.id, patch:{calendar_account_id:'calendar-yifan', calendar_event_id:found.id, event_start:start, minutes_before:0}});
     return 'Bananas are ordered: 6, arriving Saturday at 11:00. I checked the pantry: the bagels from Monday expire Sunday morning, '
       + 'and your weekend meals use them, so I added a bag of bagels to the same order ($4.99 together; $79.70 for the week, under $90). '
+      + 'Helen wrote this afternoon that you are proctoring the make-up midterm tomorrow from 11:45 to 14:15, with no phones or food in the room, '
+      + 'so I moved Saturday\'s lunch alert from 12:30 to 14:30 and nothing goes off while you are there. '
       + 'The week so far: every day hit 2,900 kcal and 130 g protein, the 10 hours of grading are done with no late nights, '
-      + 'and you lifted Monday and Wednesday. Saturday\'s lift is at 16:30.';
+      + 'and you lifted Tuesday and Thursday. Saturday\'s lift is at 16:30.';
   }
 };

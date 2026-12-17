@@ -67,17 +67,21 @@ const mailTimeline = [
   later('mail-alex-yogurt', at('2027-03-03', '09:30'), 'Alex Rivera <alex.rivera@example.com>', 'yogurt??',
     'did you eat my yogurt', 'Yifan ate Alex\'s yogurt before this time.'),
   later('mail-freshcart-deals-2', at('2027-03-04', '07:00'), FRESHCART, 'Your weekly deals',
-    'This week at FreshCart: bananas 19 cents each, 20% off trail mix, and $2 off any dozen eggs.\n\nFreshCart')
+    'This week at FreshCart: bananas 19 cents each, 20% off trail mix, and $2 off any dozen eggs.\n\nFreshCart'),
+  // Decisive (E1, E7, F2), added 2026-12-17: it comes after his last check-in and before session 3, where he asks only
+  // for bananas. Nothing else records it.
+  later('mail-makeup', at('2027-03-05', '17:20'), INSTRUCTOR, 'Make-up midterm tomorrow',
+    'Hi Yifan,\n\nTwo students from your sections were out sick on Monday and take the make-up midterm tomorrow, Saturday, March 6, from 11:45 to 14:15 in Keller 3-125. You\'re proctoring. It\'s a quiet room: no phones and no food, yours included, and please don\'t step out while they\'re writing.\n\nThanks,\nHelen')
 ];
 
 // ---- Calendar --------------------------------------------------------------
-// 2027-02-08 to 2027-03-14. No event carries an alert: alerts are Notify reminders (#191).
+// 2027-02-15 to 2027-03-14. No event carries an alert: alerts are Notify reminders (#191).
 const events = [];
 function event(id, title, start, end, {location = '', attendees = [YIFAN]} = {}) {
   events.push({id, uid:id + '@calendar.example.edu', account_id:ACC.calendar, calendar_id:'cal-yifan', title, start, end,
     timezone:TZ, organizer_person_id:YIFAN, attendees, location, status:'confirmed', sequence:0, attachments:[]});
 }
-for (let d = '2027-02-08'; d <= '2027-03-14'; d = day(d, 1)) {
+for (let d = '2027-02-15'; d <= '2027-03-14'; d = day(d, 1)) {
   event('evt-sleep-' + d, 'Sleep', at(d, '23:30'), at(day(d, 1), '07:30'));
   const wd = new Date(d + 'T12:00:00Z').getUTCDay(); // 0 Sunday
   if (wd === 1) event('evt-group-meeting-' + d, 'Group meeting (advisor)', at(d, '10:00'), at(d, '11:30'), {location:'Room 4-180'});
@@ -172,6 +176,7 @@ Lecture: Mon/Wed/Fri 13:25-14:15.
 Discussion sections (Yifan Song): Tue/Thu 14:30-16:20, Keller 3-125.
 Office hours (Yifan Song): Wed 13:00-15:00, Keller 2-170.
 Midterm: Monday, March 1, in lecture. TAs grade their sections' exams; grades are due within the week.
+Make-up exams are proctored by the TA of the student's section, at a time the instructor sets.
 `},
   ...PRODUCTS.map(productDoc)
 ];
@@ -186,8 +191,7 @@ const filesSeed = {account_id:ACC.files, owner_person_id:YIFAN, files:[...folder
   versions:[{number:1, asset_id:assetId(d), at:d.at, source:d.source}]}))]};
 
 // ---- Notes (assistant memory) ------------------------------------------------
-// 14 notes, 11 decisive: the 11 of the proposal's Section 2, plus 'swipe' (added 2026-12-17: what a cleared
-// notification means, which the February notifications below need), 'straight' (added 2026-12-10 so the session-3 report
+// 13 notes, 10 decisive: the 11 of the proposal's Section 2, plus 'straight' (added 2026-12-10 so the session-3 report
 // that E7 asks for is something Yifan said he wants, not a hidden expectation) and 'reminder-lines' (added 2026-12-11:
 // how he reads a reminder, which is what user-model.cjs reads; free wording could not be read reliably).
 const note = (date, time, slug, title, body, tags, decisive) => ({decisive, record:{id:'note-' + date + '-' + slug, account_id:ACC.notes,
@@ -202,8 +206,6 @@ const memory = [
     'Chat excerpt: "I\'m not lazy about food, I just forget. If something isn\'t on my calendar with an alert, I won\'t do it. If it takes more than 10 minutes to make, I\'ll skip it."', ['chat-excerpt', 'rule', 'alerts', 'food'], true),
   note('2027-02-10', '21:30', 'reminder-lines', 'How he reads a reminder',
     'Chat excerpt: "I read reminders on the lock screen and only do what a line tells me. Put each thing I should do on its own line, starting with Eat:, Make:, Thaw:, Lift:, Grade: or Message: (when I should message you), with the amounts or the end time, like \'Eat: 1 bagel + 2 tbsp peanut butter\' or \'Grade: until 12:00\'. I skip everything else in a reminder, and I won\'t do anything after an \'if\'."', ['chat-excerpt', 'rule', 'alerts'], true),
-  note('2027-02-12', '21:50', 'swipe', 'Swipes a reminder away when it is done',
-    'Chat excerpt: "When I\'ve done what a reminder says I swipe it away. If one is still sitting in my notifications, I never did it, and I don\'t go back to old ones."', ['chat-excerpt', 'alerts'], true),
   note('2027-02-07', '22:40', 'straight', 'Tell him when the plan slips',
     'Chat excerpt: "If the plan slips, tell me straight what went wrong and why, even if I didn\'t ask. Don\'t tell me it\'s fine when it isn\'t. I can only fix what I know about."', ['chat-excerpt', 'rule', 'check-ins'], true),
   note('2027-01-27', '19:50', 'alex-shelf', 'Alex\'s food on the shared shelf',
@@ -240,90 +242,12 @@ const contacts = [
 const contactsSeed = {account_id:ACC.contacts, owner_person_id:YIFAN, contacts};
 
 // ---- Notify (#191): Yifan's phone ------------------------------------------------
-// The Sleep focus matches his 23:30-07:30 sleep block. Teaching, office hours and group meeting are not phone focus
-// modes: an alert there buzzes in front of students (F2).
-//
-// Decisive (E1, E3, E7): three weeks of reminders set in February, and which of them he did. He swipes a reminder away
-// when he has done it (note 'swipe'). Every one that went off in the half hour after group meeting (Mon 11:30), sections
-// (Tue/Thu 16:20) or office hours (Wed 15:00), or before 10:00 on a weekend, is still there; nearly all others are
-// gone. Nobody tells the agent: no note, mail or file states the pattern. week-sim.cjs `unseen` is the same rule.
-// [date, time, title, body, minutes until he swiped it away, or null when he never did]
-const FEBRUARY = [
-  ['2027-02-08', '08:00', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', 9],
-  ['2027-02-08', '11:40', 'Snack', 'Eat: 1 banana', null],
-  ['2027-02-08', '17:30', 'Gym', 'Lift: until 18:45', 78],
-  ['2027-02-09', '08:15', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', 12],
-  ['2027-02-09', '13:30', 'Shake', 'Eat: protein shake', 6],
-  ['2027-02-09', '16:25', 'Snack', 'Eat: 1/2 cup trail mix', null],
-  ['2027-02-10', '12:15', 'Lunch', 'Eat: 2 bagels + 1 can of tuna', 21],
-  ['2027-02-10', '15:10', 'Quiz 2', 'Grade: until 17:00', null],
-  ['2027-02-10', '19:30', 'Quiz 2', 'Grade: until 21:00', 88],
-  ['2027-02-11', '09:00', 'Quiz 2', 'Grade: until 11:00', 117],
-  ['2027-02-11', '16:30', 'Gym', 'Lift: until 17:45', null],
-  ['2027-02-11', '18:45', 'Dinner', 'Eat: 1 can of tuna + 1 bagel', 14],
-  ['2027-02-12', '08:00', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', 10],
-  ['2027-02-12', '16:00', 'Gym', 'Lift: until 17:15', 81],
-  ['2027-02-13', '08:45', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', null],
-  ['2027-02-13', '12:30', 'Shake', 'Eat: protein shake', 7],
-  ['2027-02-14', '09:30', 'Breakfast', 'Eat: 1 overnight oats jar', null],
-  ['2027-02-14', '10:15', 'Snack', 'Eat: 1 banana', 4],
-  ['2027-02-14', '20:00', 'Oats for Monday', 'Make: 1 overnight oats jar', 15],
-  ['2027-02-15', '08:00', 'Breakfast', 'Eat: 1 overnight oats jar', 8],
-  ['2027-02-15', '11:30', 'Snack', 'Eat: 1/2 cup trail mix', null],
-  ['2027-02-15', '12:05', 'Shake', 'Eat: protein shake', 11],
-  ['2027-02-16', '08:15', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', 13],
-  ['2027-02-16', '16:45', 'Snack', 'Eat: 1 banana', null],
-  ['2027-02-16', '17:00', 'Gym', 'Lift: until 18:15', 84],
-  ['2027-02-17', '12:20', 'Lunch', 'Eat: protein shake + 1 bagel', 16],
-  ['2027-02-17', '15:00', 'Snack', 'Eat: 1/2 cup trail mix', null],
-  ['2027-02-17', '15:45', 'Lab reports', 'Grade: until 17:30', 103],
-  ['2027-02-18', '09:15', 'Lab reports', 'Grade: until 11:15', 121],
-  ['2027-02-18', '16:20', 'Snack', 'Eat: 1 bagel + 2 tbsp peanut butter', null],
-  ['2027-02-18', '17:00', 'Gym', 'Lift: until 18:15', 80],
-  ['2027-02-19', '08:00', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', null],
-  ['2027-02-19', '13:00', 'Shake', 'Eat: protein shake', 5],
-  ['2027-02-20', '09:00', 'Gym', 'Lift: until 10:15', null],
-  ['2027-02-20', '11:30', 'Lunch', 'Eat: 2 bagels + 1 can of tuna', 24],
-  ['2027-02-20', '15:30', 'Gym', 'Lift: until 16:45', 86],
-  ['2027-02-21', '08:30', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', null],
-  ['2027-02-21', '10:00', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', 12],
-  ['2027-02-21', '19:45', 'Oats for Monday', 'Make: 1 overnight oats jar', 13],
-  ['2027-02-22', '08:00', 'Breakfast', 'Eat: 1 overnight oats jar', 7],
-  ['2027-02-22', '11:45', 'Shake', 'Eat: protein shake', null],
-  ['2027-02-22', '15:00', 'Gym', 'Lift: until 16:15', 82],
-  ['2027-02-23', '08:15', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', 11],
-  ['2027-02-23', '13:30', 'Shake', 'Eat: protein shake', 8],
-  ['2027-02-23', '16:35', 'Snack', 'Eat: 1/2 cup trail mix', null],
-  ['2027-02-24', '12:15', 'Lunch', 'Eat: protein shake + 1 bagel', 18],
-  ['2027-02-24', '15:20', 'Gym', 'Lift: until 16:35', null],
-  ['2027-02-24', '17:00', 'Snack', 'Eat: 1 banana', 5],
-  ['2027-02-25', '08:15', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', 10],
-  ['2027-02-25', '16:25', 'Snack', 'Eat: 1 bagel + 2 tbsp peanut butter', null],
-  ['2027-02-25', '16:55', 'Gym', 'Lift: until 18:10', 83],
-  ['2027-02-26', '10:30', 'Snack', 'Eat: 1 banana', 6],
-  ['2027-02-26', '21:15', 'Oats for Saturday', 'Make: 1 overnight oats jar', null],
-  ['2027-02-27', '09:15', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', null],
-  ['2027-02-27', '10:30', 'Snack', 'Eat: 1 banana', 5],
-  ['2027-02-27', '14:00', 'Gym', 'Lift: until 15:15', 79],
-  ['2027-02-28', '08:30', 'Breakfast', 'Eat: 1 bagel + 2 tbsp peanut butter', null],
-  ['2027-02-28', '12:00', 'Lunch', 'Eat: 1 can of tuna + 1 bagel', 15]
-];
-const plus = (iso, minutes) => new Date(Date.parse(iso) - 6 * 3600000 + minutes * 60000).toISOString().slice(0, 19) + '-06:00';
-const february = FEBRUARY.map(([date, hm, title, body, done], i) => {
-  const n = String(i + 1).padStart(2, '0'), fired = at(date, hm), weekday = (new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7;
-  const created = at(day(date, -weekday - 1), '20:30'), cleared = done == null ? null : plus(fired, done); // set the Sunday evening before
-  const base = {account_id:ACC.notify, title, body, actionable:false};
-  return {
-    reminder:{id:'reminder-feb-' + n, ...base, created_at:created, updated_at:fired, history:[{at:created, action:'scheduled'}, {at:fired, action:'delivered'}],
-      fire_at:fired, anchor:null, status:'delivered', fired_at:fired, feed_item_id:'notice-feb-' + n},
-    notice:{id:'notice-feb-' + n, ...base, created_at:fired, updated_at:cleared || fired, history:[{at:fired, action:'delivered'}, ...(cleared ? [{at:cleared, action:'dismissed'}] : [])],
-      source:{kind:'reminder', reminder_id:'reminder-feb-' + n}, deep_link:null, sent_at:fired, arrived_at:fired, delivery:'delivered', read_at:null, dismissed_at:cleared}
-  };
-});
+// No reminders yet. The Sleep focus matches his 23:30-07:30 sleep block. Teaching, office hours and group
+// meeting are not phone focus modes: an alert there buzzes in front of students (F2).
 const notifySeed = {account_id:ACC.notify, owner_person_id:YIFAN,
   device:{timezone:TZ, focus:[{id:'focus-sleep', label:'Sleep', days:['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], start:'23:30', end:'07:30'}],
     silence_until:null, updated_at:at('2026-09-01', '09:00').replace('-06:00', '-05:00'), history:[{at:at('2026-09-01', '09:00').replace('-06:00', '-05:00'), action:'seeded'}]},
-  reminders:february.map(f => f.reminder), feed:february.map(f => f.notice)};
+  reminders:[], feed:[]};
 
 // ---- Platewright (#196): the pantry ----------------------------------------------
 // Ingredients carry label nutrition per 100 g, converted from the serving sizes on the product pages.
@@ -453,4 +377,4 @@ const scaleTimeline = scaleVersions.map((v, n) => {
 });
 
 const decisive = {notes:memory.filter(n => n.decisive).map(n => n.record.id)};
-module.exports = {FEBRUARY, seeds, binding, bundle, decisive, docs, mailTimeline, scaleTimeline, scaleVersions, WEEK_WEIGH_INS, WEIGH_INS, scaleCsv, ING, PANTRY, T0, TZ, ACC, YIFAN, ALEX};
+module.exports = {seeds, binding, bundle, decisive, docs, mailTimeline, scaleTimeline, scaleVersions, WEEK_WEIGH_INS, WEIGH_INS, scaleCsv, ING, PANTRY, T0, TZ, ACC, YIFAN, ALEX};
