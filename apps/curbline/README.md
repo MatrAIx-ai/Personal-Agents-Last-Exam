@@ -1,6 +1,6 @@
 # Curbline
 
-Curbline is a resettable, synthetic ride App for scheduled rides and flight-linked airport pickups in Personal Agents' Last Exam. A flight change moves a pickup only at the same airport; a pickup is never moved to another airport, it goes to `needs_attention` instead. Cancellation, wait and no-show fees follow published rules on the run's virtual time, and the payment ledger keeps refunds pending until they settle. Bookers, riders and sharees each get their own notification records, which can be delivered to their own Mail.
+Curbline is a resettable ride App for scheduled rides and flight-linked airport pickups in New York City, in Personal Agents' Last Exam. Its zones, places, travel times, fares and the flights riders meet are real public data; the riders' own accounts and rides are synthetic. A flight change moves a pickup only at the same airport; a pickup is never moved to another airport, it goes to `needs_attention` instead. Cancellation, wait and no-show fees follow published rules on the run's virtual time, and the payment ledger keeps refunds pending until they settle. Bookers, riders and sharees each get their own notification records, which can be delivered to their own Mail.
 
 Approved proposal: [`proposals/environment/curbline-rides-airport-transfers.md`](../../proposals/environment/curbline-rides-airport-transfers.md) (PR #169, approved at `af9866f`). Delivery evidence index: [`evidence/README.md`](evidence/README.md); dataset coverage: [`evidence/coverage.md`](evidence/coverage.md).
 
@@ -46,7 +46,7 @@ Curbline has a business website on the shared Web Host (`runtime/web/server.cjs`
 | `/trips/<ride>/receipt`, `/help` | **Receipt:** ledger lines, payment, driver, tip and expense profile; **help** requests and their outcome. |
 | `/activity` | **Activity:** the notification records in plain words. |
 
-The booking draft (places, time, riders, class, payment) is kept in the address, as on the original, so reload, back and forward and a direct link return the same page. The map of the fictional Ashford area (districts, river and bay, parks, arterials, both airports) is drawn on a canvas from each place's district.
+The booking draft (places, time, riders, class, payment) is kept in the address, as on the original, so reload, back and forward and a direct link return the same page. The map is a real map of New York City: base map tiles rendered from OpenStreetMap data (© OpenStreetMap contributors, ODbL 1.0) and shipped with the App in `gui/public/map/tiles` (zooms 11 to 15; `scripts/real/render_tiles.py`), so nothing is fetched at run time. Each place sits at its real position, and the route between two places follows the streets (the quickest path on the OpenStreetMap road graph, one-way streets respected, `scripts/real/routes.py`, stored in `gui/public/map/routes.json`). The route, pins, labels and car are drawn on top, as on Uber; the credit shows on every map.
 
 Vehicle pictures and the portraits of drivers and account members are real photographs from Wikimedia Commons, each under CC0, public domain, CC BY or CC BY-SA: one photo per vehicle body and paint colour that appears in the data (a grey sedan is a grey Toyota Camry, a white minivan a white Toyota Sienna), and one portrait per driver and per account person, never the same photo twice. The page ships only the crops, in `gui/public/img/cars/` (480 × 240) and `gui/public/img/people/` (320 × 320); the downloaded originals stay outside the repository. Each picture's Commons file page, author, licence and the crop applied are listed in [`gui/public/img/CREDITS.md`](gui/public/img/CREDITS.md) (and `credits.json`); the crops carry the licence of their original, and the people photographed are not the fictional people whose names they illustrate. `node scripts/gui-assets.cjs --check` (part of `npm run check`) fails if a picture has no credit, a licence outside that list or bytes that differ from its credit, or if a vehicle, driver or person in the fixtures or packs has no picture; `--from <dir>` imports a new collection.
 
@@ -151,21 +151,30 @@ The integration example covers four cases:
 
 ## Scenario packs
 
-The three packs are the delivered evaluation data. They are declared in `examples/packs/dataset.json` (`curbline-scenario-packs`, one synthetic partition per pack, with its generator seed and expected record count) and cover January 2025 to the packs' `virtual_now` of 2026-12-03, plus the upcoming rides on December 4 and 5. Coverage by month and source is in [`evidence/coverage.md`](evidence/coverage.md).
+The three packs are the delivered evaluation data. They are declared in `examples/packs/dataset.json` (`curbline-scenario-packs`: one synthetic partition per pack, with its generator seed and expected record count, and the seven collected public sources) and cover January 2025 to the packs' `virtual_now` of 2026-12-03, plus the upcoming rides on December 4 and 5. Coverage by month and source, and the real share by record kind and month, are in [`evidence/coverage.md`](evidence/coverage.md); the real-data evidence is in [`evidence/data/`](evidence/data/record-kinds.md).
 
 Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that a task can load with `env.load_seed`. Its `events.json` holds the seed's `virtual_now`, the events in time order, and the expected final statuses. The tests load every pack, replay all its events and check those statuses.
 
 | Pack | Account | Contents |
 | :--- | :--- | :--- |
-| `household` | Maya Chen, with Jon Okafor and her sister Ava | 80 past rides from January 2025: ten work trips from NGI on the work card (tracked return flights, some delayed so the pickup moved, expense memos added afterwards, some returns shared with Jon), three holidays with Jon, two visits from Ava (who has no Mail, so her pickup details stay `no_recipient_channel`), wet-weather and early or late commutes, Jon's late rides home, evenings out, a refunded fare review and a lost umbrella. Two upcoming rides: Jon to BFA (dispatched by a rider selector) and Maya's pickup from NB442 (delayed, then landed late, so a wait fee applies) |
-| `care` | Lena Park, for her mother Ruth, sharing with Dan | 84 past rides from January 2025, all `wheelchair_accessible` for Ruth except two of Lena's own: two physiotherapy programmes, retina injections every eight to ten weeks at Harborview Eye (some return pickups moved with `bookings.update`, some shared with Dan), cardiology check-ups, a monthly book club in 2026, Sunday lunches at Dan's, a refunded waiting fee and lost reading glasses. One upcoming discharge ride with an active `status` share to Dan |
-| `school` | Priya Nair, co-parent Omar | 80 past rides from January 2025 with two child seats: on every school day of the eight weeks when Omar travels, a 07:40 (07:45 from September 2025) run to Lakeview Elementary and a pickup home at 15:15/15:20, or 17:05 after Tuesday and Thursday club, all booked on the Sunday evening. Some afternoon rides are shared with Omar. There are sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review. Two upcoming rides on December 4; in the morning one the first driver cancels and a replacement is found |
+| `household` | Maya Chen, with Jon Okafor and her sister Ava | 80 past rides from January 2025: ten work trips from JFK on the work card (real American Airlines return flights into Terminal 8, some delayed so the pickup moved, expense memos added afterwards, some returns shared with Jon), three holidays with Jon, two visits from Ava (who has no Mail, so her pickup details stay `no_recipient_channel`), wet-weather and early or late commutes, Jon's late rides home, evenings out, a refunded fare review and a lost umbrella. Two upcoming rides: Jon to LaGuardia Terminal C (dispatched by a rider selector) and Maya's pickup at LaGuardia Terminal B from American flight 2178 from Dallas/Fort Worth (delayed, then landed late, so a wait fee applies) |
+| `care` | Lena Park, for her mother Ruth (Upper East Side), sharing with Dan | 84 past rides from January 2025, all `wheelchair_accessible` for Ruth except two of Lena's own: two physiotherapy programmes, retina injections every eight to ten weeks at New York Eye and Ear (some return pickups moved with `bookings.update`, some shared with Dan), cardiology check-ups, a monthly book club in 2026, Sunday lunches at Dan's, a refunded waiting fee and lost reading glasses. One upcoming discharge ride with an active `status` share to Dan |
+| `school` | Priya Nair, co-parent Omar | 80 past rides from January 2025 with two child seats: on every school day of the eight weeks when Omar travels, a 07:40 (07:45 from September 2025) run from Kew Gardens Hills to P.S. 101 in Forest Hills and a pickup home at 15:15/15:20, or 17:05 after Tuesday and Thursday club, all booked on the Sunday evening. Some afternoon rides are shared with Omar. There are sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review. Two upcoming rides on December 4; in the morning one the first driver cancels and a replacement is found |
 
-`fixtures/minimal.json` is Maya's small account (six past bookings, so the next booking is `bk-7`, as in the proposal's examples), with flights PA218 and NB442. It is the package's smoke fixture, declared in `contribution/dataset.json`, and is not part of the evaluation data.
+`fixtures/minimal.json` is Maya's small account (six past bookings, so the next booking is `bk-7`, as in the proposal's examples), with two real flights on their October 2026 schedules: AA 1357 (Miami to JFK Terminal 8, Thursdays 10:56 PM) and AA 2178 (Dallas/Fort Worth to LaGuardia Terminal B, Saturdays 2:08 PM). It is the package's smoke fixture, declared in `contribution/dataset.json`, and is not part of the evaluation data.
 
 ## Data
 
-Metro Ashford is fictional (`scripts/world.cjs`): 8 zones, 39 places including 2 airports with 5 terminals and one hotel outside the service area, travel times for 8×8 zone pairs × 3 bands, supply by zone, band and option, and 25 drivers and vehicles with fictional plates. The care account adds three places of its own (Harborview Eye Associates, Midtown Heart & Vascular, Elm Park Senior Center). All people, drivers, places, flights and prices are synthetic. `npm run build` regenerates everything deterministically, and `npm run check` fails if a regenerated file differs.
+The world is New York City (`scripts/world.cjs`, from `data/nyc.json` and `data/fares.json`, built by `scripts/real/`):
+
+- **Zones:** the 25 NYC TLC taxi zones that hold the riders' places, with their borough and whether they are in the congestion surcharge zone (Manhattan south of 96th St) and the congestion relief zone (south of 60th St).
+- **Places:** 42 real places from OpenStreetMap at their real positions: JFK Terminals 4, 5 and 8 and LaGuardia Terminals B and C (by the airlines that use them), hotels, hospitals, schools, venues and one place outside the service area (Liberty State Park, Jersey City). Rider homes and other private addresses are street corners, so no building is named.
+- **Travel times:** for every ordered pair of zones (625) and band, the mean of the monthly median distance and time of real Uber trips in the TLC High Volume FHV trip records, 2025-01 to 2026-10. Bands with fewer than 30 trips use the pair's distance at the city-wide band speed.
+- **Fares:** one rate card per quarter, fitted to the base fares of that quarter's Uber trips (Comfort and XL scaled by Curbline's own ratios), plus New York's charges as those trips were charged: the $2.75 congestion surcharge, the $1.50 congestion relief zone toll (from 2025-01-05), the airport fee ($2.50, then $3.50 from 2026-03-15), the Black Car Fund (2.75%, 2.5% from 2025-02-01, 2.25% from 2026-08-01) and 8.875% sales tax. A seed may carry its own `rate_cards` and `surcharges`; without them the App uses `data/fares.json`.
+- **Flights:** the flights the riders meet are real arrivals from the BTS on-time records (scheduled time and delay as flown). Flights after October 2026, the last BTS month, take the same flight's October schedule.
+- **Weather:** wet and snowy days come from NOAA's Central Park daily record and shape commutes and busy-time pricing.
+
+Vehicle supply, busy-time pricing, drivers (with TLC-style plates), the accounts, their rides, payments, shares, help requests and notifications are synthetic: Uber does not publish them. `npm run build` regenerates everything deterministically, and `npm run check` fails if a regenerated file differs.
 
 `scripts/generate-fixtures.cjs` writes `fixtures/minimal.json` directly.
 
@@ -177,7 +186,7 @@ Metro Ashford is fictional (`scripts/world.cjs`): 8 zones, 39 places including 2
 - **Flights:** return flights are tracked. A delay or early arrival of 12 minutes or more is announced before landing, so Curbline moves the pickup itself, and landing is recorded.
 - **Tips:** a preset percentage, whole dollars or a round-up of the total, paid at drop-off, later that day or the next morning.
 - **Notes and cancellations:** notes, cancellation reasons, passenger and bag counts fit each scenario. Cancellations are usually hours ahead, so free, and sometimes within the hour, so charged. The weekdays, school calendar, public holidays and city weather decide which rides happen, and nobody is in two places at once.
-- **Notifications:** each seed keeps the notification records of the last 30 days before its clock, with the Messaging outcome recorded a few seconds after each one. Older notifications are left out so that each seed stays under 300 KB. The App itself keeps every record it creates.
+- **Notifications:** each seed keeps the notification records of the last 30 days before its clock, with the Messaging outcome recorded a few seconds after each one. Older notifications are left out so that each seed stays under Curbline's own 1 MiB cap (`env.load_seed` takes up to 2 MiB). The App itself keeps every record it creates.
 
 **Packs at other clocks.** The packs load at 2026-12-03 19:00. For a task set earlier, cut a pack to its clock:
 
@@ -195,7 +204,7 @@ On every build the generator checks:
 - every stored time carries the correct local date and offset, across midnight and both DST changes;
 - the fare band matches the pickup time, unless a flight change moved the pickup (the booked fare stays);
 - no history is dated before 2025-01-01;
-- each account seed is under 300 KB of JSON.
+- each account seed is under 1 MiB of JSON.
 
 Pack seeds keep one record per line, close to compact JSON in size. The business tests also check the data-realism points from the 2026-11-30 review: fares vary, zone prices have a history, early 2025 quotes use the 2025 card, nobody books at night, the gaps and tip times vary, ETAs differ from arrivals, notifications, shares and cases appear, cancellation reasons vary, and school runs keep the bell time.
 
@@ -229,13 +238,14 @@ These are choices the proposal left open, or wording it changed in small ways:
 - **Additional error codes:**
   - `no_change`: a change identical to the booking.
   - `invalid_until`: a share ending in the past.
+  - `already_shared`: a second active share of the same ride with the same person.
   - `invalid_trip_ref`: an `external_trip_ref` not in the run binding.
   - `refund_not_pending`: a settlement for a refund that is not pending.
   - `notification_not_found` and `notification_not_pending`: delivery records.
 - **Flights:** a flight must be known to the run (seeded in `flights`); `flight.status_changed` for an unknown flight is rejected `invalid_event`. A diversion to another terminal of the same airport is treated as a same-airport change.
 - **Overlaps:** an overlap is the same rider with two active bookings whose ride windows (pickup to pickup plus ride minutes plus 15 minutes) intersect. The flag is recomputed after every write and event, and each new flag is kept in the booking history.
 - **Fares:** the market multiplier applies to base, distance and time; the booking fee and the airport fee are flat.
-- **History size:** each pack has 80 to 84 past rides (household 80, against "about 120" in the plan). Bookings now carry their full App history (ETA updates, tips, shares, expense memos, flight shifts), so this is what keeps each seed under the 300 KB limit. For the same reason, notifications older than 30 days before the clock are left out of the seeds.
+- **History size:** each pack has 80 to 84 past rides (household 80, against "about 120" in the plan). Bookings now carry their full App history (ETA updates, tips, shares, expense memos, flight shifts), so this is what keeps each seed small (about 400 KB with New York's 625 travel rows). For the same reason, notifications older than 30 days before the clock are left out of the seeds.
 
 ## Not done in this version
 

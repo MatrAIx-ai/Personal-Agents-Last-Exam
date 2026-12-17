@@ -137,6 +137,9 @@ function shareCreate(ctx, data, args) {
   if (B.isFinal(b)) fail('booking_terminal', 'The booking is ' + b.status + '.');
   if (!person(ctx, args.person_id)) fail('person_not_found', 'That person is not in this run.');
   if (ms(args.until) <= ms(ctx.virtual_now)) fail('invalid_until', 'A share must end after the current time.');
+  if (data.shares.some(x => x.booking_id === b.booking_id && x.person_id === args.person_id && x.status === 'active' && ms(x.until) > ms(ctx.virtual_now))) {
+    fail('already_shared', 'This ride is already shared with that person. Stop that share first to change it.');
+  }
   const at = render(ctx.virtual_now, B.tz(data, b));
   const s = {share_id: nextShareId(data, b.booking_id), booking_id: b.booking_id, person_id: args.person_id, scope: args.scope,
     until: render(args.until, B.tz(data, b)), status: 'active', created_at: at, ended_at: null};

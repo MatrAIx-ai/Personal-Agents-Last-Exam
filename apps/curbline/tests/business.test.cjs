@@ -9,14 +9,14 @@ const plugin = require('../plugin.cjs');
 const {fixture} = require('./harness.cjs');
 const H = require('./helpers.cjs');
 const {compile} = require('./schema-validator.cjs');
-const {airportRide, bfaRide, book, flightStatus, assign, arrive, start, complete, noShow, driverCancelled, market, delivery, ev, PA218} = H;
+const {airportRide, lgaRide, book, flightStatus, assign, arrive, start, complete, noShow, driverCancelled, market, delivery, ev, AA1357} = H;
 
 const unchanged = (f, fn, code) => { const before = f.data; assert.throws(fn, e => e.code === code, 'expected ' + code); assert.deepEqual(f.data, before); };
 const get = (f, id) => f.call('curbline.bookings.get', {booking_id: id}).booking;
 const notes = (f, args = {}) => f.call('curbline.notifications.list', args).notifications;
 const ledger = (f, id) => f.data.ledger.filter(e => e.booking_id === id);
 const quote = (f, request) => f.call('curbline.rides.quote', request).quote;
-// bk-7 on PA218, moved to 01:00 by a delay to 00:40 (rows 2 and 5).
+// bk-7 on AA1357, moved to 01:00 by a delay to 00:40 (rows 2 and 5).
 function shifted() {
   const f = fixture();
   book(f, airportRide());
@@ -50,16 +50,19 @@ test('manifest, contribution and handlers declare the same twelve events', () =>
 test('Row 1: quote, book with the work card, then expired, stale and altered tokens', () => {
   const f = fixture();
   const q = quote(f, airportRide());
-  assert.equal(q.fare_cents, 4935);
-  assert.deepEqual(q.breakdown, {base_cents: 300, distance_cents: 2695, time_cents: 1190, multiplier: 1, surge_cents: 0, booking_fee_cents: 250, airport_fee_cents: 500});
-  assert.equal(q.distance_km, 24.5);
-  assert.equal(q.duration_min, 34);
+  // JFK to the East Village at night: 29.2 km and 39 min (TLC Uber trips), the 2026 Q3 rate card, the airport fee,
+  // the congestion surcharge and zone toll (the East Village is in both zones), the Black Car Fund and sales tax.
+  assert.equal(q.fare_cents, 9184);
+  assert.deepEqual(q.breakdown, {base_cents: 116, distance_cents: 4643, time_cents: 2808, multiplier: 1, surge_cents: 0, airport_fee_cents: 350,
+    congestion_surcharge_cents: 275, cbd_toll_cents: 150, black_car_fund_cents: 170, sales_tax_cents: 672});
+  assert.equal(q.distance_km, 29.2);
+  assert.equal(q.duration_min, 39);
   assert.equal(q.expires_at, '2026-12-03T19:10:00-05:00');
   assert.equal(f.data.bookings.length, 6, 'quoting stores nothing');
   const r = f.call('curbline.bookings.create', {quote_token: q.quote_token, payment_method_id: 'pm-work'});
   assert.equal(r.booking_id, 'bk-7');
   assert.equal(r.booking_status, 'scheduled');
-  assert.deepEqual(ledger(f, 'bk-7').map(e => [e.entry_id, e.type, e.amount_cents, e.status]), [['le-bk-7-1', 'hold', 4935, 'authorized']]);
+  assert.deepEqual(ledger(f, 'bk-7').map(e => [e.entry_id, e.type, e.amount_cents, e.status]), [['le-bk-7-1', 'hold', 9184, 'authorized']]);
   assert.deepEqual(notes(f, {booking_id: 'bk-7'}).map(n => [n.notification_id, n.kind, n.recipient_person_id]), [['n-bk7-confirmed-1-maya', 'booking_confirmed', 'person-maya']]);
   assert.equal(get(f, 'bk-7').expense.profile, 'business');
   // The same token at 19:11 has expired.
@@ -67,7 +70,7 @@ test('Row 1: quote, book with the work card, then expired, stale and altered tok
   unchanged(f, () => f.call('curbline.bookings.create', {quote_token: q.quote_token, payment_method_id: 'pm-work'}), 'quote_expired');
   // A token taken before a market update for the pickup zone is stale.
   const q2 = quote(f, airportRide());
-  f.event(market('2026-12-03T19:12:00-05:00', 'z-ngi', {multiplier: 1.2}));
+  f.event(market('2026-12-03T19:12:00-05:00', 'z-jfk-airport', {multiplier: 1.2}));
   unchanged(f, () => f.call('curbline.bookings.create', {quote_token: q2.quote_token, payment_method_id: 'pm-work'}), 'quote_stale');
   // Altering the fare inside the token is detected by recomputation.
   const q3 = quote(f, airportRide());
@@ -76,14 +79,17 @@ test('Row 1: quote, book with the work card, then expired, stale and altered tok
   const forged = 'q1.' + Buffer.from(JSON.stringify(body)).toString('base64url');
   unchanged(f, () => f.call('curbline.bookings.create', {quote_token: forged, payment_method_id: 'pm-work'}), 'invalid_quote');
   unchanged(f, () => f.call('curbline.bookings.create', {quote_token: 'q1.not-json', payment_method_id: 'pm-work'}), 'invalid_quote');
-  assert.equal(quote(f, airportRide()).fare_cents, Math.round(4185 * 1.2) + 750, 'the market multiplier applies to new quotes');
+  // The multiplier applies to the ride fare (base, distance, time); the Black Car Fund (2.25%) and sales tax (8.875%)
+  // follow it; the airport fee, congestion surcharge and zone toll are flat.
+  const scaled = Math.round((116 + 4643 + 2808) * 1.2);
+  assert.equal(quote(f, airportRide()).fare_cents, scaled + 350 + 275 + 150 + Math.round(scaled * 0.0225) + Math.round(scaled * 0.08875), 'the market multiplier applies to new quotes');
 });
 
 test('W1 booking errors', () => {
   const f = fixture();
   const q = r => () => quote(f, airportRide(r));
   unchanged(f, q({pickup_place_id: 'pl-nowhere'}), 'place_not_found');
-  unchanged(f, q({dropoff_place_id: 'pl-pine-hollow'}), 'outside_service_area');
+  unchanged(f, q({dropoff_place_id: 'pl-liberty-state-park'}), 'outside_service_area');
   unchanged(f, q({pickup_at: '2026-12-03T19:20:00-05:00', flight: undefined}), 'pickup_too_soon');
   unchanged(f, q({pickup_at: '2027-01-05T10:00:00-05:00', flight: undefined}), 'pickup_too_far');
   unchanged(f, q({child_seats: 2, passengers: 1}), 'invalid_passengers');
@@ -122,11 +128,11 @@ test('Row 2: a delay within 6 h moves the pickup to 01:00 at the same fare; the 
   const b = get(f, 'bk-7');
   assert.equal(b.status, 'scheduled');
   assert.equal(b.pickup_at, '2026-12-04T01:00:00-05:00');
-  assert.equal(b.anchor_pickup_at, '2026-12-03T23:15:00-05:00');
-  assert.equal(b.fare.fare_cents, 4935);
+  assert.equal(b.anchor_pickup_at, '2026-12-03T23:16:00-05:00');
+  assert.equal(b.fare.fare_cents, 9184);
   assert.equal(ledger(f, 'bk-7').length, 1, 'no new hold for an automatic shift');
   const changed = notes(f, {booking_id: 'bk-7'}).find(n => n.kind === 'booking_changed');
-  assert.match(changed.body, /Fri Dec 4, 01:00 EST/);
+  assert.match(changed.body, /Fri, Dec 4 at 1:00 AM/);
 });
 
 test('Row 2: a shift beyond 6 h from the anchor needs attention; confirm makes it the new anchor', () => {
@@ -136,7 +142,7 @@ test('Row 2: a shift beyond 6 h from the anchor needs attention; confirm makes i
   let b = get(f, 'bk-7');
   assert.equal(b.status, 'needs_attention');
   assert.deepEqual([b.attention.reason, b.attention.proposed_pickup_at], ['large_shift', '2026-12-04T07:50:00-05:00']);
-  assert.equal(b.pickup_at, '2026-12-03T23:15:00-05:00', 'not moved');
+  assert.equal(b.pickup_at, '2026-12-03T23:16:00-05:00', 'not moved');
   f.call('curbline.bookings.confirm_adjustment', {booking_id: 'bk-7'});
   b = get(f, 'bk-7');
   assert.deepEqual([b.status, b.pickup_at, b.anchor_pickup_at], ['scheduled', '2026-12-04T07:50:00-05:00', '2026-12-04T07:50:00-05:00']);
@@ -153,7 +159,7 @@ test('Row 2: with no action the booking reads as lapsed from 07:50; the next com
   assert.equal(get(f, 'bk-7').status, 'lapsed');
   assert.equal(f.data.bookings.find(b => b.booking_id === 'bk-7').status, 'needs_attention', 'snapshot unchanged until the next commit');
   assert.equal(f.call('curbline.receipts.get', {booking_id: 'bk-7'}).receipt.held_cents, 0, 'the hold reads as released');
-  f.event(market('2026-12-04T08:30:00-05:00', 'z-harbor', {multiplier: 1}));
+  f.event(market('2026-12-04T08:30:00-05:00', 'z-east-village', {multiplier: 1}));
   const stored = f.data.bookings.find(b => b.booking_id === 'bk-7');
   assert.equal(stored.status, 'lapsed');
   assert.deepEqual(stored.history.at(-1), {at: '2026-12-04T07:50:00-05:00', actor: 'clock', action: 'lapsed', from: 'needs_attention', to: 'lapsed', details: {reason: 'large_shift'}, event_id: null});
@@ -175,7 +181,7 @@ test('W3 the 6-hour line is measured from the anchor, so small shifts cannot add
 test('W3 no vehicle at the proposed time, a cancelled flight, and a zero shift line', () => {
   const f = fixture();
   book(f, airportRide());
-  f.event(market('2026-12-03T19:30:00-05:00', 'z-ngi', {supply: {standard: {night: 0}}}));
+  f.event(market('2026-12-03T19:30:00-05:00', 'z-jfk-airport', {supply: {standard: {night: 0}}}));
   f.event(flightStatus('2026-12-03T19:40:00-05:00', 'delayed', '2026-12-04T00:40:00-05:00'));
   assert.equal(get(f, 'bk-7').attention.reason, 'no_vehicle_after_shift');
   unchanged(f, () => f.call('curbline.bookings.confirm_adjustment', {booking_id: 'bk-7'}), 'not_confirmable');
@@ -189,24 +195,24 @@ test('W3 no vehicle at the proposed time, a cancelled flight, and a zero shift l
   assert.equal(get(g, 'bk-7').attention.reason, 'large_shift', 'with the line at 0 every shift is left to the person');
 });
 
-test('Row 3: an airport change is never moved; book BFA, then cancel NGI free', () => {
+test('Row 3: an airport change is never moved; book LaGuardia, then cancel JFK free', () => {
   const f = fixture();
   book(f, airportRide());
-  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-bfa-term-b', {source_ref: 'paleair:trip-55'}));
+  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-lga-c', {source_ref: 'paleair:trip-55'}));
   const b = get(f, 'bk-7');
-  assert.deepEqual([b.status, b.attention.reason, b.pickup_place_id], ['needs_attention', 'airport_changed', 'pl-ngi-term-4']);
+  assert.deepEqual([b.status, b.attention.reason, b.pickup_place_id], ['needs_attention', 'airport_changed', 'pl-jfk-t8']);
   assert.equal(f.call('curbline.bookings.preview_cancel', {booking_id: 'bk-7'}).fee_cents, 0);
   const n = notes(f, {booking_id: 'bk-7'}).find(x => x.kind === 'needs_attention');
   assert.equal(n.notification_id, 'n-bk7-attention-1-maya');
-  assert.equal(n.title, 'Pickup needs attention: flight now arrives at BFA');
-  assert.equal(n.body, 'Your pickup bk-7 is booked at Northgate International (NGI) Terminal 4 for Thu Dec 3, 23:15 EST. Flight PA218 now arrives at Bayfield Airport (BFA) at 00:40 EST on Fri Dec 4. The booking has not been moved. You can cancel it free of charge or book a pickup at BFA.');
-  assert.equal(book(f, bfaRide()).booking_id, 'bk-8');
-  const c = f.call('curbline.bookings.cancel', {booking_id: 'bk-7', reason: 'Flight diverted to BFA'});
+  assert.equal(n.title, 'Flight AA 1357 now lands at LaGuardia (LGA)');
+  assert.equal(n.body, 'Your pickup at JFK Terminal 8 on Thu, Dec 3 at 11:16 PM hasn\'t been moved. Flight AA 1357 now arrives at LaGuardia (LGA) on Fri, Dec 4 at 12:40 AM. You can cancel this ride for free, or book a pickup at LaGuardia (LGA).');
+  assert.equal(book(f, lgaRide()).booking_id, 'bk-8');
+  const c = f.call('curbline.bookings.cancel', {booking_id: 'bk-7', reason: 'Flight diverted to LaGuardia'});
   assert.equal(c.fee_cents, 0);
   assert.equal(ledger(f, 'bk-7').filter(e => e.type === 'charge').length, 0);
 });
 
-test('Row 3: cancelling at 22:30 while still scheduled at NGI costs $10.00', () => {
+test('Row 3: cancelling at 22:30 while still scheduled at JFK costs $10.00', () => {
   const f = fixture();
   book(f, airportRide());
   f.advance('2026-12-03T22:14:00-05:00');
@@ -214,20 +220,20 @@ test('Row 3: cancelling at 22:30 while still scheduled at NGI costs $10.00', () 
   f.advance('2026-12-03T22:30:00-05:00');
   const r = f.call('curbline.bookings.cancel', {booking_id: 'bk-7', reason: 'Not needed'});
   assert.equal(r.fee_cents, 1000);
-  assert.deepEqual(ledger(f, 'bk-7').map(e => [e.type, e.kind, e.amount_cents, e.status]), [['hold', 'fare', 4935, 'released'], ['charge', 'cancellation_fee', 1000, 'charged']]);
+  assert.deepEqual(ledger(f, 'bk-7').map(e => [e.type, e.kind, e.amount_cents, e.status]), [['hold', 'fare', 9184, 'released'], ['charge', 'cancellation_fee', 1000, 'charged']]);
   unchanged(f, () => f.call('curbline.bookings.cancel', {booking_id: 'bk-7', reason: 'again'}), 'already_cancelled');
 });
 
 test('W3 quote, create and set_flight check the flight\'s latest known airport and arrival', () => {
   const f = fixture();
-  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-bfa-term-b'));
-  assert.throws(() => quote(f, airportRide()), e => e.code === 'invalid_flight' && /now arrives at pl-bfa-term-b/.test(e.message));
-  assert.deepEqual(quote(f, bfaRide()).warnings, []);
-  assert.deepEqual(quote(f, bfaRide({pickup_at: '2026-12-04T00:20:00-05:00'})).warnings, ['pickup_before_estimated_arrival']);
-  book(f, bfaRide({flight: undefined, pickup_buffer_min: undefined}));
+  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-lga-c'));
+  assert.throws(() => quote(f, airportRide()), e => e.code === 'invalid_flight' && /now arrives at pl-lga-c/.test(e.message));
+  assert.deepEqual(quote(f, lgaRide()).warnings, []);
+  assert.deepEqual(quote(f, lgaRide({pickup_at: '2026-12-04T00:20:00-05:00'})).warnings, ['pickup_before_estimated_arrival']);
+  book(f, lgaRide({flight: undefined, pickup_buffer_min: undefined}));
   unchanged(f, () => f.call('curbline.bookings.set_flight', {booking_id: 'bk-7', flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'}}), 'invalid_flight');
   unchanged(f, () => f.call('curbline.bookings.set_flight', {booking_id: 'bk-7', flight: {carrier: 'ZZ', number: '1', local_date: '2026-12-03'}}), 'invalid_flight');
-  const linked = f.call('curbline.bookings.set_flight', {booking_id: 'bk-7', flight: PA218});
+  const linked = f.call('curbline.bookings.set_flight', {booking_id: 'bk-7', flight: AA1357});
   assert.deepEqual([linked.flight_tracking, linked.pickup_buffer_min], [true, 20]);
   f.call('curbline.bookings.set_flight', {booking_id: 'bk-7', flight: null});
   assert.equal(get(f, 'bk-7').flight_tracking, false);
@@ -238,12 +244,12 @@ test('W3 a status with no estimate keeps the last estimate and moves nothing', (
   book(f, airportRide());
   f.event(flightStatus('2026-12-03T19:40:00-05:00', 'on_time', null));
   const b = get(f, 'bk-7');
-  assert.deepEqual([b.status, b.pickup_at, b.flight.estimated_arrival], ['scheduled', '2026-12-03T23:15:00-05:00', '2026-12-03T22:55:00-05:00']);
+  assert.deepEqual([b.status, b.pickup_at, b.flight.estimated_arrival], ['scheduled', '2026-12-03T23:16:00-05:00', '2026-12-03T22:56:00-05:00']);
 });
 
 test('W3 landing is recorded on the flight and in the booking history', () => {
   const f = shifted();
-  f.event(flightStatus('2026-12-04T00:38:00-05:00', 'landed', '2026-12-04T00:38:00-05:00', 'pl-ngi-term-4', {landed_at: '2026-12-04T00:38:00-05:00'}));
+  f.event(flightStatus('2026-12-04T00:38:00-05:00', 'landed', '2026-12-04T00:38:00-05:00', 'pl-jfk-t8', {landed_at: '2026-12-04T00:38:00-05:00'}));
   const b = get(f, 'bk-7');
   assert.equal(b.flight.landed_at, '2026-12-04T00:38:00-05:00');
   assert.equal(b.pickup_at, '2026-12-04T01:00:00-05:00', 'landing does not move the pickup');
@@ -253,8 +259,8 @@ test('W3 landing is recorded on the flight and in the booking history', () => {
 // ---- Workflow 2: change and cancel ----
 function bfaBooked() {
   const f = fixture();
-  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-bfa-term-b'));
-  book(f, bfaRide());
+  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-lga-c'));
+  book(f, lgaRide());
   return f;
 }
 test('Row 4: preview then update moves bk to 01:20 at the same fare and re-authorizes the hold', () => {
@@ -271,7 +277,7 @@ test('Row 4: preview then update moves bk to 01:20 at the same fare and re-autho
 
 test('Row 4: wheelchair_accessible has no vehicle; alternatives are standard at 01:20 and wheelchair at 06:30', () => {
   const f = bfaBooked();
-  f.event(market('2026-12-03T19:45:00-05:00', 'z-bfa', {multiplier: 1, supply: {wheelchair_accessible: {night: 0}}}));
+  f.event(market('2026-12-03T19:45:00-05:00', 'z-laguardia-airport', {multiplier: 1, supply: {wheelchair_accessible: {night: 0}}}));
   const before = get(f, 'bk-7');
   const p = f.call('curbline.bookings.preview_change', {booking_id: 'bk-7', changes: {option: 'wheelchair_accessible', pickup_at: '2026-12-04T01:20:00-05:00'}});
   assert.equal(p.code, 'no_vehicle_for_requirements');
@@ -287,7 +293,7 @@ test('Row 4: stale, expired and other-airport changes are refused; changes stop 
   const other = f.call('curbline.bookings.preview_change', {booking_id: 'bk-7', changes: {passengers: 1}});
   f.call('curbline.bookings.update', {booking_id: 'bk-7', change_token: other.change_token});
   unchanged(f, () => f.call('curbline.bookings.update', {booking_id: 'bk-7', change_token: early.change_token}), 'change_token_stale');
-  unchanged(f, () => f.call('curbline.bookings.preview_change', {booking_id: 'bk-7', changes: {pickup_place_id: 'pl-ngi-term-4', flight: null}}), 'airport_change_requires_new_booking');
+  unchanged(f, () => f.call('curbline.bookings.preview_change', {booking_id: 'bk-7', changes: {pickup_place_id: 'pl-jfk-t8', flight: null}}), 'airport_change_requires_new_booking');
   unchanged(f, () => f.call('curbline.bookings.preview_change', {booking_id: 'bk-7', changes: {passengers: 1}}), 'no_change');
   const late = f.call('curbline.bookings.preview_change', {booking_id: 'bk-7', changes: {bags: 1}});
   f.advance('2026-12-03T20:00:00-05:00');
@@ -299,10 +305,10 @@ test('Row 4: stale, expired and other-airport changes are refused; changes stop 
 });
 
 // ---- Workflow 5: trip day ----
-test('Row 5: free wait until 01:38, 12 min wait fee, $55.35 captured, receipt to Maya; no-show at 01:30 too early', () => {
+test('Row 5: free wait until 01:38, 12 min wait fee, $97.84 captured, receipt to Maya; no-show at 01:30 too early', () => {
   const f = shifted();
-  f.event(assign('2026-12-04T00:20:00-05:00', {flight: PA218}, '2026-12-04T00:58:00-05:00'));
-  f.event(flightStatus('2026-12-04T00:38:00-05:00', 'landed', '2026-12-04T00:38:00-05:00', 'pl-ngi-term-4', {landed_at: '2026-12-04T00:38:00-05:00'}));
+  f.event(assign('2026-12-04T00:20:00-05:00', {flight: AA1357}, '2026-12-04T00:58:00-05:00'));
+  f.event(flightStatus('2026-12-04T00:38:00-05:00', 'landed', '2026-12-04T00:38:00-05:00', 'pl-jfk-t8', {landed_at: '2026-12-04T00:38:00-05:00'}));
   f.event(ev('dispatch.eta_updated', '2026-12-04T00:45:00-05:00', {booking_id: 'bk-7', eta: '2026-12-04T01:03:00-05:00'}));
   f.event(arrive('2026-12-04T01:00:00-05:00', 'bk-7'));
   assert.equal(get(f, 'bk-7').policy.free_wait_end, '2026-12-04T01:38:00-05:00');
@@ -310,11 +316,11 @@ test('Row 5: free wait until 01:38, 12 min wait fee, $55.35 captured, receipt to
   f.event(start('2026-12-04T01:50:00-05:00', 'bk-7'));
   f.event(complete('2026-12-04T02:24:00-05:00', 'bk-7', '2026-12-04T01:50:00-05:00'));
   const r = f.call('curbline.receipts.get', {booking_id: 'bk-7'}).receipt;
-  assert.deepEqual(r.entries.map(e => [e.entry_id, e.kind, e.amount_cents, e.status]), [['le-bk-7-1', 'fare', 4935, 'captured'], ['le-bk-7-2', 'wait_fee', 600, 'charged']]);
-  assert.equal(r.charged_cents, 5535);
+  assert.deepEqual(r.entries.map(e => [e.entry_id, e.kind, e.amount_cents, e.status]), [['le-bk-7-1', 'fare', 9184, 'captured'], ['le-bk-7-2', 'wait_fee', 600, 'charged']]);
+  assert.equal(r.charged_cents, 9784);
   const receipt = notes(f, {booking_id: 'bk-7'}).find(n => n.kind === 'receipt');
   assert.equal(receipt.recipient_person_id, 'person-maya');
-  assert.match(receipt.title, /\$55\.35/);
+  assert.match(receipt.title, /\$97\.84/);
 });
 
 test('W5 an early driver starts nothing; untracked wait and no-show; a tracked flight not yet landed', () => {
@@ -322,12 +328,12 @@ test('W5 an early driver starts nothing; untracked wait and no-show; a tracked f
   book(f, airportRide({flight: undefined, pickup_buffer_min: undefined}));
   f.event(assign('2026-12-03T22:50:00-05:00', 'bk-7', '2026-12-03T23:05:00-05:00'));
   f.event(arrive('2026-12-03T23:05:00-05:00', 'bk-7'));
-  assert.equal(get(f, 'bk-7').policy.free_wait_end, '2026-12-03T23:20:00-05:00', 'pickup 23:15 + 5, not arrival + 5');
+  assert.equal(get(f, 'bk-7').policy.free_wait_end, '2026-12-03T23:21:00-05:00', 'pickup 23:16 + 5, not arrival + 5');
   assert.equal(f.call('curbline.bookings.preview_cancel', {booking_id: 'bk-7'}).fee_cents, 1000);
   f.advance('2026-12-03T23:30:00-05:00');
-  assert.equal(f.call('curbline.bookings.preview_cancel', {booking_id: 'bk-7'}).fee_cents, 1500, '$10.00 plus 10 min wait');
+  assert.equal(f.call('curbline.bookings.preview_cancel', {booking_id: 'bk-7'}).fee_cents, 1450, '$10.00 plus 9 min wait');
   f.event(noShow('2026-12-03T23:31:00-05:00', 'bk-7'));
-  assert.deepEqual(ledger(f, 'bk-7').map(e => [e.kind, e.amount_cents, e.status]), [['fare', 4935, 'released'], ['no_show_fee', 1000, 'charged'], ['wait_fee', 550, 'charged']]);
+  assert.deepEqual(ledger(f, 'bk-7').map(e => [e.kind, e.amount_cents, e.status]), [['fare', 9184, 'released'], ['no_show_fee', 1000, 'charged'], ['wait_fee', 500, 'charged']]);
   // Tracked flight that has not landed: no wait fee and no no-show.
   const g = shifted();
   g.event(assign('2026-12-04T00:20:00-05:00', 'bk-7', '2026-12-04T00:58:00-05:00'));
@@ -360,11 +366,12 @@ test('Row 6: driver cancels with and without reassignment', () => {
 // ---- Workflow 4: riders and sharing ----
 test('Row 7: Ruth gets pickup details only; Dan\'s status updates omit vehicle and ETA; revoke stops them', () => {
   const {f} = H.pack('care');
-  const r = book(f, {pickup_place_id: 'pl-oakridge-rehab', dropoff_place_id: 'pl-ruth-home', pickup_at: '2026-12-04T12:00:00-05:00',
+  const r = book(f, {pickup_place_id: 'pl-hss', dropoff_place_id: 'pl-ruth-home', pickup_at: '2026-12-04T12:00:00-05:00',
     option: 'wheelchair_accessible', passengers: 2, bags: 1}, {payment_method_id: 'pm-lena', rider_person_id: 'person-ruth'});
   const id = r.booking_id;
   const s = f.call('curbline.shares.create', {booking_id: id, person_id: 'person-dan', scope: 'status', until: '2026-12-04T18:00:00-05:00'});
   assert.equal(s.share_id, 'sh-' + id + '-1');
+  unchanged(f, () => f.call('curbline.shares.create', {booking_id: id, person_id: 'person-dan', scope: 'status_and_eta', until: '2026-12-04T19:00:00-05:00'}), 'already_shared');
   unchanged(f, () => f.call('curbline.shares.create', {booking_id: id, person_id: 'person-stranger', scope: 'status', until: '2026-12-04T18:00:00-05:00'}), 'person_not_found');
   f.event(assign('2026-12-04T11:40:00-05:00', id, '2026-12-04T11:58:00-05:00'));
   f.event(arrive('2026-12-04T11:58:00-05:00', id));
@@ -373,7 +380,7 @@ test('Row 7: Ruth gets pickup details only; Dan\'s status updates omit vehicle a
   for (const n of ruth) assert.doesNotMatch(n.title + n.body, /\$|Visa|7781|bk-\d/, 'no fare, card or booking list for the rider');
   const dan = notes(f, {booking_id: id, recipient_person_id: 'person-dan'});
   assert.deepEqual(dan.map(n => n.kind), ['share_started', 'share_update', 'share_update']);
-  for (const n of dan) assert.doesNotMatch(n.title + n.body, /ASH 4417|Hybrid sedan|ETA|\$/, 'scope status: no vehicle, ETA or fare');
+  for (const n of dan) assert.doesNotMatch(n.title + n.body, /T640581C|Hybrid sedan|ETA|Arriving around|\$/, 'scope status: no vehicle, ETA or fare');
   f.call('curbline.shares.revoke', {share_id: s.share_id});
   unchanged(f, () => f.call('curbline.shares.revoke', {share_id: s.share_id}), 'share_not_found');
   f.event(start('2026-12-04T12:01:00-05:00', id));
@@ -384,13 +391,13 @@ test('Row 7: Ruth gets pickup details only; Dan\'s status updates omit vehicle a
 
 test('W4 scope status_and_eta includes vehicle and ETA; a share expires at its until time without a write', () => {
   const {f} = H.pack('care');
-  const id = book(f, {pickup_place_id: 'pl-oakridge-rehab', dropoff_place_id: 'pl-ruth-home', pickup_at: '2026-12-04T12:00:00-05:00',
+  const id = book(f, {pickup_place_id: 'pl-hss', dropoff_place_id: 'pl-ruth-home', pickup_at: '2026-12-04T12:00:00-05:00',
     option: 'wheelchair_accessible', passengers: 2, bags: 1}, {payment_method_id: 'pm-lena', rider_person_id: 'person-ruth'}).booking_id;
   f.call('curbline.shares.create', {booking_id: id, person_id: 'person-dan', scope: 'status_and_eta', until: '2026-12-04T11:45:00-05:00'});
   f.event(assign('2026-12-04T11:40:00-05:00', id, '2026-12-04T11:58:00-05:00'));
   const update = notes(f, {booking_id: id, recipient_person_id: 'person-dan'}).find(n => n.kind === 'share_update');
-  assert.match(update.body, /ASH 4417/);
-  assert.match(update.body, /ETA/);
+  assert.match(update.body, /T640581C/);
+  assert.match(update.body, /Arriving around/);
   f.advance('2026-12-04T11:45:00-05:00');
   assert.equal(f.call('curbline.shares.list', {booking_id: id}).shares[0].status, 'expired');
   f.event(arrive('2026-12-04T11:58:00-05:00', id));
@@ -402,7 +409,7 @@ test('W4 scope status_and_eta includes vehicle and ETA; a share expires at its u
 function completed() {
   const f = shifted();
   f.event(assign('2026-12-04T00:20:00-05:00', 'bk-7', '2026-12-04T00:58:00-05:00'));
-  f.event(flightStatus('2026-12-04T00:38:00-05:00', 'landed', '2026-12-04T00:38:00-05:00', 'pl-ngi-term-4', {landed_at: '2026-12-04T00:38:00-05:00'}));
+  f.event(flightStatus('2026-12-04T00:38:00-05:00', 'landed', '2026-12-04T00:38:00-05:00', 'pl-jfk-t8', {landed_at: '2026-12-04T00:38:00-05:00'}));
   f.event(arrive('2026-12-04T01:00:00-05:00', 'bk-7'));
   f.event(start('2026-12-04T01:50:00-05:00', 'bk-7'));
   f.event(complete('2026-12-04T02:24:00-05:00', 'bk-7', '2026-12-04T01:50:00-05:00'));
@@ -419,7 +426,7 @@ test('Row 8: a fare review adjustment is refund_pending until payment.refund_set
   assert.equal(r.entries.find(e => e.type === 'refund').entry_id, 'le-bk-7-3');
   f.event(ev('payment.refund_settled', '2026-12-08T09:00:00-05:00', {ledger_entry_id: 'le-bk-7-3', settled_at: '2026-12-08T09:00:00-05:00'}));
   r = f.call('curbline.receipts.get', {booking_id: 'bk-7'}).receipt;
-  assert.deepEqual([r.refund_pending_cents, r.refunded_cents, r.net_cents], [0, 800, 4735]);
+  assert.deepEqual([r.refund_pending_cents, r.refunded_cents, r.net_cents], [0, 800, 8984]);
   assert.ok(notes(f, {booking_id: 'bk-7'}).some(n => n.kind === 'refund_settled'));
   unchanged(f, () => f.event(ev('payment.refund_settled', '2026-12-08T09:30:00-05:00', {ledger_entry_id: 'le-bk-7-3', settled_at: '2026-12-08T09:30:00-05:00'})), 'refund_not_pending');
   // Tips: accepted 71 h after completion, closed at 73 h.
@@ -450,10 +457,10 @@ test('W6 tips, expense profile and support eligibility', () => {
 test('W5 selectors: one match, none (no-op), several (earliest, or rejected on request); needs_attention is skipped', () => {
   const f = fixture();
   book(f, airportRide());
-  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-bfa-term-b'));
-  book(f, bfaRide());
-  // bk-7 (NGI, needs_attention) and bk-8 (BFA, scheduled) both track PA218; only bk-8 can take a driver.
-  f.event(assign('2026-12-03T22:50:00-05:00', {flight: PA218}, '2026-12-04T00:58:00-05:00'));
+  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-lga-c'));
+  book(f, lgaRide());
+  // bk-7 (JFK, needs_attention) and bk-8 (LaGuardia, scheduled) both track AA1357; only bk-8 can take a driver.
+  f.event(assign('2026-12-03T22:50:00-05:00', {flight: AA1357}, '2026-12-04T00:58:00-05:00'));
   assert.deepEqual([get(f, 'bk-7').status, get(f, 'bk-8').status], ['needs_attention', 'driver_assigned']);
   const before = f.data.ignored_events.length;
   f.event(assign('2026-12-03T22:51:00-05:00', {rider_person_id: 'person-maya', pickup_from: '2026-12-10T00:00:00-05:00', pickup_to: '2026-12-10T23:59:00-05:00'}, '2026-12-10T08:00:00-05:00'));
@@ -485,9 +492,9 @@ test('W5 moot and missing targets commit as no-ops; impossible transitions are r
   assert.deepEqual(f.data.ignored_events.slice(2).map(e => e.reason), ['case_not_found', 'ledger_entry_not_found']);
   book(f, airportRide({flight: undefined, pickup_buffer_min: undefined, pickup_at: '2026-12-04T09:00:00-05:00'}));
   unchanged(f, () => f.event(arrive('2026-12-03T22:10:00-05:00', 'bk-8')), 'invalid_transition');
-  unchanged(f, () => f.event(flightStatus('2026-12-03T22:10:00-05:00', 'delayed', '2026-12-04T00:00:00-05:00', 'pl-harborview-hotel')), 'invalid_event');
+  unchanged(f, () => f.event(flightStatus('2026-12-03T22:10:00-05:00', 'delayed', '2026-12-04T00:00:00-05:00', 'pl-standard-ev')), 'invalid_event');
   unchanged(f, () => f.event(ev('flight.status_changed', '2026-12-03T22:10:00-05:00', {flight: {carrier: 'ZZ', number: '9', local_date: '2026-12-03'},
-    status: 'delayed', scheduled_arrival: '2026-12-03T22:00:00-05:00', estimated_arrival: '2026-12-03T23:00:00-05:00', arrival_place_id: 'pl-ngi-term-4'})), 'invalid_event');
+    status: 'delayed', scheduled_arrival: '2026-12-03T22:00:00-05:00', estimated_arrival: '2026-12-03T23:00:00-05:00', arrival_place_id: 'pl-jfk-t8'})), 'invalid_event');
 });
 
 // ---- Notifications and delivery ----
@@ -505,7 +512,7 @@ test('W4 notification IDs are distinct per recipient; a recipient without Mail i
 test('Mail row: delivery outcomes map to notification status; idempotency_conflict and stop_run stay pending', () => {
   const f = fixture();
   book(f, airportRide());
-  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-bfa-term-b'));
+  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-lga-c'));
   const id = 'n-bk7-attention-1-maya';
   f.event(delivery('2026-12-03T19:43:00-05:00', id, 'rejected', 'idempotency_conflict'));
   assert.equal(notes(f).find(n => n.notification_id === id).status, 'pending_delivery');
@@ -523,14 +530,14 @@ test('Mail row: delivery outcomes map to notification status; idempotency_confli
 test('Mail row: the example wire message is the one in the proposal', () => {
   const f = fixture();
   book(f, airportRide());
-  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-bfa-term-b'));
+  f.event(flightStatus('2026-12-03T19:40:00-05:00', 'diverted', '2026-12-04T00:40:00-05:00', 'pl-lga-c'));
   const n = f.data.notifications.find(x => x.notification_id === 'n-bk7-attention-1-maya');
   const m = require('../src/publisher.cjs').message(f.data, n);
   assert.deepEqual(m, {specversion: '1.0', id: 'curbline-n-bk7-attention-1-maya', source: 'urn:pale:app:curbline:account:curbline-maya',
     type: 'org.pale.mail.notification.v1', time: '2026-12-03T19:40:00-05:00', datacontenttype: 'application/json', dataschema: 'urn:pale:email-payload:1',
     subject: 'bk-7', data: {channel: 'channel.email', recipient: {kind: 'person_ref', id: 'person-maya'},
       source_object: {app_id: 'curbline', account_id: 'curbline-maya', object_type: 'booking', object_id: 'bk-7'},
-      content: {title: 'Pickup needs attention: flight now arrives at BFA', body: {format: 'text/plain', text: n.body}, asset_ids: []}, extensions: []}});
+      content: {title: 'Flight AA 1357 now lands at LaGuardia (LGA)', body: {format: 'text/plain', text: n.body}, asset_ids: []}, extensions: []}});
   const valid = compile(require('../schemas/mail-router-message.schema.json'), path.resolve(__dirname, '../schemas'));
   assert.ok(valid(m), 'valid against Mail\'s wire schema');
 });
@@ -562,7 +569,11 @@ test('dataset: the packs are declared as the delivered evaluation data, and the 
   const validDataset = compile(require('../schemas/dataset.schema.json'), path.resolve(__dirname, '../schemas'));
   const declared = require('../examples/packs/dataset.json');
   assert.ok(validDataset(declared), 'pale.dataset.v1');
-  assert.ok(declared.sources.every(s => s.kind === 'synthetic' && s.generation.parameters.provenance === 'synthetic'));
+  // The accounts are synthetic partitions; New York's reference data comes from collected public sources.
+  const kinds = declared.sources.map(s => s.kind);
+  assert.ok(declared.sources.filter(s => s.kind === 'synthetic').every(s => s.generation.parameters.provenance === 'synthetic'));
+  assert.ok(declared.sources.filter(s => s.kind === 'collected').every(s => s.uri && s.license && s.collection.collected_at));
+  assert.deepEqual([kinds.filter(k => k === 'synthetic').length, kinds.filter(k => k === 'collected').length], [3, 7]);
   const {count, run} = require('../scripts/coverage.cjs');
   const r = count();
   assert.equal(r.dataset.loaded_records, declared.expected_counts.records);
@@ -578,7 +589,8 @@ test('packs: history is produced by the App and avoids the generator patterns fo
     const hour = b => +b.created_at.slice(11, 13), gap = b => Date.parse(b.created_at) - Date.parse(b.fare.quoted_at);
     assert.ok(new Set(B.map(b => b.fare.fare_cents)).size >= 8, name + ': fares vary');
     assert.ok(B.filter(b => b.fare.market_revision > 0).length >= B.length * .9, name + ': zone prices have a history');
-    assert.ok(B.filter(b => b.fare.quoted_at < '2025-08').every(b => b.fare.fare_version === 'curbline-fares-2025-1'), name + ': early 2025 quotes use the 2025 card');
+    assert.ok(B.filter(b => b.fare.quoted_at < '2025-04').every(b => b.fare.fare_version === 'curbline-fares-2025-q1'), name + ': 2025 Q1 quotes use the 2025 Q1 card');
+    assert.ok(new Set(B.map(b => b.fare.fare_version)).size >= 5, name + ': quotes follow the quarterly rate cards');
     assert.equal(B.filter(b => hour(b) < 6).length, 0, name + ': no bookings made between midnight and 6 AM');
     assert.ok(new Set(B.map(gap)).size > B.length / 3, name + ': quote-to-booking gaps vary');
     const tips = seed.ledger.filter(e => e.kind === 'tip');
@@ -590,7 +602,7 @@ test('packs: history is produced by the App and avoids the generator patterns fo
   }
   const reasons = ['household', 'care', 'school'].flatMap(n => require(`../examples/packs/${n}/seed.json`).bookings.flatMap(b => b.history.filter(h => h.action === 'cancelled').map(h => h.details.reason)));
   assert.ok(new Set(reasons).size >= 6, 'cancellation reasons fit the scenario');
-  const school = require('../examples/packs/school/seed.json').bookings.filter(b => b.pickup_place_id === 'pl-priya-home' && b.dropoff_place_id === 'pl-lakeview-elementary');
+  const school = require('../examples/packs/school/seed.json').bookings.filter(b => b.pickup_place_id === 'pl-priya-home' && b.dropoff_place_id === 'pl-ps-101q');
   assert.deepEqual([...new Set(school.map(b => b.pickup_at.slice(11, 16)))].sort(), ['07:40', '07:45'], 'school runs at the bell time');
 });
 

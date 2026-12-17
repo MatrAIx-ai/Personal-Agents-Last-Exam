@@ -37,7 +37,7 @@ const personName = (ctx, id) => person(ctx, id)?.name || id;
 const mailAccount = (ctx, personId) => ctx.binding.accounts.find(a => a.app_id === 'mail' && a.owner_person_id === personId) || null;
 
 const sameFlight = (a, b) => !!a && !!b && a.carrier === b.carrier && a.number === b.number && a.local_date === b.local_date;
-const flightLabel = f => f.carrier + f.number;
+const flightLabel = f => f.carrier + ' ' + f.number;
 function flight(data, key, code = 'invalid_flight') {
   const f = data.flights.find(x => sameFlight(x, key));
   if (!f) fail(code, 'Flight ' + flightLabel(key) + ' on ' + key.local_date + ' is not known to this run.');

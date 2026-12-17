@@ -17,7 +17,7 @@ const W = require('./world.cjs');
 const {TZ, MIN, DAY, NOW, SEED, drivers} = W;
 
 // Seeds keep the notification records of the last 30 days before the clock (older ones are left out of
-// the seed to stay under the 300 KB seed limit; the App itself keeps every record it creates).
+// the seed to stay under the 1 MiB seed limit; the App itself keeps every record it creates).
 const NOTIFICATION_DAYS = 30;
 const HISTORY_FLOOR = ms('2025-01-01T00:00:00-05:00');
 const eventValid = compile(require('../schemas/events.schema.json'), path.resolve(__dirname, '../schemas'));
@@ -44,28 +44,25 @@ const minuteOf = t => { const p = parts(t, TZ); return p.hour * 60 + p.minute; }
 const inRange = (d, [a, b]) => d >= a && d <= b;
 const HOLIDAYS = new Set(['2025-01-01', '2025-01-20', '2025-02-17', '2025-05-26', '2025-06-19', '2025-07-04', '2025-09-01', '2025-11-27',
   '2025-11-28', '2025-12-25', '2026-01-01', '2026-01-19', '2026-02-16', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-11-27']);
-// The fictional Ashford school calendar (terms and breaks).
+// The school's calendar (terms and breaks).
 const SCHOOL = {terms: [['2025-01-06', '2025-06-20'], ['2025-09-03', '2026-06-19'], ['2026-09-02', '2026-12-18']],
   breaks: [['2025-02-17', '2025-02-21'], ['2025-04-14', '2025-04-18'], ['2025-11-26', '2025-11-28'], ['2025-12-22', '2026-01-02'],
     ['2026-02-16', '2026-02-20'], ['2026-04-13', '2026-04-17'], ['2026-11-25', '2026-11-27']]};
 const schoolDay = d => weekday(d) && !HOLIDAYS.has(d) && SCHOOL.terms.some(t => inRange(d, t)) && !SCHOOL.breaks.some(b => inRange(d, b));
 
-// City-wide weather: wet days by month, snow in winter. Some snow days close the schools.
-const WET = {1: .13, 2: .12, 3: .1, 4: .1, 5: .07, 6: .06, 7: .07, 8: .06, 9: .06, 10: .07, 11: .1, 12: .12};
-const WEATHER = new Map(), SNOW_CLOSED = new Set();
+// Real New York weather: the wet and snowy days of NOAA's Central Park daily record (data/nyc.json), up to the
+// scenario days. Which snow days closed Priya's school is part of the family's story (synthetic).
+const WEATHER = new Map(Object.entries(W.NYC.weather).filter(([d]) => d >= '2025-01-01' && d < '2026-12-01'));
+const SNOW_CLOSED = new Set();
 {
   const r = rng(SEED + 90);
-  for (const d of dates('2025-01-01', '2026-12-31')) {
-    const m = +d.slice(5, 7);
-    if (d >= '2026-12-01') continue; // the scenario days are dry
-    if (r.chance(WET[m])) WEATHER.set(d, (m <= 3 || m === 12) && r.chance(.45) ? 'snow' : 'rain');
-    if (WEATHER.get(d) === 'snow' && r.chance(.4)) SNOW_CLOSED.add(d);
-  }
+  for (const [d, kind] of WEATHER) if (kind === 'snow' && r.chance(.4)) SNOW_CLOSED.add(d);
 }
 
-// Zone surges (market.updated events): wet weekday rush hours, Riverside Arena nights, Sunday-evening
+// Zone surges (market.updated events): wet weekday rush hours, Barclays Center nights, Sunday-evening
 // airport rushes, Thanksgiving eve, July 4 fireworks and New Year's Eve. One calendar for the whole city.
-const CITY = ['z-harbor', 'z-midtown', 'z-elm', 'z-riverside', 'z-westfield', 'z-oakridge'];
+// Busy-time pricing is Curbline's own (synthetic); the weather that drives it is real.
+const CITY = W.ZONES.map(z => z.zone_id).filter(z => !W.AIRPORT_ZONES.includes(z)); // every zone the riders use
 const SURGES = (() => {
   const r = rng(SEED + 91), eps = [];
   const add = (zone, start, end, m) => eps.push({zone, start, end, m: Math.round(m * 20) / 20});
@@ -78,11 +75,11 @@ const SURGES = (() => {
     }
   }
   for (const d of dates('2025-01-01', '2026-11-30')) {
-    if ((dow(d) === 5 || dow(d) === 6) && r.chance(.22)) add('z-riverside', at(d, hm(1300 + r.int(0, 4) * 5)), at(d, hm(1395 + r.int(0, 4) * 5)), 1.3 + r.u() * .4);
-    if (dow(d) === 0 && r.chance(.3)) add('z-ngi', at(d, hm(1020 + r.int(0, 6) * 5)), at(d, hm(1230 + r.int(0, 4) * 5)), 1.2 + r.u() * .2);
+    if ((dow(d) === 5 || dow(d) === 6) && r.chance(.22)) add('z-park-slope', at(d, hm(1300 + r.int(0, 4) * 5)), at(d, hm(1395 + r.int(0, 4) * 5)), 1.3 + r.u() * .4);
+    if (dow(d) === 0 && r.chance(.3)) add('z-jfk-airport', at(d, hm(1020 + r.int(0, 6) * 5)), at(d, hm(1230 + r.int(0, 4) * 5)), 1.2 + r.u() * .2);
   }
-  for (const d of ['2025-11-26', '2026-11-25']) for (const z of ['z-ngi', 'z-bfa']) add(z, at(d, '13:00'), at(d, '19:30'), 1.5);
-  for (const d of ['2025-07-04', '2026-07-04']) for (const z of ['z-harbor', 'z-riverside']) add(z, at(d, '21:15'), at(d, '23:45'), 1.7);
+  for (const d of ['2025-11-26', '2026-11-25']) for (const z of ['z-jfk-airport', 'z-laguardia-airport']) add(z, at(d, '13:00'), at(d, '19:30'), 1.5);
+  for (const d of ['2025-07-04', '2026-07-04']) for (const z of ['z-east-village', 'z-brooklyn-navy-yard']) add(z, at(d, '21:15'), at(d, '23:45'), 1.7);
   for (const z of CITY) { add(z, at('2025-01-01', '00:10'), at('2025-01-01', '02:30'), 1.9); add(z, at('2025-12-31', '22:30'), at('2026-01-01', '02:45'), 1.8); }
   eps.sort((a, b) => a.start - b.start || a.zone.localeCompare(b.zone));
   const last = {}, kept = [];
@@ -124,7 +121,7 @@ function simulate(pack, cut) {
     const h = digest(n.notification_id), recorded = ms(n.created_at) + (2 + parseInt(h.slice(0, 4), 16) % 40) * 1000;
     if (n.status !== 'pending_delivery' || recorded > cut) continue;
     n.status = 'delivered';
-    n.outcome = {status: 'committed', code: null, stop_run: false, router_event_id: 'router-' + h.slice(4, 36), recorded_at: render(recorded, TZ)};
+    n.outcome = {status: 'committed', code: null, stop_run: false, router_event_id: 'router-' + h.slice(4, 36).replace(/[0-9]/g, d => 'ghijklmnop'[d]) /* letters only: no digit run reads as a phone number */, recorded_at: render(recorded, TZ)};
   }
   return s;
 }
@@ -327,42 +324,48 @@ function household() {
   };
   const tipStyle = p => (r.chance(p) ? r.weighted([['preset', 5], ['dollars', 3], ['round', 2]]) : null);
   const away = new Set(), trips = [];
-  // Work trips: out early from NGI Terminal 2, back two to four days later on a tracked flight into Terminal 4.
-  const WORK = [['2025-02-11', 'Client visit, Northbay'], ['2025-04-08', 'Quarterly review, Pinecrest office'], ['2025-06-03', 'Vendor workshop, Northbay'],
-    ['2025-09-16', 'Conference: Mid-Atlantic Health IT'], ['2025-11-04', 'Client visit, Northbay'], ['2026-01-27', 'Sales kickoff, Pinecrest'],
-    ['2026-03-17', 'Client visit, Northbay'], ['2026-05-12', 'Quarterly review, Pinecrest office'], ['2026-09-22', 'Partner summit, Lakeport'],
-    ['2026-11-09', 'Client visit, Northbay']];
+  // Work trips: out early to JFK Terminal 8, back two or three days later on a tracked American flight into Terminal 8.
+  // The flights are real (BTS on-time records): their scheduled times and delays are what happened that evening.
+  // The memo names the city the flight home came from.
+  const WORK = [['2025-02-11', 'Client visit, %'], ['2025-04-08', 'Quarterly review, % office'], ['2025-06-03', 'Vendor workshop, %'],
+    ['2025-09-16', 'Conference, %'], ['2025-11-04', 'Client visit, %'], ['2026-01-27', 'Sales kickoff, %'],
+    ['2026-03-17', 'Client visit, %'], ['2026-05-12', 'Quarterly review, % office'], ['2026-09-22', 'Partner summit, %'],
+    ['2026-11-09', 'Client visit, %']];
+  const real = key => {
+    const f = W.FLIGHTS[key], sched = at(f.date, f.scheduled.slice(0, 2) + ':' + f.scheduled.slice(2));
+    return {carrier: f.carrier, number: f.number, sched, landed: f.delay_min === null ? sched + delay() : sched + f.delay_min * MIN, place: f.place_id,
+      city: f.origin_city.replace(/,.*$/, '').replace(/\/.*$/, '')};
+  };
   const delay = () => r.weighted([[r.int(-10, 9), 60], [r.int(15, 50), 25], [r.int(55, 120), 10], [r.int(-22, -13), 5]]) * MIN;
-  WORK.forEach(([day, memo], i) => {
-    const nights = r.int(2, 3), back = addDays(day, nights), sched = at(back, hm(MIN5(r.int(1050, 1330)))), landed = sched + delay();
+  WORK.forEach(([day, memoText], i) => {
+    const nights = r.int(2, 3), back = addDays(day, nights), fl = real(`work-${day}-${nights}`), {sched, landed} = fl, memo = memoText.replace('%', fl.city);
     for (let d = day; d <= back; d = addDays(d, 1)) away.add(d);
     const out = at(day, hm(MIN5(r.int(310, 445)))), booked = bookedAt(r, out, 'days_ahead');
-    const carrier = r.pick(['PA', 'NB', 'HV']), num = String(r.int(110, 989));
-    add({from: 'pl-maya-home', to: 'pl-ngi-term-2', pickup: out, booked, method: 'pm-work', bags: r.pick([1, 1, 2]), memo, tolls: true,
-      notes: r.chance(.35) ? r.pick(['Terminal 2 departures, please.', 'Early flight; I will be outside at the curb.', 'One suitcase and a laptop bag.']) : null,
+    add({from: 'pl-maya-home', to: 'pl-jfk-t8', pickup: out, booked, method: 'pm-work', bags: r.pick([1, 1, 2]), memo, tolls: true,
+      notes: r.chance(.35) ? r.pick(['Terminal 8 departures, please.', 'Early flight; I will be outside at the curb.', 'One suitcase and a laptop bag.']) : null,
       tip: tipStyle(.4), reasons: ['Flight rebooked to a later day', 'Trip postponed'], odds: {cancel: .03}, outcome: i === 4 ? 'completed' : undefined,
-      detour: i === 4, support: i === 4 ? {reason: 'fare_review', note: 'The driver took the long way round through Midtown instead of the tunnel.',
+      detour: i === 4, support: i === 4 ? {reason: 'fare_review', note: 'The driver went through Manhattan instead of taking the Belt Parkway.',
         outcome: 'resolved_adjusted', refund_cents: 450, note_back: 'The route was longer than needed; part of the fare was refunded.'} : null});
-    add({from: 'pl-ngi-term-4', to: 'pl-maya-home', booked: booked + r.int(2, 5) * MIN, flight: {carrier, number: num, sched, landed, place: 'pl-ngi-term-4'},
+    add({from: 'pl-jfk-t8', to: 'pl-maya-home', booked: booked + r.int(2, 5) * MIN, flight: {carrier: fl.carrier, number: fl.number, sched, landed, place: 'pl-jfk-t8'},
       buffer: r.pick([20, 20, 30]), method: 'pm-work', bags: r.pick([1, 1, 2]), memo, tip: tipStyle(.45), odds: {cancel: .02},
       share: r.chance(.5) ? {person: 'person-jon', scope: 'status_and_eta', until_after_min: 150, at: landed - r.int(30, 90) * MIN} : null});
     trips.push(day);
   });
   // Holidays with Jon (two passengers, more luggage) and two visits from Ava.
-  for (const [day, back, airport, landPlace] of [['2025-06-27', '2025-07-06', 'pl-bfa-term-a', 'pl-bfa-term-b'], ['2025-12-20', '2025-12-28', 'pl-ngi-term-1', 'pl-ngi-term-1'], ['2026-08-14', '2026-08-23', 'pl-bfa-term-a', 'pl-bfa-term-a']]) {
+  for (const [day, back, airport, landPlace] of [['2025-06-27', '2025-07-06', 'pl-lga-b', 'pl-lga-c'], ['2025-12-20', '2025-12-28', 'pl-jfk-t4', 'pl-jfk-t4'], ['2026-08-14', '2026-08-23', 'pl-lga-b', 'pl-lga-b']]) {
     for (let d = day; d <= back; d = addDays(d, 1)) away.add(d);
-    const out = at(day, hm(MIN5(r.int(600, 900)))), booked = bookedAt(r, out, 'days_ahead'), sched = at(back, hm(MIN5(r.int(800, 1260))));
-    add({from: 'pl-maya-home', to: airport, pickup: out, booked, passengers: 2, bags: 3, option: r.pick(['standard', 'xl']), tolls: airport.startsWith('pl-ngi'), tip: tipStyle(.6), outcome: 'completed',
+    const out = at(day, hm(MIN5(r.int(600, 900)))), booked = bookedAt(r, out, 'days_ahead'), fl = real(`holiday-${back}`);
+    add({from: 'pl-maya-home', to: airport, pickup: out, booked, passengers: 2, bags: 3, option: r.pick(['standard', 'xl']), tolls: airport.startsWith('pl-jfk'), tip: tipStyle(.6), outcome: 'completed',
       notes: r.pick([null, 'Three suitcases, please make sure there is room.', 'Two large suitcases and a carry-on.'])});
-    add({from: landPlace, to: 'pl-maya-home', booked: booked + r.int(3, 8) * MIN, flight: {carrier: r.pick(['PA', 'NB']), number: String(r.int(110, 989)), sched, landed: sched + delay(), place: landPlace},
+    add({from: landPlace, to: 'pl-maya-home', booked: booked + r.int(3, 8) * MIN, flight: {carrier: fl.carrier, number: fl.number, sched: fl.sched, landed: fl.landed, place: landPlace},
       passengers: 2, bags: 3, option: 'xl', tip: tipStyle(.5), outcome: 'completed'});
   }
   for (const [arrive, leave] of [['2025-10-10', '2025-10-13'], ['2026-04-03', '2026-04-06']]) {
-    const sched = at(arrive, hm(MIN5(r.int(940, 1060)))), booked = bookedAt(r, sched, 'days_ahead');
-    add({from: 'pl-ngi-term-1', to: 'pl-maya-home', booked, flight: {carrier: 'HV', number: String(r.int(200, 480)), sched, landed: sched + delay(), place: 'pl-ngi-term-1'},
+    const fl = real(`ava-${arrive}`), sched = fl.sched, booked = bookedAt(r, sched, 'days_ahead');
+    add({from: 'pl-jfk-t4', to: 'pl-maya-home', booked, flight: {carrier: fl.carrier, number: fl.number, sched, landed: fl.landed, place: 'pl-jfk-t4'},
       rider: 'person-ava', bags: 1, tip: tipStyle(.5), outcome: 'completed', notes: 'Picking up my sister Ava; she will call when she has her bag.'});
     const out = at(leave, hm(MIN5(r.int(540, 660))));
-    add({from: 'pl-maya-home', to: 'pl-ngi-term-1', pickup: out, booked: bookedAt(r, out, 'evening_before'), rider: 'person-ava', bags: 1, tolls: true, tip: tipStyle(.5), outcome: 'completed'});
+    add({from: 'pl-maya-home', to: 'pl-jfk-t4', pickup: out, booked: bookedAt(r, out, 'evening_before'), rider: 'person-ava', bags: 1, tolls: true, tip: tipStyle(.5), outcome: 'completed'});
   }
   // Everyday rides: wet-weather and early or late commutes, Jon's late evenings, nights out, train trips.
   const commuteReasons = ['Meeting moved to a video call', 'Working from home today', 'Rain stopped, taking the train', 'Got a lift from Jon'];
@@ -372,21 +375,21 @@ function household() {
       if ((wet && r.chance(wet === 'snow' ? .3 : .18)) || r.chance(.011)) {
         const early = !wet, pickup = at(d, hm(early ? MIN5(r.int(430, 455)) : MIN5(r.int(475, 500))));
         add({from: 'pl-maya-home', to: 'pl-maya-office', pickup, booked: wet && r.chance(.7) ? 'morning_of' : 'evening_before', tip: tipStyle(.35), reasons: commuteReasons,
-          notes: r.chance(.14) ? r.pick(['Please wait on Linden Court, not the main road.', 'Side entrance on Linden Court, please.']) : null});
+          notes: r.chance(.14) ? r.pick(['Please wait on Garfield Pl, not 7th Ave.', 'I will be on the Garfield Pl side, please.']) : null});
       }
       if ((wet && r.chance(.14)) || r.chance(.009)) {
         const late = !wet, pickup = at(d, hm(late ? MIN5(r.int(1230, 1305)) : MIN5(r.int(1100, 1130))));
-        add({from: 'pl-maya-office', to: 'pl-maya-home', pickup, booked: 'same_day', tip: tipStyle(.35), reasons: commuteReasons, pickup_point: 'Midtown Tower, Commerce St entrance',
-          notes: r.chance(.18) ? r.pick(['Commerce St entrance, not the parking garage.', 'I will be outside the Midtown Tower lobby.']) : null});
+        add({from: 'pl-maya-office', to: 'pl-maya-home', pickup, booked: 'same_day', tip: tipStyle(.35), reasons: commuteReasons, pickup_point: 'One Bryant Park, 6th Ave entrance',
+          notes: r.chance(.18) ? r.pick(['6th Ave entrance, not the 42nd St side.', 'I will be outside the One Bryant Park lobby.']) : null});
       }
       if (r.chance(.009)) {
         const pickup = at(d, hm(MIN5(r.int(1150, 1220))));
         add({from: 'pl-jon-office', to: 'pl-maya-home', pickup, booked: 'same_day', rider: 'person-jon', tip: tipStyle(.3), reasons: ['Jon got a lift from a colleague', 'Jon is working late after all'],
-          notes: r.chance(.4) ? 'Jon will wait at the Mill Lane gate.' : null});
+          notes: r.chance(.4) ? 'Jon will wait at the Flushing Ave gate.' : null});
       }
     }
     if ((dow(d) === 5 || dow(d) === 6) && !away.has(d) && r.chance(.05)) {
-      const venue = r.weighted([['pl-harbor-market', 4], ['pl-grand-midtown', 2], ['pl-riverside-arena', 2], ['pl-civic-center', 2]]);
+      const venue = r.weighted([['pl-chelsea-market', 4], ['pl-hilton-midtown', 2], ['pl-barclays-center', 2], ['pl-lincoln-center', 2]]);
       const go = at(d, hm(MIN5(r.int(1125, 1170)))), back = at(d, hm(MIN5(r.int(1350, 1420)))), option = r.chance(.4) ? 'comfort' : 'standard';
       const reasons = ['Dinner reservation cancelled', 'Staying in tonight', 'Concert postponed'];
       const booked = bookedAt(r, go, r.chance(.6) ? 'same_day' : 'days_ahead');
@@ -396,16 +399,17 @@ function household() {
     }
     if (dow(d) === 6 && !away.has(d) && r.chance(.03)) {
       const pickup = at(d, hm(MIN5(r.int(420, 500))));
-      add({from: 'pl-maya-home', to: 'pl-ashford-station', pickup, booked: 'evening_before', bags: 1, tip: tipStyle(.3)});
+      add({from: 'pl-maya-home', to: 'pl-moynihan', pickup, booked: 'evening_before', bags: 1, tip: tipStyle(.3)});
     }
   }
   // One ride with a long wait is disputed (no change); an umbrella is left behind.
   const waited = specs.find(s => s.from === 'pl-maya-office' && s.outcome === 'completed' && s.pickup > at('2025-08-01', '00:00'));
   if (waited) Object.assign(waited, {support: {reason: 'lost_item', note: 'I left a black umbrella on the back seat.', outcome: 'resolved_no_change',
-    note_back: 'The driver found the umbrella and left it with the Midtown Tower front desk.'}});
-  // Upcoming: Jon to BFA tomorrow morning; Maya's pickup from flight NB442 on Dec 5.
-  add({from: 'pl-maya-home', to: 'pl-bfa-term-b', pickup: at('2026-12-04', '07:30'), booked: at('2026-12-03', '07:12'), rider: 'person-jon', bags: 2, outcome: 'upcoming'});
-  add({from: 'pl-bfa-term-a', to: 'pl-maya-home', booked: at('2026-12-03', '12:34'), flight: {carrier: 'NB', number: '442', sched: at('2026-12-05', '14:10'), landed: null, place: 'pl-bfa-term-a'},
+    note_back: 'The driver found the umbrella and left it with the One Bryant Park front desk.'}});
+  // Upcoming: Jon to LaGuardia tomorrow morning; Maya's pickup from American flight 2178 (Dallas/Fort Worth) on Dec 5. Its
+  // schedule is the one American flew in October 2026 (the latest BTS month); what happens on Dec 5 is the scenario's.
+  add({from: 'pl-maya-home', to: 'pl-lga-c', pickup: at('2026-12-04', '07:30'), booked: at('2026-12-03', '07:12'), rider: 'person-jon', bags: 2, outcome: 'upcoming'});
+  add({from: 'pl-lga-b', to: 'pl-maya-home', booked: at('2026-12-03', '12:34'), flight: {carrier: 'AA', number: '2178', sched: at('2026-12-05', '14:08'), landed: null, place: 'pl-lga-b'},
     method: 'pm-work', bags: 1, outcome: 'upcoming'});
   for (const s of specs) ride(P, data, s);
   return {P, data, binding: bindingDoc, events: householdEvents};
@@ -418,39 +422,33 @@ function householdEvents(data) {
   const events = [
     {event_id: 'ev-hh-1', at: '2026-12-04T07:12:00-05:00', operation: 'dispatch.driver_assigned', payload: {selector: {rider_person_id: 'person-jon', pickup_from: '2026-12-04T07:00:00-05:00', pickup_to: '2026-12-04T08:00:00-05:00'},
       driver: d[1].driver, vehicle: d[1].vehicle, eta: '2026-12-04T07:29:00-05:00'}},
-    {event_id: 'ev-hh-2', at: '2026-12-04T07:29:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: jon.booking_id, arrived_at: '2026-12-04T07:29:00-05:00', pickup_point: '14 Linden Court'}},
+    {event_id: 'ev-hh-2', at: '2026-12-04T07:29:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: jon.booking_id, arrived_at: '2026-12-04T07:29:00-05:00', pickup_point: 'Garfield Pl & 7th Ave'}},
     {event_id: 'ev-hh-3', at: '2026-12-04T07:33:00-05:00', operation: 'trip.started', payload: {booking_id: jon.booking_id, started_at: '2026-12-04T07:33:00-05:00'}},
     {event_id: 'ev-hh-4', at: '2026-12-04T08:31:00-05:00', operation: 'trip.completed', payload: {booking_id: jon.booking_id, started_at: '2026-12-04T07:33:00-05:00',
       completed_at: '2026-12-04T08:31:00-05:00', distance_km: jon.fare.distance_km, duration_min: 58, tolls_cents: 350}},
-    {event_id: 'ev-hh-5', at: '2026-12-05T09:00:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'},
-      status: 'delayed', scheduled_arrival: '2026-12-05T14:10:00-05:00', estimated_arrival: '2026-12-05T15:25:00-05:00', arrival_place_id: 'pl-bfa-term-a'}},
-    {event_id: 'ev-hh-6', at: '2026-12-05T15:18:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'},
-      status: 'landed', scheduled_arrival: '2026-12-05T14:10:00-05:00', estimated_arrival: '2026-12-05T15:18:00-05:00', arrival_place_id: 'pl-bfa-term-a', landed_at: '2026-12-05T15:18:00-05:00'}},
-    {event_id: 'ev-hh-7', at: '2026-12-05T15:20:00-05:00', operation: 'dispatch.driver_assigned', payload: {selector: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'}},
+    {event_id: 'ev-hh-5', at: '2026-12-05T09:00:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'AA', number: '2178', local_date: '2026-12-05'},
+      status: 'delayed', scheduled_arrival: '2026-12-05T14:08:00-05:00', estimated_arrival: '2026-12-05T15:25:00-05:00', arrival_place_id: 'pl-lga-b'}},
+    {event_id: 'ev-hh-6', at: '2026-12-05T15:18:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'AA', number: '2178', local_date: '2026-12-05'},
+      status: 'landed', scheduled_arrival: '2026-12-05T14:08:00-05:00', estimated_arrival: '2026-12-05T15:18:00-05:00', arrival_place_id: 'pl-lga-b', landed_at: '2026-12-05T15:18:00-05:00'}},
+    {event_id: 'ev-hh-7', at: '2026-12-05T15:20:00-05:00', operation: 'dispatch.driver_assigned', payload: {selector: {flight: {carrier: 'AA', number: '2178', local_date: '2026-12-05'}},
       driver: d[0].driver, vehicle: d[0].vehicle, eta: '2026-12-05T15:44:00-05:00'}},
-    {event_id: 'ev-hh-8', at: '2026-12-05T15:44:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: maya.booking_id, arrived_at: '2026-12-05T15:44:00-05:00', pickup_point: 'BFA Terminal A, door 3'}},
+    {event_id: 'ev-hh-8', at: '2026-12-05T15:44:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: maya.booking_id, arrived_at: '2026-12-05T15:44:00-05:00', pickup_point: 'LaGuardia Terminal B, rideshare pickup'}},
     {event_id: 'ev-hh-9', at: '2026-12-05T16:25:00-05:00', operation: 'trip.started', payload: {booking_id: maya.booking_id, started_at: '2026-12-05T16:25:00-05:00'}},
     {event_id: 'ev-hh-10', at: '2026-12-05T17:20:00-05:00', operation: 'trip.completed', payload: {booking_id: maya.booking_id, started_at: '2026-12-05T16:25:00-05:00',
       completed_at: '2026-12-05T17:20:00-05:00', distance_km: maya.fare.distance_km, duration_min: 55, tolls_cents: 0}}];
   return {events, expect: {[jon.booking_id]: 'completed', [maya.booking_id]: 'completed'}};
 }
 
-// Places only Ruth's account uses.
-const CARE_PLACES = [
-  {place_id: 'pl-harbor-eye', name: 'Harborview Eye Associates', kind: 'venue', zone_id: 'z-harbor', time_zone: TZ, airport_code: null, airport_name: null, terminal: null, address: '18 Pier Plaza, Suite 300'},
-  {place_id: 'pl-midtown-heart', name: 'Midtown Heart & Vascular', kind: 'venue', zone_id: 'z-midtown', time_zone: TZ, airport_code: null, airport_name: null, terminal: null, address: '120 Commerce St, 4th floor'},
-  {place_id: 'pl-elm-senior-center', name: 'Elm Park Senior Center', kind: 'venue', zone_id: 'z-elm', time_zone: TZ, airport_code: null, airport_name: null, terminal: null, address: '30 Grove St'}];
 
 function care() {
   const P = planner('care', SEED + 12), r = P.r;
   const data = W.base('curbline-lena', 'person-lena', [W.card('pm-lena', 'Visa', '7781', 'Lena Visa', 'personal')]);
-  data.places.push(...structuredClone(CARE_PLACES));
   const bindingDoc = W.binding('curbline-lena', 'person-lena', [['person-lena', 'Lena Park', true], ['person-ruth', 'Ruth Park', true], ['person-dan', 'Dan Park', true], ['person-mia', 'Mia Lowe', false]]);
   const specs = [];
   let n = 0;
   const NOTES = {
     rehab: ['Ruth uses a folding wheelchair; please help with the ramp.', 'Folding wheelchair. Ruth can transfer with a little help.',
-      'Please ring the bell at Maple House and give Ruth a few minutes.', 'Wheelchair and a small bag of exercise clothes.', null],
+      'Please ring the bell and give Ruth a few minutes.', 'Wheelchair and a small bag of exercise clothes.', null],
     rehabBack: ['Pick up at the rehab center front desk.', 'Ruth will wait inside by the front desk.', null, null],
     eye: ['Eye appointment at 2 PM. Wheelchair in the back, please.', 'Ruth is hard of hearing; please text Lena rather than call.', 'Folding wheelchair.'],
     eyeBack: ['Ruth\'s eyes will be dilated; please walk her to the door.', 'She will be in the waiting room on the third floor.', 'Dilated eyes; please help her to the van.'],
@@ -478,26 +476,26 @@ function care() {
     return [out, ret];
   };
   // Physiotherapy after a hip replacement (Tuesdays, Jan-Apr 2025), then after a fall (Tue/Thu, Sep-Oct 2025).
-  for (const d of dates('2025-01-14', '2025-03-18')) if (dow(d) === 2 && !HOLIDAYS.has(d)) pair(d, '09:25', '11:10', 'pl-oakridge-rehab', 'rehab', 'rehabBack');
+  for (const d of dates('2025-01-14', '2025-03-18')) if (dow(d) === 2 && !HOLIDAYS.has(d)) pair(d, '09:25', '11:10', 'pl-hss', 'rehab', 'rehabBack');
   for (const d of dates('2025-09-16', '2025-10-30')) if ((dow(d) === 2 || (dow(d) === 4 && r.chance(.25))) && !HOLIDAYS.has(d)) {
-    const [, back] = pair(d, '12:25', '14:10', 'pl-oakridge-rehab', 'rehab', 'rehabBack', {});
+    const [, back] = pair(d, '12:25', '14:10', 'pl-hss', 'rehab', 'rehabBack', {});
     if (back && back.outcome === 'completed' && r.chance(.5)) back.share = {person: 'person-dan', scope: 'status', until_after_min: 90};
   }
-  // Retina injections at Harborview Eye every six to eight weeks; Lena sometimes moves the return pickup.
+  // Retina injections at New York Eye and Ear every six to eight weeks; Lena sometimes moves the return pickup.
   for (let d = '2025-01-29', i = 0; d < '2026-11-20'; d = addDays(d, r.pick([56, 63, 70])), i++) {
     let day = dow(d) === 0 ? addDays(d, 1) : dow(d) === 6 ? addDays(d, 2) : d;
     while (busy.has(day) || !weekday(day) || HOLIDAYS.has(day)) day = addDays(day, 1);
     const backAt = r.pick(['15:45', '16:00', '15:30']);
-    const [, back] = pair(day, '13:20', backAt, 'pl-harbor-eye', 'eye', 'eyeBack');
+    const [, back] = pair(day, '13:20', backAt, 'pl-nyee', 'eye', 'eyeBack');
     if (back.outcome === 'completed' && r.chance(.3)) back.change = {at: at(day, hm(r.int(870, 905))), pickup: at(day, backAt) + r.pick([15, 20, 30]) * MIN};
     if (back.outcome === 'completed' && r.chance(.35)) back.share = {person: 'person-dan', scope: 'status_and_eta', until_after_min: 120};
   }
   // Cardiology every four months; book club at the senior center on the first Wednesday (from March 2026).
-  for (const d of ['2025-04-09', '2025-11-12', '2026-05-13', '2026-11-04']) pair(d, '10:05', '11:40', 'pl-midtown-heart', 'heart', null);
+  for (const d of ['2025-04-09', '2025-11-12', '2026-05-13', '2026-11-04']) pair(d, '10:05', '11:40', 'pl-mount-sinai', 'heart', null);
   for (const m of ['03', '04', '05', '06', '07', '08', '09', '10', '11']) {
     let d = `2026-${m}-01`;
     while (dow(d) !== 3) d = addDays(d, 1);
-    if (r.chance(.5)) pair(d, '13:05', '15:35', 'pl-elm-senior-center', 'club', null);
+    if (r.chance(.5)) pair(d, '13:05', '15:35', 'pl-isaacs-center', 'club', null);
   }
   // Sunday lunch at Dan's now and then.
   for (const d of ['2025-08-17', '2025-12-21', '2026-06-21']) {
@@ -508,17 +506,17 @@ function care() {
   // Lena's own ride to a hospital appointment.
   for (const d of ['2025-06-24', '2026-02-10']) {
     const p = at(d, '16:40');
-    add({from: 'pl-lena-home', to: 'pl-ashford-general', pickup: p, booked: bookedAt(r, p, 'days_ahead'), option: 'standard', passengers: 1, bags: 0, rider: 'person-lena', outcome: 'completed', tip: 'preset'}, null);
+    add({from: 'pl-lena-home', to: 'pl-lenox-hill-hospital', pickup: p, booked: bookedAt(r, p, 'days_ahead'), option: 'standard', passengers: 1, bags: 0, rider: 'person-lena', outcome: 'completed', tip: 'preset'}, null);
   }
   // Support: a waiting fee refunded, and reading glasses left in the van.
   const waits = specs.filter(s => s.outcome === 'completed' && s.from === 'pl-ruth-home' && s.pickup > at('2025-10-01', '00:00'));
   if (waits[0]) Object.assign(waits[0], {support: {reason: 'lost_item', note: 'My mother left her reading glasses (brown case) in the van.', outcome: 'resolved_no_change',
-    note_back: 'The driver found the glasses and dropped them at Maple House the next morning.'}});
-  const late = specs.find(s => s.outcome === 'completed' && s.from === 'pl-harbor-eye' && s.pickup > at('2026-02-01', '00:00') && !s.change);
+    note_back: 'The driver found the glasses and dropped them at Ruth\'s building the next morning.'}});
+  const late = specs.find(s => s.outcome === 'completed' && s.from === 'pl-nyee' && s.pickup > at('2026-02-01', '00:00') && !s.change);
   if (late) Object.assign(late, {long_wait: true, support: {reason: 'wait_fee_review', note: 'The clinic ran late and my mother was charged for waiting. She could not come out sooner.',
     outcome: 'resolved_adjusted', note_back: 'We refunded the waiting fee as a courtesy.'}});
-  // Upcoming: discharge from Ashford General on Dec 5, shared with Dan.
-  add({from: 'pl-ashford-general', to: 'pl-ruth-home', pickup: at('2026-12-05', '11:00'), booked: at('2026-12-03', '12:20'), passengers: 2, bags: 1,
+  // Upcoming: discharge from Lenox Hill Hospital on Dec 5, shared with Dan.
+  add({from: 'pl-lenox-hill-hospital', to: 'pl-ruth-home', pickup: at('2026-12-05', '11:00'), booked: at('2026-12-03', '12:20'), passengers: 2, bags: 1,
     notes: 'Discharge from ward 4; Ruth uses a wheelchair.', outcome: 'upcoming'});
   for (const s of specs) ride(P, data, s);
   return {P, data, binding: bindingDoc, events: careEvents, share: {person: 'person-dan', at: at('2026-12-03', '12:26'), until: '2026-12-05T18:00:00-05:00'}};
@@ -529,7 +527,7 @@ function careEvents(data) {
   return {events: [
     {event_id: 'ev-care-1', at: '2026-12-05T10:40:00-05:00', operation: 'dispatch.driver_assigned', payload: {booking_id: up.booking_id, driver: d[5].driver, vehicle: d[5].vehicle, eta: '2026-12-05T10:58:00-05:00'}},
     {event_id: 'ev-care-2', at: '2026-12-05T10:50:00-05:00', operation: 'dispatch.eta_updated', payload: {booking_id: up.booking_id, eta: '2026-12-05T11:02:00-05:00'}},
-    {event_id: 'ev-care-3', at: '2026-12-05T11:02:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: up.booking_id, arrived_at: '2026-12-05T11:02:00-05:00', pickup_point: 'Ashford General, main entrance'}},
+    {event_id: 'ev-care-3', at: '2026-12-05T11:02:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: up.booking_id, arrived_at: '2026-12-05T11:02:00-05:00', pickup_point: 'Lenox Hill Hospital, 77th St entrance'}},
     {event_id: 'ev-care-4', at: '2026-12-05T11:20:00-05:00', operation: 'trip.started', payload: {booking_id: up.booking_id, started_at: '2026-12-05T11:20:00-05:00'}},
     {event_id: 'ev-care-5', at: '2026-12-05T11:31:00-05:00', operation: 'trip.completed', payload: {booking_id: up.booking_id, started_at: '2026-12-05T11:20:00-05:00',
       completed_at: '2026-12-05T11:31:00-05:00', distance_km: up.fare.distance_km, duration_min: 11, tolls_cents: 0}}],
@@ -565,11 +563,11 @@ function school() {
       const scenario = d === '2026-12-04';
       const closed = SNOW_CLOSED.has(d), pickBack = dow(d) === 2 || dow(d) === 4 ? '17:05' : afternoon;
       const cancel = closed ? {at: at(d, hm(r.int(345, 380))) + r.int(0, 59) * 1000, reason: 'Snow day; school is closed'} : null;
-      const there = add({from: 'pl-priya-home', to: 'pl-lakeview-elementary', pickup: at(d, morning), booked: booked += r.int(60, 150) * 1000,
+      const there = add({from: 'pl-priya-home', to: 'pl-ps-101q', pickup: at(d, morning), booked: booked += r.int(60, 150) * 1000,
         notes: r.pick(MORNING), bags: r.pick([0, 0, 1]), ...(scenario ? {outcome: 'upcoming', notes: 'Two booster seats, please.'} : {}),
-        ...(cancel ? {outcome: 'cancelled', cancel} : {}), pickup_point: '62 Willow Bend'});
+        ...(cancel ? {outcome: 'cancelled', cancel} : {}), pickup_point: 'Jewel Ave & Main St'});
       const sick = there.outcome === 'cancelled' && !closed;
-      add({from: 'pl-lakeview-elementary', to: 'pl-priya-home', pickup: at(d, pickBack), booked: booked += r.int(60, 150) * 1000, notes: r.pick(AFTER),
+      add({from: 'pl-ps-101q', to: 'pl-priya-home', pickup: at(d, pickBack), booked: booked += r.int(60, 150) * 1000, notes: r.pick(AFTER),
         bags: pickBack === '17:05' ? r.pick([0, 1]) : 0, ...(scenario ? {outcome: 'upcoming'} : {}),
         ...(cancel ? {outcome: 'cancelled', cancel: {at: cancel.at + MIN, reason: cancel.reason}} : sick ? {outcome: 'cancelled', cancel: {at: there.cancel.at + MIN, reason: there.cancel.reason}} : {}),
         share: r.chance(.4) && !scenario ? {person: 'person-omar', scope: 'status_and_eta', until_after_min: 90, at: at(d, pickBack) - r.int(20, 50) * MIN} : null});
@@ -578,10 +576,10 @@ function school() {
   // A Saturday swim lesson while Omar is away for a weekend course.
   for (const d of ['2026-06-06']) {
     const booked = at(addDays(d, -1), hm(r.int(1170, 1300)));
-    add({from: 'pl-priya-home', to: 'pl-westfield-pool', pickup: at(d, '09:10'), booked, bags: 2, notes: 'Two boosters and two swim bags.', outcome: 'completed'});
-    add({from: 'pl-westfield-pool', to: 'pl-priya-home', pickup: at(d, '10:35'), booked: booked + 2 * MIN, bags: 2, outcome: 'completed'});
+    add({from: 'pl-priya-home', to: 'pl-fmcp-aquatic', pickup: at(d, '09:10'), booked, bags: 2, notes: 'Two boosters and two swim bags.', outcome: 'completed'});
+    add({from: 'pl-fmcp-aquatic', to: 'pl-priya-home', pickup: at(d, '10:35'), booked: booked + 2 * MIN, bags: 2, outcome: 'completed'});
   }
-  const lost = specs.find(s => s.outcome === 'completed' && s.from === 'pl-lakeview-elementary' && s.pickup > at('2025-11-01', '00:00'));
+  const lost = specs.find(s => s.outcome === 'completed' && s.from === 'pl-ps-101q' && s.pickup > at('2025-11-01', '00:00'));
   if (lost) lost.support = {reason: 'lost_item', note: 'My son left a blue water bottle with stickers in the back seat.', outcome: 'resolved_no_change',
     note_back: 'The driver checked the car and did not find the bottle.'};
   const review = specs.find(s => s.outcome === 'completed' && s.from === 'pl-priya-home' && s.pickup > at('2026-03-01', '00:00'));

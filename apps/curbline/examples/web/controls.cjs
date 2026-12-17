@@ -14,10 +14,10 @@ const {launch} = require('./start.cjs');
 const {Client} = require(path.join(process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime'), 'client.cjs'));
 const out = path.resolve(process.argv[2] || path.join(pkg, 'evidence/gui'));
 
-const Q = 'from=pl-maya-home&to=pl-ngi-term-2&date=2026-12-04&time=06:00';
+const Q = 'from=pl-maya-home&to=pl-jfk-t5&date=2026-12-04&time=06:00';
 const PAGES = [
-  ['Get a ride', '/'], ['Get a ride, places chosen', '/?from=pl-maya-home&to=pl-ngi-term-2'],
-  ['When to be picked up', '/reserve?' + Q], ['When, airport pickup with a flight', '/reserve?from=pl-bfa-term-a&to=pl-maya-home&date=2026-12-05&time=14:30&mode=flight&flight=NB442'],
+  ['Get a ride', '/'], ['Get a ride, places chosen', '/?from=pl-maya-home&to=pl-jfk-t5'],
+  ['When to be picked up', '/reserve?' + Q], ['When, airport pickup with a flight', '/reserve?from=pl-lga-b&to=pl-maya-home&date=2026-12-05&time=14:30&mode=flight&flight=AA2178'],
   ['Choose a ride', '/choose?' + Q], ['Confirm', '/confirm?' + Q + '&ride=standard'],
   ['Trips, upcoming', '/trips'], ['Trips, past', '/trips/past'],
   ['Trip detail, reserved', '/trips/bk-81'], ['Trip detail, airport pickup with a flight', '/trips/bk-82'],
@@ -94,7 +94,7 @@ const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,
           else if (c.tag === 'input' && ['radio', 'checkbox'].includes(c.type)) await el.check();
           else if (c.tag === 'input' && c.type === 'date') await el.fill('2026-12-06');
           else if (c.tag === 'input' && c.type === 'number') await el.fill('5');
-          else if (c.tag === 'input') { const sample = /flight/i.test(c.name) ? (c.value.replace(/\s/g, '') === 'NB442' ? 'NB 610' : 'NB 442') : /memo/i.test(c.name) ? 'Client visit' : 'Lin'; await el.click(); await el.fill(sample); await page.waitForTimeout(400); }
+          else if (c.tag === 'input') { const sample = /flight/i.test(c.name) ? (c.value.replace(/\s/g, '') === 'AA2178' ? 'AA 903' : 'AA 2178') : /memo/i.test(c.name) ? 'Client visit' : 'Gar'; await el.click(); await el.fill(sample); await page.waitForTimeout(400); }
           else await el.click();
           await idle().catch(() => {});
           await page.waitForTimeout(250);

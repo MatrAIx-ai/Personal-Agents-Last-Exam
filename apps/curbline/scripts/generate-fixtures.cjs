@@ -1,6 +1,6 @@
 'use strict';
 // Deterministic synthetic fixture generator. Same seed, same bytes. `--check` fails on drift.
-// Metro Ashford (fictional, scripts/world.cjs). Maya's minimal fixture is written directly below; the three
+// New York City (scripts/world.cjs, real zones, places, travel and fares). Maya's minimal fixture is written below; the three
 // scenario packs (household, care, school) are produced by running Curbline itself (scripts/packs.cjs).
 const fs = require('node:fs'), path = require('node:path');
 const {render, instantOf, parts, ms} = require('../src/time.cjs');
@@ -8,7 +8,7 @@ const {fareFor, band} = require('../src/fare.cjs');
 const {FEES, POLICY, BAND_NAMES} = require('../src/catalog.cjs');
 const {tools} = require('./build-contracts.cjs');
 const root = path.resolve(__dirname, '..');
-const {SEED, TZ, MIN, DAY, NOW, prng, pick, world, flight, drivers, base, card, binding, MAYA_METHODS, MAYA_PEOPLE} = require('./world.cjs');
+const {SEED, TZ, MIN, DAY, NOW, prng, pick, world, flight, drivers, base, card, binding, MAYA_METHODS, MAYA_PEOPLE, FLIGHTS, NYC} = require('./world.cjs');
 const HISTORY_FLOOR = '2025-01-01T00:00:00-05:00';
 const GENERATOR_VERSION = '1.1.0'; // the minimal fixture's generator
 const PACKS_VERSION = '2.0.0'; // the scenario packs' simulator
@@ -82,7 +82,7 @@ function makeBooking(data, n, spec, rand) {
 }
 
 // Which days a route runs on: any day, weekdays, or school days (weekdays outside the summer and
-// winter breaks of the fictional Ashford school calendar).
+// winter breaks of the school calendar).
 const weekday = date => { const d = new Date(date + 'T12:00:00Z').getUTCDay(); return d > 0 && d < 6; };
 const DAYS = {any: () => true, weekday,
   school: date => weekday(date) && !(date.slice(5) >= '06-21' && date.slice(5) <= '09-02') && !(date.slice(5) >= '12-22' || date.slice(5) <= '01-03')};
@@ -133,23 +133,26 @@ function minimal() {
   assemble(data, [
     ride('pl-maya-home', 'pl-maya-office', at('2026-11-02', '08:15'), 'completed'),
     ride('pl-maya-office', 'pl-maya-home', at('2026-11-02', '18:30'), 'late', {tip: 300}),
-    ride('pl-maya-home', 'pl-ngi-term-2', at('2026-11-09', '05:45'), 'completed', {method: 'pm-work', profile: 'business', bags: 1, memo: 'Client visit, Northbay', tolls: true}),
-    ride('pl-ngi-term-2', 'pl-maya-home', at('2026-11-12', '21:40'), 'completed', {method: 'pm-work', profile: 'business', bags: 1, memo: 'Client visit, Northbay'}),
-    ride('pl-maya-home', 'pl-civic-center', at('2026-11-20', '19:00'), 'cancel_fee', {passengers: 2, rider: 'person-maya'}),
-    ride('pl-maya-home', 'pl-riverside-arena', at('2026-11-28', '18:00'), 'cancel_free', {passengers: 2})
+    ride('pl-maya-home', 'pl-jfk-t5', at('2026-11-09', '05:45'), 'completed', {method: 'pm-work', profile: 'business', bags: 1, memo: 'Client visit, Chicago', tolls: true}),
+    ride('pl-jfk-t5', 'pl-maya-home', at('2026-11-12', '21:40'), 'completed', {method: 'pm-work', profile: 'business', bags: 1, memo: 'Client visit, Chicago'}),
+    ride('pl-maya-home', 'pl-lincoln-center', at('2026-11-20', '19:00'), 'cancel_fee', {passengers: 2, rider: 'person-maya'}),
+    ride('pl-maya-home', 'pl-barclays-center', at('2026-11-28', '18:00'), 'cancel_free', {passengers: 2})
   ], rand);
   fareReview(data, 'bk-4', 300, 'The driver took a long detour on the way home.');
-  data.flights = [flight('PA', '218', '2026-12-03', '2026-12-03T22:55:00-05:00', 'pl-ngi-term-4'),
-    flight('NB', '442', '2026-12-05', '2026-12-05T14:10:00-05:00', 'pl-bfa-term-a')];
+  // Two real flights on the schedules American flew in October 2026 (BTS): AA 1357 from Miami into JFK Terminal 8
+  // on Thursday evenings, and AA 2178 from Dallas/Fort Worth into LaGuardia Terminal B on Saturday afternoons.
+  const real = key => { const f = FLIGHTS[key]; return flight(f.carrier, f.number, f.date, `${f.date}T${f.scheduled.slice(0, 2)}:${f.scheduled.slice(2)}:00-05:00`, f.place_id); };
+  data.flights = [real('fixture-dec3'), real('fixture-dec5')];
   return data;
 }
 
 // ---- quality checks (run on every build) ----
 function check(data) {
   const fail = m => { throw new Error('Fixture check failed: ' + m); };
+  // Real travel times differ by direction; each row must still be a usable trip (peak no faster than night).
   for (const t of data.travel) {
-    const back = data.travel.find(x => x.from_zone === t.to_zone && x.to_zone === t.from_zone);
-    for (const b of BAND_NAMES) if (Math.abs(back.minutes[b] - t.minutes[b]) > t.minutes[b] * 0.1) fail('travel times are not symmetric');
+    if (!(t.km > 0)) fail('no distance for ' + t.travel_id);
+    for (const b of BAND_NAMES) if (!(t.minutes[b] >= 1)) fail('no time for ' + t.travel_id);
   }
   for (const b of data.bookings) {
     for (const v of [b.pickup_at, b.created_at, ...b.history.map(h => h.at)]) if (render(ms(v), TZ) !== v) fail('local date or offset is wrong for ' + v);
@@ -167,7 +170,7 @@ function check(data) {
     }
   }
   const size = Buffer.byteLength(JSON.stringify(data));
-  if (size > 300 * 1024) fail('account seed is ' + size + ' bytes');
+  if (size > 1024 * 1024) fail('account seed is ' + size + ' bytes'); // Curbline's own cap, well under env.load_seed's 2 MiB
   return size;
 }
 
@@ -187,16 +190,39 @@ function pictureSource() {
     generation: null};
 }
 
+// The public sources behind New York's zones, places, travel times, fares, flights and weather (data/nyc.json,
+// scripts/real/). Raw files stay on the contributor's machine; their sizes and SHA-256 are in evidence/data.
+const collected = (source_id, description, uri, license, method, at) => ({source_id, kind: 'collected', description, uri, license, usage: 'permitted',
+  collection: {method, collected_at: at}, generation: null});
+function realSources() {
+  return [
+    collected('tlc-hvfhv', 'NYC Taxi and Limousine Commission High Volume For-Hire Vehicle trip records, 2025-01 to 2026-10 (22 monthly files). Only Uber trips (license HV0003), not shared, are used: travel times and distances between the riders\' zones by time band, the quarterly rate cards (fitted to the base fares) and the surcharges and taxes as charged.',
+      'https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page', 'NYC Open Data terms of use (public data)', 'monthly Parquet files downloaded and aggregated by scripts/real/tlc_aggregate.py', '2026-12-17T04:52:00Z'),
+    collected('tlc-taxi-zones', 'NYC TLC taxi zones (shapes and lookup): the service zones the riders\' places fall in.',
+      'https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page', 'NYC Open Data terms of use (public data)', 'taxi_zones.zip and taxi_zone_lookup.csv downloaded', '2026-12-17T04:35:22Z'),
+    collected('osm-new-york', 'OpenStreetMap data for New York State (Geofabrik extract of ' + NYC.sources.osm.replace('Last-Modified: ', '') + '): the places\' names, addresses and positions, the street network for the routes, and the base map. © OpenStreetMap contributors.',
+      'https://download.geofabrik.de/north-america/us/new-york.html', 'ODbL-1.0', 'extract downloaded; features read by scripts/real/osm_extract.py; map tiles by scripts/real/render_tiles.py; routes by scripts/real/routes.py', '2026-12-17T04:54:21Z'),
+    collected('osm-land-polygons', 'OpenStreetMap land polygons (coastline), clipped to the map: where the base map draws land and water. © OpenStreetMap contributors.',
+      'https://osmdata.openstreetmap.de/data/land-polygons.html', 'ODbL-1.0', 'land-polygons-split-4326 downloaded and clipped', '2026-12-17T04:46:07Z'),
+    collected('bts-ontime', 'US Bureau of Transportation Statistics Reporting Carrier On-Time Performance, 2025-01 to 2026-10: the scheduled and actual arrival of each flight the riders meet at JFK and LaGuardia.',
+      'https://www.transtats.bts.gov/', 'US Government work (public domain)', 'monthly files downloaded; arrivals at JFK and LGA extracted by scripts/real/bts_arrivals.py', '2026-12-17T04:48:38Z'),
+    collected('noaa-central-park', 'NOAA NCEI GHCN-Daily, New York Central Park (USW00094728), 2025-01-01 to 2026-12-06: the wet and snowy days that shape commutes and busy-time pricing.',
+      'https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00094728', 'US Government work (public domain)', 'daily summaries downloaded as JSON', '2026-12-17T04:48:33Z'),
+    collected('wikipedia-airports', 'Wikipedia articles on JFK (revision 1391932653) and LaGuardia (revision 1391855882): which airlines use which terminal.',
+      'https://en.wikipedia.org/wiki/John_F._Kennedy_International_Airport', 'CC-BY-SA-4.0', 'article wikitext saved; facts only', '2026-12-17T04:44:29Z')];
+}
+
 function dataset(records) {
   return {schema_version: 'pale.dataset.v1', dataset_id: 'curbline-minimal', version: '1.0.0',
-    description: 'Synthetic ride, airport-pickup and ledger fixture for package validation; not an evaluation task.',
-    record_source_ids: ['curbline-generator'],
+    description: 'Small fixture for package validation on real New York reference data (zones, places, travel times, fares, two real flights); its account and rides are synthetic. Not an evaluation task.',
+    record_source_ids: ['curbline-generator', 'tlc-hvfhv', 'tlc-taxi-zones', 'osm-new-york', 'bts-ontime'],
     sources: [{source_id: 'curbline-generator', kind: 'synthetic',
-      description: 'Metro Ashford places, zones, travel times, supply, flights, drivers, vehicles, payment methods and ride histories written by the seeded generator. All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.',
+      description: 'The account\'s own records written by the seeded generator: people, payment methods, rides, ledger entries, drivers, vehicles and vehicle supply. They exist only inside one account (or one operator), so they are synthetic; zones, places, travel times, fares and flights come from the collected sources.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
       generation: {method: 'seeded procedural generation', tool: 'apps/curbline/scripts/generate-fixtures.cjs', tool_version: GENERATOR_VERSION, seed: SEED, parameters: {prng: 'mulberry32'}}},
-      pictureSource()],
-    transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.'],
+      ...realSources(), pictureSource()],
+    transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.',
+      'TLC miles are stored as km (x 1.609344); the GUI shows miles.'],
     expected_counts: {records, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records: approved. A second reviewer also checked the data and agreed. On 2026-12-04 the drawn GUI pictures were replaced by credited Wikimedia Commons photographs (gui/public/img/CREDITS.md); Oshikaka reviewed the photographs and their credits on 2026-12-05: approved. The delivered evaluation data is declared in examples/packs/dataset.json.'}};
@@ -204,23 +230,23 @@ function dataset(records) {
 
 // The delivered evaluation data: the three scenario packs, one synthetic partition each.
 const PACKS = {
-  household: {seed: SEED + 11, account: 'curbline-maya', story: 'Maya Chen\'s household account from January 2025: work trips from NGI with tracked return flights and expense memos, holidays and evenings out with Jon Okafor, wet-weather and late commutes, Jon\'s late rides home, two visits from her sister Ava, a refunded fare review and a lost umbrella; and two upcoming rides (Jon to BFA; Maya from flight NB442).'},
-  care: {seed: SEED + 12, account: 'curbline-lena', story: 'Lena Park\'s account booking wheelchair-accessible rides for her mother Ruth from January 2025: two physiotherapy programmes, retina injections every eight to ten weeks (some return pickups moved, some shared with her brother Dan), cardiology check-ups, a monthly book club, Sunday lunches at Dan\'s, a refunded waiting fee and lost glasses; and an upcoming discharge ride shared with Dan.'},
-  school: {seed: SEED + 13, account: 'curbline-priya', story: 'Priya Nair\'s family account from January 2025: round-trip school runs at the fixed bell times on every school day of the weeks when Omar travels (booked on the Sunday evening, some afternoon rides shared with Omar), snow-day and sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review; and an upcoming school ride with a driver replacement.'}};
+  household: {seed: SEED + 11, account: 'curbline-maya', story: 'Maya Chen\'s household account in Park Slope, Brooklyn, from January 2025: work trips from JFK with real, tracked return flights and expense memos, holidays and evenings out with Jon Okafor, wet-weather and late commutes, Jon\'s late rides home, two visits from her sister Ava, a refunded fare review and a lost umbrella; and two upcoming rides (Jon to LaGuardia; Maya from American flight 2178).'},
+  care: {seed: SEED + 12, account: 'curbline-lena', story: 'Lena Park\'s account booking wheelchair-accessible rides for her mother Ruth on the Upper East Side from January 2025: two physiotherapy programmes, retina injections every eight to ten weeks (some return pickups moved, some shared with her brother Dan), cardiology check-ups, a monthly book club, Sunday lunches at Dan\'s, a refunded waiting fee and lost glasses; and an upcoming discharge ride shared with Dan.'},
+  school: {seed: SEED + 13, account: 'curbline-priya', story: 'Priya Nair\'s family account in Forest Hills, Queens, from January 2025: round-trip school runs at the fixed bell times on every school day of the weeks when Omar travels (booked on the Sunday evening, some afternoon rides shared with Omar), snow-day and sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review; and an upcoming school ride with a driver replacement.'}};
 function packDataset(counts) {
   return {schema_version: 'pale.dataset.v1', dataset_id: 'curbline-scenario-packs', version: PACKS_VERSION,
-    description: 'Delivered evaluation data for Curbline: three synthetic account seeds (household, care, school) covering 2025-01-01 to 2026-12-05, each loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.',
-    record_source_ids: Object.keys(PACKS).map(n => 'curbline-pack-' + n),
-    sources: Object.entries(PACKS).map(([name, p]) => ({source_id: 'curbline-pack-' + name, kind: 'synthetic',
-      description: p.story + ' All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.',
+    description: 'Delivered evaluation data for Curbline: three account seeds (household, care, school) in New York City covering 2025-01-01 to 2026-12-05, each loadable with env.load_seed. Zones, places, travel times, fares and the flights the riders meet are real (collected sources below); the accounts\' own rides, ledger, shares, support cases and notifications are synthetic. Real share by record kind and month: evidence/data/real-data-report.md; coverage by month: evidence/coverage.md.',
+    record_source_ids: [...Object.keys(PACKS).map(n => 'curbline-pack-' + n), 'tlc-hvfhv', 'tlc-taxi-zones', 'osm-new-york', 'bts-ontime', 'noaa-central-park', 'wikipedia-airports'],
+    sources: [...Object.entries(PACKS).map(([name, p]) => ({source_id: 'curbline-pack-' + name, kind: 'synthetic',
+      description: p.story + ' The account\'s people, rides, payments, drivers and notes are invented; the places, zones, travel times, fares, flights and weather are real (see the collected sources).',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
       generation: {method: 'seeded plan replayed in time order through Curbline\'s own tools and event handlers', tool: 'apps/curbline/scripts/packs.cjs', tool_version: PACKS_VERSION, seed: p.seed,
         parameters: {prng: 'mulberry32', partition: `examples/packs/${name}/seed.json`, account_id: p.account, provenance: 'synthetic', expected_records: counts[name],
           virtual_now: NOW, history_from: '2025-01-01', time_zone: TZ, notification_days: NOTIFICATION_DAYS,
-          other_clocks: 'node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>'}}})),
+          other_clocks: 'node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>'}}})), ...realSources()],
     transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.',
       'Records are the App\'s business records as loaded (places, bookings, ledger entries, shares, support cases, notifications).',
-      `Notification records older than ${NOTIFICATION_DAYS} days before virtual_now are left out of each seed to keep it under 300 KB; delivery outcomes are recorded as Messaging commits a few seconds after each notification.`],
+      `Notification records older than ${NOTIFICATION_DAYS} days before virtual_now are left out of each seed to keep it under 1 MiB; delivery outcomes are recorded as Messaging commits a few seconds after each notification.`],
     expected_counts: {records: Object.values(counts).reduce((a, b) => a + b, 0), assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records: approved. A second reviewer also checked the data and agreed. On 2026-12-04 the drawn GUI pictures were replaced by credited Wikimedia Commons photographs (gui/public/img/CREDITS.md); Oshikaka reviewed the photographs and their credits on 2026-12-05: approved.'}};

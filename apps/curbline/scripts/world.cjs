@@ -1,11 +1,14 @@
 'use strict';
-// Metro Ashford (fictional), shared by the minimal fixture and the scenario packs: 8 zones, 39 places,
-// 2 airports with 5 terminals, travel times for 8x8 zone pairs x 3 bands, supply by zone, band and option,
-// about 25 drivers and vehicles, and the account builders.
+// New York City, shared by the minimal fixture and the scenario packs. Zones, places, travel times and fares are
+// real (data/nyc.json, built by scripts/real/build_nyc.py): the TLC taxi zones that hold the riders' places, the
+// places themselves from OpenStreetMap, and travel times from the TLC records of Uber trips between those zones,
+// 2025-01 to 2026-10. Vehicle supply, drivers and the accounts are Curbline's own (synthetic).
 const {POLICY} = require('../src/catalog.cjs');
+const NYC = require('../data/nyc.json'), FARES = require('../data/fares.json');
 const SEED = 20261203;
 const TZ = 'America/New_York', MIN = 60e3, DAY = 1440 * MIN;
 const NOW = '2026-12-03T19:00:00-05:00';
+const KM_PER_MI = 1.609344, MIN_TRIPS = 30;
 
 function prng(seed) { // mulberry32
   let a = seed >>> 0;
@@ -14,55 +17,54 @@ function prng(seed) { // mulberry32
 const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 
 // ---- world ----
-const ZONES = [
-  ['z-harbor', 'Harborview', 0, 0], ['z-midtown', 'Midtown', 3, 4], ['z-elm', 'Elm Park', -6, 5], ['z-riverside', 'Riverside', 7, -3],
-  ['z-westfield', 'Westfield', -10, -4], ['z-oakridge', 'Oak Ridge', 5, 10], ['z-ngi', 'Northgate International Airport', 0, 19.6],
-  ['z-bfa', 'Bayfield Airport', 14, -12]];
-const term = (id, zone, code, airport, t) => ({place_id: id, name: `${airport} Terminal ${t}`, kind: 'airport_terminal', zone_id: zone,
-  time_zone: TZ, airport_code: code, airport_name: airport, terminal: t, address: null});
-const spot = (id, name, kind, zone, address = null) => ({place_id: id, name, kind, zone_id: zone, time_zone: TZ, airport_code: null,
-  airport_name: null, terminal: null, address});
-const PLACES = [
-  term('pl-ngi-term-1', 'z-ngi', 'NGI', 'Northgate International (NGI)', '1'), term('pl-ngi-term-2', 'z-ngi', 'NGI', 'Northgate International (NGI)', '2'),
-  term('pl-ngi-term-4', 'z-ngi', 'NGI', 'Northgate International (NGI)', '4'), term('pl-bfa-term-a', 'z-bfa', 'BFA', 'Bayfield Airport (BFA)', 'A'),
-  term('pl-bfa-term-b', 'z-bfa', 'BFA', 'Bayfield Airport (BFA)', 'B'),
-  spot('pl-harborview-hotel', 'Harborview Hotel', 'hotel', 'z-harbor', '2 Pier Plaza'), spot('pl-grand-midtown', 'Grand Midtown Hotel', 'hotel', 'z-midtown', '80 Commerce St'),
-  spot('pl-riverside-inn', 'Riverside Inn', 'hotel', 'z-riverside', '15 Mill Lane'), spot('pl-ngi-airport-hotel', 'Northgate Airport Hotel', 'hotel', 'z-ngi', '1 Runway Rd'),
-  spot('pl-bayfield-suites', 'Bayfield Suites', 'hotel', 'z-bfa', '40 Gull Way'), spot('pl-elm-park-lodge', 'Elm Park Lodge', 'hotel', 'z-elm', '7 Grove St'),
-  spot('pl-ashford-general', 'Ashford General Hospital', 'venue', 'z-oakridge', '500 Ridge Ave'), spot('pl-oakridge-rehab', 'Oak Ridge Rehabilitation Center', 'venue', 'z-oakridge', '12 Cedar Path'),
-  spot('pl-oakridge-clinic', 'Oak Ridge Eye Clinic', 'venue', 'z-oakridge', '88 Ridge Ave'), spot('pl-civic-center', 'Ashford Civic Center', 'venue', 'z-harbor', '1 Civic Sq'),
-  spot('pl-ashford-station', 'Ashford Central Station', 'venue', 'z-midtown', '10 Station Rd'), spot('pl-lakeview-elementary', 'Lakeview Elementary School', 'venue', 'z-elm', '3 School Ln'),
-  spot('pl-westfield-middle', 'Westfield Middle School', 'venue', 'z-westfield', '60 West Ave'), spot('pl-riverside-arena', 'Riverside Arena', 'venue', 'z-riverside', '200 Arena Dr'),
-  spot('pl-harbor-market', 'Harbor Market Hall', 'venue', 'z-harbor', '9 Quay St'), spot('pl-midtown-office-park', 'Midtown Office Park', 'venue', 'z-midtown', '300 Commerce St'),
-  spot('pl-westfield-mall', 'Westfield Mall', 'venue', 'z-westfield', '1 Mall Blvd'), spot('pl-westfield-pool', 'Westfield Aquatic Center', 'venue', 'z-westfield', '25 Pool Rd'),
-  spot('pl-ashford-university', 'Ashford University', 'venue', 'z-oakridge', '1 College Way'),
-  spot('pl-maya-home', '14 Linden Court', 'address', 'z-elm', '14 Linden Court, Elm Park'), spot('pl-maya-office', 'Midtown Tower', 'address', 'z-midtown', '200 Commerce St, Floor 18'),
-  spot('pl-jon-office', 'Riverside Works', 'address', 'z-riverside', '41 Mill Lane'), spot('pl-lena-home', '27 Orchard Row', 'address', 'z-westfield', '27 Orchard Row, Westfield'),
-  spot('pl-ruth-home', 'Maple House', 'address', 'z-oakridge', '9 Birch Rd, Oak Ridge'), spot('pl-dan-home', '5 Ferry St', 'address', 'z-riverside', '5 Ferry St, Riverside'),
-  spot('pl-priya-home', '62 Willow Bend', 'address', 'z-elm', '62 Willow Bend, Elm Park'), spot('pl-omar-home', '18 Clock Tower Sq', 'address', 'z-midtown', '18 Clock Tower Sq, Midtown'),
-  spot('pl-quay-31', '31 Quay St', 'address', 'z-harbor', '31 Quay St, Harborview'), spot('pl-ridge-140', '140 Ridge Ave', 'address', 'z-oakridge', '140 Ridge Ave, Oak Ridge'),
-  spot('pl-gull-7', '7 Gull Way', 'address', 'z-bfa', '7 Gull Way, Bayfield'), spot('pl-west-ave-12', '12 West Ave', 'address', 'z-westfield', '12 West Ave, Westfield'),
-  spot('pl-grove-44', '44 Grove St', 'address', 'z-elm', '44 Grove St, Elm Park'), spot('pl-mill-90', '90 Mill Lane', 'address', 'z-riverside', '90 Mill Lane, Riverside'),
-  spot('pl-pine-hollow', 'Pine Hollow Lodge', 'hotel', null, 'Route 9, Pine Hollow')];
+const slug = name => 'z-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const ZONE_OF = Object.fromEntries(NYC.zones.map(z => [z.tlc_location_id, slug(z.name)]));
+const ZONES = NYC.zones.map(z => ({zone_id: ZONE_OF[z.tlc_location_id], name: z.name, time_zone: TZ, borough: z.borough, tlc_location_id: z.tlc_location_id,
+  congestion_surcharge: z.manhattan_south_of_96th, cbd_toll: z.manhattan_south_of_60th}));
+const AIRPORT_ZONES = ZONES.filter(z => /Airport$/.test(z.name)).map(z => z.zone_id);
+const PLACES = NYC.places.map(p => ({place_id: p.place_id, name: p.name, kind: p.kind, zone_id: p.tlc_zone ? ZONE_OF[p.tlc_zone] : null, time_zone: TZ,
+  airport_code: p.airport_code || null, airport_name: p.airport_name || null, terminal: p.terminal || null, address: p.address, location: p.location}));
+
+// Travel between zones by band: the mean of the monthly median miles and minutes of real Uber trips. A band with
+// fewer than MIN_TRIPS trips takes the pair's other bands, scaled by the city-wide band speeds ("filled").
+const BANDS = ['night', 'offpeak', 'peak'];
+const TRAVEL = (() => {
+  const speed = {}; // city-wide minutes per mile by band, over the pairs here
+  for (const b of BANDS) {
+    let mi = 0, mn = 0;
+    for (const t of NYC.travel) if (t[b].trips >= MIN_TRIPS) { mi += t[b].miles * t[b].trips; mn += t[b].minutes * t[b].trips; }
+    speed[b] = mn / mi;
+  }
+  return NYC.travel.map(t => {
+    const ok = BANDS.filter(b => t[b].trips >= MIN_TRIPS), trips = BANDS.reduce((s, b) => s + (t[b].trips || 0), 0);
+    // no band with enough trips: the straight line between the zones' centres, times 1.35 for the streets
+    const crow = () => {
+      const [a, b] = [t.from, t.to].map(id => NYC.zones.find(z => z.tlc_location_id === id).center), la = (a.lat + b.lat) / 2 * Math.PI / 180;
+      return Math.hypot((a.lon - b.lon) * 69.17 * Math.cos(la), (a.lat - b.lat) * 68.7) * 1.35;
+    };
+    const miles = ok.length ? ok.reduce((s, b) => s + t[b].miles * t[b].trips, 0) / ok.reduce((s, b) => s + t[b].trips, 0) : crow();
+    const minutes = {};
+    for (const b of BANDS) minutes[b] = Math.max(1, Math.round(t[b].trips >= MIN_TRIPS ? t[b].minutes : miles * speed[b]));
+    return {travel_id: `tr.${ZONE_OF[t.from]}.${ZONE_OF[t.to]}`, from_zone: ZONE_OF[t.from], to_zone: ZONE_OF[t.to], km: Math.round(miles * KM_PER_MI * 10) / 10,
+      minutes, trips, filled_bands: BANDS.filter(b => !ok.includes(b))};
+  });
+})();
 
 function world() {
-  const zones = ZONES.map(([zone_id, name]) => ({zone_id, name, time_zone: TZ}));
-  const travel = [];
-  for (const [a, , ax, ay] of ZONES) for (const [b, , bx, by] of ZONES) {
-    const km = a === b ? 3 : Math.round(Math.hypot(ax - bx, ay - by) * 1.25 * 2) / 2;
-    const at = speed => Math.max(4, Math.round(km * 60 / speed));
-    travel.push({from_zone: a, to_zone: b, km, minutes: {night: at(43.2), offpeak: at(32), peak: at(22)}});
-  }
+  const zones = structuredClone(ZONES);
+  const travel = TRAVEL.map(({trips, filled_bands, ...t}) => structuredClone(t));
   const supply = [];
-  for (const [z] of ZONES) {
-    const airport = z === 'z-ngi' || z === 'z-bfa';
+  for (const {zone_id: z} of ZONES) {
+    const airport = AIRPORT_ZONES.includes(z);
     supply.push({zone_id: z, option: 'standard', night: airport ? 8 : 4, offpeak: 12, peak: 10},
       {zone_id: z, option: 'comfort', night: 2, offpeak: 4, peak: 4}, {zone_id: z, option: 'xl', night: 1, offpeak: 3, peak: 3},
       {zone_id: z, option: 'wheelchair_accessible', night: 1, offpeak: 1, peak: 1});
   }
   return {zones, places: structuredClone(PLACES), travel, supply, market: []};
 }
-const flight = (carrier, number, localDate, arrival, place) => ({carrier, number, local_date: localDate, scheduled_arrival: arrival,
+// A real flight (data/nyc.json flights, from BTS on-time records) by its request key.
+const FLIGHTS = NYC.flights;
+const flight = (carrier, number, localDate, arrival, place) => ({flight_id: `fl.${carrier}${number}.${localDate}`, carrier, number, local_date: localDate, scheduled_arrival: arrival,
   estimated_arrival: arrival, arrival_place_id: place, status: 'scheduled', landed_at: null, source_ref: null, history: []});
 
 const DRIVERS = ['Ines', 'Marco', 'Aisha', 'Tomas', 'Grace', 'Wei', 'Olu', 'Sofia', 'Ravi', 'Hana', 'Diego', 'Nadia', 'Ken', 'Lucia', 'Femi',
@@ -70,20 +72,25 @@ const DRIVERS = ['Ines', 'Marco', 'Aisha', 'Tomas', 'Grace', 'Wei', 'Olu', 'Sofi
 const MODELS = ['Hybrid sedan', 'Compact SUV', 'Electric hatchback', 'Sedan', 'Minivan'];
 const COLORS = ['grey', 'white', 'black', 'blue', 'silver', 'red'];
 const drivers = DRIVERS.map((first_name, i) => ({driver: {driver_id: 'dr-' + (i + 1), first_name},
-  vehicle: {vehicle_id: 'vh-' + (i + 1), make_model: i % 6 === 5 ? 'Wheelchair van' : MODELS[i % 5], color: COLORS[(i * 7) % 6], plate: 'ASH ' + (4400 + i * 17)}}));
+  vehicle: {vehicle_id: 'vh-' + (i + 1), make_model: i % 6 === 5 ? 'Wheelchair van' : MODELS[i % 5], color: COLORS[(i * 7) % 6], plate: 'T' + (640100 + i * 37) + 'C'}}));
 
 
 const base = (account, owner, methods) => ({account_id: account, owner_person_id: owner, settings: {time_zone: TZ, auto_shift_max_min: POLICY.default_auto_shift_max_min},
-  ...world(), flights: [], payment_methods: methods, bookings: [], ledger: [], shares: [], support_cases: [], notifications: [], ignored_events: []});
+  ...world(), flights: [], payment_methods: methods, bookings: [], ledger: [], shares: [], support_cases: [], notifications: [], ignored_events: [],
+  ...fares()});
 const card = (id, brand, last4, label, profile, declines = false) => ({payment_method_id: id, brand, last4, label, profile, declines});
 const binding = (account, owner, people) => ({people: people.map(([person_id, name]) => ({person_id, name})),
   accounts: [{app_id: 'curbline', account_id: account, owner_person_id: owner},
     ...people.filter(p => p[2]).map(([person_id]) => ({app_id: 'mail', account_id: 'mail-' + person_id.replace('person-', ''), owner_person_id: person_id}))],
   objects: {}});
 
+// New York's fare tables as seed data (data/fares.json, without the fitting notes).
+const fares = () => ({rate_cards: FARES.rate_cards.map(c => ({fare_version: c.fare_version, from: c.from + 'T00:00:00-05:00', options: structuredClone(c.options)})),
+  surcharges: structuredClone(FARES.surcharges)});
+
 // ---- accounts ----
 const MAYA_METHODS = [card('pm-personal', 'Visa', '4242', 'Personal Visa', 'personal'), card('pm-work', 'Amex', '1005', 'Work card', 'business'),
   card('pm-old', 'Mastercard', '0002', 'Old Mastercard', 'personal', true)];
 const MAYA_PEOPLE = [['person-maya', 'Maya Chen', true], ['person-jon', 'Jon Okafor', false], ['person-ava', 'Ava Chen', false]];
 
-module.exports = {SEED, TZ, MIN, DAY, NOW, prng, pick, ZONES, PLACES, world, flight, drivers, base, card, binding, MAYA_METHODS, MAYA_PEOPLE};
+module.exports = {SEED, TZ, MIN, DAY, NOW, prng, pick, ZONES, ZONE_OF, AIRPORT_ZONES, PLACES, TRAVEL, FLIGHTS, NYC, world, flight, drivers, base, card, binding, MAYA_METHODS, MAYA_PEOPLE};

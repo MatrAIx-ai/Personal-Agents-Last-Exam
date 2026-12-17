@@ -93,11 +93,12 @@ function quietRelease(instant, zone, quiet) {
 
 // Human-readable local time for notification text, e.g. "Thu Dec 3, 23:15 EST".
 const humanFormatters = new Map();
+// A time as a rider reads it in a message: "Fri, Dec 4 at 1:00 AM" (the App's zone, so no zone name).
 function human(value, zone) {
   if (!humanFormatters.has(zone)) humanFormatters.set(zone, new Intl.DateTimeFormat('en-US', {timeZone: zone, weekday: 'short',
-    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short'}));
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}));
   const p = Object.fromEntries(humanFormatters.get(zone).formatToParts(new Date(typeof value === 'number' ? value : ms(value))).map(x => [x.type, x.value]));
-  return `${p.weekday} ${p.month} ${p.day}, ${p.hour}:${p.minute} ${p.timeZoneName}`;
+  return `${p.weekday}, ${p.month} ${p.day} at ${p.hour}:${p.minute} ${p.dayPeriod}`;
 }
 
 module.exports = {ms, parts, render, instantOf, addDays, minutes, windowDate, quietRelease, validZone, offsetText, human};

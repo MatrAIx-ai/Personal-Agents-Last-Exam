@@ -1,19 +1,19 @@
 'use strict';
-// App-only walkthrough on the minimal fixture: quote and book the PA218 pickup, apply the example
+// App-only walkthrough on the minimal fixture: quote and book the pickup from American flight 1357 (Miami to JFK Terminal 8), apply the example
 // delay, and see the pickup move to 01:00 at the same fare with a booking_changed notification.
 const assert = require('node:assert/strict');
 const {fixture} = require('../tests/harness.cjs');
 
 const f = fixture();
-const q = f.call('curbline.rides.quote', {pickup_place_id: 'pl-ngi-term-4', dropoff_place_id: 'pl-harborview-hotel',
-  pickup_at: '2026-12-03T23:15:00-05:00', option: 'standard', passengers: 2, bags: 2,
-  flight: {carrier: 'PA', number: '218', local_date: '2026-12-03'}, pickup_buffer_min: 20}).quote;
+const q = f.call('curbline.rides.quote', {pickup_place_id: 'pl-jfk-t8', dropoff_place_id: 'pl-standard-ev',
+  pickup_at: '2026-12-03T23:16:00-05:00', option: 'standard', passengers: 2, bags: 2,
+  flight: {carrier: 'AA', number: '1357', local_date: '2026-12-03'}, pickup_buffer_min: 20}).quote;
 const booked = f.call('curbline.bookings.create', {quote_token: q.quote_token, payment_method_id: 'pm-work'});
 f.event(require('./scenario.json'));
 const after = f.call('curbline.bookings.get', {booking_id: booked.booking_id}).booking;
 const notifications = f.call('curbline.notifications.list', {booking_id: booked.booking_id}).notifications;
 assert.equal(after.pickup_at, '2026-12-04T01:00:00-05:00');
-assert.equal(after.fare.fare_cents, 4935);
+assert.equal(after.fare.fare_cents, 9184);
 assert.deepEqual(notifications.map(n => n.kind), ['booking_confirmed', 'booking_changed']);
 console.log(JSON.stringify({
   app: 'curbline',

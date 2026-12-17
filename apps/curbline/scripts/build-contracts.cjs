@@ -31,22 +31,28 @@ const defs = {
   flight_key: obj({carrier: {type: 'string', pattern: '^[A-Z0-9]{2}$'}, number: {type: 'string', pattern: '^[0-9]{1,4}$'}, local_date: date}),
   external_ref: obj({app_id: id, account_id: id, object_id: id}),
   settings: obj({time_zone: text(64), auto_shift_max_min: int(0, 1440)}),
-  zone: obj({zone_id: id, name: text(120), time_zone: text(64)}),
+  zone: obj({zone_id: id, name: text(120), time_zone: text(64), borough: nullable(text(40)), tlc_location_id: nullable(int(1, 300)),
+    congestion_surcharge: bool, cbd_toll: bool}),
   place: obj({place_id: id, name: text(160), kind: enumOf(C.PLACE_KINDS), zone_id: nullable(id), time_zone: text(64),
     airport_code: nullable({type: 'string', pattern: '^[A-Z]{3}$'}), airport_name: nullable(text(120)), terminal: nullable(text(40)),
-    address: nullable(text(200))}),
-  travel: obj({from_zone: id, to_zone: id, km: num(0, 500), minutes: obj(Object.fromEntries(C.BAND_NAMES.map(b => [b, int(1, 600)])))}),
+    address: nullable(text(200)), location: nullable(obj({lat: num(-90, 90), lon: num(-180, 180)}))},
+    ['place_id', 'name', 'kind', 'zone_id', 'time_zone', 'airport_code', 'airport_name', 'terminal', 'address']),
+  // travel_id is optional: it names a row in the real-data labels (evidence/data/labels.json).
+  travel: obj({travel_id: id, from_zone: id, to_zone: id, km: num(0, 500), minutes: obj(Object.fromEntries(C.BAND_NAMES.map(b => [b, int(1, 600)])))},
+    ['from_zone', 'to_zone', 'km', 'minutes']),
   supply: obj({zone_id: id, option, night: int(0, 1000), offpeak: int(0, 1000), peak: int(0, 1000)}),
   market: obj({zone_id: id, multiplier: num(0.5, 5), revision: int(0), updated_at: nullable(time),
     supply: obj(Object.fromEntries(Object.keys(C.OPTIONS).map(o => [o, bands])), [])}),
   flight: obj({carrier: {type: 'string', pattern: '^[A-Z0-9]{2}$'}, number: {type: 'string', pattern: '^[0-9]{1,4}$'}, local_date: date,
     scheduled_arrival: time, estimated_arrival: nullable(time), arrival_place_id: id, status: enumOf(C.FLIGHT_STATUSES),
     landed_at: nullable(time), source_ref: nullable(text(200)),
-    history: arr(obj({at: time, status: enumOf(C.FLIGHT_STATUSES), estimated_arrival: nullable(time), arrival_place_id: id, event_id: nullable(id)}), 200)}),
+    history: arr(obj({at: time, status: enumOf(C.FLIGHT_STATUSES), estimated_arrival: nullable(time), arrival_place_id: id, event_id: nullable(id)}), 200),
+    flight_id: id}, ['carrier', 'number', 'local_date', 'scheduled_arrival', 'estimated_arrival', 'arrival_place_id', 'status', 'landed_at', 'source_ref', 'history']),
   payment_method: obj({payment_method_id: id, brand: text(40), last4: {type: 'string', pattern: '^[0-9]{4}$'}, label: text(80),
     profile: enumOf(C.PROFILES), declines: bool}),
   fare: obj({fare_cents: cents, breakdown: obj({base_cents: cents, distance_cents: cents, time_cents: cents, multiplier: num(0.5, 5),
-    surge_cents: int(-10000000, 10000000), booking_fee_cents: cents, airport_fee_cents: cents}),
+    surge_cents: int(-10000000, 10000000), airport_fee_cents: cents, congestion_surcharge_cents: cents, cbd_toll_cents: cents,
+    black_car_fund_cents: cents, sales_tax_cents: cents}),
     distance_km: num(0, 500), minutes: int(0, 600), band: enumOf(C.BAND_NAMES), fare_version: text(60), market_revision: int(0), quoted_at: time}),
   history_entry: obj({at: time, actor: enumOf(['agent', 'infra', 'clock', 'seed']), action: text(60), from: nullable(status), to: nullable(status),
     details: {type: 'object'}, event_id: nullable(id)}),
@@ -76,7 +82,12 @@ const defs = {
     title: text(200), body: text(2000), status: enumOf(C.NOTIFICATION_STATUSES),
     outcome: nullable(obj({status: enumOf(['committed', 'rejected', 'unknown', 'halted']), code: nullable(text(80)),
       stop_run: bool, router_event_id: nullable(text(120)), recorded_at: time}))}),
-  ignored_event: obj({event_id: id, at: time, operation: text(60), reason: text(60), target: {type: 'object'}})
+  ignored_event: obj({event_id: id, at: time, operation: text(60), reason: text(60), target: {type: 'object'}}),
+  // New York's fares (data/fares.json): optional in a seed; without them the App uses its own catalog copy.
+  rate_card: obj({fare_version: id, from: time, options: obj(Object.fromEntries(Object.keys(C.OPTIONS).map(o => [o,
+    obj({base_cents: cents, per_km_cents: cents, per_min_cents: cents})])))}),
+  surcharge: obj({surcharge_id: id, label: text(80), amount_cents: cents, percent: num(0, 100), applies: text(200), from: date, to: nullable(date)},
+    ['surcharge_id', 'label', 'applies', 'from', 'to'])
 };
 
 const seed = {
@@ -87,7 +98,9 @@ const seed = {
     supply: arr(localRef('supply'), 500), market: arr(localRef('market'), 50), flights: arr(localRef('flight'), 500),
     payment_methods: arr(localRef('payment_method'), 20), bookings: arr(localRef('booking'), 2000), ledger: arr(localRef('ledger_entry'), 10000),
     shares: arr(localRef('share'), 2000), support_cases: arr(localRef('support_case'), 500), notifications: arr(localRef('notification'), 20000),
-    ignored_events: arr(localRef('ignored_event'), 5000)}),
+    ignored_events: arr(localRef('ignored_event'), 5000), rate_cards: arr(localRef('rate_card'), 100), surcharges: arr(localRef('surcharge'), 100)},
+    ['account_id', 'owner_person_id', 'settings', 'zones', 'places', 'travel', 'supply', 'market', 'flights', 'payment_methods', 'bookings', 'ledger',
+      'shares', 'support_cases', 'notifications', 'ignored_events']),
   $defs: defs
 };
 
@@ -138,7 +151,7 @@ const priced = {available: bool, code: nullable(enumOf(['no_vehicle_for_requirem
 const tool = (name, description, read_only, inputSchema, outputSchema) =>
   ({name: 'curbline.' + name, description, read_only, scope: 'curbline.' + name, resource_target: 'current account', inputSchema, outputSchema});
 const bookingSummary = loose({booking_id: id, status, pickup_place_id: id, dropoff_place_id: id, pickup_at: time, option, rider_person_id: id,
-  fare_cents: cents, overlaps_with: arr(id, 100)});
+  fare_cents: cents, charged_cents: cents, overlaps_with: arr(id, 100)});
 const warnings = {warnings: arr(text(60), 10)};
 
 const tools = [

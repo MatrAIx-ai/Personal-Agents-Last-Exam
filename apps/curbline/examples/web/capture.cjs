@@ -75,11 +75,11 @@ async function walk(browser, vp) {
     await page.goto(host.accessUrl); await idle();
     // W1: book a scheduled ride
     await shot('W1 Book a ride', 'home', 'start', 'Get a ride: pickup, drop-off, pickup time and rider, with the map; the next upcoming rides below.');
-    await page.locator('input[data-field=from]').click(); await page.locator('input[data-field=from]').fill('Lin'); await page.waitForTimeout(300);
+    await page.locator('input[data-field=from]').click(); await page.locator('input[data-field=from]').fill('Garf'); await page.waitForTimeout(300);
     await page.screenshot({path: path.join(out, vp.id, `${String(++n).padStart(2, '0')}-pickup-search.jpg`), type: 'jpeg', quality: 72});
     shots.push({file: `${vp.id}/${String(n).padStart(2, '0')}-pickup-search.jpg`, workflow: 'W1 Book a ride', step: 'pickup-search', state: 'action', url: '/', description: 'Typing a pickup lists matching places (curbline.places.search); window capture, as the list closes when the page is laid out again.'});
-    await page.getByRole('option', {name: /14 Linden Court/}).first().click(); await idle();
-    await pickPlace('to', 'Northgate', 'Terminal 2');
+    await page.getByRole('option', {name: /Garfield Pl & 7th Ave/}).first().click(); await idle();
+    await pickPlace('to', 'JFK', 'JFK Terminal 8');
     await shot('W1 Book a ride', 'trip-filled', 'action', 'Pickup and drop-off chosen; the map shows the route. The draft is in the address.');
     await click('Search', true);
     await choose('date', '2026-12-04'); await choose('time', '06:00');
@@ -110,7 +110,7 @@ async function walk(browser, vp) {
     await shot('W1 Book a ride', 'booked', 'result', 'Reserved: the trip page opens with the hold on the work card.', {new_booking: booked.booking_id, status: booked.status, bookings_before: before, payment_method_id: booked.payment_method_id});
     // W1 refusals and availability
     await go('Ride');
-    await pickPlace('from', 'Linden', '14 Linden Court'); await pickPlace('to', 'Harbor Market', 'Harbor Market Hall');
+    await pickPlace('from', 'Garfield', 'Garfield Pl & 7th Ave'); await pickPlace('to', 'Chelsea', 'Chelsea Market');
     await click('Search', true);
     await choose('time', '19:30');
     await click('Next', true);
@@ -129,7 +129,7 @@ async function walk(browser, vp) {
 
     // W3: trip detail and change
     await page.getByRole('tab', {name: /Upcoming/}).click(); await idle();
-    await tripByText('Northgate International (NGI) Terminal 2');
+    await tripByText('JFK Terminal 8');
     await shot('W3 Trip detail and change', 'detail', 'start', 'Trip detail: status timeline, route, rider, payment, upfront price, free-cancellation time and actions; the map beside it.');
     await follow('Change pickup');
     await choose('change-time', '06:30');
@@ -155,7 +155,7 @@ async function walk(browser, vp) {
     await shot('W5 Cancel', 'cancel-free-preview', 'confirmation', 'Cancelling more than 60 minutes ahead is free; the page says so before confirming.');
     await follow('Keep ride');
     await go('Ride');
-    await pickPlace('from', 'Linden', '14 Linden Court'); await pickPlace('to', 'Harbor Market', 'Harbor Market Hall');
+    await pickPlace('from', 'Garfield', 'Garfield Pl & 7th Ave'); await pickPlace('to', 'Chelsea', 'Chelsea Market');
     await click('Search', true); await choose('time', '19:55'); await click('Next', true);
     await page.locator('[data-option=standard]').click(); await idle(); await click('Choose Standard'); await click('Reserve Standard');
     const soon = await newest();
@@ -169,7 +169,7 @@ async function walk(browser, vp) {
     // W6: a write after Infra moved the state is refused, not overwritten
     const nb = pack('seed.json').bookings.find(b => b.pickup_at.startsWith('2026-12-05'));
     await go('Trips');
-    await tripByText('flight NB 442');
+    await tripByText('flight AA 2178');
     await follow('Share trip status');
     await advance('2026-12-03T19:20:00-05:00');
     await click('Start sharing');
@@ -180,10 +180,10 @@ async function walk(browser, vp) {
 
     // W7: a flight shift beyond 6 hours needs attention
     await follow('Back to the trip');
-    await apply({event_id: 'cap-nb442-late', at: '2026-12-03T19:30:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'},
-      status: 'delayed', scheduled_arrival: '2026-12-05T14:10:00-05:00', estimated_arrival: '2026-12-05T22:30:00-05:00', arrival_place_id: 'pl-bfa-term-a'}});
+    await apply({event_id: 'cap-aa2178-late', at: '2026-12-03T19:30:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'AA', number: '2178', local_date: '2026-12-05'},
+      status: 'delayed', scheduled_arrival: '2026-12-05T14:08:00-05:00', estimated_arrival: '2026-12-05T22:30:00-05:00', arrival_place_id: 'pl-lga-b'}});
     await page.reload(); await idle();
-    await shot('W7 Flight change', 'needs-attention', 'intermediate', 'Flight NB 442 now lands more than 6 hours after the booked pickup: the ride is not moved; it asks to confirm the proposed time or cancel free.');
+    await shot('W7 Flight change', 'needs-attention', 'intermediate', 'Flight AA 2178 now lands more than 6 hours after the booked pickup: the ride is not moved; it asks to confirm the proposed time or cancel free.');
     await click('Confirm 10:50 PM pickup');
     const confirmed = (await snap()).bookings.find(b => b.booking_id === nb.booking_id);
     await shot('W7 Flight change', 'adjustment-confirmed', 'result', 'Proposed time confirmed; the pickup now follows the flight.', {booking: nb.booking_id, status: confirmed.status, pickup_at: confirmed.pickup_at});
@@ -204,11 +204,11 @@ async function walk(browser, vp) {
     const jon = (await snap()).bookings.find(b => b.booking_id === script[1].payload.booking_id);
     await shot('W8 During and after the ride', 'tipped', 'result', 'An 18% tip is added to the receipt.', {booking: jon.booking_id, tips: (await snap()).ledger.filter(e => e.booking_id === jon.booking_id && e.kind === 'tip').map(e => e.amount_cents)});
     await page.getByRole('tab', {name: 'Work', exact: true}).click(); await idle();
-    await page.getByLabel('Expense memo').fill('Client visit, Bayfield');
+    await page.getByLabel('Expense memo').fill('Client visit, Boston');
     await click('Save expense details');
     await shot('W8 During and after the ride', 'expense-saved', 'result', 'Expense profile saved as Work with a memo.', {expense: (await snap()).bookings.find(b => b.booking_id === jon.booking_id).expense});
     await follow('Get help with this ride');
-    await page.getByLabel('Tell us more').fill('The route went through Midtown instead of the tunnel.');
+    await page.getByLabel('Tell us more').fill('The route went through Manhattan instead of the BQE.');
     await page.screenshot({path: path.join(out, vp.id, `${String(++n).padStart(2, '0')}-help-form.jpg`), fullPage: true, type: 'jpeg', quality: 72});
     shots.push({file: `${vp.id}/${String(n).padStart(2, '0')}-help-form.jpg`, workflow: 'W8 During and after the ride', step: 'help-form', state: 'action', url: new URL(page.url()).pathname, description: 'Asking for a fare review.'});
     await click('Send request');

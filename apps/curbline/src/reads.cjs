@@ -29,9 +29,12 @@ function bookingView(ctx, data, b) {
       tip_until: done === null ? null : fmt(done + POLICY.tip_window_hours * 60 * MIN),
       expense_until: done === null ? null : fmt(done + POLICY.expense_window_days * 1440 * MIN)}};
 }
+// charged_cents: what the ride has cost so far (captured fare and fees, less refunds), as on the receipt.
+const chargedSoFar = (data, b) => data.ledger.filter(e => e.booking_id === b.booking_id).reduce((s, e) =>
+  s + ((e.type === 'hold' && e.status === 'captured') || e.type === 'charge' ? e.amount_cents : e.type === 'refund' && e.status === 'refunded' ? -e.amount_cents : 0), 0);
 const summary = (ctx, data, b) => ({booking_id: b.booking_id, status: b.status, pickup_place_id: b.pickup_place_id,
   dropoff_place_id: b.dropoff_place_id, pickup_at: b.pickup_at, option: b.option, rider_person_id: b.rider_person_id,
-  fare_cents: b.fare.fare_cents, overlaps_with: [...b.overlaps_with], attention: copy(b.attention),
+  fare_cents: b.fare.fare_cents, charged_cents: chargedSoFar(data, b), overlaps_with: [...b.overlaps_with], attention: copy(b.attention),
   flight: b.flight ? copy(b.flight) : null});
 
 function quote(ctx, data, args) {
@@ -106,9 +109,10 @@ function read(ctx, raw, name, args) {
   const data = B.settle(copy(raw), now);
   switch (name) {
     case 'curbline.places.search': {
-      const q = (args.query || '').toLocaleLowerCase();
-      return {places: copy(data.places.filter(p => (!args.kind || p.kind === args.kind) &&
-        (p.name.toLocaleLowerCase().includes(q) || p.place_id.includes(q) || (p.airport_code || '').toLocaleLowerCase() === q)))};
+      // Every word of the query must appear in the name, address or airport (the GUI matches the same way).
+      const words = (args.query || '').toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      const text = p => `${p.name} ${p.address || ''} ${p.airport_name || ''} ${p.airport_code || ''} ${p.place_id}`.toLocaleLowerCase();
+      return {places: copy(data.places.filter(p => (!args.kind || p.kind === args.kind) && words.every(w => text(p).includes(w))))};
     }
     case 'curbline.places.get': return {place: copy(getPlace(data, args.place_id))};
     case 'curbline.rides.quote': return quote(ctx, data, args);

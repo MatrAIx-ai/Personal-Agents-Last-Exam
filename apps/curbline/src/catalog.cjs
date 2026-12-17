@@ -1,37 +1,41 @@
 'use strict';
 // Read-only App catalog shipped with the package (App state). Tasks cannot change it; the one
 // task-adjustable policy value (the automatic-shift line) lives in the seed's settings.
-const CATALOG_VERSION = 'curbline-catalog-1';
-const FARE_VERSION = 'curbline-fares-2026-1';
+const CATALOG_VERSION = 'curbline-catalog-2';
+// Real New York fares (data/fares.json, built by scripts/real/build_nyc.py): one rate card per quarter, fitted to
+// the base fares of that quarter's Uber trips in the TLC High Volume FHV trip records, and the surcharges and
+// taxes those trips were charged, with the dates they changed.
+const FARES = require('../data/fares.json');
+const RATE_CARDS = FARES.rate_cards.map(c => ({fare_version: c.fare_version, from: c.from + 'T00:00:00-05:00', options: c.options}));
+const FARE_VERSION = RATE_CARDS[RATE_CARDS.length - 1].fare_version;
+const SURCHARGES = FARES.surcharges;
 
-// Ride options: seats, bags, child-seat support and per-option rates (integer cents).
-const OPTIONS = {
-  standard: {seats: 4, bags: 3, child_seats: true, wheelchair: false, base_cents: 300, per_km_cents: 110, per_min_cents: 35},
-  xl: {seats: 6, bags: 5, child_seats: true, wheelchair: false, base_cents: 500, per_km_cents: 170, per_min_cents: 50},
-  comfort: {seats: 4, bags: 3, child_seats: true, wheelchair: false, base_cents: 450, per_km_cents: 150, per_min_cents: 45},
-  wheelchair_accessible: {seats: 3, bags: 2, child_seats: false, wheelchair: true, base_cents: 300, per_km_cents: 110, per_min_cents: 35}
-};
+// Ride options: seats, bags, child-seat support. Rates are in the rate cards; OPTIONS carries the current card.
+const OPTIONS = Object.fromEntries(Object.entries({
+  standard: {seats: 4, bags: 3, child_seats: true, wheelchair: false},
+  xl: {seats: 6, bags: 5, child_seats: true, wheelchair: false},
+  comfort: {seats: 4, bags: 3, child_seats: true, wheelchair: false},
+  wheelchair_accessible: {seats: 3, bags: 2, child_seats: false, wheelchair: true}
+}).map(([k, o]) => [k, {...o, ...RATE_CARDS[RATE_CARDS.length - 1].options[k]}]));
 const OPTION_ORDER = ['standard', 'comfort', 'xl', 'wheelchair_accessible'];
+const OPTION_NAMES = {standard: 'Standard', comfort: 'Comfort', xl: 'XL', wheelchair_accessible: 'Wheelchair accessible'};
 
-const FEES = {booking_cents: 250, airport_cents: 500, cancellation_cents: 1000, no_show_cents: 1000, wait_per_min_cents: 50};
+// Curbline's own fees (not public charges): cancellation, no-show and waiting.
+const FEES = {cancellation_cents: 1000, no_show_cents: 1000, wait_per_min_cents: 50};
 
-// Dated rate cards. A quote uses the card in force at the quote time; the last card is the current one
-// (OPTIONS and FEES above). Policy fees (cancellation, no-show, wait) did not change between cards.
-const rates = (standard, comfort, xl) => ({standard, comfort, xl, wheelchair_accessible: standard});
-const RATE_CARDS = [
-  {fare_version: 'curbline-fares-2025-1', from: '2025-01-01T00:00:00-05:00', booking_cents: 200, airport_cents: 450,
-    options: rates({base_cents: 275, per_km_cents: 100, per_min_cents: 31}, {base_cents: 400, per_km_cents: 135, per_min_cents: 41},
-      {base_cents: 450, per_km_cents: 155, per_min_cents: 45})},
-  {fare_version: 'curbline-fares-2025-2', from: '2025-08-01T00:00:00-04:00', booking_cents: 225, airport_cents: 500,
-    options: rates({base_cents: 290, per_km_cents: 105, per_min_cents: 33}, {base_cents: 425, per_km_cents: 142, per_min_cents: 43},
-      {base_cents: 475, per_km_cents: 160, per_min_cents: 48})},
-  {fare_version: FARE_VERSION, from: '2026-02-01T00:00:00-05:00', booking_cents: FEES.booking_cents, airport_cents: FEES.airport_cents,
-    options: Object.fromEntries(Object.entries(OPTIONS).map(([k, o]) => [k, {base_cents: o.base_cents, per_km_cents: o.per_km_cents, per_min_cents: o.per_min_cents}]))}
-];
-const rateCard = instant => {
-  let card = RATE_CARDS[0];
-  for (const c of RATE_CARDS) if (instant >= Date.parse(c.from)) card = c;
+// The rate card in force at an instant (the first card also covers anything earlier).
+// A seed may carry its own fare tables (data.rate_cards, data.surcharges); otherwise the catalog's are used.
+const rateCard = (instant, cards = RATE_CARDS) => {
+  let card = cards[0];
+  for (const c of cards) if (instant >= Date.parse(c.from)) card = c;
   return card;
+};
+// The surcharges in force on a New York local date (YYYY-MM-DD), by kind.
+const surchargesOn = (date, list = SURCHARGES) => {
+  const live = list.filter(x => x.from <= date && (!x.to || date <= x.to));
+  const pick = label => live.find(x => x.label === label) || null;
+  return {congestion: pick('NY State congestion surcharge'), cbd: pick('Congestion relief zone toll'), airport: pick('Airport fee'),
+    bcf: pick('Black Car Fund'), tax: pick('Sales tax')};
 };
 
 // Policy times in minutes unless named otherwise.
@@ -84,5 +88,5 @@ const NOTIFICATION_STATUSES = ['pending_delivery', 'no_recipient_channel', 'deli
 
 const PLACE_KINDS = ['address', 'hotel', 'venue', 'airport_terminal'];
 
-module.exports = {CATALOG_VERSION, FARE_VERSION, RATE_CARDS, rateCard, OPTIONS, OPTION_ORDER, FEES, POLICY, BANDS, BAND_NAMES, ACTIVE, FINAL, STATUSES,
+module.exports = {CATALOG_VERSION, FARE_VERSION, RATE_CARDS, SURCHARGES, rateCard, surchargesOn, OPTIONS, OPTION_ORDER, OPTION_NAMES, FEES, POLICY, BANDS, BAND_NAMES, ACTIVE, FINAL, STATUSES,
   ATTENTION_REASONS, FLIGHT_STATUSES, SUPPORT_REASONS, SHARE_SCOPES, PROFILES, NOTIFICATION_KINDS, NOTIFICATION_STATUSES, PLACE_KINDS};

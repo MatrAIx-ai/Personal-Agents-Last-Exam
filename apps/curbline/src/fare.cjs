@@ -3,7 +3,7 @@
 // re-deriving one at the same market revision only reproduces the price a new quote would give.
 const {fail, MIN, place: getPlace, flight: getFlight, flightLabel, plus} = require('./common.cjs');
 const {ms, parts, minutes: hhmmMinutes, instantOf, addDays} = require('./time.cjs');
-const {OPTIONS, OPTION_ORDER, POLICY, BANDS, rateCard} = require('./catalog.cjs');
+const {OPTIONS, OPTION_ORDER, POLICY, BANDS, rateCard, surchargesOn} = require('./catalog.cjs');
 
 // The time band of an instant in a zone.
 function band(instant, zone) {
@@ -51,17 +51,24 @@ const fits = (option, request) => {
   return request.passengers <= o.seats && request.bags <= o.bags && (seats === 0 || o.child_seats);
 };
 
-// `quotedAt` picks the rate card in force (default: the pickup time).
+// `quotedAt` picks the rate card in force (default: the pickup time). New York's surcharges and taxes are those
+// in force on the pickup date: the congestion surcharge and the congestion relief zone toll when either end is
+// in their zone, the airport fee at JFK or LaGuardia, and the Black Car Fund and sales tax as a share of the fare.
 function fareFor(data, r, option, pickupAt, quotedAt = pickupAt) {
-  const zone = r.pickup.time_zone, bandName = band(pickupAt, zone), card = rateCard(ms(quotedAt)), o = card.options[option];
+  const zone = r.pickup.time_zone, bandName = band(pickupAt, zone), card = rateCard(ms(quotedAt), data.rate_cards?.length ? data.rate_cards : undefined), o = card.options[option];
   const km = r.travel.km, min = r.travel.minutes[bandName], m = market(data, r.pickup.zone_id);
   const base = o.base_cents, distance = Math.round(km * o.per_km_cents), time = min * o.per_min_cents;
   const subtotal = base + distance + time, scaled = Math.round(subtotal * m.multiplier);
-  const airport = r.pickup.kind === 'airport_terminal' || r.dropoff.kind === 'airport_terminal' ? card.airport_cents : 0;
-  return {fare_cents: scaled + card.booking_cents + airport, km, minutes: min, band: bandName, fare_version: card.fare_version,
+  const sc = surchargesOn(parts(ms(pickupAt), zone).date, data.surcharges?.length ? data.surcharges : undefined), zoneRec = id => data.zones.find(z => z.zone_id === id) || {};
+  const ends = [zoneRec(r.pickup.zone_id), zoneRec(r.dropoff.zone_id)];
+  const airport = sc.airport && (r.pickup.kind === 'airport_terminal' || r.dropoff.kind === 'airport_terminal') ? sc.airport.amount_cents : 0;
+  const congestion = sc.congestion && ends.some(z => z.congestion_surcharge) ? sc.congestion.amount_cents : 0;
+  const cbd = sc.cbd && ends.some(z => z.cbd_toll) ? sc.cbd.amount_cents : 0;
+  const bcf = sc.bcf ? Math.round(scaled * sc.bcf.percent / 100) : 0, tax = sc.tax ? Math.round(scaled * sc.tax.percent / 100) : 0;
+  return {fare_cents: scaled + airport + congestion + cbd + bcf + tax, km, minutes: min, band: bandName, fare_version: card.fare_version,
     market_revision: m.revision,
     breakdown: {base_cents: base, distance_cents: distance, time_cents: time, multiplier: m.multiplier, surge_cents: scaled - subtotal,
-      booking_fee_cents: card.booking_cents, airport_fee_cents: airport}};
+      airport_fee_cents: airport, congestion_surcharge_cents: congestion, cbd_toll_cents: cbd, black_car_fund_cents: bcf, sales_tax_cents: tax}};
 }
 
 const available = (data, r, option, pickupAt) => supply(data, r.pickup.zone_id, band(pickupAt, r.pickup.time_zone), option) > 0;
