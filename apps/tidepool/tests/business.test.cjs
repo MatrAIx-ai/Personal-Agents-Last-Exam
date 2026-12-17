@@ -1800,7 +1800,7 @@ test('the importer names its contact URL in the User-Agent only to MusicBrainz, 
     assert.equal(userAgentFor(u, contact), named, u);
   for (const u of ['https://www.spotify.com/us/premium/', 'https://rss.wbur.org/onpoint/podcast', 'https://www.wbur.org/', 'https://www.archives.gov/robots.txt', 'https://feeds.npr.org/510325/podcast.xml',
     'https://musicbrainz.org.example.net/', 'https://evil-musicbrainz.org/', 'https://commons.wikimedia.org/w/api.php', 'http://127.0.0.1:8900/',
-    'https://hackerpublicradio.org/eps/hpr4728/index.html', 'https://hackerpublicradio.org/about.html', 'https://www.nasa.gov/podcasts/'])
+    'https://hackerpublicradio.org/eps/hpr4728/index.html', 'https://hackerpublicradio.org/about.html', 'https://hackerpublicradio.org/hpr_mp3_rss.php', 'https://www.nasa.gov/podcasts/'])
     assert.equal(userAgentFor(u, contact), GENERIC_UA, u);
   assert.equal(userAgentFor('https://musicbrainz.org/ws/2/', undefined), GENERIC_UA, 'no contact set: the generic User-Agent');
   // A redirect is followed one hop at a time: each hop's address decides (NASA's feed to megaphone.fm keeps the contact; a

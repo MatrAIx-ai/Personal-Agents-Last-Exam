@@ -23,11 +23,12 @@ const RAW = process.env.TIDEPOOL_RAW || path.join(os.tmpdir(), 'tidepool-real');
 const CONTACT = process.env.TIDEPOOL_CONTACT;
 // The contact URL is named in the User-Agent only where this importer is approved to name it: MusicBrainz, Wikimedia
 // (Wikidata and the English Wikipedia) and the podcast feeds it reads (NASA's feeds, megaphone.fm, where they redirect,
-// and Hacker Public Radio's feed). Everything else gets a generic User-Agent with no contact: Hacker Public Radio's
-// episode pages, any other page of a publisher's site, and any host a feed's episode link or a redirect could name.
+// and Hacker Public Radio's feed, https://hackerpublicradio.org/hpr_total_ogg_rss.php, the one it reads there). Everything
+// else gets a generic User-Agent with no contact: Hacker Public Radio's episode pages and other feeds, any other page of a
+// publisher's site, and any host a feed's episode link or a redirect could name.
 // A redirect is followed one hop at a time (fetchFollowing()), so each hop's address decides what that hop is sent.
 const CONTACT_HOSTS = new Set(['musicbrainz.org', 'query.wikidata.org', 'www.wikidata.org', 'en.wikipedia.org', 'feeds.megaphone.fm']);
-const CONTACT_FEEDS = [u => u.hostname === 'www.nasa.gov' && u.pathname.startsWith('/feeds/'), u => u.hostname === 'hackerpublicradio.org' && /^\/hpr_[a-z_]*rss\.php$/.test(u.pathname)];
+const CONTACT_FEEDS = [u => u.hostname === 'www.nasa.gov' && u.pathname.startsWith('/feeds/'), u => u.hostname === 'hackerpublicradio.org' && u.pathname === '/hpr_total_ogg_rss.php'];
 const GENERIC_UA = 'Tidepool-import/1.0';
 const userAgentFor = (url, contact) => {
   const u = new URL(url);
