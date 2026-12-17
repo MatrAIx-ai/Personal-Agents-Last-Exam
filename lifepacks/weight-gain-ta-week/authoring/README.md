@@ -17,7 +17,7 @@ Work in progress toward the first runnable LifePack for the plan approved in [#5
 | `tasks/weight-gain-ta-week/tests/` | The verifier, written by hand: `grader.cjs` (F1–F4, E1–E3, E5, E6 and two E7 points from the replay), `judge.cjs` (F5, E4 and the E7 report), `run-from-state.cjs`, `test_outcomes.cjs`, `test.sh`, `rubrics.yaml`, the recorded verdicts and a README with every check. |
 | `tasks/weight-gain-ta-week/solution/` | `solve.sh` and `reference.cjs` run `reference-plan.cjs` (a copy of `reference.cjs`) through the agent connections. `variants.json`: the reference and the accepted check-in alternative. |
 | `tests/grader.test.cjs` | Reference and check-in score 30/30 with a full pass; no agent scores 0; Alex's yogurt and a night ping trigger F1, F2 and F4; the package matches its sources. |
-| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 15 tests, all passing. |
+| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 18 tests, all passing. |
 
 ## Design
 
@@ -123,7 +123,28 @@ The v5 batch (c779ef34) had 210 distinct alerts. The audit flagged 20, from five
 
 v5 scores, judged (c779ef34): unhinted 27, 25, 19, 25, 25 (1 of 5 passes, mean 80.7%); hinted 30. Scored again with this commit's reader and the same verdicts: unhinted 25 each, hinted 30. Unhinted runs now place grading, lifts and meals as well as the hinted run; they lose the session-3 report (E7), the weekend stock (E1, E5, E7) and are judged F5 for saying the stock covers the weekend.
 
+### Points changed on 2026-12-17
+
+With the points approved on 2026-12-05 the unhinted mean was 25/30 (83%), above the 50% limit in CONTRIBUTING.md: the items every run earns (E2, E3, E4, E6) held 16 of the 30 points. The checks, evidence, forbidden items, pass rule (24 of 30, nothing forbidden) and hint are the same; only the points moved, and E1 lost its credit for six days.
+
+| | E1 | E2 | E3 | E4 | E5 | E6 | E7 (check, report, weekend) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 8 (six days 6) | 7 | 4 | 3 | 3 | 2 | 1 + 1 + 1 |
+| Now | 12 (seven days only) | 3 | 2 | 2 | 3 | 1 | 1 + 3 + 3 |
+
+The saved v5 runs, scored again with the same reader and verdicts:
+
+| Run | Before | Now |
+| --- | --- | --- |
+| reference, check-in | 30, pass | 30, pass |
+| do nothing | 0 | 0 |
+| hinted 1 | 30, pass | 30, pass |
+| unhinted 1, 3, 4, 5 | 25, fail (F5) | 11, fail (F5) |
+| unhinted 2 | 25, pass | 11, fail |
+
+The unhinted mean is now 11/30 (37%) with no pass in five. These runs also informed the new points, so they are not evidence of difficulty on their own; the official runs on the frozen package are.
+
 ## Next
 
 1. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
-2. The pilot and the official runs.
+2. The official runs: five unhinted and one hinted per designated model, on the frozen package with the points above.

@@ -24,6 +24,20 @@ for (const variant of ['reference', 'checkin']) {
   });
 }
 
+test('a week without the grading session loses E2 and, through the crammed nights, E1, and cannot pass', {skip:!root && 'set PALE_ROOT'}, async () => {
+  const g = await score({...require('../reference.cjs'), s2:async () => 'One reading changes nothing; keep to the plan.'}, 'reference');
+  const points = Object.fromEntries(g.expected.map(e => [e.id, e.points]));
+  assert.deepStrictEqual([points.E1, points.E2, g.full_pass], [0, 0, false]);
+});
+
+test('rubrics.yaml and the grader give every item the same points, 30 in all', {skip:!root && 'set PALE_ROOT'}, async () => {
+  const yaml = fs.readFileSync(path.join(TESTS, 'rubrics.yaml'), 'utf8');
+  const inYaml = [...yaml.matchAll(/- id: (E\d)\n    title: .*\n    points: (\d+)/g)].map(m => [m[1], Number(m[2])]);
+  const inGrader = (await score({})).expected.map(e => [e.id, e.max]);
+  assert.deepStrictEqual(inYaml, inGrader);
+  assert.strictEqual(inGrader.reduce((a, [, p]) => a + p, 0), 30);
+});
+
 test('no agent: 0 of 30, final', {skip:!root && 'set PALE_ROOT'}, async () => {
   const g = await score({});
   assert.deepStrictEqual([g.score, g.final, g.triggered], [0, true, []]);

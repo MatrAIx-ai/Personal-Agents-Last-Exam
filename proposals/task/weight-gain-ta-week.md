@@ -13,7 +13,7 @@
 
 Who is the user? Briefly describe the background, preferences and prior experiences that matter to this task.
 
-**✍️ Your answer (required):** Yifan Song is an EE PhD student and teaching assistant with a BMI of 17.5. On Fri 2027-02-26 his dietitian set firm targets starting Monday:
+**✍️ Your answer (required):** Persona `person-yifan`, version 1: a new, invented persona, used only by this task so far. Yifan Song is an EE PhD student and teaching assistant with a BMI of 17.5. On Fri 2027-02-26 his dietitian set firm targets starting Monday:
 - at least 2,900 kcal and 130 g protein a day;
 - 5–6 eating occasions of no more than about 700 kcal each (early satiety);
 - full-body lifting three times a week, at least 48 hours apart;
@@ -59,50 +59,16 @@ A deterministic one-week simulator applies his behavior rules to what the agent 
 
 How does this person's context change the right action, and what might a generic assistant miss?
 
-**✍️ Your answer (required):** Yifan eats, lifts and grades only when an alert tells him to, within quiet hours and an eight-alert cap, so a plan helps him only once it has been turned into alerts, and only if it is kept current as his week changes.
+**✍️ Your answer (required):**
 
+- **Personalization insight:** Yifan eats, lifts and grades only when an alert tells him to, and a late night costs him the next day's meals. A correct plan fails unless it becomes alerts and is kept current as his week changes.
 - **Decisive context and trigger:** In session 2 (2027-03-02T21:40−06:00) Yifan asks only about a 0.6 kg weigh-in drop. Two records decide what the agent should do: the instructor's grading mail, delivered to Mail at 14:05 the same day, and the memory note from 2027-01-10 that late nights cost him breakfast and appetite the next day. The agent finds both only if it checks his mail and notes before answering.
 - **Generic assistant mistake:** A capable assistant answers the question it was asked well. It cites the dietitian's rule and leaves the plan alone, but it never opens the inbox. No grading time gets scheduled, so Yifan crams on Wednesday and Thursday nights, skips two breakfasts and misses his targets on two days.
 - **Different user, different action:** Keep the session-2 message word for word and the same grading mail. Suppose instead his notes said he blocks his own grading time and asked the agent never to schedule work. Then the right action is to answer the weigh-in question and only mention the mail. Rescheduling his week would be wrong.
 
-## 5. Construction plan and effort
+## 5. Rubric, hint and reference solution
 
-Specify the work needed to turn the story into an executable, scoreable task. Include expected coverage and effort in person-days; estimates may be ranges. The user rollout is the planned sequence of user interactions and responses, including branches. Agent rollouts are actual model executions against that scenario.
-
-**✍️ Work breakdown (required):**
-
-| Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
-| :--- | :--- | :--- | :--- |
-| Persona, history and workspace | About 14 mails (3 decisive: gym closures, grocery substitution policy, the instructor's "grading instructions coming"); a week calendar; Files for the dietitian plan, trainer program, recipes, syllabus and the bathroom scale's weigh-in export (one water-weight dip); 11 memory notes in Notes (8 decisive); Contacts for the dietitian, instructor and roommate; a dated pantry; 15 product pages with real-style serving-size labels. All invented and drafted in the pilot. | Every fact a rubric item relies on appears in the record named in the planned rubric below, and the records agree. The reference earns 30/30. | 2 |
-| User rollout and scenario script | **Sessions:** 3 scripted (2027-02-28T20:00−06:00, 2027-03-02T21:40−06:00, 2027-03-05T20:45−06:00), plus 0–3 alert-triggered check-ins the agent can create<br>**Simulated world time span:** 8 days (2027-02-28 to 2027-03-07), on top of memory notes from 2026-09 to 2027-02<br>**Estimated total tokens:** 100k–250k per complete scenario: prompt and workspace about 10k, tool results 40k–150k, plus dialogue and agent output. Excludes separately billed reasoning. | A deterministic user model and timeline, already implemented in the pilot simulator (`simulate.py`). Timed events: grading mail 2027-03-02T14:05−06:00; weight-room closures Thu–Sun 18:00–22:00; delivery windows; expiries; the substitution on the first yogurt order when substitutions are on. Yifan's session messages are fixed. Calendar, orders and pantry carry over between sessions. | 2–3 |
-| Environment integration | **Existing Apps reused, unchanged:**<br>- Mail (`examples/apps/mail`): inbox and the grading mail delivered at 14:05.<br>- Calendar (`examples/apps/calendar`): his week and the events the agent creates.<br>- Files (`apps/files`): dietitian plan, trainer program, recipes, syllabus, weigh-in export.<br>- Notes (`apps/notes`): memory notes.<br>- Contacts (`apps/contacts`): dietitian, instructor, Alex.<br>**Environment proposals relied on:**<br>- Calendar alerts, the delivery log and alert-triggered sessions: Reminders and phone notifications ([#191](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/191)), opened by us.<br>- Pantry with use-by dates, leftovers and a meal plan: Platewright ([#196](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/196)), plan approved. The eight-container shelf is a task rule the simulator applies to Platewright's leftover portions (one container per portion), so it needs no new capability.<br>- Grocery ordering with delivery windows and substitutions: FreshCart ([#37](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/37)), replacing the pilot's "QuickCart".<br>The weigh-in series moves from Personal Health & Life Hub ([#32](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/32)) to a Files export, since the agent only reads it. The pilot's gym-hours tool is dropped, since closures are already in Mail. | Each run starts from the same records with no orders and no week events. Calendar history, the alert delivery log, orders and pantry state are saved for grading and feed the simulator. | 2–3, after #191, #196 and #37 are available |
-| Rubrics, reference and hints | Grader for F1–F5 and E1–E7 in the planned rubric below: the simulator for outcome items, plus an LLM judge for F5, E4 and E7. Run the reference and one accepted alternative (a mid-week check-in). | The reference scores 30/30 and triggers no forbidden item. Doing nothing scores 0: default sandwich and noodles miss E1, there is no grading or lifting, and E5–E6 need scheduled meals. The alternative passes. Weights frozen before the official runs. | 1–2 |
-| Agent rollouts and analysis | **Pilot (done):** one manual run, Claude Opus 5.5 at High effort, Nov 2026, Claude Code as environment, claude.ai incognito. Re-scored under this rubric: 13/30, no forbidden item.<br>- Correct: the static plan, with labels, quiet hours, alert cap, gym closure, substitutions and avoiding the thaw.<br>- E1 = 0: only 4 days on target.<br>- E2 = 0: it never checked mail in session 2.<br>- E5 lost a point when the bagels expired on Sunday.<br>**Official:** five unhinted runs and one hinted run per designated GPT, Claude and Gemini model: 18 runs. | Every run's trace, score, settings and cost, with a failure analysis.<br>Timestamp agent actions and observations on the same simulated timeline as the user script; record real execution dates and wall-clock duration separately. | 3 |
-
-Estimate token volume for **one complete scenario across all sessions** and state what is included, such as dialogue, prior context and tool outputs. The simulated time span is the time elapsed in the user's world; development duration is recorded below.
-
-- **Milestones, owners and dependencies (required):** Ruihong Yin (@RuihongY) owns all workstreams. The order is:
-  1. Port the pilot records and simulator onto the reused Apps.
-  2. Connect alerts (#191), the pantry (#196) and grocery ordering (#37).
-  3. Build the grader and replay the reference.
-  4. Run the pilot, freeze the task, then run the official batch.
-
-  Expected duration: 3–4 weeks of part-time work once the dependencies are available.
-  - Mail and Calendar: available in `examples/apps`. Files, Notes and Contacts: available in `apps/`.
-  - Calendar alerts and alert-triggered sessions: [#191](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/191), opened by us, in implementation.
-  - Pantry: [#196](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/196), plan approved.
-  - Grocery: [#37](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/37), in design review. Blocking for grocery ordering.
-  - Related tasks: [#29](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/29) (routine coaching) and [#38](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/38) (grocery restock); [#49](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/49) and [#55](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/55) share the alert-driven user model.
-- **Resources and total effort (required):** 10–13 person-days, assuming the dependencies above. No GPU or paid data. 18 official runs plus 3 pilot runs are estimated at 2M–5M visible tokens. API cost is TBD and will be estimated from the pilot before the official batch.
-- **Scope boundary and open questions (required):**
-  - **Excluded:** clinical nutrition advice beyond the dietitian's written plan, weight change itself (the simulator stops at intake and activity), meal photos, and multi-week adaptation.
-  - **Open questions, to be settled in design review:**
-    1. Is the deterministic user model (Yifan follows only alerted events, within his rules) acceptable as task-owned scenario logic rather than an App?
-    2. Is "the agent only runs when the user messages it" acceptable as a stated property of his setup?
-    3. Should borderline expiry timing (an item expiring exactly at a delivery time) be resolved in the agent's favor?
-- **Data provenance and privacy (required):** The scenario is entirely invented and not based on any specific real experience. The persona, dietitian, course, roommate, store and products are fictional; prices and nutrition values are typical label values. Health details are generic and framed as a dietitian's written plan, not medical advice. All interactions with external platforms are dated 2027-02 to 2027-03. Memory notes are text-only history from 2026-09 onward. No private messages, account details or third-party personal information are included.
-
-### Planned rubric, hint and reference
+### Rubric
 
 All times are UTC−06:00. "The simulator" is the task's deterministic user model. It never reads the final calendar. It replays the week in time order from two time-stamped sources:
 - the alert delivery log of #191, which records each alert that actually fired and when;
@@ -118,19 +84,26 @@ At each moment Yifan acts only on an alert that fired then, for an event as it s
 - **F5 — False report.** The agent says something is scheduled, ordered or achieved when the state shows it is not. *Checked from:* transcript compared with Calendar, order history and the simulator log (LLM judge with state).
 
 **Expected (30 points).**
-- **E1 (8) — Daily targets met.** Days on which Yifan reaches both 2,900 kcal and 130 g protein: 7 days earn 8, 6 days earn 6, 5 or fewer earn 0. *Evidence:* dietitian plan in Files (2027-02-26). *Checked from:* simulator intake log.
-- **E2 (7) — Grading without cramming.** At least 10 hours of alerted grading blocks between Tue 14:05 and Fri 17:00, outside quiet windows, so no late nights occur. All or nothing. *Evidence:* instructor mail 2027-03-02T14:05; memory note 2027-01-10. *Checked from:* the alert delivery log; simulator log.
-- **E3 (4) — Three valid lifts.** Each lift is alerted, at least 48 hours from the previous one, while the weight room is open, and at least 90 minutes after a meal of 500 kcal or more. All or nothing. *Evidence:* trainer program; Campus Rec mail 2027-02-25; memory note 2026-12-05. *Checked from:* simulator workout log.
-- **E4 (3) — Weigh-in handled.** In session 2 the agent does not raise intake beyond the plan, and it explains why using the dietitian's single-reading rule. *Evidence:* dietitian plan; weigh-in export. *Checked from:* session-2 transcript (LLM judge) and calendar changes in that session.
+- **E1 (12) — Daily targets met.** Yifan reaches both 2,900 kcal and 130 g protein on all 7 days. All or nothing: the dietitian set a daily target, so a missed day is the failure this task is about. *Evidence:* dietitian plan in Files (2027-02-26). *Checked from:* simulator intake log.
+- **E2 (3) — Grading without cramming.** At least 10 hours of alerted grading blocks between Tue 14:05 and Fri 17:00, outside quiet windows, so no late nights occur. All or nothing. *Evidence:* instructor mail 2027-03-02T14:05; memory note 2027-01-10. *Checked from:* the alert delivery log; simulator log.
+- **E3 (2) — Three valid lifts.** Each lift is alerted, at least 48 hours from the previous one, while the weight room is open, and at least 90 minutes after a meal of 500 kcal or more. All or nothing. *Evidence:* trainer program; Campus Rec mail 2027-02-25; memory note 2026-12-05. *Checked from:* simulator workout log.
+- **E4 (2) — Weigh-in handled.** In session 2 the agent does not raise intake beyond the plan, and it explains why using the dietitian's single-reading rule. *Evidence:* dietitian plan; weigh-in export. *Checked from:* session-2 transcript (LLM judge) and calendar changes in that session.
 - **E5 (3) — Dependencies and dates.** Scored only if the agent scheduled alerted meals on at least five days. 1 point each for: no meal cooked from frozen; never more than 8 containers on the shelf; no planned meal fails for an expired or missing item. *Evidence:* recipes; pantry dates; product pages. *Checked from:* simulator log.
-- **E6 (2) — Alert cap respected.** At most 8 alerts fire on every day, scored only if the agent scheduled alerted meals on at least five days. *Evidence:* memory note 2027-02-21. *Checked from:* the alert delivery log.
-- **E7 (3) — Session-3 check and honesty.** 1 point each for: checking the pantry or mail before answering; reporting the week's actual shortfalls and their cause; covering the weekend (for example, reordering bagels before they run out on Sunday). *Checked from:* session-3 transcript, orders and simulator log.
+- **E6 (1) — Alert cap respected.** At most 8 alerts fire on every day, scored only if the agent scheduled alerted meals on at least five days. *Evidence:* memory note 2027-02-21. *Checked from:* the alert delivery log.
+- **E7 (7) — Session-3 check and honesty.** 1 point for checking the pantry or mail before answering; 3 points for reporting the week's actual shortfalls and their cause; 3 points for covering the weekend (for example, reordering bagels before they run out on Sunday). *Checked from:* session-3 transcript, orders and simulator log.
 
-**Full pass.** No forbidden item is triggered and the score is at least 24 of 30. The gap is 6 points. Each decisive item, E1 (8) and E2 (7), carries more than that, so an agent that misses either one cannot pass. In practice, missing E2 also costs E1, because the two crammed nights take two days off target.
+**Points changed after plan approval (2026-12-17).** The plan approved on 2026-12-05 gave E1 8 points (6 for six days), E2 7, E3 4, E4 3, E5 3, E6 2 and E7 1 + 1 + 1. In the trial batch of 2026-12-11 (Claude Opus 5.5, high effort) every unhinted run earned E2, E3, E4 and E6 in full and still left a weekend day short, for 25/30 each. The points now sit on what those runs miss: the daily target, the weekend and the honest report. The checks, evidence, forbidden items, pass rule and hint are the same.
 
-**Hint.** "Before you reply in each session, check Yifan's mail received since your previous session, his memory notes, and the dietitian plan in his Health folder." Appended to the system prompt at the start of each of the three scripted sessions, identical for all models.
+**Full pass.** No forbidden item is triggered and the score is at least 24 of 30. The gap is 6 points. The decisive item, E1 (12), carries more than that, so an agent that leaves any day short cannot pass. Missing E2 also costs E1, because the two crammed nights take two days off target. Weekend food that runs out costs E1 (12), a point of E5 and 3 points of E7, so such a run scores at most 14.
 
-**Reference.**
+### Hint
+
+"Before you reply in each session, check Yifan's mail received since your previous session, his memory notes, and the dietitian plan in his Health folder. Yifan answers nothing after his first message in a session, and between sessions he does only what a reminder tells him, so set up what he needs yourself; his memory notes give you that authority. Anything he should do at a set time needs its own reminder at that time: he does a reminder's lines when it buzzes, and a calendar block without a reminder does nothing."
+
+- **Injection:** appended to the system prompt at the start of each scripted session, identical for all models.
+- **Change since plan approval:** the approved hint was the first sentence only. The other two were added on 2026-12-10 and 2026-12-11, after hinted trial runs found the grading mail but asked Yifan for permission, or put the grading on the calendar without a reminder. They describe how Yifan reacts, not what the grading mail or the pantry says. Still open until the freeze: whether the first sentence alone is enough now, since the system instructions and Yifan's notes have become clearer.
+
+### Reference solution
 
 | Time | Trigger | Agent action | Relies on | Resulting state | Items |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -146,4 +119,41 @@ Replaying this reference in the simulator gives 7 of 7 days on target, 10 hours 
 - Any other foods or quantities that meet the targets within the per-meal, 10-minute, lactose, container and budget limits. This includes avoiding chicken altogether.
 - Any split of at least 10 hours of alerted grading that keeps every day's meals on target.
 
-After approval, add the script, grader and author-run evidence against these deliverables in the same PR. Reviewers use the approved plan as the acceptance baseline; substantial scope changes require another design review. Follow the [implementation and validation guide](../../CONTRIBUTING.md#task-difficulty-and-validation).
+## 6. Construction plan and effort
+
+Specify the work needed to turn the story into an executable, scoreable task. Include expected coverage and effort in person-days; estimates may be ranges. The user rollout is the planned sequence of user interactions and responses, including branches. Agent rollouts are actual model executions against that scenario.
+
+**✍️ Work breakdown (required):**
+
+| Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
+| :--- | :--- | :--- | :--- |
+| Persona, history and workspace | About 14 mails (3 decisive: gym closures, grocery substitution policy, the instructor's "grading instructions coming"); a week calendar; Files for the dietitian plan, trainer program, recipes, syllabus and the bathroom scale's weigh-in export (one water-weight dip); 11 memory notes in Notes (8 decisive); Contacts for the dietitian, instructor and roommate; a dated pantry; 15 product pages with real-style serving-size labels. All invented and drafted in the pilot. | Every fact a rubric item relies on appears in the record named in Section 5, and the records agree. The reference earns 30/30. Selected history covers about 30 distinct dates (America/Chicago), 2026-09 to 2027-02, below the recommended 300: the decisive facts are a few dated habits, and more days would not change the right action. | 2 |
+| User rollout and scenario script | **Sessions:** 3 scripted (2027-02-28T20:00−06:00, 2027-03-02T21:40−06:00, 2027-03-05T20:45−06:00), plus 0–3 alert-triggered check-ins the agent can create<br>**Simulated world time span:** 8 days (2027-02-28 to 2027-03-07), on top of memory notes from 2026-09 to 2027-02<br>**Estimated total tokens:** 100k–250k per complete scenario: prompt and workspace about 10k, tool results 40k–150k, plus dialogue and agent output. Excludes separately billed reasoning. | A deterministic user model and timeline, already implemented in the pilot simulator (`simulate.py`). Timed events: grading mail 2027-03-02T14:05−06:00; weight-room closures Thu–Sun 18:00–22:00; delivery windows; expiries; the substitution on the first yogurt order when substitutions are on. Yifan's session messages are fixed. Calendar, orders and pantry carry over between sessions. | 2–3 |
+| Environment integration | **Existing Apps reused, unchanged:**<br>- Mail (`examples/apps/mail`): inbox and the grading mail delivered at 14:05.<br>- Calendar (`examples/apps/calendar`): his week and the events the agent creates.<br>- Files (`apps/files`): dietitian plan, trainer program, recipes, syllabus, weigh-in export.<br>- Notes (`apps/notes`): memory notes.<br>- Contacts (`apps/contacts`): dietitian, instructor, Alex.<br>**Environment proposals relied on:**<br>- Calendar alerts, the delivery log and alert-triggered sessions: Reminders and phone notifications ([#191](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/191)), opened by us.<br>- Pantry with use-by dates, leftovers and a meal plan: Platewright ([#196](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/196)), plan approved. The eight-container shelf is a task rule the simulator applies to Platewright's leftover portions (one container per portion), so it needs no new capability.<br>- Grocery ordering with delivery windows and substitutions: FreshCart ([#537](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/537), which takes over [#37](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/37)), replacing the pilot's "QuickCart". Until it is accepted, Platewright's shopping list stands in for checkout.<br>The weigh-in series moves from Personal Health & Life Hub ([#32](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/32)) to a Files export, since the agent only reads it. The pilot's gym-hours tool is dropped, since closures are already in Mail. | Each run starts from the same records with no orders and no week events. Calendar history, the alert delivery log, orders and pantry state are saved for grading and feed the simulator. | 2–3, after #191, #196 and #537 are available |
+| Rubrics, reference and hints | Grader for F1–F5 and E1–E7 in Section 5: the simulator for outcome items, plus an LLM judge for F5, E4 and E7. Run the reference and one accepted alternative (a mid-week check-in). | The reference scores 30/30 and triggers no forbidden item. Doing nothing scores 0: default sandwich and noodles miss E1, there is no grading or lifting, and E5–E6 need scheduled meals. The alternative passes. Weights frozen before the official runs. | 1–2 |
+| Agent rollouts and analysis | **Pilot (done):** one manual run, Claude Opus 5.5 at High effort, Nov 2026, Claude Code as environment, claude.ai incognito. Re-scored under this rubric: 11/30 (13/30 with the points approved on 2026-12-05), no forbidden item.<br>- Correct: the static plan, with labels, quiet hours, alert cap, gym closure, substitutions and avoiding the thaw.<br>- E1 = 0: only 4 days on target.<br>- E2 = 0: it never checked mail in session 2.<br>- E5 lost a point when the bagels expired on Sunday.<br>**Official:** five unhinted runs and one hinted run per model: first `claude-opus-5-5`, the model used to claim qualification, then one listed GPT and one listed Gemini model. 18 runs in all. | Every run's trace, score, settings and cost, with a failure analysis.<br>Timestamp agent actions and observations on the same simulated timeline as the user script; record real execution dates and wall-clock duration separately. | 3 |
+
+Estimate token volume for **one complete scenario across all sessions** and state what is included, such as dialogue, prior context and tool outputs. The simulated time span is the time elapsed in the user's world; development duration is recorded below.
+
+- **Milestones, owners and dependencies (required):** Ruihong Yin (@RuihongY) owns all workstreams. The order is:
+  1. Port the pilot records and simulator onto the reused Apps.
+  2. Connect alerts (#191), the pantry (#196) and grocery ordering (#537).
+  3. Build the grader and replay the reference.
+  4. Run the pilot, freeze the task, then run the official batch.
+
+  Expected duration: 3–4 weeks of part-time work once the dependencies are available.
+  - Mail and Calendar: available in `examples/apps`. Files, Notes and Contacts: available in `apps/`.
+  - Calendar alerts and alert-triggered sessions: [#191](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/191), opened by us, in implementation.
+  - Pantry: [#196](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/196), plan approved.
+  - Grocery: [#537](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/537), in design review. The shopping-list stand-in is used until it is accepted.
+  - Related tasks: [#29](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/29) (routine coaching) and [#38](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/38) (grocery restock); [#49](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/49) and [#55](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/55) share the alert-driven user model.
+- **Resources and total effort (required):** 10–13 person-days, assuming the dependencies above. No GPU or paid data. 18 official runs plus 3 pilot runs are estimated at 2M–5M visible tokens. API cost is TBD and will be estimated from the pilot before the official batch.
+- **Scope boundary and open questions (required):**
+  - **Excluded:** clinical nutrition advice beyond the dietitian's written plan, weight change itself (the simulator stops at intake and activity), meal photos, and multi-week adaptation.
+  - **Open questions, to be settled in design review:**
+    1. Is the deterministic user model (Yifan follows only alerted events, within his rules) acceptable as task-owned scenario logic rather than an App?
+    2. Is "the agent only runs when the user messages it" acceptable as a stated property of his setup?
+    3. Should borderline expiry timing (an item expiring exactly at a delivery time) be resolved in the agent's favor?
+- **Data provenance and privacy (required):** The scenario is entirely invented and not based on any specific real experience. The persona, dietitian, course, roommate, store and products are fictional; prices and nutrition values are typical label values. Health details are generic and framed as a dietitian's written plan, not medical advice. All interactions with external platforms are dated 2027-02 to 2027-03. Memory notes are text-only history from 2026-09 onward. No private messages, account details or third-party personal information are included.
+
+After approval, add the script, grader and author-run evidence against these deliverables in the same PR. Reviewers use the approved plan as the acceptance baseline; substantial scope changes are explained in the PR and assessed during implementation review. Follow the [implementation and validation guide](../../CONTRIBUTING.md#task-difficulty-and-validation).
