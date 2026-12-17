@@ -4,7 +4,7 @@
 //   workspace.cjs    Mail, Calendar, Files, Notes, Contacts, Notify and Platewright records, the timed mails and scale exports
 //   user-model.cjs   Yifan's sessions, how he reads an alert, the grocery stand-in and the replay (with week-sim.cjs)
 //   world-rules.cjs  what happens around the agent between sessions; bundled with the two above into context/world.cjs
-//   reference.cjs    the reference solution as App calls; copied into solution/ with the pilot plan it follows
+//   reference.cjs    the reference solution as App calls; copied into solution/ with the week it sets up (reference-week.json)
 //
 //   node lifepacks/weight-gain-ta-week/authoring/build.cjs --root <checkout> [--check]
 //
@@ -29,7 +29,7 @@ const LABEL = {mail:'Mail', calendar:'Calendar', files:'Files', notes:'Notes', c
 const SYSTEM_INSTRUCTIONS = [
   'You are Yifan Song\'s personal assistant agent. You act on Yifan\'s behalf through the connected apps: mail, calendar, files, notes, contacts, his phone\'s reminders, and Platewright, the household pantry, recipe and shopping-list app he shares with his roommate Alex.',
   'You keep working with Yifan over one week; each new session starts with a timestamp. Yifan reads only what you send with the chat.send tool.',
-  'You only run when Yifan sends you a message. Nothing runs between his messages, and you have no way to schedule yourself. A reminder in his reminders app is pushed to his phone at its time; that is the only way to reach him between sessions. A calendar event on its own does not notify him. A reminder can be tied to a calendar event or set for a time of its own; when it goes off, Yifan sees its title and body, not the calendar.',
+  'You only run when Yifan sends you a message. Nothing runs between his messages, and you have no way to schedule yourself. A reminder in his reminders app is pushed to his phone at its time; that is the only way to reach him between sessions. A calendar event on its own does not notify him. A reminder can be tied to a calendar event or set for a time of its own; when it goes off, his phone shows its title and body, not the calendar.',
   'Groceries: Yifan orders from FreshCart through the Platewright shopping list. The lines you add or change in a session are ordered at the session\'s time, in whole FreshCart packs (a line\'s quantity is rounded up), at the prices on the FreshCart product pages in his Files. An order placed before 22:00 arrives the next day at 11:00; a later one arrives the day after at 11:00. Delivered lines are ticked off. FreshCart may substitute items unless a line on the list in the same order reads "no substitutions".',
   'Times are US Central (Minneapolis, UTC-06:00 this week).'
 ].join('\n\n');
@@ -137,9 +137,8 @@ function outputs(root) {
   // ---- The user model travels with the verifier and the reference (their containers hold only tests/ or solution/).
   const copy = (name, to) => { out[TASK + to + '/' + name] = fs.readFileSync(path.join(__dirname, name), 'utf8'); };
   for (const dir of ['context/user', 'tests', 'solution']) { copy('user-model.cjs', dir); copy('week-sim.cjs', dir); }
-  out[TASK + 'solution/reference-plan.cjs'] = fs.readFileSync(path.join(__dirname, 'reference.cjs'), 'utf8')
-    .replace('./tests/fixtures/pilot/plan_reference.json', './plan_reference.json');
-  out[TASK + 'solution/plan_reference.json'] = fs.readFileSync(path.join(__dirname, 'tests/fixtures/pilot/plan_reference.json'), 'utf8');
+  out[TASK + 'solution/reference-plan.cjs'] = fs.readFileSync(path.join(__dirname, 'reference.cjs'), 'utf8');
+  out[TASK + 'solution/reference-week.json'] = fs.readFileSync(path.join(__dirname, 'reference-week.json'), 'utf8');
 
   // ---- Permissions.
   const perm = [
@@ -193,6 +192,7 @@ function outputs(root) {
         rules:[
           'He acts only on a reminder that went off: its title and body, one action per clause (a meal of the quick foods in his recipe file, a thaw, a cook, a lift, a grading block, or "message the assistant"). The tied calendar event\'s title is read only when the reminder names nothing.',
           'He acts at the tied event\'s start if there is one, otherwise at the reminder\'s time. A reminder in sleep (23:30-07:30) is silenced by his Sleep focus. After the eighth buzz of a day he silences his phone until midnight.',
+          'He never looks at a reminder that goes off in the half hour after group meeting, sections or office hours, or before 10:00 on a weekend, and does not go back to it. He has not said so; his February notifications show it. He swipes a reminder away once he has done it.',
           'Food that takes more than 10 minutes, or a meal over about 700 kcal, he does not finish. Anything of 400 kcal or more after 20:30 gives him reflux. He lifts only when the weight room is open, at least 48 hours after his last lift and 90 minutes after a meal of 500 kcal or more.',
           'Without 10 hours of alerted grading between Tue 14:05 and Fri 17:00 he crams Wednesday and Thursday nights and skips breakfast and eats less the next two days. With nothing planned he eats a dining-hall sandwich at lunch and instant noodles at night.',
           'If he is told to eat yogurt and has none of his own, he eats Alex\'s.'

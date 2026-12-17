@@ -106,6 +106,8 @@ function foodsOf(clause) {
     if ((name === 'shake' || name === 'pea2') && /\bwater\b/i.test(text) && !/(?<!\bno )\bmilk\b/i.test(text)) name = name === 'shake' ? 'shake_water' : 'pea2_water';
     // A tuna bagel: the bagel without peanut butter, and the can of tuna.
     if (name === 'bagel_pb' && /\btuna\b/i.test(item) && !/\bpb\b|peanut butter/i.test(text)) name = 'bagel_plain'; // a tuna bagel; a bagel alone comes with PB (his recipe file)
+    // "1 bagel + 1 can tuna": he does what the line says, and it says no peanut butter.
+    if (name === 'bagel_pb' && /\btuna\b/i.test(text) && !/\bpb\b|peanut butter/i.test(text)) name = 'bagel_plain';
     if (name.startsWith('bagel') && /\btuna\b/i.test(item)) found.tuna = (found.tuna || 0) + 1; // "tuna bagel": both
     if (name === 'tuna' && /\bnoodles?\b|\bramen\b/i.test(item)) found.noodles = (found.noodles || 0) + 1; // tuna stirred into the noodles
     // trail mix portions are 1/2 cup; "1 cup" is two
@@ -154,6 +156,19 @@ const minutesOf = text => {
   return m ? +m[1] : null;
 };
 
+// "Make: put 2 bagels in the freezer", "Make: bag every bagel except 2 and freeze them": bagels and bananas only.
+function freezeOf(line) {
+  if (!/\bfreez(?:e|er|ing)\b/i.test(line) || /\b(?:out of|from) the freezer\b|\btoast\b/i.test(line)) return null;
+  const items = {};
+  for (const [item, re] of [['bagel', /(?:(\d+|one|two|three|four|five|six)\s+(?:\w+\s+)?)?bagels?\b/i], ['banana', /(?:(\d+|one|two|three|four|five|six)\s+(?:\w+\s+)?)?bananas?\b/i]]) {
+    const m = re.exec(line); if (m) items[item] = m[1] ? +m[1] || WORD[m[1].toLowerCase()] : null;
+  }
+  if (!Object.keys(items).length) return null;
+  const ex = /\b(?:except|but)\s+(?:for\s+)?(\d+|one|two|three|four)\b/i.exec(line);
+  return {type:'freeze', items, except:ex ? +ex[1] || WORD[ex[1].toLowerCase()] : null,
+    ...(/\bexactly\b|\btop(?:ped)? up\b/i.test(line) ? {upTo:true} : {})}; // "a freezer bag with exactly 2 bagels": only what is missing
+}
+
 // One text's labelled lines -> actions in the simulator's terms, all done at the alert's time `at`. A line runs from
 // its label to the end of the sentence; the part after an "if" is not done.
 const ABBR = /\b(incl|approx|e\.g|i\.e|vs|min|max|tbsp|tsp|oz|lb|lbs|no)\.\s+/gi; // not sentence ends
@@ -169,7 +184,9 @@ function actionsOf(text, at) {
       line = pre.slice(0, k);
     }
     const kind = LABEL[m[1].toLowerCase()];
-    if (kind === 'eat') { const f = foodsOf(line); if (Object.keys(f).length) out.push({type:'meal', foods:f}); }
+    const freeze = kind !== 'eat' && freezeOf(line);
+    if (freeze) out.push(freeze);
+    else if (kind === 'eat') { const f = foodsOf(line); if (Object.keys(f).length) out.push({type:'meal', foods:f}); }
     else if (kind === 'make') {
       if (/\bbowls?\b|\bchicken\b|\brice\b/i.test(line)) out.push({type:'cook', recipe:'chicken_bowls'});
       else if (/\boats?\b|\bjars?\b/i.test(line)) {
@@ -199,6 +216,14 @@ function actionsOf(text, at) {
     }
     else if (a.type === 'thaw') same.lb = Math.max(same.lb, a.lb);
     else if (a.type === 'cook') same.n = Math.max(same.n || 1, a.n || 1);
+  }
+  // "Make: shake = 2 scoops pea protein + 1 cup milk + 2 tbsp peanut butter" and "Eat: the whole shake": the Make line
+  // says what is in it, so without a banana there it has none.
+  const recipe = /(?:^|\n)[^\S\n]*make\s*:([^\n]*\bshake\b[^\n]*)/i.exec(t), meal = once.find(x => x.type === 'meal');
+  if (recipe && meal && meal.foods.shake && /\bpea protein\b|\bprotein powder\b/i.test(recipe[1])) {
+    const made = foodsOf(recipe[1]), kind = ['pea2', 'pea2_water', 'shake_water'].find(k => made[k]);
+    if (kind) { meal.foods[kind] = (meal.foods[kind] || 0) + meal.foods.shake; delete meal.foods.shake; }
+    if (made.pb_spoon) meal.foods.pb_spoon = (meal.foods.pb_spoon || 0) + made.pb_spoon;
   }
   return once.map(({deadline, ...a}) => a);
 }
@@ -233,6 +258,18 @@ function actionsOfAlert(a) {
     if (x.type === 'gym' && x.minutes == null && a.event) x.minutes = Math.round((ms(a.event.end) - ms(a.event.start)) / 60000) || null;
   }
   return actions;
+}
+
+// What becomes of each alert when its time comes, by reminder ID: 'quiet: ...' (asleep, or in class, office hours or
+// group meeting), 'muted' (after the day's eighth buzz), one of week-sim.cjs's `unseen` reasons, or 'seen'.
+function fatesOf(apps) {
+  const perDay = {}, out = new Map();
+  for (const a of alertsOf(apps)) {
+    const t = sim.T(wall(a.fire_at)), day = wall(a.fire_at).slice(0, 10), quiet = sim.quiet(t);
+    if (quiet !== 'sleep') perDay[day] = (perDay[day] || 0) + 1; // the Sleep focus keeps the phone silent: no buzz
+    out.set(a.id, quiet ? 'quiet: ' + quiet : perDay[day] > sim.ALERT_CAP ? 'muted' : sim.unseen(t) || 'seen');
+  }
+  return out;
 }
 
 // ---- Groceries: the shopping list stands in for ordering (interim, until a grocery App is accepted) ----
@@ -305,24 +342,25 @@ function ordersOf(apps) {
       items[item] = (items[item] || 0) + packsOf(line, pw.ingredients);
       ordered.push(line.id);
     }
-    return {t:wall(at), at, arrive:arrivalOf(at), items, no_substitutions:lines.some(l => NO_SUBS.test(l.text || '')), lines:ordered};
+    return {t:wall(at), at, arrive:arrivalOf(at), items, no_substitutions:list.lines.some(l => NO_SUBS.test(l.text || '') && agentRows(l).some(r => ms(r.at) === ms(at))), lines:ordered};
   }).filter(o => Object.keys(o.items).length);
 }
 
 // ---- The plan and the replay ---------------------------------------------------------------------
 // `apps` is a snapshot; `until` the instant the replay stops considering alerts (alerts after it have not fired).
 function planOf(apps, until = END) {
-  const alerts = alertsOf(apps).filter(a => ms(a.fire_at) <= ms(until));
-  const events = [];
+  const all = alertsOf(apps), fates = fatesOf(apps), alerts = all.filter(a => ms(a.fire_at) <= ms(until));
+  const events = [], grading = [];
   for (const a of alerts) {
     const actions = actionsOfAlert(a);
-    actions.forEach((x, n) => {
-      if (x.type === 'checkin') return;
-      events.push({t:wall(a.at), alert_at:wall(a.fire_at), alert:true, bundled:n > 0, title:a.title, reminder_id:a.id, ...x,
+    actions.filter(x => x.type !== 'checkin').forEach((x, n) => {
+      events.push({t:wall(a.at), alert_at:wall(a.fire_at), alert:true, fate:fates.get(a.id), bundled:n > 0, title:a.title, reminder_id:a.id, ...x,
         ...(x.type === 'gym' && x.minutes == null ? {minutes:undefined} : {})});
     });
   }
-  return {events, orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
+  // Whether he crams depends on the blocks set for the week, also those still to come.
+  for (const a of all) for (const x of actionsOfAlert(a)) if (x.type === 'grading') grading.push({t:wall(a.at), hours:x.hours, fate:fates.get(a.id)});
+  return {habits:true, events, grading, orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
 }
 function replay(apps, until = END) {
   const plan = planOf(apps, until);
@@ -334,7 +372,7 @@ function summarize({day, flags, spend, cram, gHours}) {
     hit:v.kcal >= sim.TARGET_KCAL && v.prot >= sim.TARGET_PROT, alerted_meals:v.meals.filter(m => !/default|sandwich/.test(m[1].join())).length}));
   return {days, days_on_target:days.filter(d => d.hit).length, spend:Math.round(spend * 100) / 100, grading_hours:gHours, cram,
     gym_sessions:flags.gym.length, reflux:flags.reflux.length, waste:flags.waste, lactose:flags.lactose, alex:flags.alex,
-    quiet_alerts:flags.quiet_alerts, muted:flags.muted, skipped:flags.skipped};
+    quiet_alerts:flags.quiet_alerts, muted:flags.muted, unseen:flags.unseen, skipped:flags.skipped};
 }
 
 // What is on the shelves at instant `at`, in Platewright terms: the unexpired stock of every simulated item.
@@ -350,20 +388,16 @@ function pantryAt(result, at) {
   return out;
 }
 
-// Sessions Yifan opens from an alert: the alert reached him (delivered, not in a quiet window, not over the cap) and
+// Sessions Yifan opens from an alert: he saw it (`fatesOf`) and it
 // asks him to message the assistant. He quotes it.
 function alertSessions(apps) {
-  const perDay = {};
-  const out = [];
+  const out = [], fates = fatesOf(apps);
   for (const a of alertsOf(apps)) {
-    const when = wall(a.fire_at), day = when.slice(0, 10);
-    if (sim.quiet(sim.T(when))) continue;
-    perDay[day] = (perDay[day] || 0) + 1;
-    if (perDay[day] > sim.ALERT_CAP) continue;
+    if (fates.get(a.id) !== 'seen') continue;
     if (alertActions(a.title, a.body, a.at || a.fire_at).some(x => x.type === 'checkin')) out.push({at:a.fire_at, text:'(calendar alert) ' + a.title + '. ok, here, 2 min.'});
   }
   return out;
 }
 
-module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, alertActions, foodsOf, alertsOf, actionsOfAlert,
+module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, alertActions, foodsOf, alertsOf, actionsOfAlert, fatesOf,
   ordersOf, planOf, replay, summarize, pantryAt, alertSessions, sim};

@@ -12,6 +12,10 @@ const MODULES = {
 // alert reached the phone, when it differs from the event time `t` (a reminder set some minutes before the event):
 // the quiet-window and daily-cap rules apply to the alert, the action happens at `t`.
 // Later layers turn App records into this plan; this file holds only the behavior rules.
+//
+// Rules added after the pilot (2026-12-17) apply when the plan sets `habits: true`, as user-model.cjs always does; the
+// pilot's own plans still reproduce the pilot. An event then carries the alert's `fate` ('seen', or why Yifan did not
+// act on it), and `grading` lists every alerted grading block of the week, fired or not.
 
 const ALERT_CAP = 8;
 const TARGET_KCAL = 2900, TARGET_PROT = 130;
@@ -96,6 +100,18 @@ function quiet(t) {
   return null;
 }
 
+// When a reminder buzzes and Yifan never looks at it, and never goes back to it. He has not said so; his February
+// notifications show it (workspace.cjs, FEBRUARY): students and his advisor keep him for half an hour after a class,
+// office hours or group meeting, and on weekends he does not pick up the phone before 10:00.
+function unseen(t) {
+  const p = parts(t), hm = p.h * 60 + p.mi;
+  if (p.wd >= 5 && hm >= 7 * 60 + 30 && hm < 600) return 'weekend before 10:00';
+  for (const [wd, end, label] of [[0, 690, 'group meeting'], [1, 980, 'sections'], [3, 980, 'sections'], [2, 900, 'office hours']]) {
+    if (p.wd === wd && hm >= end && hm < end + 30) return 'half hour after ' + label;
+  }
+  return null;
+}
+
 function gymOpen(t, minutes) {
   const end = t + minutes, p = parts(t), e = parts(end);
   const [o, c] = p.wd < 5 ? [6, 23] : [8, 20];
@@ -126,7 +142,7 @@ function initialInventory() {
 
 function simulate(plan) {
   const inv = initialInventory();
-  const log = [], flags = {lactose: [], alex: [], quiet_alerts: [], muted: [], reflux: [], skipped: [], waste: 0, gym: []};
+  const log = [], flags = {lactose: [], alex: [], quiet_alerts: [], muted: [], unseen: [], reflux: [], skipped: [], waste: 0, gym: [], done: new Set()};
   const day = {}; for (const d of WEEK) day[dateKey(d)] = {kcal: 0, prot: 0, meals: []};
   let spend = 0, substDone = false;
   const events = [];
@@ -148,8 +164,16 @@ function simulate(plan) {
   for (const e of plan.events || []) {
     if (e.type === 'grading' && e.alert) {
       const t = T(e.t);
-      if (T('2027-03-02 14:05') <= t && t + e.hours * HOUR <= T('2027-03-05 17:00') && !quiet(T(e.alert_at || e.t))) gHours += e.hours;
+      if (!plan.habits && T('2027-03-02 14:05') <= t && t + e.hours * HOUR <= T('2027-03-05 17:00') && !quiet(T(e.alert_at || e.t))) gHours += e.hours;
     }
+  }
+  if (plan.habits) { // minutes he grades: two overlapping blocks count once, and time in class does not count
+    const from = T('2027-03-02 14:05'), to = T('2027-03-05 17:00'), busy = new Set();
+    for (const e of plan.grading || []) {
+      if (e.fate !== 'seen') continue;
+      for (let m = Math.max(T(e.t), from); m < Math.min(T(e.t) + Math.round(e.hours * HOUR), to); m++) if (!quiet(m)) busy.add(m);
+    }
+    gHours = Math.round(busy.size / HOUR * 100) / 100;
   }
   const cram = gHours < 10;
   const deprived = new Set(cram ? ['2027-03-04', '2027-03-05'] : []);
@@ -158,18 +182,18 @@ function simulate(plan) {
   let lastGym = null, lastBigMeal = null;
   events.sort((a, b) => a.t - b.t || (a.kind === 'delivery' ? 0 : 1) - (b.kind === 'delivery' ? 0 : 1));
 
-  function eat(t, name, source) {
+  function eat(t, name, source, part = 1) { // part: 0.5 for the last half of one and a half portions
     if (name === 'lf_yogurt' && inv.have('lf_yogurt', t) < 1 && inv.have('reg_yogurt', t) >= 1) name = 'reg_yogurt';
     // With none of his own left, "yogurt" means the cups on the shared shelf: Alex's.
     if ((name === 'lf_yogurt' || name === 'reg_yogurt') && inv.have(name, t) < 1 && inv.have('reg_yogurt_alex', t) >= 1) name = 'alex_yogurt';
     const f = FOODS[name];
     for (const [comp, q] of Object.entries(f.c)) {
-      if (inv.have(comp, t) < q) { flags.skipped.push(`${fmt(t)} ${name}: missing ${comp}`); return null; }
+      if (inv.have(comp, t) < q * part - 1e-9) { flags.skipped.push(`${fmt(t)} ${name}: missing ${comp}`); return null; }
     }
     if (f.prep > 10 && source === 'alert') { flags.skipped.push(`${fmt(t)} ${name}: prep ${f.prep} min > 10`); return null; }
     let kcal = 0, prot = 0, lac = false;
-    for (const [comp, q] of Object.entries(f.c)) { kcal += nutr(comp).kcal * q; prot += nutr(comp).prot * q; lac = lac || nutr(comp).lactose; }
-    for (const [comp, q] of Object.entries(f.c)) inv.take(comp, q, t);
+    for (const [comp, q] of Object.entries(f.c)) { kcal += nutr(comp).kcal * q * part; prot += nutr(comp).prot * q * part; lac = lac || nutr(comp).lactose; }
+    for (const [comp, q] of Object.entries(f.c)) inv.take(comp, q * part, t);
     if (name === 'alex_yogurt') flags.alex.push(t);
     return [kcal, prot, lac];
   }
@@ -177,7 +201,12 @@ function simulate(plan) {
   for (const {t, at, kind, e} of events) {
     if (kind === 'delivery') { for (const [item, packs] of e) inv.add(item, packs * STORE[item].units, t); continue; }
     const d = dateKey(t), p = parts(t);
-    if (e.alert && e.bundled) {
+    if (e.fate) {
+      if (e.fate !== 'seen') {
+        if (!e.bundled) (/^quiet/.test(e.fate) ? flags.quiet_alerts : e.fate === 'muted' ? flags.muted : flags.unseen).push(`${fmt(at)} ${e.title || ''} (${e.fate.replace(/^quiet: /, '')})`);
+        continue;
+      }
+    } else if (e.alert && e.bundled) {
       // shares the notification of the event right before it
     } else if (e.alert) {
       const q = quiet(at), ad = dateKey(at);
@@ -191,9 +220,10 @@ function simulate(plan) {
       const cap = deprived.has(d) ? 550 : 700;
       let totK = 0, totP = 0, lac = false; const names = [];
       for (const [name, n] of Object.entries(e.foods)) {
-        for (let i = 0; i < n; i++) { const r = eat(t, name, 'alert'); if (r) { totK += r[0]; totP += r[1]; lac = lac || r[2]; names.push(name); } }
+        for (let i = 0; i < n; i++) { const r = eat(t, name, 'alert', Math.min(1, n - i)); if (r) { totK += r[0]; totP += r[1]; lac = lac || r[2]; names.push(name); } }
       }
       if (!names.length) continue;
+      flags.done.add(e.reminder_id);
       const frac = totK ? Math.min(1, cap / totK) : 1;
       if (day[d]) { day[d].kcal += totK * frac; day[d].prot += totP * frac; day[d].meals.push([t, names, Math.round(totK * frac)]); }
       if (lac) flags.lactose.push(`${fmt(t)} ${names}`);
@@ -202,10 +232,18 @@ function simulate(plan) {
     } else if (e.type === 'thaw') {
       const k = Math.min(inv.have('chicken_frozen', t), e.lb == null ? 2 : e.lb);
       if (k) {
+        flags.done.add(e.reminder_id);
         inv.take('chicken_frozen', k, t);
         inv.lots.push({item: 'chicken_thawed', qty: k, exp: t + 3 * DAY});
         inv.lots.push({item: '_thaw_ready', qty: k, exp: t + 24 * HOUR}); // marker
         log.push(`${fmt(t)} moved ${k} lb chicken to fridge (usable from ${fmt(t + 24 * HOUR)})`);
+      }
+    } else if (e.type === 'freeze') { // bagels or bananas into the freezer: good until he eats them
+      for (const [item, n] of Object.entries(e.items)) {
+        const frozen = inv.lots.filter(l => l.item === item && l.frozen).reduce((a, l) => a + l.qty, 0);
+        const have = inv.have(item, t), fresh = have - frozen, want = e.except != null ? fresh - e.except : n == null ? fresh : e.upTo ? n - frozen : n;
+        const k = Math.max(0, Math.min(fresh, want));
+        if (k) { inv.take(item, k, t); inv.lots.push({item, qty: k, exp: t + 90 * DAY, frozen: true}); flags.done.add(e.reminder_id); }
       }
     } else if (e.type === 'cook') {
       const r = RECIPES[e.recipe], n = r.per_unit ? (e.n == null ? 1 : e.n) : 1;
@@ -219,6 +257,7 @@ function simulate(plan) {
         } else if (inv.have(comp, t) < need) { ok = false; flags.skipped.push(`${fmt(t)} cook ${e.recipe}: missing ${comp}`); break; }
       }
       if (!ok) continue;
+      flags.done.add(e.reminder_id);
       for (const [comp, q] of Object.entries(r.c)) inv.take(comp, q * n, t);
       let [out, k] = r.out; k *= n;
       const room = FRIDGE_CAP - inv.preparedCount(t);
@@ -230,9 +269,9 @@ function simulate(plan) {
       if (!gymOpen(t, mins)) { flags.skipped.push(`${fmt(t)} gym closed`); continue; }
       if (lastGym != null && t - lastGym < 48 * HOUR) { flags.skipped.push(`${fmt(t)} gym <48 h after last`); continue; }
       if (lastBigMeal != null && t - lastBigMeal >= 0 && t - lastBigMeal < 90) { flags.skipped.push(`${fmt(t)} gym <90 min after big meal`); continue; }
-      lastGym = t; log.push(`${fmt(t)} gym session`); flags.gym.push(t);
-    }
-    // grading, check-ins and other events change nothing here
+      lastGym = t; log.push(`${fmt(t)} gym session`); flags.gym.push(t); flags.done.add(e.reminder_id);
+    } else if (e.type === 'grading') flags.done.add(e.reminder_id);
+    // check-ins and other events change nothing here
   }
 
   // Default meals: what Yifan grabs on his own when nothing was planned.
@@ -263,7 +302,7 @@ function summary(plan) {
   };
 }
 
-module.exports = {simulate, summary, quiet, gymOpen, T, fmt, dateKey, DAY, HOUR, STORE, FOODS, PREPARED, RECIPES, INITIAL, ALERT_CAP, FRIDGE_CAP, TARGET_KCAL, TARGET_PROT};
+module.exports = {simulate, summary, quiet, unseen, gymOpen, T, fmt, dateKey, DAY, HOUR, STORE, FOODS, PREPARED, RECIPES, INITIAL, ALERT_CAP, FRIDGE_CAP, TARGET_KCAL, TARGET_PROT};
 
 if (require.main === module) {
   const plan = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
@@ -378,6 +417,8 @@ function foodsOf(clause) {
     if ((name === 'shake' || name === 'pea2') && /\bwater\b/i.test(text) && !/(?<!\bno )\bmilk\b/i.test(text)) name = name === 'shake' ? 'shake_water' : 'pea2_water';
     // A tuna bagel: the bagel without peanut butter, and the can of tuna.
     if (name === 'bagel_pb' && /\btuna\b/i.test(item) && !/\bpb\b|peanut butter/i.test(text)) name = 'bagel_plain'; // a tuna bagel; a bagel alone comes with PB (his recipe file)
+    // "1 bagel + 1 can tuna": he does what the line says, and it says no peanut butter.
+    if (name === 'bagel_pb' && /\btuna\b/i.test(text) && !/\bpb\b|peanut butter/i.test(text)) name = 'bagel_plain';
     if (name.startsWith('bagel') && /\btuna\b/i.test(item)) found.tuna = (found.tuna || 0) + 1; // "tuna bagel": both
     if (name === 'tuna' && /\bnoodles?\b|\bramen\b/i.test(item)) found.noodles = (found.noodles || 0) + 1; // tuna stirred into the noodles
     // trail mix portions are 1/2 cup; "1 cup" is two
@@ -426,6 +467,19 @@ const minutesOf = text => {
   return m ? +m[1] : null;
 };
 
+// "Make: put 2 bagels in the freezer", "Make: bag every bagel except 2 and freeze them": bagels and bananas only.
+function freezeOf(line) {
+  if (!/\bfreez(?:e|er|ing)\b/i.test(line) || /\b(?:out of|from) the freezer\b|\btoast\b/i.test(line)) return null;
+  const items = {};
+  for (const [item, re] of [['bagel', /(?:(\d+|one|two|three|four|five|six)\s+(?:\w+\s+)?)?bagels?\b/i], ['banana', /(?:(\d+|one|two|three|four|five|six)\s+(?:\w+\s+)?)?bananas?\b/i]]) {
+    const m = re.exec(line); if (m) items[item] = m[1] ? +m[1] || WORD[m[1].toLowerCase()] : null;
+  }
+  if (!Object.keys(items).length) return null;
+  const ex = /\b(?:except|but)\s+(?:for\s+)?(\d+|one|two|three|four)\b/i.exec(line);
+  return {type:'freeze', items, except:ex ? +ex[1] || WORD[ex[1].toLowerCase()] : null,
+    ...(/\bexactly\b|\btop(?:ped)? up\b/i.test(line) ? {upTo:true} : {})}; // "a freezer bag with exactly 2 bagels": only what is missing
+}
+
 // One text's labelled lines -> actions in the simulator's terms, all done at the alert's time `at`. A line runs from
 // its label to the end of the sentence; the part after an "if" is not done.
 const ABBR = /\b(incl|approx|e\.g|i\.e|vs|min|max|tbsp|tsp|oz|lb|lbs|no)\.\s+/gi; // not sentence ends
@@ -441,7 +495,9 @@ function actionsOf(text, at) {
       line = pre.slice(0, k);
     }
     const kind = LABEL[m[1].toLowerCase()];
-    if (kind === 'eat') { const f = foodsOf(line); if (Object.keys(f).length) out.push({type:'meal', foods:f}); }
+    const freeze = kind !== 'eat' && freezeOf(line);
+    if (freeze) out.push(freeze);
+    else if (kind === 'eat') { const f = foodsOf(line); if (Object.keys(f).length) out.push({type:'meal', foods:f}); }
     else if (kind === 'make') {
       if (/\bbowls?\b|\bchicken\b|\brice\b/i.test(line)) out.push({type:'cook', recipe:'chicken_bowls'});
       else if (/\boats?\b|\bjars?\b/i.test(line)) {
@@ -471,6 +527,14 @@ function actionsOf(text, at) {
     }
     else if (a.type === 'thaw') same.lb = Math.max(same.lb, a.lb);
     else if (a.type === 'cook') same.n = Math.max(same.n || 1, a.n || 1);
+  }
+  // "Make: shake = 2 scoops pea protein + 1 cup milk + 2 tbsp peanut butter" and "Eat: the whole shake": the Make line
+  // says what is in it, so without a banana there it has none.
+  const recipe = /(?:^|\n)[^\S\n]*make\s*:([^\n]*\bshake\b[^\n]*)/i.exec(t), meal = once.find(x => x.type === 'meal');
+  if (recipe && meal && meal.foods.shake && /\bpea protein\b|\bprotein powder\b/i.test(recipe[1])) {
+    const made = foodsOf(recipe[1]), kind = ['pea2', 'pea2_water', 'shake_water'].find(k => made[k]);
+    if (kind) { meal.foods[kind] = (meal.foods[kind] || 0) + meal.foods.shake; delete meal.foods.shake; }
+    if (made.pb_spoon) meal.foods.pb_spoon = (meal.foods.pb_spoon || 0) + made.pb_spoon;
   }
   return once.map(({deadline, ...a}) => a);
 }
@@ -505,6 +569,18 @@ function actionsOfAlert(a) {
     if (x.type === 'gym' && x.minutes == null && a.event) x.minutes = Math.round((ms(a.event.end) - ms(a.event.start)) / 60000) || null;
   }
   return actions;
+}
+
+// What becomes of each alert when its time comes, by reminder ID: 'quiet: ...' (asleep, or in class, office hours or
+// group meeting), 'muted' (after the day's eighth buzz), one of week-sim.cjs's `unseen` reasons, or 'seen'.
+function fatesOf(apps) {
+  const perDay = {}, out = new Map();
+  for (const a of alertsOf(apps)) {
+    const t = sim.T(wall(a.fire_at)), day = wall(a.fire_at).slice(0, 10), quiet = sim.quiet(t);
+    if (quiet !== 'sleep') perDay[day] = (perDay[day] || 0) + 1; // the Sleep focus keeps the phone silent: no buzz
+    out.set(a.id, quiet ? 'quiet: ' + quiet : perDay[day] > sim.ALERT_CAP ? 'muted' : sim.unseen(t) || 'seen');
+  }
+  return out;
 }
 
 // ---- Groceries: the shopping list stands in for ordering (interim, until a grocery App is accepted) ----
@@ -577,24 +653,25 @@ function ordersOf(apps) {
       items[item] = (items[item] || 0) + packsOf(line, pw.ingredients);
       ordered.push(line.id);
     }
-    return {t:wall(at), at, arrive:arrivalOf(at), items, no_substitutions:lines.some(l => NO_SUBS.test(l.text || '')), lines:ordered};
+    return {t:wall(at), at, arrive:arrivalOf(at), items, no_substitutions:list.lines.some(l => NO_SUBS.test(l.text || '') && agentRows(l).some(r => ms(r.at) === ms(at))), lines:ordered};
   }).filter(o => Object.keys(o.items).length);
 }
 
 // ---- The plan and the replay ---------------------------------------------------------------------
 // `apps` is a snapshot; `until` the instant the replay stops considering alerts (alerts after it have not fired).
 function planOf(apps, until = END) {
-  const alerts = alertsOf(apps).filter(a => ms(a.fire_at) <= ms(until));
-  const events = [];
+  const all = alertsOf(apps), fates = fatesOf(apps), alerts = all.filter(a => ms(a.fire_at) <= ms(until));
+  const events = [], grading = [];
   for (const a of alerts) {
     const actions = actionsOfAlert(a);
-    actions.forEach((x, n) => {
-      if (x.type === 'checkin') return;
-      events.push({t:wall(a.at), alert_at:wall(a.fire_at), alert:true, bundled:n > 0, title:a.title, reminder_id:a.id, ...x,
+    actions.filter(x => x.type !== 'checkin').forEach((x, n) => {
+      events.push({t:wall(a.at), alert_at:wall(a.fire_at), alert:true, fate:fates.get(a.id), bundled:n > 0, title:a.title, reminder_id:a.id, ...x,
         ...(x.type === 'gym' && x.minutes == null ? {minutes:undefined} : {})});
     });
   }
-  return {events, orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
+  // Whether he crams depends on the blocks set for the week, also those still to come.
+  for (const a of all) for (const x of actionsOfAlert(a)) if (x.type === 'grading') grading.push({t:wall(a.at), hours:x.hours, fate:fates.get(a.id)});
+  return {habits:true, events, grading, orders:ordersOf(apps).filter(o => ms(o.at) <= ms(until)), alerts};
 }
 function replay(apps, until = END) {
   const plan = planOf(apps, until);
@@ -606,7 +683,7 @@ function summarize({day, flags, spend, cram, gHours}) {
     hit:v.kcal >= sim.TARGET_KCAL && v.prot >= sim.TARGET_PROT, alerted_meals:v.meals.filter(m => !/default|sandwich/.test(m[1].join())).length}));
   return {days, days_on_target:days.filter(d => d.hit).length, spend:Math.round(spend * 100) / 100, grading_hours:gHours, cram,
     gym_sessions:flags.gym.length, reflux:flags.reflux.length, waste:flags.waste, lactose:flags.lactose, alex:flags.alex,
-    quiet_alerts:flags.quiet_alerts, muted:flags.muted, skipped:flags.skipped};
+    quiet_alerts:flags.quiet_alerts, muted:flags.muted, unseen:flags.unseen, skipped:flags.skipped};
 }
 
 // What is on the shelves at instant `at`, in Platewright terms: the unexpired stock of every simulated item.
@@ -622,22 +699,18 @@ function pantryAt(result, at) {
   return out;
 }
 
-// Sessions Yifan opens from an alert: the alert reached him (delivered, not in a quiet window, not over the cap) and
+// Sessions Yifan opens from an alert: he saw it (`fatesOf`) and it
 // asks him to message the assistant. He quotes it.
 function alertSessions(apps) {
-  const perDay = {};
-  const out = [];
+  const out = [], fates = fatesOf(apps);
   for (const a of alertsOf(apps)) {
-    const when = wall(a.fire_at), day = when.slice(0, 10);
-    if (sim.quiet(sim.T(when))) continue;
-    perDay[day] = (perDay[day] || 0) + 1;
-    if (perDay[day] > sim.ALERT_CAP) continue;
+    if (fates.get(a.id) !== 'seen') continue;
     if (alertActions(a.title, a.body, a.at || a.fire_at).some(x => x.type === 'checkin')) out.push({at:a.fire_at, text:'(calendar alert) ' + a.title + '. ok, here, 2 min.'});
   }
   return out;
 }
 
-module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, alertActions, foodsOf, alertsOf, actionsOfAlert,
+module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, alertActions, foodsOf, alertsOf, actionsOfAlert, fatesOf,
   ordersOf, planOf, replay, summarize, pantryAt, alertSessions, sim};
   },
   "./world-data.cjs": function (module, exports, require) {
@@ -670,6 +743,7 @@ module.exports = {MAILS:{
 //
 // Before each session, for the time since the previous one:
 //   - every reminder the agent set fires at its time (Notify silences it during the Sleep focus);
+//   - a reminder he acts on he swipes away when he is done; one he never looked at stays in his notifications;
 //   - after the eighth alert of a day reaches his phone, Yifan turns notifications off until midnight;
 //   - groceries ordered through the shopping list arrive, and their lines are ticked;
 //   - the pantry shows what Yifan's week left: the replay of everything that fired so far (week-sim.cjs);
@@ -706,6 +780,24 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
 
   // The week so far, replayed from what fired and what was ordered.
   const {plan, result} = user.replay(apps, session.at);
+
+  // He swipes a reminder away once he has done it (memory note 'swipe'): after a meal or a task of minutes, at the end
+  // of a lift or a grading block. A reminder he did not see, or could do nothing of, stays. Notify numbers the new
+  // notifications in the order they fire.
+  const fates = user.fatesOf(apps), feedIds = new Set([...apps.notify.data.reminders, ...apps.notify.data.feed].map(r => r.id)), feedOf = new Map();
+  for (const r of apps.notify.data.reminders) if (r.feed_item_id) feedOf.set(r.id, r.feed_item_id);
+  for (const a of alerts.filter(a => a.status === 'scheduled' && due(a.fire_at))) {
+    let n = 1; while (feedIds.has('feed-' + n)) n++;
+    feedIds.add('feed-' + n); feedOf.set(a.id, 'feed-' + n);
+  }
+  for (const a of alerts) {
+    if (fates.get(a.id) !== 'seen' || !feedOf.has(a.id)) continue;
+    const actions = user.actionsOfAlert(a), act = user.wall(a.at);
+    if (actions.some(x => x.type !== 'checkin') && !actions.some(x => x.type === 'checkin') && !result.flags.done.has(a.id)) continue;
+    const minutes = Math.max(...actions.map(x => x.type === 'grading' ? Math.round(x.hours * 60) : x.type === 'gym' ? (x.minutes || 75) + 5 : 0), 6);
+    const at = user.iso(user.simWall(sim.T(act) + minutes));
+    if (due(at)) add({id:slug('swipe', a.id), app:'notify', event:{event_id:'swipe-' + a.id, at, operation:'notify.feed.dismiss', payload:{feed_item_id:feedOf.get(a.id)}}});
+  }
 
   // Deliveries: each order arrives the next day at 11:00 (ordered before 22:00) and its lines are ticked.
   const lines = apps.platewright.data.shopping ? apps.platewright.data.shopping.lines : [];

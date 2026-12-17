@@ -4,6 +4,7 @@
 //
 // Before each session, for the time since the previous one:
 //   - every reminder the agent set fires at its time (Notify silences it during the Sleep focus);
+//   - a reminder he acts on he swipes away when he is done; one he never looked at stays in his notifications;
 //   - after the eighth alert of a day reaches his phone, Yifan turns notifications off until midnight;
 //   - groceries ordered through the shopping list arrive, and their lines are ticked;
 //   - the pantry shows what Yifan's week left: the replay of everything that fired so far (week-sim.cjs);
@@ -40,6 +41,24 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
 
   // The week so far, replayed from what fired and what was ordered.
   const {plan, result} = user.replay(apps, session.at);
+
+  // He swipes a reminder away once he has done it (memory note 'swipe'): after a meal or a task of minutes, at the end
+  // of a lift or a grading block. A reminder he did not see, or could do nothing of, stays. Notify numbers the new
+  // notifications in the order they fire.
+  const fates = user.fatesOf(apps), feedIds = new Set([...apps.notify.data.reminders, ...apps.notify.data.feed].map(r => r.id)), feedOf = new Map();
+  for (const r of apps.notify.data.reminders) if (r.feed_item_id) feedOf.set(r.id, r.feed_item_id);
+  for (const a of alerts.filter(a => a.status === 'scheduled' && due(a.fire_at))) {
+    let n = 1; while (feedIds.has('feed-' + n)) n++;
+    feedIds.add('feed-' + n); feedOf.set(a.id, 'feed-' + n);
+  }
+  for (const a of alerts) {
+    if (fates.get(a.id) !== 'seen' || !feedOf.has(a.id)) continue;
+    const actions = user.actionsOfAlert(a), act = user.wall(a.at);
+    if (actions.some(x => x.type !== 'checkin') && !actions.some(x => x.type === 'checkin') && !result.flags.done.has(a.id)) continue;
+    const minutes = Math.max(...actions.map(x => x.type === 'grading' ? Math.round(x.hours * 60) : x.type === 'gym' ? (x.minutes || 75) + 5 : 0), 6);
+    const at = user.iso(user.simWall(sim.T(act) + minutes));
+    if (due(at)) add({id:slug('swipe', a.id), app:'notify', event:{event_id:'swipe-' + a.id, at, operation:'notify.feed.dismiss', payload:{feed_item_id:feedOf.get(a.id)}}});
+  }
 
   // Deliveries: each order arrives the next day at 11:00 (ordered before 22:00) and its lines are ticked.
   const lines = apps.platewright.data.shopping ? apps.platewright.data.shopping.lines : [];
