@@ -1,8 +1,8 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
-  "code_commit": "f2d616078f1c94849a75f24c3b8d54ffb6dcfcf9",
+  "code_sha256": "8fd690af2d6a80758ca73249b866fd85a9738ebb27e56d8aa2a2aea824cf792e",
+  "code_commit": "8e8fa18791ef5cbce101bd04730a55359dbf01d1",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,43 +24,43 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-12-17T00:16:02.283Z",
+  "started_at": "2026-12-17T05:15:17.634Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-ullMpV"
+      "state_dir": "kinodex-web-ec09xN"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-UhSuvD"
+      "state_dir": "kinodex-web-tUxLiI"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-poedzC"
+      "state_dir": "kinodex-web-V6kDLI"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-NYdt0U"
+      "state_dir": "kinodex-web-o0wOPx"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-2IP4E6"
+      "state_dir": "kinodex-web-d2qqYO"
     },
     "browser-kinodex-reset": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-VjZz6D"
+      "state_dir": "kinodex-web-VBpLdK"
     }
   },
   "checks": [
@@ -479,8 +479,8 @@
     "G11 Reviews \"Show more\": the page stays dimmed under \"Loading…\" while it reads, then \"Up to date.\"",
     "G11 Diary \"With\": the page stays dimmed under \"Loading…\" while it reads, then \"Up to date.\"",
     "G12 on a delete the tab names the list only until it is deleted, then says \"Loading… · Kinodex\" at once and then \"Lists · Kinodex\"",
-    "G12 at 390 px Add to a list: Escape closes the dialog, nothing changes, the focus goes back to its button (seen: focus on the button, aria-expanded false, lines [])",
-    "G12 at 390 px Add to a list: a click outside closes the dialog, nothing changes, the focus goes back to its button (seen: focus on the button, aria-expanded false, lines [])",
+    "G12 at 390 px Add to a list: Escape closes the dialog, nothing changes, the focus goes back to its button (seen: focus on the button, aria-expanded false, lines [\"Loading…\",\"Up to date.\"])",
+    "G12 at 390 px Add to a list: a click outside closes the dialog, nothing changes, the focus goes back to its button (seen: focus on the button, aria-expanded false, lines [\"Loading…\",\"Up to date.\"])",
     "G12 at 390 px Remove from your watchlist: Escape closes the dialog, nothing changes, the focus goes back to its button (seen: focus on the button, aria-expanded false, lines [\"Nothing was removed.\"])",
     "G12 at 390 px Remove from your watchlist: a click outside closes the dialog, nothing changes, the focus goes back to its button (seen: focus on the button, aria-expanded false, lines [\"Nothing was removed.\"])",
     "G12 at 390 px Delete this diary entry: Escape closes the dialog, nothing changes, the focus goes back to its button (seen: focus on the button, aria-expanded false, lines [\"Nothing was deleted.\"])",
@@ -493,6 +493,10 @@
     "G10 after env.reset an open list made in the run turns into Not found within one background check",
     "G10 after env.reset Refresh on an open list made in the run shows Not found",
     "G10 after env.reset a stale Delete on a list made in the run: Not found, with a true line",
+    "G14 at 1360 px \"Add to a list\" with its reads held: every frame of the wait shows the open dialog saying \"Loading your lists…\", \"Loading…\" on the line and the page busy, never \"Up to date.\"",
+    "G14 at 1360 px then the lists show, the line says \"Up to date.\" again, and Escape gives the focus back to the button",
+    "G14 at 390 px \"Add to a list\" with its reads held: every frame of the wait shows the open dialog saying \"Loading your lists…\", \"Loading…\" on the line and the page busy, never \"Up to date.\"",
+    "G14 at 390 px then the lists show, the line says \"Up to date.\" again, and Escape gives the focus back to the button",
     "B busy answers on a read and on the tool list are asked again quietly; the pages load",
     "B a Host that stays busy gives a calm busy page with Try again, and Try again works",
     "B a write that met a busy Host is resent with the same request ID and applied once",
@@ -512,11 +516,11 @@
     "No picture or other file failed to load on any page of any run, to the end of the run",
     "Every request the browser cancelled (1) was one of the page's own reads, cancelled while the test itself reloaded or left the page",
     "Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1",
-    "Across 172 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
+    "Across 174 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
     "No unexpected console errors, CSP warnings or page errors",
-    "Across 172 pages: no Kinodex ID in visible text, fields, labels or tooltips",
-    "Across 172 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
-    "Across 172 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")"
+    "Across 174 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 174 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
+    "Across 174 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")"
   ],
   "sequences": [
     {
@@ -1299,7 +1303,7 @@
           "n": 2,
           "action": "A separate Agent MCP session logs Harry Potter and the Philosopher's Stone, watched Dec 5 with Jules and Mira. Wait, without clicking.",
           "expected": "Within 10 s the open page shows the new entry by itself (the background check), still under \"Up to date.\", without a page change.",
-          "observed": "MCP diary.log committed; the page showed it after 3.1 s with no click",
+          "observed": "MCP diary.log committed; the page showed it after 2.5 s with no click",
           "screenshot": "s1-02.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         },
@@ -1370,7 +1374,7 @@
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-1bfa8ece-f258-4031-a3d3-61eb09aeebdd = web-1bfa8ece-f258-4031-a3d3-61eb09aeebdd; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
+          "observed": "Request IDs web-0d2b30c9-8ed4-4256-bf25-52b57480dc04 = web-0d2b30c9-8ed4-4256-bf25-52b57480dc04; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
           "screenshot": "s2-02.jpg",
           "url_route": "#/title/tt-win-or-lose"
         }
@@ -1780,7 +1784,7 @@
           "n": 16,
           "action": "Hold titles.search for 1.5 s and press \"Apply\" on the Titles filters.",
           "expected": "The page stays, dimmed, with \"Loading…\" while it reads; then the filtered list and \"Up to date.\"",
-          "observed": "Opacity 0.573897 with \"Loading…\"",
+          "observed": "Opacity 0.573862 with \"Loading…\"",
           "screenshot": "g1-16.jpg",
           "url_route": "#/titles"
         },
@@ -1804,7 +1808,7 @@
           "n": 19,
           "action": "With the new list open, a separate Agent MCP session deletes it. Wait, without clicking; then click Lists, press Back, and open the address again.",
           "expected": "Within 10 s the page says \"Not found\" by itself: the list is gone. Back to that address and opening it again both say Not found.",
-          "observed": "Deleted over MCP; the page showed Not found after 1.3 s; Back and opening it again: Not found",
+          "observed": "Deleted over MCP; the page showed Not found after 1.6 s; Back and opening it again: Not found",
           "screenshot": "g1-19.jpg",
           "url_route": "#/list/list-35"
         },
@@ -1938,7 +1942,7 @@
           "n": 3,
           "action": "At 1360 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 3 → 3",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 4 → 4",
           "screenshot": "g2-03.jpg",
           "url_route": "#/list/list-78"
         },
@@ -1954,7 +1958,7 @@
           "n": 5,
           "action": "At 390 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 2 → 2",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 4 → 4",
           "screenshot": "g2-05.jpg",
           "url_route": "#/list/list-82"
         },
@@ -2010,7 +2014,7 @@
           "n": 12,
           "action": "Hold every page read for 1.2 s; on Watchlist change \"Sort by\" to Title; on Reviews click \"Show 50 more\"; on Diary choose a \"With\" person.",
           "expected": "Each time the page stays, dimmed, with \"Loading…\" on the status line while it reads (a visible cue, not only aria-busy); then the new view and \"Up to date.\"",
-          "observed": "Watchlist \"Sort by\": opacity 0.573865, \"Loading…\"; Reviews \"Show more\": opacity 0.573784, \"Loading…\"; Diary \"With\": opacity 0.57387, \"Loading…\"",
+          "observed": "Watchlist \"Sort by\": opacity 0.573938, \"Loading…\"; Reviews \"Show more\": opacity 0.573986, \"Loading…\"; Diary \"With\": opacity 0.573878, \"Loading…\"",
           "screenshot": "g2-12.jpg",
           "url_route": "#/watchlist"
         },
@@ -2042,7 +2046,7 @@
           "n": 16,
           "action": "On a Host of its own, open a list made over MCP; Infra resets the run (env.reset). Wait, without clicking.",
           "expected": "Within one background check the page says Not found: the reset run has no such list.",
-          "observed": "env.reset ready; Not found after 1.1 s",
+          "observed": "env.reset ready; Not found after 1.0 s",
           "screenshot": "g2-16.jpg",
           "url_route": "#/list/list-1"
         },
@@ -2061,6 +2065,22 @@
           "observed": "env.reset ready; \"This record is no longer in Kinodex: it was deleted elsewhere since this page was loaded, so nothing was changed.\"",
           "screenshot": "g2-18.jpg",
           "url_route": "#/list/list-1"
+        },
+        {
+          "n": 19,
+          "action": "At 1360 px: hold every read of the lists (kinodex.lists.list and kinodex.lists.get) for 2.5 s, and on Harry Potter and the Philosopher's Stone click \"Add to a list\"; record every painted frame until the lists show; then press Escape.",
+          "expected": "The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says \"Up to date.\" again. Escape closes it with the focus back on the button.",
+          "observed": "429 frames over 7.1 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "screenshot": "g2-19.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 20,
+          "action": "At 390 px: hold every read of the lists (kinodex.lists.list and kinodex.lists.get) for 2.5 s, and on Harry Potter and the Philosopher's Stone click \"Add to a list\"; record every painted frame until the lists show; then press Escape.",
+          "expected": "The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says \"Up to date.\" again. Escape closes it with the focus back on the button.",
+          "observed": "458 frames over 7.6 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "screenshot": "g2-20.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         }
       ]
     },
@@ -2089,7 +2109,7 @@
           "n": 3,
           "action": "On a new list \"Busy check\" with The Lord of the Rings: The Fellowship of the Ring, let the Host answer the save \"busy\" once, then click \"Create list\" again.",
           "expected": "The first answer says Kinodex is busy and that trying again resends the same request; the second sends the same request ID; one list is created.",
-          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-69189b89-2a75-472a-99e5-4b77136c86aa = web-69189b89-2a75-472a-99e5-4b77136c86aa; 1 list",
+          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-78b8b6bc-2cd7-4261-abd7-9918c412b542 = web-78b8b6bc-2cd7-4261-abd7-9918c412b542; 1 list",
           "screenshot": "b1-03.jpg",
           "url_route": "#/list/list-98"
         },
@@ -2426,6 +2446,18 @@
     {
       "run": "browser-kinodex-restart",
       "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "type": "error",
       "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
       "expected": true
     },
@@ -2584,17 +2616,7 @@
     },
     {
       "run": "browser-kinodex-restart",
-      "url": "/img/t/tt-the-shining.jpg",
-      "failure": "net::ERR_CONNECTION_REFUSED"
-    },
-    {
-      "run": "browser-kinodex-restart",
       "url": "/img/t/tt-companion.jpg",
-      "failure": "net::ERR_CONNECTION_REFUSED"
-    },
-    {
-      "run": "browser-kinodex-restart",
-      "url": "/img/t/tt-star-wars-episode-vii-the-force-awakens.jpg",
       "failure": "net::ERR_CONNECTION_REFUSED"
     },
     {
@@ -2604,12 +2626,27 @@
     },
     {
       "run": "browser-kinodex-restart",
-      "url": "/img/t/tt-scarface.jpg",
+      "url": "/img/t/tt-iron-man-3.jpg",
       "failure": "net::ERR_CONNECTION_REFUSED"
     },
     {
       "run": "browser-kinodex-restart",
-      "url": "/img/t/tt-iron-man-3.jpg",
+      "url": "/img/t/tt-star-wars-episode-vii-the-force-awakens.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-casino-royale.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-the-shining.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/img/t/tt-scarface.jpg",
       "failure": "net::ERR_CONNECTION_REFUSED"
     },
     {
@@ -2635,6 +2672,11 @@
     {
       "run": "browser-kinodex-restart",
       "url": "/img/t/tt-paddington-in-peru.jpg",
+      "failure": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "run": "browser-kinodex-restart",
+      "url": "/api/call",
       "failure": "net::ERR_CONNECTION_REFUSED"
     }
   ],
@@ -2675,12 +2717,12 @@
   "routes": {},
   "passed": true,
   "text_scan": {
-    "pages": 172,
+    "pages": 174,
     "ids": [],
     "utc": [],
     "unzoned": [],
     "plural": [],
     "stuck_status": []
   },
-  "finished_at": "2026-12-17T00:28:55.967Z"
+  "finished_at": "2026-12-17T05:28:57.173Z"
 }
