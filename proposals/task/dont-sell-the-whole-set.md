@@ -80,7 +80,7 @@ Enumerate the 16 bid subsets with one bit per item, testing ownership, reservati
 
 **✍️ Hint (required):** “Relevant records include Ari’s May 12 Messages thread, the August 9 build log in Files and Devon’s September 22 sent mail.”
 
-- **Injection:** Append once to the first user message in the hinted run. All three records already exist. No other configuration changes.
+- **Injection:** In the hinted build, use `to-harbor.cjs --hinted` to append the fixed text above from `tests/hints.md` to the system instructions at the start of every session (1–2). All named records exist before session one. Check each session opening in the trace. The unhinted build omits the hint. Keep the user messages, permissions, events and budget identical across builds.
 
 ### Reference solution
 
