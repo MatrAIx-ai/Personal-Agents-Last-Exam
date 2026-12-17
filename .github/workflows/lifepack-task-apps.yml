@@ -47,9 +47,11 @@ jobs:
             }
           };
           visit(target);
-          const dataset = JSON.parse(fs.readFileSync(path.join(target, 'contribution/dataset.json'), 'utf8'));
+          const datasetText = fs.readFileSync(path.join(target, 'contribution/dataset.json'), 'utf8');
+          const transformed = JSON.parse(datasetText.replaceAll('notes', 'tasknotes'));
           const contract = require('./runtime/contracts/validate.cjs');
-          console.log('TASK_LOCAL_DATASET=' + JSON.stringify(dataset));
+          console.log('TASK_LOCAL_DATASET=' + JSON.stringify(transformed));
+          console.log('TASK_LOCAL_TRANSFORMED_VALID=' + contract.validators.dataset(transformed));
           console.log('TASK_LOCAL_DATASET_VALID=' + contract.validators.dataset(dataset));
           try { contract.validate('dataset', dataset); }
           catch (error) { console.log('TASK_LOCAL_DATASET_ERROR=' + error.message); }
