@@ -10,3 +10,5 @@ The measurement lists omit justified N/A pairs, as specified in the
 Regenerate this report with `scripts/layout_compare.py` from the
 [#319 skill](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4/skills/env/skills/gui-layout-compare),
 using `reference.json` and `candidate.json` in this directory.
+
+[December review and ordered evidence](../../../../docs/validation/coverline-review/revision/README.md) includes the current comparisons and browser readbacks. The access limitations above still apply.

@@ -1,3 +1,5 @@
+> [December follow-up and revised evidence](revision/README.md) · [Open the comparison gallery](revision/index.html). The original submission record follows.
+
 # Coverline #46 GUI review
 
 M1 now shows premium, total cost, deductibles, liability limits and the next

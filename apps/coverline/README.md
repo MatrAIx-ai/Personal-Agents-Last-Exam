@@ -22,3 +22,9 @@ Original quote PDFs use deterministic selectable ASCII text and matching structu
 Remaining M2/M3: the other two providers and two scenes, the complete 8–12 quote/event corpus per scene, broader driver/coverage forms and comparison-editing controls, additional declaration/history documents, broader error/scheduling/eligibility variations, optional Calendar/Finance, independent reproduction and human workflow/provenance review. Environment trial roster/budget and agent-owned wakeups remain maintainer/runner decisions. No full acceptance or model benchmark claim.
 
 The App uses the shared Web Host stylesheet route. The `runtime/registrations/coverline.json` parent map is included for Infra review. Core owns state, versions, idempotency, asset storage and App-only reset. Original PDF/JSON imports are limited to 48 assets / 768 KiB; excess imports fail atomically. Code MIT; original records/assets CC0-1.0. Public Files/Mail contracts and launcher reused under repository MIT. Product reference: https://www.thezebra.com/auto-insurance/; terminology reference: https://www.insurance.ca.gov/01-consumers/105-type/95-guides/01-auto/auto101.cfm. No product code, imagery or customer data copied; this is not a California compliance rule pack.
+
+## December review
+
+[December review and ordered evidence](../../docs/validation/coverline-review/revision/README.md)
+
+Active quotes alone can enter a new comparison. The browser fetches current status before comparison and the service checks eligibility again on writes. Earlier versions retain their original terms. Open Saved comparisons to inspect the original version, status at save time and status now. Use node tests/browser.cjs and node tests/browser-boundaries.cjs inside the App to replay the two paths.

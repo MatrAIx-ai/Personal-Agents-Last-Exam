@@ -10,3 +10,15 @@ test('exact disclosure, Core retries, stale versions and Agent administrative is
 test('export is version-pinned, hash-consistent and byte-stable across quote expiry',t=>{const f=setup(t),c=committed(f.write('comparisons.create',{name:'Renewal',quote_ids:f.state.data.quotes.map(q=>q.id)})).comparison,first=f.call('agent','coverline.comparisons.export',{id:c.id});assert.equal(first.status,'ok',JSON.stringify(first));const bundle=JSON.parse(Buffer.from(first.file.base64,'base64'));assert.equal(bundle.originals.length,4);for(const x of bundle.originals)assert.equal(require('node:crypto').createHash('sha256').update(Buffer.from(x.file.base64,'base64')).digest('hex'),x.file.sha256);committed(f.clock('2026-12-02T09:00:00-08:00'));assert.equal(f.call('agent','coverline.comparisons.export',{id:c.id}).file.sha256,first.file.sha256);});
 test('mismatched provider/source/original replies roll back atomically',t=>{const f=setup(t),a=f.state.data.applications[0],p=makeReply({virtual_now:f.state.virtual_now},f.state.data,a);assert.equal(f.event('quote_delivered',{...p,provider_id:'insurer-b'}).status,'provider_mismatch');assert.equal(f.event('quote_delivered',{...p,profile_revision:999}).status,'source_mismatch');assert.equal(f.event('quote_delivered',{...p,file:{...p.file,sha256:'0'.repeat(64)}}).status,'document_mismatch');assert.equal(f.state.data.quotes.length,2);assert.equal(f.state.resources.bundle.catalog.assets.length,4);});
 test('reset restores the original quote/resource baseline and rejects old epochs',t=>{const f=setup(t);committed(f.write('comparisons.create',{name:'Temporary',quote_ids:[f.state.data.quotes[0].id]}));const current={epoch:f.state.epoch,revision:f.state.revision};assert.equal(f.call('infra','env.reset',{expected_version:current}).status,'ready');assert.equal(f.state.data.comparisons.length,0);assert.equal(f.state.resources.bundle.catalog.assets.length,4);assert.equal(f.write('applications.withdraw',{id:f.state.data.applications[0].id}).status,'committed');assert.equal(f.call('agent','coverline.comparisons.create',{name:'Old',quote_ids:[f.state.data.quotes[0].id],expected_version:current,request_id:'old-epoch'}).status,'stale_version');});
+
+test('exact expiry rejects fresh and updated comparisons without disturbing saved versions', t => {
+  const f = setup(t);
+  const offer = f.state.data.quotes[0];
+  const args = {name:'Policy',quote_ids:[offer.id],notes:[]};
+  const comparison = committed(f.write('comparisons.create',args)).comparison;
+  committed(f.clock(offer.expires_at));
+  for (const [name, fields] of [['create',args], ['update',{id:comparison.id,comparison_revision:1,quote_ids:args.quote_ids,notes:[]}]]) {
+    assert.equal(f.write('comparisons.'+name,fields).status,'quote_not_current');
+  }
+  assert.deepEqual(f.state.data.comparisons,[comparison]);
+});

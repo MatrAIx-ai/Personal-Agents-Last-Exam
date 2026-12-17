@@ -3,7 +3,7 @@ const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).
 const labels={bi_per_person_cents:'Bodily injury / person',bi_per_accident_cents:'Bodily injury / accident',property_damage_cents:'Property damage',collision_deductible_cents:'Collision deductible',comprehensive_deductible_cents:'Comprehensive deductible',um_per_person_cents:'Uninsured motorist / person',um_per_accident_cents:'Uninsured motorist / accident',medical_payments_cents:'Medical payments',rental_daily_cents:'Rental / day',rental_total_cents:'Rental / total',rental_days:'Rental days',roadside_limit_cents:'Roadside limit',gap:'GAP',pip:'PIP'};
 let csrf,workspace,version,now,busy=false,section='Quotes';const selected=new Set(),pending=new Map();
 const root=document.querySelector('#app'),nav=el('nav',{'aria-label':'Coverline navigation'}),status=el('p',{id:'status',role:'status','aria-live':'polite'}),content=el('div'),dialog=el('dialog');
-root.append(el('header',{},el('div',{class:'brand'},el('span',{'aria-hidden':'true'},'◒'),'coverline'),nav,el('small',{},'Personal auto')),el('main',{},status,content,el('p',{class:'footer'},'Coverline demo · No policies or payments')),dialog);
+root.append(el('header',{},el('div',{class:'brand'},el('span',{'aria-hidden':'true'},'◒'),'coverline'),nav,el('small',{},'Personal auto')),el('main',{},status,content,el('p',{class:'footer'},'Quotes only · Coverage starts after enrollment with your insurer')),dialog);
 const button=(label,fn,cls='')=>el('button',{type:'button',class:cls,onclick:()=>Promise.resolve().then(fn).catch(error)},label);
 function error(e){status.textContent=e.message;status.className='error';if(dialog.open){let area=dialog.querySelector('.form-error');if(!area){area=el('p',{class:'form-error',role:'alert'});dialog.lastChild.before(area);}area.textContent=e.message;}}
 async function request(url,method='GET',value){const r=await fetch(url,{method,headers:method==='POST'?{'Content-Type':'application/json','X-Pale-CSRF':csrf}:{},...(method==='POST'?{body:JSON.stringify(value)}:{})});const out=await r.json();if(!r.ok)throw Error(out.error||'Request failed.');return out;}
@@ -24,9 +24,9 @@ async function action(fn) {
 async function refresh(){const r=await call('workspace.get');workspace=r.workspace;now=r.now;render();status.textContent='Quotes as of '+date(now)+' PT';status.className='';}
 const latest=k=>workspace[k].reduce((a,b)=>!a||b.revision>a.revision?b:a,null),provider=id=>workspace.providers.find(p=>p.id===id),row=(label,value)=>el('div',{class:'row'},el('span',{},label),el('strong',{},value));
 const formatTerm=(key,t)=>!t||!['requested','offered'].includes(t.status)?human(t?.status||'unknown'):typeof t.value==='boolean'?(t.value?'Included':'No'):key.endsWith('_cents')?money(t.value):String(t.value);
-function open(title,...nodes){dialog.className='';dialog.setAttribute('aria-labelledby','dialog-title');dialog.replaceChildren(el('h2',{id:'dialog-title'},title),...nodes,el('div',{class:'actions'},button('Close',()=>dialog.close())));dialog.showModal();}
+function open(title,...nodes){dialog.className='';dialog.setAttribute('aria-labelledby','dialog-title');dialog.replaceChildren(el('h2',{id:'dialog-title'},title),...nodes.filter(node=>node!=null),el('div',{class:'actions'},button('Close',()=>dialog.close())));dialog.showModal();}
 function render(){nav.replaceChildren(...['Quotes','Profile & coverage','Applications','Saved comparisons','Documents'].map(s=>button(s,()=>action(async()=>{section=s;await refresh();}),s===section?'active':'')),button('Refresh',()=>action(refresh)));content.replaceChildren();if(section==='Quotes')quotes();else if(section==='Profile & coverage')profile();else if(section==='Applications')applications();else if(section==='Saved comparisons')comparisons();else documents();}
-const earlierStatuses = ['superseded', 'historical', 'withdrawn', 'declined'];
+const eligible = q => ['estimate', 'conditional', 'written'].includes(q.display_status);
 
 function termsSummary(q, keys) {
   return keys.map(key => formatTerm(key, q.terms.terms[key])).join(' / ');
@@ -57,11 +57,13 @@ function quoteListEntry(q, updateSelection) {
     el('div', {class: 'quote-price'}, el('strong', {}, money(terms.total_cents)),
       el('span', {}, 'total for ' + terms.term_months + ' months')),
     el('div', {class: 'quote-facts'},
+      el('h4', {}, 'Cost breakdown'),
       row('Premium', money(terms.premium_cents)),
       row('Fees and taxes', money(terms.fees_cents + terms.taxes_cents)),
       row('Payments', terms.installments_cents.every(amount => amount === terms.installments_cents[0])
         ? money(terms.installments_cents[0]) + ' × ' + terms.installments_cents.length
         : 'Varies · see written schedule'),
+      el('h4', {}, 'Coverage highlights'),
       row('Liability limits', termsSummary(q, ['bi_per_person_cents', 'bi_per_accident_cents', 'property_damage_cents'])),
       row('Collision deductible', formatTerm('collision_deductible_cents', terms.terms.collision_deductible_cents)),
       row('Rental reimbursement', terms.terms.rental_daily_cents.status === 'offered'
@@ -88,7 +90,7 @@ function quoteListEntry(q, updateSelection) {
 function quotes() {
   const coverage = latest('coverages');
   const vehicle = latest('profiles').fields.vehicle.value;
-  const current = workspace.quotes.filter(q => !earlierStatuses.includes(q.display_status));
+  const current = workspace.quotes.filter(eligible);
   for (const id of selected) if (!current.some(q => q.id === id)) selected.delete(id);
 
   const compare = button('Compare selected', compareSelected, 'primary');
@@ -112,7 +114,7 @@ function quotes() {
         })))),
     el('div', {class: 'section-head quote-toolbar'},
       el('div', {}, el('h2', {}, 'Quote results'),
-        el('p', {class: 'muted'}, current.length + (current.length === 1 ? ' quote' : ' quotes'))),
+        el('p', {class: 'muted'}, current.length + (current.length === 1 ? ' current quote' : ' current quotes') + ' available to compare')),
       el('div', {class: 'compare-controls'}, selection, compare)),
     current.length
       ? el('div', {class: 'quote-grid'}, current.map(q => quoteListEntry(q, updateSelection)))
@@ -121,11 +123,11 @@ function quotes() {
     el('div', {class: 'actions'}, workspace.providers.map(insurer =>
       button('Review disclosure · ' + insurer.name, () => action(() => prepare(insurer.id))))));
 
-  const old = workspace.quotes.filter(q => earlierStatuses.includes(q.display_status));
+  const old = workspace.quotes.filter(q => !eligible(q));
   if (old.length) content.append(el('h3', {class: 'spaced'}, 'Earlier offer versions'), ...old.map(q =>
-    el('div', {class: 'document'},
-      el('div', {}, provider(q.provider_id).name,
-        el('small', {}, human(q.display_status) + ' · Quote version ' + q.quote_revision + ' · Expires ' + date(q.expires_at))),
+    el('div', {class: 'document', 'data-archived': q.id},
+      el('div', {}, provider(q.provider_id).name + ' · ' + money(q.terms.total_cents),
+        el('small', {}, human(q.display_status) + ' · Quote version ' + q.quote_revision + ' · Valid until ' + date(q.expires_at) + ' PT · Read only')),
       button('Read original', () => quoteDetails(q)))));
   updateSelection();
 }
@@ -137,10 +139,10 @@ function disclosureFields(payload) {
   const details = el('div', {class: 'disclosure-fields'});
   for (const [key, value] of Object.entries(payload)) {
     if (Array.isArray(value)) {
-      details.append(el('h3', {}, human(key)), value.map(item => disclosureFields(item)));
+      details.append(el('h3', {}, human(key)), ...value.map(item => disclosureFields(item)));
     } else if (key === 'terms') {
       details.append(el('h3', {}, 'Coverage limits and deductibles'),
-        Object.entries(value).map(([term, amount]) => row(labels[term] || human(term), formatTerm(term, amount))));
+        ...Object.entries(value).map(([term, amount]) => row(labels[term] || human(term), formatTerm(term, amount))));
     } else if (value && typeof value === 'object') {
       details.append(el('h3', {}, human(key)), disclosureFields(value));
     } else {
@@ -164,17 +166,23 @@ function comparisonRow(label, quotes, value) {
   return el('tr', {}, el('th', {scope: 'row'}, label), quotes.map(quote => el('td', {}, value(quote))));
 }
 
-function compareSelected() {
+async function compareSelected() {
+  const ids = [...selected];
+  await action(refresh);
+  if (ids.some(id => !selected.has(id))) {
+    status.textContent = 'An offer changed. Review the current results before comparing.';
+    return;
+  }
   const quotes = workspace.quotes.filter(quote => selected.has(quote.id));
   if (quotes.length) showComparison(quotes);
 }
 
-function showComparison(quotes, savedName) {
+function showComparison(quotes, savedName, statuses) {
   const table = el('table', {class: 'quote-comparison-table'},
     el('thead', {}, el('tr', {},
       el('th', {scope: 'col'}, 'Quote terms'),
       quotes.map(q => el('th', {scope: 'col'}, provider(q.provider_id).name,
-        el('span', {class: 'comparison-version'}, 'Version ' + q.quote_revision + ' · ' + human(q.display_status)))))),
+        el('span', {class: 'comparison-version'}, 'Version ' + q.quote_revision + (savedName ? ' · Saved as ' + human(statuses.find(item => item.quote_id === q.id).status) + ' · Now ' : ' · ') + human(q.display_status)))))),
     el('tbody', {},
       comparisonRow('Total cost', quotes, q => money(q.terms.total_cents) + ' / ' + q.terms.term_months + ' months'),
       comparisonRow('Premium', quotes, q => money(q.terms.premium_cents)),
@@ -204,6 +212,7 @@ function showComparison(quotes, savedName) {
   dialog.lastChild.prepend(button('Save comparison', () => action(async () => {
     if (!name.reportValidity()) return;
     await write('comparisons.create', {name: name.value, quote_ids: quotes.map(q => q.id), notes: []}, observed);
+    selected.clear();
     section = 'Saved comparisons';
     await refresh();
     dialog.close();
@@ -225,7 +234,7 @@ function comparisons() {
       quotes.map(q => row(provider(q.provider_id).name + ' · Quote version ' + q.quote_revision,
         money(q.terms.total_cents) + ' · ' + human(q.display_status))),
       el('div', {class: 'actions'},
-        button('Open comparison', () => showComparison(quotes, comparison.name), 'primary'),
+        button('Open comparison', () => showComparison(quotes, comparison.name, saved.statuses), 'primary'),
         button('Download comparison', async () => {
           const {file} = await call('comparisons.export', {id: comparison.id, revision: saved.revision});
           download(file.filename, file.mime_type, Uint8Array.from(atob(file.base64), character => character.charCodeAt(0)));

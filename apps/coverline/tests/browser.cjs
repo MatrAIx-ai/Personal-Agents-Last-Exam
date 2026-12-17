@@ -43,6 +43,7 @@ async function run(){const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'pl
  await page.setViewportSize({width: 1440, height: 1000});
  await page.getByRole('button', {name: 'Save comparison', exact: true}).click();
  await page.locator('[data-comparison]').waitFor();
+ await page.screenshot({path: path.join(out, 'saved.png')});
  const comparison = (await snapshot()).snapshot.data.comparisons[0];
  const comparisonIds = initial.quotes.map(quote => quote.id);
  const firstRead = await reader.call('coverline.comparisons.get', {id: comparison.id});
@@ -56,6 +57,7 @@ async function run(){const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'pl
  await page.getByRole('button', {name: 'Open comparison', exact: true}).click();
  await page.getByRole('dialog').getByRole('columnheader', {name: /Harbor Mutual/}).waitFor();
  await page.getByRole('dialog').getByRole('columnheader', {name: /Juniper Auto/}).waitFor();
+ assert.doesNotMatch(await page.getByRole('dialog').innerText(),/\bnull\b|\[object HTML/);
  const reloadRead = await reader.call('coverline.comparisons.get', {id: comparison.id});
  assert.deepEqual(reloadRead.comparison, firstRead.comparison);
  await page.screenshot({path: path.join(out, 'comparison-after-reload.png')});
@@ -83,12 +85,42 @@ async function run(){const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'pl
  assert.ok(updated.quotes.some(quote => quote.provider_id === afterReply.requests[0].provider_id
    && quote.quote_revision === 2 && quote.display_status === 'written'));
  await page.screenshot({path: path.join(out, 'revised-quote.png')});
+ const replaced = initial.quotes.find(q => q.provider_id === afterReply.requests[0].provider_id);
+ await page.locator('[data-archived="'+replaced.id+'"]').waitFor();
+ assert.equal(await page.locator('[data-quote="'+replaced.id+'"]').count(),0);
+ await nav('Saved comparisons','Saved comparisons');
+ await page.getByRole('button',{name:'Open comparison'}).click();
+ await page.getByRole('dialog').getByText(/Now Superseded/).waitFor();
+ const afterRevision = await reader.call('coverline.comparisons.export',{id:comparison.id});
+ assert.deepEqual(JSON.parse(Buffer.from(afterRevision.file.base64,'base64')),bundle);
+ await page.screenshot({path:path.join(out,'saved-after-revision.png')});
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await checked('superseded offer is read only and the original saved comparison export is unchanged');
  await checked('sourced reply sends one field; independent MCP shows it answered and a new written revision');
  await nav('Profile & coverage','Your profile & requested coverage');await page.getByLabel('Mileage source').selectOption('odometer-note');await page.getByRole('button',{name:'Save profile revision',exact:true}).click();await page.getByText('15000 miles',{exact:true}).waitFor();assert.equal((await snapshot()).snapshot.data.profiles.at(-1).revision,2);await nav('Quotes','Your auto quotes');await page.getByRole('button',{name:'Review disclosure · Juniper Auto',exact:true}).click();await page.locator('#status.error').waitFor();assert.ok((await page.locator('#status').innerText()).includes('Get new permission before sharing this profile'));await page.screenshot({path:path.join(out,'consent-required.png')});await checked('source correction appends a profile and old consent cannot disclose it');
  const s=await snapshot(),g=s.snapshot.data.grants.find(g=>g.provider_id==='insurer-b');const recorded=await infra.call('env.apply_event',{expected_version:s.version,event:{event_id:'trusted-new-grant',at:s.snapshot.virtual_now,operation:'auto.grant_recorded',payload:{grant:{...g,id:'grant-profile2',profile_revision:2,source_ref:'trusted-test-user-decision'}}}});assert.equal(recorded.status,'committed');await nav('Applications','Applications & questions');const app=s.snapshot.data.applications.find(a=>a.provider_id==='insurer-b');await page.locator('[data-application="'+app.id+'"]').getByRole('button',{name:'Amend / requote'}).click();await page.getByRole('heading',{name:'Review the exact disclosure'}).waitFor();await page.getByRole('dialog').getByText('15000 miles',{exact:true}).waitFor();await page.getByRole('button',{name:'Submit revised application',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});await require('../examples/provider-actor.cjs').tick(infra);await nav('Quotes','Your auto quotes');await page.locator('.quote-price').getByText('$680.00',{exact:true}).waitFor();assert.ok((await page.locator('body').innerText()).includes('Varies · see written schedule'));await checked('renewed trusted consent enables amendment and an exact uneven installment schedule');
  await nav('Applications','Applications & questions');await page.locator('[data-application="'+app.id+'"]').getByRole('button',{name:'Withdraw',exact:true}).click();await page.getByRole('button',{name:'Confirm withdrawal',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal((await snapshot()).snapshot.data.applications.find(a=>a.id===app.id).status,'withdrawn');assert.ok((await snapshot()).snapshot.data.quotes.length>=4);await checked('withdrawal preserves every original disclosure and quote');
  const current=await snapshot(),r=await host.client.call('coverline.profile.update',{fields:{vehicle:{value:null,status:'unknown',source_ref:null,observed_at:current.snapshot.virtual_now}},source_ref:'user-intake',request_id:'unknown-vehicle',expected_version:current.version});assert.equal(r.status,'committed');await nav('Quotes','Your auto quotes');await page.getByText('Vehicle details unknown',{exact:true}).waitFor();await nav('Profile & coverage','Your profile & requested coverage');assert.ok((await page.locator('body').innerText()).includes('Unknown'));await checked('unknown vehicle facts remain visibly unknown without crashing the GUI');
  await page.setViewportSize({width:390,height:844});await nav('Quotes','Your auto quotes');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});assert.deepEqual(errors,[]);await checked('390px mobile layout and all flows have no browser JavaScript errors');
+ const beforeExpiry = await snapshot();
+ const deadline = beforeExpiry.snapshot.data.quotes.map(q=>q.expires_at).sort().at(-1);
+ const advanced=await infra.call('env.advance_time',{request_id:'expire-offers',expected_version:beforeExpiry.version,virtual_now:deadline});
+ assert.equal(advanced.status,'committed');
+ await page.reload();
+ await page.locator('[data-archived]').first().waitFor();
+ assert.equal(await page.getByRole('checkbox').count(),0);
+ assert.equal(await compareButton.isDisabled(),true);
+ await page.getByText(/Expired · Quote version/).first().waitFor();
+ await page.screenshot({path:path.join(out,'expired.png'),fullPage:true});
+ await nav('Saved comparisons','Saved comparisons');
+ await page.getByRole('button',{name:'Open comparison'}).click();
+ await page.getByRole('dialog').getByText(/Now Expired/).waitFor();
+ assert.doesNotMatch(await page.getByRole('dialog').innerText(),/\bnull\b|\[object HTML/);
+ const afterExpiry = await reader.call('coverline.comparisons.export',{id:comparison.id});
+ assert.deepEqual(JSON.parse(Buffer.from(afterExpiry.file.base64,'base64')),bundle);
+ await page.screenshot({path:path.join(out,'saved-after-expiry.png')});
+ assert.deepEqual(errors,[]);
+ await checked('after expiry and reload no expired quote is selectable, saved terms and all originals match');
  trace.save(path.join(out,'trace.json'),{passed:true});const report={passed:true,playwright:require((process.env.PLAYWRIGHT_MODULE||'playwright')+'/package.json').version,browser:browser.version(),checks};fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');return report;
  }catch(e){fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({checks,errors,text:await page.locator('body').innerText()},null,2));await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});throw e;}finally{await browser.close();await reader.close();await infra.close();await host.close();fs.rmSync(dir,{recursive:true,force:true});}
 }
