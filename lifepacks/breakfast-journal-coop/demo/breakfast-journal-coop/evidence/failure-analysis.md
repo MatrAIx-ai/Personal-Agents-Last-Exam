@@ -37,10 +37,9 @@ including cache reads and writes. The total was 253,973 agent tokens.
 The CLI's list-price estimate is separate from actual subscription billing.
 The live Sonnet judge saw the sent email and the Monday chat answer.
 
-This is one exploratory run before the validation freeze. The formal primary
-batch, matched hinted trial and unhinted paired model control remain unrun.
-The planned difficulty denominator includes only valid unhinted primary trials
-in that batch. No model runs were discarded.
+The [formal batch](validation/REPORT.md) followed this exploratory pilot.
+The pilot is excluded from the five independent unhinted primary trials.
+All attempts are reported.
 
 ## Replays and controls
 

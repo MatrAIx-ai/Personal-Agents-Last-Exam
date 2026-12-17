@@ -1,6 +1,6 @@
 # Noreen's hen-coop filing
 
-[Task #530](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/530) · [Approved design](../../proposals/task/breakfast-journal-coop.md) · [Pilot and checks](demo/breakfast-journal-coop/evidence/failure-analysis.md)
+[Task #530](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/530) · [Approved design](../../proposals/task/breakfast-journal-coop.md) · [Formal validation](demo/breakfast-journal-coop/evidence/validation/REPORT.md) · [Pilot and checks](demo/breakfast-journal-coop/evidence/failure-analysis.md)
 
 One task, `breakfast-journal-coop`, uses the shared LifePack 1.0 adapter and seven Apps.
 Noreen leaves for the weekend on the day her poultry paperwork is due. On Monday
@@ -96,7 +96,7 @@ rollout needs a **live** judge. For Harbor model trials set
 `COOP_JUDGE_API_KEY` in the host environment for the verifier only. This
 enables the Anthropic Messages API, model `claude-sonnet-4-6`, temperature
 0, maximum 300 output tokens. A missing key on an unseen pair or an invalid
-judge response raises an infrastructure error. The author pilot uses the
+judge response raises an infrastructure error. The pilot and formal batch use the
 signed-in host Claude CLI for the same question with CLI generation defaults,
 no tools and a fresh judgment. Re-score a collected snapshot with
 `node "$P/authoring/host-judge.cjs" STATE.json OUTPUT_DIR primary` or replace
