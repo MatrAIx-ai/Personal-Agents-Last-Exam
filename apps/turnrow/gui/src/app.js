@@ -1143,8 +1143,9 @@ async function showSell(r) {
   const settle = n => {if (n === previewRead) {delete preview.dataset.loading; preview.removeAttribute('aria-busy'); working.remove();}};
   const update = async () => {
     const a = sellArgs(form);
-    if (!a.ticket_ids.length || !a.price_per_ticket_cents) return;
     const mine = ++previewRead;
+    // With no seat ticked or no price, there is no payout to show: the box says so again (and an older read is dropped).
+    if (!a.ticket_ids.length || !a.price_per_ticket_cents) {settle(mine); preview.textContent = 'Choose seats and a price to see your payout.'; return;}
     // A price outside the tools' range is not sent for a preview, which would be refused: the form's own message (beside
     // List tickets) is the only one that names it.
     if (!(a.price_per_ticket_cents >= 100 && a.price_per_ticket_cents <= CAP_CENTS)) {settle(mine); preview.textContent = 'Your payout shows for a price from ' + money(100) + ' to ' + money(CAP_CENTS) + ' per ticket.'; return;}

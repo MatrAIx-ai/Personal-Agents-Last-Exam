@@ -151,6 +151,17 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || null};
     return {...h, agent: counted(agent), world, write};
   }
+  // A picture that does not load is a failure: every /img/ request must answer 200. The test's own loads and reloads
+  // (pg.navigating) abort what the page still had in flight (net::ERR_ABORTED): those are counted apart, in
+  // report.aborted_by_navigation, and never as a failed picture; any other failed picture fails the run.
+  function watchPictures(pg, run) {
+    pg.on('response', r => {if (/\/img\//.test(new URL(r.url()).pathname)) {report.image_requests = (report.image_requests || 0) + 1; if (r.status() !== 200) report.console.push({run, type: 'image', text: 'image request ' + r.url() + ' answered ' + r.status(), expected: false});}});
+    pg.on('requestfailed', r => {
+      if (!/\/img\//.test(new URL(r.url()).pathname)) return;
+      if (pg.navigating && /ERR_ABORTED/.test(r.failure()?.errorText || '')) {report.aborted_by_navigation = (report.aborted_by_navigation || 0) + 1; return;}
+      report.console.push({run, type: 'image', text: 'image request failed ' + r.url(), expected: false});
+    });
+  }
   async function open(h, viewport = DESKTOP) {
     const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
     const page = await context.newPage();
@@ -173,15 +184,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       if (where === '/api/tools' && r.ok()) c.done = r.json().then(x => {page.discovered = new Set(x.tools.map(t => t.name));}, () => {});
       else if (!r.ok()) c.done = r.json().then(x => {c.error = String(x.error || '');}, () => {c.error = '';});
     });
-    // A picture that does not load is a failure: every /img/ request must answer 200.
-    page.on('response', r => {if (/\/img\//.test(new URL(r.url()).pathname)) {report.image_requests = (report.image_requests || 0) + 1; if (r.status() !== 200) report.console.push({run: h.run, type: 'image', text: 'image request ' + r.url() + ' answered ' + r.status(), expected: false});}});
-    // The test's own reloads and navigations (page.navigating) abort what the page still had in flight (net::ERR_ABORTED):
-    // those are counted apart, in report.aborted_by_navigation, and never as a failed picture; any other failed picture fails.
-    page.on('requestfailed', r => {
-      if (!/\/img\//.test(new URL(r.url()).pathname)) return;
-      if (page.navigating && /ERR_ABORTED/.test(r.failure()?.errorText || '')) {report.aborted_by_navigation = (report.aborted_by_navigation || 0) + 1; return;}
-      report.console.push({run: h.run, type: 'image', text: 'image request failed ' + r.url(), expected: false});
-    });
+    watchPictures(page, h.run);
     page.navigating = true;
     try {await page.goto(h.accessUrl); await after(page, 0);} finally {page.navigating = false;}
     return page;
@@ -1052,8 +1055,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await reload(page); check('P a reload keeps the filtered list', same(await cardsOf(page), first) && page.url().endsWith(hash));
       await nav(page, '#/sales'); await act(page, () => page.goBack()); check('P back returns to the filtered list', same(await cardsOf(page), first) && page.url().endsWith(hash));
       await act(page, () => page.goForward()); check('P forward returns to Sales', page.url().endsWith('#/sales'));
-      const direct = await page.context().newPage(); direct.setDefaultTimeout(20000);
-      await direct.goto(a.url + '/' + hash.replace(/^#/, '#')); await after(direct, 0).catch(() => {});
+      const direct = await page.context().newPage(); direct.setDefaultTimeout(20000); watchPictures(direct, a.run);
+      direct.navigating = true;
+      try {await direct.goto(a.url + '/' + hash.replace(/^#/, '#')); await after(direct, 0).catch(() => {});} finally {direct.navigating = false;}
       check('P a direct visit to the filtered address shows the same list (with the session cookie)', same(await cardsOf(direct), first)); await direct.close();
       return 'The address ' + hash + ' shows ' + first.length + ' shows after reload, back/forward and a direct visit';
     });
@@ -1845,7 +1849,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'Refresh: "' + again.status + '"; Explore: ' + ex.hash + ', ' + ex.rows + ' rows, "' + ex.status + '"; event page: sort ' + ev.sort + ' at ' + ev.hash.replace(SJ, '…') + '; then "' + ok.head + '", "' + ok.status + '"';
     });
     await step(pageX, 'A price alert is set over MCP; open it alone (#/alerts/<alert>, as a notice\'s "Open" does). Then the run is reset over Infra MCP (env.reset), so the alert no longer exists; wait, clicking nothing, then 7 s more.',
-      'Within one background check the page\'s re-read finds no such alert and Turnrow\'s Not found page replaces the alert card and its Edit and Delete buttons: tab "Not found · Turnrow", no tab marked, and the status line says what the page showed is no longer on Turnrow (STANDARD 2d\'s exception), never "Up to date." or "The page shows what was read before.". While nothing else changes it does not read the alerts again.', async () => {
+      'Within one background check the page\'s re-read finds no such alert and Turnrow\'s Not found page replaces the alert card and its Edit and Delete buttons: tab "Not found · Turnrow", no tab marked, and the status line says what the page showed is no longer on Turnrow, never "Up to date." or "The page shows what was read before.". While nothing else changes it does not read the alerts again.', async () => {
       const mark0 = pageX.calls.length;
       const o = await goneCase(pageX, 'alert', 'check');
       const mark = pageX.calls.length;
@@ -2181,8 +2185,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     // Reads outside the page's own read: the Sell form's payout preview, and the listing a price alert dialog looks up
     // after "already fits". While each waits, what was shown stays (dimmed) or the dialog says what it is waiting for.
-    const outsideReads = pg => step(pg, 'At ' + pg.viewportSize().width + ' px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked). Then open "Set price alert" on the event page, enter €1,000 as the maximum and click "Save alert" while the read of the listing that already fits is held back the same way.',
-      'While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with "Working out your payout…" under it; then the payout for €31 replaces it. After "already fits", the dialog says it is looking up that listing while the read waits, then shows the listing.', async () => {
+    const outsideReads = pg => step(pg, 'At ' + pg.viewportSize().width + ' px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open "Set price alert" on the event page, enter €1,000 as the maximum and click "Save alert" while the read of the listing that already fits is held back the same way.',
+      'While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with "Working out your payout…" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After "already fits", the dialog says it is looking up that listing while the read waits, then shows the listing.', async () => {
       await x.world.reset();
       const wait = async gate => {const t0 = Date.now(); while (!gate.held.n && Date.now() - t0 < 8000) await pg.waitForTimeout(50);};
       await nav(pg, '#/sell/' + WP);
@@ -2192,14 +2196,18 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       let gate = await holdBack(pg, 'turnrow.fees.preview');
       await pg.fill('input[name=price]', '31');
       await wait(gate);
-      // The dimming fades in over 0.2 s (the page's transition): wait for it, up to 2 s.
-      await pg.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-preview]')).opacity) < 1, null, {timeout: 2000}).catch(() => {});
+      // The dimming fades in over 0.2 s (the page's transition): wait for it to settle, up to 2 s, before reading it.
+      await pg.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-preview]')).opacity) <= 0.56, null, {timeout: 2000}).catch(() => {});
       const during = {text: await text(pg, '[data-preview]'), working: await pg.locator('[data-preview] [data-working]').count(), loading: await pg.getAttribute('[data-preview]', 'data-loading'),
         opacity: await pg.evaluate(() => getComputedStyle(document.querySelector('[data-preview]')).opacity), held: gate.held.n};
       gate.release();
       await pg.waitForFunction(t => !document.querySelector('[data-preview]').hasAttribute('data-loading') && document.querySelector('[data-preview]').innerText.trim() !== t, first, {timeout: 8000});
       await unplant(pg);
       const after = await text(pg, '[data-preview]');
+      // With no seat ticked the box no longer shows a payout.
+      await pg.uncheck('input[name=ticket] >> nth=0');
+      await pg.waitForFunction(() => document.querySelector('[data-preview]').innerText.trim() === 'Choose seats and a price to see your payout.', null, {timeout: 8000}).catch(() => {});
+      const cleared = await text(pg, '[data-preview]');
       await nav(pg, '#/show/' + WP);
       await pg.click('[data-action=set-alert]'); await dialog(pg);
       await pg.fill('dialog input[name=max]', '1000');
@@ -2214,7 +2222,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await pg.click('dialog [data-action=dialog-cancel]');
       const quote = (await x.agent.call('turnrow.fees.preview', {side: 'sell', ticket_ids: [(await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets[0].ticket_id], price_per_ticket_cents: 3100})).quote;
       check('V at ' + pg.viewportSize().width + ' px a read outside the page\'s own keeps what was shown, dimmed, or says what it waits for (the payout preview; the listing that already fits)', during.held >= 1 && during.working === 1 && during.text === first + ' — Working out your payout…' && first.includes('You receive')
-        && during.loading === '' && Number(during.opacity) < 1 && after !== first && !after.includes('Working out') && after.includes(money(quote.payout_cents)) && looking.held >= 1 && looking.extra === 'Looking up the listing that already fits…'
+        && during.loading === '' && Number(during.opacity) <= 0.56 && cleared === 'Choose seats and a price to see your payout.' && after !== first && !after.includes('Working out') && after.includes(money(quote.payout_cents)) && looking.held >= 1 && looking.extra === 'Looking up the listing that already fits…'
         && /already matches/.test(looking.error) && /This listing already fits/.test(found), {first, during, after, looking, found: found.slice(0, 80)});
       return 'Payout while the read waits: "' + during.text.slice(0, 50) + '…" with "Working out your payout…" (opacity ' + during.opacity + '); then "' + after.slice(0, 50) + '…"; alert dialog while the lookup waits: "' + looking.extra + '"; then "' + found.slice(0, 40) + '…"; MCP payout at €31.00: ' + money(quote.payout_cents);
     });

@@ -173,12 +173,16 @@ function validateSeed(ctx, data) {
     need(same(l.price_history[0].at, l.created_at) && l.price_history.every((p, i) => i === 0 || forward(l, l.price_history[i - 1], p)),
       label + ' price history must start at created_at and be in time order.');
     const notYet = new Set(madeAt.get(l.show_id + '|' + instant(l.created_at)).filter(j => j >= i).map(j => data.listings[j].listing_id));
-    // A ticket voided at the instant a listing of it was made and ended there (taken down, or its seats all sold; a refund
-    // needs the ticket held, so it comes after that end) was not void yet when it was listed. A listing still up at that
-    // instant gets no such reading.
-    const t = instant(l.created_at), soldThen = new Set(data.sales.filter(x => x.listing_id === l.listing_id && instant(x.sold_at) === t).flatMap(x => x.ticket_ids));
-    const ended = l.delisted_at !== null && instant(l.delisted_at) === t || l.ticket_ids.every(id => soldThen.has(id));
-    const unvoid = k => ended && l.ticket_ids.includes(k.ticket_id) && k.voided_at !== null && instant(k.voided_at) === t ? {...k, voided_at: null, void_reason: null} : k;
+    // A ticket voided at the instant a listing of it was made and ended there (taken down, or its seats all sold in sales
+    // the seller then cancelled at that instant; a refund needs the ticket held, so it comes after) was not void yet when it
+    // was listed. A listing still up at that instant gets no such reading, and nor does a ticket in a sale still live then
+    // (not cancelled by that instant): a voided ticket is never also owed to a buyer.
+    const t = instant(l.created_at), undoneBy = x => x.cancelled_at !== null && instant(x.cancelled_at) <= t;
+    const undone = new Set(data.sales.filter(x => x.listing_id === l.listing_id && instant(x.sold_at) === t && undoneBy(x)).flatMap(x => x.ticket_ids));
+    const live = new Set(data.sales.filter(x => instant(x.sold_at) <= t && !undoneBy(x)).flatMap(x => x.ticket_ids));
+    const ended = l.delisted_at !== null && instant(l.delisted_at) === t || l.ticket_ids.every(id => undone.has(id));
+    const unvoid = k => ended && l.ticket_ids.includes(k.ticket_id) && !live.has(k.ticket_id) && k.voided_at !== null && instant(k.voided_at) === t
+      ? {...k, voided_at: null, void_reason: null} : k;
     const prior = {...data, listings: data.listings.filter(x => !notYet.has(x.listing_id)), sales: data.sales.filter(s => !notYet.has(s.listing_id)), wallet: data.wallet.map(unvoid)};
     const before = V.state(forShow(prior, l.show_id), l.created_at);
     need(showAt(l.show_id, l.created_at)?.listing_open, label + ' was created when its show was not open for listing.');

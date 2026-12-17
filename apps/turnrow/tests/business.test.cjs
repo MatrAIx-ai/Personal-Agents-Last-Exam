@@ -891,7 +891,7 @@ test('T15: one activity row per committed write or applied event, none for a rep
   assert.deepEqual(notices(f).map(n => n.kind), ['sale']);
 });
 
-test('Same instant (STANDARD 9b): list, delist and list a ticket again, sell and cancel then list again, an instant sale at the listing\'s creation, and file, withdraw or have decided and file a claim again, all at one unchanged virtual instant; two listings active at once or two open claims still fail, in either stored order', () => {
+test('Same instant: list, delist and list a ticket again, sell and cancel then list again, an instant sale at the listing\'s creation, and file, withdraw or have decided and file a claim again, all at one unchanged virtual instant; two listings active at once or two open claims still fail, in either stored order', () => {
   const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
   const rejected = (f, mutate, pattern) => {const seed = f.data; mutate(seed); assert.throws(() => plugin.validateSeed(ctxOf(f), seed), {code: 'invalid_seed', message: pattern});};
   const at = f => f.ctx.virtual_now;
@@ -951,7 +951,7 @@ test('Same instant (STANDARD 9b): list, delist and list a ticket again, sell and
   for (const n of [1, 2]) assert.equal(w.call('turnrow.purchases.create', {listing_id: m.listing_id, quantity: 1, max_total_cents: 1000000}).purchase.quantity, 1, 'purchase ' + n);
 });
 
-test('Same instant after a sale (STANDARD 9b): a sale event leaves the clock at its time, and the seller then delists the rest, changes the price or the split rule, or edits, sells and edits again at that instant; anything stored at an earlier instant still binds the sale', () => {
+test('Same instant after a sale: a sale event leaves the clock at its time, and the seller then delists the rest, changes the price or the split rule, or edits, sells and edits again at that instant; anything stored at an earlier instant still binds the sale', () => {
   const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
   const rejected = (f, mutate, pattern) => {const seed = f.data; mutate(seed); assert.throws(() => plugin.validateSeed(ctxOf(f), seed), {code: 'invalid_seed', message: pattern});};
   const T0 = '2026-12-08T20:10:00+01:00', MID = '2026-12-08T20:30:00+01:00', T1 = '2026-12-08T21:00:00+01:00';
@@ -1049,7 +1049,7 @@ test('Same instant after a sale (STANDARD 9b): a sale event leaves the clock at 
   rejected(q, pairsAt(T1), /pairs_only with an odd number of seats/);
 });
 
-test('Same instant across kinds (STANDARD 9b): a match_lowest sale, then a purchase that buys out the listing it matched; tickets bought, listed, delisted and refunded; all at one instant, while the same records at an earlier instant still fail', () => {
+test('Same instant across kinds: a match_lowest sale, then a purchase that buys out the listing it matched; tickets bought, listed, delisted and refunded; all at one instant, while the same records at an earlier instant still fail', () => {
   const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
   const rejected = (f, mutate, pattern) => {const seed = f.data; mutate(seed); assert.throws(() => plugin.validateSeed(ctxOf(f), seed), {code: 'invalid_seed', message: pattern});};
   const {sellerFee} = require('../src/pricing.cjs');
@@ -1090,6 +1090,26 @@ test('Same instant across kinds (STANDARD 9b): a match_lowest sale, then a purch
   // A listing still up when its tickets were voided at that instant, or tickets voided before it was listed, still fail.
   rejected(h, s => {Object.assign(s.listings.find(l => l.listing_id === listed.listing_id), {delisted_at: null, status: 'active'});}, /not held then/);
   rejected(h, s => {for (const k of s.wallet) if (ids.includes(k.ticket_id)) k.voided_at = '2026-12-10T11:00:00+01:00';}, /not held then/);
+  // The same with the listing ended by sales at that instant that the seller cancelled: both seats sold, the sale
+  // cancelled, the purchase refunded; or one seat sold and cancelled, the other taken down, then the refund. A sale that
+  // is still live (not cancelled) keeps its seats owed to the buyer: those tickets can never also be voided and refunded.
+  const refundAfter = steps => {
+    const g = request(2), p = buyO2(g).purchase;
+    g.event(DELIVERY);
+    g.event({event_id: 'bsc-moved', at: '2026-12-10T12:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-19T13:30:00+01:00', new_ends_at: '2026-12-19T15:30:00+01:00'}});
+    const mine = g.call('turnrow.wallet.list', {show_id: SJ}).tickets.filter(k => k.purchase_id === p.purchase_id).map(k => k.ticket_id);
+    const l = g.call('turnrow.listings.create', {ticket_ids: mine, price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+    steps(g, l);
+    assert.equal(g.call('turnrow.purchases.refund', {id: p.purchase_id}).purchase.status, 'refunded');
+    return g;
+  };
+  const sellNow = (g, l, id, quantity) => g.event({event_id: id, at: g.ctx.virtual_now, operation: 'sale.create', payload: {sale_id: id, quantity, listing_ref: {seller_account_id: 'acct-ines', show_id: SJ, seats: l.seat_ids},
+    buyer: {label: 'Paul W.', transfer_to: id + '@market.turnrow.example'}}});
+  const live = id => s => {Object.assign(s.sales.find(x => x.sale_id === id), {cancelled_at: null, cancelled_by: null, status: 'awaiting_delivery'});};
+  const soldOut = refundAfter((g, l) => {sellNow(g, l, 'sale-out', 2); g.call('turnrow.sales.cancel', {id: 'sale-out'});});
+  rejected(soldOut, live('sale-out'), /not held then/);
+  const partly = refundAfter((g, l) => {sellNow(g, l, 'sale-part', 1); g.call('turnrow.sales.cancel', {id: 'sale-part'}); g.call('turnrow.listings.delist', {id: l.listing_id});});
+  rejected(partly, live('sale-part'), /not held then/);
 });
 
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {
@@ -1521,7 +1541,7 @@ test('The import scripts send the contact URL only to the Wikimedia sources; eve
   }
 });
 
-test('Extreme values (STANDARD 2c): every date, time, number and offset input answers 0001-01-01, 9999-12-31, date-times at either end, 0, negatives and 2^53 with invalid_arguments, one of Turnrow\'s own refusals (invalid_deadline for a time outside 2025-01-01 to 9999-12-31 in the account\'s zone) or a valid (possibly empty) result, never an internal error', () => {
+test('Extreme values: every date, time, number and offset input answers 0001-01-01, 9999-12-31, date-times at either end, 0, negatives and 2^53 with invalid_arguments, one of Turnrow\'s own refusals (invalid_deadline for a time outside 2025-01-01 to 9999-12-31 in the account\'s zone) or a valid (possibly empty) result, never an internal error', () => {
   const {input} = require('./harness.cjs');
   const f = onDataset(), BIG = 2 ** 53, outcomes = {};
   // Every Turnrow error carries a code from this list; anything else (a RangeError, an output that breaks its schema)
