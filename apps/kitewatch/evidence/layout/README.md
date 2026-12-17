@@ -10,7 +10,9 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 
 ## Result
 
-**This code (`7624e29`, the last cycle of the re-review fixes of 2026-12-16).** Only the History page changed in a way a pair could see: its two date pickers gained `min` and `max`. It was measured again on `7624e29`, desktop and phone, with `capture/kitewatch.py --only history` (`--port 8946`, and `--phone --port 8947`, into files outside the package), and `capture/merge_facts.py same` found the facts of `candidate.json` and `phone/candidate.json` (1 of 1 page the same, each side). So every facts file, score, report and picture in this folder stands as measured on `1544dd5` (next paragraph). The other changes of `7624e29` show only in error states, input bounds and a redirect, which no pair measures.
+**This code (`caa3a2b`, the last cycle of the re-review fixes of 2026-12-16).** Its changes reach pages a pair measures: titles, descriptions and topics in the data (the watch page shows the topics as hashtags), a hidden loading bar under the top bar, and the guide drawer's Escape and outside click. So every page of every pair, 12 desktop and 9 phone, was measured again on `caa3a2b` with `capture/kitewatch.py` (`--port 8946`, and `--phone --port 8947`, into files outside the package), and `capture/merge_facts.py same` found the facts of `candidate.json` and `phone/candidate.json` unchanged: 12 of 12 pages and 9 of 9. So every facts file, score, report and picture in this folder stands as measured on `1544dd5` (below): desktop 0.7463, phone 0.8603.
+
+**Code `7624e29` (superseded in this branch).** Only the History page changed in a way a pair could see: its two date pickers gained `min` and `max`. It was measured again on `7624e29`, desktop and phone, with `capture/kitewatch.py --only history` (`--port 8946`, and `--phone --port 8947`, into files outside the package), and `capture/merge_facts.py same` found the facts of `candidate.json` and `phone/candidate.json` (1 of 1 page the same, each side). So every facts file, score, report and picture in this folder stands as measured on `1544dd5` (next paragraph). The other changes of `7624e29` show only in error states, input bounds and a redirect, which no pair measures.
 
 **Code `1544dd5` (the re-review fixes of 2026-12-16).** Kitewatch's side of every pair, 12 desktop and 9 phone, was measured again on 2026-12-16 on the code commit `4b23a6e`, again on `136ea36`, which changed 16 titles, and again on `1c9f8a2` and `23f4ece`, which add the GUI standard's A2b and A5b (error states and input caps, which no pair shows), with the same facts all four times, and again on `1544dd5`, whose data changes (titles, and 7 videos the trim moved) changed only the Watch Later page's facts, desktop and phone (desktop 0.6641 to 0.6651) (`capture/reuse_refs.py`, then `capture/kitewatch.py` with `--port 8946` and, `--phone`, `--port 8947`, then `layout_compare.py` and `capture/finish.py`, as under "Commands"), against the committed YouTube facts and pictures, which are unchanged. The fixes changed titles (identifiers removed), descriptions (line breaks), which videos the trim keeps and their pictures, so the facts of 11 pages changed (desktop: home, search, history, Watch Later, playlist; phone: search, channel, playlist, home, history, Watch Later). Every page's score is the same as before to two decimals except desktop `watch-later`, which went from 0.66 to 0.67 (0.6641 to 0.6651) on `1544dd5`: desktop 0.7463 (0.7454 before), phone 0.8603 (0.8601 before). `candidate.json`, `phone/candidate.json`, both `layout-compare.txt`, both reports and the Kitewatch-side pictures are from this run; the older packages' files are unchanged. The text below describes the earlier measurements of this revision.
 
@@ -51,7 +53,7 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 
 **Every score is that of the screen it is shown with.** The report pages (`report/index.html`, `phone/report/index.html`) show this package's Kitewatch pictures, taken in the same run as its facts. The validation documents and the GUI evidence index quote the scores of `layout-compare.txt` and `phone/layout-compare.txt`.
 
-| Pair | YouTube page and state | Kitewatch page and state (this package) | `2423c8f` (reviewed package, invented catalogue) | **this package** |
+| Pair | YouTube page and state | Kitewatch page and state (this package) | `2423c8f` (reviewed package, authored catalogue) | **this package** |
 | --- | --- | --- | ---: | ---: |
 | home | Home feed, signed in (MHTML) | `#/home` | 0.82 | **0.81** |
 | search | Results for "card scraper sharpening", scrolled through 2400 px and back | `#/search/skywatching` | 0.64 | **0.60** (qualitative) |
@@ -77,7 +79,7 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 | phone: watch-later | `m.youtube.com` Watch later (`/playlist?list=WL`), signed in (MHTML) | `#/playlist/pl-ines-watch-later` | 0.97 | **0.94** |
 | **phone average** |  |  | **0.88** | **0.86** |
 
-The `2423c8f` column is the package Chenngzz reviewed on 2026-12-09, on the invented catalogue: its Kitewatch facts are `candidate-2423c8f.json` and `phone/candidate-2423c8f.json`, scored in `layout-compare-2423c8f.txt` and `phone/layout-compare-2423c8f.txt` against the same references.
+The `2423c8f` column is the package Chenngzz reviewed on 2026-12-09, on the catalogue authored for Kitewatch before the real one: its Kitewatch facts are `candidate-2423c8f.json` and `phone/candidate-2423c8f.json`, scored in `layout-compare-2423c8f.txt` and `phone/layout-compare-2423c8f.txt` against the same references.
 
 **Pairs the tool marks "more alike another reference page" in this package: 14 (9 desktop, 5 phone).** The `!` marks are the same 14 as in the layout files of an earlier local amend of this revision (not in this branch), measured on its working tree on 2026-12-14. Against `2423c8f`, phone `playlist` is newly marked and phone `watch` no longer is. YouTube's pages share one frame (the top bar, the guide, and one grid or list beside it), so a Kitewatch page can measure a little closer to another YouTube page than to its own. Each pair's two pictures were looked at side by side, and each shows the same page on both sides.
 
@@ -100,7 +102,7 @@ The `2423c8f` column is the package Chenngzz reviewed on 2026-12-09, on the inve
 
 ## Historical results
 
-The rest of this section describes the earlier rounds, kept for history. Their facts and scores are in the `candidate-*.json` and `layout-compare-*.txt` files of this folder. They were measured on the invented catalogue against the references of their day. Those are today's references, except the desktop notifications pair, which was then scored against YouTube's You page with the panel open (see "Checked on the committed files"):
+The rest of this section describes the earlier rounds, kept for history. Their facts and scores are in the `candidate-*.json` and `layout-compare-*.txt` files of this folder. They were measured on the authored catalogue against the references of their day. Those are today's references, except the desktop notifications pair, which was then scored against YouTube's You page with the panel open (see "Checked on the committed files"):
 - `2d18a4c`, the package before the picture revision: 0.66 desktop, 0.65 phone;
 - `02c2f99`: 0.66 desktop, 0.66 phone;
 - `2a3c2bd`: 0.70 desktop, 0.68 phone;
