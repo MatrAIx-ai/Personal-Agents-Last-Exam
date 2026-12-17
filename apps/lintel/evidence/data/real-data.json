@@ -1,0 +1,116 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "lintel",
+  "timezone": "America/New_York",
+  "product": "Zillow Rentals",
+  "labels": "evidence/data/labels.json",
+  "seed_files": [
+    "fixtures/evaluation/listing-catalog.json"
+  ],
+  "kinds": [
+    {
+      "kind": "listings",
+      "path": "listings",
+      "id_field": "id",
+      "date_field": "listed_at",
+      "public": true,
+      "time_sensitive": true,
+      "catalogue": true,
+      "filters": [
+        "neighborhood",
+        "bedrooms",
+        "pets"
+      ],
+      "distribution_fields": [
+        "bedrooms",
+        "pets"
+      ],
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "identifying_fields": [
+        "name",
+        "address",
+        "phone",
+        "url",
+        "listing_id"
+      ]
+    }
+  ],
+  "selection": "Every listing that could be read and placed: each unit row on the 30 listing pages (268), and one listing per bedroom count with a published starting rent on each results card (788), 1,056 in all; the 54 cards whose map position could not be placed in a neighborhood are left out. Each city's whole catalog is in each of its four renter seeds; fixtures/evaluation/listing-catalog.json lists the public records once, with the 828 filled listings of earlier months.",
+  "product_counts": [
+    {
+      "kind": "listings",
+      "query": "Chicago, IL rentals, the 'rentals available' count on results page 1",
+      "count": 15344,
+      "captured": "2026-12-16"
+    },
+    {
+      "kind": "listings",
+      "query": "Austin, TX rentals, the 'rentals available' count on results page 1",
+      "count": 23715,
+      "captured": "2026-12-16"
+    },
+    {
+      "kind": "listings",
+      "query": "Philadelphia, PA rentals, the 'rentals available' count on results page 1",
+      "count": 14321,
+      "captured": "2026-12-17"
+    }
+  ],
+  "note": "Sources are declared once, in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by skills/env/skills/env-real-data/scripts/collect_stats.py from the raw pages, which stay on the collector's machine. fixtures/evaluation/listing-catalog.json is not a loadable seed; its clock is the clock of the 12 renter seeds. The private kinds are in real-data-accounts.json. Tour slots, landlords and agents are public kinds but wholly generated (labelled synthetic in labels.json with their reasons, and described in record-kinds.md); they are not in this manifest because nothing was collected for them.",
+  "clocks": {
+    "fixtures/evaluation/listing-catalog.json": "2026-12-17T09:00:00-05:00"
+  },
+  "product_domains": [
+    "zillow.com",
+    "zillowstatic.com",
+    "zg-api.com"
+  ],
+  "local_collection": [
+    {
+      "kind": "listings",
+      "records": 1202,
+      "pages": 45,
+      "raw_files": 45,
+      "raw_bytes": 334945201,
+      "raw_list_sha256": "62da989b0e3bb4b5bccf301935bf99b0ccbfe9a22923e681dc202300a2168c30",
+      "by_source": {
+        "zillow-rentals-pages": 1202
+      },
+      "by_month": {
+        "2024-10": 1,
+        "2025-04": 1,
+        "2025-05": 1,
+        "2025-06": 2,
+        "2025-11": 1,
+        "2026-03": 2,
+        "2026-04": 1,
+        "2026-05": 2,
+        "2026-06": 5,
+        "2026-07": 1,
+        "2026-08": 5,
+        "2026-09": 8,
+        "2026-10": 5,
+        "2026-11": 10,
+        "2026-12": 1157
+      },
+      "dates": [
+        "2026-12-17"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-16",
+    "terms": 2412,
+    "hits": 0,
+    "covers": [
+      "address",
+      "listing_id",
+      "name",
+      "phone",
+      "url"
+    ]
+  }
+}

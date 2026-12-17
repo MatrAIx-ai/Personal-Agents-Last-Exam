@@ -8,7 +8,7 @@
 //
 // Dates are counted in America/New_York. The window is 2025-01-01 to 2026-12-31; records dated
 // after it are counted apart. Listings are
-// also counted by provenance (real, mixed, filled) from fixtures/evaluation/listing-labels.json.
+// also counted by provenance (real, mixed, filled) from evidence/data/labels.json.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -48,7 +48,7 @@ async function main() {
   const dir = path.join(app, 'fixtures/evaluation');
   const clocks = JSON.parse(fs.readFileSync(path.join(dir, 'clocks.json'), 'utf8'));
   const binding = JSON.parse(fs.readFileSync(path.join(dir, 'binding.json'), 'utf8'));
-  const labels = JSON.parse(fs.readFileSync(path.join(dir, 'listing-labels.json'), 'utf8'));
+  const labels = JSON.parse(fs.readFileSync(path.join(app, 'evidence/data/labels.json'), 'utf8'));
   const prepared = prepare(app);
   const infra = new Client(prepared.app, 'infra', 'coverage', path.join(prepared.root, 'state'), 'lintel-coverage', { registry: prepared.registry });
   const hash = crypto.createHash('sha256');

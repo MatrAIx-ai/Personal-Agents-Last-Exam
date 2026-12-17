@@ -268,14 +268,36 @@ function files() {
     accounts.push({ app_id: 'lintel', account_id: b.account, owner_person_id: b.personId });
     Object.assign(labels, b.labels);
   }
-  return { seeds: out, clocks, labels, binding: { people, accounts, objects: {} } };
+  // The public records the accounts share, once each: the input of the real-data check. A history
+  // listing a renter leased is withdrawn on the day it was leased in that renter's seed; this file
+  // keeps its state in the city's 'first' seed, where no renter leased it.
+  const shared = { landlords: new Map(), agents: new Map(), listings: new Map(), slots: new Map() };
+  for (const kind of ['first', ...RENTERS.filter(k => k !== 'first')]) for (const city of Object.keys(PREFIX)) {
+    const seed = out[PREFIX[city] + '-' + kind + '.json'];
+    for (const name of Object.keys(shared)) for (const r of seed[name]) if (!shared[name].has(r.id)) shared[name].set(r.id, name === 'slots' ? { ...r, status: 'open' } : r);
+  }
+  const catalogFile = { note: 'Not a loadable seed. The public records (landlords, agents, listings, tour slots) the 12 renter accounts share, once each, with tour slots shown open. Every account seed carries its own city\'s copy. The input of evidence/data/real-data.json.',
+    ...Object.fromEntries(Object.entries(shared).map(([k, v]) => [k, [...v.values()].sort((a, b) => (a.id < b.id ? -1 : 1))])) };
+  const PRIVATE_REASON = { tours: 'A renter\'s own tour bookings', applications: 'A renter\'s own applications and the landlord\'s decisions', ledger: 'A renter\'s own fees',
+    lease_templates: 'Lease wording inside a tenancy, never published', leases: 'A renter\'s own lease', renewals: 'A landlord\'s offer to one tenant', terms_requests: 'A tenant\'s own request',
+    offers: 'A landlord\'s offer to one tenant', notices: 'A tenant\'s own notice', saved_searches: 'A renter\'s own saved searches', notifications: 'Sent to one renter' };
+  const all = { ...labels };
+  for (const r of catalogFile.landlords) all[r.id] = { label: 'synthetic', reason: 'Landlord names are invented to anonymise the listings; a listing page names a building, not its owner.' };
+  for (const r of catalogFile.agents) all[r.id] = { label: 'synthetic', reason: 'Agent names are invented; the saved pages name no agent.' };
+  for (const r of catalogFile.slots) all[r.id] = { label: 'synthetic', reason: 'Tour times are generated: a listing page offers tour times only inside its request form, which was not used.' };
+  for (const seed of Object.values(out)) for (const [k, reason] of Object.entries(PRIVATE_REASON)) for (const r of seed[k]) all[r.id] = all[r.id] || { label: 'synthetic', reason };
+  return { seeds: out, clocks, labels, allLabels: all, catalogFile, binding: { people, accounts, objects: {} } };
 }
 
 if (require.main === module) {
   const check = process.argv.includes('--check');
-  const { seeds, clocks, labels, binding } = files();
+  const { seeds, clocks, labels, allLabels, catalogFile, binding } = files();
   const write = { ...Object.fromEntries(Object.entries(seeds).map(([k, v]) => [k, JSON.stringify(v) + '\n'])),
-    'clocks.json': JSON.stringify(clocks, null, 2) + '\n', 'binding.json': JSON.stringify(binding, null, 2) + '\n', 'listing-labels.json': JSON.stringify(labels, null, 1) + '\n' };
+    'clocks.json': JSON.stringify(clocks, null, 2) + '\n', 'binding.json': JSON.stringify(binding, null, 2) + '\n', 'listing-catalog.json': JSON.stringify(catalogFile) + '\n' };
+  const labelsText = JSON.stringify(Object.fromEntries(Object.entries(allLabels).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1) + '\n';
+  const labelsPath = path.join(root, 'evidence/data/labels.json');
+  if (check) { if (!fs.existsSync(labelsPath) || fs.readFileSync(labelsPath, 'utf8') !== labelsText) { console.error('Out of date: evidence/data/labels.json'); process.exitCode = 1; } }
+  else { fs.mkdirSync(path.dirname(labelsPath), { recursive: true }); fs.writeFileSync(labelsPath, labelsText); }
   fs.mkdirSync(OUT, { recursive: true });
   for (const [file, text] of Object.entries(write)) {
     const target = path.join(OUT, file);
