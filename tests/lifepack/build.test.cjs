@@ -37,7 +37,19 @@ function addTaskApp(root, task, { appId = 'tasknotes', reuseExisting = false } =
       if (entry.isDirectory()) visit(file);
       else if (entry.isFile() && /\.(?:json|cjs|md|txt)$/.test(entry.name)) {
         const content = fs.readFileSync(file, 'utf8');
-        fs.writeFileSync(file, content.replaceAll('notes', appId));
+        if (path.extname(file) === '.json') {
+          const replaceValues = (value) => {
+            if (typeof value === 'string') return value.replaceAll('notes', appId);
+            if (Array.isArray(value)) return value.map(replaceValues);
+            if (value && typeof value === 'object') {
+              return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceValues(item)]));
+            }
+            return value;
+          };
+          fs.writeFileSync(file, JSON.stringify(replaceValues(JSON.parse(content)), null, 2) + '\n');
+        } else {
+          fs.writeFileSync(file, content.replaceAll('notes', appId));
+        }
       }
     }
   };
