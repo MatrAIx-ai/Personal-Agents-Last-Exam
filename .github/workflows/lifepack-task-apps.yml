@@ -27,5 +27,7 @@ jobs:
           node-version: 22
       - name: Syntax check adapter
         run: node --check scripts/lifepack/to-harbor.cjs
+      - name: Print reviewed adapter content digest for the example lock
+        run: node -e "const {sourceHash,SOURCE_ROOTS}=require('./scripts/lifepack/integrity.cjs'); console.log('LIFEPACK_SOURCE_SHA256='+sourceHash(process.cwd(), SOURCE_ROOTS['lifepack-harbor-steps']))"
       - name: Run LifePack build and integrity tests
         run: node --test tests/lifepack/build.test.cjs
