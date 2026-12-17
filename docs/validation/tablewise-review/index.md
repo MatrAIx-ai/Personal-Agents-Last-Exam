@@ -1,3 +1,5 @@
+> [December follow-up and revised evidence](revision/README.md) · [Open the comparison gallery](revision/index.html). The original submission record follows.
+
 # Tablewise review evidence
 
 This revision responds to [the M1 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40#issuecomment-7264382635)

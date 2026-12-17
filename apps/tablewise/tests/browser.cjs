@@ -32,28 +32,48 @@ async function run() {
   const ready = () => page.locator('#app[aria-busy=false]').waitFor();
   const navigate = async (name,title=name)=>{await page.getByRole('navigation').getByRole('button',{name,exact:true}).click(); await heading(title).waitFor(); await ready();};
   const checkpoint = async (image,step) => {
+    if(process.env.LAYOUT_CAPTURE) await require("./layout.cjs")(page,image);
     captures.push({image,step,viewport:page.viewportSize(),route:new URL(page.url()).hash});
-    await page.screenshot({path:path.join(out,image),fullPage:true,animations:'disabled'});
+    await page.screenshot({path:path.join(out,image),fullPage:!(await page.locator("dialog[open],.group-grid").count())&&(await page.locator("[data-venue]").count())<10,animations:'disabled'});
   };
   const check = label => {checks.push(label);console.log('PASS: '+label);};
   try {
     await page.goto(host.accessUrl);
     await heading('Find a table in Los Angeles').waitFor();
-    assert.equal(await page.locator('[data-venue]').count(),6);
+    assert.equal(await page.locator('[data-venue]').count(),require('../fixtures/minimal.json').venues.length);
     assert.equal(await page.locator('.grid').evaluate(node=>getComputedStyle(node).display),'grid');
     assert.equal(await page.locator('link[href="/app.css"],link[href="/style.css"]').count(),0);
-    assert.equal(await page.locator('.venue-photo[data-photo]').count(),6);
+    assert.equal(await page.locator('.venue-photo[data-photo]').count(),require('../fixtures/minimal.json').venues.length);
     await card('venue-1').locator('img[src]').waitFor();
     await card('venue-1').locator('img').evaluate(async image=>image.decode());
     assert.ok(await card('venue-1').locator('img').evaluate(image=>image.naturalWidth>0));
-    check('The stock Host displays styles and six original restaurant pictures');
+    check('The stock Host displays styles and local restaurant and dish photos');
     await checkpoint('search-desktop.png','Results and available times');
+    await page.getByLabel('Sort restaurants').selectOption('Most booked');
+    const firstCard=page.locator('[data-venue]').first();
+    const venueId=await firstCard.getAttribute('data-venue');
+    assert.equal(require('../fixtures/minimal.json').venues.find(v=>v.id===venueId).listing.booked,
+      Math.max(...require('../fixtures/listings.json').map(v=>v.booked)));
+    await button('★ 4.7+').click();
+    assert.ok(await page.locator('[data-venue]').count()<54);
+    await button('★ 4.7+').click();
+    await page.getByLabel('Sort restaurants').selectOption('Featured');
+    const lead=card('venue-7');
+    const oldSrc=await lead.locator('img').getAttribute('src');
+    await lead.locator('.carousel-next').click();
+    assert.notEqual(await lead.locator('img').getAttribute('src'),oldSrc);
+    await lead.locator('.open-photo').click();
+    await page.locator('.gallery').waitFor(); await ready();
+    await checkpoint('listing.png','Dishes, dated rating, menu and booking sidebar');
+    await page.goBack();await ready();
+    await lead.locator('.venue-link').click();await page.locator('.gallery').waitFor();await ready();
+    await page.goBack();await ready();
     await page.getByRole('button',{name:'Casa Luma · Arts District',exact:true}).click();
     assert.equal(await page.getByRole('button',{name:'Casa Luma · Arts District',exact:true}).getAttribute('aria-pressed'),'true');
     assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Casa Luma');
     check('A neighborhood pin identifies and focuses the matching restaurant');
     await page.getByLabel('Cuisine',{exact:true}).selectOption('Italian');
-    assert.equal(await page.locator('[data-venue]').count(),1);
+    assert.equal(await page.locator('[data-venue]').count(),require('../fixtures/minimal.json').venues.filter(v=>v.cuisine==='Italian').length);
     await page.getByLabel('Price per guest').selectOption('7500');
     await page.getByLabel('Dining time').selectOption('19:00');
     await button('Find a table').click();
@@ -70,7 +90,7 @@ async function run() {
     await page.getByLabel('Price per guest').selectOption('');
     await button('Find a table').click();
     await ready();
-    assert.equal(await page.locator('[data-venue]').count(),6);
+    assert.equal(await page.locator('[data-venue]').count(),require('../fixtures/minimal.json').venues.length);
     check('Cuisine, price, time, and query affect visible results');
 
     await card('venue-1').getByRole('button',{name:'Menu & details'}).click();
@@ -155,9 +175,13 @@ async function run() {
     await checkpoint('cancellation-reload.png','Cancelled state after reload');
     check('Cancellation and pending refund survive reload and match Agent MCP');
 
-    await navigate('Group dining','Private dining');
-    await button('Ask Casa Luma').click();
-    await checkpoint('inquiry-entry.png','Private dining request before entry');
+    await navigate('Discover','Find a table in Los Angeles');
+    await card('venue-2').locator('.venue-link').click();
+    await heading('Casa Luma').waitFor();await ready();
+    await button('Private dining').click();
+    await checkpoint('inquiry-entry.png','Private dining request from the venue detail before entry');
+    await page.getByLabel('Event type').selectOption('Reunion');
+    await page.getByLabel('Flexible on dates').check();
     await page.getByRole('textbox',{name:'Group request'}).fill('  ');
     await button('Send inquiry').click();
     await dialog.getByRole('alert').waitFor();
@@ -172,6 +196,9 @@ async function run() {
     await checkpoint('inquiry-sent.png','Pending inquiry after submission');
     const observed = (await agent.call('tablewise.workspace.get')).workspace;
     assert.equal(observed.inquiries[0].menu_request,request);
+    assert.equal(observed.inquiries[0].occasion,'Reunion');
+    assert.equal(observed.inquiries[0].flexible,true);
+    assert.equal(observed.inquiries[0].time,'19:00');
     assert.equal(observed.reservations.length,1);
     check('An empty inquiry writes nothing; a valid inquiry is stored separately from bookings');
 
@@ -222,6 +249,18 @@ async function run() {
       }
     }
     check('All navigation controls fit at 320, 390, and 760 px');
+    await page.setViewportSize({width:1280,height:720});
+    await page.reload();await heading('Find a table in Los Angeles').waitFor();
+    await card('venue-8').getByRole('button',{name:'7:00 PM',exact:true}).click();
+    await page.getByLabel('Quiet space for two').selectOption('0');
+    await button('Review reservation').click();
+    await heading('Complete your reservation').waitFor();await ready();
+    await checkpoint('linked-room.png','Linked 40-minute room before the main reservation');
+    await button('Confirm reservation').click();await ready();
+    await page.getByText(/Quiet space for two ·/).waitFor();
+    const linked=(await agent.call('tablewise.workspace.get')).workspace.reservations.at(-1);
+    assert.equal(linked.snapshot.quiet_space.room_id,'alcove');
+    check('Booking a separate quiet interval keeps it on the same reservation');
     assert.deepEqual(errors,[]);
     const report = {passed:true,host_version:require(path.join(runtime,'package.json')).version,chromium:browser.version(),
       package_sha256:require(path.join(runtime,'verify.cjs')).digestTree(app),checks,captures};

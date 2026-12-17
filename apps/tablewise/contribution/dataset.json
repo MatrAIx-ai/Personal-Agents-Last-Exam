@@ -2,9 +2,10 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tablewise-m1",
   "version": "0.1.0",
-  "description": "Original fictional six-venue booking demo with a sample history. The separate evaluation seed contains reservation activity from 2025-01-01 through 2026-12-31. Task-ready timelines start in 2026.",
+  "description": "Demo plus 48 anonymized directory listings. fixtures/evaluation.json adds 96 historical bookings, 216 receipts and 24 refunds at fixtures/evaluation-clock.json. Use scripts/report-history.cjs --cutoff for a Task.",
   "record_source_ids": [
-    "authored"
+    "authored",
+    "directory"
   ],
   "sources": [
     {
@@ -24,14 +25,28 @@
           "scene": "m1"
         }
       }
+    },
+    {
+      "source_id": "directory",
+      "kind": "collected",
+      "description": "Los Angeles dining directory facts. No business identifiers or review prose.",
+      "uri": "https://www.opentable.com/open/los-angeles",
+      "license": "Facts only",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Manual review and structured extraction of public listing facts",
+        "collected_at": "2026-12-17T03:35:00Z"
+      }
     }
   ],
   "transformations": [
-    "All prices and venues fictional; amounts are USD integer cents."
+    "Directory metrics, price bands, dish names, review dates and room capacities are public facts. Names, streets, map positions, terms, release inventory and diner records are synthetic. See fixtures/collection.json.",
+    "Evaluation seed records: 908"
   ],
   "expected_counts": {
-    "records": 67,
-    "assets": 6
+    "records": 403,
+    "assets": 54
   },
   "quality_policy": {
     "duplicate_records": "reject",

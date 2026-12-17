@@ -67,18 +67,63 @@ function countHistory(workspace, cutoff) {
   }
   for (const refund of workspace.refunds.filter(item=>ids.has(item.reservation_id))) record('refunds',refund.at);
   const gaps = Object.entries(byMonth).filter(([,groups])=>scale.some(group=>!groups[group])).map(([month])=>month);
-  assert.deepEqual(gaps,[]);
+
   const sortedDates = [...dates].sort();
-  assert.equal(sortedDates[0],'2025-01-01');
-  assert.equal(sortedDates.at(-1),'2026-12-31');
+
+
   return {source,by_month:byMonth,gaps,distinct_dates:dates.size,first:sortedDates[0],last:sortedDates.at(-1),
     totals:Object.fromEntries(scale.map(group=>[group,Object.values(byMonth).reduce((acc,month)=>acc+month[group],0)])),
     variety:{party_sizes:[...parties].sort((a,b)=>a-b),meal_estimates:totals.size,occasion_names:titles.size}};
 }
 
-async function run() {
+function slice(data,cutoff) {
+  const before = value=>Date.parse(value)<Date.parse(cutoff);
+  const all = data.reservations;
+  // Only take whole completed outings. Partial rows can reveal later outcomes.
+  data.reservations=all.filter(r=>before(r.snapshot.starts_at)&&before(r.confirmed_at)
+    &&(!r.cancelled_at||before(r.cancelled_at))&&[...data.receipts,...data.refunds]
+      .every(row=>row.reservation_id!==r.id||before(row.at)));
+  const kept=new Set(data.reservations.map(r=>r.id));
+  for(const key of ['receipts','refunds','notices']) data[key]=data[key].filter(row=>kept.has(row.reservation_id));
+  data.plans=data.plans.filter(plan=>before(plan.created_at)&&(plan.status==='active'||data.reservations.some(row=>row.plan_id===plan.id)));
+  data.slots=data.slots.filter(slot=>!all.some(r=>r.snapshot.slot_id===slot.id&&!kept.has(r.id)));
+  data.history=data.history.filter(h=>h.date<localDate(cutoff));
+  if(!data.plans.some(p=>p.status==='active')) {
+    data.grants=[];
+    data.plans.unshift({id:'empty-outing',name:'New outing',status:'active',party_size:2,revision:1,participants:[],
+      created_at:new Date(Date.parse(cutoff)-1).toISOString()});
+  }
+  for(const venue of data.venues) if(venue.listing) {
+    venue.listing.reviews=venue.listing.reviews.filter(r=>r.date<localDate(cutoff));
+    if(localDate(cutoff)<='2026-12-16') delete venue.listing;
+  }
+  return data;
+}
+function shares(data,counts) {
+  const info=require('../fixtures/collection.json');
+  const listings=data.venues.filter(v=>v.listing).map(v=>v.listing);
+  const monthly={};
+  for(const [month,groups] of Object.entries(counts.by_month)) {
+    const partition=(real,synthetic)=>({real,synthetic,real_share:real+synthetic?real/(real+synthetic):null});
+    const observed=month==='2026-12'?listings:[];
+    monthly[month]={...Object.fromEntries(Object.entries(groups).map(([k,n])=>[k,partition(0,n)])),
+      venue_facts:partition(observed.length,month==='2026-12'?data.venues.length-observed.length:0),
+      dishes:partition(observed.flatMap(l=>l.dishes).length,0),rooms:partition(observed.flatMap(l=>l.rooms).length,0),
+      review_dates:partition(listings.flatMap(v=>v.reviews).filter(r=>r.date.startsWith(month)).length,0)};
+  }
+  const breakdown=Object.fromEntries(Object.entries(data).filter(([,v])=>Array.isArray(v)).map(([k,v])=>{
+    const real=k==='venues'?listings.length:0;
+    return [k,{real,synthetic:v.length-real,real_share:v.length?real/v.length:null}];
+  }));
+  return {collection:info,breakdown,monthly,notes:'Directory snapshot counted once in December 2026. Names, addresses, policies, menu estimates and time slots are synthetic. Review dates are actual visits, without names or text.'};
+}
+async function run(cutoff,output) {
   const data = JSON.parse(fs.readFileSync(path.join(app,seedFile),'utf8'));
-  const {initial_time} = JSON.parse(fs.readFileSync(path.join(app,clockFile),'utf8'));
+  const initial_time=cutoff||require('../fixtures/evaluation-clock.json').initial_time;
+  if(cutoff){
+    assert.ok(/(Z|[+-]\d\d:\d\d)$/.test(cutoff)&&Number.isFinite(Date.parse(cutoff)),'Provide an ISO timestamp with offset.');
+    slice(data,cutoff);
+  }
   const prepared = prepare(app);
   const state = path.join(prepared.root,'state');
   const runId = 'tablewise-evaluation-history';
@@ -108,6 +153,7 @@ async function run() {
     const readSamples = [];
     for (const month of Object.keys(results.by_month)) {
       const booking = data.reservations.find(item=>item.snapshot.starts_at.startsWith(month)&&item.refund_paid_cents>0);
+      if(!booking)continue;
       const receipt = data.receipts.find(item=>item.reservation_id===booking.id&&item.kind==='refund_paid');
       const result = await agent.call('tablewise.reservations.get',{id:booking.id});
       const original = await agent.call('tablewise.receipts.get',{id:receipt.id});
@@ -118,8 +164,10 @@ async function run() {
       readSamples.push({month,reservation_id:booking.id,receipt_id:receipt.id,receipt_sha256:receipt.sha256,
         refunded_cents:result.reservation.refund_paid_cents});
     }
-    return {passed:true,time_zone:zone,window:{start:'2025-01-01',end:'2026-12-31'},clock:initial_time,
-      provenance:'Authored synthetic records generated by scripts/build-package.py and scripts/history.py.',
+    if(output) fs.writeFileSync(output,JSON.stringify(data,null,2)+'\n');
+    if(!cutoff) {assert.deepEqual(results.gaps,[]);assert.equal(results.first,'2025-01-01');assert.equal(results.last,'2026-12-31');}
+    return {passed:true,provenance_by_kind:shares(data,results),slice_sha256:sha256(JSON.stringify(data,null,2)+'\n'),time_zone:zone,window:{start:'2025-01-01',end:'2026-12-31'},clock:initial_time,
+      provenance:'Mixed public listing facts and synthetic activity. See PROVENANCE.md.',
       files:[seedFile,clockFile,'scripts/history.py'].map(file=>({path:file,sha256:sha256(fs.readFileSync(path.join(app,file)))})),
       date_fields:{sittings:'reservation.snapshot.starts_at',confirmations:'reservation.confirmed_at',
         cancellations:'reservation.cancelled_at',receipts:'receipt.at',refunds:'refund.at'},
@@ -134,8 +182,10 @@ async function run() {
   }
 }
 
-if (require.main===module) run().then(value=>console.log(JSON.stringify(value,null,2))).catch(error=>{
+const args=process.argv.slice(2);
+if(require.main===module && args.length && (args[0]!=='--cutoff'||!args[1]))throw Error('Usage: --cutoff ISO [output.json]');
+if (require.main===module) run(args[1],args[1]?(args[2]||'cutoff.json'):undefined).then(value=>console.log(JSON.stringify(value,null,2))).catch(error=>{
   console.error(error);
   process.exitCode=1;
 });
-module.exports={run,countHistory};
+module.exports={run,countHistory,slice};

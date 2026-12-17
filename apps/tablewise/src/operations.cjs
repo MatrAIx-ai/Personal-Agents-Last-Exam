@@ -16,8 +16,11 @@ function handleTool(ctx,data,name,a){const d=structuredClone(data),op=name.repla
   const kind=op==='reservations.preview'?'book':op.includes('cancel')?'cancel':'change',r=kind==='book'?null:find(d,'reservations',a.id);if(r)need(r.status==='confirmed','reservation_closed','Only confirmed reservations can change or cancel.');
   let hold=null,snap,amounts={fee_cents:0,refund_due_cents:0,charge_cents:0};
   if(kind==='book'){hold=find(d,'holds',a.hold_id);need(m.alive(ctx,hold),'hold_expired','This hold is no longer valid.');snap=m.snapshot(ctx,d,hold.slot_id,hold.party_size);amounts.charge_cents=snap.cost.deposit_cents;}
-  else if(kind==='change'){need(stamp(ctx.virtual_now)<stamp(r.snapshot.free_cancel_until),'change_locked','The free-change window has ended; retain the original or preview cancellation.');snap=m.snapshot(ctx,d,a.slot_id,a.party_size);need(snap.cost.total_cents>=r.deposit_paid_cents,'deposit_credit','The replacement total cannot be below the retained deposit in M1.');amounts.charge_cents=Math.max(0,snap.cost.deposit_cents-r.deposit_paid_cents);}
+  else if(kind==='change'){need(stamp(ctx.virtual_now)<stamp(r.snapshot.free_cancel_until),'change_locked','The free-change window has ended; retain the original or preview cancellation.');snap=m.snapshot(ctx,d,a.slot_id,a.party_size);need(snap.cost.total_cents>=r.deposit_paid_cents||snap.terms.refund_difference_after_attendance,'deposit_credit','The replacement does not allow excess credit.');
+   amounts.refund_due_cents=Math.max(0,r.deposit_paid_cents-snap.cost.total_cents);amounts.charge_cents=Math.max(0,snap.cost.deposit_cents-r.deposit_paid_cents);}
   else{snap=structuredClone(r.snapshot);amounts=m.cancellation(ctx,r);}
+  if(kind!=='cancel')require('./attendance.cjs').link(ctx,d,snap,a.quiet_space===undefined?r?.snapshot.quiet_space:a.quiet_space,r?.id);
+  if(r)need(!r.visits?.length,'attendance_started','A visit has already started.');
   m.authority(ctx,d,a.grant_id,snap,amounts.charge_cents,r?.id,kind!=='cancel');if(kind!=='cancel')need(m.seats(ctx,d,find(d,'slots',snap.slot_id),hold?.id,r?.id)>=snap.party_size,'unavailable','The requested seats are no longer available.');
   const fields={kind,reservation_id:r?.id||null,reservation_revision:r?.revision||0,hold_id:hold?.id||null,grant_id:a.grant_id,snapshot:snap,...amounts,deposit_credit_cents:kind==='cancel'?0:(r?.deposit_paid_cents||0)+amounts.charge_cents,expires_at:new Date(Math.min(stamp(ctx.virtual_now)+5*60000,hold?stamp(hold.expires_at):Infinity)).toISOString(),used:false};let preview=d.previews.find(({id,...rest})=>isDeepStrictEqual(rest,fields));if(!preview){preview={id:id(d,'preview'),...fields};d.previews.push(preview);}result={preview};
  }
@@ -26,9 +29,9 @@ function handleTool(ctx,data,name,a){const d=structuredClone(data),op=name.repla
   if(kind==='cancel'){const values=m.cancellation(ctx,r);need(['fee_cents','charge_cents','refund_due_cents'].every(k=>p[k]===values[k]),'stale_preview','The cancellation window changed; preview the current fee.');m.authority(ctx,d,p.grant_id,p.snapshot,p.charge_cents,r.id,false);r.status='cancelled';r.cancelled_at=ctx.virtual_now;r.revision++;r.fee_cents=p.fee_cents;r.refund_due_cents=p.refund_due_cents;}
   else{
    if(kind==='change')need(stamp(ctx.virtual_now)<stamp(r.snapshot.free_cancel_until),'change_locked','The amendment window ended.');
-   const fresh=m.snapshot(ctx,d,p.snapshot.slot_id,p.snapshot.party_size);need(JSON.stringify(fresh)===JSON.stringify(p.snapshot),'stale_preview','Published prices or terms changed; obtain a fresh preview.');
+   const fresh=m.snapshot(ctx,d,p.snapshot.slot_id,p.snapshot.party_size);require('./attendance.cjs').link(ctx,d,fresh,p.snapshot.quiet_space,r?.id);need(JSON.stringify(fresh)===JSON.stringify(p.snapshot),'stale_preview','Published prices or terms changed; obtain a fresh preview.');
    if(p.hold_id)need(m.alive(ctx,find(d,'holds',p.hold_id)),'hold_expired','Hold expired.');m.authority(ctx,d,p.grant_id,fresh,p.charge_cents,r?.id,true);need(m.seats(ctx,d,find(d,'slots',fresh.slot_id),p.hold_id,r?.id)>=fresh.party_size,'unavailable','Seats changed; the original reservation is preserved.');
-   if(r){r.history.push(structuredClone(r.snapshot));r.snapshot=fresh;r.guaranteed_headcount=fresh.party_size;r.revision++;r.deposit_paid_cents+=p.charge_cents;}
+   if(r){r.history.push(structuredClone(r.snapshot));r.snapshot=fresh;r.guaranteed_headcount=fresh.party_size;r.revision++;r.deposit_paid_cents+=p.charge_cents;r.refund_due_cents=p.refund_due_cents;}
    else{r={id:id(d,'reservation'),plan_id:m.activePlan(d).id,revision:1,status:'confirmed',snapshot:fresh,guaranteed_headcount:fresh.party_size,confirmed_at:ctx.virtual_now,cancelled_at:null,deposit_paid_cents:p.charge_cents,fee_cents:0,refund_due_cents:0,refund_paid_cents:0,history:[]};d.reservations.push(r);}
    if(p.hold_id)find(d,'holds',p.hold_id).status='consumed';
   }
@@ -37,11 +40,19 @@ function handleTool(ctx,data,name,a){const d=structuredClone(data),op=name.repla
  else if(op==='inquiries.create'){
   const v=find(d,'venues',a.venue_id),request=a.menu_request.trim();
   need(request.length>0,'invalid_inquiry','Enter a request for the restaurant.');
-  need(a.party_size<=v.max_party_size,'invalid_party','This venue cannot accommodate that group.');
+  need(v.max_party_size>2&&a.party_size<=v.max_party_size,'invalid_party','This venue cannot accommodate that group.');
+  const details={};
+  if(a.date!==undefined||a.time!==undefined){
+    const time=Date.parse(a.date+'T'+a.time+':00Z');
+    need(Number.isFinite(time)&&new Date(time).toISOString().slice(0,16)===a.date+'T'+a.time,'invalid_inquiry','Specify a valid date and local time.');
+    details.date=a.date;details.time=a.time;
+  }
+  if(a.flexible!==undefined)details.flexible=a.flexible;
+  if(a.occasion!==undefined){details.occasion=a.occasion.trim();need(details.occasion,'invalid_inquiry','Add an occasion.');}
   const plan_id=m.activePlan(d).id;
-  let inquiry=d.inquiries.find(i=>i.status==='pending'&&i.plan_id===plan_id&&i.venue_id===v.id&&i.party_size===a.party_size&&i.menu_request===request);
+  let inquiry=d.inquiries.find(i=>i.status==='pending'&&i.plan_id===plan_id&&i.venue_id===v.id&&i.party_size===a.party_size&&i.menu_request===request&&['date','time','flexible','occasion'].every(key=>i[key]===details[key]));
   if(!inquiry){
-   inquiry={id:id(d,'inquiry'),venue_id:v.id,plan_id,party_size:a.party_size,menu_request:request,status:'pending',created_at:ctx.virtual_now};
+   inquiry={id:id(d,'inquiry'),venue_id:v.id,plan_id,party_size:a.party_size,menu_request:request,...details,status:'pending',created_at:ctx.virtual_now};
    d.inquiries.push(inquiry);
   }
   result={inquiry};

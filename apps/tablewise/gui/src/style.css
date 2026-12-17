@@ -292,3 +292,39 @@ main:has(.search-band) { padding-top: 0; }
   .venue-page { grid-template-columns:minmax(0,1fr); gap:15px; }
   .venue-booking { grid-row:auto; }
 }
+.search-band { background:#202c3e; color:white; padding:16px 20px; margin-inline:-20px; }
+.search { color:var(--ink); background:white; padding:6px; border:0; }
+.filters select,.filters .chip,.map-toggle { border-radius:22px; color:var(--ink); background:white; font-weight:600; }
+.filters .chip[aria-pressed=true] { background:#ffdad6; color:#751412; }
+.score-line { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; font-size:.9rem; }
+.score-line strong { color:#ba2a39; }
+.score-line span:last-child { font-size:.85rem; font-weight:600; }
+.venue-link { padding:0; border:0; min-height:28px; text-align:left; font-weight:730; font-size:1.26rem; }
+.venue-link:hover { text-decoration:underline; }
+.carousel { position:relative; width:100%; }
+.open-photo { width:100%; border:0; padding:0; display:block; }
+.carousel img.venue-photo { aspect-ratio:1.64; height:auto; width:100%; }
+.carousel-prev,.carousel-next { position:absolute; top:calc(50% - 16px); font-size:24px; width:32px; min-height:32px; padding:0; border-radius:50%; background:#fffffff0; }
+.carousel-prev {left:6px}.carousel-next {right:6px}
+.gallery,.dishes,.inquiry-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-block:10px; }
+.gallery img.venue-photo { aspect-ratio:1.25; }
+.dishes strong { padding:15px; border:1px solid var(--line); border-radius:12px; }
+.inquiry-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.flex-dates { display:flex; gap:8px; align-items:center; }
+.flex-dates input { width:auto; }
+.map-canvas { background:#e8ece6 url('/los-angeles.png') center / 100% 100% no-repeat; }
+.map-canvas::before,.map-canvas::after { display:none; }
+.map-label { text-shadow:0 0 3px white,0 0 3px white; font-size:14px; font-weight:bold; }
+.map-pin { width:24px; height:24px; min-height:24px; font-size:11px; }
+.map-pin:focus,.map-pin:hover { z-index:4; }
+.pin-card { position:absolute; top:12px; left:12px; right:12px; background:white; border-radius:8px; padding:14px; z-index:6; pointer-events:none; box-shadow:0 2px 12px #0002; }
+.credit { display:block; padding:8px; color:var(--muted); }
+@media(min-width:1001px) { .card {grid-template-columns:min(46%,340px) minmax(0,1fr)} }
+@media(max-width:650px) { .card {grid-template-columns:minmax(0,1fr)} .search-band {margin:0;padding:10px;} .filters select {max-width:100%;} .dishes {grid-template-columns:1fr} }
+@media(max-width:800px) { .search-band { margin-inline:0 } }
+dialog:has(.inquiry-grid) {width:min(480px,100% - 28px);border-radius:6px}
+dialog:has(.inquiry-grid) .dialog-actions {display:grid;grid-template-columns:1fr auto}
+dialog:has(.inquiry-grid) .primary {min-height:48px}
+dialog:has(.inquiry-grid) textarea {min-height:95px}
+.inquiry-grid>.field:nth-child(n+3){grid-column:1/-1}
+@media(max-width:420px){.inquiry-grid {grid-template-columns:1fr}}

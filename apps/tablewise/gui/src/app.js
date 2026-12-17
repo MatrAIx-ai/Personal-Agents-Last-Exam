@@ -1,19 +1,6 @@
 import {el, download} from '/shared/client.js';
 
 const decode = value => Uint8Array.from(atob(value), byte => byte.charCodeAt(0));
-const atlas = new Image();
-atlas.src = URL.createObjectURL(new Blob([decode(PHOTO_ATLAS)], {type:'image/jpeg'}));
-const photoTiles = atlas.decode().then(()=>{
-  const tileWidth = Math.floor(atlas.naturalWidth/3), tileHeight = Math.floor(atlas.naturalHeight/2);
-  return Promise.all(Array.from({length:6},(_,index)=>new Promise(resolve=>{
-    const tile = document.createElement('canvas');
-    tile.width = tileWidth;
-    tile.height = tileHeight;
-    tile.getContext('2d').drawImage(atlas,index%3*tileWidth,Math.floor(index/3)*tileHeight,tileWidth,tileHeight,
-      0,0,tileWidth,tileHeight);
-    tile.toBlob(blob=>resolve(blob?URL.createObjectURL(blob):''),'image/jpeg',.88);
-  })));
-}).catch(()=>[]);
 const styles = new CSSStyleSheet();
 styles.replaceSync(APP_STYLES);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
@@ -38,7 +25,7 @@ const nav = el('nav',{'aria-label':'Tablewise navigation'});
 const content = el('div',{id:'view'});
 const dialog = el('dialog',{'aria-labelledby':'dialog-title'});
 const profile = el('span',{class:'profile'});
-const filters = {query:'',date:'',party:2,time:'',cuisine:'',price:''};
+const filters = {query:'',date:'',party:2,time:'',cuisine:'',price:'',order:'Featured',private:false,top:false};
 const pendingWrites = new Map();
 let csrf, workspace, activePlan, version, now, busy = false, searchDraft = {};
 let releaseRules = [], section = 'discover', routeId = null, menuDocument = null, chosenVenue = null, showMap = !window.matchMedia('(max-width:850px)').matches;
@@ -50,8 +37,8 @@ const field = (label, control) => el('label',{class:'field'},el('span',{},label)
 const option = (value, label, selected) => el('option',{value,selected:value===selected},label);
 const venue = id => workspace.venues.find(item=>item.id===id);
 const venuePositions = {
-  'venue-1':[52,40], 'venue-2':[68,65], 'venue-3':[67,50],
-  'venue-4':[87,25], 'venue-5':[45,33], 'venue-6':[19,70]
+  'venue-1':[58,41], 'venue-2':[67,63], 'venue-3':[65,56],
+  'venue-4':[87,20], 'venue-5':[56,32], 'venue-6':[13,69]
 };
 const activeReservations = () => workspace.reservations.filter(item=>
   workspace.plans.some(plan=>plan.id===item.plan_id&&plan.status==='active'));
@@ -205,12 +192,43 @@ function availableSlots(restaurant) {
   });
 }
 
-function photo(restaurant) {
-  const image = el('img',{class:'venue-photo','data-photo':restaurant.id,
-    alt:'Illustrative dining room for '+restaurant.name,width:360,height:360});
-  const index = Number(restaurant.id.split('-')[1])-1;
-  photoTiles.then(tiles=>{if(tiles[index])image.src=tiles[index];});
-  return image;
+function pictures(restaurant) {
+  const key=restaurant.cuisine, number=Number(restaurant.id.split('-')[1]);
+  const food=/Italian|Pizza|Pasta/.test(key)?'pasta':/Japanese|Sushi/.test(key)?'sushi':
+    /Mexican/.test(key)?'tacos':/Steak|American/.test(key)?'steak':'salad';
+  return number%3===0 ? ['pendant',food,'tables'] : number%3===1 ? [food,'tables','pendant'] : ['tables',food,'pendant'];
+}
+function photo(restaurant,i=0) {
+  const key=pictures(restaurant)[i];
+  return el('img',{class:'venue-photo','data-photo':restaurant.id,src:'/'+key+'.jpg',
+    alt:'Illustration · '+key+' · '+restaurant.name,width:340,height:200});
+}
+function carousel(v) {
+  let index=0;
+  const link=button(photo(v),()=>action(()=>navigate('venue',v.id)),'open-photo',{'aria-label':'Visit '+v.name});
+  const move=step=>{index=(index+step+3)%3;link.replaceChildren(photo(v,index));};
+  return el('div',{class:'carousel'},link,
+    button('‹',()=>move(-1),'carousel-prev',{'aria-label':'Previous picture for '+v.name}),
+    button('›',()=>move(1),'carousel-next',{'aria-label':'Next picture for '+v.name}));
+}
+function rating(v) {
+  const info=v.listing;
+  if(!info)return el('span',{class:'venue-meta'},'Set menu · '+money(v.terms.menu_cents)+' per guest');
+  return el('div',{class:'score-line'},el('strong',{},'★ '+(info.stars/10).toFixed(1)),
+    el('span',{},info.count.toLocaleString('en-US')+' reviews · '+'$'.repeat(info.band)),
+    el('span',{},'Booked '+info.booked+' times today'));
+}
+function extraDetails(v) {
+  const info=v.listing;
+  if(!info)return null;
+  return el('section',{class:'venue-section'},el('h2',{},'Photos'),
+    el('div',{class:'gallery'},...[0,1,2].map(i=>photo(v,i))),
+    el('small',{class:'muted'},'Illustrative photography · '+info.address),
+    info.dishes.length ? el('section',{},el('h2',{},'Popular dishes'),el('div',{class:'dishes'},
+      ...info.dishes.map(dish=>el('strong',{},dish)))):null,
+    info.rooms.length ? el('div',{},el('h2',{},'Private rooms'),...info.rooms.map((cap,i)=>row('Room '+(i+1),'Up to '+cap+' people'))) : null,
+    el('h2',{},'Reviews'),el('p',{},(info.stars/10).toFixed(1)+' out of 5 from '+info.count.toLocaleString('en-US')+' reviews'),
+    ...info.reviews.map(r=>row('Dined '+r.date,'★ '+(r.stars/10).toFixed(1))));
 }
 
 function slotControls(restaurant, slots) {
@@ -228,26 +246,33 @@ function discover() {
     ...[7500,10000,15000,20000].map(value=>option(String(value),'Up to '+money(value),filters.price)));
   cuisine.addEventListener('change',()=>{filters.cuisine=cuisine.value;chosenVenue=null;render();document.querySelector('[aria-label="Cuisine"]').focus();});
   price.addEventListener('change',()=>{filters.price=price.value;chosenVenue=null;render();document.querySelector('[aria-label="Price per guest"]').focus();});
+  const sort=el('select',{'aria-label':'Sort restaurants',onchange:e=>{filters.order=e.target.value;render();}},
+    ...['Featured','Highest rated','Most booked','Price: low to high'].map(v=>option(v,v,filters.order)));
+  const chip=(key,label)=>button(label,()=>{filters[key]=!filters[key];render();},'chip',{'aria-pressed':String(filters[key])});
   const found = workspace.venues.filter(restaurant=>
+    (!filters.private||restaurant.max_party_size>=6)&&(!filters.top||restaurant.listing?.stars>=47)&&
     (restaurant.name+' '+restaurant.cuisine+' '+restaurant.neighborhood+' Los Angeles').toLowerCase().includes(filters.query.toLowerCase())&&
     restaurant.max_party_size>=filters.party&&(!filters.cuisine||filters.cuisine===restaurant.cuisine)&&
     (!filters.price||restaurant.terms.menu_cents<=Number(filters.price))&&(!filters.time||availableSlots(restaurant).length));
+  found.sort((a,b)=>filters.order==='Price: low to high'?a.terms.menu_cents-b.terms.menu_cents:
+    filters.order==='Most booked'?(b.listing?.booked||0)-(a.listing?.booked||0):
+    filters.order==='Highest rated'?(b.listing?.stars||0)-(a.listing?.stars||0):Number(!!b.listing)-Number(!!a.listing));
   const list = el('div',{class:'grid','aria-label':'Restaurants'});
   for (const restaurant of found) {
     const slots = availableSlots(restaurant);
     const card = el('article',{class:'card','data-venue':restaurant.id});
-    card.append(photo(restaurant),el('div',{class:'card-body'},
-      el('div',{class:'card-title'},el('h2',{},restaurant.name),el('strong',{class:'menu-price'},money(restaurant.terms.menu_cents)+' / guest')),
+    card.append(carousel(restaurant),el('div',{class:'card-body'},
+      el('div',{class:'card-title'},el('h2',{},button(restaurant.name,()=>action(()=>navigate('venue',restaurant.id)),'venue-link')),el('strong',{class:'menu-price'},money(restaurant.terms.menu_cents)+' / guest')),
       el('p',{class:'venue-meta'},restaurant.cuisine+' · '+restaurant.neighborhood),
-      el('p',{class:'description'},restaurant.description),
+      rating(restaurant),
       slotControls(restaurant,slots),el('footer',{},button('Menu & details',()=>action(()=>navigate('venue',restaurant.id)),'text-button'),
-        button('Group inquiry',()=>inquiry(restaurant),'text-button'))));
+        restaurant.max_party_size>2?button('Group inquiry',()=>inquiry(restaurant),'text-button'):null)));
     list.append(card);
   }
   if (!found.length) list.append(el('div',{class:'empty'},el('h2',{},'No restaurants match your search'),
     el('p',{},'Try a different time, location, or price.')));
   content.append(el('section',{class:'search-band'},el('h1',{},'Find a table in Los Angeles'),searchForm(),
-    el('div',{class:'filters'},cuisine,price,button(showMap?'Hide map':'Show map',()=>{
+    el('div',{class:'filters'},sort,chip('top','★ 4.7+'),chip('private','♙ Groups'),cuisine,price,button(showMap?'Hide map':'Show map',()=>{
       showMap=!showMap;render();document.querySelector('.map-toggle').focus();
     },'map-toggle',{'aria-pressed':String(showMap)}))),
     el('div',{class:'discovery-layout'+(showMap?'':' without-map')},
@@ -258,15 +283,19 @@ function discover() {
 function neighborhoodMap(restaurants) {
   const map = el('aside',{class:'neighborhood-map','aria-label':'Los Angeles neighborhood map'});
   const canvas = el('div',{class:'map-canvas'});
-  for (const [text,x,y] of [['Los Angeles',51,61],['Hollywood',36,23],['Glendale',62,14],['Pasadena',88,17],
+  for (const [text,x,y] of [['Los Angeles',61,70],['Hollywood',42,31],['Glendale',63,14],['Pasadena',88,12],
     ['Santa Monica',18,80],['Pacific Ocean',18,93],['East LA',85,68]]) {
     const label = el('span',{class:'map-label','aria-hidden':'true'},text);
     label.style.left = x+'%';
     label.style.top = y+'%';
     canvas.append(label);
   }
+  const hover=el('div',{class:'pin-card',hidden:true});
+  canvas.append(hover);
+  const used=[];
   for (const restaurant of restaurants) {
-    const point = venuePositions[restaurant.id];
+    const item=restaurant.listing;
+    const point = item?[item.x/10,item.y/10]:venuePositions[restaurant.id];
     if (!point) continue;
     const pin = button(String(workspace.venues.indexOf(restaurant)+1),()=>{
       chosenVenue = restaurant.id;
@@ -276,11 +305,19 @@ function neighborhoodMap(restaurants) {
       card.querySelector('h2').setAttribute('tabindex','-1');
       card.querySelector('h2').focus({preventScroll:true});
     },'map-pin',{'aria-label':restaurant.name+' · '+restaurant.neighborhood,'aria-pressed':String(chosenVenue===restaurant.id)});
-    pin.style.left = point[0]+'%';
-    pin.style.top = point[1]+'%';
+    let [x,y]=point;
+    for(let n=1;used.some(([a,b])=>Math.hypot(a-x,b-y)<5.2)&&n<=300;n++){
+      x=point[0]+Math.cos(n*2.4)*Math.sqrt(n)*3.2;
+      y=point[1]+Math.sin(n*2.4)*Math.sqrt(n)*3.2;
+    }
+    used.push([x,y]);
+    pin.style.left=x+'%';pin.style.top=y+'%';
+    const show=()=>{hover.hidden=false;hover.replaceChildren(el('strong',{},restaurant.name),rating(restaurant));};
+    pin.onmouseenter=pin.onfocus=show;
+    pin.onmouseleave=pin.onblur=()=>{hover.hidden=true;};
     canvas.append(pin);
   }
-  map.append(el('div',{class:'map-heading'},el('strong',{},'Los Angeles'),el('span',{},'Neighborhood locations')),canvas);
+  map.append(el('div',{class:'map-heading'},el('strong',{},'Los Angeles'),el('span',{},'Approximate locations')),canvas,el('small',{class:'credit'},'Street data © U.S. Census Bureau · TIGER/Line 2025 · Pins separated for clarity'));
   return map;
 }
 
@@ -313,10 +350,10 @@ function renderVenue() {
   const tabs = el('div',{class:'venue-tabs','aria-label':'Restaurant sections'},
     ...[['Overview',overview],['Menu',menu],['Policies',policy]].map(([label,target])=>
       button(label,()=>{target.scrollIntoView({block:'start'});target.setAttribute('tabindex','-1');target.focus({preventScroll:true});},'text-button')),
-    button('Private dining',()=>inquiry(restaurant),'text-button'));
+    restaurant.max_party_size>2?button('Private dining',()=>inquiry(restaurant),'text-button'):null);
   const intro = el('section',{class:'venue-detail'},el('h1',{},restaurant.name),
     el('p',{class:'venue-meta'},restaurant.cuisine+' · '+restaurant.neighborhood+' · '+money(terms.menu_cents)+' per guest'),
-    tabs,overview,menu,policy,
+    rating(restaurant),tabs,overview,extraDetails(restaurant),menu,policy,
     terms.revision>1?el('p',{class:'alert'},'The booking preview shows the current prices and terms.'):null);
   content.append(el('div',{class:'venue-hero'},photo(restaurant),back),
     el('div',{class:'venue-page'},intro,venueBooking(restaurant)));
@@ -331,7 +368,7 @@ function venueBooking(restaurant) {
   const dayAndTime = el('div',{class:'venue-date-time'},field('Date',date),field('Time',time));
   let times = slotControls(restaurant,availableSlots(restaurant));
   const booking = el('aside',{class:'venue-booking'},el('h2',{},'Make a reservation'),field('Party size',party),dayAndTime,
-    el('h3',{},'Select a time'),times,button('Group inquiry',()=>inquiry(restaurant),'secondary'));
+    el('h3',{},'Select a time'),times,restaurant.max_party_size>2?button('Group inquiry',()=>inquiry(restaurant),'secondary'):null);
   for (const control of [date,time,party]) control.addEventListener('change',()=>{
     if (!date.reportValidity()) return;
     Object.assign(filters,{date:date.value,time:time.value,party:Number(party.value)});
@@ -347,8 +384,18 @@ async function startBooking(slot) {
   await refresh();
   const grant_id = grantFor(slot,filters.party,venue(slot.venue_id).terms.deposit_cents);
   const hold = (await write('holds.create',{slot_id:slot.id,party_size:filters.party,grant_id})).hold;
-  const preview = (await write('reservations.preview',{hold_id:hold.id,grant_id})).preview;
-  await navigate('checkout',preview.id);
+  const next=async space=>{
+    const quiet_space=space?{room_id:space.room_id,starts_at:space.starts_at,ends_at:space.ends_at}:null;
+    const preview=(await write('reservations.preview',{hold_id:hold.id,grant_id,quiet_space})).preview;
+    if(dialog.open)dialog.close();
+    await navigate('checkout',preview.id);
+  };
+  const spaces=slot.quiet_spaces?.filter(s=>s.available&&Date.parse(s.starts_at)>Date.parse(now))||[];
+  if(!spaces.length)return next();
+  const room=el('select',{'aria-label':'Quiet space for two'},option('','No linked room',''),
+    ...spaces.map((q,i)=>option(String(i),q.room_id+' · '+when(q.starts_at)+' – '+timeOf(q.ends_at),null)));
+  open('Add a quiet space',[field('Quiet space for two',room),el('p',{},'Your seats are held until '+when(hold.expires_at)+'.')],
+    [button('Review reservation',()=>action(()=>next(spaces[room.value])),'primary')]);
 }
 
 function renderCheckout() {
@@ -374,7 +421,9 @@ function showPreview(preview, inline = false) {
     row('Food / minimum spend',money(cost.food_cents)),row('Service',money(cost.service_cents)),row('Tax',money(cost.tax_cents)),
     row('Meal estimate',money(cost.total_cents),'total'),row(cancellation?'New cancellation charge':'Due now',money(preview.charge_cents)),
     cancellation?row('Refund due · pending provider',money(preview.refund_due_cents)):el('div',{},
-      row('Deposit credited toward meal',money(credit)),row('Remaining meal balance',money(cost.total_cents-credit))),
+      row('Deposit credited toward meal',money(credit)),row('Remaining meal balance',money(Math.max(0,cost.total_cents-credit))),
+      preview.refund_due_cents?row('Refund after attendance',money(preview.refund_due_cents)):null,
+      snapshot.quiet_space?row('Quiet space for two',when(snapshot.quiet_space.starts_at)+' – '+timeOf(snapshot.quiet_space.ends_at)):null),
     inline?null:el('p',{class:'alert'},cancellation?'Cancellation fee: '+money(preview.fee_cents)+'. Refunds remain pending until provider evidence arrives.':
       'Free cancellation before '+when(snapshot.free_cancel_until)+' Pacific. Later fee: '+money(snapshot.terms.late_fee_cents)+'.'));
   const confirm = button(buttonText,()=>action(async()=>{
@@ -414,7 +463,7 @@ function reservations() {
     const snapshot = reservation.snapshot;
     const restaurant = venue(snapshot.venue_id);
     const items = [];
-    if (reservation.status==='confirmed') {
+    if (reservation.status==='confirmed'&&!reservation.visits?.length) {
       items.push(button('Change',()=>change(reservation),'secondary'),button('Cancel reservation',()=>action(async()=>{
         const fee = Date.parse(now)<Date.parse(snapshot.free_cancel_until)?0:snapshot.terms.late_fee_cents;
         const grant_id = grantFor(snapshot,reservation.guaranteed_headcount,Math.max(0,fee-reservation.deposit_paid_cents));
@@ -430,7 +479,11 @@ function reservations() {
       el('h2',{},restaurant.name),el('p',{},when(snapshot.starts_at)+' · '+reservation.guaranteed_headcount+' guests'),
       el('p',{class:'muted'},'Meal estimate '+money(snapshot.cost.total_cents)+' · Deposit paid '+money(reservation.deposit_paid_cents)+
         ' · Remaining balance '+money(reservation.balance_due_cents??Math.max(0,snapshot.cost.total_cents-reservation.deposit_paid_cents))),
-      reservation.status==='cancelled'
+      snapshot.quiet_space?el('p',{},'Quiet space for two · '+when(snapshot.quiet_space.starts_at)+' – '+timeOf(snapshot.quiet_space.ends_at)):null,
+      reservation.status!=='cancelled'&&reservation.refund_due_cents?row('Room adjustment · due / paid',money(reservation.refund_due_cents)+' / '+money(reservation.refund_paid_cents)):null,
+      reservation.visits?.length?el('details',{},el('summary',{},'Room visits'),
+        ...reservation.visits.map(v=>row(v.person_id+' · '+v.room_id,when(v.entered_at)+' – '+(v.exited_at?timeOf(v.exited_at):'Inside')))):null,
+      reservation.status==='attended'?el('p',{class:'muted'},'Attendance confirmed'):reservation.status==='cancelled'
         ? el('p',{},'Fee '+money(reservation.fee_cents)+' · Refund due '+money(reservation.refund_due_cents)+' · Paid '+money(reservation.refund_paid_cents))
         : el('p',{class:'muted'},'Free cancellation before '+when(snapshot.free_cancel_until)+' Pacific'),
       el('div',{class:'actions'},...items))));
@@ -461,14 +514,21 @@ function change(reservation) {
     ...choices.map(slot=>option(slot.id,when(slot.starts_at),snapshot.slot_id)));
   const guests = el('input',{type:'number',min:1,max:restaurant.max_party_size,
     value:reservation.guaranteed_headcount,required:true,'aria-label':'New party size'});
+  const spaces=el('select',{'aria-label':'Quiet space for two'});
+  const options=()=>choices.find(slot=>slot.id===sitting.value)?.quiet_spaces?.filter(q=>q.available&&Date.parse(q.starts_at)>Date.parse(now))||[];
+  const populate=()=>spaces.replaceChildren(option('','No linked room',''),...options().map((q,i)=>
+    option(String(i),q.room_id+' · '+timeOf(q.starts_at)+' – '+timeOf(q.ends_at),q.room_id===snapshot.quiet_space?.room_id&&q.starts_at===snapshot.quiet_space.starts_at?String(i):null)));
+  populate();sitting.addEventListener('change',populate);
   open('Change your reservation',[el('p',{class:'muted'},restaurant.name+' · '+when(snapshot.starts_at)),
-    field('New sitting',sitting),field('Guests',guests)],[button('Review change',()=>action(async()=>{
+    field('New sitting',sitting),field('Guests',guests),...(choices.some(s=>s.quiet_spaces)?[field('Quiet space for two',spaces)]:[])],[button('Review change',()=>action(async()=>{
     if (!guests.reportValidity()) return;
     const next = choices.find(slot=>slot.id===sitting.value);
     if (!next) throw Error('Choose an available sitting.');
     const count = Number(guests.value);
     const grant_id = grantFor(next,count,Math.max(0,restaurant.terms.deposit_cents-reservation.deposit_paid_cents));
-    const result = await write('reservations.change_preview',{id:reservation.id,slot_id:next.id,party_size:count,grant_id},observed);
+    const choice=options()[spaces.value];
+    const quiet_space=choice?{room_id:choice.room_id,starts_at:choice.starts_at,ends_at:choice.ends_at}:null;
+    const result = await write('reservations.change_preview',{quiet_space,id:reservation.id,slot_id:next.id,party_size:count,grant_id},observed);
     showPreview(result.preview);
   }),'primary')]);
 }
@@ -477,19 +537,25 @@ function inquiry(restaurant) {
   const observed = structuredClone(version);
   const groupSize = el('input',{type:'number',min:1,max:restaurant.max_party_size,value:Math.min(8,restaurant.max_party_size),
     required:true,'aria-label':'Group size'});
+  const day=el('input',{type:'date',value:filters.date,required:true});
+  const time=el('input',{type:'time',value:filters.time||'19:00',required:true});
+  const flexible=el('input',{type:'checkbox'});
+  const occasion=el('select',{'aria-label':'Event type'},...['Dinner','Birthday','Reunion','Business','Wedding'].map(v=>option(v,v,'Dinner')));
   const message = el('textarea',{'aria-label':'Group request',placeholder:'Occasion, menu preferences, and dietary questions',
     required:true,maxlength:5000,rows:4});
   message.addEventListener('input',()=>message.setCustomValidity(''));
   groupSize.addEventListener('input',()=>dialog.querySelector('.form-error')?.remove());
-  open('Plan a gathering at '+restaurant.name,[el('p',{class:'muted'},'The restaurant can reply with availability and terms.'),
-    field('Expected group size',groupSize),field('Your request',message)],[button('Send inquiry',()=>action(async()=>{
+  open('Plan a gathering at '+restaurant.name,[el('p',{class:'muted'},'Your request goes to the restaurant. A reply does not reserve a table.'),
+    el('div',{class:'inquiry-grid'},field('Requested date',day),field('Requested time',time),
+      field('Event type',occasion),field('Expected group size',groupSize)),el('label',{class:'flex-dates'},flexible,'Flexible on dates'),field('Your request',message)],[button('Send inquiry',()=>action(async()=>{
+    if(!day.reportValidity()||!time.reportValidity())return;
     const requestText = message.value.trim();
     message.setCustomValidity(requestText?'':'Enter a request for the restaurant.');
     if (!groupSize.reportValidity() || !message.reportValidity()) {
       showError(Error(!groupSize.validity.valid?'Enter a group size that fits this restaurant.':message.validationMessage));
       return;
     }
-    await write('inquiries.create',{venue_id:restaurant.id,party_size:Number(groupSize.value),menu_request:requestText},observed);
+    await write('inquiries.create',{venue_id:restaurant.id,party_size:Number(groupSize.value),menu_request:requestText,date:day.value,time:time.value,flexible:flexible.checked,occasion:occasion.value},observed);
     dialog.close();
     await navigate('groups');
     status.textContent = 'Inquiry sent.';
@@ -509,7 +575,7 @@ function groups() {
     const quotes = workspace.quotes.filter(quote=>quote.inquiry_id===item.id);
     const latestRevision = Math.max(...quotes.map(quote=>quote.revision));
     content.append(el('article',{class:'inquiry-result'},el('span',{class:'pill'},statusName(item.status)),
-      el('h3',{},venue(item.venue_id).name),el('p',{},item.party_size+' expected guests · '+when(item.created_at)),el('p',{},item.menu_request),
+      el('h3',{},venue(item.venue_id).name),el('p',{},item.party_size+' expected guests · '+when(item.created_at)),item.occasion?el('p',{},item.occasion+' · '+item.date+' at '+item.time+(item.flexible?' · Flexible on dates':'')):null,el('p',{},item.menu_request),
       ...quotes.map(quote=>el('div',{class:'alert'},'Venue quote '+quote.revision+' · '+
         (quote.revision<latestRevision?'Superseded':Date.parse(now)>=Date.parse(quote.valid_until)?'Expired':quote.available?'Available':'Unavailable')+
         ' · '+quote.guaranteed_headcount+' guaranteed guests · Food minimum '+money(quote.minimum_cents)+

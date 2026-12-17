@@ -2,6 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const runtime=process.env.PALE_RUNTIME_ROOT||path.resolve(__dirname,'../../../runtime');
 test('actual MCP resource reads enforce the venue parent grant and reject corrupt imports atomically',async t=>{
+ if(!require('node:fs').existsSync(path.join(runtime,'registrations/tablewise.json')))return t.skip('Host venue registration is required for resource reads');
  const p=require(path.join(runtime,'prepare.cjs')).prepare(path.resolve(__dirname,'..')),clients=[];t.after(async()=>{await Promise.allSettled(clients.map(c=>c.close()));p.cleanup();});
  const {Client}=require(path.join(runtime,'client.cjs'));async function open(role){const c=new Client('tablewise',role,'parent-test',path.join(p.root,'state'),'resource-test',{registry:p.registry,initialProfile:role==='infra'?'sandbox':undefined});clients.push(c);await c.initialize();return c;}
  const infra=await open('infra'),agent=await open('agent'),s=await infra.call('env.snapshot'),document=await agent.call('tablewise.venues.document',{id:'venue-1'});assert.equal(document.status,'ok');

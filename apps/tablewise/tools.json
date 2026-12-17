@@ -79,7 +79,7 @@
   },
   {
     "name": "tablewise.venues.search",
-    "description": "Search fictional venue metadata; null means unknown.",
+    "description": "Search venue metadata; null means unknown.",
     "scope": "tablewise.venues.search",
     "resource_target": "current account",
     "inputSchema": {
@@ -626,6 +626,37 @@
         },
         "expected_version": {
           "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "quiet_space": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "room_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ends_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "room_id",
+                "starts_at",
+                "ends_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -821,6 +852,37 @@
         },
         "expected_version": {
           "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "quiet_space": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "room_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ends_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "room_id",
+                "starts_at",
+                "ends_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1094,6 +1156,22 @@
         },
         "expected_version": {
           "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "flexible": {
+          "type": "boolean"
+        },
+        "occasion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         }
       },
       "required": [
