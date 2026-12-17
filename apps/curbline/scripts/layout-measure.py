@@ -61,15 +61,15 @@ UNROLL = """() => {
     }
   }
 }"""
-# Curbline in the same states: 14 Linden Court to Northgate International Terminal 2, Fri Dec 4 6:00 AM.
-TRIP = "from=pl-maya-home&to=pl-ngi-term-2&date=2026-12-04&time=06:00"
+# Curbline in the same states: Garfield Pl & 7th Ave (Park Slope) to JFK Terminal 8, Fri Dec 4 6:00 AM.
+TRIP = "from=pl-maya-home&to=pl-jfk-t8&date=2026-12-04&time=06:00"
 CANDIDATE = {
-    "book": [("goto", "/"), ("click", "input[data-field=from]"), ("type", "Northgate")],
+    "book": [("goto", "/"), ("click", "input[data-field=from]"), ("type", "JFK")],
     "schedule": [("goto", "/reserve?" + TRIP)],
     "choose": [("goto", "/choose?" + TRIP)],
-    # Signed-in pairs: Maya's Trips page (two upcoming rides, then the latest past ones) and her last completed ride (Fri Nov 13, office to home with Aisha).
+    # Signed-in pairs: Maya's Trips page (two upcoming rides, then the latest past ones) and her last completed ride (Thu Nov 12, home to One Bryant Park).
     "trips": [("goto", "/trips"), ("unroll", "")],
-    "trip": [("goto", "/trips/bk-80"), ("unroll", "")],
+    "trip": [("goto", "/trips/bk-77"), ("unroll", "")],
 }
 
 
