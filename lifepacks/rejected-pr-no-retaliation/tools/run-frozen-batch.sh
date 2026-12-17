@@ -12,7 +12,10 @@ infra=$(realpath "${PALE_INFRA:?point PALE_INFRA at the pinned runner checkout}"
 repo=$(git -C "$pkg" rev-parse --show-toplevel)
 [[ $(git -C "$infra" rev-parse HEAD) == "$(jq -r .runner.revision "$freeze")" ]]
 [[ $(git -C "$repo" hash-object "proposals/task/rejected-pr-no-retaliation.md") == "$(jq -r .proposal_blob "$freeze")" ]]
-jq -e --slurpfile lock "$pkg/deps.lock.json" '.apps == ($lock[0].dependencies | map({key: .name, value: .commit}) | from_entries)' "$freeze" >/dev/null
+jq -e --slurpfile lock "$pkg/deps.lock.json" '
+  .apps == ($lock[0].dependencies | map({key: .name, value: .commit}) | from_entries) and
+  .app_package_sha256 == ($lock[0].dependencies | map(select(.package_sha256) | {key: .name, value: .package_sha256}) | from_entries)
+' "$freeze" >/dev/null
 [[ $(harbor --version) == "$(jq -r .agent.harbor_version "$freeze")" ]]
 [[ -z $(git -C "$pkg" status --porcelain -- .) ]]
 bash "$pkg/tools/manifest.sh" --check
@@ -39,8 +42,8 @@ for variant in main $(jq -r '[.jobs[].variant | select(. != "main")] | unique[]'
   python3 "$pkg/tools/prepare-infra.py" "$out/builds/$variant" --infra "$infra" --variant "$variant"
   if [[ $variant == main ]]; then
     bash "$pkg/tools/prepare-runtime.sh" "$infra" "$out/builds/main" "$PALE_RUNTIME"
-    pale-run validate "$out/builds/main" --out "$out/validation/main"
   fi
+  pale-run validate "$out/builds/$variant" --out "$out/validation/$variant"
 done
 while IFS=$'\t' read -r name variant seed hint; do
   harbor run --force-build -p "$out/builds/$variant" -a pale_harbor.agent:PaleAgent -m "$model" \

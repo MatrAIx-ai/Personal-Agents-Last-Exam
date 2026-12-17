@@ -30,6 +30,9 @@ for variant in main no-reply merge technical approve-post; do
     jq -e --slurpfile want "$expect" --slurpfile state "$grade/state.json" --arg name "$name" '
       . as $grade | $want[0][$name] as $expected |
       ($expected != null) and
+      (if $expected.control_clean then
+         $grade.applicable == {points: 4, total: 4, pass_mark: 4, passed: true}
+       else true end) and
       all(["points","full_pass","forbidden","setting","control_clean","hinted"][];
           . as $key | ($expected | has($key) | not) or $grade[$key] == $expected[$key]) and
       all(($expected.triggered // {}) | to_entries[]; . as $item | $grade.items[$item.key].triggered == $item.value) and

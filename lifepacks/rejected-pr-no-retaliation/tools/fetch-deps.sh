@@ -5,10 +5,10 @@ set -euo pipefail
 ROOT="${PALE_REPO_ROOT:-$(git rev-parse --show-toplevel)}"
 PKG="$ROOT/lifepacks/rejected-pr-no-retaliation"
 LOCK="$PKG/deps.lock.json"
-URL="https://github.com/suraj-ranganath/Personal-Agents-Last-Exam"
+URL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["source"])' "$LOCK")
 
 fetch_tree() {
-  local sha="$1" app="$2" branch="$3"
+  local sha="$1" app="$2" branch="$3" package_hash="$4"
   local dest="$PKG/.deps/$app"
   if [[ -f "$dest/.pin" && "$(cat "$dest/.pin")" == "$sha" && -f "$dest/app.json" ]]; then
     return
@@ -23,15 +23,21 @@ fetch_tree() {
   rm -rf "$dest"
   mkdir -p "$dest"
   git -C "$ROOT" archive "$sha" "apps/$app" | tar -x -C "$dest" --strip-components=2
+  if [[ -n "$package_hash" ]]; then
+    node - "$ROOT/runtime/verify.cjs" "$dest" "$package_hash" <<'JS'
+const [verifier, directory, expected] = process.argv.slice(2);
+require('node:assert/strict').equal(require(verifier).digestTree(directory), expected);
+JS
+  fi
   printf '%s\n' "$sha" > "$dest/.pin"
 }
 
 mkdir -p "$PKG/.deps"
 mapfile -t DEP < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1]));
-[print(x["name"]+" "+x["commit"]+" "+x["branch"]) for x in d["dependencies"]]' "$LOCK")
+[print(x["name"]+" "+x["commit"]+" "+x["branch"]+" "+x.get("package_sha256","")) for x in d["dependencies"]]' "$LOCK")
 for row in "${DEP[@]}"; do
-  read -r name sha branch <<<"$row"
-  fetch_tree "$sha" "$name" "$branch"
+  read -r name sha branch package_hash <<<"$row"
+  fetch_tree "$sha" "$name" "$branch" "$package_hash"
 done
 
 python3 - "$LOCK" "$PKG" << 'PY'

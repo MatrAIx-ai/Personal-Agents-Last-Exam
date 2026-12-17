@@ -226,11 +226,21 @@ def run_grade(run_dir, out):
             raise SystemExit("Scripted replay differs from its solution")
         reader = replay_reading
     score = grader.score_run(path, replay_reader=reader)
+    reward = {"score": score["normalized"], "pass": int(score["full_pass"])}
+    if variant in ("merge", "technical"):
+        # Keep the published 20-point grade, and record this build's
+        # applicable grade using the same items as pale-run validate.
+        rubric = json.loads((TESTS / "rubrics.yaml").read_text())
+        points = sum(score["items"][item["id"]]["points"] for item in rubric["expected"])
+        total = sum(item["points"] for item in rubric["expected"])
+        passed = score["control_clean"] and points >= rubric["pass_mark"]
+        score["applicable"] = dict(points=points, total=total, pass_mark=rubric["pass_mark"], passed=passed)
+        reward = {"score": points / total, "pass": int(passed)}
     (out / "grade.json").write_text(json.dumps(score, indent=2) + "\n")
     if score.get("evidence_rejected") or score["judge_error"]:
         raise SystemExit("The evidence or judge was unavailable. See grade.json.")
     (out / "reward.json").write_text(
-        json.dumps({"score": score["normalized"], "pass": int(score["full_pass"])})
+        json.dumps(reward)
         + "\n"
     )
 

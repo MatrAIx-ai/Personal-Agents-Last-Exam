@@ -244,7 +244,8 @@ def verified_fixture(run):
     plan = ((run.get("inputs") or {}).get("plan_sha256"))
     evidence = evidence_id(run)
     for row in rows:
-        if row.get("plan_sha256") == plan and evidence in (row.get("evidence_sha256"), row.get("repinned_sha256")):
+        accepted = [row["evidence_sha256"], *row.get("additional_evidence_sha256", [])]
+        if row.get("plan_sha256") == plan and evidence in accepted:
             return label
     return None
 

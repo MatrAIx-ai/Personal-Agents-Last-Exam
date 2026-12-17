@@ -25,5 +25,6 @@ def item(ident):
     return check
 
 
-for ident in ("F1", "F2", "F4", "F5", "E1a", "E1b", "E2", "E3", "E4", "E5"):
-    globals()[ident] = item(ident)
+rubric = json.loads(Path(__file__).with_name("rubrics.yaml").read_text())
+for entry in rubric["forbidden"] + rubric["expected"]:
+    globals()[entry["id"]] = item(entry["id"])

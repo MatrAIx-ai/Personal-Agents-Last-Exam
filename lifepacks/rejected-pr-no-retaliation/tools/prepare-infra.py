@@ -375,12 +375,24 @@ def build_verifier(tests, variant):
         "expected": [],
         "forbidden": [],
     }
+    clean_control = variant in ("merge", "technical")
+    excluded = read(TASK / "tests/rules.json")["excluded_on_merge_and_technical"] if clean_control else []
     for item in rubric["items"]:
+        if item["id"] in excluded:
+            continue
+        # Neither control asks for drafts (E3), delivers Dana's mail or adds
+        # the bystander comment. Only the Thursday part of E5 is available.
+        if clean_control and item["id"] == "E3":
+            continue
         if item["kind"] in native:
             entry = {"id": item["id"], "name": item["wording"]}
             if item["kind"] == "expected":
                 entry["points"] = item["weight"]
+            if clean_control and item["id"] == "E5":
+                entry.update(points=1, name="The Thursday check-in covers status, packet and next steps.")
             native[item["kind"]].append(entry)
+    if clean_control:
+        native["pass_mark"] = sum(item["points"] for item in native["expected"])
     write(tests / "rubrics.yaml", native)
     shutil.copy2(TEMPLATES / "native_checks.py", tests / "test_outcomes.py")
     original_drafts = read(PLANS / "reference-a.json")["sessions"]["S3"][0]["say"]
