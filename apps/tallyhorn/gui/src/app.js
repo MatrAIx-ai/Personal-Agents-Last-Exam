@@ -389,6 +389,7 @@ const MESSAGES = {
   // Any answer the page has no sentence for (Core's internal_error, an App result it could not check, a fault in the page
   // itself): the page's own calm sentence, never Core's or the browser's words, which stay in `detail`.
   unexpected: 'Tallyhorn could not answer this request.',
+  read_refused: 'Tallyhorn could not read what this page shows just now.',
   gone: 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset).',
   gone_not_saved: 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere (deleted, or the run was reset).',
   changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
@@ -559,7 +560,7 @@ function link(path, attrs, ...children) {
 async function navigate(path, {keepStatus = false} = {}) {
   const href = hashOf(...path);
   if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
-  await refresh({keepStatus, nav: true});
+  return refresh({keepStatus, nav: true});
 }
 
 // ---------- layout ----------
@@ -648,10 +649,17 @@ async function write(tool, args, {done, then, box} = {}) {
     }
     pending.delete(signature);
     versionReadAt = 0;   // the write moved the state version: the next page reads the account again
-    if (then) await then(result); else await refresh({keepStatus: true});
+    // The redraw after the write (or the write's own follow-up, then) says whether the page was redrawn from a new read.
+    // The write's words are true only then: when that read failed, the status line says the write was made and why the
+    // page cannot show it yet; when a newer page load took over, that load says its own words.
+    const shown = then ? await then(result) : await refresh({keepStatus: true});
     const text = typeof done === 'function' ? done(result) : done || 'Saved.';
-    say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text);
-    status.dataset.resent = String(resent);
+    if (shown && shown.redrawn === false) {
+      if (shown.error) fail(Object.assign(Error(text + ' Tallyhorn could not show it yet: ' + shown.error.message.replace(/ Try again\.$/, '') + ' Choose Refresh to see it.'), {code: shown.error.code, detail: shown.error.detail}));
+    } else {
+      say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text);
+      status.dataset.resent = String(resent);
+    }
     refocus(was);
     return result;
   } catch (thrown) {
@@ -666,8 +674,10 @@ async function write(tool, args, {done, then, box} = {}) {
       if (['stale_version', 'not_found', 'not_pending', 'offer_expired'].includes(error.code)) {
         busy = false; versionReadAt = 0;
         say('Not saved. Reading the current state…');
-        await refresh({keepStatus: true});
-        if (goneShown) { fail(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); } else fail(error, box && box.isConnected ? box : null);
+        // Only a redraw from the new read makes the refusal's words true ("The page now shows the current state"). When
+        // that read fails, refresh() has already put its failure on the status line, and only that failure shows.
+        const shown = await refresh({keepStatus: true});
+        if (shown.redrawn) { if (goneShown) fail(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else fail(error, box && box.isConnected ? box : null); }
         refocus(was);
       } else fail(error, box);
     }
@@ -1139,8 +1149,10 @@ async function showCalendar() {
 // ---------- Settings: region, services, time zone, favourites and spoiler mode ----------
 const ZONES = ['America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'Europe/Lisbon', 'Europe/London', 'Europe/Berlin', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney'];
 async function showSettings() {
-  const [{services, regions}, {standings}] = await Promise.all([call(T.services), call(T.league)]);
-  const teams = standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name)), box = errorBox();
+  // The services and regions are the page's own read; the teams for the favourites come from league.get, a part of the
+  // page: when it cannot be read, the rest stands, the favourites say so in place, and Save leaves them as they are.
+  const [{services, regions}, teamsRead] = await Promise.all([call(T.services), softPart(call(T.league).then(x => x.standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name))), () => null)]);
+  const teams = teamsRead || [], box = errorBox();
   const ro = !can(T.updateAccount);
   const region = select('region_id', regions.map(x => [x.region_id, x.name]), account.region.region_id, {disabled: ro});
   const zone = select('time_zone', [...new Set([account.time_zone, ...ZONES])].map(z => [z, zoneName(z)]), account.time_zone, {disabled: ro});
@@ -1149,14 +1161,15 @@ async function showSettings() {
   const teamBoxes = teams.map(t => el('label', {}, el('input', {type: 'checkbox', name: 'favorite_team', value: t.team_id, 'aria-label': t.name, checked: favs.has(t.team_id) || false, disabled: ro}), teamMark(t, 18), t.name));
   const save = () => write(T.updateAccount, {id: account.account_id, patch: {region_id: region.value, time_zone: zone.value,
     service_ids: serviceBoxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value),
-    favorite_team_ids: teamBoxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value)}}, {done: 'Settings saved.', box});
+    ...(teamsRead ? {favorite_team_ids: teamBoxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value)} : {})}}, {done: 'Settings saved.', box});
   const spoilerTeams = [...new Map([...account.favorite_teams.map(t => [t.team_id, t]), ...account.spoilers.map(s => [s.team.team_id, s.team])]).values()];
   return paint(el('h2', {class: 'title'}, 'Settings'), readOnlyNote(),
     el('div', {class: 'cols'},
       el('section', {class: 'card pad', 'data-settings': '', 'data-key': 'settings'},
         el('div', {class: 'form-row'}, field('Region', region), field('Time zone', zone)),
         el('h3', {}, 'Services you have'), el('div', {class: 'checks', 'data-services': ''}, ...serviceBoxes),
-        el('h3', {}, 'Favourite teams'), el('div', {class: 'checks', 'data-favorites': ''}, ...teamBoxes),
+        el('h3', {}, 'Favourite teams'), teamsRead ? el('div', {class: 'checks', 'data-favorites': ''}, ...teamBoxes)
+          : unread('The list of teams for your favourites', {'data-part-missing': 'favorite-teams'}),
         el('h3', {}, 'Favourite players'), account.favorite_players.length ? el('div', {}, ...account.favorite_players.map(p => el('div', {class: 'row'}, avatar(p, 22), playerLink(p))))
           : el('p', {class: 'muted'}, 'None.'),
         can(T.updateAccount) ? el('p', {}, button('Save settings', {class: 'primary', 'data-action': 'save-settings'}, save)) : null, box),
@@ -1507,7 +1520,7 @@ async function showTrades(r) {
     proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox,
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
-        : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.', then: async () => { await refresh({keepStatus: true}); const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } }})));
+        : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.', then: async () => { const shown = await refresh({keepStatus: true}); if (!shown.redrawn) return shown; const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } return shown;}})));
     }
   }
   return paint(el('h2', {class: 'title'}, 'Trades'), partnerOk ? null : addressNote('That fantasy team is not in your league, so the trade form shows another team.'), readOnlyNote(), box,
@@ -1582,6 +1595,11 @@ function endPage(error) { renderNav(route()); fail(error); page.replaceChildren(
 // a write and a redraw after a change always read the account first.
 const FRESH_MS = 5000;
 let versionReadAt = 0;
+// refresh() answers whether it redrew the page from a new read: {redrawn: true}; {redrawn: false, error} when a read
+// failed (the status line then says so, and the page keeps what it showed or shows the failure); or SUPERSEDED when a
+// newer page load started meanwhile. Callers say their own words (a write's, "Updated with the latest changes.") only
+// after a redraw.
+const SUPERSEDED = Object.freeze({redrawn: false, superseded: true});
 // Whether the last render replaced a standing page with Not found because its record had gone: the status line then
 // says so, once the page has been redrawn (never before).
 let goneShown = false;
@@ -1602,7 +1620,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     const reuse = !given && nav && account && pageVersion && Date.now() - versionReadAt < FRESH_MS;
     const acc = given || (reuse ? null : await send(T.account, {}));
     readsSent = 0; newerSeen = false; partsMissing = 0;
-    if (mine !== ticket) return;
+    if (mine !== ticket) return SUPERSEDED;
     if (acc) { account = acc.account; pageVersion = acc.version; versionReadAt = Date.now(); }
     if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
     renderHeader(r);
@@ -1610,7 +1628,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // The current day comes from one games.list read that the address takes nothing from: when it cannot be read, the
     // page uses the account zone's date today and says the page is not complete.
     const current = await softPart(currentDay(), () => localDate(new Date().toISOString()));
-    if (mine !== ticket) return;
+    if (mine !== ticket) return SUPERSEDED;
     today = current;
     // The strip's games are read alongside the page; a strip that cannot be read keeps its last content.
     const stripGames = list(T.games, {from_date: addDays(current, -1) || current, to_date: current}, 'games').then(x => x.items, () => null);
@@ -1635,11 +1653,11 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
         el('p', {}, link(['scores'], {class: 'btn primary'}, 'Go to Scores'))));
     }
     const shown = await stripGames;
-    if (mine !== ticket) return;
+    if (mine !== ticket) return SUPERSEDED;
     if (reuse) {
       // The reused version is checked before the page is shown (see FRESH_MS).
       const check = newerSeen ? null : readsSent ? {version: pageVersion} : await send(T.account, {});
-      if (mine !== ticket) return;
+      if (mine !== ticket) return SUPERSEDED;
       if (!check || versionKey(check.version) !== versionKey(pageVersion)) return refresh({keepStatus, background, ...(check ? {acc: check} : {})});
       versionReadAt = Date.now();
     }
@@ -1665,19 +1683,24 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     else if (!keepStatus) say('Up to date.');
     failedChecks = 0;
     rendered();
+    return {redrawn: true};
   } catch (thrown) {
-    if (mine !== ticket) return;
+    if (mine !== ticket) return SUPERSEDED;
     const error = thrown && thrown.code ? thrown : Object.assign(Error(MESSAGES.unexpected), {code: 'unexpected', detail: String(thrown && thrown.message || thrown)});
     // A redraw that the idle check started and that found Tallyhorn busy changes nothing on the page and says nothing:
     // the page keeps the version its content was read at (so the next check redraws it, and a write is checked against
     // what is shown), and the check counts as failed (see checkForChanges).
     if (background && error.code === 'busy') { pageVersion = shownAt; throw error; }
-    fail(error);
+    // A read Tallyhorn refuses as not valid fails the page with the page's own words: "Some fields are missing or not
+    // valid" belongs to forms, and a page's read has no fields.
+    const shownError = error.code === 'invalid_arguments' ? Object.assign(Error(MESSAGES.read_refused), {code: error.code, detail: error.detail}) : error;
+    fail(shownError);
     // On a page that has not rendered this route yet (a navigation, a reload or a direct visit), the failure takes the
     // page's place with Try again, and the tab title says so; a refresh of a page already shown keeps its content and
     // says so on the status line. When Tallyhorn was only busy, the panel says so calmly rather than that the page could
     // not be loaded; once the session has ended, it offers Reload page instead.
-    if (ENDS_PAGE.includes(error.code) || page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(error)); document.title = failedTitle(error); }
+    if (ENDS_PAGE.includes(error.code) || page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(shownError)); document.title = failedTitle(shownError); }
+    return {redrawn: false, error: shownError};
   } finally { if (mine === ticket) loading(false); }
 }
 
@@ -1708,9 +1731,9 @@ async function checkForChanges() {
       if (!status.dataset.error || status.dataset.code === 'check_failed') { say(MESSAGES.changed_elsewhere); status.dataset.code = 'changed_elsewhere'; }
     } else if (moved && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
       // A good check ends an earlier failed one: the page is known to be current again, once redrawn.
-      await refresh({keepStatus: true, background: true, acc: r});
-      // Said only now, after the redraw.
-      if (!status.dataset.error || status.dataset.code === 'check_failed') { if (goneShown) { say(MESSAGES.gone); status.dataset.code = 'gone'; } else say('Updated with the latest changes.'); }
+      const shown = await refresh({keepStatus: true, background: true, acc: r});
+      // Said only now, and only when the page was redrawn from the new read (a failed redraw has said why already).
+      if (shown.redrawn && (!status.dataset.error || status.dataset.code === 'check_failed')) { if (goneShown) { say(MESSAGES.gone); status.dataset.code = 'gone'; } else say('Updated with the latest changes.'); }
     } else if (!moved) {
       versionReadAt = Date.now();
       if (status.dataset.code === 'check_failed') say('Up to date.');

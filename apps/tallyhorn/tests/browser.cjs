@@ -221,16 +221,26 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
   // ones a step causes on purpose in page.expected.
   function listen(page, h) {
     page.expected = page.expected || [];
+    // The test's own document navigations: page.goto, page.reload, and its click on Reload page (ownNavigation). The
+    // browser cancels requests still in flight when one of them replaces the document; only a cancellation (ERR_ABORTED)
+    // while one of them runs, or within 3 s of its end, is counted apart as the page moving on. Any other is a failure.
+    page.navWindows = [];
+    for (const m of ['goto', 'reload']) {
+      const original = page[m].bind(page);
+      page[m] = async (...args) => { const w = {from: Date.now(), to: Infinity}; page.navWindows.push(w); try { return await original(...args); } finally { w.to = Date.now(); } };
+    }
+    page.ownNavigation = () => { page.navWindows.push({from: Date.now(), to: Date.now() + 10000}); };
+    const movedOnByTest = () => { const t = Date.now(); return page.navWindows.some(w => t >= w.from && t <= w.to + 3000); };
     const note = (type, text) => { const entry = {run: h.run, type, text, expected: page.expected.some(r => r.test(text))}; Object.defineProperty(entry, 'page', {value: page}); report.console.push(entry); return entry; };
     page.apiCalls = [];
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) note(m.type(), m.text()); });
     page.on('pageerror', e => note('pageerror', e.message));
     page.on('requestfailed', r => {
       const why = r.failure()?.errorText || '';
-      // The browser cancels a request still in flight when the page moves on (a reload, a navigation or a list redrawn):
-      // a picture still loading, or the page's idle re-read of the state version. That is not a failed request; such
-      // cancellations are counted apart by kind, and any other failure or HTTP error is still reported.
-      if (why === 'net::ERR_ABORTED' && ['image', 'fetch'].includes(r.resourceType())) {
+      // The browser cancels a request still in flight when the test moves the page on (a reload or a navigation): a
+      // picture still loading, or the page's idle re-read of the state version. That is not a failed request; such
+      // cancellations are counted apart by kind, and any other cancellation, failure or HTTP error is still reported.
+      if (why === 'net::ERR_ABORTED' && ['image', 'fetch'].includes(r.resourceType()) && movedOnByTest()) {
         const kinds = report.cancelled_when_page_moved_on = report.cancelled_when_page_moved_on || {};
         kinds[r.resourceType()] = (kinds[r.resourceType()] || 0) + 1;
         return;
@@ -1110,6 +1120,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     });
     await step(page, 'The Host answers again; click Reload page.', 'Standings shows, with its section marked.', async () => {
       await page.unroute('**/api/call', expire);
+      page.ownNavigation();
       await Promise.all([page.waitForEvent('domcontentloaded'), page.click('[data-load-failed] [data-action=reload]')]);
       await page.waitForFunction(() => document.querySelector('#app')?.dataset.rendered === '#/standings' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 60000});
       check('G1 after the session ended, Reload page opens the page again', (await count(page, '[data-standings]')) === 1 && (await page.textContent('nav.th-nav [aria-current=page]')) === 'Standings');
@@ -1363,11 +1374,12 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     // invalid_arguments by the test; then the test stops refusing and Refresh reads the page whole.
     const PARTS = [['#/players/all', 'tallyhorn.fantasy.roster.get', 'players', '[data-part-missing=roster]', '[data-available] tr[data-player]'],
       ['#/alerts', 'tallyhorn.league.get', 'alerts', '[data-part-missing=alert-teams]', '[data-alerts] [data-alert]'],
-      ['#/team', 'tallyhorn.fantasy.matchup.get', 'team', '[data-part-missing=week-points]', '[data-lineup] tr[data-slot]']];
-    await step(page, 'Open Players while fantasy.roster.get is refused, Alerts while league.get is refused, and My Team while fantasy.matchup.get is refused (each a fresh load); then let the read through and click Refresh. '
+      ['#/team', 'tallyhorn.fantasy.matchup.get', 'team', '[data-part-missing=week-points]', '[data-lineup] tr[data-slot]'],
+      ['#/settings', 'tallyhorn.league.get', 'settings', '[data-part-missing=favorite-teams]', '[data-services] input']];
+    await step(page, 'Open Players while fantasy.roster.get is refused, Alerts while league.get is refused, My Team while fantasy.matchup.get is refused, and Settings while league.get is refused (each a fresh load); then let the read through and click Refresh. '
       + 'Last, open #/standings while league.get is refused.',
-      'Each page stands with its own list and says in place which part could not be read (the roster for Add and Claim, the teams for the alert forms, this week\'s fantasy points); Refresh then reads the page whole. '
-      + '#/standings names no season, so its refused read is the page\'s own failure, not Not found.', async () => {
+      'Each page stands with its own list and says in place which part could not be read (the roster for Add and Claim, the teams for the alert forms, this week\'s fantasy points, the teams for the favourites); Refresh then reads the page whole. '
+      + '#/standings names no season, so its refused read is the page\'s own failure, not Not found, in words of its own (never "Some fields are missing").', async () => {
       const seen = [], refuse = tool => async route => { const b = route.request().postDataJSON();
         return b.name === tool ? route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'invalid_arguments', message: 'Arguments do not match inputSchema', applied: false, version: await a.version()})}) : route.continue(); };
       const fresh = async (h, tool) => { const r = refuse(tool); await page.route('**/api/call', r); await page.goto('about:blank'); await page.goto(a.url + '/' + h);
@@ -1382,13 +1394,15 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         seen.push(x);
       }
       const r = await fresh('#/standings', 'tallyhorn.league.get');
-      const standingsFailed = {nf: await count(page, '[data-not-found]'), failed: await count(page, '[data-load-failed]'), title: await page.title()};
+      const standingsFailed = {nf: await count(page, '[data-not-found]'), failed: await count(page, '[data-load-failed]'), title: await page.title(), panel: await text(page, '[data-load-failed]')};
       await page.unroute('**/api/call', r);
       await go(page, '#/scores');
-      check('G3 a refused part of Players (the roster), Alerts (the teams) or My Team (the week\'s points) shows in place while the page\'s own list stands; Refresh then reads it whole',
+      check('G3 a refused part of Players (the roster), Alerts (the teams), My Team (the week\'s points) or Settings (the teams for the favourites) shows in place while the page\'s own list stands; Refresh then reads it whole',
         seen.every(x => x.view === x.h.split('/')[1] && x.part === 1 && x.rows > 0 && !x.failed && !x.nf && x.status === 'part_missing' && !x.raw && x.after.part === 0 && x.after.rows > 0 && x.after.status === 'Up to date.')
         && seen[0].adds === 0);
-      check('G3 a refused league.get on #/standings (no season in the address) is the page\'s own failure, never Not found', standingsFailed.nf === 0 && standingsFailed.failed === 1 && standingsFailed.title === 'Not loaded · Tallyhorn');
+      check('G3 a refused league.get on #/standings (no season in the address) is the page\'s own failure, never Not found, in words that fit a page with no fields',
+        standingsFailed.nf === 0 && standingsFailed.failed === 1 && standingsFailed.title === 'Not loaded · Tallyhorn' && /Tallyhorn could not read what this page shows just now\./.test(standingsFailed.panel)
+        && !/Some fields/.test(standingsFailed.panel));
       return seen.map(x => x.h + ': ' + x.rows + ' rows with the part missing, then ' + x.after.rows + ' (' + x.after.status + ')').join('; ') + '; #/standings: ' + standingsFailed.title;
     });
     // The assistant's alerts for the next steps: a game-start alert for the Denver Nuggets and a close-game alert within 3
@@ -1490,6 +1504,57 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && seen.includes('notfound|' + GONE_NOT_SAVED) && !seen.includes('page|' + GONE_NOT_SAVED) && !seen.some(t => /now shows the current state/.test(t)));
       return seen.join(' → ');
     });
+    // A refused write, or a write made, whose re-read then fails: the status line shows only what is true, never "The
+    // page now shows the current state" over a page that was not redrawn (the audit of 2026-12-16, rule 2d).
+    const fiveHundred = until => async route => { const b = route.request().postDataJSON();
+      if (until() && b.name === 'tallyhorn.alerts.list') { planted.set(route.request(), 'an HTTP 500 planted by the test'); return route.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'planted'})}); }
+      return route.continue(); };
+    const watchStatus = p => p.evaluate(() => { const s = document.querySelector('#status'), seen = window.__statusSeen = [];
+      window.__statusWatch = new MutationObserver(() => seen.push(s.textContent)); window.__statusWatch.observe(s, {childList: true, characterData: true, subtree: true}); });
+    const statusSeen = p => p.evaluate(() => { window.__statusWatch.disconnect(); return window.__statusSeen; });
+    await step(page, 'With the background check paused, the assistant adds a Miami Heat final-score alert (the version moves), and the test answers the page\'s next alerts.list with an HTTP 500. Click Delete on the Chicago Bulls alert and confirm; then let the read through and click Refresh.',
+      'Tallyhorn refuses the stale delete; the page tries to read the current state, that read fails, and the status line then shows only that failure, never "The page now shows the current state", over the list as it was. Refresh then shows the Miami Heat alert.', async () => {
+      await go(page, '#/alerts');
+      await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      page.expected.push(/status of 500/);
+      const r = await a.agent.call('tallyhorn.alerts.create', {kind: 'game_final', team_id: 'tm-mia', expected_version: await a.version(), request_id: 'g3-stale-read-mia'});
+      const plant = fiveHundred(() => true);
+      await page.route('**/api/call', plant);
+      await watchStatus(page);
+      await page.click(CHI + ' [data-action=delete-alert]'); await page.click('dialog [data-action=dialog-ok]');
+      await page.waitForSelector('#status[data-code=http_500]'); await settled(page);
+      const seen = await statusSeen(page), x = {code: await page.getAttribute('#status', 'data-code'), status: await text(page, '#status'), mia: await count(page, '[data-alert="Miami Heat game_final"]'), chi: await count(page, CHI)};
+      await page.unroute('**/api/call', plant);
+      await reload(page);
+      const after2 = {mia: await count(page, '[data-alert="Miami Heat game_final"]'), status: await text(page, '#status')};
+      await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      check('G3 a write refused as stale whose re-read fails shows only the read\'s failure, never "The page now shows the current state", and the page was not redrawn',
+        r.status === 'committed' && x.code === 'http_500' && x.status === 'Tallyhorn could not answer that request just now. Try again.' && !seen.some(t => /now shows the current state|Something changed since/.test(t))
+        && x.mia === 0 && x.chi === 1 && after2.mia === 1 && after2.status === 'Up to date.');
+      return seen.join(' → ') + '; after Refresh: the Miami Heat alert shows';
+    });
+    await step(page, 'The test answers alerts.list with an HTTP 500 as soon as a new alert has been saved; in Add an alert choose Game start and the Boston Celtics and click Add alert. Then let the read through and click Refresh.',
+      'The alert is added (alerts.list over MCP has it), but the page cannot read it back, so the status line says "Alert added. Tallyhorn could not show it yet: …" with the read\'s failure, never "Alert added." alone over a page without it. Refresh then shows the alert.', async () => {
+      await go(page, '#/alerts');
+      let saved = false;
+      const plant = async route => { const b = route.request().postDataJSON(); if (b.name === 'tallyhorn.alerts.create') { saved = true; return route.continue(); } return fiveHundred(() => saved)(route); };
+      await page.route('**/api/call', plant);
+      await watchStatus(page);
+      const form = '[data-alert-form=new]', bos = '[data-alert="Boston Celtics game_start"]';
+      await page.selectOption(form + ' select[name=kind]', 'game_start'); await page.selectOption(form + ' select[name=team_id]', {label: 'Boston Celtics'});
+      await page.click(form + ' [data-action=add-alert]');
+      await page.waitForFunction(() => /^Alert added\. Tallyhorn could not show it yet/.test(document.querySelector('#status').textContent)); await settled(page);
+      const seen = await statusSeen(page), x = {status: await text(page, '#status'), code: await page.getAttribute('#status', 'data-code'), shown: await count(page, bos)};
+      const made = (await a.read('tallyhorn.alerts.list')).alerts.filter(al => al.kind === 'game_start' && al.team.name === 'Boston Celtics').length;
+      await page.unroute('**/api/call', plant);
+      await reload(page);
+      const after2 = await count(page, bos);
+      page.expected = page.expected.filter(x => String(x) !== String(/status of 500/));
+      check('G3 a write made whose redraw read fails says it was made and that the page could not show it yet, never the write\'s words alone; Refresh then shows it',
+        made === 1 && x.shown === 0 && x.code === 'http_500' && x.status === 'Alert added. Tallyhorn could not show it yet: Tallyhorn could not answer that request just now. Choose Refresh to see it.'
+        && !seen.includes('Alert added.') && after2 === 1);
+      return seen.join(' → ') + '; after Refresh the alert shows';
+    }, {shot: false});
     await step(page, 'Click Edit on the Chicago Bulls alert, then press the browser\'s Back button.', 'The panel closes with the address (#/alerts), and the focus goes back to that alert\'s Edit button, which says it is collapsed.', async () => {
       await go(page, '#/alerts');
       await act(page, () => page.click(CHI + ' [data-action=edit-alert]'));
@@ -2138,6 +2203,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     await step(slow, 'Open the Celtics\' page while the Host answers every read of the team with 403 "Invalid request token"; then it answers again, and click Reload page.',
       'The page does not send the read again: it says calmly that the session has ended, with Reload page (its background check stops), which then loads the team.', async () => {
       const out = await notResent('#/club/tm-bos', fourOhThree('tallyhorn.teams.get', 'Invalid request token', 99));
+      slow.ownNavigation();
       await Promise.all([slow.waitForEvent('domcontentloaded'), slow.click('[data-load-failed] [data-action=reload]')]); await settledLoad(slow);
       check('P4 a 403 "Invalid request token" is a refusal: the page sends the read once, says calmly that the session has ended (never the Host\'s words), and Reload page loads it',
         out.served === 1 && out.shown.includes('Your session has ended') && !/Invalid request token/.test(out.shown) && (await count(slow, '[data-load-failed]')) === 0 && (await text(slow, '#page')).includes('Boston Celtics'));
