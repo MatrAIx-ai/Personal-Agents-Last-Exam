@@ -1499,6 +1499,35 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return cues.map(x => x.label + (x.loading ? ': Loading…' : ': no cue')).join('; ') + '; stale save: ' + [...new Set(order.map(x => x.status))].join(' → ').slice(0, 300);
     });
 
+    await step(pageN, 'On an album not yet saved click "♡ Save to Your Library"; on NASA\'s Curious Universe choose another "Automatic downloads" and click "Save settings". Watch the status line while each write and the page\'s read after it run.',
+      'While the page is dimmed for the write and its read, the status line says "Saving…", never the page before it\'s "Up to date."; once the page is drawn again it says what the write did.', async () => {
+      const watchWrite = async fn => {
+        await pageN.evaluate(() => {
+          const log = window.tidepoolWrite = [];
+          const sample = () => log.push({status: document.querySelector('#status').textContent, busy: document.querySelector('#app').getAttribute('aria-busy') === 'true'});
+          window.tidepoolWriteWatch = new MutationObserver(sample);
+          window.tidepoolWriteWatch.observe(document.querySelector('#app'), {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-busy']});
+        });
+        await fn();
+        return pageN.evaluate(() => { window.tidepoolWriteWatch.disconnect(); return window.tidepoolWrite; });
+      };
+      const savedAlbums = new Set((await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.map(x => x.item_id));
+      const albumId = (await a.agent.call('tidepool.catalog.search', {query: 'HAIM', item_type: 'album', limit: 50})).results.map(x => x.album_id).find(x => !savedAlbums.has(x));
+      await route(pageN, '#/album/' + albumId);
+      const saveLog = await watchWrite(() => click(pageN, '[data-action=save-album]'));
+      const saveSaid = await text(pageN, '#status');
+      await route(pageN, '#/show/show-harborhours');
+      const cur = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-harborhours');
+      await pageN.selectOption('[data-follow-settings] select[name=auto_download_count]', String(cur.auto_download_count === 3 ? 2 : 3));
+      const setLog = await watchWrite(() => click(pageN, '[data-action=save-follow-settings]'));
+      const setSaid = await text(pageN, '#status');
+      const calm = log => log.some(x => x.busy && x.status === 'Saving…') && !log.some(x => x.busy && x.status === 'Up to date.');
+      check('Rule 4: an in-place write says "Saving…" while the page is dimmed for it and its read, never "Up to date.", then the write\'s own words (Save album, Save settings)',
+        calm(saveLog) && /^Saved “.+” to Your Library\.$/.test(saveSaid) && calm(setLog) && /^Settings for .+ saved\.$/.test(setSaid));
+      const shown = log => [...new Set(log.map(x => (x.busy ? '[dimmed] ' : '') + x.status))].join(' → ');
+      return 'Save album: ' + shown(saveLog) + '; Save settings: ' + shown(setLog);
+    });
+
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');
     const pageB = await open(b);

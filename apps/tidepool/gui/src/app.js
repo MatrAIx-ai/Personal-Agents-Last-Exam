@@ -904,6 +904,9 @@ async function write(tool, args, {done, then, box, context} = {}) {
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; loading(true);
+  // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
+  // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
+  say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
@@ -930,6 +933,9 @@ async function writeAll(steps, {done, box} = {}) {
   if (busy || !steps.length) return null;
   const key = focusKey(document.activeElement);
   busy = true; loading(true);
+  // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
+  // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
+  say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
   let version = pageVersion, made = 0;
   const signatures = [];
@@ -2031,7 +2037,8 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     // A re-read that finds the page's own record gone (the 3 s check, Refresh, the read after a write) never leaves
     // "Up to date." or "Something changed elsewhere …" over Not found; a refusal the person needs to read stays.
     else if (!found) { if (!status.dataset.error) say(''); }
-    else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
+    // While a write runs (busy), its own words follow this read at once, so the read says nothing in between.
+    else if (!busy && (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere')) say('Up to date.');
     rendered(quiet);
     if (!quiet) lastUi = structuredClone(ui);
     if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);

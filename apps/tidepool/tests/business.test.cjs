@@ -562,6 +562,8 @@ test('T11 W5 billing: periods roll over by time, downgrades apply at period end,
   const q = f.call('tidepool.plan.preview_change', {plan_id: 'duo'}).quote;
   assert.deepEqual([q.change, q.allowed, q.blocked_by, q.members_counted, q.new_limit], ['downgrade', false, 'too_many_members', 4, 2]);
   unchanged(f, () => f.call('tidepool.plan.confirm_change', {id: 'mem-priya', plan_id: 'duo'}), 'too_many_members');
+  // A count of one is written in the singular in Tidepool's own refusal ("allows 1 member", never "1 members").
+  assert.throws(() => f.call('tidepool.plan.confirm_change', {id: 'mem-priya', plan_id: 'individual'}), e => e.code === 'too_many_members' && /allows 1 member;/.test(e.message) && !/\b1 members\b/.test(e.message));
   unchanged(f, () => f.call('tidepool.plan.revoke_change', {id: 'mem-priya'}), 'no_pending_change');
   // After removing Noor and Kai, the downgrade is scheduled for period end (Dec. 3).
   f.call('tidepool.members.remove', {id: 'mem-noor'}); f.call('tidepool.members.remove', {id: 'mem-kai'});

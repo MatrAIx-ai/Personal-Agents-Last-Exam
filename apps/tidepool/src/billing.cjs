@@ -4,6 +4,8 @@
 const {fail, copy, instant, shift, addMonths, localDate, DAY} = require('./domain-utils.cjs');
 
 const GRACE_DAYS = 7;
+// A count with its noun in the singular for one ("allows 1 member").
+const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const plan = (data, id) => data.plans.find(p => p.plan_id === id);
 const periodStart = (data, k) => addMonths(data.billing.anchor, k);
 const invoiceId = (data, k) => 'inv-' + localDate(periodStart(data, k));
@@ -124,7 +126,7 @@ function confirm(data, now, toId, newId) {
   const c = classify(data, now, toId);
   if (c.blocked_by === 'payment_due') fail('payment_due', 'A declined payment is due; pay it before upgrading.');
   if (c.blocked_by === 'too_many_members') {
-    fail('too_many_members', 'The ' + c.to.name + ' plan allows ' + c.to.max_members + ' members; the family has ' + c.members + ' members and open invitations.');
+    fail('too_many_members', 'The ' + c.to.name + ' plan allows ' + count(c.to.max_members, 'member', 'members') + '; the family has ' + count(c.members, 'member or open invitation', 'members and open invitations') + '.');
   }
   if (c.blocked_by === 'same_plan') fail('invalid_arguments', c.to.name + ' is already the plan in effect and no change is scheduled.');
   if (c.blocked_by === 'already_scheduled') fail('invalid_arguments', 'A change to ' + c.to.name + ' is already scheduled for ' + c.scheduled.effective_at + '.');

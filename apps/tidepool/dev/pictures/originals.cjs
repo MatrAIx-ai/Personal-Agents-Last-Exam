@@ -11,7 +11,7 @@
 // A portrait that is not a crop of a Commons file gets `original: null` (and `original_external` when its source is an
 // outside page, such as a Flickr photo it was cropped from). dev/check-pictures.cjs screens the original with the rules of
 // dev/pictures/screen.cjs (deleted or in a maintenance category, another author, "shot for" a client, the credited author
-// standing in the frame) and refuses a crop with no record. The originals are also saved (1000 px) to the cache, to be
+// appearing in the frame) and refuses a crop with no record. The originals are also saved (1000 px) to the cache, to be
 // looked at: whether another person is a main figure there is decided by eye and recorded in dev/pictures/rejected.json.
 // For the portrait's uploader and author accounts, and its original's uploader, it also records any mass deletion request of
 // their files ("Commons:Deletion requests/Files uploaded by <user>") and how it was closed (`uploader_deletions`), so a

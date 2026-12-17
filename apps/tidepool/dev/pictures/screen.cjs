@@ -148,7 +148,7 @@ function organisation(i, license = '') {
   if (US_GOVERNMENT.test(who) && /^(public domain|pd\b|pd-)/i.test(license)) return null;
   return 'its author is an organisation publishing its own photographs ("' + m[0] + '" in "' + (i.author || i.artist) + '")';
 }
-// The credited author standing in the picture: then someone else took it, and the credit is wrong. The author field says
+// The credited author appearing in the picture: then someone else took it, and the credit is wrong. The author field says
 // so ("far right on original image"), or the description names the author as someone shown ("Imbruglia with Eva
 // Rinaldi").
 const AUTHOR_SHOWN = /\b(far (left|right)|(left|right|centre|center|middle) on (the )?original|on (the )?original (image|photo|picture)|pictured|in the (photo|picture|frame))\b/i;
