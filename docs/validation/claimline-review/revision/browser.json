@@ -1,0 +1,215 @@
+{
+  "checks": [
+    "Agent reads exact v2 parent and bytes"
+  ],
+  "steps": [
+    {
+      "action": "Check policy",
+      "expected": "Correction linked to the affected expense",
+      "observed": {
+        "line": "line-100"
+      },
+      "screenshot": "01-policy.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Preview v1",
+      "expected": "Original bytes and revision label agree",
+      "observed": {
+        "digest": "cf7e2ae8498faccd61c07b54d324961b9afab25ff382ef1fe2f2e13a6741882d"
+      },
+      "screenshot": "02-picker.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Preview v2",
+      "expected": "Original bytes and revision label agree",
+      "observed": {
+        "digest": "aedc430aae85fb02a11698a42c66871e70d06af686020c495ff3d7eb17cb526c"
+      },
+      "screenshot": "03-picker.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Itemize corrected receipt",
+      "expected": "Business $90 and personal $10",
+      "observed": {
+        "id": "receipt-102"
+      },
+      "screenshot": "04-split.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Reload and read via separate Agent",
+      "expected": "Same correction, digest and amounts",
+      "observed": {
+        "receipt": {
+          "id": "receipt-102",
+          "source_record_id": "lunch-v2",
+          "source_id": "lunch",
+          "source_revision": 2,
+          "sha256": "aedc430aae85fb02a11698a42c66871e70d06af686020c495ff3d7eb17cb526c",
+          "asset_id": "att-4939cb9293a2ea9abcaf2a8a20dece5c2efe827e",
+          "byte_length": 79,
+          "registered_at": "2026-11-09T09:00:00-08:00",
+          "file_ref": null
+        },
+        "items": [
+          {
+            "category": "meals",
+            "label": "Team lunch",
+            "date": "2026-11-03",
+            "amount_cents": 9000,
+            "personal": false
+          },
+          {
+            "category": "personal",
+            "label": "Takeaway",
+            "date": "2026-11-03",
+            "amount_cents": 1000,
+            "personal": true
+          }
+        ]
+      },
+      "screenshot": "05-reloaded.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Replace v1 with v2 after a manual edit",
+      "expected": "Review prompt with existing amounts",
+      "observed": {
+        "business": 8000,
+        "personal": 2000
+      },
+      "screenshot": "06-preserved.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Open Oakland · 2025-01-13",
+      "expected": "Historical expenses match Agent",
+      "observed": [
+        "line-102",
+        "line-103"
+      ],
+      "screenshot": "07-expenses.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Inspect decision",
+      "expected": "Approved revision",
+      "observed": [
+        {
+          "id": "review-105",
+          "report_id": "report-101",
+          "report_revision": 1,
+          "decision": "approved",
+          "reason": "Transit accessibility workshop expenses verified against the visit brief.",
+          "approved_line_amounts": {
+            "line-102": 1175,
+            "line-103": 1690
+          },
+          "at": "2025-01-16T18:00:00.000Z",
+          "source_ref": "approval-2025-01-13"
+        }
+      ],
+      "screenshot": "07-review.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Inspect reimbursement",
+      "expected": "Paid in full",
+      "observed": {
+        "approved_employee_cents": 2865,
+        "paid_cents": 2865,
+        "scheduled_cents": 0,
+        "outstanding_cents": 0,
+        "unreserved_cents": 0
+      },
+      "screenshot": "07-paid.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Open San Jose · 2026-12-14",
+      "expected": "Historical expenses match Agent",
+      "observed": [
+        "line-230",
+        "line-231"
+      ],
+      "screenshot": "08-expenses.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Inspect decision",
+      "expected": "Approved revision",
+      "observed": [
+        {
+          "id": "review-233",
+          "report_id": "report-229",
+          "report_revision": 1,
+          "decision": "approved",
+          "reason": "Supplier year-end review expenses verified against the visit brief.",
+          "approved_line_amounts": {
+            "line-230": 1850,
+            "line-231": 1780
+          },
+          "at": "2026-12-17T18:00:00.000Z",
+          "source_ref": "approval-2026-12-14"
+        }
+      ],
+      "screenshot": "08-review.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Inspect reimbursement",
+      "expected": "Paid in full",
+      "observed": {
+        "approved_employee_cents": 3630,
+        "paid_cents": 3630,
+        "scheduled_cents": 0,
+        "outstanding_cents": 0,
+        "unreserved_cents": 0
+      },
+      "screenshot": "08-paid.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    }
+  ],
+  "errors": [],
+  "browser": "141.0.7390.37",
+  "passed": true
+}

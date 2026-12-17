@@ -94,3 +94,16 @@ timed scenarios, photo/PDF fixtures, richer extraction, optional Calendar and
 Finance bridge, independent reproduction and final acceptance remain M2/M3 work.
 Advanced OCR, live cards/payments, FX, mileage/per-diem, ERP/payroll and multi-stage
 review are outside v1. No model-performance or final acceptance claim is made.
+
+## December review
+
+[December review and ordered evidence](../../docs/validation/claimline-review/revision/README.md)
+
+Run these commands inside the App with the repository browser dependencies installed. The first command regenerates [the evaluation seed](fixtures/evaluation.json) and [monthly coverage](fixtures/history.json). The browser example loads the evaluation seed into a disposable run via env.load_seed at 2027-01-01T00:00:00-08:00, after the full activity window. Keep the smaller November fixture for the default demo.
+
+```sh
+node scripts/history.cjs
+node tests/revisions.cjs
+```
+
+For the correction test, open the policy finding, choose Replace, compare both saved originals and select the correction. Check Itemize before saving. A prior split stays editable with a review warning. The separate history run includes paid reports from January 2025 through December 2026, with gaps recorded in the coverage file.

@@ -9,3 +9,5 @@ The [GUI standard](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/
 asks contributors to omit justified N/A pairs from both measurement lists.
 The upstream [#319 scripts](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4/skills/env/skills/gui-layout-compare)
 regenerate the report using the two JSON inputs here.
+
+[December review and ordered evidence](../../../../docs/validation/claimline-review/revision/README.md) includes the current comparisons and browser readbacks. The access limitations above still apply.

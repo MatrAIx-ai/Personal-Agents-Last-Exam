@@ -1,3 +1,5 @@
+> [December follow-up and revised evidence](revision/README.md) · [Open the comparison gallery](revision/index.html). The original submission record follows.
+
 # Claimline #42 review evidence
 
 ## Usage

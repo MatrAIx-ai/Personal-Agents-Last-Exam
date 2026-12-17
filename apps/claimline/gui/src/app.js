@@ -137,7 +137,11 @@ function expenseRow(line) {
     el('td', {class: 'expense-date', role: 'cell'}, date(line.date + 'T12:00:00Z')),
     el('td', {class: 'expense-payer', role: 'cell'}, payerNames[line.payment_type] || readable(line.payment_type)),
     el('td', {class: 'expense-receipt', role: 'cell'},
-      el('span', {class: line.receipt_id ? 'receipt-status' : 'receipt-status missing'}, line.receipt_id ? 'Attached' : 'No receipt')),
+      el('span', {class: line.receipt_id ? 'receipt-status' : 'receipt-status missing'}, line.receipt_id ? 'Attached' : 'No receipt'),
+      editable(currentReport()) ? button(line.receipt_id ? 'Replace' : 'Attach', () => {
+        openExpense(line.id);
+        attachReceipt(line);
+      }, 'line-attach') : null),
     el('td', {class: 'amount', role: 'cell'}, money(line.amount_cents)));
 }
 
@@ -200,12 +204,13 @@ function expenseDetail(line, report) {
   }
 
   body.append(el('h3', {class: 'receipt-heading'}, 'Original receipt'));
-  if (line.receipt_id) body.append(receiptPreview('receipts.read', line.receipt_id));
+  if (line.receipt_id) body.append(el('p', {class: 'detail-meta'}, revisionLabel(attachedSource(line))), receiptPreview('receipts.read', line.receipt_id));
   else body.append(el('div', {class: 'empty-receipt'}, 'No receipt attached',
     editable(report) ? button('Browse Available Receipts', () => navigate('receipts')) : null));
   if (line.attendees.length) body.append(kv('Attendees', line.attendees.join(', ')));
+  if (line.itemizations.length && line.receipt_id && editable(report)) body.append(el('p', {class:'notice'}, reviewSplit));
   if (line.itemizations.length) body.append(el('h3', {class: 'receipt-heading'}, 'Itemization'),
-    line.itemizations.map(item => kv(item.label + (item.personal ? ' · Personal' : ''), money(item.amount_cents))));
+    ...line.itemizations.map(item => kv(item.label + (item.personal ? ' · Personal' : ''), money(item.amount_cents))));
   return panel;
 }
 
@@ -262,6 +267,7 @@ function renderReceipts() {
         else content.querySelector('[data-source-id="' + CSS.escape(item.id) + '"]')?.focus({preventScroll: true});
       }}, el('strong', {}, item.merchant),
       el('small', {}, date(item.date + 'T12:00:00Z') + ' · ' + money(item.amount_cents)),
+      el('small', {}, revisionLabel(item)),
       el('small', {class: 'receipt-status'}, matched ? 'Matched' : saved ? 'Saved' : 'Available')));
   }
   const saved = workspace.receipts.find(receipt => receipt.source_record_id === source.id);
@@ -285,16 +291,56 @@ function renderReceipts() {
   content.append(el('div', {class: 'report-grid receipts-grid'}, cards, panel));
 }
 async function attachSavedReceipt(receipt){const r=await call('matches.preview',{receipt_id:receipt.id});if(!r.candidates.length)throw Error('No exact unmatched merchant/date/amount candidate. Edit or separate an expense first.');showForm('Confirm receipt match',[{key:'line_id',label:'Matching expense',options:r.candidates.map(c=>[c.line_id,c.merchant+' · '+money(c.amount_cents)]),value:r.candidates[0].line_id}],v=>mutate(()=>write('matches.confirm',{line_id:v.line_id,receipt_id:receipt.id})),'Confirm Match');}
-function attachReceipt(line){const choices=workspace.receipts.map(r=>{const s=workspace.receipt_sources.find(s=>s.id===r.source_record_id);return [r.id,s.merchant+' · '+date(s.date+'T12:00:00Z')+' · '+money(s.amount_cents)];});if(!choices.length){navigate('receipts');return;}showForm('Attach an original',[{key:'receipt_id',label:'Saved original',options:choices,value:choices[0][0]}],v=>mutate(()=>write('matches.confirm',{line_id:line.id,receipt_id:v.receipt_id})),'Confirm Match');}
+function sourceFor(receipt) {
+  return workspace.receipt_sources.find(source => source.id === receipt?.source_record_id
+    && source.source_revision === receipt.source_revision && source.sha256 === receipt.sha256);
+}
+function attachedSource(line) {
+  return sourceFor(workspace.receipts.find(receipt => receipt.id === line.receipt_id));
+}
+function revisionLabel(source) {
+  return (source.source_revision === 1 ? 'Original' : 'Corrected') + ' v' + source.source_revision
+    + ' · ' + date(source.available_at) + ' · ' + source.sha256.slice(0, 10);
+}
+const reviewSplit = 'Your existing items are preserved. Review the split against this receipt before submitting.';
+function attachReceipt(line) {
+  const matches = workspace.receipts.filter(receipt => {
+    const source = sourceFor(receipt);
+    return source && source.status === 'ready' && source.merchant === line.merchant
+      && source.date === line.date && source.amount_cents === line.amount_cents
+      && !workspace.lines.some(other => other.id !== line.id && other.receipt_id === receipt.id);
+  }).sort((a, b) => b.source_revision - a.source_revision || b.registered_at.localeCompare(a.registered_at));
+  if (!matches.length) { navigate('receipts'); return; }
+  const choices = matches.map(receipt => [receipt.id, revisionLabel(sourceFor(receipt))]);
+  showForm('Attach an original', [{key:'receipt_id',label:'Saved original',options:choices,
+    value:choices[0][0],full:true}], values => mutate(() => write('matches.confirm',
+      {line_id:line.id,receipt_id:values.receipt_id})), 'Confirm Match');
+  const picker = dialog.querySelector('select');
+  const paper = el('div', {class:'picker-preview'});
+  picker.closest('.modal-grid').after(paper);
+  function preview() {
+    const receipt = matches.find(item => item.id === picker.value);
+    const source = sourceFor(receipt);
+    paper.replaceChildren(el('strong', {}, source.merchant + ' · ' + money(source.amount_cents)),
+      el('p', {class:'detail-meta'}, date(source.date + 'T12:00:00Z') + ' · ' + revisionLabel(source)),
+      line.itemizations.length ? el('p', {class:'notice',role:'status'}, reviewSplit) : '',
+      receiptPreview('receipts.read', receipt.id));
+  }
+  picker.addEventListener('change', preview);
+  preview();
+}
 function editExpense(line,report){
  const specs=[{key:'merchant',label:'Vendor',value:line?.merchant||''},{key:'date',label:'Expense date',type:'date',value:line?.date||workspace.trips.find(t=>t.id===report.trip_id).start_date},{key:'amount',label:'Amount (USD)',value:line?String(line.amount_cents/100):'',type:'number'},{key:'category',label:'Expense type',value:line?.category||'meals',options:['airfare','hotel','ground_transport','meals','conference','parking','toll','rail','other'].map(v=>[v,v.replaceAll('_',' ')])},{key:'payment_type',label:'Payment type',value:line?.payment_type||'personal_card',options:[['company_card','Company Card'],['personal_card','Out of Pocket'],['cash','Cash']]},{key:'attendees',label:'Attendees (comma separated)',value:line?.attendees.join(', ')||'',required:false},{key:'purpose',label:'Business purpose',value:line?.purpose||'',full:true},{key:'purpose_source_ref',label:'Business purpose source',value:line?.purpose_source_ref||workspace.trips.find(t=>t.id===report.trip_id).source_ref},{key:'explanation',label:'Policy explanation',value:line?.explanation||'',required:false}];
  showForm(line?'Edit Expense':'Add Expense',specs,v=>{const patch={merchant:v.merchant,date:v.date,amount_cents:parseMoney(v.amount),category:v.category,payment_type:v.payment_type,attendees:v.attendees.split(',').map(s=>s.trim()).filter(Boolean),purpose:v.purpose,purpose_source_ref:v.purpose_source_ref,explanation:v.explanation};return mutate(()=>write(line?'lines.update':'lines.create',line?{id:line.id,patch}:{...patch,report_id:report.id}));},'Save Expense');
 }
 function parseMoney(value){if(!/^\d+(\.\d{1,2})?$/.test(value))throw Error('Use a nonnegative dollar amount with at most two decimals.');const [whole,part='']=value.split('.');const cents=Number(whole)*100+Number(part.padEnd(2,'0'));if(!Number.isSafeInteger(cents))throw Error('Amount is too large.');return cents;}
 function itemize(line){
- const source=workspace.receipt_sources.find(s=>s.merchant===line.merchant&&s.date===line.date&&s.amount_cents===line.amount_cents),items=structuredClone(line.itemizations.length?line.itemizations:source?.items||[{label:'Business expense',category:line.category,date:line.date,amount_cents:line.amount_cents,personal:false}]);
+ const source=attachedSource(line),items=structuredClone(line.itemizations.length?line.itemizations:source?.items.length?source.items:[{label:'Business expense',category:line.category,date:line.date,amount_cents:line.amount_cents,personal:false}]);
  const form=el('form'),rows=el('div'),error=el('p',{class:'form-error',role:'alert'});function row(item){const label=el('input',{value:item.label,'aria-label':'Item label',required:true}),amount=el('input',{value:String(item.amount_cents/100),'aria-label':'Item amount',type:'number',step:'.01',min:0,required:true}),personal=el('input',{type:'checkbox','aria-label':'Personal item'});personal.checked=item.personal;const box=el('div',{class:'item-row'},field('Item',label),field('USD',amount),field('Personal',personal));box.item=()=>({category:personal.checked?'personal':item.category,label:label.value,date:item.date,amount_cents:parseMoney(amount.value),personal:personal.checked});rows.append(box);}items.forEach(row);
- form.append(el('h2',{},'Itemize Expense'),el('p',{class:'detail-meta'},line.merchant+' · The items must total '+money(line.amount_cents)),rows,button('Add Item',()=>row({label:'',category:line.category,date:line.date,amount_cents:0,personal:false})),error,el('div',{class:'form-actions'},button('Close',()=>dialog.close()),el('button',{type:'submit',class:'primary'},'Save Itemization')));form.onsubmit=async e=>{e.preventDefault();if(busy)return;try{await mutate(()=>write('lines.itemize',{id:line.id,items:[...rows.children].map(r=>r.item())}));dialog.close();}catch(err){error.textContent=errorMessage(err);}};dialog.replaceChildren(form);dialog.showModal();
+ form.append(el('h2',{},'Itemize Expense'),el('p',{class:'detail-meta'},line.merchant+' · The items must total '+money(line.amount_cents)),
+   source ? el('p',{class:'detail-meta'},revisionLabel(source)) : '',
+   source && line.itemizations.length ? el('p',{class:'notice',role:'status'},reviewSplit) : '',
+   rows,button('Add Item',()=>row({label:'',category:line.category,date:line.date,amount_cents:0,personal:false})),error,el('div',{class:'form-actions'},button('Close',()=>dialog.close()),el('button',{type:'submit',class:'primary'},'Save Itemization')));form.onsubmit=async e=>{e.preventDefault();if(busy)return;try{await mutate(()=>write('lines.itemize',{id:line.id,items:[...rows.children].map(r=>r.item())}));dialog.close();}catch(err){error.textContent=errorMessage(err);}};dialog.replaceChildren(form);dialog.showModal();
 }
 function showForm(title,specs,submit,label='Save'){
  const form=el('form'),grid=el('div',{class:'modal-grid'}),inputs={},error=el('p',{class:'form-error',role:'alert'});for(const s of specs){const input=s.options?el('select',{'data-field':s.key,'aria-label':s.label},...s.options.map(([v,t])=>el('option',{value:v},t))):el('input',{type:s.type||'text','data-field':s.key,'aria-label':s.label,step:s.type==='number'?'.01':null});input.value=s.value??'';input.required=s.required!==false;const f=field(s.label,input);if(s.full)f.classList.add('full');grid.append(f);inputs[s.key]=input;}form.append(el('h2',{},title),grid,error,el('div',{class:'form-actions'},button('Close',()=>dialog.close()),el('button',{type:'submit',class:'primary'},label)));form.onsubmit=async e=>{e.preventDefault();if(busy)return;try{await submit(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])));dialog.close();}catch(err){error.textContent=errorMessage(err);}};dialog.replaceChildren(form);dialog.showModal();grid.querySelector('input,select')?.focus();
@@ -306,7 +352,7 @@ async function showPolicyFindings(report) {
   for (const finding of preview.findings) {
     const line = workspace.lines.find(item => item.id === finding.line_id);
     panel.append(el('div', {class: 'finding'},
-      el('strong', {}, line ? line.merchant : 'Report'), el('p', {}, finding.message),
+      el('strong', {}, line ? line.merchant + ' · ' + date(line.date+'T12:00:00Z') + ' · ' + money(line.amount_cents) : 'Report'), el('p', {}, finding.message),
       line ? button('Open expense', () => { dialog.close(); openExpense(line.id); }, 'quiet') : null));
   }
   if (preview.can_submit) panel.append(el('p', {class: 'notice good'}, 'No blocking findings. This report is ready to submit.'));
@@ -314,8 +360,8 @@ async function showPolicyFindings(report) {
   dialog.replaceChildren(panel);
   dialog.showModal();
 }
-function renderReview(report){const timeline=el('div',{class:'panel panel-content timeline'});for(const s of report.snapshots)timeline.append(el('div',{class:'timeline-entry'},el('strong',{},'Revision '+s.revision+' submitted'),el('p',{},s.lines.length+' saved expense lines · '+money(s.totals.employee_claim_cents)+' employee claim'),el('small',{},date(s.submitted_at))));for(const r of workspace.reviews.filter(r=>r.report_id===report.id))timeline.append(el('div',{class:'timeline-entry'},el('strong',{},labels[r.decision]||r.decision),el('p',{},r.reason),el('small',{},'Revision '+r.report_revision+' · '+r.source_ref)));if(!timeline.children.length)timeline.append(el('p',{class:'blank'},'Review history begins when the report is submitted.'));content.append(timeline);}
-function renderPayments(report){const reports=report?[report]:workspace.reports;if(!report)content.append(heading('Payments','Approval is separate from scheduled and completed reimbursement.'));for(const r of reports){const review=workspace.reviews.find(v=>v.report_id===r.id&&v.report_revision===r.revision&&['approved','partially_approved'].includes(v.decision)),snapshot=r.snapshots.find(s=>s.revision===r.revision),approved=review&&snapshot?snapshot.lines.filter(l=>l.payment_type!=='company_card').reduce((n,l)=>n+(review.approved_line_amounts[l.id]||0),0):0,payments=workspace.payments.filter(p=>p.report_id===r.id&&p.report_revision===r.revision),paid=payments.filter(p=>p.status==='paid').reduce((n,p)=>n+p.amount_cents,0);content.append(el('section',{class:'panel',style:null},el('div',{class:'panel-head'},el('strong',{},r.name),badge(r.status)),el('div',{class:'panel-content'},kv('Approved employee amount',money(approved)),kv('Actually paid',money(paid)),kv('Outstanding',money(approved-paid)),...payments.map(p=>kv(p.id+' · '+p.status,money(p.amount_cents))),el('p',{class:'source-note'},'Payment records require trusted payment evidence. A scheduled or failed transfer does not count as paid.'))));}}
+function renderReview(report){const timeline=el('div',{class:'panel panel-content timeline'});for(const s of report.snapshots)timeline.append(el('div',{class:'timeline-entry'},el('strong',{},'Revision '+s.revision+' submitted'),el('p',{},s.lines.length+' saved expense lines · '+money(s.totals.employee_claim_cents)+' employee claim'),el('small',{},date(s.submitted_at))));for(const r of workspace.reviews.filter(r=>r.report_id===report.id))timeline.append(el('div',{class:'timeline-entry'},el('strong',{},labels[r.decision]||r.decision),el('p',{},r.reason),el('small',{},'Revision '+r.report_revision+' · '+date(r.at))));if(!timeline.children.length)timeline.append(el('p',{class:'blank'},'Review history begins when the report is submitted.'));content.append(timeline);}
+function renderPayments(report){const reports=report?[report]:workspace.reports;if(!report)content.append(heading('Payments','Approval is separate from scheduled and completed reimbursement.'));for(const r of reports){const review=workspace.reviews.find(v=>v.report_id===r.id&&v.report_revision===r.revision&&['approved','partially_approved'].includes(v.decision)),snapshot=r.snapshots.find(s=>s.revision===r.revision),approved=review&&snapshot?snapshot.lines.filter(l=>l.payment_type!=='company_card').reduce((n,l)=>n+(review.approved_line_amounts[l.id]||0),0):0,payments=workspace.payments.filter(p=>p.report_id===r.id&&p.report_revision===r.revision),paid=payments.filter(p=>p.status==='paid').reduce((n,p)=>n+p.amount_cents,0);content.append(el('section',{class:'panel',style:null},el('div',{class:'panel-head'},el('strong',{},r.name),badge(r.status)),el('div',{class:'panel-content'},kv('Approved employee amount',money(approved)),kv('Actually paid',money(paid)),kv('Outstanding',money(approved-paid)),...payments.map(p=>kv(readable(p.status)+' · '+date(p.history.at(-1).at),money(p.amount_cents))),el('p',{class:'source-note'},'Payment records require trusted payment evidence. A scheduled or failed transfer does not count as paid.'))));}}
 function renderPolicy(){content.append(heading('Company Policy','Published policy versions apply by the expense occurrence date.'));const grid=el('div',{class:'policy-grid'});for(const p of workspace.policies)grid.append(el('section',{class:'panel'},el('div',{class:'panel-head'},el('strong',{},'Travel Policy · Version '+p.revision),badge(p.effective_until?'historical':'current')),el('div',{class:'panel-content'},kv('Effective from',p.effective_from),kv('Effective until',p.effective_until||'Current'),kv('Receipt threshold',money(p.receipt_required_cents)),kv('Meal limit',money(p.meal_limit_cents)),kv('Submission deadline',p.submit_days+' calendar days'),el('p',{},p.description))));content.append(grid);}
 async function exportReport(report){const {file}=await call('reports.export',{id:report.id});download(file.filename,file.mime_type,Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0)));}
 try{readLocation();const token=new URLSearchParams(location.hash.slice(1)).get('access');if(token){history.replaceState(null,'',location.pathname+pathFor(section));({csrf}=await request('/session','POST',{token}));}else({csrf}=await request('/session'));await refresh();}catch(e){showError(e);content.replaceChildren(status);}

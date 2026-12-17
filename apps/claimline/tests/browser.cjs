@@ -38,7 +38,7 @@ async function run() {
     });
     const click = name => page.getByRole('button', {name, exact: true}).click();
     const nav = name => page.locator('nav').getByRole('button', {name, exact: true}).click();
-    const line = id => page.locator('[data-line-id="' + id + '"] button').click();
+    const line = id => page.locator('[data-line-id="' + id + '"] .expense-link').click();
     const idle = () => page.locator('#app[aria-busy=false]').waitFor();
     const ready = () => page.locator('[data-preview-state=ready] .receipt-paper').waitFor();
     const reportRead = () => reader.call('claimline.reports.get', {id: 'report-1'});
