@@ -89,17 +89,13 @@ export function draw(canvas, opts = {}) {
     clon = opts.center?.lon ?? -73.93; clat = opts.center?.lat ?? 40.715; zf = opts.center ? 12.5 : 11.6;
   }
   zf = Math.max(ZMIN - 0.6, Math.min(ZMAX + 1.2, zf + (opts.zoom || 0)));
-  // Never zoom out past the rendered area, and keep the view inside it (centred when it is larger).
-  if (INDEX) {
-    const [w, south, e, north] = INDEX.box;
-    zf = Math.max(zf, Math.log2(Math.max(cw / (wx(e, 0) - wx(w, 0)), ch / (wy(south, 0) - wy(north, 0)))));
-  }
   const zt = Math.max(ZMIN, Math.min(ZMAX, Math.round(zf))), s = 2 ** (zf - zt);
   let x0 = wx(clon, zt) - cw / 2 / s, y0 = wy(clat, zt) - ch / 2 / s;
+  // Keep the view inside the rendered area when it fits there; a wider view stays centred on the trip.
   if (INDEX) {
     const [w, south, e, north] = INDEX.box, bx0 = wx(w, zt), bx1 = wx(e, zt), by0 = wy(north, zt), by1 = wy(south, zt);
-    x0 = Math.min(Math.max(x0, bx0), Math.max(bx0, bx1 - cw / s));
-    y0 = Math.min(Math.max(y0, by0), Math.max(by0, by1 - ch / s));
+    if (bx1 - bx0 >= cw / s) x0 = Math.min(Math.max(x0, bx0), bx1 - cw / s);
+    if (by1 - by0 >= ch / s) y0 = Math.min(Math.max(y0, by0), by1 - ch / s);
   }
   const S = ([lon, lat]) => [(wx(lon, zt) - x0) * s, (wy(lat, zt) - y0) * s];
 

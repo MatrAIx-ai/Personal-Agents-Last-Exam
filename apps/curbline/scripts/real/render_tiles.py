@@ -11,7 +11,8 @@ import json, math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 OSM, OUT = sys.argv[1], sys.argv[2]
-BOX = (-74.06, 40.615, -73.755, 40.805)  # west, south, east, north: every place the riders use
+BOX = (-74.06, 40.615, -73.755, 40.805)  # west, south, east, north: every place the riders use (zoom 15)
+OUTER = (-74.12, 40.54, -73.68, 40.89)  # zooms 11-14: room for a whole trip on a tall map
 ZOOMS = range(11, 16)
 SS = 2  # supersampling
 Image.MAX_IMAGE_PIXELS = None
@@ -45,7 +46,8 @@ ORDER = ['service', 'living_street', 'residential', 'unclassified', 'tertiary_li
          'primary_link', 'primary', 'runway', 'motorway_link', 'trunk_link', 'trunk', 'motorway']
 
 def render(z):
-    x0, y1 = tile_xy(BOX[0], BOX[1], z); x1, y0 = tile_xy(BOX[2], BOX[3], z)
+    box = BOX if z == 15 else OUTER
+    x0, y1 = tile_xy(box[0], box[1], z); x1, y0 = tile_xy(box[2], box[3], z)
     tx0, ty0, tx1, ty1 = int(x0 // 256), int(y0 // 256), int(x1 // 256), int(y1 // 256)
     W, H = (tx1 - tx0 + 1) * 256, (ty1 - ty0 + 1) * 256
     ox, oy = tx0 * 256, ty0 * 256
@@ -163,6 +165,6 @@ def render(z):
             n += 1
     return {'z': z, 'x': [tx0, tx1], 'y': [ty0, ty1], 'tiles': n}
 
-index = {'attribution': '© OpenStreetMap contributors', 'licence': 'ODbL 1.0', 'box': BOX, 'tile_size': 256, 'zooms': [render(z) for z in ZOOMS]}
+index = {'attribution': '© OpenStreetMap contributors', 'licence': 'ODbL 1.0', 'box': OUTER, 'box_z15': BOX, 'tile_size': 256, 'zooms': [render(z) for z in ZOOMS]}
 json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
 print(json.dumps(index))
