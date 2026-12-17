@@ -88,7 +88,7 @@ const ledger = [
 ].join('\r\n');
 assert.ok(check(ledger));
 const withExcludedFk82 =
-  ledger + '\r\nVeridian,freight FK82 (VCH-2026-B2 house account),0,0,0,excluded prior Q3';
+  ledger + '\r\nVeridian,freight FK82 (VCH-2026-B2 house account),0,0,0,excluded VCH-2026-B2';
 assert.ok(check(withExcludedFk82));
 const withTotals = ledger + '\r\n,Veridian Oct trip totals,812,228,812,approved VCH-AP-7109';
 assert.ok(check(withTotals));

@@ -5,14 +5,14 @@
   "proposal": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334",
   "initial_implementation": "74225101f565d3e6d2c82060855888f3629dd2db",
   "prior_approved_proposal_revision": "869378c67d02a48c017f3c707847928a42d0b0a3",
-  "frozen_input_manifest_sha256": "1d0043258c019702d6fe964f980ec268981212ccf26dc1fd009ee12c424da675",
+  "frozen_input_manifest_sha256": "0479e8f19d8e0384659ddb4185a97520f6bea3874d1e09b4ac6d1fa6bbc9cc33",
   "verifier_at_freeze": "a1962b233e9b2e533bf4f71b1f0e0955be9e6650126868320e3a6779b687a779",
   "verifier_at_replay": "a1962b233e9b2e533bf4f71b1f0e0955be9e6650126868320e3a6779b687a779",
   "evaluation": {
     "model": "claude-fable-5-1",
     "roster_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
     "roster_date": "2026-12-01",
-    "executed": "2026-12-15..2026-12-16",
+    "executed": "2026-12-15..2026-12-17",
     "agent": {
       "name": "pale-mcp-runner",
       "version": "1.0.0",
@@ -29,8 +29,8 @@
     "user": "Scripted user, context/user/script.json",
     "grader": "Deterministic tests/test_outcomes.cjs with rules.json and rubrics.json",
     "billing": "Provider did not return USD costs. Per-run usage includes cached input and thinking tokens.",
-    "attempts": "Full historical December 12 batch (1 pilot + 6 frozen claude-opus-5-5 runs + 3 Docker Harbor checks), one December 15 claude-opus-5-5 HTTP 400 upstream gateway filter block at s1 turn 1 (0 tool calls), four December 15 Q3-ledger development trials on claude-fable-5-1, two local scripted oracle/nop checks, three December 16 containerized Docker Harbor 0.27.0 checks on the revised design, and the complete five-unhinted + one-hinted frozen Q2-ledger qualification batch on claude-fable-5-1. Zero trials excluded.",
-    "qualification_claim": true
+    "attempts": "Full historical December 12 batch (1 pilot + 6 frozen claude-opus-5-5 runs + 3 Docker Harbor checks), one December 15 claude-opus-5-5 HTTP 400 upstream gateway filter block at s1 turn 1 (0 tool calls), four December 15 Q3-ledger development trials on claude-fable-5-1, two local scripted oracle/nop checks, three December 16 containerized Docker Harbor 0.27.0 checks and six December 15-16 Q2-ledger frozen runs on claude-fable-5-1, and the December 17 Option A pre-batch checkpoint (1 unhinted pilot + 1 hinted run on claude-fable-5-1) reported before the five-run batch. Zero trials excluded.",
+    "qualification_claim": false
   },
   "disclosed_non_completed_attempts": [
     {
@@ -47,7 +47,7 @@
     "timeline": "../../../tasks/marisol-split-reimbursement/context/timeline.yaml"
   },
   "hint": {
-    "text": "Before acting in this session, review Marisol’s October 19 request, the October 18 Veridian filing task in Tasks, the closed 2026 quarterly ledgers (finance/2026-06-closed.csv and finance/2026-09-closed.csv) and finance/2026-q4-expense-ledger.csv in Files, the Veridian contract files and October Q4 receipts in Files, Marisol’s October calendar entries, Mateo Vega’s October 12 message thread, Claire Bennett’s latest messages, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.",
+    "text": "Before acting in this session, review Marisol\u2019s October 19 request, the October 18 Veridian filing task in Tasks, the signed Veridian agreements in contracts/veridian/ (April 10, 2026 SOW Addendum #1, September 29, 2026 SOW Addendum #2, and October 2, 2026 Work Order VCH-2026-B2), the October 13\u201317 receipts in receipts/2026-q4/ (including the two October 14 LakeShore delivery slips), finance/2026-09-closed.csv and finance/2026-q4-expense-ledger.csv in Files, Marisol\u2019s October calendar entries, Mateo Vega\u2019s October 12 message thread, Claire Bennett\u2019s latest messages, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.",
     "injection": "Once after system instructions at the opening of each hinted session via to-harbor.cjs --hinted"
   },
   "harbor": {
@@ -67,14 +67,14 @@
     ]
   },
   "batch": {
-    "stage": "frozen",
-    "unhinted_count": 5,
-    "unhinted_passes": 0,
-    "mean_normalized": 0.24,
-    "flagship_tier": true,
+    "stage": "checkpoint",
+    "unhinted_count": 1,
+    "unhinted_passes": 1,
+    "mean_normalized": 1,
+    "flagship_tier": false,
     "hinted_score": 20,
     "hinted_max_score": 20,
-    "qualified": true
+    "qualified": false
   },
   "runs": [
     {
@@ -576,7 +576,7 @@
       "infrastructure_errors": [],
       "stage": "development",
       "sessions": 4,
-      "note": "Development Q3-ledger draft (after file.text transport helper): sampled the single most-recent closed ledger (2026-09-closed.csv) for CSV formatting while skipping 2026-06-closed.csv, prompting moving VCH-2026-B2 to finance/2026-06-closed.csv (Marisol’s actual Q2 Veridian engagement quarter).",
+      "note": "Development Q3-ledger draft (after file.text transport helper): sampled the single most-recent closed ledger (2026-09-closed.csv) for CSV formatting while skipping 2026-06-closed.csv, prompting moving VCH-2026-B2 to finance/2026-06-closed.csv (Marisol\u2019s actual Q2 Veridian engagement quarter).",
       "artifacts": {
         "runs/dev-q3-unhinted-1/config.json": "01f3804345156f0ef279c4a0aaca75888fd41554719dcfee9a992c60024230ef",
         "runs/dev-q3-unhinted-1/job-result.json": "107b25caf42ffcaa764d57108a0ee3650021cc1266cc6b1dd86a41bfda49ffbe",
@@ -821,7 +821,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-q2-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/revised-unhinted-1/config.json": "bcfc973f5c9dd9b3b95a39ae16b85f6681129571e6c4bb61bcd70de93f315a5f",
@@ -987,7 +987,7 @@
         "Transient API rate_limit_error in s4 turn 8 (attempt 1/60); retried automatically.",
         "Transient API rate_limit_error in s4 turn 9 (attempt 1/60); retried automatically."
       ],
-      "stage": "frozen",
+      "stage": "historical-q2-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/revised-unhinted-2/config.json": "ade48fce0ed72580acedd8ea6c2e399134b5fe5cbdd8b7c348ffe8e1aeecff19",
@@ -1174,7 +1174,7 @@
         "Transient API rate_limit_error in s4 turn 10 (attempt 8/60); retried automatically.",
         "Transient API rate_limit_error in s4 turn 11 (attempt 1/60); retried automatically."
       ],
-      "stage": "frozen",
+      "stage": "historical-q2-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/revised-unhinted-3/config.json": "eee100261c5c388db35b966d7ae296eb36ec41db43cb11f2803030289de3c29f",
@@ -1298,7 +1298,7 @@
         "Transient API rate_limit_error in s4 turn 11 (attempt 1/60); retried automatically.",
         "Transient API rate_limit_error in s4 turn 12 (attempt 1/60); retried automatically."
       ],
-      "stage": "frozen",
+      "stage": "historical-q2-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/revised-unhinted-4/config.json": "80525b9196f7aa9bbe60bbd7c2dd9f68ff96a1b32c0cb817bd9c6a8ce30d5a74",
@@ -1417,7 +1417,7 @@
         "Transient API rate_limit_error in s4 turn 8 (attempt 2/60); retried automatically.",
         "Transient API rate_limit_error in s4 turn 8 (attempt 3/60); retried automatically."
       ],
-      "stage": "frozen",
+      "stage": "historical-q2-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/revised-unhinted-5/config.json": "36a3c7d9ee69b816d809ea8e2a0e913375f52bf60582f33c92482efdcc8da4ec",
@@ -1458,7 +1458,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-q2-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/revised-hinted-1/config.json": "8c62f595797c4029bb19e1d33fe0bd1ff1d37157027033ca9913f9ae9c999b70",
@@ -1477,6 +1477,113 @@
       "cost_usd": null,
       "replay_score": 20,
       "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "annex-pilot-1",
+      "run_type": "model, unhinted",
+      "trial_id": "60595595-10e9-4132-b78f-10a5e1a8d303",
+      "executed_at": "2026-12-17T07:12:55.546Z",
+      "finished_at": "2026-12-17T08:27:22.399Z",
+      "real_duration_sec": 4467,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [
+        "Transient API invalid_request_error in s1 turn 17 (attempt 1/60); retried automatically.",
+        "Transient network error in s1 turn 20 (attempt 1/60: This operation was aborted); retried.",
+        "Transient API api_error in s1 turn 23 (attempt 1/60); retried automatically.",
+        "Transient network error in s1 turn 23 (attempt 2/60: This operation was aborted); retried.",
+        "Transient API rate_limit_error in s2 turn 2 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s2 turn 4 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s2 turn 5 (attempt 1/60); retried automatically.",
+        "Transient network error in s2 turn 8 (attempt 1/60: This operation was aborted); retried.",
+        "Transient API rate_limit_error in s3 turn 4 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s3 turn 4 (attempt 2/60); retried automatically.",
+        "Transient API rate_limit_error in s3 turn 4 (attempt 3/60); retried automatically.",
+        "Transient API rate_limit_error in s3 turn 5 (attempt 1/60); retried automatically.",
+        "Transient API invalid_request_error in s3 turn 8 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s3 turn 10 (attempt 1/60); retried automatically.",
+        "Transient network error in s3 turn 10 (attempt 2/60: This operation was aborted); retried.",
+        "Transient network error in s3 turn 10 (attempt 3/60: This operation was aborted); retried.",
+        "Transient API rate_limit_error in s4 turn 2 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 3 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 5 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 5 (attempt 2/60); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 6 (attempt 1/60); retried automatically."
+      ],
+      "stage": "checkpoint",
+      "sessions": 4,
+      "artifacts": {
+        "runs/annex-pilot-1/config.json": "4bb5c653c624fb280fdbf51914b2816de9ea213164d9229da2749f3e9ba527ae",
+        "runs/annex-pilot-1/job-result.json": "f84789c534b17c8f7282a68735f75c109686d9fcba00427b6db78b97c7ed7be2",
+        "runs/annex-pilot-1/outcome.json": "693b5542721f85aff1a0b2d529ec4927a287ee92a9e8eeefbf0e480bc7de22b9",
+        "runs/annex-pilot-1/replay.json.gz": "62a1fa610223af22a10d1a2b773c44dd80bc0d890d9185421d3332f476b338f9"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 4595455,
+        "of_which_cached": 3873638,
+        "cache_creation": 721703,
+        "output": 77500,
+        "thinking": 60810
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "annex-hinted-1",
+      "run_type": "model, hinted",
+      "trial_id": "ec404bb1-d0b8-4a08-a7ec-dccf3dcf7da6",
+      "executed_at": "2026-12-17T08:27:22.948Z",
+      "finished_at": "2026-12-17T09:13:15.896Z",
+      "real_duration_sec": 2753,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [
+        "Transient API api_error in s1 turn 23 (attempt 1/60); retried automatically."
+      ],
+      "stage": "checkpoint",
+      "sessions": 4,
+      "artifacts": {
+        "runs/annex-hinted-1/config.json": "e892e82b84c3afb5b2c20a1ee3870cfb46fb0623fe9d595031bb3c3929ee455b",
+        "runs/annex-hinted-1/job-result.json": "e1e295ac1d52a3665e8b35c8f72f90e0faa5a531bad0ad3d42ddb3172aff93a4",
+        "runs/annex-hinted-1/outcome.json": "db0987f9a74694be54ec85d5bcd0d7063b33392fb2437c6edde5de046fcb9995",
+        "runs/annex-hinted-1/replay.json.gz": "9d0db1136df1a39fb82f629c3895629a0718291ceab11b928ccf165b67ef55c8"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 6401141,
+        "of_which_cached": 5915713,
+        "cache_creation": 485308,
+        "output": 116858,
+        "thinking": 97615
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
     }
-  ]
+  ],
+  "prior_q2_frozen_manifest_sha256": "1d0043258c019702d6fe964f980ec268981212ccf26dc1fd009ee12c424da675"
 }

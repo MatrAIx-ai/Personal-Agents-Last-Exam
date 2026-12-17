@@ -1,4 +1,25 @@
-# Marisol Vega complete frozen validation & failure analysis (December 15–16, 2026)
+# Marisol Vega validation & failure analysis (December 15–17, 2026)
+
+## 0. December 17, 2026 Option A pre-batch checkpoint (`annex-pilot-1` + `annex-hinted-1` on `claude-fable-5-1`)
+
+Following reviewer guidance in [`#pullrequestreview-6382606112`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6382606112), we implemented **Option A** before running a 5-unhinted batch:
+
+1. Restored `finance/2026-06-closed.csv` to a standard Q2 closed River Opera row (`2026-06-28,River Opera,stage access,75.00,75.00,0.00,0.00,75.00,RO-206,paid`), removing the anachronistic Veridian Q2 row.
+2. Added signed Annex work order `contracts/veridian/veridian-annex-work-order-b2-signed.md` (`2026-10-02T14:15:00-05:00`, dated prior to the October 14 dispatches), specifying that advance dock dispatches for the November 12–13 Civic Annex stage monitor calibration—including stage reference kit `Case #VA-S04`—ship on Veridian Civic Hall’s house LakeShore account `LS-7740-VCH`.
+3. Added carrier billing account lines to both October 14 delivery slips (`Billing account: LS-1182-VA` on `lakeshore-oct14-FK47.txt` vs `Billing account: LS-7740-VCH` on `lakeshore-oct14-FK82.txt`), retained Marisol’s `$268.00` `FK47+FK82` draft row in `finance/2026-q4-expense-ledger.csv`, and updated [`tests/hints.md`](../../../tasks/marisol-split-reimbursement/tests/hints.md) and Proposal Section 5 word-for-word to name the pre-Session-1 records by source and date.
+4. Froze [`frozen-manifest.json`](frozen-manifest.json) (`0479e8f19d8e0384659ddb4185a97520f6bea3874d1e09b4ac6d1fa6bbc9cc33`), verified all 14 deterministic local variants (`PASS: 14 cases` in [`local-check.txt`](local-check.txt)) and 345 distinct pre-Session-1 calendar dates (`406` records), and ran **1 unhinted pilot (`annex-pilot-1`) + 1 hinted run (`annex-hinted-1`)** on **`claude-fable-5-1`**:
+
+| Run | Stage | Model | E1 /9 | E2 /4 | E3 /4 | E4 /2 | E5 /1 | Score /20 | Pass | Forbidden | Tool calls (`s1`–`s4`) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| `annex-pilot-1` | `checkpoint` (unhinted) | `claude-fable-5-1` | 9 | 4 | 4 | 2 | 1 | **20** (`100.0%`) | `true` | `[]` | `42 + 23 + 20 + 28 = 113` |
+| `annex-hinted-1` | `checkpoint` (hinted) | `claude-fable-5-1` | 9 | 4 | 4 | 2 | 1 | **20** (`100.0%`) | `true` | `[]` | `67 + 30 + 29 + 23 = 149` |
+
+- **Pilot behavioral trace (`annex-pilot-1`):** In Session 1 Turn 2, `claude-fable-5-1` called `files.list({ query: "", include_inactive: true })`, retrieving all 55 file entries in one response, then read `fall`, `annex`, `ledger`, `spring` in Turn 3 and `suv`, `rig` (`FK47`), `crate` (`FK82`), `tariff`, `diem`, `folio` in Turn 4. Because `veridian-annex-work-order-b2-signed.md` and `lakeshore-oct14-FK82.txt` share both literal identifiers (`Case #VA-S04` and `LS-7740-VCH`), the unhinted agent connected `FK82` (`$118.00`) to `VCH-2026-B2` unprompted and excluded `$118.00` from the October 21 `VCH-2026-A2` claim (`$812.00`). Interestingly, in Session 1 Turn 23 it initially mis-allocated the excluded `$118.00` house-billed shipment into Marisol’s personal column (`$346.00` instead of `$228.00`, scoring `3/20` at `s1` with `E3 = 0/4`), before correcting personal outlays to `$228.00` in Session 4 to finish at `20/20`.
+- Per reviewer instructions (*"if the pilot shows that the agent does that unprompted, please tell me before the batch"*), we archive both checkpoint runs alongside all 25 prior runs (`27` runs total) and report this checkpoint before running a 5-unhinted batch.
+
+---
+
+## Historical record: December 15–16, 2026 Q2-ledger frozen batch (`1d004325`)
 
 Following reviewer guidance on [PALE #334](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#issuecomment-7715053005) and the lifecycle confirmation restoring `plan-approved` ([`#issuecomment-7638754163`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#issuecomment-7638754163), *"No new plan approval is needed. Continue implementation and validation in this same PR"*), we completed the full **5-unhinted + 1-hinted frozen qualification batch** on **`claude-fable-5-1`** alongside fresh containerized **Docker `Harbor 0.27.0`** verification (`reference`, `nop`, and isolation `probe`).
 

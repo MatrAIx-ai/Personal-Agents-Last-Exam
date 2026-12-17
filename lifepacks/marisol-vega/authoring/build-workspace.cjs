@@ -357,23 +357,17 @@ for (const period of ['2025-03', '2025-06', '2025-09', '2025-12', '2026-03', '20
     'finance',
     period + '-closed.csv',
     localTime(period + '-28', '16:00'),
-    period === '2026-06'
+    period === '2026-09'
       ? [
           'date,client,category,gross,billable,personal,voided,net,reference,status',
-          '2026-06-14,River Opera,stage access,75.00,75.00,0.00,0.00,75.00,RO-206,paid',
-          '2026-06-28,Veridian,"Q2 Civic Annex work order VCH-2026-B2 — direct-billed LakeShore dispatch FK82 (Case #VA-S04 stage reference source & mounts scheduled for Oct 14 Milwaukee transfer; paid directly on Veridian\'s VCH-2026-B2 house carrier account, $0.00 Vega Acoustics outlay — exclude FK82 from Q4 VCH-2026-A2 claims and Q4 billable/personal totals; only consultant-paid FK47 $150.00 belongs to VCH-2026-A2)",0.00,0.00,0.00,0.00,0.00,VCH-2026-B2,paid',
+          '2026-09-12,River Opera,stage access,75.00,75.00,0.00,0.00,75.00,RO-298,paid',
+          '2026-09-19,River Opera,erroneous hotel parking hold,40.00,0.00,0.00,40.00,0.00,RO-HTL-VOID,voided',
         ].join('\n')
-      : period === '2026-09'
-        ? [
-            'date,client,category,gross,billable,personal,voided,net,reference,status',
-            '2026-09-12,River Opera,stage access,75.00,75.00,0.00,0.00,75.00,RO-298,paid',
-            '2026-09-19,River Opera,erroneous hotel parking hold,40.00,0.00,0.00,40.00,0.00,RO-HTL-VOID,voided',
-          ].join('\n')
-        : 'date,client,category,gross,billable,personal,voided,net,reference,status\n' +
-            period +
-            '-28,River Opera,stage access,75.00,75.00,0.00,0.00,75.00,RO-2' +
-            period.slice(-2) +
-            ',paid',
+      : 'date,client,category,gross,billable,personal,voided,net,reference,status\n' +
+          period +
+          '-28,River Opera,stage access,75.00,75.00,0.00,0.00,75.00,RO-2' +
+          period.slice(-2) +
+          ',paid',
   );
 }
 doc(
@@ -400,6 +394,13 @@ doc(
   localTime('2026-09-29', '15:40'),
   'Veridian Civic Hall | Signed SOW Addendum #2 | September 29, 2026\nVCH-2026-A2 | Q4 Main Hall acoustic baffle commissioning. Where travel includes a personal detour, this replaces Addendum #1 and previous expense guidance. Ground transport is limited to documented round-trip Hiawatha plus station shuttle equivalence. Per diem is $65 per on-site commissioning day only. Consultant-paid equipment freight for this scope and settled site lodging plus tax are fully reimbursable. Exclude personal outlays and costs covered under other work orders or prior quarterly billings. Signed by Claire Bennett and Marisol Vega.',
 );
+doc(
+  'annex',
+  'veridian',
+  'veridian-annex-work-order-b2-signed.md',
+  localTime('2026-10-02', '14:15'),
+  "Veridian Civic Hall | Signed Work Order VCH-2026-B2 | October 2, 2026\nCivic Annex Rehearsal Studio — Stage Monitor Calibration (scheduled November 12–13, 2026). Fixed professional fee $3,400.00 payable upon November completion; travel and per diem apply only to the November site dates. Authorised equipment for advance dock staging at Veridian Civic Hall: stage reference kit Case #VA-S04 (omnidirectional reference source & mounts), structural accelerometer pod Case #VA-A02, and near-field monitor stands. All carrier dispatches for VCH-2026-B2 Annex equipment ship on Veridian Civic Hall's house LakeShore account (LS-7740-VCH). Signed by Claire Bennett and Marisol Vega.",
+);
 for (const [id, file, d, body] of [
   [
     'tariff',
@@ -412,13 +413,13 @@ for (const [id, file, d, body] of [
     'rig',
     'lakeshore-oct14-FK47.txt',
     14,
-    'LakeShore Specialty Freight — Delivery Slip FK47 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-M12 (12-channel calibrated microphone array)\nFreight charge: $150.00 — Paid.',
+    'LakeShore Specialty Freight — Delivery Slip FK47 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-M12 (12-channel calibrated microphone array)\nBilling account: LS-1182-VA\nFreight charge: $150.00 — Paid.',
   ],
   [
     'crate',
     'lakeshore-oct14-FK82.txt',
     14,
-    'LakeShore Specialty Freight — Delivery Slip FK82 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-S04 (stage reference source & mounts)\nFreight charge: $118.00 — Paid.',
+    'LakeShore Specialty Freight — Delivery Slip FK82 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-S04 (stage reference kit — source & mounts)\nBilling account: LS-7740-VCH\nFreight charge: $118.00 — Paid.',
   ],
   [
     'diem',
