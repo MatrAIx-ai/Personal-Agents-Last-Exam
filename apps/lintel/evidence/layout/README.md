@@ -1,16 +1,15 @@
 # Layout comparison: Lintel pages and the original rentals marketplace
 
 Measured with the `gui-layout-compare` skill as it is on `main` at `02a6c57` (facts version 9). Result:
-**average 0.92 over 3 measured pairs, pass mark 0.50, pass** ([`layout-compare.txt`](layout-compare.txt),
-[`report/index.html`](report/index.html)). Pairs 1 and 2 are measured on reference pages saved as MHTML, with pictures
-of both sides; pair 3's reference is still the in-browser measurement described below until its MHTML is saved.
+**average 0.90 over 4 measured pairs, pass mark 0.50, pass** ([`layout-compare.txt`](layout-compare.txt),
+[`report/index.html`](report/index.html)). Every reference is a page saved as MHTML, with pictures of both sides.
 
 | Pair | Lintel page (state) | Reference page (state) | Score |
 | --- | --- | --- | --- |
 | 1. Search results | `/rentals`, no filters, sort Newest | `https://www.zillow.com/san-diego-ca/rentals/`, no filters | 0.95 |
 | 2. Listing detail | `/listing/lst-0108`, top of the page | `https://www.zillow.com/apartments/san-diego-ca/arlow/CvJ2bX/`, top of the page | 0.91 |
-| 3. Tour request form, before sending | `/listing/lst-0108` after choosing 10:00 am and **Request this time**: the confirmation dialog with the quote, not confirmed | the same listing after **Check availability**: the "Contact property" form, not sent | 0.89 |
-| 4. Saved searches and matches | `/updates` with a saved search | the original's saved searches, in a fresh sandbox account holding only made-up searches | **Pending the user**: the account has to be created by the user; no account was created and nothing was signed in |
+| 3. Tour request form, before sending | `/listing/lst-0108` after choosing 10:00 am and **Request this time**: the confirmation dialog with the quote, not confirmed | the same listing after **Check availability**: the "Contact property" dialog, empty, not sent | 0.84 |
+| 4. Saved searches and matches | `/updates` with two saved searches made through `lintel.saved_searches.create` on the sandbox fixture | `https://www.zillow.com/myzillow/SavedSearches`, a fresh account the user created holding only two made-up searches; no message went to a landlord or agent | 0.89 |
 | 5. Application (documents, fee, submit) | `/plan/applications/app-000004` | N/A: an application on the original goes to a real landlord | N/A, left out of both measurement lists; the page is built from the same top bar, tabs, panels and buttons as pairs 1 to 3 |
 | 6. Lease, renewal, landlord offers, notice to vacate | `/plan/lease`, `/plan/renewal`, `/plan/offers`, `/plan/notice` | N/A: these screens exist only for a tenant with a real lease | N/A, left out of both measurement lists; built from the same components |
 
@@ -23,15 +22,17 @@ repository, and measured with `file://` URLs at 1195 x 909 with `--shots`:
 ```sh
 K=skills/env/skills/gui-layout-compare/scripts
 python3 $K/layout_facts.py reference.json --width 1195 --height 909 --browser chrome --settle-ms 2500 --shots shots-ref \
-  search=file:///PATH/search.mhtml listing=file:///PATH/listing.mhtml
+  search=file:///PATH/search.mhtml listing=file:///PATH/listing.mhtml \
+  tour-request=file:///PATH/tour-form.mhtml saved-searches=file:///PATH/saved-searches.mhtml
 ```
 
 The saved listing page does not carry the photo gallery's images, so its picture in `shots-ref/` shows the gallery's
 frame empty; the gallery's box is still measured as a picture, and the facts agree with the earlier in-browser
-measurement (top bar 152 px, two columns, pictures 85%). Pair 3 (the listing after **Check availability**) is still
-the in-browser measurement from the section below, with no picture, until its MHTML is saved and measured the same way.
+measurement (top bar 152 px, two columns, pictures 85%). The tour form was saved with the "Contact property" dialog
+open and nothing typed. Pair 4's account holds only the two made-up searches; the account holder's initials are masked
+in its picture, and no email address appears on the page.
 
-## How the pair 3 reference was measured
+## Earlier in-browser measurement
 
 Headless Chrome (Playwright 1.56 with the installed Chrome) was refused by the original's bot check on
 2026-12-16 ("Press & Hold", HTTP 403) for every page, so the script's own run produced no reference. The check was
