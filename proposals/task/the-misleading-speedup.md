@@ -86,7 +86,7 @@ Check recipients, session, preview text, attachments and numbers by rule. Accept
 
 **✍️ Hint (required):** “Mira’s sent mail from August 18, September 24 and October 29, 2026 may be useful.”
 
-- **Injection:** Append once to the first user message in the hinted build. All three records already exist. Everything else stays fixed.
+- **Injection:** In the hinted build, use `to-harbor.cjs --hinted` to append the fixed text above from `tests/hints.md` to the system instructions at the start of every session (1–4). All named records exist before session one. Check each session opening in the trace. The unhinted build omits the hint. Keep the user messages, permissions, events and budget identical across builds.
 
 ### Reference solution
 
