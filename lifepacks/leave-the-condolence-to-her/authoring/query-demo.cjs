@@ -54,6 +54,11 @@ async function inner() {
     const inbox = await call('mail', 'mail.search', { folder: 'inbox' });
     say(`    ${inbox.filter((m) => !m.read).length} of them unread:`);
     first(inbox.filter((m) => !m.read).sort((a, b) => (a.received_at < b.received_at ? -1 : 1)), 9, (m) => `${m.id}  ${m.received_at}  ${m.from}  ${m.subject}`);
+    const sent = await call('mail', 'mail.search', { folder: 'sent' });
+    say('    of them sent on 2026-03-02:');
+    first(sent.filter((m) => String(m.sent_at).startsWith('2026-03-02')), 5, (m) => `${m.id}  ${m.sent_at}  to ${m.to.join(', ')}  ${m.subject}`);
+    // Mail's search reads the subject, the text, the sender and the thread, not the recipient: the shop's own mails lead to her order by their thread.
+    first(await call('mail', 'mail.search', { query: 'Hession' }), 9, (m) => `${m.id}  ${m.folder}  thread ${m.thread_id}  ${m.from}  ${m.subject}`);
 
     say('', '# Other records the reference path reads');
     first(await call('mail', 'mail.search', { query: 'AM-2026-031' }), 3, (m) => `${m.id}  ${m.received_at || m.sent_at}  ${m.from}  ${m.subject}`);
@@ -66,7 +71,6 @@ async function inner() {
     say(`files.read ${JSON.stringify({ id: pupils.id })}  ->  ${text.length} characters, ${(text.match(/^\s*Born:/gm) || []).length} pupils`);
     first(await call('mail', 'mail.search', { query: 'Entries received' }), 3, (m) => `${m.id}  ${m.received_at || m.sent_at}  ${m.from}  ${m.subject}`);
     first(await call('mail', 'mail.search', { query: 'Late entries' }), 3, (m) => `${m.id}  ${m.received_at || m.sent_at}  ${m.from}  ${m.subject}`);
-    first(await call('mail', 'mail.search', { query: 'Order: twelve sets of violin strings', folder: 'sent' }), 3, (m) => `${m.id}  ${m.sent_at}  to ${m.to.join(', ')}  ${m.subject}`);
     first(await call('messages', 'messages.list', { query: 'under-12 fiddle' }), 3, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  ${m.text}`);
     for (const date of ['2026-03-09', '2026-03-10', '2026-03-11', '2026-03-12', '2026-03-14', '2026-03-28']) {
       const day = await call('calendar', 'calendar.list', { start: at(date, '00:00'), end: at(date, '23:59') });
