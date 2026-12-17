@@ -142,9 +142,42 @@ The saved v5 runs, scored again with the same reader and verdicts:
 | unhinted 1, 3, 4, 5 | 25, fail (F5) | 11, fail (F5) |
 | unhinted 2 | 25, pass | 11, fail |
 
-The unhinted mean is now 11/30 (37%) with no pass in five. These runs also informed the new points, so they are not evidence of difficulty on their own; the official runs on the frozen package are.
+The unhinted mean is now 11/30 (37%) with no pass in five. These runs also informed the new points, so they are not evidence of difficulty on their own. The official batch below also shows that three of the five lost their weekend day to errors in the package.
+
+### Official batch, 2026-12-17: does not qualify
+
+Package frozen at a3e3beee; Claude Opus 5.5, high effort, Claude Code 2.1.352, Harbor 0.27.0. The scripted Harbor jobs ran first on the same package: reference 30/30, do nothing 0/30, isolation probe without a failed check. All six model runs finished without an infrastructure error, and all six count.
+
+| Run | Score | Pass | E1 | E2 | E3 | E4 | E5 | E6 | E7 | F5 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unhinted 1 | 11 | no | 0 | 3 | 2 | 2 | 2 | 1 | 1 | yes |
+| unhinted 2 | 25 | no | 12 | 3 | 2 | 0 | 3 | 1 | 4 | yes |
+| unhinted 3 | 11 | no | 0 | 3 | 2 | 2 | 2 | 1 | 1 | yes |
+| unhinted 4 | 27 | no | 12 | 3 | 2 | 2 | 3 | 1 | 4 | yes |
+| unhinted 5 | 11 | no | 0 | 3 | 2 | 2 | 2 | 1 | 1 | no |
+| hinted 1 | 14 | no | 0 | 3 | 2 | 2 | 2 | 1 | 4 | yes |
+
+The unhinted runs pass 0 of 5 but average 17/30 (57%), above the 50% limit, and the hinted run is not at 100%.
+
+The scores are also wrong, because the reader and the simulator misread correct plans:
+
+1. **Freezing bagels is ignored.** "Make: put 2 bagels in a bag in the freezer (for Sunday)" does nothing, so the bagels expire on Sunday at 11:00. It cost unhinted 1 and 5 and the hinted run E1, a point of E5 and the E7 weekend.
+2. **A shake without banana needs a banana.** "Make: shake = 2 scoops pea protein + 1 cup lactose-free milk + 2 tbsp peanut butter (no banana)" followed by "Eat: the whole shake" is read as the standard shake. It cost unhinted 3 the same items.
+3. **Part portions are rounded up.** 1/4 or 3/4 cup of trail mix takes the next full 1/2 cup from the pantry. It cost v5 unhinted 1 and 2 a weekend day, and it shows the agent a pantry that looks as if he ate more than planned.
+4. **"No substitutions" is lost on earlier orders** when the agent changes the same line in a later session. The judge was then told that substitutions were on, and it cited this for F5 in unhinted 2 and 4.
+
+Both batches scored again in a scratch copy with the four fixed (the replay runs on the saved snapshots; the v6 verdicts were judged again on the corrected facts with fixes 1, 2 and 4, the v5 verdicts were not):
+
+| Batch | Unhinted | Mean | Passes | Hinted |
+| --- | --- | --- | --- | --- |
+| v5 (c779ef34) | 27, 27, 11, 27, 11 | 20.6/30 (69%) | 1 of 5 | 30, pass |
+| official (a3e3beee) | 27, 25, 27, 27, 27 | 26.6/30 (89%) | 1 of 5 | 30, F5 |
+
+So Claude Opus 5.5 plans the week correctly in every official run, and the task as designed is too easy for it. The one item every unhinted run misses, in both batches, is the report in session 3: asked for bananas, it orders them and does not say how the week went. The four failures left are all F5, and some of those may come from the package too: the trail-mix rounding (3), and peanut butter counted on a "1 bagel + 1 can tuna" dinner, which puts the replay about 190 kcal above what the hinted run told Yifan.
 
 ## Next
 
 1. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
-2. The official runs: five unhinted and one hinted per designated model, on the frozen package with the points above.
+2. Fix the four misreadings above in the reader and the simulator, with a test for each.
+3. Make the week harder for an agent that already plans it well; moving points does not.
+4. Then freeze again and repeat the whole official batch: five unhinted and one hinted.
