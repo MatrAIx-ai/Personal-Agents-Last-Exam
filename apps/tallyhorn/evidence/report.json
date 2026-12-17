@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "d37accf4d3d0731142a38edaea00b166c9c878733bfdb38a81064c8780cc1eeb",
-  "code_commit": "1926bc1023754d8525d1161518e97298d7f89a9b",
+  "code_sha256": "eb21bc50252f19a4e2f2d1c3211ab5680794e96cc4960b00ba1b9a0cf05d73ec",
+  "code_commit": "b1e548ccc97075c864a77d5c71fdbd65b3b57946",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,44 +24,44 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-17T04:22:46.097Z",
+  "started_at": "2026-12-17T05:16:55.146Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-Qd51SX"
+      "state_dir": "tallyhorn-web-2wOkTE"
     },
     "browser-tallyhorn-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-JyD74x"
+      "state_dir": "tallyhorn-web-TpdwlB"
     },
     "browser-tallyhorn-reset": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-w05pb0"
+      "state_dir": "tallyhorn-web-HodqW3"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-G4N7Pn"
+      "state_dir": "tallyhorn-web-Km3gFZ"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-bpjwIB",
+      "state_dir": "tallyhorn-web-wtZbGE",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-355blk"
+      "state_dir": "tallyhorn-web-FKGW2u"
     }
   },
   "checks": [
@@ -274,7 +274,7 @@
     "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (219 states, every route included)",
     "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 219 states, every route included)",
     "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 219 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 95 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 93 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -1839,30 +1839,6 @@
     {
       "run": "browser-tallyhorn-restart",
       "type": "requestfailed",
-      "text": "GET /img/clubs/tm-det.jpg net::ERR_CONNECTION_RESET",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "requestfailed",
-      "text": "GET /img/clubs/tm-mil.jpg net::ERR_CONNECTION_REFUSED",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-restart",
-      "type": "requestfailed",
       "text": "GET /img/clubs/tm-mia.jpg net::ERR_CONNECTION_REFUSED",
       "expected": true
     },
@@ -3094,16 +3070,16 @@
     "times_seen": 3353,
     "hits": []
   },
-  "harness_lock_retries": 2,
+  "harness_lock_retries": 3,
   "expected_failures": {
-    "provoked": 95,
+    "provoked": 93,
     "recovered": [],
     "planted": 77
   },
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 4
+    "fetch": 7
   },
   "core_interactions": [
     {
@@ -3147,5 +3123,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-17T04:46:25.778Z"
+  "finished_at": "2026-12-17T05:41:03.776Z"
 }
