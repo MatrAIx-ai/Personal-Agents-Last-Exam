@@ -2,8 +2,10 @@
 # Usage: PALE_INFRA=/checkout tools/run-frozen-batch.sh OUTPUT [--list|--dry-run|--controls-only]
 set -euo pipefail
 pkg=$(cd "$(dirname "$0")/.." && pwd)
-out=${1:?supply a new output directory}
-mode=${2:-official}
+case ${1:-} in
+  --list|--dry-run) mode=$1; out=${2:-OUTPUT} ;;
+  *) out=${1:?supply a new output directory}; mode=${2:-official} ;;
+esac
 case "$mode" in --list|--dry-run|--controls-only|official) ;; *) exit 2 ;; esac
 freeze="$pkg/freeze.json"
 setting() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]][sys.argv[3]])' "$freeze" "$1" "$2"; }

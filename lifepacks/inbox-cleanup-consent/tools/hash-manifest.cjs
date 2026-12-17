@@ -104,7 +104,7 @@ const manifest = {
   notes: [
     'PR_UPDATE.md is included in the file hashes.',
     'The local driver uses the runtime revision above. The native runner uses its own runtime.lock.json.',
-    'freeze.json records the model configuration and outstanding rollout dependencies.'
+    'freeze.json records the runner, model configuration, controls and batch readiness.'
   ]
 };
 if (check) {
