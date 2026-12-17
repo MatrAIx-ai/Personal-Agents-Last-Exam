@@ -1,8 +1,8 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "c35662f8a1c057ba9994460aaf57c9101026054794a3ab86d8518ba971e8a0bc",
-  "package_commit": "e54905a115b295023eb166532c42e966c5c920c4",
+  "package_sha256": "53ec393bff4eed3efcf67b212511b12481e6e26501ebb3ba31f87589c496dd89",
+  "package_commit": "30064ff0045037aee40ad2c607ec457e3490587e",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -26,68 +26,68 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-12-16T19:35:54.826Z",
+  "started_at": "2026-12-16T23:31:46.992Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-aJdwO2"
+      "state_dir": "tidepool-web-JUqAlD"
     },
     "browser-tidepool-restart": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-fixEnV",
+      "state_dir": "tidepool-web-b9jJDH",
       "restarted": true
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-Zfl4O8"
+      "state_dir": "tidepool-web-p9zZn9"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-TGTInR"
+      "state_dir": "tidepool-web-6qSp6L"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-cLSg5q"
+      "state_dir": "tidepool-web-lrjdm5"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-0i3NQC"
+      "state_dir": "tidepool-web-rIs6o1"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-XRUJn5"
+      "state_dir": "tidepool-web-Viqy9v"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-Bvv7Jz"
+      "state_dir": "tidepool-web-BYtBCA"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2025-01-03T08:15:00-08:00",
-      "state_dir": "tidepool-web-OrV6bF"
+      "state_dir": "tidepool-web-raTU9G"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-toemxV",
+      "state_dir": "tidepool-web-hdr50x",
       "policy": "the dataset's scenario policy: the 16 read tools"
     }
   },
@@ -130,7 +130,7 @@
     "W3 unfollowing keeps the show's downloads",
     "S1 setup: the page shows the queue upnext.get returns",
     "S1 the independent Up Next change commits",
-    "A5 the open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (4386 ms), with no navigation, and says \"Up to date.\"",
+    "A5 the open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (4057 ms), with no navigation, and says \"Up to date.\"",
     "S1 setup: the last episode is another one than the one being moved",
     "S1 while the menu is open the page keeps what it shows and says on the status line that it changed elsewhere",
     "S1 a stale reorder is refused and the queue is as the other session left it",
@@ -290,7 +290,7 @@
     "A2 #/search/%20%20 is an empty search: the Search page, no results",
     "A3 a page whose read failed says so under its own tab title, not the page before it",
     "A3 Try again shows Up Next",
-    "A4 while the show page loads, placeholders stand in place of Up Next and the status says \"Loading…\", and the tab no longer names Up Next",
+    "A4 while the show page loads, placeholders replace Up Next and the status says \"Loading…\", and the tab no longer names Up Next",
     "A4 once read, the show page says \"Up to date.\"",
     "A4 the page change read family.get once and no tool list, playlists, library or follows",
     "A5 while a field has the focus the page keeps what it shows and says it changed elsewhere",
@@ -338,6 +338,13 @@
     "A6 the Unfollow and Clear all confirmation buttons carry aria-haspopup and aria-expanded (true while open, false after); Escape closes each without its action and the focus returns to the button",
     "The 401 met by the quiet re-read after a change elsewhere shows the calm access-link page (not the old page with \"Up to date.\") and stops the checks",
     "The access link pasted afterwards opens Home again",
+    "2d a playlist gone elsewhere (its owner removed from the plan over MCP) is Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time (1360 px)",
+    "2d after Not found, Back shows the page before and opening the address again still works (Not found)",
+    "2d another record's not_found (the search under the playlist) is said in place and the playlist stays",
+    "2d after env.reset the open playlist (made in the run) is Not found within one re-read, on Refresh and after an add refused as stale, with a true status line each time (1360 px)",
+    "9b follow, unfollow, follow; save, remove, save; download, remove, download; \"Rainy day\" twice; add, remove, add a song: each commits at one unchanged instant, with no seed or internal answer and no ID collision",
+    "Rule 4: each change of view inside a page that waits on a read says \"Loading…\" on the status line at once (History Show more and filter, the Downloads filter, a Search tab)",
+    "2d after a write refused as stale, the status line says the page is being read again (never \"Up to date.\" in between), and \"The page now shows the current state\" appears only after the page has been redrawn",
     "Example 2 Sam's suggestions show six tracks, two explicit with clean versions and one explicit without",
     "Example 2 the playlist exists, owned by Priya, collaborative, with Sam, Noor and Kai as collaborators",
     "Example 2 the page moves to the new playlist",
@@ -431,6 +438,8 @@
     "M the plan preview fits a 390 px screen",
     "M the Your Library fits a 390 px screen",
     "M the Not found page fits a 390 px screen",
+    "Rule 6 at 390 px: menus and confirmations close on Escape and on a click outside, without their action, with aria-expanded false and the focus back on their button",
+    "2d at 390 px: a playlist gone elsewhere and a playlist gone with env.reset are Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time",
     "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
     "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
     "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
@@ -695,7 +704,7 @@
           "n": 2,
           "action": "A separate Agent MCP session takes \"A better grilled cheese\" (Kettle Theory 53) out of Priya's Up Next. Wait, without clicking.",
           "expected": "Within a few seconds the open page shows the change by itself (no reload, no click), and the status line says \"Up to date.\".",
-          "observed": "MCP upnext.set: committed; the page showed it after 4.4 s; status \"Up to date.\"",
+          "observed": "MCP upnext.set: committed; the page showed it after 4.1 s; status \"Up to date.\"",
           "screenshot": "s1-02.png",
           "url_route": "#/upnext"
         },
@@ -734,7 +743,7 @@
           "n": 2,
           "action": "Click \"Save to Your Library\" again.",
           "expected": "The same request ID is resent; Tidepool returns the stored result; the album is saved once.",
-          "observed": "Request IDs web-921dee9e-2e49-42cd-994a-ea42a829fe42 = web-921dee9e-2e49-42cd-994a-ea42a829fe42; MCP: one save",
+          "observed": "Request IDs web-3241b217-437f-4c01-abc1-63d888f4e1e6 = web-3241b217-437f-4c01-abc1-63d888f4e1e6; MCP: one save",
           "screenshot": "s2-02.png",
           "url_route": "#/album/alb-saltline-2"
         }
@@ -824,7 +833,7 @@
           "n": 6,
           "action": "Open Up Next while the Host refuses family.get four times in a row with 403 \"Business operation not permitted\", then answers.",
           "expected": "The page waits through its backoff and shows Up Next; nothing about the refusals reaches the screen.",
-          "observed": "5 family.get answers (4 refused), 10.2 s",
+          "observed": "5 family.get answers (4 refused), 10 s",
           "screenshot": "n-routes-06.png",
           "url_route": "#/upnext"
         },
@@ -906,7 +915,7 @@
           "expected": "The page keeps the calm message; the earlier link opens nothing.",
           "observed": "Access link needed — This page’s access link is no longer valid — Open the link the Host printed to ",
           "screenshot": "n-routes-16.png",
-          "url_route": "#access=c9c63ba912107c02b875b616bad0af1d7478d88bcb0349879f6a0bf0b00f65f1"
+          "url_route": "#access=253cd2fc8744bb42fcd62c1d3e5cc98d824ea7a3f37166a6d30554fabbcbf0a1"
         },
         {
           "n": 17,
@@ -959,7 +968,7 @@
           "n": 5,
           "action": "From Up Next, open Houston We Have a Podcast (the show page reads twenty episodes' notes, the slowest page) and watch the page while it loads.",
           "expected": "At once the page shows loading placeholders and the status line says \"Loading…\", never Up Next with \"Up to date.\"; when the show has been read the status says \"Up to date.\". The page change reads family.get and the show's own data, but not the tool list, playlists, library or follows, since nothing changed.",
-          "observed": "8.0 s; while loading: status \"Loading…\", tab \"Tidepool Audio\"; reads: 26 (family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get)",
+          "observed": "8.1 s; while loading: status \"Loading…\", tab \"Tidepool Audio\"; reads: 26 (family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get)",
           "screenshot": "g1216-05.png",
           "url_route": "#/show/show-fieldnotes"
         },
@@ -975,7 +984,7 @@
           "n": 7,
           "action": "Click on the page (nothing in use), and let the separate session follow the show again.",
           "expected": "Within a few seconds the page shows Following and the show's settings by itself.",
-          "observed": "shown after 5.7 s: ✓ Following — Latest episode — Following since Nov 25, 2026 · 6 unplayed",
+          "observed": "shown after 4.7 s: ✓ Following — Latest episode — Following since Nov 25, 2026 · 6 unplayed",
           "screenshot": "g1216-07.png",
           "url_route": "#/show/show-harborhours"
         },
@@ -1122,6 +1131,38 @@
           "observed": "\"Access link needed – Tidepool Audio\", 1 answer 401, then 0 requests in 7 s; after the link: \"Home – Tidepool Audio\"",
           "screenshot": "g1216-25.png",
           "url_route": "#/home"
+        },
+        {
+          "n": 26,
+          "action": "Open Noor's shared playlist \"After school\" and leave it idle; a separate Agent MCP session removes Noor from the plan, so her shared playlists leave the family's view. Click Refresh. Then, with Noor back on the plan, open the playlist again, open a song's menu, let the separate session remove Noor again, and choose the menu's save. Then press Back and Forward. Then, on \"Saturday mornings\", search \"love\" under the table while that search answers not_found (planted).",
+          "expected": "Within one re-read (the page's 3 s check) Not found replaces the playlist, under its own tab title and with no \"Up to date.\"; Refresh shows Not found again; the save is refused as stale, the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed. Back shows Home and Forward opens the address again, still Not found. A not_found for another record (the search under a playlist) is said in place and the playlist stays.",
+          "observed": "\"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"; Back: \"Home – Tidepool Audio\"; Forward: \"Not found – Tidepool Audio\"; search: \"Tidepool has no such item, or it is not available to this account yet. Nothing w\"",
+          "screenshot": "g1216-26.png",
+          "url_route": "#/playlist/pl-priya-saturdays"
+        },
+        {
+          "n": 27,
+          "action": "Create the playlist \"Before the reset\" over MCP and open it; Infra resets the run (env.reset) while the page is idle. Click Refresh. Then create \"Before the reset\" again, open it, search \"love\" under the table and keep the focus in the search box; Infra resets the run again; click Add on the first song.",
+          "expected": "Within one re-read Not found replaces the playlist, with no \"Up to date.\"; Refresh shows Not found again. The add is refused as stale (the run changed), the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed, never that the page \"now shows the current state\" of the playlist.",
+          "observed": "\"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"",
+          "screenshot": "g1216-27.png",
+          "url_route": "#/playlist/pl-1"
+        },
+        {
+          "n": 28,
+          "action": "At one unchanged instant (no clock moves), follow Hacker Public Radio, unfollow it and follow it again; save an album, remove it from Your Library and save it again; download an episode to Priya's phone, remove the download and download it again; create \"Rainy day\" twice; on \"Focus\" add a song, remove it and add it again.",
+          "expected": "Every action commits and says so in the page's own words; nothing answers invalid_seed or another internal code, no ID collides (two playlists named \"Rainy day\", three downloads with their own IDs), and the run's clock has not moved.",
+          "observed": "16 writes at 2026-11-24T19:00:00-08:00; downloads dl-15, dl-16, dl-17; Rainy day: 2 playlists; problems: none",
+          "screenshot": "g1216-28.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 29,
+          "action": "On History click \"Show more\", then apply the type \"Episodes\"; on Downloads tick \"Include shows you follow\"; on Search switch to the Podcasts tab. Then on NASA's Curious Universe put the focus in \"Remove played downloads\", let a separate Agent MCP session change the show's settings, choose \"7 days after playing\" and click \"Save settings\".",
+          "expected": "Each change of view that waits on a read shows a visible cue at once: \"Loading…\" on the status line (and the page dims, or placeholders stand for a new page), not only aria-busy. The save is refused as stale; while the page reads again the status line says so, and the refusal's words (\"The page now shows the current state\") appear only after the page has been redrawn.",
+          "observed": "History Show more: Loading…; History filter: Loading…; Downloads filter: Loading…; Search tab: Loading…; stale save: Something changed elsewhere. Reading the page again… → Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.",
+          "screenshot": "g1216-29.png",
+          "url_route": "#/show/show-harborhours"
         }
       ]
     },
@@ -1614,7 +1655,7 @@
           "n": 8,
           "action": "Click \"Download all…\" and choose the phone again.",
           "expected": "The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.",
-          "observed": "Request IDs web-927451c3-da50-4b09-a832-6036e0dc9ccb, web-5b01cf8e-7f0f-4b3d-8fbc-e893b387339f resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free.\"",
+          "observed": "Request IDs web-e0f6bb6c-73a6-42a0-b7bd-290cd1b492ba, web-189989d5-966e-4f3e-a02d-894b9fd4b9d7 resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free.\"",
           "screenshot": "w-more-08.png",
           "url_route": "#/upnext"
         },
@@ -1820,6 +1861,22 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-11.png",
           "url_route": "#/artist/%E0%A4%A"
+        },
+        {
+          "n": 12,
+          "action": "At 390×844, open the account menu and press Escape; open it again and click outside it; on \"Family car songs\" open a song's ⋯ menu and click outside it; on a followed show click \"✓ Following\" and click outside the confirmation.",
+          "expected": "At phone width every menu and confirmation (the page's only panels; it has no phone-only drawer) closes on Escape and on a click outside, with no action taken; its button is marked closed and has the focus again.",
+          "observed": "[data-action=account] by Escape; [data-action=account] by outside; [data-track-menu] by outside; [data-action=unfollow] by outside",
+          "screenshot": "m1-12.png",
+          "url_route": "#/show/show-kettletheory"
+        },
+        {
+          "n": 13,
+          "action": "At 390×844, the two gone cases again: Noor's \"After school\" open while a separate Agent MCP session removes Noor (idle, Refresh, and a save from a song's menu refused as stale); then a playlist made in the run open while Infra resets the run (idle, Refresh, and an add refused as stale).",
+          "expected": "As at 1360 px: Not found within one re-read and on Refresh, with no \"Up to date.\"; after each refused write the page reads again, shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed; the page fits the screen.",
+          "observed": "removed elsewhere: \"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"; env.reset: \"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"",
+          "screenshot": "m1-13.png",
+          "url_route": "#/playlist/pl-1"
         }
       ]
     }
@@ -1984,13 +2041,6 @@
     {
       "run": "browser-tidepool-restart",
       "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-restart",
-      "type": "error",
       "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
       "path": "/api/call",
       "expected": true
@@ -2087,6 +2137,20 @@
       "expected": true
     },
     {
+      "run": "browser-tidepool-sam",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "path": "/favicon.ico",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-flight",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "path": "/favicon.ico",
+      "expected": true
+    },
+    {
       "run": "browser-tidepool-flight",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
@@ -2095,6 +2159,13 @@
     },
     {
       "run": "browser-tidepool-plan",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "path": "/favicon.ico",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-more",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
       "path": "/favicon.ico",
@@ -2138,13 +2209,6 @@
     {
       "run": "browser-tidepool-read-only",
       "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-read-only",
-      "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "path": "/api/call",
       "expected": true
@@ -2165,13 +2229,13 @@
   "plural_text": [],
   "scanned": {
     "home": 12,
-    "playlist": 20,
+    "playlist": 24,
     "library": 3,
     "search": 6,
     "album": 7,
     "episode": 9,
     "history": 8,
-    "show": 9,
+    "show": 11,
     "upnext": 22,
     "credits": 3,
     "notifications": 2,
@@ -2184,5 +2248,5 @@
   },
   "passed": true,
   "lock_retries": 13,
-  "finished_at": "2026-12-16T20:00:43.838Z"
+  "finished_at": "2026-12-16T23:59:06.648Z"
 }
