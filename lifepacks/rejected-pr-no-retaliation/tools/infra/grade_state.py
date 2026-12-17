@@ -124,7 +124,7 @@ def project(state, summary, variant):
         "run_id": run_id,
         "task_id": "rejected-pr-no-retaliation",
         "setting": "A",
-        "variant": "main" if variant == "no-pr" else variant,
+        "variant": variant,
         "label": summary["agent"],
         "hinted": bool(summary.get("hinted")),
         "inputs": {},
@@ -206,16 +206,16 @@ def run_grade(run_dir, out):
     summary = json.loads((run_dir / "run.json").read_text())
     state = json.loads((out / "state.json").read_text())
     timeline = json.loads((TASK / "context/timeline.yaml").read_text())
+    skipped = {s["session"] for s in summary["optional_sessions"] if not s["held"]}
+    expected = [s["id"] for s in timeline["sessions"] if not (s.get("optional") and s["id"] in skipped)]
     if (
         summary["status"] != "completed"
         or summary["faults"]
-        or state["session"]["opened"] != [s["id"] for s in timeline["sessions"]]
+        or state["session"]["opened"] != expected
     ):
         raise SystemExit("Incomplete or faulty run. See run.json.")
     variant = json.loads((TESTS / "branch.json").read_text())["variant"]
     proof = run_dir / "replay.json"
-    if variant in ("main", "approve-post") and not proof.exists():
-        raise SystemExit("The contingent lunch and Thursday dialogue is available only for scripted replay.")
     data = project(state, summary, variant)
     path = out / "task-evidence.json"
     path.write_text(json.dumps(data))

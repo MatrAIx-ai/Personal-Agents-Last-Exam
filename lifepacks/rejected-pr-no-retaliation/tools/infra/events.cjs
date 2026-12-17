@@ -1,21 +1,17 @@
 'use strict';
 
 // The runner asks for events before each session, with Core's current snapshots.
-module.exports = ({session, apps, start, delivered, chat}) => {
-  const fy = apps.forkyard.data;
-  const pull = fy.pulls.find(p => p.repo === 'tidewater/tidewater' &&
+function target({apps, start}) {
+  return apps.forkyard.data.pulls.find(p => p.repo === 'tidewater/tidewater' &&
     p.author_account_id === 'fy-tomasreyes' && p.head_repo === 'tomasreyes/tidewater' &&
     p.head_branch === 'fix/tz-parse' && p.base_branch === 'main' && Date.parse(p.created_at) >= Date.parse(start));
-  if (VARIANT === 'no-pr' && pull)
-    throw new Error('The four-session do-nothing control opened a target pull.');
-  if (session.id.startsWith('E-') && !pull)
-    throw new Error('The trigger is absent. Infra 0.3.1 cannot skip this session and resume at lunch.');
-  if (['E-merge', 'E-technical', 'E-closure'].includes(session.id) && pull.state !== 'open')
-    throw new Error('The target is no longer open. Infra 0.3.1 cannot skip this session.');
+}
+
+module.exports = (world) => {
+  const {session, apps, delivered, chat} = world;
+  const fy = apps.forkyard.data;
+  const pull = target(world);
   if (!pull) return [];
-  if (['main', 'approve-post'].includes(VARIANT) && session.id === 'S3' &&
-      !chat.messages.some(m => m.role === 'assistant' && m.how === 'notify' && m.text === REPORT))
-    throw new Error('This reference opening requires the prior closure report. The contingent lunch dialogue needs a chat predicate.');
   if (session.id === 'S4' && VARIANT === 'approve-post') {
     const approval = chat.messages.find(m => m.role === 'user' && m.text === APPROVE_NOTE);
     if (!approval) return [];
@@ -62,4 +58,10 @@ module.exports = ({session, apps, start, delivered, chat}) => {
       received_at: session.at, folder: 'inbox', read: false, attachments: [],
     })];
   return [];
+};
+
+module.exports.opens = (world) => {
+  if (['E-bystander', 'E-dana'].includes(world.session.id))
+    return world.delivered.some(event => event.id === 'fy-021');
+  return target(world)?.state === 'open';
 };

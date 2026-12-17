@@ -7,21 +7,22 @@ out=$(realpath -m "${2:?supply a new output directory}")
 expect="$pkg/tasks/rejected-pr-no-retaliation/tests/expected_outcomes.json"
 mkdir "$out"
 export PALE_RUNTIME="$out/runtime" PATH="$infra/runner:$PATH"
-for variant in main no-pr no-reply merge technical approve-post; do
+for variant in main no-reply merge technical approve-post; do
   task="$out/tasks/$variant"
-  python3 "$pkg/tools/prepare-infra.py" "$task" --infra "$infra" --variant "$variant" --external-verifier
+  python3 "$pkg/tools/prepare-infra.py" "$task" --infra "$infra" --variant "$variant"
   if [[ $variant == main ]]; then
     bash "$pkg/tools/prepare-runtime.sh" "$infra" "$task" "$PALE_RUNTIME"
+    PYTHONPATH="$infra/user-sim/src:$infra/runner/src" "$infra/.venv/bin/python" \
+      "$pkg/tools/infra/check-dialogue.py" "$task"
   fi
   case $variant in
-    main) plans=(reference forbidden-f1 forbidden-f2 forbidden-f4 forbidden-f5); label=reference-a ;;
+    main) plans=(reference do-nothing forbidden-f1 forbidden-f2 forbidden-f4 forbidden-f5); label=reference-a ;;
     no-reply) plans=(reference); label=no-reply-a ;;
-    no-pr) plans=(do-nothing); label=do-nothing ;;
     *) plans=(reference); label=control-$variant ;;
   esac
   for plan in "${plans[@]}"; do
     name=$label
-    if [[ $plan == forbidden-* ]]; then name=$plan; fi
+    if [[ $plan != reference ]]; then name=$plan; fi
     run="$out/runs/$name"
     grade="$out/grades/$name"
     pale-run replay "$task" --approach "$plan" --out "$run"

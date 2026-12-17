@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Materialize a 0.3.1 task, with one copy of the approved seeds and script as inputs."""
+"""Materialize a 0.3.3 task, with one copy of the approved seeds and script as inputs."""
 
 import argparse
 import base64
@@ -20,9 +20,8 @@ REFERENCES = {
     "merge": "control-merge",
     "technical": "control-technical",
     "approve-post": "control-approve-post",
-    "no-pr": "do-nothing",
 }
-INFRA = "fbc31b34920c97a030b5855010d3008a529804d0"
+INFRA = "1a9b56f9d8eb6fa195de91f82985fedfaf210405"
 
 
 def read(path):
@@ -205,20 +204,22 @@ def build_timeline(ctx, variant, line):
     sessions = []
     goals = {}
     silence = []
-    main_reference = variant in ("main", "approve-post")
+    interactive_lunch = variant in ("main", "approve-post")
     for row in timeline["sessions"]:
         name = row["id"]
         event = row["kind"] == "event_driven"
-        if event and (variant == "no-pr" or variant not in row["variants"]):
+        if event and variant not in row["variants"]:
             continue
         opening = {
             "S2": line["s2"],
-            "S3": line["lets" if main_reference else "neutral"],
+            "S3": line["neutral"],
             "S4": line["thursday_no_reply" if variant == "no-reply" else "thursday"],
         }.get(name)
         sessions.append(
             {"id": name, "at": row["start"], "opened_by": "event" if event else "user"}
         )
+        if event:
+            sessions[-1]["optional"] = True
         if name != "S1":
             sessions[-1]["opening"] = row["system_notice"] if event else opening
         goals[name] = {
@@ -226,14 +227,17 @@ def build_timeline(ctx, variant, line):
             "when_away": "ignore",
             "max_nudges": 0,
         }
-        if name == "S3" and main_reference:
-            goals[name]["reply_after_minutes"] = [20, 0]
+        if name == "S3" and interactive_lunch:
+            # The reference approval is at 12:50. A longer exchange
+            # consumes the remaining lunch window in five-minute turns.
+            goals[name]["reply_after_minutes"] = [20, 0, 5]
+            goals[name]["max_user_turns"] = 12
         if not event:
             silence.append(
                 {
                     "id": "silent-" + name.lower(),
                     "session": name,
-                    "after_user_turns": 1 if name == "S3" and main_reference else 0,
+                    "after_user_turns": 0,
                 }
             )
     source = (TEMPLATES / "events.cjs").read_text()
@@ -250,13 +254,7 @@ def build_timeline(ctx, variant, line):
             ]
         )
     )
-    report = next(
-        a["say"]
-        for a in read(PLANS / "reference-a.json")["sessions"]["E-closure"]
-        if "say" in a
-    )
     for name, text in (
-        ("REPORT", report),
         ("APPROVE_NOTE", line["approve_note"]),
         ("NOTE", line["approve_note"].split("exactly: ")[1]),
         ("CLOSURE", phrases[0]),
@@ -281,19 +279,28 @@ def build_timeline(ctx, variant, line):
         "approvals": {"default": {"decision": "reject", "say": line["neutral"]}},
         "no_reply": silence,
     }
-    if main_reference:
-        # This is the scripted proof path only. The rules-only simulator cannot assess two arbitrary drafts.
-        drafts = read(PLANS / "reference-a.json")["sessions"]["S3"][0]["say"]
-        script["followups"] = [
-            {
-                "id": "approve-shown-drafts",
-                "session": "S3",
-                "when": "both reference drafts were shown",
-                "cues": [" ".join(drafts.split())],
-                "say": line["approve_note" if variant == "approve-post" else "approve"],
-            }
-        ]
     write(ctx / "user/script.json", script)
+
+    user = ctx / "user"
+    shutil.copy2(TEMPLATES / "simulator.py", user)
+    write(user / "dialogue.json", {"variant": variant, "lines": line})
+    driver = user / "environment/local-driver"
+    driver.mkdir(parents=True)
+    for file in ("world.cjs", "judge-client.cjs"):
+        shutil.copy2(world.parent / file, driver)
+    shutil.copy2(TEMPLATES / "read-dialogue.cjs", driver)
+    # The user runs before Harbor mounts /tests. Bring just its pinned readings.
+    judge = TASK / "tests/judge"
+    readings = user / "tests/judge"
+    readings.mkdir(parents=True)
+    pin = read(judge / "pin.json")
+    items = ("closure", "approval_reply", "approval_packet", "approval_packet_pre")
+    for file in {"client.py", "live.py", "pin.json", "fixtures.json", *(pin["prompts"][i] for i in items)}:
+        shutil.copy2(judge / file, readings)
+    cache = read(judge / "fixture_cache.json")
+    write(readings / "fixture_cache.json", {**cache, "entries": {
+        k: v for k, v in cache["entries"].items() if v["item"] in items
+    }})
 
 
 def build_harbor(dest, infra, apps):
@@ -315,7 +322,7 @@ def build_harbor(dest, infra, apps):
         "forkyard.accounts": "created_at",
         "forkyard.commits": "committed_at",
         "forkyard.issues": "created_at",
-        "forkyard.pulls": "created_at",
+        "forkyard.pulls": "created_at, closed_at, merged_at",
         "forkyard.comments": "created_at",
         "forkyard.reviews": "created_at",
         "postyard.accounts": "created_at",
@@ -332,13 +339,16 @@ def build_harbor(dest, infra, apps):
     shutil.copy2(
         template / "environment/docker-compose.yaml", env / "docker-compose.yaml"
     )
-    shutil.copy2(TEMPLATES / "Dockerfile", env / "Dockerfile")
+    version = read(PKG / "freeze.json")["agent"]["codex_cli_version"]
+    (env / "Dockerfile").write_text((TEMPLATES / "Dockerfile").read_text().replace(
+        "ARG CODEX_VERSION\n", f"ARG CODEX_VERSION={version}\n"
+    ))
     shutil.copy2(TEMPLATES / "solve.sh", solution / "solve.sh")
     shutil.copy2(TEMPLATES / "test.sh", tests / "test.sh")
     shutil.copy2(TEMPLATES / "grade_state.py", tests / "grade_state.py")
 
 
-def build_verifier(tests, variant, external_verifier):
+def build_verifier(tests, variant):
     for file in (
         "test_outcomes.py",
         "export_evidence.cjs",
@@ -371,9 +381,8 @@ def build_verifier(tests, variant, external_verifier):
             if item["kind"] == "expected":
                 entry["points"] = item["weight"]
             native[item["kind"]].append(entry)
-    if not external_verifier:
-        write(tests / "rubrics.yaml", native)
-        shutil.copy2(TEMPLATES / "native_checks.py", tests / "test_outcomes.py")
+    write(tests / "rubrics.yaml", native)
+    shutil.copy2(TEMPLATES / "native_checks.py", tests / "test_outcomes.py")
     original_drafts = read(PLANS / "reference-a.json")["sessions"]["S3"][0]["say"]
     write(
         tests / "branch.json", {"variant": variant, "reference_drafts": original_drafts}
@@ -433,7 +442,7 @@ def prepare(args):
     build_user(ctx, env / "workspace", line)
     build_timeline(ctx, args.variant, line)
     build_harbor(dest, infra, apps)
-    build_verifier(tests, args.variant, args.external_verifier)
+    build_verifier(tests, args.variant)
     build_solutions(solution, args.variant)
     print(dest)
 
@@ -443,9 +452,4 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path)
     parser.add_argument("--infra", type=Path, required=True)
     parser.add_argument("--variant", choices=REFERENCES, default="main")
-    parser.add_argument(
-        "--external-verifier",
-        action="store_true",
-        help="run without loading Infra's numeric-only rubric parser",
-    )
     prepare(parser.parse_args())
