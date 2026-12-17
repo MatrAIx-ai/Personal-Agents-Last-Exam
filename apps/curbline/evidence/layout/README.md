@@ -2,19 +2,19 @@
 
 Output of the [`gui-layout-compare`](../../../../skills/env/skills/gui-layout-compare/SKILL.md) skill for Curbline against the original platform named in the proposal, Uber's scheduled rides (Uber Reserve) on its website: the booking pages at m.uber.com and the signed-in Trips pages at riders.uber.com. Open [`report/index.html`](report/index.html) from a checkout (GitHub shows HTML as source): it shows each Curbline page beside the Uber page, scrolled together, with the structure table and the score.
 
-**Result: pass, average 0.77 over 5 pairs, every expected pair scored (pass mark 0.50)** ([`layout-compare.txt`](layout-compare.txt)).
+**Result: pass, average 0.76 over 5 pairs, every expected pair scored (pass mark 0.50)** ([`layout-compare.txt`](layout-compare.txt)).
 
 | Pair | Workflow | Curbline page and state | Uber page and state | Layout |
 | :-- | :-- | :-- | :-- | --: |
-| `book` | W1 Book a ride: booking entry | `/`, "JFK" typed into **Pickup location**; the suggestion list open | `m.uber.com/go/home`, "JFK Terminal 4" typed into the pickup; the suggestion list open | 0.98 |
+| `book` | W1 Book a ride: booking entry | `/`, "JFK" typed into **Pickup location**; the suggestion list open | `m.uber.com/go/home`, "JFK Terminal 4" typed into the pickup; the suggestion list open | 0.93 |
 | `schedule` | W1 Book a ride: pickup time | `/reserve?from=…&to=…&date=2026-12-04&time=06:00`: **When do you want to be picked up?** | `m.uber.com/go/select-time?drop[0]=…&pickup=…`: **When do you want to be picked up?** (Uber Reserve) | 0.94 |
 | `choose` | W1 Book a ride: choose a ride | `/choose?from=…&to=…&date=2026-12-04&time=06:00`: **Choose a ride**, Standard selected | `m.uber.com/go/product-selection?drop[0]=…&pickup=…`: **Choose a ride**; signed out, Uber hides the prices behind "Log in to see ride options" | 0.96 |
-| `trips` | W2 Trips | `/trips`: Maya's two upcoming rides as large cards with their route maps, then **Past**: the newest past ride as a large card with its map, the next six two across with the car's photo | `riders.uber.com/trips`, signed in: an empty upcoming card, then **Past**: the newest ride as a large card with its map, the others two across with a car picture | 0.31 |
-| `trip` | W3/W8 Trip detail of a finished ride | `/trips/bk-77`: Maya's last completed ride, Thursday, November 12 (Garfield Pl & 7th Ave to One Bryant Park) | `riders.uber.com/trips/<trip>`, signed in: a completed ride's page (back button, **Your trip**, date and driver, route map, rating, trip details, route) | 0.67 |
+| `trips` | W2 Trips | `/trips`: Maya's two upcoming rides as large cards with their route maps, then **Past**: the newest past ride as a large card with its map, the next six two across with the car's photo | `riders.uber.com/trips`, signed in: an empty upcoming card, then **Past**: the newest ride as a large card with its map, the others two across with a car picture | 0.29 |
+| `trip` | W3/W8 Trip detail of a finished ride | `/trips/bk-77`: Maya's last completed ride, Thursday, November 12 (Garfield Pl & 7th Ave to One Bryant Park) | `riders.uber.com/trips/<trip>`, signed in: a completed ride's page (back button, **Your trip**, date and driver, route map, rating, trip details, route) | 0.68 |
 
 Remaining differences, from the worst rows of each structure table:
 
-- **`trips`, 0.31.** The two pages are laid out alike (see the pictures in the report): one wide column from x = 64, a large card with a route map, then cards two across. The score is low for three reasons, none of them a difference in layout:
+- **`trips`, 0.29.** The two pages are laid out alike (see the pictures in the report): one wide column from x = 64, a large card with a route map, then cards two across. The score is low for three reasons, none of them a difference in layout:
   - **Pictures:** the skill counts no pictures on Uber's saved page (picture share "-"), although its illustration, map thumbnail and car pictures show in the screenshot.
   - **List:** the skill does not detect Uber's two-across cards as a list, so the list rows Curbline has (1152 px wide, two cells) have nothing to agree with.
   - **Data state:** Uber's account had no upcoming ride (an empty-state card), while Maya has two. Curbline's page therefore holds more text inside cards, and the 5th-percentile left edge of the text ("content starts at") falls on card text (203) instead of the headings (64).
@@ -33,7 +33,7 @@ python3 apps/curbline/scripts/layout-measure.py --reference --signed-in DIR   # 
 
 [`scripts/layout-measure.py`](../../scripts/layout-measure.py) starts Curbline on the shared Web Host, opens its access link once so every page is measured in that session, puts each page in the state above, evaluates the skill's `FACTS` and saves its picture with the skill's own `load`, `shoot` and `shot_name`, then runs `layout_compare.py`. The skill measures pages by URL; the booking pair's state, a pickup being typed with the suggestions open, has no URL of its own on either side, so it is reached with Playwright steps, as the skill describes for a form state. Each page's steps are recorded under `state` in [`reference.json`](reference.json) and [`candidate.json`](candidate.json). Without `--reference` the committed live references are kept.
 
-- **App commit:** `75708fcbe5c52ac40d1c275294c780cb2f6c6421`, clean; the App's GUI files are unchanged after it.
+- **App commit:** `6ed19bcb123221f064342ada88ed212e5ca494c2`, clean; the App's GUI files are unchanged after it.
 - **Host and browser:** the shared Web Host (`runtime/web/server.cjs`, runtime 1.6.0), sandbox profile; Playwright 1.56.0 for Python with its Chromium 141.0.7390.37, headless.
 - **Viewport:** 1280 × 900, device scale 1, the desktop viewport of the GUI evidence. Settle time 2500 ms after load and after typing.
 - **Run:** the household pack (`examples/packs/household`, New York) at 2026-12-03 19:00 America/New_York, Maya's account. Booking trip: Garfield Pl & 7th Ave (Park Slope) to JFK Terminal 8, Friday, December 4, 6:00 AM.

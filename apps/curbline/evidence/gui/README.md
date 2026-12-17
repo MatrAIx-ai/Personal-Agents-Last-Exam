@@ -6,7 +6,7 @@ Evidence for `docs/submission-evidence.md` §1: implementation screenshots of ev
 
 `node apps/curbline/examples/web/capture.cjs` (from the repository root) wrote everything under `phone/` and `desktop/`, plus [`manifest.json`](manifest.json).
 
-- **Commit:** `75708fcbe5c52ac40d1c275294c780cb2f6c6421`, clean working tree.
+- **Commit:** `6ed19bcb123221f064342ada88ed212e5ca494c2`, clean working tree.
 - **Browser:** Chromium 141.0.7390.37, through the repository's pinned Playwright 1.56.1.
 - **Viewports:** phone 390 × 844 (device scale 1.5, touch), desktop 1280 × 900.
 - **Host:** the shared Web Host (`runtime/web/server.cjs`), sandbox profile, Agent connection only.
@@ -51,7 +51,7 @@ For each screenshot, the manifest records its workflow, its step (start, action,
 
 ## Layout against the original
 
-The `gui-layout-compare` skill's output is in [`../layout/`](../layout/README.md): **pass, average 0.77 over 5 scored pairs** at 1280 × 900: live m.uber.com pages for booking 0.98, pickup time 0.94 and choose a ride 0.96, and signed-in riders.uber.com pages (saved as MHTML, text and pictures blurred in the screenshots) for Trips 0.31 and a finished trip's page 0.67; the layout README explains the low Trips score. Confirm and the pages of an upcoming reservation need a real booking (N/A). Uber's website has no Activity page (N/A).
+The `gui-layout-compare` skill's output is in [`../layout/`](../layout/README.md): **pass, average 0.76 over 5 scored pairs** at 1280 × 900: live m.uber.com pages for booking 0.93, pickup time 0.94 and choose a ride 0.96, and signed-in riders.uber.com pages (saved as MHTML, text and pictures blurred in the screenshots) for Trips 0.29 and a finished trip's page 0.68; the layout README explains the low Trips score. Confirm and the pages of an upcoming reservation need a real booking (N/A). Uber's website has no Activity page (N/A).
 
 ## Management requests to the GUI backend
 

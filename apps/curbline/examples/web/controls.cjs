@@ -56,7 +56,11 @@ const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,
   const host = await launch({pack: 'household'});
   const infra = new Client('curbline', 'infra', host.run, host.stateDir, 'curbline-controls-infra', {registry: host.registry});
   await infra.initialize();
-  const reset = async () => { const v = (await infra.call('env.snapshot')).version; const r = await infra.call('env.reset', {expected_version: v}); if (r.status !== 'ready') throw Error(JSON.stringify(r)); };
+  // A reset can meet the App briefly locked by the page's last write; retry it a few times.
+  const reset = async (tries = 5) => {
+    try { const v = (await infra.call('env.snapshot')).version; const r = await infra.call('env.reset', {expected_version: v}); if (r.status !== 'ready') throw Error(JSON.stringify(r)); }
+    catch (e) { if (tries > 1 && /locked/.test(e.message)) { await new Promise(ok => setTimeout(ok, 1000)); return reset(tries - 1); } throw e; }
+  };
   const browser = await chromium.launch({headless: true});
   const ctx = await browser.newContext({viewport: {width: 1280, height: 900}});
   // Each control starts in a new tab: a browser keeps at most 50 history entries per tab, and Back and Forward
