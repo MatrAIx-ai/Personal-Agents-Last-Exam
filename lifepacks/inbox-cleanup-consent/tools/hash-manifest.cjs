@@ -38,6 +38,7 @@ if (!upstream) {
   process.exit(2);
 }
 
+const {runner} = JSON.parse(fs.readFileSync(nodePath.join(PACKAGE, 'freeze.json'), 'utf8'));
 const files = {};
 walk(PACKAGE, files);
 const manifest = {
@@ -61,9 +62,9 @@ const manifest = {
       id: 'pale-infra',
       kind: 'runner',
       source: 'https://github.com/MatrAIx-ai/PALE-Infra',
-      version: '0.3.1',
-      tag: 'v0.3.1',
-      revision: 'fbc31b34920c97a030b5855010d3008a529804d0',
+      version: runner.tag.slice(1),
+      tag: runner.tag,
+      revision: runner.commit,
       runtime_revision: '25d559778696dff849bb88fcca03f325185f2599'
     },
     {id: 'harbor', kind: 'harness', version: '0.27.0', source: 'https://pypi.org/project/harbor/0.27.0/'},

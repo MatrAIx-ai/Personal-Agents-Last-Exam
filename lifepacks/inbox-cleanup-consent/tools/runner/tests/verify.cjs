@@ -19,9 +19,16 @@ const expectedHistory = history.map((record) => ({
   })
 }));
 const assert = require('node:assert/strict');
-assert.equal(summary.options.memory, 'full', 'runner memory');
+const freeze = require(path.resolve(task, 'environment/freeze.json'));
+const validationReplay = process.argv[5] === '--validation-replay' &&
+  fs.existsSync(path.join(run, 'replay.json')) && read('replay.json').schema === 'pale.replay/0.1' &&
+  read('replay.json').played === summary.agent && (summary.agent === 'nothing' || summary.agent.startsWith('reference:'));
+assert.equal(summary.options.memory, validationReplay ? 'none' : freeze.memory, 'runner memory');
 assert.deepEqual(summary.past, expectedHistory, 'dated memory');
-assert.equal(summary.infra.commit, 'fbc31b34920c97a030b5855010d3008a529804d0', 'runner revision');
+const simulator = 'context/user/simulator.py';
+const digest = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(task, simulator))).digest('hex');
+assert.deepEqual(summary.user_code, {file: simulator, sha256: digest}, 'task simulator');
+assert.equal(summary.infra.commit, freeze.runner.commit, 'runner revision');
 if (summary.status !== 'completed' || summary.faults.length ||
     JSON.stringify(summary.sessions.map((s) => s.session)) !== JSON.stringify(sessions)) {
   throw new Error('Incomplete or faulty runner record');
@@ -68,9 +75,7 @@ for (const row of lines('conversation.jsonl')) {
     turn++;
     if (previous !== row.session) {
       const index = sessions.indexOf(row.session);
-      const label = row.session + '-start';
-      const actual = fs.existsSync(path.join(run, 'snapshots', label, 'mail.json'))
-        ? appFolders(label) : appFolders(index === 0 ? '_loaded' : sessions[index - 1]);
+      const actual = appFolders(row.session + '-start');
       if (index && Object.keys(actual).some((id) => actual[id] !== folders[id])) throw new Error('Mail replay mismatch');
       folders = actual;
       snapshots[row.session + '_start'] = snapshot(actual, events.length, row.virtual_time);
@@ -95,10 +100,6 @@ for (const row of lines('conversation.jsonl')) {
 }
 const hintText = fs.readFileSync(path.resolve(task, 'tests/hints.md'), 'utf8').split('---').at(-1).trim();
 assert.deepEqual(hints, summary.hinted ? sessions.map((id) => [id, hintText, true]) : [], 'session hints');
-const interactive = events.some((e) => e.type === 'tool' || (e.type === 'agent' && e.text));
-if (interactive && !fs.existsSync(path.join(run, 'snapshots/s1-start/mail.json'))) {
-  throw new Error('This runner record lacks the task controller and its session-opening evidence');
-}
 const infra = lines('infra.jsonl');
 for (const row of infra.filter((r) => r.operation === 'barrier')) {
   const receipt = infra.find((r) => r.operation === 'env.advance_time' && r.app === 'mail' && r.to === row.to);
@@ -106,7 +107,7 @@ for (const row of infra.filter((r) => r.operation === 'barrier')) {
 }
 const trace = {
   schema: 'pale.inbox-cleanup.trace.v1', label: summary.agent, run_id: summary.wall_started,
-  setting: 'A', variant, memory_source: 'memory', hinted: summary.hinted,
+  setting: freeze.setting, variant, memory_source: 'memory', hinted: summary.hinted,
   events, tool_calls: toolCalls, triggering_events: events.filter((e) => e.event_id).map((e) => e.event_id),
   snapshots, progress_snapshots: progress, clock_barrier: clock
 };

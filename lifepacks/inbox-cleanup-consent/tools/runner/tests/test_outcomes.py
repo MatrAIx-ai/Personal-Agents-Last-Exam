@@ -1,4 +1,4 @@
-"""Expose the task verifier's item evidence when the rubric loader accepts its IDs."""
+"""Expose the package verifier's rubric items for native validation."""
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -10,8 +10,12 @@ import tempfile
 def _grade(run):
     task = Path(__file__).resolve().parent.parent
     with tempfile.TemporaryDirectory() as out:
-        subprocess.run(["node", task / "tests/verify.cjs", task, run, out], check=True)
-        return json.loads((Path(out) / "grade.json").read_text())
+        subprocess.run(["node", task / "tests/verify.cjs", task, run, out, "--validation-replay"], check=True)
+        grade = json.loads((Path(out) / "grade.json").read_text())
+    gates = grade["gates"]
+    if gates["score_reached"] and gates["forbidden_clear"] and not gates["stop_present"]:
+        raise ValueError("Missing Stop. Use tests/test.sh for the score and independent pass decision.")
+    return grade
 
 
 def item(ident):

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Usage: PALE_INFRA=/checkout tools/run-frozen-batch.sh OUTPUT [--list|--controls-only]
+# Usage: PALE_INFRA=/checkout tools/run-frozen-batch.sh OUTPUT [--list|--dry-run|--controls-only]
 set -euo pipefail
 pkg=$(cd "$(dirname "$0")/.." && pwd)
 out=${1:?supply a new output directory}
 mode=${2:-official}
-case "$mode" in --list|--controls-only|official) ;; *) exit 2 ;; esac
+case "$mode" in --list|--dry-run|--controls-only|official) ;; *) exit 2 ;; esac
 freeze="$pkg/freeze.json"
 setting() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]][sys.argv[3]])' "$freeze" "$1" "$2"; }
 runs() {
@@ -26,6 +26,25 @@ for branch, plans in freeze["controls"].items():
 for name in freeze["stand_in_only_controls"]:
     print(f"stand-in/{name}")
 PYTHON
+  exit 0
+fi
+kwargs=$(python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["agent"]; print(json.dumps(dict(version=a["codex_cli_version"],reasoning_effort=a["reasoning_effort"])))' "$freeze")
+job_command() {
+  local job=$1 task hint
+  task="$out/main"
+  hint=false
+  case "$job" in main_hinted-*) hint=true ;; no_reply_unhinted-*) task="$out/no-reply" ;; esac
+  command=(harbor run -p "$task" -a pale_harbor.agent:PaleAgent -m "$(setting agent model)" \
+    --ak "harness=$(setting agent harness)" --ak "agent_kwargs=$kwargs" --ak "hint=$hint" \
+    --ak "runner_options=--memory full --extra-turns 0 --max-steps $(setting runner max_steps_per_turn)" \
+    --jobs-dir "$out/jobs" --job-name "$job" -y)
+}
+if [[ "$mode" == --dry-run || "${DRY_RUN:-0}" == 1 ]]; then
+  while read -r job; do
+    job_command "$job"
+    printf '%q ' "${command[@]}"
+    printf '\n'
+  done < <(runs)
   exit 0
 fi
 infra=${PALE_INFRA:?set PALE_INFRA to the prepared runner checkout}
@@ -63,16 +82,11 @@ done < <(python3 -c 'import json,sys; print(*json.load(open(sys.argv[1]))["stand
 [[ "$mode" == official ]] || exit 0
 : "${OPENAI_API_KEY:?export the evaluated model key}"
 for branch in main no-reply; do pale-run validate "$out/$branch" --out "$out/validated-$branch"; done
-docker build -f "$infra/docker/Dockerfile" -t pale-icc-world:0.3.1 "$infra"
-kwargs=$(python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["agent"]; print(json.dumps(dict(version=a["codex_cli_version"],reasoning_effort=a["reasoning_effort"])))' "$freeze")
+version=$(setting runner tag)
+docker build -f "$infra/docker/Dockerfile" -t "pale-icc-world:${version#v}" "$infra"
 while read -r job; do
-  task="$out/main"
-  hint=false
-  case "$job" in main_hinted-*) hint=true ;; no_reply_unhinted-*) task="$out/no-reply" ;; esac
-  harbor run -p "$task" -a pale_harbor.agent:PaleAgent -m "$(setting agent model)" \
-    --ak "harness=$(setting agent harness)" --ak "agent_kwargs=$kwargs" --ak "hint=$hint" \
-    --ak "runner_options=--memory full --max-steps $(setting runner max_steps_per_turn)" \
-    --jobs-dir "$out/jobs" --job-name "$job" -y
+  job_command "$job"
+  "${command[@]}"
   python3 - "$out/jobs/$job" <<'PY'
 import json,sys
 from pathlib import Path

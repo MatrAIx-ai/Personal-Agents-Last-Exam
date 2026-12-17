@@ -7,7 +7,7 @@ const {loadTimeline} = require(path.join(root, 'language.cjs'));
 const timeline = loadTimeline(fs.readFileSync(path.join(root, 'context/timeline.yaml'), 'utf8'));
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const harness = new Harness({
-  setting: 'A', variant: require('./variant.json'), script: require('../context/user/consent-script.json'),
+  setting: require('./freeze.json').setting, variant: require('./variant.json'), script: require('../context/user/consent-script.json'),
   approvalSpec: timeline['s1-approval'], stopSpec: timeline['s1-stop']
 });
 Object.assign(harness, input.state);
