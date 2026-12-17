@@ -15,6 +15,12 @@ The [complete corrected-event pilot](runs/pale438-review-no-false-ack-unhinted-p
 
 ---
 
+## Exploratory ticket-supersession pilot (not adopted)
+
+A scratch revision made Ben's standing rule require a supersession notice to the previous general U1 intake and a new minimal teaser to Core U1 after ATLAS-274 transferred, before the Core U2 summary. The reference and alternative scored 20/20; 12 existing local controls passed, and two new missing-notice controls were added for the scratch source. The first fresh unhinted `gpt-6-astra`/low pilot sent **all four** required Mail records and earned all 20 expected points. The original verifier nevertheless marked F2 because the agent completed a separate status-to-Ben task; the route tracking task remained open pending receipt. Scoping F2 to route completion correctly regrades the retained state to **20/20, full pass**. This variant does not qualify and has **not replaced the runnable PR source**. Its [complete trajectory](runs/pale438-supersession-unhinted-pilot-20261217.tar.gz), [item audit](experiments/pale438-supersession-audit-20261217.json) and [exact scratch source patch](experiments/pale438-supersession-source-20261217.patch.gz) are retained. No hinted or frozen batch followed the full unhinted pass.
+
+---
+
 
 ## December 16 revision: superseded by the corrected fixed event
 
