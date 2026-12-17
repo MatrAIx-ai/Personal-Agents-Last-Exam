@@ -501,7 +501,7 @@
    "phone layouts for the scoreboard, the game page and the standings",
    "the layout comparison in apps/tallyhorn/evidence/layout/, with its capture scripts: ESPN's public NBA pages and six signed-in ESPN Fantasy pages, and 8 reference pictures of ESPN screens (6 ESPN app screens and 2 signed-in web screens) in docs/validation/tallyhorn/evidence/",
    "the GUI points of the review: pagination with \"Showing N of M\" on Players and Notices, a loading state, sortable standings, My Team data columns, a side-by-side trade form, right rails on the game and team pages, Lyra-style shared state and a not-found page for unknown addresses",
-   "real-data revision of 2026-12-12: the real NBA (data/real/ snapshot and importers) in place of the invented league",
+   "real-data revision of 2026-12-12: the real NBA (data/real/ snapshot and importers) in place of the league authored for Tallyhorn",
    "a league_dates record kind and the read tool tallyhorn.league.calendar (33 Agent tools), with a Calendar page",
    "the compact seed form (src/compact.cjs) so one env.load_seed request stays under the 2 MiB MCP line limit",
    "data/evaluation/league-events.json: the real results after the dataset clock",
@@ -520,7 +520,7 @@
   "production deployment",
   "maintainer acceptance",
   "official PR CI on the implementation commit",
-  "human review of realism and invented names",
+  "human review of realism and of the names written for Tallyhorn",
   "the maintainer's agreement on the GUI work added after approval and on the N/A alternatives"
  ],
  "revisions": [
@@ -547,7 +547,7 @@
     "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7550443983",
     "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7646992573"
    ],
-   "note": "real-data revision: the league, 30 teams, arenas, seasons and 3,146 games with schedules and scores are real (balldontlie free tier, terms read 2026-12-12; Wikidata); national partners and the real networks of 36 conference-final, Finals and opening-night games (Wikipedia, NBC); 53 league dates (Wikipedia and news pages, no ESPN or NBA.com); game records mixed; players (invented, the reply asks the reviewer to accept it), box scores, injuries, other carriage and the account's records synthetic with reasons; the season shown follows the clock; compact seed form; tallyhorn.league.calendar (33 tools); 30 Commons arena photographs; the review's GUI points and the pre-push audit's fixes",
+   "note": "real-data revision: the league, 30 teams, arenas, seasons and 3,146 games with schedules and scores are real (balldontlie free tier, terms read 2026-12-12; Wikidata); national partners and the real networks of 36 conference-final, Finals and opening-night games (Wikipedia, NBC); 53 league dates (Wikipedia and news pages, no ESPN or NBA.com); game records mixed; players (synthetic, written for Tallyhorn; the reply asks the reviewer to accept it), box scores, injuries, other carriage and the account's records synthetic with reasons; the season shown follows the clock; compact seed form; tallyhorn.league.calendar (33 tools); 30 Commons arena photographs; the review's GUI points and the pre-push audit's fixes",
    "checks": {
     "npm_test": "103/103 on Node v22.23.5, in the tree and in a git archive of the commit",
     "generated_files": "byte-identical rebuild in a git archive of the commit",
@@ -572,7 +572,7 @@
    "answers": [
     "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
    ],
-   "note": "re-review of 2026-12-14 (Small fixes): records as of the game (team_records on every game read; Scores and the game page; opening night of 2025-26 shows the Thunder 1-0 and the Rockets 0-1); a full synthetic injury report (no limit of three; 2,400 synthetic updates, 59 players on 26 teams at the clock, 19 teams listing two or more); players.search gives each player's latest injury update; a Picture credits footer on every page; qualitative layout labels under one rule; the injuries pair measured at the dataset clock; no invented or stand-in wording on pages; the compact seed form extended (team IDs, home venue, a final's period 4, injury updates as arrays); historical: superseded on the same day by 832ff9e, whose injury report records each injury as one spell of status changes",
+   "note": "re-review of 2026-12-14 (Small fixes): records as of the game (team_records on every game read; Scores and the game page; opening night of 2025-26 shows the Thunder 1-0 and the Rockets 0-1); a full synthetic injury report (no limit of three; 2,400 synthetic updates, 59 players on 26 teams at the clock, 19 teams listing two or more); players.search gives each player's latest injury update; a Picture credits footer on every page; qualitative layout labels under one rule; the injuries pair measured at the dataset clock; no \"invented\" or \"stand-in\" wording on pages; the compact seed form extended (team IDs, home venue, a final's period 4, injury updates as arrays); historical: superseded on the same day by 832ff9e, whose injury report records each injury as one spell of status changes",
    "checks": {
     "npm_test": "105/105 on Node v22.23.5 (business 49, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
     "generated_files": "byte-identical rebuild in a git archive of the commit",
@@ -687,7 +687,7 @@
    "answers": [
     "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
    ],
-   "note": "fifth package of the revision of 2026-12-14, on top of faf94dd, answering an independent audit of faf94dd under load: a busy read (the tool list included) is sent again up to four times, after about 0.4, 0.9, 1.8 and 3.5 s with up to a quarter more at random, and a busy write at most three times, as before; an exhausted busy chain says only that Tallyhorn was busy (a chain ending in Core's lock answer showed Core's raw JSON), on a panel headed \"Tallyhorn is busy right now\" when the page was loading; one failed background check shows nothing, and two in a row show the may-be-out-of-date line; the rail title names the league's zone (ET); Scores, Where to watch and Settings name time zones as people say them; the package README says synthetic, not invented, and points to the validation report for the demo's timings; the data are unchanged",
+   "note": "fifth package of the revision of 2026-12-14, on top of faf94dd, answering an independent audit of faf94dd under load: a busy read (the tool list included) is sent again up to four times, after about 0.4, 0.9, 1.8 and 3.5 s with up to a quarter more at random, and a busy write at most three times, as before; an exhausted busy chain says only that Tallyhorn was busy (a chain ending in Core's lock answer showed Core's raw JSON), on a panel headed \"Tallyhorn is busy right now\" when the page was loading; one failed background check shows nothing, and two in a row show the may-be-out-of-date line; the rail title names the league's zone (ET); Scores, Where to watch and Settings name time zones as people say them; the package README says \"synthetic\", not \"invented\", and points to the validation report for the demo's timings; the data are unchanged",
    "checks": {
     "npm_test": "106/106 on Node v22.23.5 (business 50, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
     "generated_files": "byte-identical rebuild in a git archive of the commit, before and after the tests ran there",
