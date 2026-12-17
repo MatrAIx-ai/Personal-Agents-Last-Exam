@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-17T00:11:08Z",
+  "recorded_at": "2026-12-17T00:54:30Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "30064ff0045037aee40ad2c607ec457e3490587e",
-  "app_package_sha256": "53ec393bff4eed3efcf67b212511b12481e6e26501ebb3ba31f87589c496dd89",
-  "app_package_git_tree": "719300c3f3a3ed92076991bfb6a25a9143ef37fc",
+  "app_package_commit": "af20ce2f081237a04373a20f8a71cefd0166e6ca",
+  "app_package_sha256": "f9733d38150206a82b02207fb868af1d16f45592731f6e2f4d993cadf3be0cfd",
+  "app_package_git_tree": "034db65ad0950a0a310dfddeaced6f0e9d7d942a",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -21,7 +21,7 @@
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at 30064ff, the rulings added later on 2026-12-16); earlier reports are historical"
+    "22": "v22.23.5 (reports at af20ce2, the user’s rulings of 2026-12-16 on the importer and Spotify); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -44,7 +44,7 @@
         "pass": 55,
         "fail": 0,
         "skipped": 0,
-        "at": "30064ff"
+        "at": "af20ce2"
       },
       "node18": {
         "tests": 43,
@@ -77,7 +77,7 @@
         "checks": 164,
         "calls": 415,
         "passed": true,
-        "at": "30064ff"
+        "at": "af20ce2"
       },
       "node18": {
         "checks": 158,
@@ -190,7 +190,7 @@
         "node22": {
           "checks": 302,
           "load_request_bytes": 1909732,
-          "at": "30064ff",
+          "at": "af20ce2",
           "albums": "sampled at each clock; full counts asserted"
         },
         "node18": {
@@ -589,8 +589,8 @@
     },
     "browser_acceptance": {
       "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence --channel chrome --port 8910",
-      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at 30064ff; the same at e54905a, 3599948, f3f0129 and fd15bda); historical: the same at 7d3da40, Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
-      "playwright": "1.65.1 (Node 22 runs at 30064ff, e54905a, 3599948, f3f0129, fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
+      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at af20ce2; the same at 30064ff, e54905a, 3599948, f3f0129 and fd15bda); historical: the same at 7d3da40, Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
+      "playwright": "1.65.1 (Node 22 runs at af20ce2, 30064ff, e54905a, 3599948, f3f0129, fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -607,7 +607,7 @@
         "steps": 139,
         "sequences": 19,
         "passed": true,
-        "at": "30064ff"
+        "at": "af20ce2"
       },
       "node18": {
         "checks": 139,
@@ -622,6 +622,12 @@
       "lock_retries": 13,
       "ports": "8910 to 8919 (--port 8910; the default is 8880)",
       "node22_historical": [
+        {
+          "checks": 355,
+          "steps": 139,
+          "sequences": 19,
+          "at": "30064ff (superseded in this branch)"
+        },
         {
           "checks": 346,
           "steps": 133,
@@ -652,7 +658,8 @@
           "sequences": 18,
           "at": "7d3da40"
         }
-      ]
+      ],
+      "aborted_requests": "no requestfailed handler: the test counts the page’s console errors, and no net::ERR_ABORTED entry was logged for a reload or navigation in the six full runs of 2026-12-16"
     }
   },
   "reports": [
@@ -676,7 +683,7 @@
     "production deployment",
     "family state syncing across App instances",
     "official PR CI on the implementation commit",
-    "human review of realism and invented names",
+    "human review of realism and of the names written for Tidepool",
     "maintainer record of the added GUI scope",
     "reference captures of Spotify's Family management page (the capturing account is on Spotify Free) and of a downloads page (neither web player offers downloads)"
   ],
@@ -763,7 +770,7 @@
       "2026-12-14: 0.5002 over 14 pairs, pass (its playlist entry did not reproduce)",
       "2026-12-15: 0.5010 over 14 pairs, pass"
     ],
-    "note": "all 14 pairs measured again on 2026-12-16 on 30064ff in a fresh clone (a freshly started Host): every fact of every pair is the same as committed, and layout-compare.txt is reproduced byte for byte, so every score and the average (0.5010; 0.500964 before rounding) are unchanged. Earlier on 2026-12-16: measured on e54905a twice (the episode picture retaken for \"Resume from (min:sec) (required)\"), on fd15bda (the plan picture retaken for \"Person (required)\"), and on f3f0129 and 3599948, the same facts each time. Earlier: measured on 2026-12-15 and re-scored on 7d3da40"
+    "note": "no page or layout file changed at af20ce2 (gui/ and evidence/ identical to 30064ff’s); all 14 pairs measured again on 2026-12-16 on 30064ff in a fresh clone (a freshly started Host): every fact of every pair is the same as committed, and layout-compare.txt is reproduced byte for byte, so every score and the average (0.5010; 0.500964 before rounding) are unchanged. Earlier on 2026-12-16: measured on e54905a twice (the episode picture retaken for \"Resume from (min:sec) (required)\"), on fd15bda (the plan picture retaken for \"Person (required)\"), and on f3f0129 and 3599948, the same facts each time. Earlier: measured on 2026-12-15 and re-scored on 7d3da40"
   },
   "previous_app_package": {
     "commit": "7d3da40aec3a032629708487199c7e74c4fc9482",
@@ -1150,6 +1157,13 @@
       "commit": "338f53d68be9d371b8672be9da0c814053594d96",
       "docs": null,
       "note": "first package commit for the later rulings (the gone cases and 9b); superseded in this branch by 30064ff, which adds the Kitewatch rulings, before any set ran on it"
+    },
+    {
+      "commit": "30064ff0045037aee40ad2c607ec457e3490587e",
+      "sha256": "53ec393bff4eed3efcf67b212511b12481e6e26501ebb3ba31f87589c496dd89",
+      "git_tree": "719300c3f3a3ed92076991bfb6a25a9143ef37fc",
+      "docs": "22abb227",
+      "note": "package for the rulings added later on 2026-12-16; superseded in this branch by af20ce2 after the user ruled that Hacker Public Radio’s episode pages get the generic User-Agent"
     }
   ],
   "revision_2026_12_16": {
@@ -1391,6 +1405,70 @@
     "merge_with_main": "not merged; clean with main at 02a6c570 (git merge-tree --write-tree, tree 52e5166 at 30064ff), which changes nothing under apps/tidepool/, docs/validation/ or runtime/ since 4d815e7; on a scratch copy of the merged tree the 55 business tests and the verifier (50 checks, the same package hash) pass",
     "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds (written to evidence/data/record-kinds.md), the importer from its cache and dev/pictures/originals.cjs from its cache leave the tree clean; both caches ran with every network path blocked and made 0 requests",
     "superseded": "338f53d, e54905a and its docs commit 25010a4, superseded in this branch",
+    "not_rerun": [
+      "Node 18 reports",
+      "the repository suite",
+      "the CI job reproduction",
+      "the independent base validator"
+    ]
+  },
+  "revision_2026_12_16_user_rulings": {
+    "what": "the user’s rulings of 2026-12-16: the importer names its contact URL only to MusicBrainz, Wikidata, the English Wikipedia and the podcast feeds it reads (NASA’s feed paths, feeds.megaphone.fm and Hacker Public Radio’s feed); Hacker Public Radio’s episode pages and any other page of a publisher’s site get the generic Tidepool-import/1.0 (business test updated). On 2026-12-14 a separate script, not the importer, fetched three Spotify URLs once each (www.spotify.com/us/premium/, /us/duo/ and /robots.txt); its User-Agent is not recorded; no committed fact comes from them except the robots.txt sentence in the layout README; Tidepool’s plan names and prices predate them (in the seed since 4149b6c). The App README’s load request reads 1,909,732 bytes. \"invented\" and \"stands in for\" removed from current text in docs/validation/. No page, tool, schema, rule, seed, dataset or picture changed",
+    "package": {
+      "commit": "af20ce2f081237a04373a20f8a71cefd0166e6ca",
+      "sha256": "f9733d38150206a82b02207fb868af1d16f45592731f6e2f4d993cadf3be0cfd",
+      "git_tree": "034db65ad0950a0a310dfddeaced6f0e9d7d942a"
+    },
+    "business_tests": 55,
+    "verifier_checks": 50,
+    "walkthrough_checks": 164,
+    "walkthrough_calls": 415,
+    "dataset_demo_checks": 302,
+    "dataset_demo_load_request_bytes": 1909732,
+    "browser": {
+      "checks": 355,
+      "steps": 139,
+      "sequences": 19,
+      "console_entries": 46,
+      "unexpected_console": 0,
+      "err_aborted": 0
+    },
+    "layout": {
+      "average": 0.501,
+      "average_unrounded": 0.500964,
+      "note": "no page or layout file changed since 30064ff, where the 14 pairs measured the same facts as committed"
+    },
+    "load_check": {
+      "clients": 2,
+      "seconds_per_run": 120,
+      "at": "af20ce2",
+      "runs": [
+        {
+          "mode": "idle (reloaded once at 60 s)",
+          "page_requests": 112,
+          "refusals_met": 0,
+          "retried": 0,
+          "screen_checks": 122,
+          "on_screen": 0,
+          "client_reads": 539,
+          "client_lock_refusals": 3
+        },
+        {
+          "mode": "navigating every 4 s (23 page changes)",
+          "page_requests": 150,
+          "refusals_met": 2,
+          "retried": 2,
+          "screen_checks": 185,
+          "on_screen": 0,
+          "client_reads": 492,
+          "client_lock_refusals": 5
+        }
+      ],
+      "historical": "30064ff: idle 113 and navigating 154 requests, 7 refusals retried, 0 on screen"
+    },
+    "merge_with_main": "not merged; clean with main at 02a6c570 (git merge-tree --write-tree, tree 2769cfe at af20ce2); on a scratch copy of the merged tree the 55 business tests and the verifier (50 checks, the same package hash) pass",
+    "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache leave the tree clean; 0 network requests",
+    "superseded": "30064ff and its docs commit 22abb227, superseded in this branch",
     "not_rerun": [
       "Node 18 reports",
       "the repository suite",
