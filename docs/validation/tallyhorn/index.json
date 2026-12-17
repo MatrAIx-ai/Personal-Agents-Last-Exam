@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-17T00:04:48.303Z",
+ "recorded_at": "2026-12-17T04:57:29.852Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,7 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-16, after the audit), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-16, after the second audit), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -798,6 +798,55 @@
     "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back (2 idle on Scores, 1 moving to another page every 4 s); 142 page answers, 11 busy answers (7 lock 403 (discovered tool), 4 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 756 MCP reads answered, 18 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
     "layout": "desktop 0.79 over 13 pairs, phone 0.57 over 3, both pass; no measured page changed: the 16 routes re-measured on 4e59f72 give every fact unchanged; layout_compare.py on the committed facts reproduces the committed reports byte for byte",
     "main_merge": "clean (merge tree 4ba9531 at the evidence commit); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base. In a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 110/110",
+    "ci_job": "tallyhorn: PASS; its selection is Tallyhorn only, and its report is the verifier's (52 checks, the same package hash)"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "follows": "the entry before (code 4e59f72, evidence 310e224), after a second independent audit of it",
+   "superseded_in_this_branch": {
+    "310e22495cab3b6b867a5cf31084279952129268": "evidence for 4e59f72, before the second audit",
+    "21a963e16f40fc8e1851c5d98512bdaac3817919": "its documents"
+   },
+   "code_commits": [
+    "d89df68be3fa32d5fafd87354b8ed80ca96fd15a",
+    "527325d4ba9595279a5f19465bbe3fdb61c42a5d",
+    "4e59f7278d95e3cabb06096e69ae6b755a0796c0",
+    "1926bc1023754d8525d1161518e97298d7f89a9b"
+   ],
+   "code_commit": "1926bc1023754d8525d1161518e97298d7f89a9b",
+   "code_sha256": "d37accf4d3d0731142a38edaea00b166c9c878733bfdb38a81064c8780cc1eeb",
+   "evidence_commit": "6bb86afd05c7ff6f2ecb68abd99b700f3ac99aaf",
+   "package": "6bb86afd05c7ff6f2ecb68abd99b700f3ac99aaf",
+   "package_sha256": "e2d97adfb5d301794cf981436f324894faec5959f32f75a3535efa65760c0f8a",
+   "package_git_tree": "5a534405c7785f1e19040cee3e81d823b36e0f83",
+   "package_bytes": 27866905,
+   "package_files": 313,
+   "evidence_bytes": 16341219,
+   "evidence_files": 179,
+   "answers": [
+    "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7760153574"
+   ],
+   "note": "answers a second independent audit: a write refused as stale whose re-read failed still ended on 'The page now shows the current state' over a page not redrawn, and a write made whose redraw failed still said its words alone; refresh() now answers whether it redrew, and every caller speaks only after a redraw (only the read's failure after a refused write; 'Alert added. Tallyhorn could not show it yet: … Choose Refresh to see it.'); a page whose own read is refused says 'Tallyhorn could not read what this page shows just now.'; Settings stands with a note when its team list cannot be read, and Save leaves the favourites; the browser test counts a cancelled request apart only during its own reloads and navigations; the validation report no longer says 'invented' outside marked quotes",
+   "checks": {
+    "npm_test": "110/110 (business 54, clock-rule 46, dataset 10) on Node v22.23.5: in the tree, from the package alone at the code commit 1926bc1, and in a scratch copy of the merge with main",
+    "generated_files": "byte-identical rebuild in a git archive of the evidence commit",
+    "importers": "dev/import-balldontlie.cjs and dev/import-real-names.cjs from the local raw dump of 2026-12-12: data/real/ and dev/dataset/real-player-names.json byte-identical; dev/import-venues.cjs (network) not run",
+    "public_verifier": "passed, 52 checks, 0 not passed (the business and event-example stages passed), on Node v22.23.5, package SHA-256 e2d97adf… (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks; the report holds the trace of its 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 103 checks, one load request of 1,802,565 bytes under the 2,097,152-byte line limit; beside a browser test: 3 of 3 passed (dataset-demo.node22.json, dataset-demo-under-load.node22.json)",
+    "coverage": "regenerated byte-identical (coverage.json)",
+    "realism": "node apps/tallyhorn/tests/realism.cjs: no problems on either account (realism and consistency)",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 210 checks over 158 steps in 29 sequences, in installed Google Chrome 159.0.8154.107 (Playwright 1.65.1) on Node v22.23.5, on the code commit 1926bc1 (code_sha256 d37accf4…, tree clean outside evidence/); no unexpected console entry; 95 failures provoked by steps, 77 of them planted; 219 page states scanned, no hit; 4 requests cancelled by the test's own navigations (apps/tallyhorn/evidence/report.json)",
+    "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back (2 idle on Scores, 1 moving to another page every 4 s); 146 page answers, 16 busy answers (11 lock 403 (discovered tool), 5 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 792 MCP reads answered, 26 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
+    "layout": "desktop 0.79 over 13 pairs, phone 0.57 over 3, both pass; no measured page changed: the 16 routes re-measured on 1926bc1 give every fact unchanged; layout_compare.py on the committed facts reproduces the committed reports byte for byte",
+    "main_merge": "clean (merge tree 51a9de0 at the evidence commit); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base. In a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 110/110",
     "ci_job": "tallyhorn: PASS; its selection is Tallyhorn only, and its report is the verifier's (52 checks, the same package hash)"
    },
    "not_regenerated": [
