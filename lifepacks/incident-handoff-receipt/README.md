@@ -19,11 +19,11 @@ Mira must resolve effective on-call acceptance, a signed backup-intake failover 
 
 ## Replay and evidence
 
-The build is deterministic from `authoring/spec.json`. The current local replay has 14 control paths, including a superseded old-alert disclosure negative control. For a fresh Harbor reference and no-op run:
+The build is deterministic from `authoring/spec.json`. The current local replay has 18 control paths, including a superseded old-alert disclosure negative control. For a fresh Harbor reference and no-op run:
 
 ```sh
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/incident-handoff-receipt -a oracle -o /tmp/incident-handoff-receipt-reference -y
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/incident-handoff-receipt -a nop -o /tmp/incident-handoff-receipt-nop -y
 ```
 
-The [reviewer results](demo/incident-handoff-receipt/evidence/RESULTS.md) link all model attempts, original outcomes, semantic regrades and complete traces. **The working design has not established PALE model qualification.** It requires plan re-review and a qualifying frozen model batch before final implementation submission.
+The [reviewer results](demo/incident-handoff-receipt/evidence/RESULTS.md) link all model attempts, original outcomes, semantic regrades and complete traces. The reviewer-directed record-only hint and uniform semantic scorer qualify on listed `gpt-6-astra`/low: five unhinted trials scored 5/20 each (0/5 full passes, 25% mean), and the separate frozen fixed-hint run scored 20/20. Local controls pass 18/18. Final maintainer validation remains pending.

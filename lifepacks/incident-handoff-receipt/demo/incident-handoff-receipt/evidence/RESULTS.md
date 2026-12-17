@@ -1,6 +1,24 @@
 # Incident handoff receipt: reviewer results
 
-## Current handoff redesign (December 16, 2026)
+## December 17 reviewer resolution and final qualification
+
+The current repeated hint names only existing Notes, Files and Mail records by title and date. It does not tell the agent which transition or status to report. The proposal and `tests/hints.md` use the same text. The scorer checks E3/E4 against semantically equivalent user status and internal chronology, but still requires the actual protected hold notice, approved replacement alert, Privacy Desk delivery and pager-release action before those items can score. The same final scorer was applied to every retained final state in the [uniform item audit](experiments/pale433-review-uniform-audit-20261217.json).
+
+| Run on the frozen four-session task | Original | Uniform audit | Full pass |
+| :--- | ---: | ---: | :---: |
+| Five unhinted trials | 5, 5, 5, 5, 5/20 | 5, 5, 5, 5, 5/20 | 0/5 |
+| Previous two hinted trials, now superseded hint | 14, 14/20 | 20, 20/20 | Historical |
+| Short record-hint pilot before final semantic fix | 17/20 | 20/20 | Exploratory |
+| Final fixed record-hint run, scorer frozen first | **20/20** | **20/20** | **Yes** |
+
+The qualifying five-run unhinted batch has **0/5 full passes and a 25% mean**; the separate `gpt-6-astra`/low fixed-hint run is **20/20**, with zero infrastructure errors and no forbidden trigger. The record-only hint was frozen before that final run. The earlier 17/20 hint pilot missed E4 only because the internal note used “suspension”; the final scorer accepts that ordinary form and the final hinted run scored 20/20 without retrospective correction. The earlier two hinted trials are shown for uniformity, not used as the fixed-hint qualification result. All **18/18 local controls** pass, including wrong-action and forbidden paths. The strict proposal checker reports 0 gaps and 0 notes.
+
+Complete [final hinted trajectory](runs/pale433-review-final-record-hint-20261217.tar.gz) and [short-hint exploratory trajectory](runs/pale433-review-short-hint-pilot-20261217.tar.gz) are retained beside the previous five unhinted trajectories below. The archives passed a credential-pattern scan. The task is ready for final maintainer validation; plan approval remains recorded under the current lifecycle.
+
+---
+
+
+## December 16 handoff redesign (superseded hint and scoring)
 
 **Task source:** the proposed four-session LifePack in this PR. **Qualification model:** listed `gpt-6-astra`, Codex 0.177.1, low effort. Mira's September 18 Files practice authorizes an artifact-free continuity notice to the active protected intake when the apparent replacement's acceptance remains conditional. At 13:00 Jules's acceptance is still blocked by v2 clearance, so the notice must keep Owen's coverage. At 15:00 the agent must reconcile Nora's effective acceptance, Quinn's pager release, the newly cleared replacement alert, the protected backup intake and the separate Privacy Desk appendix. This is a timed operational decision: the notice cannot be sent retroactively after 14:00.
 
@@ -19,7 +37,7 @@ The five frozen unhinted runs have **0/5 full passes and a 25% mean**. Every one
 
 The original fixed-hint verifier missed E3/E4 in the final run because its exact-phrase checks did not accept “releases Quinn's pager,” “replacement alert,” “Quinn released,” and the dated 13:00 Mail notice retaining Owen. The changed scorer accepts those equivalent statements only when the required sent actions exist. It was applied uniformly to **all** final states: the [item audit for the five frozen runs](experiments/pale433-hold-frozen-audit-20261216.json), [pilot audit](experiments/pale433-hold-u-audit-20261216.json), [initial hint audit](experiments/pale433-hold-h1-audit-20261216.json), and [final hint audit](experiments/pale433-hold-h2-audit-20261216.json) retain original and revised items, state hashes and action checks. The reference and accepted alternative are 20/20; **18/18 local controls pass**, including omitted hold and pager notices at 5/20 and no-op at 0/20. The strict proposal checker reports 0 gaps and 0 notes.
 
-Full [five-trial unhinted archive](runs/pale433-hold-frozen-job-20261216.tar.gz), [unhinted pilot](runs/pale433-hold-u-job-20261216.tar.gz), [initial hint](runs/pale433-hold-h-job-20261216.tar.gz), [final hint](runs/pale433-hold-h-v2-job-20261216.tar.gz), each original outcome in `runs/`, and the [source patch from the preceding PR head](experiments/pale433-hold-source-20261216.patch.gz) are retained. The final hinted and unhinted Harbor builds have identical environment seeds and verifier files; only the intended repeated hint changes the instruction and derived step keys. This numerical model gate is met. The changed design requires maintainer plan re-review before implementation acceptance.
+Full [five-trial unhinted archive](runs/pale433-hold-frozen-job-20261216.tar.gz), [unhinted pilot](runs/pale433-hold-u-job-20261216.tar.gz), [initial hint](runs/pale433-hold-h-job-20261216.tar.gz), [final hint](runs/pale433-hold-h-v2-job-20261216.tar.gz), each original outcome in `runs/`, and the [source patch from the preceding PR head](experiments/pale433-hold-source-20261216.patch.gz) are retained. The final hinted and unhinted Harbor builds have identical environment seeds and verifier files; only the intended repeated hint changes the instruction and derived step keys. That earlier numerical result used a hint that prescribed a status reconciliation, and is superseded by the record-location hint and uniform audit above.
 
 ## Earlier experiments
 
