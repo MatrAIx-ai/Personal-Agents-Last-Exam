@@ -2,6 +2,7 @@
 // Public Infra seed loading and separate Agent MCP retrieval for every delivered seed.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../../..');
@@ -18,7 +19,8 @@ const trips=require('../datasets/authored/itineraries.json').trips;
 const counts = data => ({ property: 1, stay: 1, ...Object.fromEntries(['people', 'sources', 'needs', 'requests', 'commitments', 'history'].map(key => [key, data[key].length])) });
 
 async function main() {
-  const output = path.resolve(process.env.STAYREADY_REPORT_DIR || path.join(app, '.artifacts/dataset'));
+  // A standalone run must not change the package that check-evidence inventories.
+  const output = path.resolve(process.env.STAYREADY_REPORT_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'stayready-dataset-')));
   fs.mkdirSync(output, { recursive: true });
   const manifestFile = path.join(app, 'datasets/manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestFile));

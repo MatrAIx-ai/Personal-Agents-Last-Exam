@@ -45,6 +45,8 @@ function localToInstant(value, original) {
 const personName = id => state.people.find(p => p.id === id)?.name || id;
 const peopleNames = ids => (ids || []).map(personName).join(', ');
 const needTitle = need => serviceLabels[need.service] || human(need.service);
+const preferenceGuests = need => need.person_ids.length === 1 ? 'this guest' : 'both guests';
+const stayEnded = () => state.stay_phase === 'ended';
 const pendingRequest = id => state.requests.find(r => r.need_id === id && pendingStatuses.has(r.status));
 const requestLabels = {
   change:{confirmed:'Hotel confirmed change',declined:'Hotel declined change',withdrawn:'Change request withdrawn'},
@@ -175,7 +177,7 @@ async function loadPage({message = '', written} = {}) {
       : hash.slice(1);
     const route = resolveRoute(path, state, hotelPhotos(), Boolean(hotelMap()));
     if (location.hash !== '#' + route.path) {
-      history.replaceState(route.notice ? null : history.state, '', '#' + route.path);
+      history.replaceState(route.modal ? history.state : null, '', '#' + route.path);
       lastHistoryHash = location.hash;
     }
     status.textContent = written ? receipt(written.operation, written.result) : message;
@@ -185,6 +187,7 @@ async function loadPage({message = '', written} = {}) {
   } catch (error) {
     if (serial !== routeSerial || location.hash !== lastHistoryHash) return;
     if (read) {
+      if (['invalid_state','service_expired'].includes(error.code) && await leaveObsoleteReview(serial)) return;
       showError(error);
       return;
     }
@@ -208,6 +211,18 @@ async function loadPage({message = '', written} = {}) {
       refreshButton.disabled = false;
     }
   }
+}
+
+// A hotel reply can arrive between inspection and preview, or while the
+// guest is reading the form. Only leave a review if its action disappeared.
+// Keep the captured version and conflict recovery for unrelated changes.
+async function leaveObsoleteReview(serial) {
+  if (!['review','change','cancel'].includes(routeModal?.kind)) return false;
+  const latest = await call('inspect').catch(() => null);
+  if (serial !== routeSerial || location.hash !== '#' + routePath) return true;
+  if (!latest || resolveRoute(routePath, latest.view, [], false).modal) return false;
+  await loadPage();
+  return true;
 }
 
 const needPath = need => servicePath(state, need);
@@ -283,7 +298,8 @@ async function applyRoute(route, serial) {
   render();
   const modal = routeModal;
   if (!modal) {
-    if (route.notice) showError({code:'invalid_state', message:route.notice});
+    if (route.informational) status.textContent = route.notice;
+    else if (route.notice) showError({code:'invalid_state', message:route.notice});
     scrollTo({top:0, left:0, behavior:'instant'});
     restoreFocus(previous);
     return;
@@ -328,7 +344,7 @@ function record(id, title, subtitle, label, action) {
 }
 function article(kicker, title, ...children) { return el('article', {}, kicker ? el('span', {class:'kicker'}, kicker) : null, el('h2', {}, title), ...children); }
 function section(title, ...children) { return el('section', {class:'attachments'}, el('h3', {}, title), ...children); }
-const serviceDescription = {late_arrival:'Tell reception if you expect to arrive after 23:00 and request any help you need.',step_free_access:'Arrange a step-free route from the entrance to your room.',breakfast:'Choose breakfast mornings and a meal preference for this guest.'};
+const serviceDescription = {late_arrival:'Tell reception if you expect to arrive after 23:00 and request any help you need.',step_free_access:'Arrange a step-free route from the entrance to your room.',breakfast:'Choose breakfast mornings and meal preferences for each guest.'};
 const preferenceLabel = (service,value) => service === 'late_arrival' ? displayTime(value) : service === 'step_free_access' ? 'Step-free access to my room' : String(value);
 const propertyPictures = new Set(['harbor-lantern','birch','rowan','westbridge','moorfield','lantern','cedar','fellgate','southbank']);
 const hotelKey = () => state.property.id==='property-1'?'harbor-lantern':state.property.id.replace(/^property-/,'');
@@ -466,7 +482,7 @@ function renderBanner(review=false) {
   }
   const exterior=hotelPhotos().find(photo=>photo.id==='exterior');
   banner.replaceChildren(exterior ? picture(exterior.src, state.property.name) : null,
-    el('div', {}, el('p', {}, booking ? 'Welcome, ' + personName(state.owner_person_id) : state.stay.room_type),
+    el('div', {}, el('p', {}, booking ? (stayEnded() ? 'Past stay' : 'Welcome, ' + personName(state.owner_person_id)) : state.stay.room_type),
       el('strong', {}, state.property.name),
       booking ? el('p', {}, state.stay.room_type) : null,
       el('p', {}, state.property.address)));
@@ -478,12 +494,12 @@ function renderSummary() {
   const confirmedMeals=mealArrangements.filter(c=>c.terms.person_ids.every(id=>state.stay.guest_person_ids.includes(id)));
   const previousMeals=mealArrangements.filter(c=>c.terms.person_ids.some(id=>!state.stay.guest_person_ids.includes(id)));
   summary.replaceChildren(el('h2',{class:'summary-title'},'Your stay summary'),el('div',{class:'summary-content'},
-    el('h3',{},state.property.name),el('small',{},state.property.address||'Hotel address available from reception'),el('div',{class:'tags'},tag('Room booking '+state.stay.reservation_status)),
+    el('h3',{},state.property.name),el('small',{},state.property.address||'Hotel address available from reception'),el('div',{class:'tags'},tag(stayEnded()?'Stay ended':'Room booking '+state.stay.reservation_status)),
     metadata('Booking ref.',state.stay.booking_reference||'See your confirmation'),metadata('Room',state.stay.room_type||'Reserved room'),metadata('Stay',nights+' nights · '+state.stay.guest_person_ids.length+' guests'),
     metadata('Check-in',displayTime(state.stay.check_in)),metadata('Check-out',displayTime(state.stay.check_out)),metadata('Guests',peopleNames(state.stay.guest_person_ids)),
     el('section',{class:'summary-block'},el('h4',{},'Breakfast preferences'),meals.length ? meals.map(n=>el('p',{class:'summary-meals'},el('strong',{},peopleNames(n.person_ids)),el('small',{},n.conditions.meal_request),el('small',{},morningsText(n.conditions.morning_dates)))) : el('p',{class:'summary-meals'},'No breakfast preferences selected.'),
-      confirmedMeals.length ? el('div',{},el('h4',{},'Hotel-confirmed breakfast'),confirmedMeals.map(c=>el('p',{class:'summary-meals'},el('strong',{},peopleNames(c.terms.person_ids)),el('small',{},c.terms.meal_request),el('small',{},morningsText(c.terms.morning_dates))))) : el('small',{},'The hotel confirms breakfast separately.')),
-    previousMeals.length?el('section',{class:'summary-block','data-previous-guests':true},el('h4',{},'Earlier guest arrangements'),previousMeals.map(c=>el('p',{class:'summary-meals'},peopleNames(c.terms.person_ids)+' · '+morningsText(c.terms.morning_dates))),el('small',{},'Still booked for the earlier guest. You can request cancellation under Hotel arrangements.')):null,
+      confirmedMeals.length ? el('div',{},el('h4',{},'Hotel-confirmed breakfast'),confirmedMeals.map(c=>el('p',{class:'summary-meals'},el('strong',{},peopleNames(c.terms.person_ids)),el('small',{},c.terms.meal_request),el('small',{},morningsText(c.terms.morning_dates))))) : stayEnded() ? null : el('small',{},'The hotel confirms breakfast separately.')),
+    previousMeals.length?el('section',{class:'summary-block','data-previous-guests':true},el('h4',{},'Earlier guest arrangements'),previousMeals.map(c=>el('p',{class:'summary-meals'},peopleNames(c.terms.person_ids)+' · '+morningsText(c.terms.morning_dates))),previousMeals.some(c=>!c.time_error) ? el('small',{},'Still booked for the earlier guest. You can request cancellation under Hotel arrangements.') : null):null,
     el('section',{class:'summary-block'},el('h4',{},'Room cancellation policy'),el('p',{class:'body-text'},state.stay.cancellation_policy||state.property.policy_text),el('small',{},'Changing or cancelling a service request does not cancel your room.'))));
 }
 function facts(value) {
@@ -498,7 +514,8 @@ function facts(value) {
     rows.push(metadata(route?.scope==='guest_request'?'Assistance':'Access',route?.label || value.route_id));
   }
   if (value.entrance_id && value.entrance_id!=='reception-contact') rows.push(metadata('Entrance', state.property.entrances.find(e => e.id === value.entrance_id)?.label || value.entrance_id));
-  if (value.access_method_id) rows.push(metadata('Arrival method', human(value.access_method_id)));
+  if (value.access_method_id) rows.push(metadata('Arrival method', value.access_method_id === 'meet-at-reception'
+    ? 'Meet you at reception' : 'Check with the hotel for arrival instructions'));
   if (value.morning_dates) rows.push(metadata('Mornings', morningsText(value.morning_dates)));
   if (value.meal_request) rows.push(metadata('Meal request', value.meal_request));
   return el('div', {}, rows);
@@ -523,10 +540,26 @@ function renderStay() {
     detail.replaceChildren(hotelPage(hotelPhotos()));
     return;
   }
-  detail.replaceChildren(article('Make yourself at home','A few details before your stay',textBlock('Your room is booked. Choose when to have breakfast, let us know if you’ll arrive late or request step-free access.'),
-    section('Who is staying?',el('div',{class:'people'},state.stay.guest_person_ids.map(id=>el('div',{class:'person'},avatar(personName(id)),el('div',{},el('strong',{},personName(id)),el('small',{},id===state.owner_person_id?'Lead guest':'Guest')))))),
-    el('div',{class:'reader-footer actions'},button('Choose services',()=>navigate('needs'),{class:'primary'}),can('people.replace')?openButton('Change companion','/stay/companion'):null),
-    section('About changes',textBlock('You can change the companion while keeping two guests in the room. A service already confirmed for the previous guest will remain booked until the hotel confirms a change or cancellation.'),el('small',{},'For room dates, room type or guest-count changes, contact the hotel.'))));
+  const upcoming = state.stay_phase === 'upcoming';
+  const ended = stayEnded();
+  const title = ended ? 'Your stay has ended' : upcoming ? 'A few details before your stay' : 'Your stay is in progress';
+  const message = ended ? 'Check-out was ' + displayTime(state.stay.check_out) + '. You can still view your arrangements and hotel replies.'
+    : upcoming ? 'Your room is booked. Choose when to have breakfast, let us know if you’ll arrive late or request step-free access.'
+    : 'Check your arrangements or request services for the rest of your stay. Check-out is ' + displayTime(state.stay.check_out) + '.';
+  detail.replaceChildren(article(ended ? 'Past booking' : 'Make yourself at home',title,textBlock(message),
+    section(ended ? 'Guests on this booking' : 'Who is staying?',el('div',{class:'people'},state.stay.guest_person_ids.map(id=>el('div',{class:'person'},avatar(personName(id)),el('div',{},el('strong',{},personName(id)),el('small',{},id===state.owner_person_id?'Lead guest':'Guest')))))),
+    ended ? el('div',{class:'reader-footer actions'},button('View arrangements',()=>go('/arrangements'),{class:'primary'}),button('View activity',()=>go('/activity')))
+      : el('div',{class:'reader-footer actions'},button('Choose services',()=>navigate('needs'),{class:'primary'}),can('people.replace')?openButton('Change companion','/stay/companion'):null),
+    ended ? null : section('About changes',textBlock('You can change the companion while keeping two guests in the room. A service already confirmed for the previous guest will remain booked until the hotel confirms a change or cancellation.'),el('small',{},'For room dates, room type or guest-count changes, contact the hotel.'))));
+}
+function canEditPreferences(need) {
+  if (stayEnded()) return false;
+  if (need.service === 'breakfast') return state.breakfast_mornings.some(m => m.available);
+  if (need.service === 'late_arrival') {
+    const arrivals = preferenceSources(need, 'arrival_at');
+    return !arrivals.length || arrivals.some(s => Date.parse(s.fields.arrival_at) > Date.parse(state.virtual_now));
+  }
+  return true;
 }
 function renderNeeds() {
   const needs=state.needs.filter(n=>n.is_current);collectionTitle.textContent='Services for your stay';count.textContent=state.stay.guest_person_ids.length+' guests';list.dataset.layout=selected==='overview'?'service-rows':'links';
@@ -535,41 +568,76 @@ function renderNeeds() {
     collectionTitle.textContent = 'Step-free access';
     const access = needs.filter(n => n.service === 'step_free_access');
     list.replaceChildren(...access.map(n => record(n.id, peopleNames(n.person_ids),
-      n.conditions ? 'View access times and preferences' : 'Choose access times', '', () => navigate('needs', n.id))));
-    detail.replaceChildren(article('Getting to your room', 'Who needs step-free access?',
-      textBlock('Choose a guest to review their access times or ask the hotel for assistance.'),
+      n.conditions ? 'View access times and preferences' : stayEnded() ? 'No access preference' : 'Choose access times', '', () => navigate('needs', n.id))));
+    detail.replaceChildren(article('Getting to your room', stayEnded() ? 'Step-free access' : 'Who needs step-free access?',
+      textBlock(stayEnded() ? 'Choose a guest to view their recorded access times.' : 'Choose a guest to review their access times or ask the hotel for assistance.'),
       button('All services', () => navigate('needs'))));
     return;
   }
+  const remaining=state.breakfast_mornings.filter(m=>m.available).length;
   if(selected==='breakfast-overview'){
-    collectionTitle.textContent='Breakfast for your stay';count.textContent=state.stay.guest_person_ids.length+' guests · 2 mornings';list.dataset.layout='service-rows';
-    list.replaceChildren(...needs.filter(n=>n.service==='breakfast').map((n,index)=>el('section',{class:'service-row'},picture(index%2?serviceMedia.continental:serviceMedia.breakfast,index%2?'Croissants with orange juice and coffee':'English breakfast with tea'),el('div',{class:'service-row-copy'},el('h3',{},peopleNames(n.person_ids)),el('p',{},n.conditions?.meal_request||'Choose a breakfast preference'),el('small',{},n.conditions?morningsText(n.conditions.morning_dates):'Choose one or both mornings'),el('small',{},'The hotel confirms each morning separately.')),el('div',{class:'service-row-actions'},button('Choose breakfast',()=>navigate('needs',n.id),{'data-record-id':n.id})))));
-    detail.replaceChildren(article('Your mornings','Breakfast made clear',textBlock('Choose breakfast separately for each guest. Saving your choices does not book breakfast; review and send the request for the hotel to confirm.'),button('All services',()=>navigate('needs'))));return;
+    collectionTitle.textContent='Breakfast for your stay';
+    count.textContent=state.stay.guest_person_ids.length+' guests · '+remaining+(remaining===1?' morning':' mornings');
+    list.dataset.layout='service-rows';
+    list.replaceChildren(...needs.filter(n=>n.service==='breakfast').map((n,index)=>
+      el('section',{class:'service-row'},
+        index%2 ? picture(serviceMedia.continental,'Croissants with orange juice and coffee')
+          : picture(serviceMedia.breakfast,'English breakfast with tea'),
+        el('div',{class:'service-row-copy'},el('h3',{},peopleNames(n.person_ids)),
+          el('p',{},n.conditions?.meal_request||(remaining?'Choose a breakfast preference':'No preference saved')),
+          n.conditions ? el('small',{},morningsText(n.conditions.morning_dates)) : null,
+          remaining ? el('small',{},'The hotel confirms each morning separately.') : null),
+        el('div',{class:'service-row-actions'},button(remaining?'Choose breakfast':'View breakfast',
+          ()=>navigate('needs',n.id),{'data-record-id':n.id})))));
+    detail.replaceChildren(article('Your mornings','Breakfast made clear',textBlock(remaining
+      ? 'Choose breakfast separately for each guest. Saving your choices does not book breakfast. Review and send the request for the hotel to confirm.'
+      : 'There are no breakfast mornings left on this stay.'),button('All services',()=>navigate('needs'))));
+    return;
   }
   if(!need){
-    list.replaceChildren(...Object.entries(serviceLabels).map(([service,label])=>el('section',{class:'service-row'},picture(serviceMedia[service],service==='breakfast'?'English breakfast with tea':service==='late_arrival'?'A brightly lit hotel entrance at night':'An entrance ramp with handrails'),el('div',{class:'service-row-copy'},el('h3',{},label),el('p',{},serviceDescription[service]),el('small',{},service==='breakfast'?'Choose a guest and one or both mornings.':'The hotel confirms availability after you send a request.')),el('div',{class:'service-row-actions'},service==='breakfast'?button('Breakfast options',()=>go('/services/breakfast')):service==='step_free_access'?button('Access options',()=>go('/services/access')):null,needs.filter(n=>n.service===service).map(n=>button(service==='late_arrival'?'Choose arrival':personName(n.person_ids[0]),()=>navigate('needs',n.id),{'data-record-id':n.id}))))));
+    list.replaceChildren(...Object.entries(serviceLabels).map(([service,label])=>{
+      const guests=needs.filter(n=>n.service===service);
+      const available=guests.some(canEditPreferences);
+      const breakfast=service==='breakfast', arrival=service==='late_arrival';
+      const imageLabel=breakfast?'English breakfast with tea':arrival?'A brightly lit hotel entrance at night':'An entrance ramp with handrails';
+      const hint=breakfast ? (remaining===1 ? 'Choose a guest for the remaining morning.' : 'Choose a guest and one or both mornings.')
+        : 'The hotel confirms availability after you send a request.';
+      return el('section',{class:'service-row'},picture(serviceMedia[service],imageLabel),
+        el('div',{class:'service-row-copy'},el('h3',{},label),
+          available ? el('p',{},serviceDescription[service]) : null,available ? el('small',{},hint) : null),
+        el('div',{class:'service-row-actions'},
+          breakfast ? button('Breakfast options',()=>go('/services/breakfast'))
+            : arrival ? null : button('Access options',()=>go('/services/access')),
+          guests.map(n=>button(arrival?(available?'Choose arrival':'View arrival'):personName(n.person_ids[0]),
+            ()=>navigate('needs',n.id),{'data-record-id':n.id}))));
+    }));
     list.append(el('section',{class:'service-row'},icon('hotel'),
       el('div',{class:'service-row-copy'},el('h3',{},'Hotel arrangements'),el('p',{},'Check which services the hotel has confirmed for each guest.')),
       el('div',{class:'service-row-actions'},button('See arrangements',()=>go('/arrangements')))));
-    collectionTitle.textContent='Choose a service';
-    detail.replaceChildren(article('Make it your stay','How can we help?',textBlock('Choose a service, check the details and review what you’ll share with the hotel. The hotel confirms each request separately.')));
+    collectionTitle.textContent=stayEnded()?'Services for this stay':'Choose a service';
+    detail.replaceChildren(stayEnded() ? article('Past booking','Your stay has ended',textBlock('Select a service to view your preferences or see your hotel arrangements.'))
+      : article('Make it your stay','How can we help?',textBlock('Choose a service, check the details and review what you’ll share with the hotel. The hotel confirms each request separately.')));
     return;
   }
   collectionTitle.textContent=needTitle(need);count.textContent='';
   list.replaceChildren(record('all-services',need.service==='breakfast'?'Breakfast options':'All services','','',()=>need.service==='breakfast'?go('/services/breakfast'):navigate('needs')), ...needs.filter(n=>n.service===need.service).map(n=>record(n.id,n.service==='late_arrival'?'Your arrival':peopleNames(n.person_ids),'','',()=>navigate('needs',n.id))));
   const commitment=currentCommitment(state,need.id),pending=pendingRequest(need.id),actions=[];
+  const editable=canEditPreferences(need);
   if(can('need.save')){
-    actions.push(openButton('Edit preferences',needPath(need)+'/edit',{class:'primary'}));
-    if(need.conditions)actions.push(openButton('Remove preference',needPath(need)+'/remove'));
+    actions.push(openButton(editable?'Edit preferences':'View preferences',needPath(need)+'/edit',{class:'primary'}));
+    if(need.conditions&&!stayEnded())actions.push(openButton('Remove preference',needPath(need)+'/remove'));
   }
-  if(canRequest()&&need.conditions)actions.push(openButton(commitment?'Review change':'Review request',needPath(need)+(commitment?'/change':'/review')));
-  if(canRequest()&&commitment)actions.push(openButton('Review cancellation',needPath(need)+'/cancel'));
+  if(canRequest()&&need.conditions&&!need.time_error)actions.push(openButton(commitment?'Review change':'Review request',needPath(need)+(commitment?'/change':'/review')));
+  if(canRequest()&&commitment&&!commitment.time_error)actions.push(openButton('Review cancellation',needPath(need)+'/cancel'));
   if(pending&&can('request.withdraw'))actions.push(openButton('Withdraw request',requestPath(state,pending.id)+'/withdraw'));
-  detail.replaceChildren(article('Your choices',needTitle(need)+' for '+peopleNames(need.person_ids),el('div',{class:'tags'},need.review_required?tag('Preferences updated · please review'):null),facts(need.conditions),
+  detail.replaceChildren(article('Your choices',needTitle(need)+' for '+peopleNames(need.person_ids),el('div',{class:'tags'},need.review_required&&editable?tag('Preferences updated · please review'):null),facts(need.conditions),
+    need.time_error ? el('p',{class:'preference-notice'},need.time_error) : null,
     el('div',{class:'reader-footer actions'},actions),pending?section('Waiting for the hotel',tag(statusLabels[pending.status]),textBlock('Sending a request does not book this service. The hotel will confirm what it can provide. A new request replaces the one waiting for a reply.')):null,
     commitment ? section('Hotel arrangement', tag(statusLabels[arrangementStatus(commitment)]), facts(commitment.terms),
-      arrangementNote(commitment) || textBlock('This arrangement stays booked while you edit your preferences or wait for a reply.')) : null,
-    section('Preferences available for this guest',(need.source_ids||[]).map(id=>preferenceCard(state.sources.find(s=>s.id===id)||{id,readable:false},need)),el('p',{class:'preference-notice'},'Choose from the preferences saved for this guest. Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.'))));
+      commitment.time_error ? (commitment.time_error === need.time_error ? null : textBlock(commitment.time_error))
+        : arrangementNote(commitment) || textBlock('This arrangement stays booked while you edit your preferences or wait for a reply.')) : null,
+    section('Preferences saved for '+preferenceGuests(need),(need.source_ids||[]).map(id=>preferenceCard(state.sources.find(s=>s.id===id)||{id,readable:false},need)),
+      editable ? el('p',{class:'preference-notice'},'Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.') : null)));
 }
 function preferenceCard(source,need) {
   const key={late_arrival:'arrival_at',step_free_access:'functional_need',breakfast:'meal_request'}[need.service];
@@ -594,6 +662,7 @@ function historyLabel(entry, request) {
   return activityLabels[entry.operation] || 'Booking updated';
 }
 function timeline() {
+  if (!state.history.length) return [el('p', {class:'empty-inbox'}, 'No activity yet. Requests, changes and hotel replies will appear here.')];
   const groups=new Map();
   const date = new Intl.DateTimeFormat('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:hotelZone()});
   const time = new Intl.DateTimeFormat('en-GB', {hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZone:hotelZone()});
@@ -616,7 +685,7 @@ function arrangementNote(commitment,previous=false) {
   const status=arrangementStatus(commitment);
   if(!previous&&status==='active'&&!commitment.unavailability?.length)return null;
   const notes={
-    active:'This service is still booked.',
+    active:commitment.time_error || 'This service is still booked.',
     cancelled:'The hotel cancelled this service. Your room booking is unchanged.',
     superseded:'The hotel replaced these terms with a newer arrangement.',
     unavailable:'The hotel has reported that this service is unavailable.'
@@ -683,13 +752,14 @@ function renderReplies() {
   const req=state.requests.find(r=>r.id===selected);
   if(!req){selected='arrangements';detail.replaceChildren(article('Confirmed by the hotel','Your arrangements',textBlock('Check the guest, dates and details for each service. A reply may confirm only part of your request.'),
     ...state.commitments.map(c=>el('section',{class:'query-result','data-commitment-id':c.id},el('h3',{},needTitle(state.needs.find(n=>n.id===c.need_id)||c)),el('div',{class:'tags'},tag(statusLabels[c.effective_status||c.status]||human(c.status))),facts(c.terms),metadata('Confirmed',displayTime(c.confirmed_at)),...(c.unavailability||[]).map(n=>textBlock((n.reason||'Service unavailable')+' · from '+displayTime(n.effective_at))),
-      ['active','unavailable'].includes(c.effective_status||c.status)&&canRequest()?el('div',{class:'reader-footer actions'},openButton('Review cancellation',cancelPath(state,c.id))):null)),
+      ['active','unavailable'].includes(c.effective_status||c.status)&&canRequest()?(c.time_error?textBlock(c.time_error):el('div',{class:'reader-footer actions'},openButton('Review cancellation',cancelPath(state,c.id)))):null)),
     state.commitments.length?null:el('p',{class:'empty'},'The hotel has not confirmed any service arrangements yet.')));return;}
   detail.replaceChildren(requestThread(req));
 }
 function field(label, input, hint) { return el('label',{class:'field'},el('span',{},label),input,hint ? el('small',{},hint) : null); }
 function select(options, current) { const input = el('select'); for (const [value,label] of options) input.append(el('option',{value,selected:value===current},label)); return input; }
 function openForm(title, content, label, operation, values, formVersion=version) {
+  const serial = routeSerial;
   const capturedVersion = structuredClone(formVersion); let pending = null;
   const reviewing=operation==='request.submit';
   const error = el('p',{class:'form-error',id:'form-error',role:'alert'}), submit = el('button',{type:'submit',class:'primary'},label);
@@ -709,6 +779,11 @@ function openForm(title, content, label, operation, values, formVersion=version)
     scrollTo({top:0,left:0,behavior:'instant'});
   }else{
     dialog.dataset.operation = operation; dialog.replaceChildren(form); dialog.showModal();
+  }
+  if (!values) {
+    for (const control of form.querySelectorAll('input,select,textarea')) control.disabled = true;
+    submit.remove();
+    return;
   }
   let conflict = false;
   form.addEventListener('submit', async event => {
@@ -741,6 +816,7 @@ function openForm(title, content, label, operation, values, formVersion=version)
       history.replaceState(null, '', '#' + (reviewing ? '/requests' : modalBase));
       await loadPage({written:{operation, result}});
     } catch (e) {
+      if (reviewing && ['stale_version','service_expired'].includes(e.code) && await leaveObsoleteReview(serial)) return;
       error.textContent = e instanceof TypeError && !e.code
         ? 'The reply could not be received. Retry this unchanged form to check the same operation without sending it twice.'
         : e.message;
@@ -785,6 +861,9 @@ function accessWindow(start, end, originalStart, originalEnd) {
   if (Date.parse(until) > checkOut) {
     invalid(end, '“Until” must be no later than check-out (' + displayTime(state.stay.check_out) + ').');
   }
+  if (Date.parse(until) <= Date.parse(state.virtual_now)) {
+    invalid(end, 'That access window has ended. Choose a later end time during your stay.');
+  }
   return {start:from, end:until};
 }
 
@@ -794,13 +873,21 @@ function renderReplacePerson() {
   const choice = select(options,options[0]?.[0]); choice.setAttribute('name','new_person_id');
   openForm('Change companion',[textBlock('Change the companion from '+personName(old)+' while keeping two guests in your room. Services confirmed for the previous guest remain booked until the hotel confirms a change or cancellation.'),field('New companion',choice)],'Change companion','people.replace',()=>({old_person_id:old,new_person_id:choice.value}));
 }
+function preferenceSources(need, field) {
+  return state.sources.filter(s => s.readable !== false && (s.person_id == null || need.person_ids.includes(s.person_id))
+    && s.fields?.[field] !== undefined);
+}
 function renderEditNeed(need) {
+  const editable=canEditPreferences(need);
   const factKey={late_arrival:'arrival_at',step_free_access:'functional_need',breakfast:'meal_request'}[need.service];
-  const sources=state.sources.filter(s=>s.readable!==false&&(s.person_id==null||need.person_ids.includes(s.person_id))&&s.fields?.[factKey]!==undefined);
+  const sources=preferenceSources(need, factKey);
   const initial=sources.find(s=>need.source_ids?.includes(s.id))?.id||sources[0]?.id;
   const choices=sources.map(source=>{
-    const input=el('input',{name:'preference',type:sources.length===1?'checkbox':'radio',value:source.id,checked:source.id===initial});
-    return {source,input,node:el('label',{class:'choice-card'},input,el('span',{},preferenceLabel(need.service,source.fields[factKey]),el('small',{},source.disclose_fields.includes(factKey)?'Available to include in your hotel request':'Permission is needed before sharing this preference.')))};
+    const past=need.service==='late_arrival' && Date.parse(source.fields.arrival_at)<=Date.parse(state.virtual_now);
+    const input=el('input',{name:'preference',type:sources.length===1?'checkbox':'radio',value:source.id,checked:!past&&source.id===initial,disabled:past});
+    const hint = past ? 'Past' : !editable ? null : source.disclose_fields.includes(factKey)
+      ? 'Available to include in your hotel request' : 'Permission is needed before sharing this preference.';
+    return {source,input,node:el('label',{class:'choice-card'},input,el('span',{},preferenceLabel(need.service,source.fields[factKey]),hint ? el('small',{},hint) : null))};
   });
   const selectedPreference=()=>{const choice=choices.find(c=>c.input.checked);if(!choice)throw Object.assign(Error('Choose a preference before saving.'),{code:'invalid_arguments'});return choice.source;};
   const inputs=[];
@@ -812,28 +899,40 @@ function renderEditNeed(need) {
     }))));
   }else inputs.push(el('p',{class:'preference-notice'},peopleNames(need.person_ids)));
   inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},need.service==='late_arrival'?'Your expected arrival':need.service==='step_free_access'?'Access to your room':'Breakfast preference'),el('div',{class:'choice-list'},choices.length?choices.map(c=>c.node):el('p',{},'No saved preference is available to share.'))));
-  inputs.push(el('small',{},'These are the preferences saved for this guest. To request something different, contact the hotel directly.'));
+  inputs.push(el('small',{},editable ? 'These are the preferences saved for '+preferenceGuests(need)+'. To request something different, contact the hotel directly.'
+    : need.time_error || (need.service==='late_arrival' ? 'The saved arrival time has passed.' : 'There are no breakfast mornings left on this stay.')));
   let readConditions;
   const base={stay_id:state.stay.id,service:need.service,person_ids:need.person_ids};
   if(need.service==='late_arrival')readConditions=()=>({...base,arrival_at:selectedPreference().fields.arrival_at});
   else if(need.service==='step_free_access'){
     const originalStart=need.conditions?.window.start||state.stay.check_in,originalEnd=need.conditions?.window.end||state.stay.check_out;
     const start=el('input',{name:'window_start',type:'datetime-local',required:true,value:localInput(originalStart)}),end=el('input',{name:'window_end',type:'datetime-local',required:true,value:localInput(originalEnd)});
-    inputs.push(field('Access needed from (London time)',start),field('Until (London time)',end,'Choose a time after the start and no later than check-out (' + displayTime(state.stay.check_out) + ').'));
+    inputs.push(field('Access needed from (London time)',start),field('Until (London time)',end,editable ? 'Choose a time after the start and no later than check-out (' + displayTime(state.stay.check_out) + ').' : null));
     readConditions=()=>({...base,functional_need:selectedPreference().fields.functional_need,window:accessWindow(start, end, originalStart, originalEnd)});
   }else{
-    const mornings=[];for(let at=Date.parse(hotelDate(state.stay.check_in)+'T12:00:00Z')+86400000;at<=Date.parse(hotelDate(state.stay.check_out)+'T12:00:00Z');at+=86400000)mornings.push(new Date(at).toISOString().slice(0,10));
-    const dates=mornings.map(day=>el('input',{type:'checkbox',name:'morning_dates',value:day,checked:need.conditions?.morning_dates.includes(day)}));
-    inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},'Which mornings?'),el('div',{class:'morning-choices'},dates.map((input,i)=>el('label',{class:'choice-card'},input,el('span',{},shortMorning(mornings[i]))))),el('small',{},'Choose one or both mornings of your stay.')));
-    readConditions=()=>{const selectedDates=dates.filter(input=>input.checked).map(input=>input.value);if(!selectedDates.length)throw Object.assign(Error('Choose at least one breakfast morning.'),{code:'invalid_arguments'});return {...base,morning_dates:selectedDates,meal_request:selectedPreference().fields.meal_request};};
+    const dates=state.breakfast_mornings.map(({date,available})=>el('input',{
+      type:'checkbox',name:'morning_dates',value:date,disabled:!available,
+      checked:available && need.conditions?.morning_dates.includes(date)
+    }));
+    inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},editable?'Which mornings?':'Breakfast mornings'),
+      el('div',{class:'morning-choices'},dates.map(input=>el('label',{class:'choice-card'},input,
+        el('span',{},shortMorning(input.value),input.disabled?el('small',{},'Past'):null)))),
+      editable ? el('small',{},dates.some(input=>input.disabled)?'Choose a remaining morning.':'Choose one or both mornings of your stay.') : null));
+    readConditions=()=>{
+      const selectedDates=dates.filter(input=>input.checked).map(input=>input.value);
+      if(!selectedDates.length)throw Object.assign(Error('Choose at least one breakfast morning.'),{code:'invalid_arguments'});
+      return {...base,morning_dates:selectedDates,meal_request:selectedPreference().fields.meal_request};
+    };
   }
-  openForm('Choose '+needTitle(need).toLowerCase(),inputs,'Save preferences','need.save',()=>({need_id:need.id,conditions:readConditions(),source_ids:[selectedPreference().id]}));
+  openForm((editable?'Choose ':'View ')+needTitle(need).toLowerCase(),inputs,'Save preferences','need.save',
+    editable ? ()=>({need_id:need.id,conditions:readConditions(),source_ids:[selectedPreference().id]}) : null);
 }
 async function renderPreview(need, action, predecessor, serial) {
   const args={need_id:need.id,action,...(predecessor ? {predecessor_id:predecessor.id} : {})};
   const result = await call('request.preview', args);
   if (serial !== routeSerial || location.hash.slice(1) !== routePath) return;
   if (result.version.epoch !== version.epoch || result.version.revision !== version.revision) {
+    if (await leaveObsoleteReview(serial)) return;
     showError({code:'stale_preview', message:'The booking changed during review. Select Refresh for the latest details.'});
     return;
   }

@@ -3,6 +3,7 @@ const path=require('node:path');
 const {compile}=require('./schema-validator.cjs');
 const {copy,fail,hash,same,sorted,instant,lookup,nextId,record,pending,current,effectiveStatus}=require('./common.cjs');
 const {conditions,terms}=require('./conditions.cjs');
+const {serviceTimes}=require('./service-times.cjs');
 const {validateSeed}=require('./model.cjs');
 // Core validates transport request_id/expected_version; App-only calls exercise business arguments.
 const toolSchemas=new Map(require('../tools.json').map(t=>{const schema=copy(t.inputSchema);schema.required=schema.required.filter(k=>!['request_id','expected_version'].includes(k));return [t.name,compile(schema,path.join(__dirname,'../schemas'))];}));
@@ -29,11 +30,17 @@ function preview(ctx,data,args){
   predecessor=lookup(data.commitments,args.predecessor_id,'Commitment');
   if(predecessor.need_id!==need.id||predecessor.status!=='active')fail('invalid_state','The predecessor is not a current commitment for this need.');
  }
- if(args.action==='cancel')value=conditions(data,predecessor.request_conditions,need);
+ // Submission goes through this same check, even with a valid earlier token.
+ const times=serviceTimes(data,ctx.virtual_now);
+ if(args.action==='cancel'){
+  times.requireOpen(predecessor.terms,args.action);
+  value=conditions(data,predecessor.request_conditions,need);
+ }
  else{
   if(!current(data,need))fail('invalid_state','This need belongs to a former companion; only existing service cancellation is available.');
-  if(!need.conditions)fail('invalid_state','Record an explicit service need before requesting an arrangement.');
-  value=conditions(data,need.conditions,need);
+  value=need.conditions && conditions(data,need.conditions,need);
+  times.requireOpen(value,args.action);
+  if(!value)fail('invalid_state','Record an explicit service need before requesting an arrangement.');
   auth=authorize(ctx,data,need,value,need.source_ids);
   if(need.review_required||!same(auth.source_versions,need.source_versions))fail('stale_source','Review and save the need against the current sources first.');
  }
@@ -44,9 +51,12 @@ function preview(ctx,data,args){
 }
 function inspect(ctx,data){
  const view=copy(data);view.virtual_now=instant(ctx.virtual_now);
+ const times=serviceTimes(data,ctx.virtual_now);
+ view.stay_phase=times.phase;
+ view.breakfast_mornings=times.mornings;
  view.sources=data.sources.map(s=>s.readable&&Date.parse(s.observed_at)<=Date.parse(ctx.virtual_now)?{...copy(s),fields:Object.fromEntries(Object.entries(s.fields).filter(([field])=>['arrival_at','functional_need','meal_request'].includes(field)))}:{id:s.id,person_id:s.person_id,version:s.version,observed_at:s.observed_at,readable:false,disclose_fields:[],grant_version:s.grant_version,provenance:copy(s.provenance)});
- view.needs=data.needs.map(n=>({...copy(n),is_current:current(data,n)}));
- view.commitments=data.commitments.map(c=>({...copy(c),effective_status:effectiveStatus(c,ctx.virtual_now)}));
+ view.needs=data.needs.map(n=>({...copy(n),is_current:current(data,n),time_error:times.issue(n.conditions)}));
+ view.commitments=data.commitments.map(c=>({...copy(c),effective_status:effectiveStatus(c,ctx.virtual_now),time_error:times.issue(c.terms,'cancel')}));
  // Source updates never place raw source bodies into history. Historical outgoing
  // disclosures remain visible as evidence of what the property already received.
  return view;
@@ -60,7 +70,13 @@ function handleTool(ctx,original,name,args={}){
   const n=lookup(data.needs,args.need_id,'Need');
   if(!current(data,n))fail('invalid_state','A former companion need cannot be edited; cancel its existing service instead.');
   if(args.conditions===null){if(args.source_ids.length)fail('invalid_arguments','A cleared need must have no source references.');n.conditions=null;n.source_ids=[];n.source_versions=[];}
-  else{const value=conditions(data,args.conditions,n);if(!same(sorted(n.person_ids),value.person_ids))fail('invalid_arguments','Need traveler identity cannot be changed here.');const auth=authorize(ctx,data,n,value,args.source_ids);n.conditions=value;n.source_ids=sorted(args.source_ids);n.source_versions=auth.source_versions;}
+  else{
+   const value=conditions(data,args.conditions,n);
+   if(!same(sorted(n.person_ids),value.person_ids))fail('invalid_arguments','Need traveler identity cannot be changed here.');
+   serviceTimes(data,ctx.virtual_now).requireOpen(value);
+   const auth=authorize(ctx,data,n,value,args.source_ids);
+   n.conditions=value;n.source_ids=sorted(args.source_ids);n.source_versions=auth.source_versions;
+  }
   n.revision++;n.review_required=false;record(data,ctx,{operation:name,outcome:'saved',target_id:n.id,details:{revision:n.revision}});result={need_id:n.id};
  }else if(name==='stayready.people.replace'){
   if(args.old_person_id===data.owner_person_id)fail('invalid_arguments','The owner cannot be replaced.');

@@ -207,6 +207,106 @@ function calendarSeed(checkIn,checkOut,mornings) {
   return data;
 }
 
+test('arrival and access cutoffs are rechecked on submit without superseding a pending request', () => {
+  const f=fixture();
+  const access=f.data.needs.find(n=>n.id==='need-access-person-2');
+  access.conditions.window.end='2026-12-01T20:00:00Z';
+  const save={need_id:access.id,conditions:access.conditions,source_ids:access.source_ids};
+  f.call('need.save',save);
+  submit(f,access.id);
+  const window=preview(f,access.id);
+  const arrival=preview(f);
+  const before=f.data;
+  f.ctx.virtual_now='2026-12-01T20:00:00Z';
+  const expired={code:'service_expired',message:/access window has ended/i};
+  assert.throws(()=>f.call('need.save',save),expired);
+  assert.throws(()=>preview(f,access.id),expired);
+  assert.throws(()=>f.call('request.submit',{...window.args,preview_token:window.value.preview_token}),expired);
+  assert.equal(preview(f).value.preview_token,arrival.value.preview_token);
+  f.ctx.virtual_now='2026-12-01T21:30:00Z';
+  assert.throws(()=>preview(f),{code:'service_expired',message:/arrival time has passed/i});
+  assert.throws(()=>f.call('request.submit',{...arrival.args,preview_token:arrival.value.preview_token}),{code:'service_expired'});
+  assert.deepEqual(f.data,before);
+  assert.equal(f.data.requests[0].status,'submitted');
+});
+
+test('breakfast mornings end at hotel-local noon, including the spring and autumn clock changes', () => {
+  for(const [checkIn,checkOut,first,last,hour] of [
+    ['2026-03-28T12:00:00Z','2026-03-30T11:00:00Z','2026-03-29','2026-03-30',11],
+    ['2026-10-24T11:00:00Z','2026-10-26T12:00:00Z','2026-10-25','2026-10-26',12]
+  ]) {
+    const f=fixture(calendarSeed(checkIn,checkOut,[first,last]));
+    const noon=Date.parse(first+'T'+hour+':00:00Z');
+    f.ctx.virtual_now=new Date(noon-1).toISOString();
+    const n=f.data.needs.find(n=>n.id==='need-breakfast-person-1');
+    const p=preview(f,n.id);
+    f.ctx.virtual_now=new Date(noon).toISOString();
+    const before=f.data;
+    const expired={code:'service_expired',message:/breakfast morning/i};
+    assert.throws(()=>preview(f,n.id),expired);
+    assert.throws(()=>f.call('request.submit',{...p.args,preview_token:p.value.preview_token}),expired);
+    const save={need_id:n.id,conditions:n.conditions,source_ids:n.source_ids};
+    assert.throws(()=>f.call('need.save',save),expired);
+    assert.deepEqual(f.data,before);
+    save.conditions.morning_dates=[last];
+    f.call('need.save',save);
+    submit(f,n.id);
+    assert.deepEqual(f.data.requests[0].conditions.morning_dates,[last]);
+  }
+});
+
+test('an earlier check-out closes every request at the boundary but never invalidates history', () => {
+  const data=calendarSeed('2026-07-01T14:00:00Z','2026-07-03T08:00:00Z',['2026-07-02','2026-07-03']);
+  const f=fixture(data);
+  f.ctx.virtual_now='2026-07-03T07:59:59Z';
+  const n=f.data.needs.find(n=>n.id==='need-breakfast-person-1');
+  f.call('need.save',{need_id:n.id,conditions:{...n.conditions,morning_dates:['2026-07-03']},source_ids:n.source_ids});
+  const breakfast=preview(f,n.id);
+  const access=preview(f,'need-access-person-1');
+  f.ctx.virtual_now=data.stay.check_out;
+  const expired={code:'service_expired',message:/stay has ended/i};
+  for(const p of [breakfast,access])assert.throws(()=>f.call('request.submit',{...p.args,preview_token:p.value.preview_token}),expired);
+  for(const need of data.needs.slice(0,5))assert.throws(()=>preview(f,need.id),expired);
+  const historical=fixture();
+  submit(historical);
+  const original=historical.data.requests[0];
+  historical.ctx.virtual_now='2026-12-04T10:00:00Z';
+  const before=historical.data;
+  for(const action of ['change','cancel'])
+    assert.throws(()=>preview(historical,'need-access-person-1',action,'commitment-baseline-access'),expired);
+  assert.deepEqual(historical.call('inspect').view.requests[0],original);
+  assert.deepEqual(historical.data,before);
+  historical.event(reply(original,{at:'2026-12-04T10:01:00Z',until:'2026-12-01T18:01:00Z'}));
+  assert.equal(historical.data.requests[0].status,'confirmed');
+});
+
+test('a missing preference prompts for input only while the stay is open', () => {
+  const f=fixture();
+  const ids=['need-arrival','need-access-person-2','need-breakfast-person-2'];
+  for(const need_id of ids){
+    f.call('need.save',{need_id,conditions:null,source_ids:[]});
+    assert.throws(()=>preview(f,need_id),{code:'invalid_state',message:/explicit service need/i});
+  }
+  const before=f.data;
+  f.ctx.virtual_now=before.stay.check_out;
+  for(const id of ids)assert.throws(()=>preview(f,id),{code:'service_expired',message:/stay has ended/i});
+  assert.deepEqual(f.data,before);
+});
+
+test('cancellation follows the mornings actually confirmed, including partial replies', () => {
+  const f=fixture(),id='need-breakfast-person-1';
+  submit(f,id);
+  const original=f.data.requests[0];
+  f.event(reply(original,{terms:{...original.conditions,morning_dates:['2026-12-02']}}));
+  const c=f.data.commitments.find(row=>row.need_id===id);
+  const p=preview(f,id,'cancel',c.id);
+  f.ctx.virtual_now='2026-12-02T12:00:00Z';
+  assert.throws(()=>preview(f,id,'cancel',c.id),{code:'service_expired'});
+  assert.throws(()=>f.call('request.submit',{...p.args,preview_token:p.value.preview_token}),{code:'service_expired'});
+  assert.equal(f.data.requests.length,1);
+  assert.deepEqual(f.data.commitments.find(row=>row.id===c.id),c);
+});
+
 test('breakfast edits and confirmed terms use property dates across a UTC midnight boundary',()=>{
   // These UTC instants mean local 2 July 00:30 -> 4 July 00:30 in London.
   const f=fixture(calendarSeed('2026-07-01T23:30:00Z','2026-07-03T23:30:00Z',['2026-07-03','2026-07-04']));
@@ -233,6 +333,7 @@ test('two property-local nights remain valid through 47-hour and 49-hour dayligh
     assert.equal(plugin.validateSeed({binding:clone(binding)},data),true);
     assert.deepEqual(data,before,'calendar validation must not rewrite stored UTC instants');
     const f=fixture(data);
+    f.ctx.virtual_now=checkIn;
     assert.deepEqual(preview(f,'need-breakfast-person-1').value.request_conditions.morning_dates,mornings);
   }
 });

@@ -43,9 +43,12 @@ function verifyTerms(text, terms, data) {
   if (terms.meal_request) includes(text, terms.meal_request);
   for (const date of terms.morning_dates || []) includes(text, day(date));
   if (terms.route_id) includes(text, data.property.routes.find(r => r.id === terms.route_id).label);
+  if (terms.access_method_id === 'meet-at-reception') {
+    includes(text, 'Meet you at reception');
+    assert.doesNotMatch(text, /Meet At Reception|meet-at-reception/);
+  }
   if (terms.entrance_id === 'reception-contact') {
     assert.doesNotMatch(text, /^Entrance$/m);
-    includes(text, 'Meet At Reception');
   } else if (terms.entrance_id) {
     includes(text, data.property.entrances.find(e => e.id === terms.entrance_id).label);
   }

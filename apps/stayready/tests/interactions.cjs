@@ -1,5 +1,5 @@
 'use strict';
-// Black-box regressions for the December 14 and 15 reviews. Two tabs share the same
+// Black-box regressions for the December reviews. Two tabs share the same
 // Web Host. Only the independent clients change the world outside the GUI.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -41,10 +41,10 @@ const inspect = async () => {
   assert.equal(result.status, 'ok');
   return result;
 };
-async function load(name, policy = policies) {
+async function load(name, policy = policies, now = initial) {
   const result = await infra.call('env.load_seed', {
     expected_version:(await inspect()).version, data:baseline, policies:policy,
-    virtual_now:initial, request_id:'interactions-' + name
+    virtual_now:now, request_id:'interactions-' + name
   });
   assert.equal(result.status, 'ready');
 }
@@ -400,7 +400,195 @@ async function activityActions() {
   pass('activity-actions', 'Activity distinguishes requests, changes and cancellations even after supersession and reload');
 }
 
+async function freshStay() {
+  await load('fresh');
+  await page.setViewportSize(phone);
+  await visit('/requests');
+  await page.locator('[data-record-id=history]').click();
+  await ready('/activity');
+  const before = await inspect();
+  assert.equal(before.view.commitments.length, 1);
+  assert.equal(before.view.history.length, 0);
+  assert.match(await page.locator('.detail .empty-inbox').innerText(), /No activity yet/);
+  assert.equal(await page.locator('.activity-timeline li').count(), 0);
+  await capture('empty-activity.png');
+  pass('empty-activity', 'A fresh stay explains the empty activity log without inventing events for the seeded arrangement');
+
+  await visit('/services');
+  assert.match(await page.locator('#records').innerText(), /meal preferences for each guest/);
+  await visit('/services/arrival');
+  assert.match(await page.locator('.detail').innerText(), /Alex Morgan, Jamie Chen/);
+  assert.match(await page.locator('.detail').innerText(), /preferences saved for both guests/i);
+  assert.doesNotMatch(await page.locator('.detail').innerText(), /this guest/);
+  await follow('Edit preferences', '/services/arrival/edit');
+  assert.match(await page.locator('dialog').innerText(), /preferences saved for both guests/i);
+  await capture('shared-arrival.png');
+  await follow('Close', '/services/arrival');
+  assert.deepEqual((await inspect()).version, before.version);
+  pass('guest-wording', 'Breakfast starts with a guest choice and the shared arrival page and editor address both guests');
+}
+
+async function confirmedReviews() {
+  const confirmed = async () => {
+    assert.match(await page.locator('#status').innerText(), /already confirmed this service/);
+    assert.equal(await page.locator('#status[data-error], .request-review').count(), 0);
+  };
+  const before = await inspect();
+  const calls = [];
+  const watchCalls = req => {
+    if (req.url().endsWith('/api/call')) calls.push(req.postDataJSON().name);
+  };
+  page.on('request', watchCalls);
+  await visit('/services/access/1/review', page, '/services/access/1');
+  await confirmed();
+  await capture('confirmed-service.png');
+  await follow('Edit preferences', '/services/access/1/edit');
+  await page.keyboard.press('Escape');
+  await ready('/services/access/1');
+  await focused('Edit preferences');
+  await page.goBack();
+  await ready('/services/arrival');
+  await page.goForward();
+  await ready('/services/access/1');
+  page.off('request', watchCalls);
+  assert(calls.length && calls.every(name => name === 'stayready.inspect'));
+  assert.deepEqual((await inspect()).version, before.version);
+
+  // Two open reviews see a real confirmation through different paths.
+  await page.setViewportSize({width:1024, height:768});
+  await visit('/services/arrival/review');
+  await follow('Send to hotel', '/requests/1');
+  await visit('/services/arrival/review');
+  const other = await context.newPage();
+  await visit('/services/arrival/review', other);
+  const reply = await infra.call('env.apply_event', {expected_version:(await inspect()).version, event:{
+    event_id:'arrival-confirmation', at:'2026-12-01T18:05:00Z', operation:'stayready.hotel_reply',
+    payload:{
+      target:{need_id:'need-arrival', action:'arrange', request_conditions:{
+        stay_id:'stay-1', service:'late_arrival', person_ids:['person-1','person-2'], arrival_at:'2026-12-01T21:30:00Z'
+      }, submitted_in:{from:initial, until:'2026-12-01T18:01:00Z'}},
+      outcome:'confirmed', terms:{
+        stay_id:'stay-1', service:'late_arrival', person_ids:['person-1','person-2'],
+        arrival_window:{start:'2026-12-01T21:00:00Z', end:'2026-12-01T22:00:00Z'},
+        entrance_id:'front-ramp', access_method_id:'meet-at-reception'
+      }
+    }
+  }});
+  assert.equal(reply.status, 'committed');
+  await follow('Refresh', '/services/arrival');
+  await confirmed();
+  await follow('Send to hotel', '/services/arrival', other);
+  assert.match(await other.locator('#status').innerText(), /already confirmed this service/);
+  await other.close();
+  assert.deepEqual((await inspect()).version, reply.version);
+  pass('confirmed-review', 'Confirmed reviews replace the URL, restore focus and recover from an external confirmation on refresh or submit');
+
+  for (const route of ['/services/arrival/change', '/requests/1', '/arrangements', '/arrangements/2/cancel']) {
+    await visit(route);
+    const text = await page.locator('.detail').innerText();
+    assert.match(text, /Meet you at reception/);
+    assert.doesNotMatch(text, /Meet At Reception|meet-at-reception/);
+    if (route === '/requests/1') {
+      assert.match(await page.locator('.hotel-reply').innerText(), /Meet you at reception/);
+      await capture('arrival-method.png');
+    }
+  }
+  await visit('/activity');
+  assert.equal(await page.locator('.detail .empty-inbox').count(), 0);
+  assert.deepEqual((await inspect()).version, reply.version);
+  pass('arrival-method', 'Reviews, hotel replies, the request thread and the arrangement show a readable arrival method');
+}
+
+async function serviceClock() {
+  async function advance(virtual_now, id) {
+    const tick = await infra.call('env.advance_time', {
+      expected_version:(await inspect()).version, virtual_now, request_id:'clock-' + id
+    });
+    assert.equal(tick.status, 'committed');
+    return tick.version;
+  }
+  const mornings = () => page.locator('input[name=morning_dates]').evaluateAll(
+    inputs => inputs.map(input => [input.value, input.checked, input.disabled]));
+  await load('clock', policies, '2026-12-01T14:59:59Z');
+  await visit('/stay');
+  assert.match(await page.locator('.detail h2').innerText(), /before your stay/);
+  await advance(initial, 'during');
+  await page.reload();
+  await ready('/stay');
+  assert.equal(await page.locator('.detail h2').innerText(), 'Your stay is in progress');
+  await visit('/services/access/2/edit');
+  const end = page.locator('input[name=window_end]');
+  await end.fill('2026-12-01T18:00');
+  await click('Save preferences');
+  assert.match(await page.locator('dialog [role=alert]').innerText(), /access window has ended/);
+  assert(await end.evaluate(input => document.activeElement === input));
+  await follow('Close', '/services/access/2');
+  await advance('2026-12-01T21:30:00Z', 'arrival');
+  await visit('/services/arrival/review', page, '/services/arrival');
+  assert.match(await page.locator('.detail').innerText(), /arrival time has passed/);
+  await follow('View preferences', '/services/arrival/edit');
+  assert(await page.locator('input[name=preference]').isDisabled());
+  await follow('Close', '/services/arrival');
+  await visit('/services/breakfast/1/review');
+  const args = {need_id:'need-breakfast-person-1', action:'arrange'};
+  const preview = await agent.call('stayready.request.preview', args);
+  assert.equal(preview.status, 'ok');
+  // London noon is still early morning in the browser's time zone.
+  const atNoon = await advance('2026-12-02T12:00:00Z', 'noon');
+  const stale = await agent.call('stayready.request.submit', {
+    ...args, preview_token:preview.preview.preview_token, expected_version:atNoon, request_id:'after-noon'
+  });
+  assert.equal(stale.status, 'service_expired');
+  await follow('Send to hotel', '/services/breakfast/1');
+  assert.match(await page.locator('.detail').innerText(), /breakfast morning has passed/);
+  assert.equal(await byName('Review request').count(), 0);
+  assert.deepEqual((await inspect()).version, atNoon);
+  await follow('Edit preferences', '/services/breakfast/1/edit');
+  assert.deepEqual(await mornings(), [['2026-12-02',false,true], ['2026-12-03',true,false]]);
+  await capture('remaining-morning.png');
+  await follow('Save preferences', '/services/breakfast/1');
+  await follow('Review request', '/services/breakfast/1/review');
+  const tomorrow = await agent.call('stayready.request.preview', args);
+  assert.deepEqual(tomorrow.preview.request_conditions.morning_dates, ['2026-12-03']);
+  await follow('Close', '/services/breakfast/1');
+  await visit('/stay/companion');
+  await page.locator('dialog[open] button[type=submit]').click();
+  await ready('/stay');
+  const ended = await advance('2026-12-04T10:00:00Z', 'after');
+  await page.reload();
+  await ready('/stay');
+  assert.equal(await page.locator('.detail h2').innerText(), 'Your stay has ended');
+  assert.doesNotMatch(await page.locator('main').innerText(), /before your stay|Your room is booked/);
+  await capture('stay-ended.png');
+  await page.setViewportSize(phone);
+  await visit('/services');
+  assert.equal(await byName('Choose arrival').count(), 0);
+  await follow('Breakfast options', '/services/breakfast');
+  assert.equal(await byName('Choose breakfast').count(), 0);
+  for (const [slug, need_id] of [['arrival','need-arrival'], ['access/3','need-access-person-3'],
+    ['breakfast/3','need-breakfast-person-3'], ['breakfast/1',args.need_id]]) {
+    const path = '/services/' + slug;
+    await visit(path + '/review', page, path);
+    assert.match(await page.locator('.detail').innerText(), /stay has ended/);
+    assert.equal(await page.locator('.request-review').count(), 0);
+    const closed = await agent.call('stayready.request.preview', {need_id, action:'arrange'});
+    assert.equal(closed.status, 'service_expired');
+    assert.match(closed.message, /stay has ended/);
+  }
+  await follow('View preferences', '/services/breakfast/1/edit');
+  assert.deepEqual(await mornings(), [['2026-12-02',false,true], ['2026-12-03',false,true]]);
+  assert.equal(await byName('Save preferences').count(), 0);
+  assert.doesNotMatch(await page.locator('dialog').innerText(), /Available to include|Choose one/);
+  await capture('past-mornings.png');
+  await follow('Close', '/services/breakfast/1');
+  const after = await inspect();
+  assert.deepEqual(after.version, ended);
+  assert.equal(after.view.requests.length, 0);
+  pass('service-time', 'Hotel-local cutoffs reject elapsed reviews and old tokens, preserve tomorrow and close all three services after check-out');
+}
+
 async function restrictedPolicy() {
+  await load('before-policy');
   await visit('/stay');
   await follow('Change companion', '/stay/companion');
   const restricted = structuredClone(policies);
@@ -445,6 +633,9 @@ async function restrictedPolicy() {
     await outsideChanges(await conflictingReviews());
     await guestLinks();
     await activityActions();
+    await freshStay();
+    await confirmedReviews();
+    await serviceClock();
     await restrictedPolicy();
     assert.deepEqual(report.errors, []);
     report.passed = true;

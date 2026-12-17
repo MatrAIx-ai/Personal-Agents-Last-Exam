@@ -39,7 +39,7 @@ export function resolveRoute(path, state, photos, hasMap) {
   const arrangements = page('/arrangements', 'replies', 'arrangements');
   const missing = page(path, 'missing', '');
   if (!path || path === '/' || path === '/stay') return stay;
-  if (path === '/stay/companion') return surface(stay, 'companion', 'companion');
+  if (path === '/stay/companion') return state.stay_phase === 'ended' ? stay : surface(stay, 'companion', 'companion');
   if (path === '/hotel') return hotel;
   if (hasMap && ['/hotel/map', '/hotel/map/zoom'].includes(path)) {
     return surface(hotel, path.slice('/hotel/'.length), 'map');
@@ -72,6 +72,7 @@ export function resolveRoute(path, state, photos, hasMap) {
         : 'The hotel has replaced this arrangement. Review the latest details before cancelling.';
       return {...arrangements, notice};
     }
+    if (predecessor.time_error) return {...arrangements, notice:predecessor.time_error};
     return {...arrangements, path:cancelPath(state, predecessor.id), modal:{kind:'cancel', need, predecessor}};
   }
   match = /^\/services\/(arrival|access|breakfast)(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(path);
@@ -87,10 +88,15 @@ export function resolveRoute(path, state, photos, hasMap) {
   const kind = arrival ? second : third;
   if (!kind) return parent;
   if (!['edit','remove','review','change','cancel'].includes(kind)) return missing;
-  if (kind === 'change' || kind === 'cancel') {
-    const predecessor = currentCommitment(state, need.id);
-    if (!predecessor) return {...parent, notice:'There is no confirmed arrangement to ' + kind + '.'};
-    return surface(parent, kind, kind, {need, predecessor});
-  }
-  return surface(parent, kind, kind, {need});
+  if (kind === 'remove' && state.stay_phase === 'ended') return parent;
+  if (kind === 'edit' || kind === 'remove') return surface(parent, kind, kind, {need});
+  const predecessor = currentCommitment(state, need.id);
+  if (kind === 'review' && predecessor)
+    return {...parent, notice:'The hotel has already confirmed this service.', informational:true};
+  if (kind !== 'review' && !predecessor)
+    return {...parent, notice:'There is no confirmed arrangement to ' + kind + '.'};
+  const expired = kind === 'cancel' ? predecessor.time_error : need.time_error;
+  // The service page already explains the elapsed time alongside the dates.
+  if (expired) return parent;
+  return surface(parent, kind, kind, {need, predecessor});
 }

@@ -369,7 +369,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images,image=>image.decode()));});
   }
   const routeCases=[
-   ['/stay','A few details before your stay',false],['/hotel',baseline.property.name,false],
+   ['/stay','Your stay is in progress',false],['/hotel',baseline.property.name,false],
    ['/hotel/photos/exterior','Hotel photos',true],['/hotel/map','Hotel location',true],['/hotel/map/zoom','Hotel location',true],
    ['/services','How can we help?',false],['/services/access','Who needs step-free access?',false],['/services/breakfast','Breakfast made clear',false],
    ['/services/arrival','Late arrival for Alex Morgan, Jamie Chen',false],['/services/access/1','Step-free access for Alex Morgan',false],['/services/breakfast/2','Breakfast for Jamie Chen',false],
@@ -408,7 +408,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await closeDialog();await page.goto(host.url+'/#/unavailable-page');await routeReady('/unavailable-page');
   check('Unknown direct URLs show a useful missing-page recovery',await page.getByRole('heading',{name:'This page is unavailable',exact:true}).isVisible());await page.getByRole('button',{name:'Return to your stay',exact:true}).click();await routeReady('/stay');
   await page.evaluate(()=>{sessionStorage.setItem('stayready-view','replies');sessionStorage.setItem('stayready-selected','not-a-real-request');});await page.reload();await routeReady('/stay');
-  check('Obsolete browser storage cannot override the URL or business state',await page.getByRole('heading',{name:'A few details before your stay',exact:true}).isVisible());
+  check('Obsolete browser storage cannot override the URL or business state',await page.getByRole('heading',{name:'Your stay is in progress',exact:true}).isVisible());
   const routeAfter=await observed('after direct-route coverage');assert.deepEqual(routeAfter.version,routeBaseline.version);assert.deepEqual(routeAfter.view,routeBaseline.view);check('Route, history and dialog visits do not mutate MCP business state');
   await page.goto(host.url+'/#/stay');await routeReady('/stay');await select('policies');await routeReady('/hotel');
   const beforeNavigationFailure=await observed('before failing back navigation');let navigationFailures=0;
@@ -416,7 +416,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await page.goBack();await page.locator('#status[data-code=navigation_read_failed]').waitFor();await page.waitForTimeout(350);
   check('A persistent navigation read failure stops after one request',navigationFailures===1&&new URL(page.url()).hash==='#/stay'&&await page.getByRole('button',{name:'Refresh',exact:true}).isEnabled());
   await page.unroute('**/api/tools');await refresh();await routeReady('/stay');
-  check('Refresh recovers a failed Back navigation without a business write',await page.getByRole('heading',{name:'A few details before your stay',exact:true}).isVisible()&&JSON.stringify((await observed('after failed navigation recovery')).version)===JSON.stringify(beforeNavigationFailure.version));
+  check('Refresh recovers a failed Back navigation without a business write',await page.getByRole('heading',{name:'Your stay is in progress',exact:true}).isVisible()&&JSON.stringify((await observed('after failed navigation recovery')).version)===JSON.stringify(beforeNavigationFailure.version));
   await page.goto(host.url+'/#/hotel');await routeReady('/hotel');await capture('hotel-route-gallery','Open the direct hotel information route','Hotel description, distinct exterior/room images, address and actual access routes use the reference placement');
   await page.getByRole('button',{name:'Review your arrangements',exact:true}).click();await routeReady('/arrangements');check('Hotel information links to actual shared arrangements',await page.locator('[data-commitment-id=commitment-baseline-access]').isVisible());
   await nav('Customise your stay');await routeReady('/services');await capture('service-options-route','Open Customise your stay from visible navigation','Distinct service images, choices for current guests and a room summary');
