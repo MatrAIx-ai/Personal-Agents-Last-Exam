@@ -12,7 +12,8 @@
 // Every record keeps its source (MusicBrainz or Wikidata ID, feed GUID hash and permanent link) and licence. Raw answers
 // are cached under TIDEPOOL_RAW (a folder outside the repository, never committed; default <os tmpdir>/tidepool-real) and reused on
 // a rerun, so a rerun on the same cache writes the same bytes. The User-Agent contact comes from TIDEPOOL_CONTACT and
-// is sent only to the hosts listed in CONTACT_HOSTS (userAgentFor()); every other host gets a generic User-Agent.
+// is sent only to the hosts in CONTACT_HOSTS and the feeds in CONTACT_FEEDS (userAgentFor()); everything else gets a
+// generic User-Agent.
 // MusicBrainz is asked at most once every 2.2 s; other hosts once a second. No e-mail address is stored: Hacker Public
 // Radio's feed author field reads "<obfuscated address> (Host name)", and the importer keeps only the name in brackets.
 // Usage, from apps/tidepool:  TIDEPOOL_RAW=<dir> TIDEPOOL_CONTACT=<url> node dev/import-real-catalog.cjs [--only music|podcasts]
@@ -20,14 +21,18 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const pkg = path.resolve(__dirname, '..');
 const RAW = process.env.TIDEPOOL_RAW || path.join(os.tmpdir(), 'tidepool-real');
 const CONTACT = process.env.TIDEPOOL_CONTACT;
-// The contact URL is named in the User-Agent only to the hosts this importer is approved to name it to: MusicBrainz,
-// Wikimedia (Wikidata and the English Wikipedia) and the podcast feed hosts it reads (NASA's feeds, megaphone.fm, where
-// they redirect, and Hacker Public Radio, whose episode pages are on its feed's host). Any other host, which a feed's
-// episode link or a redirect could name, gets a generic User-Agent with no contact. A redirect is followed one hop at a
-// time (fetchFollowing()), so the host of each hop decides what that hop is sent.
-const CONTACT_HOSTS = new Set(['musicbrainz.org', 'query.wikidata.org', 'www.wikidata.org', 'en.wikipedia.org', 'www.nasa.gov', 'feeds.megaphone.fm', 'hackerpublicradio.org']);
+// The contact URL is named in the User-Agent only where this importer is approved to name it: MusicBrainz, Wikimedia
+// (Wikidata and the English Wikipedia) and the podcast feeds it reads (NASA's feeds, megaphone.fm, where they redirect,
+// and Hacker Public Radio's feed). Everything else gets a generic User-Agent with no contact: Hacker Public Radio's
+// episode pages, any other page of a publisher's site, and any host a feed's episode link or a redirect could name.
+// A redirect is followed one hop at a time (fetchFollowing()), so each hop's address decides what that hop is sent.
+const CONTACT_HOSTS = new Set(['musicbrainz.org', 'query.wikidata.org', 'www.wikidata.org', 'en.wikipedia.org', 'feeds.megaphone.fm']);
+const CONTACT_FEEDS = [u => u.hostname === 'www.nasa.gov' && u.pathname.startsWith('/feeds/'), u => u.hostname === 'hackerpublicradio.org' && /^\/hpr_[a-z_]*rss\.php$/.test(u.pathname)];
 const GENERIC_UA = 'Tidepool-import/1.0';
-const userAgentFor = (url, contact) => contact && CONTACT_HOSTS.has(new URL(url).hostname.toLowerCase()) ? GENERIC_UA + ' (+' + contact + ')' : GENERIC_UA;
+const userAgentFor = (url, contact) => {
+  const u = new URL(url);
+  return contact && (CONTACT_HOSTS.has(u.hostname.toLowerCase()) || CONTACT_FEEDS.some(f => f(u))) ? GENERIC_UA + ' (+' + contact + ')' : GENERIC_UA;
+};
 async function fetchFollowing(url, accept, contact, fetchImpl = fetch, hops = 5) {
   let current = url;
   for (let hop = 0; ; hop++) {

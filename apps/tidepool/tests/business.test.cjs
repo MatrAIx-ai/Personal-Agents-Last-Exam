@@ -1792,18 +1792,19 @@ test('extreme values: every tool that takes a date, time, number or offset answe
   }
 });
 
-test('the importer names its contact URL in the User-Agent only to MusicBrainz, Wikimedia and the feed hosts it reads, and a generic User-Agent elsewhere, hop by hop through redirects', async () => {
+test('the importer names its contact URL in the User-Agent only to MusicBrainz, Wikimedia and the podcast feeds it reads, and a generic User-Agent elsewhere (Hacker Public Radio\'s episode pages included), hop by hop through redirects', async () => {
   const {userAgentFor, fetchFollowing, GENERIC_UA} = require('../dev/import-real-catalog.cjs');
   const contact = 'https://github.com/byshail', named = GENERIC_UA + ' (+' + contact + ')';
   for (const u of ['https://musicbrainz.org/ws/2/release?release-group=x', 'https://query.wikidata.org/sparql?format=json', 'https://www.wikidata.org/w/api.php', 'https://en.wikipedia.org/w/api.php',
-    'https://www.nasa.gov/feeds/podcasts/curious-universe', 'https://feeds.megaphone.fm/nationalaeronauticsandspaceadministration', 'https://hackerpublicradio.org/eps/hpr4728/index.html', 'https://MusicBrainz.org/ws/2/'])
+    'https://www.nasa.gov/feeds/podcasts/curious-universe', 'https://feeds.megaphone.fm/nationalaeronauticsandspaceadministration', 'https://hackerpublicradio.org/hpr_total_ogg_rss.php', 'https://MusicBrainz.org/ws/2/'])
     assert.equal(userAgentFor(u, contact), named, u);
   for (const u of ['https://www.spotify.com/us/premium/', 'https://rss.wbur.org/onpoint/podcast', 'https://www.wbur.org/', 'https://www.archives.gov/robots.txt', 'https://feeds.npr.org/510325/podcast.xml',
-    'https://musicbrainz.org.example.net/', 'https://evil-musicbrainz.org/', 'https://commons.wikimedia.org/w/api.php', 'http://127.0.0.1:8900/'])
+    'https://musicbrainz.org.example.net/', 'https://evil-musicbrainz.org/', 'https://commons.wikimedia.org/w/api.php', 'http://127.0.0.1:8900/',
+    'https://hackerpublicradio.org/eps/hpr4728/index.html', 'https://hackerpublicradio.org/about.html', 'https://www.nasa.gov/podcasts/'])
     assert.equal(userAgentFor(u, contact), GENERIC_UA, u);
   assert.equal(userAgentFor('https://musicbrainz.org/ws/2/', undefined), GENERIC_UA, 'no contact set: the generic User-Agent');
-  // A redirect is followed one hop at a time: each hop's host decides (NASA's feed to megaphone.fm keeps the contact; an
-  // episode link that leads off the feed's host loses it).
+  // A redirect is followed one hop at a time: each hop's address decides (NASA's feed to megaphone.fm keeps the contact; a
+  // Hacker Public Radio episode page never has it, nor does the host its link may lead to).
   const seen = [], ROUTES = {'https://www.nasa.gov/feeds/podcasts/x': 'https://feeds.megaphone.fm/y', 'https://hackerpublicradio.org/eps/1': 'https://www.spotify.com/z'};
   const fake = async (url, init) => {
     seen.push([new URL(url).hostname, init.headers['User-Agent'], init.redirect]);
@@ -1811,7 +1812,7 @@ test('the importer names its contact URL in the User-Agent only to MusicBrainz, 
     return {status: to ? 302 : 200, headers: {get: k => (k.toLowerCase() === 'location' ? to || null : null)}};
   };
   const nasa = await fetchFollowing('https://www.nasa.gov/feeds/podcasts/x', '*/*', contact, fake), hpr = await fetchFollowing('https://hackerpublicradio.org/eps/1', '*/*', contact, fake);
-  assert.deepEqual(seen, [['www.nasa.gov', named, 'manual'], ['feeds.megaphone.fm', named, 'manual'], ['hackerpublicradio.org', named, 'manual'], ['www.spotify.com', GENERIC_UA, 'manual']]);
+  assert.deepEqual(seen, [['www.nasa.gov', named, 'manual'], ['feeds.megaphone.fm', named, 'manual'], ['hackerpublicradio.org', GENERIC_UA, 'manual'], ['www.spotify.com', GENERIC_UA, 'manual']]);
   assert.deepEqual([nasa.final, hpr.final], ['https://feeds.megaphone.fm/y', 'https://www.spotify.com/z']);
   // The picture scripts name the contact only to Wikimedia Commons and Wikidata (their own fetches); nothing else in dev/ fetches.
   for (const file of fs.readdirSync(path.join(root, 'dev'), {recursive: true}).filter(f => /\.cjs$/.test(f))) {
