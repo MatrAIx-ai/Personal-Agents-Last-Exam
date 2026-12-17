@@ -1428,7 +1428,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     // the page again, with the token gone from the address.
     sequence('r1', 'A real Host restart: the access link', null);
     const rr = await host('browser-turnrow-restart'), pageR = await open(rr), portR = new URL(rr.url).port;
-    pageR.expected.push(/status of 401 \(Unauthorized\)/, /status of 403 \(Forbidden\)/);
+    // A real restart leaves a gap with no Host on the port: a background check that falls in it is refused by the
+    // network (the page counts it as one failed check), and the browser logs that line too.
+    pageR.expected.push(/status of 401 \(Unauthorized\)/, /status of 403 \(Forbidden\)/, /net::ERR_CONNECTION_REFUSED/);
     const callsTo = (pg, tool, since) => pg.calls.filter((c, i) => i >= since && c.tool === tool).length;
     let restarted, ra;
     await step(pageR, 'Open Purchases; stop this run\'s Host and start it again on the same port (' + portR + ') and state folder, with the page left open; wait.',
