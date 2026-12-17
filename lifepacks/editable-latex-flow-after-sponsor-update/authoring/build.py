@@ -75,7 +75,6 @@ def project(final=False,alternative=False,control=CONTROL,session=5):
 \usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
 \setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-% Print-template helper from the July draft.
 \newcommand{\NarrativeBoundary}{'''+flow+r'''}
 % Diagnostic only: this does not force a page boundary.
 \newcommand{\LogPage}{\typeout{EDITOR-PAGE \thepage}}
@@ -138,7 +137,7 @@ rows=[
 ('2026-10-23','Portable compilation','Use pdfLaTeX and BibTeX with standard fonts. Keep figure source files in the editable bundle.'),
 ('2026-11-02','Candidate inventory','The proposal inventory includes Background, Methods, Milestones, two schematic figures and twelve resolved fixture citations.'),
 ('2026-11-02','Retention question','A later sponsor clarification may specify retention periods. Do not guess an approved annex before that notice arrives.'),
-('2026-11-11','Template age','The old proposal came from the earlier print template. The sponsor may attach a proof generated from a different revision.'),
+('2026-11-11','Sponsor proof','The sponsor may attach a proof generated from a different revision.'),
 ('2026-11-11','Final package','The final handoff should identify retrievable source and PDF versions and explain which changes were made.')]
 # Keep thirty substantive initial Files records while leaving room in the
 # shared64-asset store for actual source/PDF revisions across five sessions.
