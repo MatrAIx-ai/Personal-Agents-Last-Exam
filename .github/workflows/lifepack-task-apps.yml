@@ -29,5 +29,30 @@ jobs:
         run: node --check scripts/lifepack/to-harbor.cjs
       - name: Print reviewed adapter content digest for the example lock
         run: node -e "const {sourceHash,SOURCE_ROOTS}=require('./scripts/lifepack/integrity.cjs'); console.log('LIFEPACK_SOURCE_SHA256='+sourceHash(process.cwd(), SOURCE_ROOTS['lifepack-harbor-steps']))"
+      - name: Diagnose task-local dataset contract
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const source = path.resolve('apps/notes');
+          const target = path.resolve('/tmp/tasknotes');
+          fs.cpSync(source, target, { recursive: true });
+          const visit = (dir) => {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const file = path.join(dir, entry.name);
+              if (entry.isDirectory()) visit(file);
+              else if (entry.isFile() && /\\.(?:json|cjs|md|txt)$/.test(entry.name)) {
+                fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll('notes', 'tasknotes'));
+              }
+            }
+          };
+          visit(target);
+          const dataset = JSON.parse(fs.readFileSync(path.join(target, 'contribution/dataset.json'), 'utf8'));
+          const contract = require('./runtime/contracts/validate.cjs');
+          console.log('TASK_LOCAL_DATASET=' + JSON.stringify(dataset));
+          console.log('TASK_LOCAL_DATASET_VALID=' + contract.validators.dataset(dataset));
+          try { contract.validate('dataset', dataset); }
+          catch (error) { console.log('TASK_LOCAL_DATASET_ERROR=' + error.message); }
+          NODE
       - name: Run LifePack build and integrity tests
         run: node --test tests/lifepack/build.test.cjs
