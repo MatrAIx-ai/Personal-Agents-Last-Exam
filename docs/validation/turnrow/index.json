@@ -398,10 +398,14 @@
     },
     {
       "package": "fe5acb8",
-      "note": "2026-12-16: 976793d: a listing's sales and edits at one instant checked together in one order that keeps each in its stored order (code hash 6d1d8ef5; evidence commit fe5acb8); see revision_2026_12_16_audit_c"
+      "note": "2026-12-16: 976793d: a listing's sales and edits at one instant checked together in one order that keeps each in its stored order (code hash 6d1d8ef5; evidence commit fe5acb8); see revision_2026_12_16_audit_c (superseded by c9870af the same day: a resold seat read held)"
+    },
+    {
+      "package": "c9870af",
+      "note": "2026-12-16: 5a97862 (of two sales at one instant the one stored last is a ticket's latest) and d3032e5 (r1 accepts a restart gap's refused connection) (code hash af4d48d6; evidence commit c9870af); see revision_2026_12_16_audit_c"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_2c2d, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The current package is fe5acb8 (package hash 2bb31ec0537f400c23be3fdda0033865d19c6d015fbd0642f714013896a86b38; code 976793d, code hash 6d1d8ef5c8459031d078e885d91200c9e10a4c30d33265fa77996759d42178ba): see current_package and revision_2026_12_16_audit_c.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_2c2d, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The current package is c9870af (package hash d485199baa82f3f69faa6b15bc554b5ab53de7feb8c489a8d98503be6cdcd74c; code d3032e5, code hash af4d48d63cde94b598af649306e39b13c64bce6dcda8bfdd518654e2f0c00646): see current_package and revision_2026_12_16_audit_c.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -521,10 +525,10 @@
     }
   },
   "current_package": {
-    "commit": "fe5acb85f12799667a2032dd2d03eb13a30c1e44",
-    "sha256": "2bb31ec0537f400c23be3fdda0033865d19c6d015fbd0642f714013896a86b38",
-    "code_commit": "976793dd019c254d311eef235061377c7eba4c7e",
-    "code_sha256": "6d1d8ef5c8459031d078e885d91200c9e10a4c30d33265fa77996759d42178ba",
+    "commit": "c9870af7c06e369358f05f9c5557908a63222f44",
+    "sha256": "d485199baa82f3f69faa6b15bc554b5ab53de7feb8c489a8d98503be6cdcd74c",
+    "code_commit": "d3032e5abda0ae37ae02dc0d88893d60651d14ad",
+    "code_sha256": "af4d48d63cde94b598af649306e39b13c64bce6dcda8bfdd518654e2f0c00646",
     "see": "revision_2026_12_16_audit_c"
   },
   "historical_reports": {
@@ -2021,7 +2025,8 @@
       "M2_cause": "model.cjs checked a listing against the state at its own created_at without that listing only; a relist made at the same instant was in that state and active, so the first listing seemed to list a ticket already listed (not \"a listing delisted at t counts as active at t\"); the same tie broke sale -> cancel -> relist, a sale at the listing's own instant, and claim file -> withdraw -> file and decision -> file (\"two open claims\"); alerts and purchases passed",
       "follow_ups": "after a partial sale at t (a sale event leaves the clock there): delisting the rest, a new price, a new split rule, edit -> sale -> edit, and pairs_only set at t with sales before and after a split change, all answered invalid_seed; then, found by an enumeration of every sequence of up to five actions at one instant after 5512714: pairs_only set, two sold, any, one sold (a listing made earlier), and no_single_left, one sold, a new price, any, two sold (a listing made at that instant)",
       "probe": "26 same-instant cases through the package harness: 15 answered invalid_seed on 99c261e, 26 of 26 commit on 9584d00",
-      "enumeration": "every sequence of up to five actions at one instant (price edit; split pairs_only, any or no_single_left; sale of one or two; delist; seller cancellation; a new listing of the held seats) on four seats listed at that instant or before: to depth 4, 443 invalid_seed on 99c261e, 3 on 9584d00, 0 on 976793d; to depth 5 on 976793d, 32,580 sequences, 20,824 committed, 2,330 refused with documented codes, 0 invalid_seed"
+      "enumeration": "every sequence of up to five own-listing actions at one instant (price edit; split pairs_only, any or no_single_left; sale of one or two; delist; seller cancellation; a new listing of the held seats), each acting on the newest active listing, on four seats listed at that instant or before, with the state checked after every committed step: to depth 4, failures (invalid_seed or state) 442 on 99c261e, 9 on 9584d00, 6 on 976793d, 0 on d3032e5; to depth 5 on d3032e5, 32,562 sequences, 20,806 committed, 2,332 refused with documented codes, 0 failures",
+      "resold_seat": "the final review's probe of state: a seat sold, its sale cancelled, listed again and sold again at one instant read held (views.ticketState broke a sold_at tie toward the first-stored, cancelled sale), and listing it a third time was accepted; on 99c261e that third listing failed the data check by accident"
     },
     "answers": {
       "M1": "only() and own() mark the not_found of the record the address names; refresh() shows Not found for it on a standing page too (tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\", #status[data-state=gone], return value 'gone'); every other refusal, another record's not_found included, keeps the page; write() words a stale refusal by what the read did (drawn anew, gone, or kept)",
@@ -2034,7 +2039,8 @@
         "phone_panels": "no phone-only drawer; dialogs now close on a click outside too, at every width (v1 1, 390 px)",
         "toast_after_redraw": "as M1 (d1 8-12)",
         "wording": "three App README phrases reworded; 0 files in apps/turnrow/ with the words"
-      }
+      },
+      "resold_seat": "5a97862: of two sales at one instant, the one stored last is a ticket's latest; the seat reads sold and listing it again is ticket_unavailable"
     },
     "seed_check_now_accepts": [
       "a listing that ended at the instant it was made, with a later-stored listing of the same tickets made at that instant",
@@ -2069,7 +2075,7 @@
         "note": "no evidence of it is current: 5512714 held its runs and is superseded"
       },
       "evidence": {
-        "commit": "fe5acb85f12799667a2032dd2d03eb13a30c1e44",
+        "commit": "c9870af7c06e369358f05f9c5557908a63222f44",
         "scope": "apps/turnrow/evidence/ only"
       },
       "docs": {
@@ -2078,12 +2084,26 @@
       "superseded_in_this_branch": [
         "f2d58ca0 code, 6b1641a0 evidence and e6630ff0 docs (the first set of revision_2026_12_16_2c2d)",
         "7cce2daa code, 99c261e2 evidence, f93efab8 docs and 6ae37023 docs (its second set)",
-        "5512714c evidence (the runs of 9584d00; its Results by layer row kept an earlier load check's figures) and 85f247c2 docs (the first record of this entry)"
+        "5512714c evidence (the runs of 9584d00; its Results by layer row kept an earlier load check's figures) and 85f247c2 docs (the first record of this entry)",
+        "fe5acb85 evidence (the runs of 976793d) and 277c7f8a docs (its record)"
       ],
       "code_joint": {
         "commit": "976793dd019c254d311eef235061377c7eba4c7e",
         "scope": "apps/turnrow/ without evidence/",
-        "code_sha256": "6d1d8ef5c8459031d078e885d91200c9e10a4c30d33265fa77996759d42178ba"
+        "code_sha256": "6d1d8ef5c8459031d078e885d91200c9e10a4c30d33265fa77996759d42178ba",
+        "note": "no evidence of it is current: fe5acb8 held its runs and is superseded"
+      },
+      "code_resold_seat": {
+        "commit": "5a9786211edb28d05fccdd58852b1eb377608a99",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "5da99cb345aedb0e42b604dee88438080dfb2d0af775c640fe065ba10396bc3c",
+        "note": "its evidence run failed once on a browser console line in r1 (a background check in a real Host restart's gap); d3032e5 followed"
+      },
+      "code_r1": {
+        "commit": "d3032e5abda0ae37ae02dc0d88893d60651d14ad",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "af4d48d63cde94b598af649306e39b13c64bce6dcda8bfdd518654e2f0c00646",
+        "note": "browser test r1 accepts net::ERR_CONNECTION_REFUSED for a background check in a real restart's gap"
       }
     },
     "chain_after_6ae37023": [
@@ -2092,30 +2112,34 @@
       "5512714c evidence (superseded)",
       "85f247c2 docs (superseded)",
       "976793dd code",
-      "fe5acb85 evidence",
+      "fe5acb85 evidence (superseded)",
+      "277c7f8a docs (superseded)",
+      "5a978621 code",
+      "d3032e5a code",
+      "c9870af7 evidence",
       "the docs commit that records this entry"
     ],
-    "commits_since_a0817c4": 28,
+    "commits_since_a0817c4": 32,
     "hashes": {
-      "code_sha256": "6d1d8ef5c8459031d078e885d91200c9e10a4c30d33265fa77996759d42178ba",
-      "package_sha256": "2bb31ec0537f400c23be3fdda0033865d19c6d015fbd0642f714013896a86b38"
+      "code_sha256": "af4d48d63cde94b598af649306e39b13c64bce6dcda8bfdd518654e2f0c00646",
+      "package_sha256": "d485199baa82f3f69faa6b15bc554b5ab53de7feb8c489a8d98503be6cdcd74c"
     },
-    "app_package_commit": "fe5acb85f12799667a2032dd2d03eb13a30c1e44",
-    "app_package_sha256": "2bb31ec0537f400c23be3fdda0033865d19c6d015fbd0642f714013896a86b38",
-    "app_package_git_tree": "14b32cd610889a361b68d9ce6a046e056bed4bc3",
+    "app_package_commit": "c9870af7c06e369358f05f9c5557908a63222f44",
+    "app_package_sha256": "d485199baa82f3f69faa6b15bc554b5ab53de7feb8c489a8d98503be6cdcd74c",
+    "app_package_git_tree": "a6bf70f868a613426d176943a842e4a2ec2860d3",
     "app_package_files": 350,
-    "app_package_bytes": 43248920,
+    "app_package_bytes": 43249666,
     "evidence_files": 176,
-    "evidence_bytes": 33934121,
+    "evidence_bytes": 33933463,
     "code_files": 174,
-    "code_bytes": 9314799,
+    "code_bytes": 9316203,
     "checks": {
-      "business_tests": "54/54 in apps/turnrow; 54/54 in a git archive of apps/turnrow at fe5acb8 with only PATH and LANG; examples/run.cjs exit 0",
+      "business_tests": "54/54 in apps/turnrow; 54/54 in a git archive of apps/turnrow at c9870af with only PATH and LANG; examples/run.cjs exit 0",
       "consistency_realism": "exit 0",
       "verifier": {
         "checks": 49,
         "passed": true,
-        "package_sha256": "2bb31ec0537f400c23be3fdda0033865d19c6d015fbd0642f714013896a86b38"
+        "package_sha256": "d485199baa82f3f69faa6b15bc554b5ab53de7feb8c489a8d98503be6cdcd74c"
       },
       "walkthrough": {
         "checks": 83,
@@ -2130,14 +2154,14 @@
       },
       "pictures": "check-pictures ok, 77 pictures, 4,883,084 bytes",
       "coverage": "byte-identical to coverage.json",
-      "offline_rebuild": "git archive of 976793d: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "offline_rebuild": "git archive of d3032e5: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
       "browser": {
         "passed": true,
         "checks": 229,
         "steps": 156,
         "sequences": 23,
         "mcp_confirmations": 468,
-        "image_requests": 1299,
+        "image_requests": 1280,
         "page_states_scanned": 156,
         "scan_hits": 0,
         "refusals": {
@@ -2148,35 +2172,49 @@
         },
         "browser": "Google Chrome 159.0.8154.107",
         "playwright": "1.56.1",
-        "code_commit": "976793dd019c254d311eef235061377c7eba4c7e",
+        "code_commit": "d3032e5abda0ae37ae02dc0d88893d60651d14ad",
         "code_tree_clean": true,
         "steps_of_this_audit": {
           "d1": "steps 1-3 and 7 changed; 8-13 new (13 steps)",
           "l1": "relist and partial-sale edits at one instant, 1360 and 390 px (4 steps)",
           "v1": "dialogs at 390 px; the cue while a page reads (2 steps)"
-        }
+        },
+        "failed_attempt": "an evidence run on 5a97862 failed its console check once: net::ERR_CONNECTION_REFUSED in r1 (a background check in a real Host restart's gap); d3032e5 accepts that line and its run passed"
       },
       "load_check": {
         "passed": true,
         "totals": {
           "page_answers": 180,
-          "page_400_403": 0,
-          "busy_answers": 0,
-          "busy_asked_again_ok": 0,
+          "page_400_403": 1,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
           "other_refusals": 0,
           "reached_screen": 0,
           "busy_pages": 0,
           "status_errors": 0,
-          "background_checks": 117,
+          "background_checks": 116,
           "background_warnings": 0,
           "raw_text_on_screen": 0,
-          "mcp_reads_ok": 2385,
-          "mcp_reads_locked": 0
+          "mcp_reads_ok": 2543,
+          "mcp_reads_locked": 2
         }
       },
-      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 9584d00 and on 976793d gave the same facts",
-      "merge_with_main": "git merge-tree --write-tree of fe5acb8 with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only again on 2026-12-16, unchanged; not merged) is clean (merged tree 8798d4b2c3423011860784041ef709eb118298f0); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 54/54",
-      "same_instant_enumeration": "every sequence of up to five actions at one instant (price edit; split pairs_only, any or no_single_left; sale of one or two; delist; seller cancellation; a new listing of the held seats) on four seats listed at that instant or before: to depth 4, 443 invalid_seed on 99c261e, 3 on 9584d00, 0 on 976793d; to depth 5 on 976793d, 32,580 sequences, 20,824 committed, 2,330 refused with documented codes, 0 invalid_seed"
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 9584d00, 976793d and d3032e5 gave the same facts",
+      "merge_with_main": "git merge-tree --write-tree of c9870af with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only again on 2026-12-16, unchanged; not merged) is clean (merged tree d9799d1dd9d4f22092710948b8372e76afc3c16d); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 54/54",
+      "same_instant_enumeration": "every sequence of up to five own-listing actions at one instant (price edit; split pairs_only, any or no_single_left; sale of one or two; delist; seller cancellation; a new listing of the held seats), each acting on the newest active listing, on four seats listed at that instant or before, with the state checked after every committed step: to depth 4, failures (invalid_seed or state) 442 on 99c261e, 9 on 9584d00, 6 on 976793d, 0 on d3032e5; to depth 5 on d3032e5, 32,562 sequences, 20,806 committed, 2,332 refused with documented codes, 0 failures",
+      "cross_kind_probe": "the final review's six sequences on d3032e5: the resold seat reads sold; the other five, all pre-existing, still answer invalid_seed (known_limits_pre_existing)"
+    },
+    "known_limits_pre_existing": {
+      "note": "the same on 99c261e; records of different kinds made at one instant are still compared by time alone; a general fix needs one order across record kinds (the activity log's seq is the candidate), left for the lead's decision",
+      "user_actions": [
+        "match_lowest listing; market.update adds a cheaper listing; a sale at the matched price; purchases.create buys out that cheaper listing, all at one instant: invalid_seed",
+        "in a reschedule refund window: list the bought tickets, delist them, purchases.refund, all at one instant: invalid_seed"
+      ],
+      "infra_events": [
+        "show.change postponing a show at the instant a listing for it was made",
+        "market.update repricing a market listing at the instant of a purchase from it",
+        "purchase.deliver at the instant of a not_delivered claim on that purchase"
+      ]
     }
   }
 }
