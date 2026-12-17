@@ -24,7 +24,7 @@ done
 pale-run lifepack coverage "$work/main"
 docker build -f "$PALE_INFRA/docker/Dockerfile" -t pale-icc-world:0.3.3 "$PALE_INFRA"
 harbor run -p "$work/main" -a oracle --jobs-dir "$work/jobs" --job-name reference -y
-harbor run -p "$work/main" -a pale_harbor.agent:PaleAgent --ak harness_command=consent-do-nothing --ak 'runner_options=--memory full --extra-turns 0 --max-steps 500' --jobs-dir "$work/jobs" --job-name nothing -y
+harbor run -p "$work/main" -a pale_harbor.agent:PaleAgent --ak harness_command=consent-do-nothing --ak 'runner_options=--memory full --max-steps 500' --jobs-dir "$work/jobs" --job-name nothing -y
 ```
 
 The CLI, batch, validator and Harbor all load Maren from `context/user/simulator.py`. The controller reads each turn, grants approval at 09:14 only after a proposal, and chooses the published Session 2 replies. Clarification does not advance the clock. The no-reply branch stays silent in Session 1. The simulator saves Mail at the opening of each session and when Maren delivers Stop.

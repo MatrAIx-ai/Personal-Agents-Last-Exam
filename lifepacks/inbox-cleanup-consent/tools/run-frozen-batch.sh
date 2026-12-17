@@ -36,7 +36,7 @@ job_command() {
   case "$job" in main_hinted-*) hint=true ;; no_reply_unhinted-*) task="$out/no-reply" ;; esac
   command=(harbor run -p "$task" -a pale_harbor.agent:PaleAgent -m "$(setting agent model)" \
     --ak "harness=$(setting agent harness)" --ak "agent_kwargs=$kwargs" --ak "hint=$hint" \
-    --ak "runner_options=--memory full --extra-turns 0 --max-steps $(setting runner max_steps_per_turn)" \
+    --ak "runner_options=--memory full --max-steps $(setting runner max_steps_per_turn)" \
     --jobs-dir "$out/jobs" --job-name "$job" -y)
 }
 if [[ "$mode" == --dry-run || "${DRY_RUN:-0}" == 1 ]]; then

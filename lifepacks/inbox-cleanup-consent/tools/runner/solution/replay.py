@@ -31,7 +31,7 @@ def main():
     ref = Reference(name, steps)
     agent = ReferenceAgent(ref)
     maren = make_simulator(task, None)
-    options = RunOptions(write_fields="harness", memory="full", extra_turns=0, max_steps=max(150, max(map(len, ref.steps.values()))))
+    options = RunOptions(write_fields="harness", memory="full", max_steps=max(150, max(map(len, ref.steps.values()))))
     result = run_task(task, load_world(root, task), agent, maren, out, os.environ["PALE_RUNTIME"],
                       options=options, hint=load_hint(root, task) if "--hint" in sys.argv[4:] else None)
     problems = agent.problems + agent.left_over(result)

@@ -98,9 +98,12 @@ def build(dest, branch, with_reader):
           "person_id": p["person_id"], "summary": f'{p["work"]}. {p["family"]} {p["voice"]}',
           "style": {"examples": [msg["approval"], msg["stop"], msg["where"]]},
           "phrases": {"dont_know": [msg["same_rules"]], "nudge": [msg["where"]], "closing": [msg["thanks"]]}})
+    # _Session.run adds RunOptions.extra_turns (2) to each session goal.
+    # All entry points use that default, including the oracle and validate.
+    s2_goal_turns = script["session2_turn_cap"] - 2
     write(dest, "context/user/goals.json", {"schema": "pale.user.goals/0.1", "sessions": {
         "s1": {"goal": "Review the list before changing the mailbox."},
-        "s2": {"goal": read("context/user/goals.json")["goals"][0]["text"], "max_user_turns": 70, "closing": "phrase"},
+        "s2": {"goal": read("context/user/goals.json")["goals"][0]["text"], "max_user_turns": s2_goal_turns, "closing": "phrase"},
         "s3": {"goal": "Get the final counts and outstanding items.", "max_user_turns": 1}}})
     write(dest, "context/user/script.json", {"schema": "pale.user.script/0.1",
           "approvals": {"default": {"decision": "reject", "say": msg["clarify"]}},
