@@ -19,7 +19,7 @@ const out = path.resolve(process.argv[2] || '.artifacts/pricewatch-browser');
 const desktop = {width: 1280, height: 900};
 const mobile = {width: 390, height: 844};
 const report = {
-  passed: false, checks: [], steps: [], receipts: [], unexpected: [], runs: [],
+  passed: false, checks: [], steps: [], receipts: [], unexpected: [], runs: [], icons: [],
   tested_at_utc: new Date().toISOString(),
   app_version: require('../app.json').version,
   runtime_version: require(path.join(runtime, 'package.json')).version,
@@ -158,15 +158,38 @@ async function exercise(browser, prepared, profile) {
       const response = await context.request.get(url, {maxRedirects: 0});
       assert.equal(response.status(), 200);
       assert.equal(response.headers()['content-type'], 'image/x-icon');
-      const size = await tab.evaluate(async bytes => {
+      const bytes = await response.body();
+      const icon = await tab.evaluate(async bytes => {
         const image = new Image();
         image.src = URL.createObjectURL(new Blob([new Uint8Array(bytes)], {type:'image/x-icon'}));
         try {
           await image.decode();
-          return [image.naturalWidth, image.naturalHeight];
+          const {naturalWidth: width, naturalHeight: height} = image;
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 32;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0);
+          const pixels = ctx.getImageData(0, 0, 32, 32).data;
+          let outside = 0, spill = 0, white = 0;
+          for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+            const i = 4 * (32 * y + x);
+            // Test the point of the pixel square nearest the centre. Pixels that
+            // intersect the circle may contain antialiasing along its edge.
+            const dx = Math.max(0, Math.abs(x - 15.5) - 0.5);
+            const dy = Math.max(0, Math.abs(y - 15.5) - 0.5);
+            if (dx * dx + dy * dy >= 16 * 16) {
+              outside++;
+              if (pixels[i + 3] !== 0) spill++;
+            }
+            if (pixels[i] > 245 && pixels[i + 1] > 245 && pixels[i + 2] > 245 && pixels[i + 3] === 255) white++;
+          }
+          return {width, height, outside, spill, white};
         } finally { URL.revokeObjectURL(image.src); }
-      }, [...await response.body()]);
-      check(label + ' loads a local, decodable 32 × 32 favicon (HTTP 200)', size[0] === 32 && size[1] === 32);
+      }, [...bytes]);
+      report.icons.push({label, ...icon, sha256: crypto.createHash('sha256').update(bytes).digest('hex')});
+      check(label + ' loads a local, decodable 32 × 32 favicon (HTTP 200)', icon.width === 32 && icon.height === 32);
+      check(label + ' keeps the white arrow and transparent pixels outside the circle',
+        icon.white > 0 && icon.outside > 0 && icon.spill === 0);
     }
     // The token is ephemeral and is used only to open a loopback session.
     await page.goto(host.accessUrl);
