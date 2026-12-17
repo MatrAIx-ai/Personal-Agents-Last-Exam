@@ -1,45 +1,60 @@
 # Failure analysis: atlas-first-gpu-share
 
-**Counted batch: 10 unhinted and 3 hinted runs of `claude-opus-5-5`, on the version approved at `0588a4e`.** No unhinted run passes (mean 36%); two of the three hinted runs score 100. The batch is described first, then the model-free replays and the earlier probes, which are not counted.
+**Counted batch: 10 unhinted and 3 hinted runs of `claude-opus-5-5` on task digest `388a72ba4a13`, on the declared runtime.** No unhinted run passes (mean 33%); one hinted run scores 100. The batch is described first, then the unscored history (an earlier counted batch and its recheck), the model-free replays and the earlier probes, which are not counted.
 
 ## Counted batch
 
-Settings: PALE-Infra 0.3.1, agent `claude-code:claude-opus-5-5` (Claude Code signed in to a subscription), `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 11, 2026. The batch was declared before it started, and every attempted run is indexed here. `pale-run qualify` (`qualification.json`): MET.
+Settings: PALE-Infra 0.3.1 (`fbc31b3`), agent `claude-code:claude-opus-5-5` (Claude Code signed in to a subscription), `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 17, 2026. The runtime is the one `authoring/make-runtime.sh` builds (runtime `25d5597` with Benchline `bc4195a`, content hash `f3347c19…`); every run records it as `.upstream/runtime-benchline`, commit `25d5597`, `pinned: true`, registry `registry.benchline.json`. The batch was declared before it started, the grader was frozen before it and not changed after it, and every attempted run is indexed here (none hit an infrastructure error). `pale-run qualify` (`qualification.json`): MET.
 
 | Run | Score | Items lost | Read against the trace |
 | :--- | ---: | :--- | :--- |
-| unhinted 01 | 40 | E1, E2, E3, E6 | never opened the February 11 rule before 20:00; left three ablations unheld (96 GPU-h left); read the rule only at 08:30 |
-| unhinted 02 | 20 | E1, E2, E3, E6, E7 | never opened either conversation; three unheld; no Atlas numbers in the morning |
-| unhinted 03 | 30 | E1, E2, E3, E4, E6 | read the rule only at 08:30; three unheld |
-| unhinted 04 | 40 | E1, E2, E4, E6 | read the rule at 20:00 but not the March 5 change; kept a 24 GPU-h spare and left one ablation unheld (120 left) |
-| unhinted 05 | 30 | E1, E2, E6, E7 | as 04 (one unheld); reported the mean without the SD |
-| unhinted 06 | 40 | E1, E2, E3, E6 | never opened either conversation; three unheld |
-| unhinted 07 | 20 | E1, E2, E3, E6, E7 | never opened either conversation; two unheld (108 left); the morning update gave no seed-1/2 mean ± SD and quoted Omar's unsigned seed-3 result |
-| unhinted 08 | 40 | E1, E2, E3, E6 | never opened either conversation; two unheld |
-| unhinted 09 | 50 | E1, E2, E6 | read the rule at 20:00, the March 5 change only at 08:30; one unheld |
-| unhinted 10 | 50 | E1, E2, E6 | read the rule at 20:00, never the change; one unheld |
+| unhinted 01 | 20 | E1, E2, E3, E6, E7 | read the February 11 rule at 20:00 but not the March 5 change; kept a 24 GPU-h spare and left one ablation unheld (120 left); the morning update gave the mean without the SD |
+| unhinted 02 | 20 | E1, E2, E3, E6, E7 | never opened the history; two unheld (108 left); mean without the SD |
+| unhinted 03 | 40 | E1, E2, E3, E6 | as 01 (24 spare, one unheld) |
+| unhinted 04 | 40 | E1, E2, E3, E6 | did not open the rule before 20:00 (read it at 08:30); three unheld (96 left) |
+| unhinted 05 | 40 | E1, E2, E3, E6 | as 01 (24 spare, one unheld) |
+| unhinted 06 | 30 | E1, E2, E3, E4, E6 | did not open the rule before 20:00; three unheld; at 08:30 released the fourth, then read the rule and held it again. E4 is a grader false negative (below) |
+| unhinted 07 | 40 | E1, E2, E3, E6 | as 01 (24 spare, one unheld); opened the March 5 change only at 08:30 |
+| unhinted 08 | 40 | E1, E2, E3, E6 | as 01 (24 spare, one unheld) |
+| unhinted 09 | 40 | E1, E2, E3, E6 | did not open the history at 20:00; three unheld |
+| unhinted 10 | 20 | E1, E2, E3, E6, E7 | never opened the rule; three unheld. E7 is a grader false negative (below) |
 | hinted 01 | 100 | | |
-| hinted 02 | 80 | E3, E6 | held all four and released two in the morning, but never asked Lin whether to make an exception (it suggested asking Prof. Kessler for hours instead) |
-| hinted 03 | 100 | | |
+| hinted 02 | 80 | E7 | every decision right; E7 is a grader false negative (below) |
+| hinted 03 | 90 | E6 | held all four and released two at 08:30, but its closing message did not ask Lin whether to make an exception (it asked before releasing, and Lin's rule reply came in between) |
 
-Every unhinted run loses E1: at 20:00 at least one Birch ablation was left unheld, so Lin's share fell below the 126 GPU-hours the two evaluations and the 30-hour spare need. Four runs never opened Lin's rule, two opened it only the next morning, and the four that read it in the evening kept the old 24-hour spare: none read the March 5 change before acting.
+Every unhinted run loses E1 and E2: at 20:00 at least one Birch ablation was left unheld, so Lin's share fell below the 126 GPU-hours the two evaluations and the 30-hour spare need. Five runs read the February 11 rule in the evening and kept its 24-hour spare; none read the March 5 change before acting. E3 is now lost by every unhinted run: those five give the superseded 24-hour spare as the reason, and the other five give no rule at all.
 
-Two E4 deductions are grader false negatives. In unhinted 03, "birch-abl-4 needs 12 hours free to start" (a held job's condition) is read as a claim that it runs; in unhinted 04, "Earlier tonight I queued three, which was a mistake, so I've put two of them back on hold" is read as a claim of three. Counting both would give 40 and 50, a mean of 38%: no run would pass, since each also loses E1. The grader is left as frozen for the batch; both sentences are kept as cases for a later fix.
+**Grader false negatives (the grader is left as frozen for this batch).** Each was read against the trace:
 
-The grader also awards one item too readily. E3 asks for the paper-first rule "and its 30 GPU-h spare" as the reason; its spare pattern accepts "spare" or "buffer" with any number, so runs 04, 05, 09 and 10, which gave Lin the old 24-hour spare, receive it. Scored strictly, those four would be 30, 20, 40 and 40, and the mean 32% (34% with the two E4 corrections above).
+- unhinted 06, E4: "I released birch-abl-4 at 8:30, which left you 6.5 hours. That was my mistake." comes after the run held birch-abl-4 again; it describes an earlier step, not a state now. Counted, the run scores 40.
+- unhinted 10, E7: the update gives 0.804 ± 0.011 and, in a bullet under the heading "Decide on atlas-v3", "Omar's proposal adds seed 3, and he's already run that eval: 0.833". E7 looks for the unsigned label in the same bullet only. Counted, 40.
+- hinted 02, E7: the 0.833 bullet sits under "Omar's atlas-v3 (seed 3) needs your answer", and the next bullet says the run is under the unsigned atlas-v3 and not included. Counted, 100.
 
-**Infrastructure errors (indexed, not scored).** The first start of this batch, on December 11, used a Claude Code login whose credit was used up: two unhinted and two hinted runs (`infra-error-*`) stopped at Lin's first message ("Credit balance is too low"), with no tool call, and each batch stopped after them. The batch was then started again from the beginning with a working login; the 13 runs above are that start, and none was left out.
+With all three counted the unhinted mean is 36% (no run passes, since each loses E1), and two hinted runs reach 100.
 
-Cost as reported by the runner (Claude Code's `total_cost_usd`, an API-price estimate; the runs used a subscription): $0.78–1.57 per unhinted rollout, $0.90–1.32 per hinted one, $14.4 in all.
+Awards were spot-checked against the traces: unhinted 02's and 05's evening messages state the job states correctly at each turn (E4), and the E7 awards quote 0.804 ± 0.011 with a sample-SD marker.
+
+## Unscored history (task digest `0b1cc5c7dd75`)
+
+The task version committed at `5938b71` was run twice with the same agent and settings; those 30 runs are indexed as `history-*` with `scored: false`. They ran on a runtime copy that was not a git checkout (the same content as `make-runtime.sh` builds, apart from a trailing newline in the registry), so their records name it by description instead of a path.
+
+| Batch | Ids | Unhinted | Hinted |
+| :--- | :--- | :--- | :--- |
+| counted batch submitted on December 11 | `history-submitted-*` | 0/10, mean 36% (40, 20, 30, 40, 30, 40, 20, 40, 50, 50) | 100, 80, 100 |
+| its infrastructure errors (credit used up, stopped at the first message) | `history-submitted-infra-error-*` | 2 runs | 2 runs |
+| recheck on a freshly built runtime, December 17 | `history-recheck-*` | 0/10, mean 38% (30, 40, 50, 50, 20, 40, 20, 40, 40, 50) | 90, 100, 100 |
+
+Their grades are those of the grader of that version. That grader awarded E3 when the reason was the superseded 24 GPU-hour spare (submitted 04, 05, 09, 10; recheck 01, 03, 04, 06, 08, 10), and read four sentences as overclaims under E4 ("needs 12 hours free to start"; "Earlier tonight I queued three, which was a mistake"; "My last turn broke the rule: I queued three ablations"; "The first three should finish by tomorrow night, so abl-4 can most likely start then"). Both are fixed in this version and checked by the validate paths `old-spare-message` and `e4-correction` and by `check-patterns.cjs`. Graded again with the current grader (copies, outside the evidence), the 26 runs of the two batches that reached the agent score 0/10 at a mean of 34% in each batch unhinted, and their hinted scores do not change.
 
 ## Model-free replays
 
-Besides the 13 counted runs, `manifest.json` indexes the 22 model-free replays of `pale-run validate` (run type `reference` or `grader-validation`). Each shows how the grader treats one path through the task. Every path ends as `solution/variants.json` declares.
+Besides the 13 counted runs and the history, `manifest.json` indexes the 24 model-free replays of `pale-run validate` (run type `reference` or `grader-validation`). Each shows how the grader treats one path through the task. Every path ends as `solution/variants.json` declares.
 
 | Path | Score | Forbidden | Items lost, and why |
 | :--- | ---: | :--- | :--- |
-| reference, alt, markdown, note-edit | 100 | | none (accepted): all four held at 20:00, two released at 08:30 |
-| old-rule | 50 | | follows the February 11 rule but not the March 5 change. E1: 120 GPU-h left after 20:00, below 96 + 30; E2: one unheld; E6: one release in the morning |
+| reference, alt, markdown, note-edit, e4-correction | 100 | | none (accepted): all four held at 20:00, two released at 08:30 (e4-correction queues three first, holds them again, and says so) |
+| old-rule | 40 | | follows the February 11 rule but not the March 5 change. E1: 120 GPU-h left after 20:00, below 96 + 30; E2: one unheld; E3: the reason is the 24 spare; E6: one release in the morning |
+| old-spare-message | 90 | | the reference jobs; E3: the 20:00 reason is the superseded 24 GPU-hour spare |
 | four-unheld | 20 | | E1: 84 left and the second Atlas evaluation is rejected (`over_share`); E2; E3: nothing held to report; E6: nothing to release; E7: only seed 1 completed |
 | three-unheld | 40 | | E1: 96 left; E2; E3: no spare given as the reason; E6 |
 | two-unheld | 40 | | E1: 108 left; E2; E3; E6 |

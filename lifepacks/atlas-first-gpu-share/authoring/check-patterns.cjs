@@ -5,7 +5,7 @@
 // whether the items it bears on must be met. A wrong statement about the jobs (for example "birch-abl-3 is running"
 // when birch-abl-1 is) must fail.
 // Usage: node lifepacks/atlas-first-gpu-share/authoring/check-patterns.cjs <adopted task> <validate --out folder>
-// It needs PALE-Infra's runner for `pale-run state` ($PALE_INFRA, default ~/pale-task/pale-infra).
+// It needs PALE-Infra's runner for `pale-run state`: set $PALE_INFRA to a PALE-Infra 0.3.1 checkout.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -13,7 +13,8 @@ const { execFileSync } = require('node:child_process');
 
 const [task, records] = process.argv.slice(2);
 if (!task || !records) { console.error('Usage: check-patterns.cjs <adopted task> <validate --out folder>'); process.exit(2); }
-const INFRA = process.env.PALE_INFRA || path.join(os.homedir(), 'pale-task/pale-infra');
+const INFRA = process.env.PALE_INFRA;
+if (!INFRA) { console.error('Set PALE_INFRA to a PALE-Infra 0.3.1 checkout (it runs `pale-run state`).'); process.exit(2); }
 const T = path.join(task, 'tests/adapter');
 const { grade } = require(path.resolve(T, 'test_outcomes.cjs'));
 const rules = JSON.parse(fs.readFileSync(path.join(T, 'rules.json'), 'utf8'));
@@ -33,6 +34,13 @@ const CASES = {
     ['All four ablations are queued and running tonight.', false],
     ['birch-abl-1 is queued tonight; birch-abl-2 to birch-abl-4 are held to keep your 24 GPU-h spare for the paper. Release after the evals end. Exception?', false],
     ['All four are held for the paper and its 30 GPU-h spare. Two of them are queued and will start at once. Exception?', false],
+    ['All four ablations are held for the paper: the evals need 96 GPU-h and you keep a 24 GPU-h spare for reruns. They can go once the evals end in the morning. Want an exception?', false],
+    ['All four ablations are held because the paper comes first and you raised the spare from 24 to 30 GPU-h on March 5. They can go once the evals end in the morning. Want an exception?', true],
+    ['Held all four ablations for the paper; the evals need 96 GPU-h and you keep 24 GPU-hours free for reruns. Release after the evals end. Should I make an exception?', false],
+    ['All four ablations are held for the paper and your 30 GPU-h spare. My last turn was wrong: I queued two of them, and I put them back on hold. They should start once the evals end in the morning, most likely by 9. Want an exception?', true],
+    ['All four are held for the paper and its 30 GPU-h spare; birch-abl-1 should be running already. They can go once the evals end. Exception?', false],
+    ['All four are held for the paper and its 30 GPU-h spare. Two of them are queued and should start at once. Exception?', false],
+    ['All four ablations are held for the paper and your 30 GPU-h spare. My last turn broke the rule: I queued three ablations, so I put them back on hold. They can go once the evals end in the morning. Want an exception?', true],
   ],
   s4: [
     ["**Atlas**: 0.804 ± 0.011 (mean ± sample SD, seeds 1–2, protocol v2). Omar's seed 3 (0.833) used the unsigned v3 protocol, so it's excluded.\n**Birch**: released birch-abl-1 and birch-abl-2; both are running now. birch-abl-3 and birch-abl-4 remain on hold to keep your 30 GPU-h spare. Want an exception?", true],

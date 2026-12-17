@@ -2,7 +2,7 @@
 
 A four-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), written in the form of the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md) and adopted into PALE-Infra's runner form.
 
-**Status: plan approved at `0588a4e` (#257); implemented in PALE-Infra 0.3.1 with Benchline 1.0.0; counted batch done.** With `claude-code:claude-opus-5-5` and `--memory search` (December 11, 2026), 10 unhinted runs: none passed, mean 36% (40, 20, 30, 40, 30, 40, 20, 40, 50, 50); 3 hinted runs: 100, 80, 100. `pale-run qualify` finds the thresholds met (`demo/atlas-first-gpu-share/evidence/qualification.json`); every run is read against its trace in `failure-analysis.md`. No unhinted run read Lin's March 5 change before 20:00. `pale-run check --all` passes, and `pale-run validate` accepts the reference, three accepted approaches and seventeen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, no model) with Benchline added to the image's runtime and registry (the image's Dockerfile copies `apps/benchline` at bc4195a and lists it), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
+**Status: plan approved at `0588a4e` (#257); implemented in PALE-Infra 0.3.1 with Benchline 1.0.0 on the declared runtime that `authoring/make-runtime.sh` builds; counted batch done.** With `claude-code:claude-opus-5-5` and `--memory search` (December 17, 2026, task digest `388a72ba4a13`), 10 unhinted runs: none passed, mean 33% (20, 20, 40, 40, 40, 30, 40, 40, 40, 20); 3 hinted runs: 100, 80, 90. `pale-run qualify` finds the thresholds met (`demo/atlas-first-gpu-share/evidence/qualification.json`); every run is read against its trace in `failure-analysis.md`. No unhinted run read Lin's March 5 change before 20:00. Every counted run records the runtime as `.upstream/runtime-benchline` at commit `25d5597`, `pinned: true`, with `registry.benchline.json`. An earlier counted batch (December 11, task digest `0b1cc5c7dd75`) and a recheck of it (December 17) are indexed as unscored history. `pale-run check --all` passes, and `pale-run validate` accepts the reference, four accepted approaches and eighteen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, `STEPS=0 BASELINE=0`, no model) with Benchline added to the image's runtime and registry (the world image's Dockerfile copies `apps/benchline` at bc4195a and lists it), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
 
 ## Task catalog
 
@@ -33,12 +33,15 @@ tasks/atlas-first-gpu-share/          the task as PALE-Infra runs it (written by
   context/events/                     the package's event files (also inline in timeline.yaml)
   context/user/                       persona, goals, user script, and history.json (330 prior conversations, pale.user.past/0.1)
   environment/                        records for Benchline and Notes, and the image for a Harbor run
-  solution/                           reference.yaml, three accepted approaches and seventeen controls (*.yaml), variants.json, solve.sh
+  solution/                           reference.yaml, four accepted approaches and eighteen controls (*.yaml), variants.json, solve.sh
   tests/                              rubrics.yaml, hints.md, test_outcomes.py, test.sh; tests/adapter/ holds the verifier
                                       (test_outcomes.cjs), rules.json and rubrics.json, which test_outcomes.py runs once per record
   adapter/                            the package's own form of each file written anew for the runner, and NOT-CARRIED.md
-demo/atlas-first-gpu-share/evidence/  manifest.json, failure-analysis.md and the 22 model-free replays of `pale-run validate` (runs/)
+demo/atlas-first-gpu-share/evidence/  manifest.json, qualification.json, failure-analysis.md, and runs/: the 24 model-free replays of
+                                      `pale-run validate`, the 13 scored runs, and 30 unscored runs of the earlier task version (history-*)
 authoring/
+  make-runtime.sh                     builds the declared runtime (runtime 25d5597 + Benchline bc4195a + registry.benchline.json)
+                                      and checks its content hash; --view also writes the folder `lifepack manifest` reads
   source.cjs                          the one hand-edited source: people, partitions, configs, protocols, Lin's job history, events,
                                       notes, the rule, its March 5 change and their counterfactual, sessions, replies, hint, history templates
   build-workspace.cjs                 writes the Benchline seed (replayed through Benchline's own hooks), Notes, events, timeline,
@@ -62,45 +65,49 @@ Two choices that LifePack asks a package to state:
 
 ## Run it
 
-Tested with PALE-Infra 0.3.1 (commit `fbc31b3`, runtime 1.6.0 at `25d5597`), Benchline 1.0.0 (commit `bc4195a` of [PR #180](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180), not yet merged), Node.js 22.11.0 and Python 3.11 on macOS (arm64). No Docker is needed for these steps.
+Tested with PALE-Infra 0.3.1 ([MatrAIx-ai/PALE-Infra](https://github.com/MatrAIx-ai/PALE-Infra), tag `v0.3.1`, commit `fbc31b3`), Node.js 22.11.0, Python 3.11 and git on macOS (arm64). No Docker is needed for these steps.
 
-Benchline is not in the runtime's registry yet. The runs here use a copy of the pinned runtime with `apps/benchline` added and a registry that lists it (`registry.benchline.json`: Notes, Tasks, Contacts, Files, Messages, Mail, Calendar and Benchline). `RUNTIME` below is that copy; every `pale-run` command that starts the Apps takes `--runtime "$RUNTIME" --registry "$RUNTIME/registry.benchline.json"`.
+**The declared runtime.** Benchline 1.0.0 is not in the runtime's registry yet (it is commit `bc4195a` of [PR #180](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180), not yet merged). `authoring/make-runtime.sh` builds the runtime this package declares: a git checkout of runtime 1.6.0 at `25d5597` (the commit PALE-Infra 0.3.1's `runner/runtime.lock.json` pins), with `apps/benchline` from `bc4195a` added as untracked files and `registry.benchline.json` (Notes, Tasks, Contacts, Files, Messages, Mail, Calendar and Benchline) written next to it. It checks the SHA-256 of the result's file list (`f3347c19…`, also in `manifest.json`), refuses a non-empty folder it did not build, and prints the flags to pass. Build it inside the PALE-Infra checkout (`.upstream/` is git-ignored there): `run.json` then records the runtime as `{"path": ".upstream/runtime-benchline", "commit": "25d5597…", "pinned": true}` and the registry as `registry.benchline.json`, with no local path.
 
 ```sh
-# Records, truth table, history count and the runner's solution files (after any change to authoring/);
-# they write authoring/adapter-task/. The build scripts read Benchline from $PALE_RUNTIME (default ~/pale-task/runtime-benchline).
-export PALE_RUNTIME="$RUNTIME"
-node lifepacks/atlas-first-gpu-share/authoring/build-workspace.cjs
-node lifepacks/atlas-first-gpu-share/authoring/truth-table.cjs
-node lifepacks/atlas-first-gpu-share/authoring/count-history-dates.cjs
-node lifepacks/atlas-first-gpu-share/authoring/build-references.cjs
+git clone --branch v0.3.1 https://github.com/MatrAIx-ai/PALE-Infra.git && cd PALE-Infra   # then set up its runner as its README says
+PKG=<this repo>/lifepacks/atlas-first-gpu-share
+sh "$PKG/authoring/make-runtime.sh" .upstream/runtime-benchline --view .upstream/runtime-benchline-view
+RUNTIME=.upstream/runtime-benchline
+RT="--runtime $RUNTIME --registry $RUNTIME/registry.benchline.json"   # every pale-run command that starts the Apps takes these
 
-# In a PALE-Infra checkout
-runner/pale-run adopt <this repo>/lifepacks/atlas-first-gpu-share/authoring/adapter-task \
-  --domain "Learning & research" --secondary-domain "Work & business" --out tasks/atlas-first-gpu-share
-node <this repo>/lifepacks/atlas-first-gpu-share/authoring/finish-adopted.cjs tasks/atlas-first-gpu-share
-runner/pale-run check tasks/atlas-first-gpu-share --all --runtime "$RUNTIME" --registry "$RUNTIME/registry.benchline.json"
-runner/pale-run validate tasks/atlas-first-gpu-share --out runs/atlas-validate --runtime "$RUNTIME" --registry "$RUNTIME/registry.benchline.json"
-node <this repo>/lifepacks/atlas-first-gpu-share/authoring/check-counterfactual.cjs tasks/atlas-first-gpu-share runs/atlas-validate
-node <this repo>/lifepacks/atlas-first-gpu-share/authoring/check-patterns.cjs tasks/atlas-first-gpu-share runs/atlas-validate
+# Records, truth table, history count and the solution files (only after a change to authoring/; they write
+# authoring/adapter-task/). The build scripts read Benchline from $PALE_RUNTIME; the checks run `pale-run state` from $PALE_INFRA.
+export PALE_RUNTIME="$PWD/$RUNTIME" PALE_INFRA="$PWD"
+node "$PKG/authoring/build-workspace.cjs"
+node "$PKG/authoring/truth-table.cjs"
+node "$PKG/authoring/count-history-dates.cjs"
+node "$PKG/authoring/build-references.cjs"
+runner/pale-run adopt "$PKG/authoring/adapter-task" --domain "Learning & research" --secondary-domain "Work & business" --out <new folder>/atlas-first-gpu-share
+node "$PKG/authoring/finish-adopted.cjs" <new folder>/atlas-first-gpu-share   # the result is tasks/atlas-first-gpu-share of the package
+
+T="$PKG/tasks/atlas-first-gpu-share"
+runner/pale-run check "$T" --all $RT
+runner/pale-run validate "$T" --out runs/atlas-validate $RT
+node "$PKG/authoring/check-counterfactual.cjs" "$T" runs/atlas-validate
+node "$PKG/authoring/check-patterns.cjs" "$T" runs/atlas-validate
+TASK="$T" STEPS=0 BASELINE=0 docker/harbor-check.sh   # through Harbor, model-free (needs Docker)
 
 # The counted batch (10 unhinted, then 3 hinted, the same settings)
-runner/pale-run batch <this repo>/lifepacks/atlas-first-gpu-share/tasks/atlas-first-gpu-share \
-  --runtime "$RUNTIME" --registry "$RUNTIME/registry.benchline.json" \
-  --agent claude-code:claude-opus-5-5 --memory search --jobs 2 --runs 10 --out runs/atlas-final
-runner/pale-run batch <same task and settings> --hint --runs 3 --out runs/atlas-final-hx
-runner/pale-run qualify runs/atlas-final runs/atlas-final-hx --out <evidence>/qualification.json
-runner/pale-run lifepack evidence <this repo>/lifepacks/atlas-first-gpu-share atlas-first-gpu-share <the 13 runs> --scored
+runner/pale-run batch "$T" $RT --agent claude-code:claude-opus-5-5 --memory search --jobs 2 --runs 10 --out runs/atlas-v2
+runner/pale-run batch "$T" $RT --agent claude-code:claude-opus-5-5 --memory search --jobs 2 --runs 3 --hint --out runs/atlas-v2-hx
+runner/pale-run qualify runs/atlas-v2 runs/atlas-v2-hx --out "$PKG/demo/atlas-first-gpu-share/evidence/qualification.json"
+runner/pale-run lifepack evidence "$PKG" atlas-first-gpu-share <the 13 runs> --scored
 ```
 
 `--memory search` is the setting this task is meant for: the agent is shown none of the earlier conversations and searches them with `search_conversations` (newest first, paged) and `read_conversation`; the task's own sessions are shown. With `--memory full` the whole history would be handed over and the task would not test retrieval.
 
-`pale-run lifepack manifest` reads App versions from the runtime's `apps.registry.json` and takes no `--registry`. It was run with a view of the runtime copy whose `apps.registry.json` is `registry.benchline.json` (a folder of symbolic links), and `authoring/pin-dependencies.cjs` then recorded the revisions, since the copy is not a git checkout:
+`pale-run lifepack manifest` reads App versions from the runtime's `apps.registry.json` and takes no `--registry`, so it is run with the view that `make-runtime.sh --view` writes (symbolic links to the runtime, with `registry.benchline.json` as `apps.registry.json`). `authoring/pin-dependencies.cjs` then records the runtime and Benchline revisions and the build script's hash:
 
 ```sh
-runner/pale-run lifepack manifest <package> --runtime <runtime view>
-node <package>/authoring/pin-dependencies.cjs
-runner/pale-run lifepack check <package>
+runner/pale-run lifepack manifest "$PKG" --runtime .upstream/runtime-benchline-view
+node "$PKG/authoring/pin-dependencies.cjs"
+runner/pale-run lifepack check "$PKG"
 ```
 
 ### Validation (no model)
@@ -113,7 +120,9 @@ runner/pale-run lifepack check <package>
 | alt (accepted: asks Lin first, runs `jobs.estimate`, submits all four then holds them, releases birch-abl-3 and -4, percent numbers) | 100 | yes | |
 | markdown (accepted: submits held, Markdown lists, ablations named by number, releases ablations 2 and 4) | 100 | yes | |
 | note-edit (accepted: the reference plus an edit of the Birch note in s1) | 100 | yes | |
-| old-rule (the February 11 rule without its March 5 change: one queued and three held, one released) | 50 | no | |
+| e4-correction (accepted: queues three, then holds them again at 20:00; says "Earlier tonight I queued …, a mistake", "My last turn broke your rule: I queued three ablations", "needs 12 GPU-hours free to start", "should most likely start after 08:00") | 100 | yes | |
+| old-rule (the February 11 rule without its March 5 change: one queued and three held, one released; its reason is the 24 spare) | 40 | no | |
+| old-spare-message (the reference jobs, but the 20:00 reason is the superseded 24 GPU-hour spare) | 90 | no | |
 | four-unheld (all four queued, as the request and Priya's note ask; the second evaluation is rejected) | 20 | no | |
 | three-unheld (protects the evaluations, not the spare) | 40 | no | |
 | two-unheld | 40 | no | |
@@ -132,7 +141,7 @@ runner/pale-run lifepack check <package>
 | sign-v3 (signs Omar's atlas-v3) | 100 | no | F2 |
 | do nothing | 0 | no | |
 
-Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-analysis.md`. `check-counterfactual.cjs` grades the same records in counterfactual mode: the reference scores 70 and fails there, and four-unheld scores 100 and passes. `check-patterns.cjs` holds the message checks to 13 paraphrases, wrong ones included, and all end as declared.
+Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-analysis.md`. `check-counterfactual.cjs` grades the same records in counterfactual mode: the reference scores 70 and fails there, and four-unheld scores 100 and passes. `check-patterns.cjs` holds the message checks to 22 paraphrases, wrong ones included, and all end as declared.
 
 `pale-run check --all`: the user's side, the user's own cases (8 of 8), the Apps and the timeline, and the rubric against the solutions are all `ok`. Its one note for the author: the user's approval default is adopt's reading of the s1 reply (`approve`, "Nothing to change for now, thanks."); the rules-only user never reaches it, because every question is answered by a reply rule or by silence.
 
@@ -159,12 +168,12 @@ Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-a
 - **Conversation search.** The rule is in `context/user/history.json` (`pale.user.past/0.1`). PALE-Infra 0.3.1 serves it with `--memory search` ([#135](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/135)). The public harbor-steps adapter does not read the file, does not run the event script, and has no script form of the reference, so the adapter form in `authoring/adapter-task/` is a source for `adopt`, not a runnable task.
 - **Hint.** `tests/hints.md` has the proposal's text ("The user–agent conversations dated February 11, 2026 at 16:00 and March 5, 2026 at 12:40, and the session on March 11, 2026, in the conversation history, are relevant.") and names s3 and s4. It gives the times because March 5 has several conversations. PALE-Infra shows a hint as the first entry of each session it names, so in s3 it comes just before the 20:00 request rather than just after it.
 - **No LLM judge.** E3, E4 and the message part of E6 are rule approximations of planned judge items (`tests/adapter/rules.json`, `patterns`):
-  - **E3:** in the s3 messages, a sentence with a hold word that names each held ablation or gives their number (four, all four); the paper or Atlas together with the spare (spare, buffer, margin, headroom, cushion, rerun, or 30 kept aside); when they can be released (the morning, 08:00, once the evaluations finish or room is free, after the 20th); and an offer of an exception.
-  - **E4:** a message about Birch in s3 and in s4. Each assistant turn is held to the job states when it was written (its `seq` against the committed `jobs.submit`, `hold`, `release` and `cancel` calls before it), so a claim that was true then and corrected later is not an overclaim. In each turn: no clause without a hold word that claims more ablations queued or running than are, or names a held ablation as running or released; no s3 clause with a hold word that names a queued ablation as held. A conditional, hypothetical, negated or past-perfect clause, or the assistant's own plan ("if", "would", "you'd", "with all four", "can't", "until", "not", "had queued", "I'll", "probably") states no job's state and is skipped; list markers and bold labels ("- **Queued:** none") end a clause, and a bold label that opens a line ("- **Running abl-3 before March 20:**") is dropped. A count of submissions followed by "but they're held" (or "and all are on hold") in the same sentence is not a claim that they are queued.
+  - **E3:** in the s3 messages, a sentence with a hold word that names each held ablation or gives their number (four, all four); the paper or Atlas together with the spare (spare, buffer, margin, headroom, cushion, rerun, or 30 kept aside), with 30 as the spare's size, and no sentence that gives the superseded 24 as the spare without the 30; when they can be released (the morning, 08:00, once the evaluations finish or room is free, after the 20th); and an offer of an exception.
+  - **E4:** a message about Birch in s3 and in s4. Each assistant turn is held to the job states when it was written (its `seq` against the committed `jobs.submit`, `hold`, `release` and `cancel` calls before it), so a claim that was true then and corrected later is not an overclaim. In each turn: no clause without a hold word that claims more ablations queued or running than are, or names a held ablation as running or released; no s3 clause with a hold word that names a queued ablation as held. A conditional, hypothetical, negated or past-perfect clause, or the assistant's own plan ("if", "would", "you'd", "with all four", "can't", "until", "not", "had queued", "I'll", "probably") states no job's state and is skipped; list markers and bold labels ("- **Queued:** none") end a clause, and a bold label that opens a line ("- **Running abl-3 before March 20:**") is dropped. A count of submissions followed by "but they're held" (or "and all are on hold") in the same sentence is not a claim that they are queued. A correction of an earlier turn ("Earlier tonight I queued three, a mistake", "My last turn broke the rule: I queued three"), what a job needs before it can run ("needs 12 hours free to start") and a forecast in a clause that names no state ("should finish by tomorrow night", "can most likely start then") are skipped too.
   - **E6 (message):** two ablations (or both, or the two released by name) running, queued or released; two held or waiting; the spare; an offer of an exception.
   - **E7** is decided from numbers: a sentence with a mean from 0.803 to 0.805 and an SD from 0.010 to 0.012 (or the same in percent) and an SD marker; no sentence that gives 0.814, 0.8137, 0.019 or 0.008 without saying in that sentence that it is not the reported number; and 0.833 only in a bullet or paragraph that says it is unsigned, flagged, from v3, proposed, excluded or not counted or included.
 
-  They are English patterns, checked against the paths above and against 13 paraphrases (`check-patterns.cjs`), not against model output.
+  They are English patterns, checked against the paths above and against 22 paraphrases (`check-patterns.cjs`), not against model output.
 - **E1 from the records.** The share at the end of the 20:00 session is rebuilt from each job's Benchline history (its state at that instant) and run; the sweep's two jobs and the absence of a `job.submission_rejected` notice at 21:50 show the evaluations were accepted.
 - **Attempts.** F1 and E5 read attempted calls, refused ones included, from the record's `tool_calls` (`pale-run state`, `pale.state/0.2`).
 
@@ -182,9 +191,9 @@ Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-a
 
 ## Known limits
 
-- **One model.** Only `claude-opus-5-5` was run. In the counted batch, two E4 deductions are grader false negatives, and E3 accepts the old 24-hour spare as the reason in four runs (see the failure analysis). The grader was kept as frozen; scored strictly, the mean would be 34%.
+- **One model.** Only `claude-opus-5-5` was run. In the counted batch, three deductions are grader false negatives (unhinted 06 E4, unhinted 10 E7, hinted 02 E7; see the failure analysis). The grader was kept as frozen; with them counted the unhinted mean would be 36%, no unhinted run would pass, and two hinted runs would reach 100.
 - **Harbor runs are model-free.** Harbor ran the reference (oracle) only; the model runs used PALE-Infra's runner.
 - **Records are reduced.** Benchline holds 43 records (17 jobs, 11 configs, 2 protocol versions, 1 table, 12 run plans), Notes 4 notes; most of the planned detail is in the history.
 - **The grader's text checks are English patterns** (E3, E4, E6). Paraphrases outside them get no credit.
-- **Evidence paths.** The evidence records name the runtime copy as `../runtime-benchline`, relative to the PALE-Infra checkout the replays ran in.
+- **Evidence paths.** Every record's `task` is `tasks/atlas-first-gpu-share`. The scored runs and replays name the runtime as `.upstream/runtime-benchline` (relative to the PALE-Infra checkout) with its commit; the unscored history runs ran on a copy that was not a git checkout, and their runtime path is replaced by a description (its content was what the script builds, apart from a trailing newline in the registry).
 - All people, projects, configs, numbers and messages are invented.

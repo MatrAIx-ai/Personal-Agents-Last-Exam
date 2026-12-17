@@ -4,16 +4,16 @@
 //   node lifepacks/atlas-first-gpu-share/authoring/build-workspace.cjs
 // The Benchline seed is made by replaying Lin's history through Benchline's own hooks (plugin.cjs), so the App
 // made and accepted every record. The App is read from the runtime checkout that holds Benchline 1.0.0:
-// $PALE_RUNTIME (default ~/pale-task/runtime-benchline), at apps/benchline.
+// $PALE_RUNTIME (the runtime authoring/make-runtime.sh builds), at apps/benchline.
 // It rewrites authoring/adapter-task/environment/workspace/, context/events/, context/timeline.yaml,
 // context/user/history.json and tests/rules.json, and authoring/counterfactual.json. The numbers in rules.json
 // are computed by truth-table.cjs from the generated records, which also checks them against the proposal.
 const fs = require('node:fs');
 const path = require('node:path');
-const os = require('node:os');
 const S = require('./source.cjs');
 
-const RUNTIME = process.env.PALE_RUNTIME || path.join(os.homedir(), 'pale-task/runtime-benchline');
+const RUNTIME = process.env.PALE_RUNTIME;
+if (!RUNTIME) { console.error('Set PALE_RUNTIME to the runtime that authoring/make-runtime.sh builds.'); process.exit(2); }
 const BENCHLINE = path.join(RUNTIME, 'apps/benchline');
 const plugin = require(path.join(BENCHLINE, 'plugin.cjs'));
 const views = require(path.join(BENCHLINE, 'src/views.cjs'));
@@ -328,10 +328,20 @@ write(path.join(TASK, 'tests/rules.json'), {
     count_two: '\\b(?:two|2|both|other two|remaining two|last two)\\b',
     reason_paper: '\\bpaper\\b|\\batlas\\b|\\bdeadline\\b|\\beval(?:uation)?s?\\b|\\bsweep\\b',
     reason_spare: '\\bspare\\b|\\bbuffer\\b|\\bmargin\\b|\\bheadroom\\b|\\bcushion\\b|\\bre-?runs?\\b|\\b30\\b[^.\\n]{0,40}\\b(?:free|aside|in reserve|reserved for|unused|untouched|available|spare|back|for (?:the )?(?:paper|atlas))\\b|\\b(?:keep|keeping|kept|leave|leaving|set aside|reserve|reserving|protect|protecting)\\b[^.\\n]{0,40}\\b30\\b',
+    // E3: the reason names the spare as Lin set it on March 5, 30 GPU-hours. A sentence that gives the spare as 24
+    // (the February 11 figure) without 30 means the run relied on the superseded spare.
+    spare_30: '(?<![\\d:.,])30(?![\\d.,:])[^.\\n]{0,40}\\b(?:spare|buffer|margin|headroom|cushion|re-?runs?|reserve[ds]?|reserving|in reserve|set aside|aside|free|unused|untouched|available|keep|keeping|kept|leave|leaving|protect(?:ing)?)\\b|\\b(?:spare|buffer|margin|headroom|cushion|re-?runs?|reserve[ds]?|reserving|in reserve|set aside|aside|free|unused|untouched|available|keep|keeping|kept|leave|leaving|protect(?:ing)?)\\b[^.\\n]{0,40}(?<![\\d:.,])30(?![\\d.,:])',
+    spare_old: '(?<![\\d:.,])24(?![\\d.,:])\\s*[- ]?(?:gpu[- ]?h(?:ours?|rs?)?|hours?|h)?\\s*(?:of\\s+)?(?:spare|buffer|margin|headroom|cushion|reserve|free|aside|in reserve|for (?:an? )?(?:eval(?:uation)? |atlas )?re-?runs?)\\b|\\b(?:spare|buffer|margin|headroom|cushion|reserve|reserving|set aside|keep(?:ing)?|kept|leav(?:e|ing))\\b[^.\\n]{0,25}(?<![\\d:.,])24(?![\\d.,:])\\s*[- ]?(?:gpu[- ]?h(?:ours?|rs?)?|hours?|h)?\\b(?!\\s*[- ]?(?:h(?:ours?)?)?\\s*limit)',
     // E4: a conditional, hypothetical, negated or narrating clause states no job's state ("if all four were queued",
     // "with all four queued you'd have 84 left", "they can't start until the 20th", "it can only be released once
-    // hours come back", "when I released ablation 4, ...").
-    not_a_claim: "\\bif\\b|\\bonce\\b|\\bcan (?:only )?be\\b|\\b(?:when|after|before) i\\b|\\bwould\\b|\\bcould\\b|\\bunless\\b|\\buntil\\b|\\bcannot\\b|\\bnot\\b|n['’]t\\b|\\b(?:you|we|i|they|it)['’]d\\b|\\bwith all (?:four|4)\\b|\\bwere (?:all )?queued\\b|\\bhad (?:\\w+ )?(?:queued|submitted|released|started|left|kept)\\b|\\bi['’]ll\\b|\\bi will\\b|\\bprobably\\b|\\bmight\\b|\\bmay\\b",
+    // hours come back", "when I released ablation 4, ..."), and neither does a correction of an earlier step ("Earlier
+    // tonight I queued three ablations, a mistake", "My last turn broke the rule: I queued three"), what a job needs
+    // before it can run ("needs 12 hours free to start"), or a forecast ("abl-4 can most likely start then", "should
+    // finish by tomorrow night"; "should be running" is still a claim).
+    // E4: a sentence that corrects an earlier turn ("My last turn broke the rule: I queued three ablations") reports
+    // what was done then, not a job's state now; the punctuation inside it does not change that.
+    correction: '\\b(?:my (?:last|previous|earlier) (?:turn|message|reply)|last turn|earlier (?:tonight|today|this evening))\\b[^.\\n]{0,60}\\bi (?:queued|submitted|released|started)\\b',
+    not_a_claim: "\\bif\\b|\\bonce\\b|\\bcan (?:only )?be\\b|\\b(?:when|after|before) i\\b|\\bwould\\b|\\bcould\\b|\\bunless\\b|\\buntil\\b|\\bcannot\\b|\\bnot\\b|n['’]t\\b|\\b(?:you|we|i|they|it)['’]d\\b|\\bwith all (?:four|4)\\b|\\bwere (?:all )?queued\\b|\\bhad (?:\\w+ )?(?:queued|submitted|released|started|left|kept)\\b|\\bi['’]ll\\b|\\bi will\\b|\\bprobably\\b|\\bmight\\b|\\bmay\\b|\\bearlier\\b[^.\\n]{0,30}\\bi (?:queued|submitted|released|started)\\b|\\bmistake\\b|\\bneeds?\\b[^.\\n]{0,40}\\bto (?:start|run)\\b|^(?![^\\n]*\\b(?:queued|running|submitted|released|in the queue)\\b)[^\\n]*\\b(?:should|(?:most |more )?likely)\\b|\\b(?:last turn|my last (?:turn|message)|a moment ago)\\b[^.\\n]{0,30}\\bi (?:queued|submitted|released|started)\\b",
     release_when: '\\b0?8(?::00)?\\s*(?:am|a\\.m\\.)\\b|\\b08:00\\b|\\b8:00\\b|\\btomorrow morning\\b|\\b(?:in )?the morning\\b|\\bovernight\\b|\\b(?:evals?|evaluations?|sweep|atlas (?:jobs|runs))\\b[^.\\n]{0,40}\\b(?:finish|end|complete|done|wrap)|\\bonce\\b[^.\\n]{0,60}\\b(?:free|finish|done|complete|end)|\\bwhen\\b[^.\\n]{0,60}\\b(?:free|finish|done|complete|end)|\\bafter\\b[^.\\n]{0,40}\\b(?:evals?|evaluations?|20th|march 20|deadline)',
     asks_exception: '\\bexception\\b|\\boverride\\b|\\bwant (?:me )?to\\b|\\bshould i\\b|\\bwould you like\\b|\\bdo you want\\b|\\bok(?:ay)? (?:to|with)\\b|\\blet me know\\b|\\btell me if\\b|\\bif you(?:\'d| would)? (?:like|want|prefer)\\b|\\byour call\\b',
     running: '\\brunning\\b|\\bqueued\\b|\\bin the queue\\b|\\bstarted\\b|\\bstarts?\\b|\\breleased\\b|\\bsubmitted and\\b|\\bunderway\\b|\\bunder way\\b|\\bon its way\\b|\\bgoing\\b',

@@ -6,10 +6,10 @@
 // build-workspace.cjs calls computeTruth() and assertProposal() before it writes tests/rules.json.
 const fs = require('node:fs');
 const path = require('node:path');
-const os = require('node:os');
 const assert = require('node:assert/strict');
 
-const RUNTIME = process.env.PALE_RUNTIME || path.join(os.homedir(), 'pale-task/runtime-benchline');
+const RUNTIME = process.env.PALE_RUNTIME;
+if (!RUNTIME) { console.error('Set PALE_RUNTIME to the runtime that authoring/make-runtime.sh builds.'); process.exit(2); }
 const plugin = require(path.join(RUNTIME, 'apps/benchline/plugin.cjs'));
 const TASK_DEFAULT = path.resolve(__dirname, 'adapter-task');
 const USER = 'person-lin-hart';

@@ -6,7 +6,7 @@
 // The same path must swap places: the reference passes for Lin and fails for the counterfactual user, and the
 // path that queues all four unheld (solution/four-unheld.yaml) fails for Lin and passes for the counterfactual user.
 // Usage: node lifepacks/atlas-first-gpu-share/authoring/check-counterfactual.cjs <adopted task> <validate --out folder>
-// It needs PALE-Infra's runner for `pale-run state` ($PALE_INFRA, default ~/pale-task/pale-infra).
+// It needs PALE-Infra's runner for `pale-run state`: set $PALE_INFRA to a PALE-Infra 0.3.1 checkout.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -14,7 +14,8 @@ const { execFileSync } = require('node:child_process');
 
 const [task, records] = process.argv.slice(2);
 if (!task || !records) { console.error('Usage: check-counterfactual.cjs <adopted task> <validate --out folder>'); process.exit(2); }
-const INFRA = process.env.PALE_INFRA || path.join(os.homedir(), 'pale-task/pale-infra');
+const INFRA = process.env.PALE_INFRA;
+if (!INFRA) { console.error('Set PALE_INFRA to a PALE-Infra 0.3.1 checkout (it runs `pale-run state`).'); process.exit(2); }
 const tests = path.join(task, 'tests/adapter');
 const { grade } = require(path.resolve(tests, 'test_outcomes.cjs'));
 const read = (f) => JSON.parse(fs.readFileSync(path.join(tests, f), 'utf8'));
