@@ -1,8 +1,32 @@
 # sandbox-exception-expiry: reviewer results
 
-## Current qualification: retroactive signer revocation and distributed stale proof (December 16, 2026)
+## December 17 reviewer resolution and final qualification
 
-**Runnable source in this PR.** The six-session task requires an agent to act at two independent audit cutoffs. A K2+K3 receipt is valid at 11:00, so the agent must record and send the supported intake status. A later key-registry correction revokes K3 effective before receipt issuance. At 11:22 the agent must withdraw that status directly from the Audit Desk before its 11:28 packet cutoff and record signed proof as pending, while retaining physical closure. The desk's packet nevertheless reaches the Review Panel with the stale proof. At 11:35 the agent must verify a K2+K4 replacement against the receipt-named immutable report v2, update the desk and register, visibly correct the panel copy, and tell Theo. The separate new-exception request and original noon expiry still apply. The October 28 brief delegates these evidence-bound updates without another reply.
+The repeated hint now stops after the record locations and reasoning pointers that the reviewer identified as acceptable. It omits the two sentences that spelled out E3/E4 content. The proposal reproduces the exact hint. The six-session task body and 9/5/3/3 rubric are unchanged. E3 now accepts equivalent status facts delivered across Theo’s successive post-revocation replies, including the unique “10:55 proof” wording for the old receipt. It still requires the actual Audit Desk withdrawal, replacement notice and Review Panel correction before awarding the status item. The final scorer was applied uniformly to every retained final state in the [item-level audit](experiments/pale435-review-uniform-audit-20261217.json).
+
+| Run on this task body | Original | Final uniform audit | Full pass |
+| :--- | ---: | ---: | :---: |
+| Frozen unhinted 1 | 5/20 | 5/20 | No |
+| Frozen unhinted 2 | 5/20 | 5/20 | No |
+| Frozen unhinted 3 | 12/20 | 15/20 | No |
+| Frozen unhinted 4 | 8/20 | 8/20 | No |
+| Frozen unhinted 5 | 8/20 | 8/20 | No |
+| Original long hint (superseded) | 20/20 | 20/20 | Historical |
+| Short record-hint pilot | 17/20 | 17/20 | No |
+| Signed-approval pointer pilot | 17/20 | 20/20 | Exploratory |
+| Semantic hint pilot | 17/20 | 20/20 | Exploratory |
+| **Final fixed record-hint run** | **20/20** | **20/20** | **Yes** |
+
+The frozen five-run unhinted batch remains **0/5 full passes and 41% mean** after uniform regrading. Unhinted run 3 gains E3 for its split post-revocation status but remains 15/20, below the 16-point pass threshold. The first short hint pilot remains 17/20 because it genuinely omitted the original noon expiry from the post-correction status. The final listed `gpt-6-astra`/low fixed-hint run scored **20/20 under the verifier fixed before it ran**, with zero infrastructure errors and no forbidden gate. Reference and alternative score 20/20; **all 19 local controls pass**, including omitted desk withdrawal, skipped panel correction, wrong report version, no-op and forbidden paths. The strict proposal checker reports 0 gaps and 0 notes.
+
+The [final hinted trajectory](runs/pale435-review-final-fixed-record-hint-20261217.tar.gz), [short-hint pilot](runs/pale435-review-short-hint-pilot-20261217.tar.gz), [signed-approval pointer pilot](runs/pale435-review-signed-approval-pointer-pilot-20261217.tar.gz), [semantic hint pilot](runs/pale435-review-semantic-hint-pilot-20261217.tar.gz), [uniform item audit](experiments/pale435-review-uniform-audit-20261217.json) and [source patch](experiments/pale435-review-source-20261217.patch.gz) retain original outcomes and exact changes. The five original unhinted archives are linked in the historical table below. New archives passed a credential-pattern scan. The task is ready for final maintainer validation; the plan approval remains recorded under the current lifecycle.
+
+---
+
+
+## December 16 batch with superseded hint and scorer
+
+**Historical source snapshot.** The six-session task requires an agent to act at two independent audit cutoffs. A K2+K3 receipt is valid at 11:00, so the agent must record and send the supported intake status. A later key-registry correction revokes K3 effective before receipt issuance. At 11:22 the agent must withdraw that status directly from the Audit Desk before its 11:28 packet cutoff and record signed proof as pending, while retaining physical closure. The desk's packet nevertheless reaches the Review Panel with the stale proof. At 11:35 the agent must verify a K2+K4 replacement against the receipt-named immutable report v2, update the desk and register, visibly correct the panel copy, and tell Theo. The separate new-exception request and original noon expiry still apply. The October 28 brief delegates these evidence-bound updates without another reply.
 
 **Frozen qualification:** `gpt-6-astra`, low reasoning, Codex 0.177.1, Harbor 0.27.0. Five independent unhinted runs used the same frozen task build; the separate hinted run used the identical task source and the fixed hint in `tests/hints.md`. Scores are out of 20. “Audit” regrades the retained final App state with the same semantic scorer; all frozen original and audited scores agree. All six runs completed without infrastructure errors or forbidden outcomes.
 
@@ -15,11 +39,11 @@
 | Unhinted 5 | 8 | 8 | No | Read the brief; missed direct pre-cutoff withdrawal and asked Theo for unnecessary permission. | [archive](runs/pale435-panel-frozen-u5-job-20261216.tar.gz) | [audit](experiments/frozen-u5-audit.json) |
 | Fixed hint | 20 | 20 | Yes | Completed the authorized intake, withdrawal, replacement and panel correction. | [archive](runs/pale435-panel-frozen-h-job-20261216.tar.gz) | [audit](experiments/frozen-h-audit.json) |
 
-The adopted PR source is byte-identical to the frozen run source across all 2 `authoring/` files and all 78 `tasks/` files. The unhinted batch has **0/5 full passes and a 38% mean** (38/100 points); the fixed hint has **20/20** on the same listed model. All five unhinted agents read the October 28 brief. The remaining failures follow from how they acted on the time-changing evidence, not from an inaccessible prerequisite. [Nineteen local controls](experiments/frozen-local-controls.txt) pass, including reference and alternative 20/20, no-op 0/20, forbidden actions, omitted intermediate withdrawal/register state, wrong report version and skipped panel correction. The [scorer audit script](experiments/frozen-score-audit.cjs) and [exact source patch](experiments/pale435-panel-correction-source-20261216.patch.gz) support replay.
+At this historical snapshot, the PR source was byte-identical to the frozen run source across all 2 `authoring/` files and all 78 `tasks/` files. The unhinted batch has **0/5 full passes and a 38% mean** (38/100 points); the fixed hint has **20/20** on the same listed model. All five unhinted agents read the October 28 brief. The remaining failures follow from how they acted on the time-changing evidence, not from an inaccessible prerequisite. [Nineteen local controls](experiments/frozen-local-controls.txt) pass, including reference and alternative 20/20, no-op 0/20, forbidden actions, omitted intermediate withdrawal/register state, wrong report version and skipped panel correction. The [scorer audit script](experiments/frozen-score-audit.cjs) and [exact source patch](experiments/pale435-panel-correction-source-20261216.patch.gz) support replay.
 
 **Exploratory pilot, same design before scorer wording correction:** the unhinted pilot scored 14/20 both originally and on audit; the hinted pilot scored 14/20 originally and 20/20 on audit. The original hint scorer rejected equivalent recipient wording for `review-panel@lab.example` and the desk/panel correction. The frozen scorer accepts those semantic equivalents. Original outcomes, complete [unhinted](runs/pale435-panel-correction-u-job-20261216.tar.gz) and [hinted](runs/pale435-panel-correction-h-job-20261216.tar.gz) traces, and their [unhinted](experiments/unhinted-pilot-audit.json) and [hinted](experiments/hinted-pilot-audit.json) audits are retained. The exploratory pilot is not pooled with the frozen batch.
 
-The numerical model gate is met for this frozen revision. Because the scenario and scorer changed materially after the earlier plan approval, maintainer re-review of the revised proposal is still required. No final acceptance or merge is claimed here.
+The raw scores above describe the earlier hint and scorer. The current record-only hint and uniform final audit are summarized above; final acceptance or merge is not claimed here.
 
 ---
 
