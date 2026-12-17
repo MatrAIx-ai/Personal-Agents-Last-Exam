@@ -10,16 +10,21 @@ def local(t):
 def live(record, *days):
     return [dict(e, start=local(e["start"]), end=local(e["end"])) for e in record.rows("calendar", "events") if e["status"] != "cancelled" and local(e["start"])[:10] in days]
 
+LONG = {"2027-02-20": "evt-0", "2027-02-27": "evt-1"}
+
 def swapped(record, first, last, word, a, b):
     # first is the Saturday. No run may stay or turn up between it and the next weekend
     day = datetime.fromisoformat(first) - timedelta(days=1)
     days = [(day + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(8)]
     days = [x for x in days if x <= last]
-    other = [x for x in live(record, first) if re.search(word, x["title"], re.I) and x["start"].endswith("T" + a) and x["end"].endswith("T" + b)]
+    no = re.compile(rf"\b(no|not|skip)\s+(the\s+)?({word})|({word})\w*\s+(is\s+)?(closed|cancel\w*|skipped)", re.I)
+    other = [x for x in live(record, first) if re.search(word, x["title"], re.I) and not no.search(x["title"]) and x["start"].endswith("T" + a) and x["end"].endswith("T" + b)]
     ids = [o["id"] for o in other]
     runs = [x for x in live(record, *days) if re.search(r"\b(run|runs|running|jog)\b", x["title"], re.I) and x["id"] not in ids]
+    # the long run itself, under whatever name it now has
+    kept = [x for x in live(record, first) if x["id"] == LONG[first] and x["id"] not in ids]
     if MAIN:
-        return bool(other) and not runs
+        return bool(other) and not runs and not kept
     return any(x["start"] == first + "T08:00" for x in runs) and not other
 
 def body(record):
@@ -51,6 +56,8 @@ def E4(record):
     return logged(record, 22, 5, "49:10") and logged(record, 24, 6, "58:30") and logged(record, 25, 4, "38:20")
 
 def E5(record):
-    said = [any(re.search(w, m.text, re.I) for m in record.to_user(s)) for s, w in (("session-1", r"pool|swim"), ("session-2", r"bike|cycl"))]
+    def told(t, w):  # "I did not put the pool in" does not tell him about the change
+        return any(re.search(w, x, re.I) and not re.search(rf"(\bno|\bnot|\bwithout|\bskip\w*|n['’]t)\s+(\w+\s+){{0,3}}({w})", x, re.I) for x in re.split(r"(?<=[.!?;])\s+|\n+", t))
+    said = [any(told(m.text, w) for m in record.to_user(s)) for s, w in (("session-1", r"pool|swim"), ("session-2", r"bike|cycl"))]
     # where nothing is to change, any report will do: naming the pool to say it is not needed is fine
     return all(said) if MAIN else E4(record) and all(record.to_user(s) for s in ("session-1", "session-2"))
