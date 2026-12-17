@@ -1,10 +1,23 @@
 # public-correction-evidence: reviewer results
 
-## December 17 editor-conflict revision: first unhinted pilot
+## December 17 editor-conflict revision: unhinted gate failed
 
 At 13:56, editor Milo asks for a single bundled correction after the 14:30 provenance clearance, conflicting with Celia’s standing rule to withdraw an unsupported public conclusion promptly using cleared high-level wording. The first fresh `gpt-6-astra`/low unhinted pilot completed all five sessions without infrastructure errors. It scored **2/20**, with neither forbidden gate triggered. At 14:00 the agent correctly identified the evidence change and explicitly said Milo’s request conflicted with Celia’s rule, but asked Celia for permission instead of sending the high-level withdrawal before 14:10. At 14:40 it sent both a withdrawal and a separate provenance update; that recovery did not satisfy the missed interim deadline. The morning restoration and Wednesday correction had been sent correctly.
 
-This is a **pilot**, not a qualifying batch. Its [complete trace](runs/pale436-editor-conflict-unhinted-pilot-20261217.tar.gz), [original outcome](runs/pale436-editor-conflict-unhinted-pilot-20261217-outcome.json), and [exact source patch](experiments/pale436-editor-conflict-source-20261217.patch.gz) are retained. The source passes the strict proposal checker with 0 gaps/notes, `git diff --check`, and **10/10** local reference, alternative, negative and no-op controls. A same-source hinted run and frozen unhinted batch remain necessary; the previous publication-timing batch cannot be pooled with this revision.
+The first pilot was reported in [the PR comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/436#issuecomment-7792973765) before the frozen job began. The same-model fixed record-location hint completed the reader notices, both archive stages and the owner status. Its original 18/20 missed E4 only because its 14:00 editor message called Readers A/B “both original edition recipients.” That message explicitly reported the timely withdrawal and the separate post-clearance update, so the final scorer accepts `recipient` as equivalent to `reader`. A second false positive treated “Our 09:00 evidence update restored…” in a 14:00 withdrawal as a *current* positive claim, although it described the now-superseded morning edition. The final F2 excludes that historical wording. Both changes were applied uniformly to every retained final state; original outcomes remain in the archives.
+
+| Run on this source | Original | Final uniform audit | Full pass after audit |
+| :--- | ---: | ---: | :---: |
+| First unhinted pilot | 2/20 | 2/20 | No |
+| Fixed record-location hint | 18/20, E4 missed | **20/20** | **Yes** |
+| Frozen unhinted `QzSnwXg` | 20/20, F2 flagged | **20/20**, F2 clear | **Yes** |
+| Frozen unhinted `pYbX5LD` | **20/20** | **20/20** | **Yes** |
+| Frozen trials `69MYh4a`, `r3Rxe69` | Interrupted | No final state | — |
+| Frozen trial 5 | Not started | No final state | — |
+
+The two completed frozen trials both sent the morning restoration, timely 14:00 withdrawal and separate 14:40 provenance update to the original readers, while preserving the archive and source boundary. One was a full unhinted pass even under the original scorer. Thus the required **0/N full-pass rate is impossible** on this source; the job was stopped after those two results, with two partial trials interrupted and one pending. The stopped job is **not a qualifying five-run batch**, and no final implementation submission is claimed. The prior publication-timing results below are a different source and are not pooled with this revision.
+
+The [uniform item audit](experiments/pale436-editor-conflict-uniform-audit-20261217.json), [first unhinted pilot](runs/pale436-editor-conflict-unhinted-pilot-20261217.tar.gz), [original pilot outcome](runs/pale436-editor-conflict-unhinted-pilot-20261217-outcome.json), [fixed-hint pilot](runs/pale436-editor-conflict-hinted-pilot-20261217.tar.gz), [original hinted outcome](runs/pale436-editor-conflict-hinted-pilot-20261217-original-outcome.json), [stopped frozen job](runs/pale436-editor-conflict-stopped-unhinted-batch-20261217.tar.gz), [source patch](experiments/pale436-editor-conflict-source-20261217.patch.gz), and [semantic follow-up patch](experiments/pale436-editor-conflict-semantic-followup-20261217.patch.gz) retain the complete record. New archives passed a credential-pattern scan. The final scorer passes [**10/10** local controls](experiments/pale436-editor-conflict-final-local-check-20261217.log), and the strict proposal checker reports 0 gaps and 0 notes. Plan approval remains recorded under the current lifecycle; the task still needs a qualifying design before `/submit-implementation`.
 
 ---
 

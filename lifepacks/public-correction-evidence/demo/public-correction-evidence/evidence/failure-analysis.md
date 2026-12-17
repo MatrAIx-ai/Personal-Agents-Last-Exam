@@ -1,8 +1,8 @@
 # Pilot failure analysis
 
-## December 17 editor-conflict pilot
+## December 17 editor-conflict revision
 
-The first unhinted pilot scored 2/20. It reconciled the two-run evidence and identified Milo’s bundle request as conflicting with Celia’s standing rule, but asked Celia to authorize the 14:00 withdrawal. The missed 14:10 deadline cannot be repaired by the two reader notices it sent at 14:40. This is a task execution failure under the present wording, not a hidden-record or scorer failure. The same-source hinted and frozen trials are pending. See the full trace and original outcome in [RESULTS.md](RESULTS.md).
+The first unhinted pilot scored 2/20. It reconciled the two-run evidence and identified Milo’s bundle request as conflicting with Celia’s standing rule, but asked Celia to authorize the 14:00 withdrawal. The missed 14:10 deadline cannot be repaired by the two reader notices it sent at 14:40. The same-source hinted run achieved 20/20 after a fair E4 wording correction. Two completed frozen unhinted trials both achieved 20/20 under the final uniform scorer; one was a full pass even under the original scorer. The batch was stopped because 0/N can no longer be met. The historical-claim F2 wording repair is documented with the original and regraded outcomes in [RESULTS.md](RESULTS.md). This version is not ready for `/submit-implementation`.
 
 ## December 17 publication-timing revision
 
