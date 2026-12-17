@@ -47,7 +47,7 @@ For each screenshot, the manifest records its workflow, its step (start, action,
 
 ## Every control, reload, back and forward
 
-`node apps/curbline/examples/web/controls.cjs` opens each of 20 pages by its address and reloads it, then operates every visible control from the same state (Infra resets the run before each one) and records what it did; after a link it checks Back and Forward. Results: [`controls.md`](controls.md), [`controls.json`](controls.json). **Result: 20 pages, 352 controls; 0 dead, 0 failed, 0 pages with console errors; every reload and every Back/Forward returned the same page.**
+`node apps/curbline/examples/web/controls.cjs` opens each of 20 pages by its address and reloads it, then operates every visible control from the same state (Infra resets the run before each one) and records what it did; after a link it checks Back and Forward. Results: [`controls.md`](controls.md), [`controls.json`](controls.json). **Result: 20 pages, 348 controls; 0 dead, 0 failed, 0 pages with console errors; every reload and every Back/Forward returned the same page.**
 
 ## Layout against the original
 
