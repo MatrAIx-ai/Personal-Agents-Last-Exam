@@ -247,3 +247,16 @@ The approved proposal file remains unchanged.
 See [PROVENANCE.md](PROVENANCE.md) for the source inventory. Transfer queues,
 business-day processing, account closure and standing investment grants retain
 the proposal's deferred scope.
+
+## December review
+
+[December review and ordered evidence](../../docs/validation/finance-gui-review/revision/README.md)
+
+Run these commands inside the App with the repository browser dependencies installed. The first command regenerates [the evaluation seed](fixtures/evaluation.json) and [monthly coverage](fixtures/history.json). The browser example loads the evaluation seed into a disposable run via env.load_seed at 2027-01-01T00:00:00-08:00, after the full activity window. Keep the smaller November fixture for the default demo.
+
+```sh
+node scripts/history.cjs
+node tests/accounts.cjs
+```
+
+One run binds one workspace owner. The example uses a second run with its own account, person, account owners and binding, then checks the original receipt is unavailable there. Account navigation only switches accounts of the bound owner. Market observations are counted separately from the synthetic customer ledger.

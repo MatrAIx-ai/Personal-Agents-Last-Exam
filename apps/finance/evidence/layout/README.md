@@ -18,3 +18,5 @@ python3 "$PALE_UPSTREAM/skills/env/skills/gui-layout-compare/scripts/layout_comp
 ```
 
 The implementation screenshots use the `finance-browser` run and the fictional `finance-demo` account. The [browser report](../../../../docs/validation/finance-gui-review/browser.json) records the Host, Chromium version, desktop viewport and package hash. The test waits for each specific control or state before capturing it. The [reference notes](../../../../docs/validation/finance-gui-review/index.md#reference-captures) record the public sources and viewport limits.
+
+[December review and ordered evidence](../../../../docs/validation/finance-gui-review/revision/README.md) includes the current comparisons and browser readbacks. The access limitations above still apply.

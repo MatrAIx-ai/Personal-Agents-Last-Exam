@@ -247,3 +247,28 @@ body[data-view=market] #records .record-title {min-width:0}
   .market-feed-info {justify-items:start}
   .market-chart {height:258px}
 }
+
+body[data-view=accounts] #records { display:block; }
+.bank-row { display:grid; grid-template-columns:minmax(145px,1fr) minmax(0,1.4fr) auto; align-items:center; gap:14px; border-top:1px solid var(--line); }
+body[data-view=accounts] #records .bank-row .record { display:grid; grid-template-columns:minmax(0,1fr); background:transparent; border:0; border-left:3px solid transparent; padding:8px 12px; border-radius:0; gap:2px; text-align:left; }
+body[data-view=accounts] #records .bank-row .record[aria-pressed=true] { background:#eff6ff; border-color:#176ac4; }
+.bank-row .record-title,.bank-row .row-transfer { color:#075dad; font-weight:650; }
+.bank-row .account-card-amount { grid-column:1; grid-row:2; margin:0; }
+body[data-view=accounts] .bank-row .record-subtitle { margin:0; grid-row:3; }
+.last-entry { display:grid; padding:5px; text-align:left; font-size:14px; gap:4px; line-height:1.25; min-width:0; }
+.bank-row button.last-entry,.bank-row .row-transfer { background:none; border:0; }
+.last-entry small { color:#475b74; font-variant-numeric:tabular-nums; }
+.bank-row button:hover { text-decoration:underline; }
+body[data-view=activity] #records { max-height:68vh; overflow:auto; }
+body[data-view=activity] .collection-head { flex-wrap:wrap; gap:6px; }
+.activity-filter select { padding:6px; font-size:14px; }
+@media(max-width:900px) {
+  body[data-view=accounts] .workspace>.collection { grid-template-columns:minmax(0,1fr); }
+  .bank-row { grid-template-columns:minmax(0,1fr) auto; gap:1px; }
+  body[data-view=accounts] #records .bank-row .record { display:flex; align-items:center; justify-content:space-between; padding:4px 6px; min-height:32px; }
+  .bank-row .record-subtitle { display:none; }
+  .bank-row .last-entry { grid-column:1; padding:2px 8px 5px; min-height:24px; display:block; font-size:11px; }
+  .last-entry span,.last-entry small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bank-row .row-transfer { grid-column:2; grid-row:1/span 2; font-size:13px; padding:5px; min-height:44px; }
+  body[data-view=activity] #records { max-height:32vh; }
+}

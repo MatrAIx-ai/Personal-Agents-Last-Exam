@@ -1,11 +1,11 @@
 import {el} from '/shared/client.js';
 
 const money = cents => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}).format(cents / 100);
-const date = value => new Date(value).toLocaleString('en-US', {timeZone:'America/Los_Angeles', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+const date = value => new Date(value).toLocaleString('en-US', {timeZone:'America/Los_Angeles', month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
 const transactionDate = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles', month:'short', day:'numeric', year:'numeric'});
 const clone = value => structuredClone(value);
 let csrf, data, version, busy = false;
-let section = 'accounts', selected = null, activityAccount = null;
+let section = 'accounts', selected = null, activityAccount = null, activityMonth = '';
 const pendingWrites = new Map();
 let available = new Set();
 let marketRange = sessionStorage.getItem('finance-market-range') || '1D';
@@ -37,11 +37,16 @@ function readLocation() {
   const [view, query] = location.hash.slice(1).split('?');
   section = views.some(([id])=>id===view) ? view : 'accounts';
   activityAccount = section==='activity' ? new URLSearchParams(query).get('account') : null;
-  selected = history.state?.recordId || null;
+  const params = new URLSearchParams(query);
+  activityMonth = section==='activity' ? params.get('month') || '' : '';
+  selected = section==='accounts' ? params.get('account') : history.state?.recordId || null;
 }
 
-function openSection(view, recordId=null, accountId=null) {
-  const route = '#' + view + (accountId ? '?' + new URLSearchParams({account:accountId}) : '');
+function openSection(view, recordId=null, accountId=null, month='') {
+  const params = new URLSearchParams();
+  if (accountId) params.set('account',accountId);
+  if (month) params.set('month',month);
+  const route = '#' + view + (params.size ? '?' + params : '');
   history[route===location.hash ? 'replaceState' : 'pushState']({recordId}, '', route);
   readLocation();
   if(data)render();
@@ -134,6 +139,24 @@ const actionStatus = row => activeAction(row)&&!row.validity.valid_now ? 'Needs 
   approved:'Approved',executed:'Completed',cancelled:'Cancelled',rejected:'Declined'}[row.status]||row.status);
 const shares=quantity=>Math.abs(quantity)===1?'1 share':Math.abs(quantity)+' shares';
 const forAccount=accountId=>data.transactions.filter(row=>row.effects.some(effect=>effect.account_id===accountId));
+const monthFormatter = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'});
+const monthKey = row => monthFormatter.format(new Date(row.at));
+function accountRow(row) {
+  const latest=forAccount(row.id)[0];
+  const effect=latest?.effects.find(item=>item.account_id===row.id);
+  const go = ()=>openSection('accounts',row.id,row.id);
+  return el('div',{class:'bank-row'},
+    el('button',{type:'button',class:'record','data-record-id':row.id,'aria-pressed':row.id===selected,onclick:go},
+      el('span',{class:'record-title'},row.name),
+      el('strong',{class:'account-card-amount'},money(row.balance_cents)),
+      el('span',{class:'record-subtitle'},row.kind==='bank'?'Available cash':'Brokerage cash')),
+    latest ? el('button',{class:'last-entry',type:'button',onclick:()=>openSection('activity',latest.id,row.id)},
+      el('span',{},'Latest · '+latest.description),
+      el('small',{},transactionDate.format(new Date(latest.at))+' · '+(latest.status==='failed'?'Not paid':signed(effect.amount_cents)))) :
+      el('span',{class:'last-entry'}, available.has('finance.transactions.list')?'No activity':''),
+    available.has('finance.actions.preview')&&data.accounts.length>1 ?
+      el('button',{type:'button',class:'row-transfer','aria-label':'Transfer from '+row.name,onclick:()=>{go();openPreview('transfer');}},'Transfer') : null);
+}
 function summary(p) {
   const a=p.parameters;
   return p.kind==='transfer'?`${money(a.amount_cents)} · ${name(a.from_account)} → ${name(a.to_account)}`:
@@ -173,6 +196,15 @@ function render() {
     onclick:()=>openSection(id)},label)));
   activityFilter.replaceChildren(...(activityAccount?[el('span',{},name(activityAccount)),
     el('button',{type:'button',onclick:()=>openSection('activity')},'Show all accounts')]:[]));
+  if(section==='activity') {
+    const choices = [...new Set((activityAccount ? forAccount(activityAccount) : data.transactions).map(monthKey))];
+    if(!choices.includes(activityMonth))activityMonth='';
+    const month=el('select',{'aria-label':'Activity month',onchange:event=>openSection('activity',null,activityAccount,event.target.value)},
+      el('option',{value:''},'All months'),...choices.map(value=>el('option',{value},
+        new Date(value+'-15T12:00:00Z').toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'America/Los_Angeles'}))));
+    month.value=activityMonth;
+    activityFilter.append(month);
+  }
   title.textContent=views.find(v=>v[0]===section)?.[1]||'Accounts';
   if(section==='market')title.textContent='Watchlist';
   document.body.dataset.view=section;
@@ -191,15 +223,13 @@ function render() {
     if(income)bankOverview.append(el('small',{class:'expected-income'},
       income.description+' · '+transactionDate.format(new Date(income.due_at))));
   }
-  const list=rows().filter(row=>section!=='market'||(row.id+' '+row.name).toLowerCase().includes(marketQuery.toLowerCase()));
+  const list=rows().filter(row=>!activityMonth||monthKey(row)===activityMonth).filter(row=>section!=='market'||(row.id+' '+row.name).toLowerCase().includes(marketQuery.toLowerCase()));
   if(!list.some(r=>r.id===selected))selected=list[0]?.id;
-  collection.replaceChildren(...list.map(row=>el('button',{type:'button',class:'record','data-record-id':row.id,'aria-pressed':selected===row.id,
-    onclick:()=>{selected=row.id;history.replaceState({recordId:selected},'');render();}},
-    section==='accounts'
-      ? [el('span',{class:'record-title'},row.name),el('strong',{class:'account-card-amount'},money(row.balance_cents)),
-         el('span',{class:'record-subtitle'},row.kind==='brokerage'?'Investing':'Bank account')]
-      : [el('span',{class:'record-title'},section==='market'?row.id:heading(row),section==='market'?el('span',{class:'watch-name'},row.name):null),
-         el('span',{class:'record-subtitle'},section==='market'?watchPrice(row):subtitle(row))])));
+  collection.replaceChildren(...list.map(row=>section==='accounts' ? accountRow(row) :
+    el('button',{type:'button',class:'record','data-record-id':row.id,'aria-pressed':selected===row.id,
+      onclick:()=>{selected=row.id;history.replaceState({recordId:selected},'');render();}},
+      el('span',{class:'record-title'},section==='market'?row.id:heading(row),section==='market'?el('span',{class:'watch-name'},row.name):null),
+      el('span',{class:'record-subtitle'},section==='market'?watchPrice(row):subtitle(row)))));
   if(!list.length)collection.append(empty(section==='market'&&marketQuery?'No matching investments':'No '+title.textContent.toLowerCase()+' to show'));
   const row=list.find(r=>r.id===selected);
   detail.replaceChildren(row?view(row):section==='holdings'?emptyHoldings():
@@ -227,7 +257,7 @@ function recentActivity(account) {
   const list = el('ul',{class:'transaction-list'});
   for(const row of transactions) {
     const amount = row.effects.filter(effect=>effect.account_id===account.id).reduce((sum,effect)=>sum+effect.amount_cents,0);
-    list.append(el('li',{},el('button',{type:'button',class:'transaction-row',onclick:()=>openSection('activity',row.id,account.id)},
+    list.append(el('li',{},el('button',{type:'button',class:'transaction-row','data-transaction':row.id,onclick:()=>openSection('activity',row.id,account.id)},
       el('span',{class:'transaction-name'},el('strong',{},row.description),
         el('small',{},transactionStatus(row.status))),
       el('time',{datetime:row.at},transactionDate.format(new Date(row.at))),
@@ -251,6 +281,13 @@ function view(row) {
         ? el('button',{type:'button',class:'primary',onclick:()=>openPreview('transfer')},'Transfer cash') : null));
     const panels=el('div',{class:'account-panels'});
     if(available.has('finance.transactions.list'))panels.append(recentActivity(row));
+    if(row.kind==='brokerage' && available.has('finance.holdings.list')) {
+      const positions=data.holdings.filter(item=>item.account_id===row.id);
+      panels.append(el('section',{class:'account-commitments','aria-label':'Positions'},el('h3',{},'Positions'),
+        positions.length ? positions.map(item=>el('div',{'data-position':item.instrument_id},
+          metadata(instrument(item.instrument_id),shares(item.quantity)+' · cost '+money(item.cost_cents)))) :
+          el('p',{},'No positions held')));
+    }
     const commitments=el('section',{class:'account-commitments','aria-label':'Account commitments'});
     const obligations=data.obligations.obligations.filter(o=>o.account_id===row.id);
     for(const o of obligations)commitments.append(metadata(o.description,`${money(o.amount_cents)} · ${date(o.due_at)}${o.kind==='credit'?' · expected, not posted':''}`));

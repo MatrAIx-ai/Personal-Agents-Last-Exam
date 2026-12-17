@@ -1,3 +1,5 @@
+> [December follow-up and revised evidence](revision/README.md) · [Open the comparison gallery](revision/index.html). The original submission record follows.
+
 # Finance GUI review evidence
 
 The Banking overview starts with total bank cash and separate account cards. The selected checking account shows available cash, recent transactions and **Transfer cash** on the first screen. The brokerage view shows position value, average cost and unrealized gain. Market puts the chart, time range and quote source together. The account, activity, order and receipt screens use the same public Agent MCP state. [Robinhood Banking reference review](robinhood-reference.md)
