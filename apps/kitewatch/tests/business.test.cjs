@@ -1542,5 +1542,7 @@ test('Text residue: titles carry no file residue and descriptions no glued line,
     if (m) assert.ok(/https?:|www\.|\.(?:com|org|gov|net)\b/.test(d.slice(Math.max(0, m.index - 40), m.index + 20)), 'glued line: ' + v.video_id + ' …' + d.slice(Math.max(0, m.index - 20), m.index + 20) + '…');
     assert.ok(!(/^\S+$/.test(d) && (d.includes('_') || /^test[a-z0-9]?$/i.test(d))), 'a file name or test word as the description: ' + v.video_id);
     assert.ok(!asFile(d, v), 'the file name as the description: ' + v.video_id + ' ' + d);
+    // A "_" written for the full stop of an abbreviation ("Jan_ 8", "U_S_ ") is the full stop again.
+    assert.ok(!/\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)_ \d|\b(?:[A-Z]_){2,} /.test(d), 'a "_" for an abbreviation\'s full stop: ' + v.video_id + ' ' + d);
   }
 });

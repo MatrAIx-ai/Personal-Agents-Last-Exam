@@ -202,6 +202,11 @@ function noFileName(text, file, title) {
   const stem = file.replace(/\.[A-Za-z0-9]+$/, ''), key = nameKey(text);
   return [stem, stem.replace(/\s*\([^()]*\)\s*$/, ''), title].some(x => x && nameKey(x) === key) ? '' : text;
 }
+// A "_" that a file name wrote for the full stop of an abbreviation, in a description that copies the name, is the full
+// stop again, as "U S" in a title is "U.S.": a month before a day ("Jan_ 8, 2025": "Jan. 8, 2025") and initials ("U_S_
+// Spacewalk": "U.S. Spacewalk"). It runs after noFileName, so a description that is only the file's name stays empty.
+const ABBREV_DOT = /\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)_(?= \d)|\b(?:[A-Z]_){2,}(?= )/g;
+const abbrevDots = text => text.replace(ABBREV_DOT, m => m.replace(/_/g, '.'));
 // Shortened to at most max characters at the end of a line or a sentence, keeping the line breaks; a text with no such
 // end inside the limit is cut at a word, with "…".
 const shorten = (text, max) => {
@@ -672,7 +677,7 @@ async function main() {
       const text = lines(w.e.ImageDescription?.value).replace(/^Description\s*/i, ''), shown = displayTitle(w.page.title, photoId(w.e.Credit?.value), text);
       titled.set('vid-c' + w.page.pageid, shown);
       videos.push({video_id: 'vid-c' + w.page.pageid, channel_id: 'ch-' + o.key, title: shown.title,
-        description: shorten(noFileName(text, name, shown.title), 420), duration_s: Math.max(1, Math.round(w.v.duration)),
+        description: shorten(abbrevDots(noFileName(text, name, shown.title)), 420), duration_s: Math.max(1, Math.round(w.v.duration)),
         published_at: at(w.day, w.v.timestamp), published_day: w.day, width: w.v.width, height: w.v.height, chapters: [],
         transcript: t ? t.cues : null,
         commons_categories: strip(w.e.Categories?.value).split('|').map(s => s.trim()).filter(Boolean).slice(0, 12),

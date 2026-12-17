@@ -94,9 +94,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     node: process.version, playwright: require('playwright/package.json').version, browser: (CHROME ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time, example_clock: EXAMPLE_CLOCK,
     accounts: {ines: data('seed.json').account_id, joss: data('joss/seed.json').account_id}, started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], limits: [], controls: {routes: 0, visible: 0, kinds: 0, clicked: [], dead: [], disabled_without_reason: [], look_alikes: []}, account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], limits: [], controls: {routes: 0, visible: 0, kinds: 0, clicked: [], dead: [], disabled_without_reason: [], look_alikes: []}, account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, pictures_on_screen: {steps: 0, pictures: 0, skipped: 0, not_loaded: []}, passed: false
   };
-  const hosts = [], clients = [], pages = [];
+  const hosts = [], clients = [], pages = [], requestStarts = new WeakMap();
   const retryable = [];  // 400s whose body is Core's lock or the Host's timeout (lesson 15)
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   // A failure the test provokes on purpose (a refused or interrupted request): what was provoked, the message the page
@@ -136,10 +136,25 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     for (const [t, title] of seen.ages) if (!AGE_TEXT.test(t) || !ZONE_TIME.test(title)) hit('age-format', t + ' / ' + title);
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length; report.visible_scan.ages_seen = (report.visible_scan.ages_seen || 0) + seen.ages.length;
   }
+  // Every picture on screen at a step's end has loaded (complete, with a natural width): a picture whose load was cancelled
+  // is loaded again by the page, or it shows here. A page whose Host is stopped on purpose (S7's restart) is not checked.
+  // (The filter is written out in both calls: the page's Content-Security-Policy allows no code built from a string.)
+  async function picturesLoaded(page, where) {
+    if (page.expected.some(x => x.test('net::ERR_CONNECTION_REFUSED'))) { report.pictures_on_screen.skipped++; return; }
+    await page.waitForFunction(() => [...document.images].filter(i => { const r = i.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(i).visibility !== 'hidden'; })
+      .every(i => i.complete && i.naturalWidth > 0), null, {timeout: 10000}).catch(() => {});
+    const got = await page.evaluate(() => [...document.images].filter(i => { const r = i.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(i).visibility !== 'hidden'; })
+      .map(i => ({src: new URL(i.currentSrc || i.src).pathname, loaded: i.complete && i.naturalWidth > 0})));
+    report.pictures_on_screen.steps++; report.pictures_on_screen.pictures += got.length;
+    for (const x of got) if (!x.loaded) report.pictures_on_screen.not_loaded.push({where, src: x.src});
+  }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     await scan(page, seq.id + '-' + n);
+    await picturesLoaded(page, seq.id + '-' + n);
     if (shot) await page.screenshot({path: path.join(out, file)});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
@@ -168,6 +183,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
   }
   async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
     const context = await browser.newContext({viewport, timezoneId});
+    // The times of the page's renders (#app[data-renders] going up), sent to the test as they happen, so that a cancelled
+    // picture can say whether the page drew itself again while its load was out. Playwright's init script and binding are
+    // the test's, not page code, and change nothing the page does.
+    await context.exposeBinding('__kwRendered', ({page: p}) => { (p.renderTimes ||= []).push(Date.now()); });
+    await context.addInitScript(() => { new MutationObserver(l => { for (const m of l) if (m.attributeName === 'data-renders') try { window.__kwRendered?.()?.catch?.(() => {}); } catch {} })
+      .observe(document, {attributes: true, subtree: true, attributeFilter: ['data-renders']}); });
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     page.expected = [];
@@ -201,10 +222,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     // The page's navigations (Playwright's framenavigated: a goto, a reload, and every address change inside the page, each
     // made by the test or by the page answering the test's action). An aborted request (net::ERR_ABORTED) is expected
     // only inside the window one of them opens (NAV_WINDOW_MS, classified at the end); any other abort is a failure.
-    page.navs = [];
+    page.navs = []; page.renderTimes ||= [];
     page.on('framenavigated', f => { if (f === page.mainFrame()) page.navs.push(Date.now()); });
-    page.on('requestfailed', r => { const error = r.failure()?.errorText || ''; report.requests.push({run: h.run, page: page.kwId, t: Date.now(), route: new URL(page.url()).hash, type: r.resourceType(), error,
-      path: new URL(r.url()).pathname, expected: error !== 'net::ERR_ABORTED' && page.expected.some(x => x.test(error))}); });
+    // When each request started (Playwright gives a cancelled request no start time of its own).
+    page.on('request', r => requestStarts.set(r, Date.now()));
+    page.on('requestfailed', r => { const error = r.failure()?.errorText || ''; report.requests.push({run: h.run, page: page.kwId, t: Date.now(), started: requestStarts.get(r) ?? null,
+      route: new URL(page.url()).hash, type: r.resourceType(), error, path: new URL(r.url()).pathname, expected: error !== 'net::ERR_ABORTED' && page.expected.some(x => x.test(error))}); });
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -835,7 +858,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return await message(page);
     });
     await page.fill('input[name=as-child]', 'yo-yo');
-    await page.click('[data-action=child-search]'); await page.waitForSelector('[data-child-search] p');
+    // The answer, not the "Loading…" line the part shows while the search is out.
+    await page.click('[data-action=child-search]'); await page.waitForSelector('[data-child-search] [data-child-count]');
+    await page.waitForFunction(() => !document.querySelector('[data-child-search] [data-reading-label]') && document.querySelector('#app').getAttribute('aria-busy') === 'false');
     const taliYoyo = [];
     for (let total = 1; taliYoyo.length < total;) {const r = await a.read('videos.search', {query: 'yo-yo', as_supervised_id: TALI, offset: taliYoyo.length, limit: 100}); total = r.total; taliYoyo.push(...r.videos);}
     await step(page, 'Search as Tali for “yo-yo”.', 'Only videos she can see, in the order videos.search returns them for her: the yo-yo videos, titles first; never a “You…” talk.', async () => {
@@ -2415,17 +2440,33 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Each provoked failure is recorded with the message shown and the recovery (' + report.expected_failures.length + ')',
       report.expected_failures.length >= 7 && report.expected_failures.every(f => f.failure && f.shown && f.recovery));
-    // Aborted requests in their own bucket: expected only within NAV_WINDOW_MS after a navigation of the same page.
-    const NAV_WINDOW_MS = 2000;   // in a rehearsal every abort came within 488 ms of its navigation
+    // Aborted requests in their own buckets. A picture the browser cancelled (resource type image) is counted, with what
+    // happened while its load was out (a navigation of its page, else a redraw of it, else neither), and fails nothing by
+    // itself: every picture on screen at a step's end must have loaded (picturesLoaded). Any other abort (a read, the
+    // favicon) is expected only within NAV_WINDOW_MS of a navigation of the same page, before or after it (a reload or a
+    // goto cancels the old page's requests just before the new page's navigation is reported); otherwise it fails the run.
+    const NAV_WINDOW_MS = 2000;
     report.aborted = {window_ms: NAV_WINDOW_MS, total: 0, in_navigation_windows: 0, by_type: {}, outside: []};
+    report.picture_cancelled = {total: 0, within_navigation_windows: 0, later: 0, navigated_while_loading: 0, redrawn_while_loading: 0, neither: 0, start_unknown: 0, later_list: []};
     for (const q of report.requests.filter(x => x.error === 'net::ERR_ABORTED')) {
-      const navs = pages.find(p => p.kwId === q.page)?.navs || [], since = navs.filter(t => t <= q.t).map(t => q.t - t);
-      q.after_navigation_ms = since.length ? Math.min(...since) : null;
+      const pg = pages.find(p => p.kwId === q.page), navs = pg?.navs || [], redraws = pg?.renderTimes || [];
+      const since = navs.filter(t => t <= q.t).map(t => q.t - t), until = navs.filter(t => t > q.t).map(t => t - q.t);
+      q.after_navigation_ms = since.length ? Math.min(...since) : null; q.before_navigation_ms = until.length ? Math.min(...until) : null;
+      const inWindow = (q.after_navigation_ms ?? Infinity) <= NAV_WINDOW_MS || (q.before_navigation_ms ?? Infinity) <= NAV_WINDOW_MS;
+      if (q.type === 'image') {
+        const c = report.picture_cancelled; q.expected = true; c.total++; inWindow ? c.within_navigation_windows++ : c.later++;
+        q.while_loading = q.started == null ? null : navs.some(t => t >= q.started && t <= q.t + NAV_WINDOW_MS) ? 'navigation' : redraws.some(t => t >= q.started && t <= q.t) ? 'redraw' : 'neither';
+        c[{navigation: 'navigated_while_loading', redraw: 'redrawn_while_loading', neither: 'neither'}[q.while_loading] || 'start_unknown']++;
+        if (!inWindow) c.later_list.push({route: q.route, path: q.path, after_navigation_ms: q.after_navigation_ms, while_loading: q.while_loading});
+        continue;
+      }
       report.aborted.total++; report.aborted.by_type[q.type] = (report.aborted.by_type[q.type] || 0) + 1;
-      if (q.after_navigation_ms != null && q.after_navigation_ms <= NAV_WINDOW_MS) { q.expected = true; report.aborted.in_navigation_windows++; }
+      if (inWindow) { q.expected = true; report.aborted.in_navigation_windows++; }
       else { q.expected = false; report.aborted.outside.push({route: q.route, path: q.path, type: q.type, after_navigation_ms: q.after_navigation_ms}); }
     }
-    check('Every aborted request falls inside a window opened by a navigation of its page (' + report.aborted.in_navigation_windows + ' of ' + report.aborted.total + ')', report.aborted.outside.length === 0);
+    check('Every aborted request other than a picture falls inside a window opened by a navigation of its page (' + report.aborted.in_navigation_windows + ' of ' + report.aborted.total + ')', report.aborted.outside.length === 0);
+    check('Every picture on screen at a step\'s end has loaded (' + report.pictures_on_screen.pictures + ' pictures over ' + report.pictures_on_screen.steps + ' steps; ' + report.picture_cancelled.total + ' picture loads cancelled by the browser, counted apart)',
+      report.pictures_on_screen.not_loaded.length === 0 && report.pictures_on_screen.steps > 0);
     const failedRequests = report.requests.filter(x => !x.expected);
     check('No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock, lock-403, tool-discovery or timeout answers the page recovered from by asking again', failedRequests.length === 0);
     report.passed = true;
