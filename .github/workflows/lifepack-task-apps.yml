@@ -1,0 +1,31 @@
+name: LifePack task-scoped App adapter tests
+on:
+  push:
+    branches:
+      - feat/lifepack-task-apps
+    paths:
+      - "scripts/lifepack/**"
+      - "tests/lifepack/**"
+      - "examples/lifepacks/offer-start-date/**"
+      - ".github/workflows/lifepack-task-apps.yml"
+  pull_request:
+    paths:
+      - "scripts/lifepack/**"
+      - "tests/lifepack/**"
+      - "examples/lifepacks/offer-start-date/**"
+      - ".github/workflows/lifepack-task-apps.yml"
+permissions:
+  contents: read
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check adapter
+        run: node --check scripts/lifepack/to-harbor.cjs
+      - name: Run LifePack build and integrity tests
+        run: node --test tests/lifepack/build.test.cjs
