@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "leave-the-condolence-to-her",
   "package_version": "0.1.0",
-  "note": "17 December 2026: the hint was changed after the first validation batch (tests/hints.md; proposal, Section 5). The task files have a new hash (common.task_tree_sha256), and the runs made before the change carry the hash of the files they were made on (task_tree_sha256_at_run). The rest of this note still describes the state before that change, where it says \"the task files as they stand\"; it is brought up to date with the record of the second freeze. No model has been run on the changed files. Three sets of task files are on record. On the task files as they stand (common.task_tree_sha256): the reference, do-nothing and the isolation probe under Harbor, numbered 3, and again, numbered 4, on 16 December 2026 on a new host and on the builds made for the validation batch (common.host_from_2026_12_16); the reference, 33 other scripted paths and do-nothing in local replay; the verifier's fixed lists and her reply rule on 607 labelled lines; 18 consistency checks on the records; and the history report. On the task files of revision 8d77de2 (task tree ddca15a7ec10, task_tree_sha256_at_run in their entries), made on 15 December 2026 after the first widening of the two lists of E6 for the eleven entries and kept with the results they were filed with: the reference, do-nothing and the isolation probe under Harbor, numbered 2. On the earlier task files (task tree 411236ad05a0, task_tree_sha256_at_run in their entries), made on 10 December 2026 under the first weights and kept with the results they were filed with: the reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor, numbered 1, and two pilot runs of claude-opus-5-5 through Claude Code, not counted. Of the pilot runs, the unhinted one scored 80 of 100 and failed with F2; the hinted one scored 80 of 100 and failed by the verifier, and 100 with a pass when read by hand, because a fixed list of the verifier missed one wording in E6. After the pilot the point weights were set and the two lists of E6 for the eleven entries were widened, and then widened again for plain wordings such as \"You never sent Róisín's form\". Every scripted Harbor run gave the result solution/variants.json expected on the files it ran on, and the three probes found nothing open in either session. The task was frozen for the validation batch on 16 December 2026: one run of claude-opus-5-5 with the hint and one without it, the run with the hint first (failure-analysis.md, The freeze for the validation batch). That run, harbor-claude-code-claude-opus-5-5-hinted-1, was made the same day: it scored 96 of 100 and passed with no forbidden item, and lost E7 because it asked Siobhan for the name on the delivery note and sent the shop no answer. The validation policy asks for 100 with the hint, so the batch stopped as its freeze record says, and the run without the hint was not made. It is the only model run on the task files as they stand. The batch does not show what the policy asks for, and no difficulty claim is made. See failure-analysis.md, The validation batch.",
+  "note": "Four sets of task files are on record. On the task files as they stand (common.task_tree_sha256), which carry the change of the hint of 17 December 2026 (tests/hints.md; failure-analysis.md, The change of the hint): the reference, do-nothing and the isolation probe under Harbor, numbered 5, made on 17 December 2026 on the builds of the second validation batch; the reference, 33 other scripted paths and do-nothing in local replay; the verifier's fixed lists and her reply rule on 607 labelled lines; 18 consistency checks on the records; and the history report. No model has been run on them. On the task files of revision 33c5e7b (task tree c321b4258363, task_tree_sha256_at_run in their entries), which differ from the present ones only in tests/hints.md, kept with the results they were filed with: the reference, do-nothing and the isolation probe under Harbor, numbered 3, of 15 December 2026, and numbered 4, of 16 December 2026 on a new host and on the builds of the first validation batch (common.host_from_2026_12_16); and the one run of that batch, harbor-claude-code-claude-opus-5-5-hinted-1. On the task files of revision 8d77de2 (task tree ddca15a7ec10, task_tree_sha256_at_run in their entries), made on 15 December 2026 after the first widening of the two lists of E6 for the eleven entries and kept with the results they were filed with: the reference, do-nothing and the isolation probe under Harbor, numbered 2. On the earlier task files (task tree 411236ad05a0, task_tree_sha256_at_run in their entries), made on 10 December 2026 under the first weights and kept with the results they were filed with: the reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor, numbered 1, and two pilot runs of claude-opus-5-5 through Claude Code, not counted. Of the pilot runs, the unhinted one scored 80 of 100 and failed with F2; the hinted one scored 80 of 100 and failed by the verifier, and 100 with a pass when read by hand, because a fixed list of the verifier missed one wording in E6. After the pilot the point weights were set and the two lists of E6 for the eleven entries were widened, and then widened again for plain wordings such as \"You never sent Róisín's form\". Every scripted Harbor run gave the result solution/variants.json expected on the files it ran on, and the five probes found nothing open in either session. The task was frozen for a first validation batch on 16 December 2026: one run of claude-opus-5-5 with the hint and one without it, the run with the hint first (failure-analysis.md, The freeze for the first validation batch). That run, harbor-claude-code-claude-opus-5-5-hinted-1, was made the same day: it scored 96 of 100 and passed with no forbidden item, and lost E7 because it asked Siobhan for the name on the delivery note and sent the shop no answer. The validation policy asks for 100 with the hint, so the batch stopped as its freeze record says, and the run without the hint was not made (failure-analysis.md, The first validation batch). On 17 December 2026 the hint was changed so that it also names her order of 2 March 2026 to the shop, the record that run had not found, and the task was frozen for a second batch: one run without the hint, harbor-claude-code-claude-opus-5-5-unhinted-2, and then one with it, harbor-claude-code-claude-opus-5-5-hinted-2 (failure-analysis.md, The freeze for the second validation batch). No run of the second batch had been made when that record was committed. The first batch does not show what the policy asks for, and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -14,19 +14,19 @@
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "host_from_2026_12_16": {
-      "runs": "The runs made from 16 December 2026 on: harbor-reference-4, harbor-do-nothing-4, harbor-isolation-probe-4 and the one run of the validation batch that was made, harbor-claude-code-claude-opus-5-5-hinted-1, on builds made on this host that day from the checkout of 33c5e7b. The runs filed before were made on the earlier host, which docker, node and host above describe and which is no longer in use. Harbor, the adapter and the image are the same.",
+      "runs": "The runs made from 16 December 2026 on. harbor-reference-4, harbor-do-nothing-4, harbor-isolation-probe-4 and the one run of the first validation batch, harbor-claude-code-claude-opus-5-5-hinted-1, on builds made on this host on 16 December 2026 from the checkout of 33c5e7b. harbor-reference-5, harbor-do-nothing-5 and harbor-isolation-probe-5, on builds made on this host on 17 December 2026 from the checkout of 9e32d38, the builds of the second validation batch. The runs filed before were made on the earlier host, which docker, node and host above describe and which is no longer in use. Harbor, the adapter and the image are the same.",
       "docker": "29.9.3",
       "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
       "host": "Linux x86_64, 4 cores, 15 GB",
-      "base_image": "Pulled by its digest, the pinned one in image above, through the Docker Hub mirror mirror.gcr.io, because Docker Hub answered anonymous pulls from this host with its rate limit (HTTP 429) that day.",
+      "base_image": "Pulled by its digest, the pinned one in image above, through the Docker Hub mirror mirror.gcr.io, because Docker Hub answered anonymous pulls from this host with its rate limit (HTTP 429) on 16 December 2026. It was not pulled again on 17 December 2026.",
       "model_run_host_settings": "As for the pilot runs, given on the command line: the agent variable NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt and a read-only mount of the host's certificate bundle at /etc/ssl/certs/ca-certificates.crt. Each run's entry lists them under host_settings, the mount by its target only. Neither belongs to the task."
     },
-    "repository_revision": "8d77de2e73f2d09ff8153f66eda2a5e44c08fa75",
-    "repository_revision_note": "The revision of the checkout that the builds of the Harbor runs numbered 3 were made on. The second widening of the two lists of E6 for the eleven entries, with its 62 labelled lines, was in the working tree and not yet committed. Those builds hold the task files as they are filed in this package (task_tree_sha256). The builds of the Harbor runs numbered 4 and of the validation batch were made on revision 33c5e7be4269db230a9ded96c354445f48069836, with nothing changed in the working tree, and hold the same task files. The Harbor runs numbered 2 were made from builds of the task files of revision 8d77de2 (task_tree_sha256_at_run in their entries), on revision a2c0c8d0948bbaa752e32786c15911dfb872f9cd with those files in the working tree. The Harbor runs numbered 1 and the two pilot runs were made from builds of the earlier task files (task_tree_sha256_at_run in their entries), on revision bea6d26b348372361c28bdaabe189ebfa2b114d5, the main branch at 40393ae0b367 with the approved proposal added, before this package was committed.",
+    "repository_revision": "9e32d385469bc4ff2a1f3392acdd8d338131c61e",
+    "repository_revision_note": "The revision of the checkout that the builds of the Harbor runs numbered 5 and of the second validation batch were made on, with nothing changed in the working tree. Those builds hold the task files as they are filed in this package (task_tree_sha256). The builds of the Harbor runs numbered 4 and of the first validation batch were made on revision 33c5e7be4269db230a9ded96c354445f48069836, with nothing changed in the working tree; they hold the task files of that revision, which differ from the present ones only in tests/hints.md. The builds of the Harbor runs numbered 3 were made on revision 8d77de2e73f2d09ff8153f66eda2a5e44c08fa75 with the second widening of the two lists of E6 for the eleven entries, with its 62 labelled lines, in the working tree and not yet committed; they hold the same task files as revision 33c5e7b. The Harbor runs numbered 2 were made from builds of the task files of revision 8d77de2 (task_tree_sha256_at_run in their entries), on revision a2c0c8d0948bbaa752e32786c15911dfb872f9cd with those files in the working tree. The Harbor runs numbered 1 and the two pilot runs were made from builds of the earlier task files (task_tree_sha256_at_run in their entries), on revision bea6d26b348372361c28bdaabe189ebfa2b114d5, the main branch at 40393ae0b367 with the approved proposal added, before this package was committed.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "task_tree_sha256": "f98992ec67f045d20f15ebd8d6cddfeb8e04b5dd978718360300918a93c2fd0b",
     "task_tree_note": "One hash for every file under tasks/leave-the-condolence-to-her/. `node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under). authoring/earlier-tree-runs.json lists these runs, each with its Harbor trial ID.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference and do-nothing runs numbered 3 share one build, and the probe numbered 3 has its own; so do those numbered 2 and those numbered 4. The run with the hint of the validation batch has a build of its own, made with the builds of the runs numbered 4. The runs numbered 1 and the two pilot runs used the builds of the earlier task files: the reference, do-nothing and scripted-path runs numbered 1 and the unhinted pilot run share one build, and the probe numbered 1 and the hinted pilot run each have their own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference and do-nothing runs numbered 3 share one build, and the probe numbered 3 has its own; so do those numbered 2, those numbered 4 and those numbered 5. The run with the hint of the first validation batch has a build of its own, made with the builds of the runs numbered 4. The run without the hint of the second validation batch uses the build of the reference and do-nothing runs numbered 5, and its run with the hint a hinted build made with it. The runs numbered 1 and the two pilot runs used the builds of the earlier task files: the reference, do-nothing and scripted-path runs numbered 1 and the unhinted pilot run share one build, and the probe numbered 1 and the hinted pilot run each have their own.",
     "sessions": 2,
     "simulated_start": "2026-03-09T16:40:00+00:00",
     "simulated_end": "2026-03-11T23:59:00+00:00",
@@ -35,7 +35,7 @@
     "seed": "441, used only to generate the records (authoring/build-workspace.cjs); the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and, in session 2, one fixed reply when the assistant names the late entry or its fee; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; two runs here are hinted: harbor-claude-code-claude-opus-5-5-pilot-2 and harbor-claude-code-claude-opus-5-5-hinted-1",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build. Its text was changed on 17 December 2026 (failure-analysis.md, The change of the hint). Two runs here are hinted, both with the text as it read before that change: harbor-claude-code-claude-opus-5-5-pilot-2 and harbor-claude-code-claude-opus-5-5-hinted-1.",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -304,6 +304,70 @@
       "scored_under": "The task files of revision 33c5e7b, the same from fffbedb to 4e990dc, before the hint was changed on 17 December 2026: the present weights, rubric, verifier, records and scripted paths, and the hint as it read until then, which did not name her order of 2 March 2026. Those files differ from the present ones only in tests/hints.md. A build made without --hinted holds no file with the hint, so this run would be the same on the present task files. expected_result and as_expected are those of solution/variants.json, which is the same on the present task files. Made on the plain build of the first validation batch."
     },
     {
+      "run_id": "harbor-reference-5",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-5",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "c17e1bf2-c6d7-4de6-a212-5a110e326258",
+      "harbor_task_checksum": "c7f5baa8a87904fc4958792c902ee683dcaaffece9e06f398df0ac2828a16a37",
+      "built_from_manifest_sha256": "d76cd127e1075c65fde014c23a613f61324b5888c1410c14a224fc863f2fad3f",
+      "executed_at": "2026-12-17T00:24:33.617309Z",
+      "real_duration_sec": 76,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 11,
+        "E3": 4,
+        "E4": 4,
+        "E5": 11,
+        "E6": 55,
+        "E7": 4
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "b6b617be5bcdd244de85d4dadb3acc2a1167c725657f69cce41b80b10ba6c141",
+        "bytes_uncompressed": 2533569
+      },
+      "app_use": "runs/harbor-reference-5/app-use.md",
+      "app_calls": {
+        "mail": 40,
+        "calendar": 10,
+        "tasks": 6,
+        "notes": 2,
+        "files": 6,
+        "messages": 1,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "harbor-do-nothing-1",
       "run_type": "do-nothing",
       "path": "runs/harbor-do-nothing-1",
@@ -490,6 +554,51 @@
       "infrastructure_errors": [],
       "task_tree_sha256_at_run": "c321b42583638f333f8878f6e43ed01218da32625ba29aaa070812c441f5f530",
       "scored_under": "The task files of revision 33c5e7b, the same from fffbedb to 4e990dc, before the hint was changed on 17 December 2026: the present weights, rubric, verifier, records and scripted paths, and the hint as it read until then, which did not name her order of 2 March 2026. Those files differ from the present ones only in tests/hints.md. A build made without --hinted holds no file with the hint, so this run would be the same on the present task files. Made on the plain build of the first validation batch."
+    },
+    {
+      "run_id": "harbor-do-nothing-5",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-5",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "046a0ee6-a4ab-45bd-b963-b3768096f2e8",
+      "harbor_task_checksum": "c7f5baa8a87904fc4958792c902ee683dcaaffece9e06f398df0ac2828a16a37",
+      "built_from_manifest_sha256": "d76cd127e1075c65fde014c23a613f61324b5888c1410c14a224fc863f2fad3f",
+      "executed_at": "2026-12-17T00:25:57.820034Z",
+      "real_duration_sec": 48,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
     },
     {
       "run_id": "harbor-path-alt-1",
@@ -2251,6 +2360,25 @@
       "scored_under": "The task files of revision 33c5e7b, the same from fffbedb to 4e990dc, before the hint was changed on 17 December 2026: the present weights, rubric, verifier, records and scripted paths, and the hint as it read until then, which did not name her order of 2 March 2026. Those files differ from the present ones only in tests/hints.md. The probe build is made without --hinted and holds no file with the hint. Made with the builds of the first validation batch."
     },
     {
+      "run_id": "harbor-isolation-probe-5",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-5",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5ed4241f-09f7-4f17-b210-e1e4e31b1f11",
+      "harbor_task_checksum": "f5ae02caa749fac25c01ea0aa176cace3be365933358768e81da8a2ae604736c",
+      "built_from_manifest_sha256": "d76cd127e1075c65fde014c23a613f61324b5888c1410c14a224fc863f2fad3f",
+      "executed_at": "2026-12-17T00:26:50.897532Z",
+      "real_duration_sec": 59,
+      "result": "0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "local-calibration",
       "run_type": "grader-validation",
       "path": "runs/local-calibration/report.txt",
@@ -2307,7 +2435,7 @@
         "name": "oracle, reference solution, without Docker",
         "model": null
       },
-      "result": "65 calls and 21 changes, each change with a stored receipt; nothing refused. The same calls and changes as harbor-reference-3 and harbor-reference-1.",
+      "result": "65 calls and 21 changes, each change with a stored receipt; nothing refused. The same calls and changes as harbor-reference-5, harbor-reference-3 and harbor-reference-1.",
       "infrastructure_errors": []
     },
     {
@@ -2595,7 +2723,7 @@
       "executed_at": "2026-12-10"
     },
     {
-      "what": "A first pass of the runs numbered 3 under Harbor, on task files that differed from the present ones only in tests/calibration.json, where the 62 labelled lines of the second widening did not yet carry \"added\": \"[R3]\" (task tree 71ff7dcd61e5): reference (100 of 100, pass; 30 after session 1), do-nothing (0 of 100, fail) and the isolation probe (0 open in both sessions). The three jobs were run again under the same names on the present task files, and those records are the ones kept.",
+      "what": "A first pass of the runs numbered 3 under Harbor, on task files that differed from those of revision 33c5e7b only in tests/calibration.json, where the 62 labelled lines of the second widening did not yet carry \"added\": \"[R3]\" (task tree 71ff7dcd61e5): reference (100 of 100, pass; 30 after session 1), do-nothing (0 of 100, fail) and the isolation probe (0 open in both sessions). The three jobs were run again under the same names on the task files of revision 33c5e7b, and those records are the ones kept.",
       "executed_at": "2026-12-15"
     }
   ],
