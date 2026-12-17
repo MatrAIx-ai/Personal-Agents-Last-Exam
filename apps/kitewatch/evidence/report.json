@@ -1,8 +1,8 @@
 {
   "schema": "kitewatch.browser-acceptance.v1",
   "app_id": "kitewatch",
-  "code_sha256": "c91f1ecc4a94694933a1ca142a96d7a73fb1a6c3c409afd5dec740ee0d5caa4d",
-  "code_commit": "d32222ced0c86dfcd6961dde41a8bdba0df1eac8",
+  "code_sha256": "6e247d19e4191801eeb45b5e11dee2101939cd69104ed2ed108013b7b99e3953",
+  "code_commit": "21da1c89ebd9cb8842fa599570f8f4dab0851aaa",
   "code_tree_clean": true,
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (unmodified)",
@@ -26,45 +26,45 @@
     "ines": "kitewatch-ines",
     "joss": "kitewatch-joss"
   },
-  "started_at": "2026-12-17T04:13:22.015Z",
+  "started_at": "2026-12-17T06:04:40.190Z",
   "runs": {
     "browser-kitewatch-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-MVvBkQ"
+      "state_dir": "kitewatch-web-atFM5o"
     },
     "browser-kitewatch-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-CVH8lN",
+      "state_dir": "kitewatch-web-MmPgSt",
       "restarted": "the Host was stopped and started again on the same port and state folder"
     },
     "browser-kitewatch-early": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2025-01-02T12:00:00-08:00",
-      "state_dir": "kitewatch-web-r1mlqi"
+      "state_dir": "kitewatch-web-giaUBP"
     },
     "browser-kitewatch-joss": {
       "account": "joss",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-Mol8HE"
+      "state_dir": "kitewatch-web-8OiV7k"
     },
     "browser-kitewatch-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-zXLdH9",
+      "state_dir": "kitewatch-web-OPePJK",
       "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
     },
     "browser-kitewatch-gui-checks": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-trPa6M"
+      "state_dir": "kitewatch-web-IvRXED"
     }
   },
   "checks": [
@@ -233,6 +233,7 @@
     "S9 create, delete and create again of the same playlist at one instant work, with a new ID",
     "S9 at 1360 px a read outside a page change (Save, Preview, Check, Search as the child and its Show more) keeps the part, dimmed, with “Loading…” and the loading bar, until it answers",
     "S9 at 390 px a read outside a page change (Save, Preview, Check, Search as the child and its Show more) keeps the part, dimmed, with “Loading…” and the loading bar, until it answers",
+    "S9 two reads of one part that overlap (Check, Search as the child) show one “Loading…”, and then the answer for the words in the field",
     "S9 at 390 px a click on the bell or on a card’s ⋮ closes the open guide drawer",
     "S4 history is empty and says so",
     "S4 the feed is empty and says so",
@@ -320,13 +321,13 @@
     "GUI the page footer’s Picture credits link is visible and opens the credits at 1360 px (not only in the guide drawer)",
     "GUI the tab title follows the page",
     "M on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (390×844)",
-    "Every page state (226 scanned, 6625 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "Every page state (227 scanned, 6732 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows a word of code (\"null\", \"undefined\", \"NaN\", \"[object Object]\") where a value belongs",
     "No page state shows Core's or the Host's own words (\"App handler failed\", \"internal_error\", \"MCP request …\" and the Host's refusals)",
     "No unexpected console errors, CSP warnings or page errors",
     "Each provoked failure is recorded with the message shown and the recovery (42)",
-    "Every aborted request falls inside a window opened by a navigation of its page (220 of 220)",
+    "Every aborted request falls inside a window opened by a navigation of its page (211 of 211)",
     "No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock, lock-403, tool-discovery or timeout answers the page recovered from by asking again"
   ],
   "sequences": [
@@ -866,7 +867,7 @@
           "expected": "An empty playlist says how to add videos.",
           "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
           "screenshot": "w5-02.jpg",
-          "url_route": "#/playlist/pl-a97eede7a60c"
+          "url_route": "#/playlist/pl-fda951ddda15"
         },
         {
           "n": 3,
@@ -874,7 +875,7 @@
           "expected": "The first two swap places.",
           "observed": "MCP order: 3 items, second is What’s Up: November 2026",
           "screenshot": "w5-03.jpg",
-          "url_route": "#/playlist/pl-a97eede7a60c"
+          "url_route": "#/playlist/pl-fda951ddda15"
         },
         {
           "n": 4,
@@ -882,7 +883,7 @@
           "expected": "Two items remain and the playlist is unlisted; the focus is back on “Edit details”.",
           "observed": "MCP 2 items, unlisted",
           "screenshot": "w5-04.jpg",
-          "url_route": "#/playlist/pl-a97eede7a60c"
+          "url_route": "#/playlist/pl-fda951ddda15"
         },
         {
           "n": 5,
@@ -890,7 +891,7 @@
           "expected": "Kitewatch asks for a name, as the Save panel does; nothing is saved.",
           "observed": "Shown: “Give the playlist a name.”; MCP name still “Winter shop list”",
           "screenshot": "w5-05.jpg",
-          "url_route": "#/playlist/pl-a97eede7a60c"
+          "url_route": "#/playlist/pl-fda951ddda15"
         },
         {
           "n": 6,
@@ -898,7 +899,7 @@
           "expected": "The playlist stays.",
           "observed": "MCP playlist still listed",
           "screenshot": "w5-06.jpg",
-          "url_route": "#/playlist/pl-a97eede7a60c"
+          "url_route": "#/playlist/pl-fda951ddda15"
         },
         {
           "n": 7,
@@ -1040,7 +1041,7 @@
           "n": 5,
           "action": "Open Home while the Host times out the first read of the feed (HTTP 400, \"MCP request timed out\").",
           "expected": "The page asks again after a short wait and shows the feed, with no message.",
-          "observed": "The feed read was asked twice, 502 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
+          "observed": "The feed read was asked twice, 409 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
           "screenshot": "s2-05.jpg",
           "url_route": "#/home"
         },
@@ -1048,7 +1049,7 @@
           "n": 6,
           "action": "Open Home while the Host refuses the first four reads of the feed with 403 \"Business operation not permitted\" (its tools/list failed under Core's lock).",
           "expected": "The page asks again with growing waits and shows the feed, with no message.",
-          "observed": "The feed read was asked 5 times, 500, 1109, 2082, 3888 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
+          "observed": "The feed read was asked 5 times, 454, 1036, 1867, 4315 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
           "screenshot": "s2-06.jpg",
           "url_route": "#/home"
         },
@@ -1080,7 +1081,7 @@
           "n": 10,
           "action": "Load the page on Home while the Host answers the first tool discovery with 400 \"Tool discovery failed\".",
           "expected": "The page asks again after a short wait and shows Home, with no message.",
-          "observed": "Tool discovery was asked 2 times; the retry came 469 ms after the failure; Home shows 30 videos",
+          "observed": "Tool discovery was asked 2 times; the retry came 451 ms after the failure; Home shows 30 videos",
           "screenshot": "s2-10.jpg",
           "url_route": "#/home"
         },
@@ -1088,7 +1089,7 @@
           "n": 11,
           "action": "Load the page on Home while the connection of the first tool discovery drops before the Host answers.",
           "expected": "The page asks again after a short wait and shows Home, with no message.",
-          "observed": "Tool discovery was asked 2 times; the retry came 433 ms after the drop; Home shows 30 videos",
+          "observed": "Tool discovery was asked 2 times; the retry came 447 ms after the drop; Home shows 30 videos",
           "screenshot": "s2-11.jpg",
           "url_route": "#/home"
         },
@@ -1462,7 +1463,7 @@
           "n": 2,
           "action": "At 390 px, open a playlist; a second MCP client (the agent) deletes it; wait without a click. Then Back, Forward, and open its address again.",
           "expected": "Within one 3-second re-read the page is Not found, titled \"Not found - Kitewatch\"; Back opens the page before, Forward and the address itself show Not found again.",
-          "observed": "Not found after 1.6 s with no click, by one background re-read (one quiet re-render), tab “Not found - Kitewatch”; Back to #/home; Forward and the address again: Not found",
+          "observed": "Not found after 2.1 s with no click, by one background re-read (one quiet re-render), tab “Not found - Kitewatch”; Back to #/home; Forward and the address again: Not found",
           "screenshot": "s9-02.jpg",
           "url_route": "#/playlist/pl-8e35867b1871"
         },
@@ -1510,7 +1511,7 @@
           "n": 8,
           "action": "At 1360 px, open “Wildlife Video - Bald Eagles”; Infra removes the video (video.delete) through its own MCP client.",
           "expected": "Within one re-read the page says the video is no longer available, as YouTube does for a removed video.",
-          "observed": "After 3.8 s, by one background re-read (one quiet re-render): “No longer available”",
+          "observed": "After 3.7 s, by one background re-read (one quiet re-render): “No longer available”",
           "screenshot": "s9-08.jpg",
           "url_route": "#/video/vid-c187582482"
         },
@@ -1518,7 +1519,7 @@
           "n": 9,
           "action": "At 390 px, open “November 16th Civil Servants Swearing In”; Infra removes the video (video.delete) through its own MCP client.",
           "expected": "Within one re-read the page says the video is no longer available, as YouTube does for a removed video.",
-          "observed": "After 3.8 s, by one background re-read (one quiet re-render): “No longer available”",
+          "observed": "After 3.7 s, by one background re-read (one quiet re-render): “No longer available”",
           "screenshot": "s9-09.jpg",
           "url_route": "#/video/vid-c203343526"
         },
@@ -1580,10 +1581,18 @@
         },
         {
           "n": 17,
+          "action": "At 1360 px on Supervision, Check “moon” with its search held 2.5 s, then at once Check “mars”; the same with Search as Tali.",
+          "expected": "While both reads are out the part shows one “Loading…”; once both have answered it shows the answer for “mars”, the words in the field, as “mars” alone shows it; the late answer for “moon” is dropped.",
+          "observed": "Check: 1 “Loading…” while both were out; then the 5 results for “mars” under “mars”; Search as Tali: 1 “Loading…” while both were out; then the 10 results for “mars” under “mars”",
+          "screenshot": "s9-17.jpg",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 18,
           "action": "At 390 px on Home, open the guide and click the bell; close the bell, open the guide again and click a card’s ⋮.",
           "expected": "Each click closes the guide drawer, and the bell’s panel or the ⋮ menu opens.",
           "observed": "Bell: guide closed, panel open; ⋮: guide closed, 1 menu open",
-          "screenshot": "s9-17.jpg",
+          "screenshot": "s9-18.jpg",
           "url_route": "#/home"
         }
       ]
@@ -2018,7 +2027,7 @@
           "n": 2,
           "action": "A separate agent session changes European Space Agency’s notices; the window then takes the focus.",
           "expected": "The page shows it at once.",
-          "observed": "Shown 0.7 s after the focus",
+          "observed": "Shown 0.6 s after the focus",
           "screenshot": "p4-02.jpg",
           "url_route": "#/subscriptions"
         }
@@ -3136,7 +3145,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797480961249,
+      "t": 1797487629004,
       "route": "#/channel/ch-docs-yoyo",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3146,7 +3155,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797480967516,
+      "t": 1797487635147,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3156,7 +3165,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797480967992,
+      "t": 1797487635619,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3166,7 +3175,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797480969001,
+      "t": 1797487636541,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3176,7 +3185,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797480970953,
+      "t": 1797487638779,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3186,7 +3195,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797480974969,
+      "t": 1797487642304,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3279,7 +3288,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797480991093,
+      "t": 1797487658024,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -3385,7 +3394,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481003729,
+      "t": 1797487670358,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3515,7 +3524,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481022855,
+      "t": 1797487689433,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3525,7 +3534,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481023297,
+      "t": 1797487689903,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3535,7 +3544,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481024340,
+      "t": 1797487690925,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3545,7 +3554,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481026152,
+      "t": 1797487692777,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3555,7 +3564,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481029670,
+      "t": 1797487696709,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3565,7 +3574,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481037855,
+      "t": 1797487704432,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3575,7 +3584,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481038303,
+      "t": 1797487704847,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3585,7 +3594,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481039348,
+      "t": 1797487705838,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3595,7 +3604,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481041517,
+      "t": 1797487707932,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3605,7 +3614,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481045777,
+      "t": 1797487712150,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3615,7 +3624,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481046855,
+      "t": 1797487713433,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3625,7 +3634,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481047287,
+      "t": 1797487713876,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3635,7 +3644,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481048305,
+      "t": 1797487714787,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3645,7 +3654,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481050181,
+      "t": 1797487716671,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3655,7 +3664,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481053779,
+      "t": 1797487720317,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3665,7 +3674,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481056993,
+      "t": 1797487723485,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3675,7 +3684,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481057476,
+      "t": 1797487723987,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3685,7 +3694,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481058555,
+      "t": 1797487724993,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3695,7 +3704,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481060528,
+      "t": 1797487727175,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3705,7 +3714,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481064689,
+      "t": 1797487731424,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3715,7 +3724,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481064851,
+      "t": 1797487731828,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3725,7 +3734,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481065319,
+      "t": 1797487732274,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3735,7 +3744,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481066439,
+      "t": 1797487733213,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3745,7 +3754,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481068358,
+      "t": 1797487735022,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3755,7 +3764,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481071919,
+      "t": 1797487739118,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3765,7 +3774,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481072200,
+      "t": 1797487739678,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3775,7 +3784,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481072700,
+      "t": 1797487740144,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3785,7 +3794,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481073747,
+      "t": 1797487741185,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3795,7 +3804,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481075963,
+      "t": 1797487743136,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3805,7 +3814,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481079656,
+      "t": 1797487747392,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3815,7 +3824,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481080157,
+      "t": 1797487747522,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3825,7 +3834,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481080623,
+      "t": 1797487747957,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3835,7 +3844,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481081690,
+      "t": 1797487748872,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3845,7 +3854,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481083599,
+      "t": 1797487751089,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3855,7 +3864,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481087262,
+      "t": 1797487754680,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3865,7 +3874,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481087391,
+      "t": 1797487754866,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3875,7 +3884,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481087824,
+      "t": 1797487755336,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3885,7 +3894,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481088803,
+      "t": 1797487756300,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3895,7 +3904,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481090720,
+      "t": 1797487758500,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3905,7 +3914,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 2,
-      "t": 1797481094695,
+      "t": 1797487762141,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3915,7 +3924,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481095894,
+      "t": 1797487763341,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3925,7 +3934,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481096348,
+      "t": 1797487763819,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3935,7 +3944,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481097451,
+      "t": 1797487764761,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3945,7 +3954,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481099459,
+      "t": 1797487766898,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3955,7 +3964,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481103461,
+      "t": 1797487771161,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3965,7 +3974,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481103760,
+      "t": 1797487771711,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3975,7 +3984,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481104201,
+      "t": 1797487772199,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3985,7 +3994,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481105262,
+      "t": 1797487773274,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -3995,7 +4004,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481107071,
+      "t": 1797487775431,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4005,7 +4014,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481111025,
+      "t": 1797487779195,
       "route": "#/history",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4015,7 +4024,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481111624,
+      "t": 1797487779713,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4025,7 +4034,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481112093,
+      "t": 1797487780162,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4035,7 +4044,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481113088,
+      "t": 1797487781201,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4045,7 +4054,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481115057,
+      "t": 1797487783220,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4055,7 +4064,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481119147,
+      "t": 1797487786941,
       "route": "#/playlist/pl-ines-joinery",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4065,7 +4074,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481119483,
+      "t": 1797487787430,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4075,7 +4084,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481119982,
+      "t": 1797487787876,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4085,7 +4094,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481121050,
+      "t": 1797487788983,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4095,7 +4104,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481123184,
+      "t": 1797487791123,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4105,7 +4114,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481127118,
+      "t": 1797487795161,
       "route": "#/notices",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4115,7 +4124,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481127353,
+      "t": 1797487795279,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4125,7 +4134,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481127814,
+      "t": 1797487795738,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4135,7 +4144,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481128748,
+      "t": 1797487796697,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4145,7 +4154,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481130788,
+      "t": 1797487798768,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4155,7 +4164,7 @@
     {
       "run": "browser-kitewatch-a",
       "page": 3,
-      "t": 1797481134542,
+      "t": 1797487802405,
       "route": "#/nonsense",
       "type": "fetch",
       "error": "net::ERR_CONNECTION_RESET",
@@ -4165,22 +4174,11 @@
     {
       "run": "browser-kitewatch-a",
       "page": 1,
-      "t": 1797481136620,
+      "t": 1797487804550,
       "route": "#/video/vid-c202766198",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
       "path": "/api/call",
-      "expected": true,
-      "after_navigation_ms": 8
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "page": 1,
-      "t": 1797481140939,
-      "route": "#/history",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c193597751.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
@@ -4253,7 +4251,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481403379,
+      "t": 1797488076063,
       "route": "#/playlists",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -4264,7 +4262,18 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481528443,
+      "t": 1797488084328,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488195186,
       "route": "#/home",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -4275,194 +4284,183 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481532777,
+      "t": 1797488199351,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c196641194.jpg",
+      "expected": true,
+      "after_navigation_ms": 455
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488199351,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c196749475.jpg",
       "expected": true,
-      "after_navigation_ms": 0
+      "after_navigation_ms": 455
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481532777,
+      "t": 1797488199351,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
       "expected": true,
-      "after_navigation_ms": 0
+      "after_navigation_ms": 455
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481532777,
+      "t": 1797488199351,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
       "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481539375,
-      "route": "#/supervision",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c198435463.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481557878,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203208587.jpg",
-      "expected": true,
       "after_navigation_ms": 455
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203158679.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203485456.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/c/ch-nasa-kennedy.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203533713.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203343526.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203209596.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203077586.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203077483.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203158592.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c204276863.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203032464.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481557878,
+      "t": 1797488223104,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c202946859.jpg",
       "expected": true,
-      "after_navigation_ms": 455
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481573344,
+      "t": 1797488238618,
       "route": "#/search/skywatching",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -4473,7 +4471,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4484,7 +4482,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4495,7 +4493,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4506,7 +4504,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4517,7 +4515,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4528,7 +4526,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4539,7 +4537,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4550,7 +4548,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4561,7 +4559,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4572,7 +4570,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4583,7 +4581,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4594,7 +4592,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481584377,
+      "t": 1797488249635,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4605,51 +4603,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481589775,
-      "route": "#/subscriptions",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-wikimedia.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481595191,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-mWMnUZB5iFUDJjr478MC9J.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481595191,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-boHvEjL2cmPHfzvm8eEwGA.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481595191,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-m2PgMP5x99TYN2uYnr7WYa.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481595191,
+      "t": 1797488260301,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4660,7 +4614,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481595191,
+      "t": 1797488260301,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4671,7 +4625,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481595191,
+      "t": 1797488260301,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4682,7 +4636,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481595191,
+      "t": 1797488260301,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4693,7 +4647,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481595191,
+      "t": 1797488260301,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -4704,392 +4658,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203485456.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481653426,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481655355,
-      "route": "#/channel/ch-esa",
-      "type": "fetch",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481659547,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-m2PgMP5x99TYN2uYnr7WYa.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481659547,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-umuWpX3o96sc6eukHsRWhg.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481659547,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c196641194.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481659547,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c196749475.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481659547,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481659547,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481671670,
-      "route": "#/search/%23space",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203686104.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203208587.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203485456.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481682992,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481687589,
-      "route": "#/video/vid-c202766198",
-      "type": "fetch",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481699400,
-      "route": "#/channel/ch-fennel-ridge",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c187679770.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481699400,
+      "t": 1797488310312,
       "route": "#/channel/ch-fennel-ridge",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5100,557 +4669,84 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481712254,
-      "route": "#/search/%23space",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203686104.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481743506,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481745486,
-      "route": "#/subscriptions",
-      "type": "fetch",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481747770,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481749953,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c196749475.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481749953,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481749953,
-      "route": "#/notices",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481762169,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true,
-      "after_navigation_ms": 507
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481762169,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true,
-      "after_navigation_ms": 507
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481762169,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true,
-      "after_navigation_ms": 507
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481762169,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true,
-      "after_navigation_ms": 507
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481762169,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true,
-      "after_navigation_ms": 507
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481762169,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true,
-      "after_navigation_ms": 507
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481762169,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true,
-      "after_navigation_ms": 507
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481764116,
-      "route": "#/notices",
-      "type": "fetch",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481766520,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481775550,
-      "route": "#/supervision",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-tU46PgtbMKBPpBLFR2yuAN.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481777264,
-      "route": "#/video/vid-c197033609",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c193226806.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481780471,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-p3v7bxTWXTXsmwUteM5WYV.jpg",
-      "expected": true,
-      "after_navigation_ms": 492
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481780471,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-lunatics-wip.jpg",
-      "expected": true,
-      "after_navigation_ms": 492
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481780471,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203208587.jpg",
-      "expected": true,
-      "after_navigation_ms": 492
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481780471,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true,
-      "after_navigation_ms": 492
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481780471,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203485456.jpg",
       "expected": true,
-      "after_navigation_ms": 492
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780471,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/c/ch-nasa-kennedy.jpg",
       "expected": true,
-      "after_navigation_ms": 492
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780471,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203533713.jpg",
       "expected": true,
-      "after_navigation_ms": 492
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780471,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203343526.jpg",
       "expected": true,
-      "after_navigation_ms": 492
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780471,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203209596.jpg",
       "expected": true,
-      "after_navigation_ms": 492
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780471,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203077586.jpg",
       "expected": true,
-      "after_navigation_ms": 492
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780471,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203077483.jpg",
       "expected": true,
-      "after_navigation_ms": 492
+      "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780472,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5661,7 +4757,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780472,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5672,7 +4768,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780472,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5683,7 +4779,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481780472,
+      "t": 1797488317683,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5694,8 +4790,8 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481782454,
-      "route": "#/history",
+      "t": 1797488319532,
+      "route": "#/channel/ch-esa",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
       "path": "/api/call",
@@ -5705,7 +4801,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481786902,
+      "t": 1797488323767,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5716,7 +4812,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481786902,
+      "t": 1797488323767,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5727,7 +4823,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481786902,
+      "t": 1797488323767,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5738,7 +4834,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481786902,
+      "t": 1797488323767,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5749,73 +4845,128 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481793871,
-      "route": "#/supervision",
+      "t": 1797488324764,
+      "route": "#/history",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-2RMz5F8bajkuezdKtj8rhC.jpg",
+      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481793871,
-      "route": "#/supervision",
+      "t": 1797488335513,
+      "route": "#/search/%23space",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c187691353.jpg",
+      "path": "/img/v/vid-c203538684.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481793871,
-      "route": "#/supervision",
+      "t": 1797488335513,
+      "route": "#/search/%23space",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-o7JTACoKijNiFcwSHEPGc1.jpg",
+      "path": "/img/v/vid-c203686104.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481793871,
-      "route": "#/supervision",
+      "t": 1797488346697,
+      "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c198435463.jpg",
+      "path": "/img/v/vid-c203158679.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481793871,
-      "route": "#/supervision",
+      "t": 1797488346697,
+      "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-9M7EYini99vBeghQCt3EH1.jpg",
+      "path": "/img/v/vid-c203485456.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481793871,
-      "route": "#/supervision",
+      "t": 1797488346697,
+      "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-tU46PgtbMKBPpBLFR2yuAN.jpg",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481806839,
+      "t": 1797488346697,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488346697,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488346697,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488346697,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488346697,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488346697,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5826,7 +4977,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481806839,
+      "t": 1797488346697,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5837,7 +4988,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481806839,
+      "t": 1797488346697,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5848,7 +4999,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481806839,
+      "t": 1797488346697,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5859,7 +5010,711 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481812634,
+      "t": 1797488351181,
+      "route": "#/video/vid-c202766198",
+      "type": "fetch",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488375188,
+      "route": "#/search/%23space",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203686104.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488405913,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488407793,
+      "route": "#/subscriptions",
+      "type": "fetch",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488409996,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488412099,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c196641194.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488412099,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c196749475.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488412099,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488412099,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488419792,
+      "route": "#/channel/ch-eso",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c181532803.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488419792,
+      "route": "#/channel/ch-eso",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c162003509.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488423963,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488425880,
+      "route": "#/notices",
+      "type": "fetch",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488428095,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488436898,
+      "route": "#/supervision",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-tU46PgtbMKBPpBLFR2yuAN.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488438589,
+      "route": "#/video/vid-c197033609",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c193226806.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488441745,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488443693,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488448078,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c196641194.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488448078,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c196749475.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488448078,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488448078,
+      "route": "#/notices",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488467759,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488473293,
       "route": "#/playlists",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -5870,7 +5725,73 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481818795,
+      "t": 1797488479213,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488479213,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203485456.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488479213,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488479213,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488479213,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488479213,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488479213,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5881,7 +5802,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481818795,
+      "t": 1797488479213,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5892,7 +5813,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481818795,
+      "t": 1797488479213,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5903,7 +5824,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481818795,
+      "t": 1797488479213,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5914,7 +5835,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481818795,
+      "t": 1797488479213,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5925,7 +5846,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481818795,
+      "t": 1797488479213,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5936,18 +5857,18 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481821115,
+      "t": 1797488481541,
       "route": "#/subscriptions",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-wikimedia.jpg",
+      "path": "/img/c/ch-qgis-hydro.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481823416,
+      "t": 1797488483858,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5958,7 +5879,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481823416,
+      "t": 1797488483858,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5969,7 +5890,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481823416,
+      "t": 1797488483858,
       "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -5980,18 +5901,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481825757,
-      "route": "#/history",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481838797,
+      "t": 1797488499206,
       "route": "#/playlist/pl-ines-watch-later",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6002,7 +5912,18 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203208587.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6013,7 +5934,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6024,7 +5945,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6035,7 +5956,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6046,7 +5967,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6057,7 +5978,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6068,7 +5989,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6079,7 +6000,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6090,7 +6011,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6101,7 +6022,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6112,7 +6033,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6123,7 +6044,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481845017,
+      "t": 1797488505594,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6134,7 +6055,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481846830,
+      "t": 1797488507475,
       "route": "#/playlist/pl-ines-shop-techniques",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -6145,51 +6066,29 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481852131,
-      "route": "#/history",
+      "t": 1797488511873,
+      "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-uRiiz6cAnc9rh9wxUmsZZQ.jpg",
+      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481852131,
-      "route": "#/history",
+      "t": 1797488511873,
+      "route": "#/notices",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
+      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481857831,
-      "route": "#/supervision",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-tU46PgtbMKBPpBLFR2yuAN.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481860229,
-      "route": "#/video/vid-c187154578",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c195030279.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6200,7 +6099,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6211,7 +6110,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6222,7 +6121,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6233,7 +6132,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6244,7 +6143,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6255,7 +6154,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6266,7 +6165,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6277,7 +6176,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6288,7 +6187,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6299,7 +6198,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6310,7 +6209,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6321,7 +6220,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481868099,
+      "t": 1797488528758,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6332,7 +6231,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481871433,
+      "t": 1797488532025,
       "route": "#/supervision",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -6343,18 +6242,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
-      "route": "#/home",
-      "type": "image",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true,
-      "after_navigation_ms": 0
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6365,7 +6253,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6376,7 +6264,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6387,7 +6275,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6398,7 +6286,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6409,7 +6297,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6420,7 +6308,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6431,7 +6319,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6442,7 +6330,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6453,7 +6341,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6464,7 +6352,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481875067,
+      "t": 1797488535725,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6475,18 +6363,40 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481878112,
-      "route": "#/notices",
+      "t": 1797488537203,
+      "route": "#/subscriptions",
       "type": "image",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-boHvEjL2cmPHfzvm8eEwGA.jpg",
+      "path": "/img/c/ch-wikimedia.jpg",
       "expected": true,
       "after_navigation_ms": 0
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488540227,
+      "route": "#/history",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488558451,
+      "route": "#/video/vid-p-9oPmEH866vmVfGpEqzt25D",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-pzDwHPDpEMCV9xthDJTq5K.jpg",
+      "expected": true,
+      "after_navigation_ms": 0
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "page": 9,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6497,7 +6407,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6508,7 +6418,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6519,7 +6429,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6530,7 +6440,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6541,7 +6451,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6552,7 +6462,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6563,7 +6473,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6574,7 +6484,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6585,7 +6495,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6596,7 +6506,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6607,7 +6517,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6618,7 +6528,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481905280,
+      "t": 1797488566040,
       "route": "#/home",
       "type": "image",
       "error": "net::ERR_ABORTED",
@@ -6629,7 +6539,7 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "page": 9,
-      "t": 1797481907181,
+      "t": 1797488567955,
       "route": "#/feedback",
       "type": "fetch",
       "error": "net::ERR_ABORTED",
@@ -6666,13 +6576,13 @@
     {
       "sequence": "s2",
       "failure": "One read times out at the Host (HTTP 400, \"MCP request timed out\")",
-      "shown": "Nothing: the page asked again 502 ms later and showed 30 videos",
+      "shown": "Nothing: the page asked again 409 ms later and showed 30 videos",
       "recovery": "Automatic: one retry of the read; a read that keeps failing ends in the in-page message with Retry (previous steps)"
     },
     {
       "sequence": "s2",
       "failure": "Four reads in a row refused by the Host with 403 \"Business operation not permitted\" (its tools/list failed under Core's lock)",
-      "shown": "Nothing: the page asked again after 500, 1109, 2082, 3888 ms and showed 30 videos",
+      "shown": "Nothing: the page asked again after 454, 1036, 1867, 4315 ms and showed 30 videos",
       "recovery": "Automatic: exponential backoff plus jitter, four retries; a read still refused after them ends in the calm busy message (next steps)"
     },
     {
@@ -6696,13 +6606,13 @@
     {
       "sequence": "s2",
       "failure": "One tool discovery answered by the Host with 400 \"Tool discovery failed\" (its tools/list failed under Core's lock)",
-      "shown": "Nothing: the page asked again 469 ms later and showed 30 videos",
+      "shown": "Nothing: the page asked again 451 ms later and showed 30 videos",
       "recovery": "Automatic: the same retry as for a lost read; when every try fails, the page says Kitewatch is busy, with Retry (next step)"
     },
     {
       "sequence": "s2",
       "failure": "One tool discovery whose connection dropped (connection reset) before the Host answered",
-      "shown": "Nothing: the page asked again 433 ms later and showed 30 videos",
+      "shown": "Nothing: the page asked again 447 ms later and showed 30 videos",
       "recovery": "Automatic: the same retry as for a lost read; when every try fails, the page says the connection dropped, with Retry"
     },
     {
@@ -6900,43 +6810,43 @@
       "handled": "Showing the "
     },
     {
-      "line": 1011,
+      "line": 1023,
       "limit": "30",
       "in": "async function showHome()",
       "handled": "the feed rule returns at most 30 items: limit 30 is the whole feed"
     },
     {
-      "line": 1088,
+      "line": 1100,
       "limit": "f === 'channels' ? 50 : 6",
       "in": "async function showSearch(r)",
       "handled": "Showing "
     },
     {
-      "line": 1089,
+      "line": 1101,
       "limit": "1",
       "in": "async function showSearch(r)",
       "handled": "a lookup of one channel's video count, not a list"
     },
     {
-      "line": 1370,
+      "line": 1382,
       "limit": "7",
       "in": "async function showVideo(r)",
       "handled": "the watch page's \"More from\" shelf: up to six other videos of the channel, as a shelf; the channel page lists them all with its own count"
     },
     {
-      "line": 1485,
+      "line": 1499,
       "limit": "5",
       "in": "async function showHistory(r)",
       "handled": "… and "
     },
     {
-      "line": 1599,
+      "line": 1614,
       "limit": "50",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
     },
     {
-      "line": 1632,
+      "line": 1650,
       "limit": "5",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
@@ -8238,8 +8148,8 @@
   },
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
-    "states": 226,
-    "times_seen": 6625,
+    "states": 227,
+    "times_seen": 6732,
     "hits": [],
     "ages_seen": 2496
   },
@@ -8272,13 +8182,13 @@
   ],
   "aborted": {
     "window_ms": 2000,
-    "total": 220,
-    "in_navigation_windows": 220,
+    "total": 211,
+    "in_navigation_windows": 211,
     "by_type": {
       "fetch": 14,
-      "image": 206
+      "image": 197
     },
     "outside": []
   },
-  "finished_at": "2026-12-17T04:33:07.065Z"
+  "finished_at": "2026-12-17T06:24:03.426Z"
 }
