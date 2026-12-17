@@ -18,6 +18,9 @@ const data=structuredClone(d0);
 data.items=structuredClone(catalog.items);data.copies=catalog.copies(d0.copies);
 data.members=catalog.people.map((name,i)=>({id:'M'+(i+1),name}));
 for(const key of ['holds','loans','queue','attempts','queue_history'])data[key]=[];
+// The fixture's BorrowLoop rows are a December 2026 app-load demo. The evaluation
+// replay starts in January 2025 and rebuilds them from the staff journal instead.
+for(const key of ['tool_categories','training_records','training_history','condition_reports'])delete data[key];
 for(const key of ['next_hold','next_loan','next_attempt','next_sequence'])data[key]=1;
 data.seed_at=data.materialized_at='2025-01-01T00:00:00+08:00';
 let state=data, eventNumber=0;
@@ -38,9 +41,6 @@ const DAY=86400000,HOUR=3600000,MINUTE=60000, SHIFT=8*HOUR;
 const END=Date.parse('2026-12-31T15:51:00+08:00'), MID=Date.parse('2026-12-17T00:00:00+08:00');
 const members=data.members.map(m=>m.id), circulation=data.copies.filter(c=>!c.maintenance);
 const single=circulation.filter(c=>circulation.filter(k=>k.item_id===c.item_id).length===1);
-const cohortItems=single.slice(-16);
-assert.equal(cohortItems.length,16);
-const cohortIds=new Set(cohortItems.map(c=>c.id));
 let rng=0x6b6ce71;
 function random(max){rng=(Math.imul(1664525,rng)+1013904223)>>>0;return Math.floor(rng*max/2**32);}
 const pick=a=>a[random(a.length)], iso=t=>new Date(t).toISOString();
@@ -62,6 +62,12 @@ const pending=[];
 function plan(t,fn){if(t<=END)pending.push({t,fn});}
 const staff=borrowLoop?require('./borrowloop.cjs'):null;
 const staffEvents=staff?staff.build(data,END):[];
+// BorrowLoop assigns training categories during build, so the narrated cohort
+// is chosen afterwards: a walk-in hold has no eligibility guard, and copying a
+// gated item there would put an untrained member in front of the desk.
+const cohortItems=single.filter(c=>!data.items.find(i=>i.id===c.item_id).tool_category_id).slice(-16);
+assert.equal(cohortItems.length,16);
+const cohortIds=new Set(cohortItems.map(c=>c.id));
 const appliedStaffEvents=[];
 for(const e of staffEvents)plan(Date.parse(e.at),()=>{
  state=applyEvent(as(state.member_id,e.at,'infra'),state,e);

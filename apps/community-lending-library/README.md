@@ -54,8 +54,9 @@ bindings, dated loans/holds and attempt histories under the checked schema.
 The default demo has eight ordinary item types, twelve copies, four members,
 and dated state from December 2026. M1 has hold H1 on C4; seeded attempt 1 was
 cancelled, so the next checkout for M1 / C4 is attempt 2. The default fixture
-also includes one training-required category and one copy condition report so
-BorrowLoop member-visible states are present without a custom seed.
+does not include tool categories, training records or copy condition reports;
+BorrowLoop training and condition states come from custom seeds or the
+BorrowLoop profile generator.
 
 Custom seeds can assign an item's `tool_category_id` to a `tool_categories`
 entry with `training_required: true`. Every copy of that item then requires a

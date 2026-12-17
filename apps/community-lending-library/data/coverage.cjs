@@ -130,10 +130,12 @@ const report={
 };
 if(staffReport){
  const summarize=groups=>Object.fromEntries(Object.entries(groups).map(([id,g])=>[id,{kind:'synthetic',events:g.events,distinct_dates:g.dates.size}]));
+ const findings=(d.condition_reports||[]).map(r=>r.report?.finding).filter(Boolean);
  report.source='community-lending-library-borrowloop-v1';
  report.sources=summarize(sources);
  report.staff_events_sha256=staffReport.staff_events_sha256;
  report.events=Object.values(sources).reduce((n,x)=>n+x.events,0);
+ report.distinct_condition_findings=new Set(findings).size;
  report.seeded_rows={...report.seeded_rows,tool_categories:d.tool_categories.length,training_records:d.training_records.length,training_history:d.training_history.length,condition_reports:d.condition_reports.length};
  report.date_fields.staff_journal=['at'];
  report.synthetic_record_kinds={

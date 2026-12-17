@@ -81,7 +81,7 @@ function trainingInfo(d,item,m,t){
  if(!category)return undefined;
  const record=d.training_records?.find(x=>own(x,m)&&x.tool_category_id===category.id);
  const eligible=!category.training_required||record?.status==='verified'&&t>=libraryMidnight(record.valid_from)&&t<libraryMidnight(record.valid_until)+DAY;
- return {tool_category_id:category.id,tool_category_name:category.name||category.id,required:category.training_required,eligible,status:record?.status||'missing',...(record&&{valid_from:record.valid_from,valid_until:record.valid_until})};
+ return {tool_category_id:category.id,tool_category_name:category.name||category.id,required:category.training_required,eligible,status:record?.status||'missing',...(record&&{valid_from:record.valid_from,valid_until:record.valid_until}),...(record?.updated_at&&{status_at:record.updated_at})};
 }
 const trainingEligible=(d,item,m,t)=>trainingInfo(d,item,m,t)?.eligible!==false;
 function requireTraining(d,item,m,t){
@@ -98,11 +98,11 @@ const latestCondition=(d,id)=>(d.condition_reports||[]).findLast(x=>x.report.cop
 function catalogConditions(d,items){
  const latest=new Map((d.condition_reports||[]).map(x=>[x.report.copy_id,x]));
  return Object.fromEntries(items.flatMap(i=>{
-  const copies=itemCopies(d,i.id).flatMap(c=>{
+  const copies=itemCopies(d,i.id).flatMap((c,ordinal)=>{
    const entry=latest.get(c.id);
    if(!entry)return [];
    const {availability,condition,finding}=entry.report;
-   return [{copy_id:c.id,at:entry.at,availability,condition,finding}];
+   return [{copy_id:c.id,copy:ordinal+1,at:entry.at,availability,condition,finding}];
   });
   return copies.length?[[i.id,copies]]:[];
  }));

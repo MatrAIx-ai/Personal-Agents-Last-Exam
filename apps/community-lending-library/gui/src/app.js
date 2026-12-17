@@ -19,12 +19,14 @@ const dateFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',dateStyl
 const when=t=>dateFmt.format(new Date(t))+' (Shanghai time)';
 const dayFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',day:'numeric',month:'short',year:'numeric'});
 const localDay=d=>dayFmt.format(new Date(d+'T00:00:00+08:00'));
+const dayOf=t=>dayFmt.format(new Date(t));
 const trainingLabel=x=>{
  if(!x?.required)return null;
  const category=x.tool_category_name||'this tool category';
  if(x.eligible)return 'Training required for '+category+' · verified through '+localDay(x.valid_until);
+ if(x.status==='revoked')return 'Training required for '+category+' · verification revoked'+(x.status_at?' on '+dayOf(x.status_at):'');
  const expiry=x.valid_until?' (through '+localDay(x.valid_until)+')':'';
- return 'Training required for '+category+' · '+({missing:'no verification on file',verified:'outside validity dates'+expiry,expired:'verification expired'+expiry,revoked:'verification revoked'+expiry})[x.status];
+ return 'Training required for '+category+' · '+({missing:'no verification on file',verified:'outside validity dates'+expiry,expired:'verification expired'+expiry})[x.status];
 };
 const trainingNote=x=>x?.required?p(trainingLabel(x)):null;
 const conditionSummary=(availability,condition)=>{
@@ -35,7 +37,7 @@ const conditionNote=x=>x?p(conditionSummary(x.report.availability,x.report.condi
 function catalogConditionNotes(copies){
  if(!copies?.length)return null;
  const ordered=[...copies].sort((a,b)=>Number(b.availability==='maintenance')-Number(a.availability==='maintenance')||Date.parse(b.at)-Date.parse(a.at));
- const note=x=>desc(conditionSummary(x.availability,x.condition)+' · '+when(x.at));
+ const note=x=>desc('Copy '+(x.copy||'?')+' · '+conditionSummary(x.availability,x.condition)+' · '+when(x.at));
  return el('div',{},note(ordered[0]),ordered.length>1?el('details',{},el('summary',{},'Other copy reports'),...ordered.slice(1).map(note)):null);
 }
 const newest=key=>(a,b)=>Date.parse(b[key])-Date.parse(a[key])||b.id.localeCompare(a.id,undefined,{numeric:true});

@@ -4,7 +4,7 @@
 
 ## GUI reference and ordered workflows
 
-Candidate captures: December 9, 2026 UTC; Chromium `141.0.7390.37`, Node `24.24.0`, viewport `1280 × 850`, device scale `1`. The run is `borrowloop-staff`, synthetic account M1, scenario time `2026-12-10T09:00:00+08:00`. The required-training assignment on measuring tape is a small test fixture, not a claim about Berkeley catalog policy; the evaluation profile uses existing workshop items.
+Candidate captures: December 15, 2026 UTC; Chromium `141.0.7390.37`, Node `26.15.0`, viewport `1280 × 850`, device scale `1`. The run is `borrowloop-staff`, synthetic account M1, scenario time `2026-12-10T09:00:00+08:00`. The measuring-tape training gate shown in this smoke run is test-only (`restricted-tools` in the browser seed setup); the generated BorrowLoop profile gates only socket sets, hex key rolls, soft-jaw clamps, sewing scissors and rotary mats.
 
 | Workflow page | Original myTurn reference | BorrowLoop evidence | Layout |
 | --- | --- | --- | --- |
@@ -18,13 +18,13 @@ The two [reference measurements](../layout/reference.json) and screenshots are t
 
 ## Dataset and sources
 
-[Combined coverage](coverage.json) reports **3,035 synthetic activity events on 408 distinct Shanghai-local dates**, covering January 2025 through December 2026. The inherited lending rules produce 2,732 circulation events and the BorrowLoop scheduler contributes 303 staff events (187 training changes and 116 reports) across 237 dates. Both staff types occur in every month. Undated definitions and future obligations do not count as activity. The report hashes the generated profile's data and the separately generated staff journal. [Dataset commands](../../data/README.md#borrowloop-evaluation-extension) reproduce the profile and both histories; the Core test imports the full profile and an exact-time prefix and checks the training timeline and condition history against the journal through independent Agent MCP.
+[Combined coverage](coverage.json) reports **3,042 synthetic activity events on 402 distinct Shanghai-local dates**, covering January 2025 through December 2026. The inherited lending rules produce 2,729 circulation events and the BorrowLoop scheduler contributes 313 staff events (174 training changes and 139 condition reports) across 224 dates. Both staff types occur in every month. Undated definitions and future obligations do not count as activity. The report hashes the generated profile's data and the separately generated staff journal, includes per-kind synthetic-data reasons (`synthetic_record_kinds`), and records **58 distinct condition findings** in the generated profile. [Dataset commands](../../data/README.md#borrowloop-evaluation-extension) reproduce the profile and both histories; the Core test imports the full profile and an exact-time prefix and checks the training timeline and condition history against the journal through independent Agent MCP.
 
 The [Berkeley source register](sources.md) records checked alternate dates, factual source mappings, archive hashes, and reuse limits. No Berkeley media or patron data is included. Maintainer/reviewer confirmation of the alternate dates and inaccessible myTurn member references remains open. The owner/maintainer agreement obtained outside the PR needs its link recorded on the existing proposal PR before delivery review.
 
 ## Validation results
 
-Node `24.24.0` from the repository root; `PALE_RUNTIME_ROOT="$PWD/runtime"` for the App integration commands.
+Node `26.15.0` from the repository root; `PALE_RUNTIME_ROOT="$PWD/runtime"` for the App integration commands.
 
 | Command | Result |
 | --- | --- |
@@ -40,7 +40,7 @@ No cross-App integration or live patron data is in scope. Private-reference acce
 
 ## Reproduction
 
-From the repository root, use Node 24, the declared Playwright dependency and Chromium. Set `PALE_RUNTIME_ROOT` to the same public runtime used by the App. The [validation commands](../../VALIDATION.md) cover the unchanged lending baseline as well as the extension.
+From the repository root, use a repository-supported Node runtime, the declared Playwright dependency and Chromium. Set `PALE_RUNTIME_ROOT` to the same public runtime used by the App. The [validation commands](../../VALIDATION.md) cover the unchanged lending baseline as well as the extension.
 
 ```sh
 export PALE_RUNTIME_ROOT="$PWD/runtime"

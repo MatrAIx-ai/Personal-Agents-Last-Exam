@@ -74,17 +74,18 @@ async function main(){
   }
   const borrowloop=await boot('borrowloop-staff','happy-cycle',undefined,d=>{
    d.items.find(i=>i.id==='I1').tool_category_id='restricted-tools';
-   d.tool_categories=[{id:'restricted-tools',training_required:true}];
+   d.tool_categories=[{id:'restricted-tools',name:'Restricted tools',training_required:true}];
+   d.training_records=[];d.training_history=[];d.condition_reports=[];
   });
   const capture=async(id,expected,focus)=>{if(borrowLoopOnly)await borrowloop.screen(id,expected,focus);};
-  await borrowloop.text('Training required · no verification');
-  await capture('01-catalog-denied','Catalog shows the bound member lacks verified training for the restricted item.',borrowloop.page.getByText('Training required · no verification',{exact:true}));
+  await borrowloop.text('Training required for Restricted tools · no verification on file');
+  await capture('01-catalog-denied','Catalog shows the bound member lacks verified training for the restricted item.',borrowloop.page.getByText('Training required for Restricted tools · no verification on file',{exact:true}));
   await borrowloop.press('Open Measuring tape');
-  await borrowloop.text('Training required · no verification');
+  await borrowloop.text('Training required for Restricted tools · no verification on file');
   assert.equal(await borrowloop.page.getByRole('button',{name:'Preview hold for Copy 1',exact:true}).count(),0);
-  await capture('02-item-denied','Item detail shows no verification and does not offer the Copy 1 hold action.',borrowloop.page.getByText('Training required · no verification',{exact:true}));
+  await capture('02-item-denied','Item detail shows no verification and does not offer the Copy 1 hold action.',borrowloop.page.getByText('Training required for Restricted tools · no verification on file',{exact:true}));
   await borrowloop.apply('browser-training','training_status_changed',{member_id:'M1',tool_category_id:'restricted-tools',status:'verified',verified_by:'staff-07',valid_from:'2026-12-01',valid_until:'2026-12-31',source_record_id:'TR-BROWSER'});
-  await borrowloop.page.reload();await borrowloop.text('Training verified through 2026-12-31');
+  await borrowloop.page.reload();await borrowloop.text('Training required for Restricted tools · verified through 31 Dec 2026');
   await borrowloop.press('Preview hold for Copy 1');
   await capture('03-hold-preview','Infra receipt browser-training unlocks the Copy 1 hold preview after reload; the preview has not written anything.',borrowloop.page.getByRole('button',{name:'Confirm hold',exact:true}));
   await borrowloop.press('Confirm hold');
@@ -95,13 +96,13 @@ async function main(){
   await borrowloop.page.reload();await borrowloop.text('Inspection found a damaged housing.');
   assert.equal(await borrowloop.page.getByRole('button',{name:'Preview hold for Copy 1',exact:true}).count(),0);
   await capture('05-item-maintenance','Infra receipt browser-report makes C1 unavailable. Reload shows the report; the hold remains open.',borrowloop.page.getByText('Inspection found a damaged housing.',{exact:false}));
-  await borrowloop.press('Holds and queue');await borrowloop.text('Needs reconciliation');
-  await borrowloop.page.reload();await borrowloop.text('Needs reconciliation');
+  await borrowloop.press('Holds and queue');await borrowloop.text('This copy is currently under maintenance.');
+  await borrowloop.page.reload();await borrowloop.text('This copy is currently under maintenance.');
   assert.equal(await borrowloop.page.getByRole('button',{name:'Request checkout for Measuring tape · Copy 1',exact:true}).count(),0);
   const mcpHold=(await borrowloop.agent.call(APP+'.list_holds')).holds.find(h=>h.id===hold.id);
   assert.equal(mcpHold.status,'open');assert.equal(mcpHold.needs_reconciliation,true);
   assert.equal(mcpHold.copy_condition.report.availability,'maintenance');
-  await capture('06-hold-reconciliation','After reload, the member view and independent Agent MCP agree that '+hold.id+' is open, flagged, and has no checkout action.',borrowloop.page.getByText('Needs reconciliation',{exact:false}));
+  await capture('06-hold-reconciliation','After reload, the member view and independent Agent MCP agree that '+hold.id+' is open, flagged, and has no checkout action.',borrowloop.page.getByText('This copy is currently under maintenance.',{exact:false}));
   await borrowloop.press('Request checkout for Magnifying glass · Copy 2');await borrowloop.text('Checkout requested');
   await borrowloop.apply('browser-desk','desk_outcome',{operation:'checkout',attempt:2,outcome:'accepted',member_id:'M1',copy_id:'C4'});
   const beforeLoanReport=(await borrowloop.data()).snapshot.data.loans;
@@ -113,10 +114,10 @@ async function main(){
   assert.equal(mcpLoan.returned_at,null);assert.equal(mcpLoan.copy_condition.report.report_id,'RPT-LOAN-BROWSER');
   await capture('07-loan-condition','Current Loans shows the report on C4 after reload. Core and MCP verify that '+mcpLoan.id+' remains on loan.',borrowloop.page.getByText('Staff recorded a loose housing',{exact:false}));
   await borrowloop.apply('browser-other-copy-report','copy_condition_reported',{copy_id:'C2',report_id:'RPT-C2-BROWSER',reported_by:'staff-07',condition:'Inspected',finding:'Staff found no defects.',availability:'available',source_record_id:'CR-C2-BROWSER'});
-  await borrowloop.press('Catalog');await borrowloop.text('C1 · Maintenance: Damaged');
-  await borrowloop.page.reload();await borrowloop.text('C1 · Maintenance: Damaged');
+  await borrowloop.press('Catalog');await borrowloop.text('Copy 1 · Maintenance · Damaged');
+  await borrowloop.page.reload();await borrowloop.text('Copy 1 · Maintenance · Damaged');
   const measuringCard=borrowloop.page.locator('.item-grid .record').filter({hasText:'Measuring tape'});
-  const otherReport=measuringCard.getByText('C2 · Serviceable: Inspected',{exact:false});
+  const otherReport=measuringCard.getByText('Copy 2 · Serviceable · Inspected',{exact:false});
   assert.equal(await otherReport.isVisible(),false);
   await measuringCard.getByText('Other copy reports',{exact:true}).click();await otherReport.waitFor({state:'visible'});
   const search=await borrowloop.agent.call(APP+'.search_items',{query:'Measuring tape'});

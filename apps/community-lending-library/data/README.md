@@ -43,7 +43,7 @@ node data/generate.cjs --borrowloop --until 2026-07-15T14:30:00+08:00 --profile
 PALE_RUNTIME_ROOT=/absolute/path/to/runtime node tests/history-core.cjs
 ```
 
-For Core imports, set the bundle's `dataset` to `borrowLoopDatasetFor(profile.data)` from [provenance.cjs](provenance.cjs). The test checks that both event types occur in all 24 months, confirms repeatability and stable IDs, and compares both training and condition histories in an exact-time prefix and the full profile through real Infra and Agent MCP. The 24-row staff coverage output reports source, counts, distinct Shanghai-local dates, and a SHA-256 for the generated journal. It covers **synthetic staff events only**; it does not claim a November 2026 Berkeley source or change the upstream catalog's licenses.
+For Core imports, set the bundle's `dataset` to `borrowLoopDatasetFor(profile.data)` from [provenance.cjs](provenance.cjs). The test checks that both event types occur in all 24 months, confirms repeatability and stable IDs, and compares both training and condition histories in an exact-time prefix and the full profile through real Infra and Agent MCP. The 24-row staff coverage output reports source, counts, distinct Shanghai-local dates, per-kind synthetic-data reasons (`synthetic_record_kinds`), distinct condition findings (`distinct_condition_findings`), and a SHA-256 for the generated journal. It covers **synthetic staff events only**; it does not claim a November 2026 Berkeley source or change the upstream catalog's licenses.
 
 To export BorrowLoop profile artifacts after intentional generator changes:
 

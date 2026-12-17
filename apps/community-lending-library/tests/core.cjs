@@ -74,6 +74,8 @@ async function main(){
  restricted.tool_categories=[{id:'restricted-tools',training_required:true}];
  for(const item of restricted.items.filter(x=>x.id==='I1'||x.id==='I2'))item.tool_category_id='restricted-tools';
  restricted.training_records=[{member_id:'M2',tool_category_id:'restricted-tools',status:'verified',valid_from:'2026-12-01',valid_until:'2026-12-31'}];
+ restricted.training_history=[];
+ restricted.condition_reports=[];
  const seed=ok(await fresh.call('env.load_seed',{data:restricted,bundle:{...fin.snapshot.resources.bundle,dataset:require('../data/provenance.cjs').datasetFor(restricted,fin.snapshot.resources.bundle.dataset)},virtual_now:at0,expected_version:fin.version,request_id:'training-seed'}),'ready');
  const beforeDenied=ok(await fresh.call('env.snapshot'));
  for(const copy_id of ['C1','C2'])ok(await fA.call(A+'.confirm_hold',{item_id:'I1',copy_id,expected_version:seed.version,request_id:'training-'+copy_id}),'training_required');
@@ -114,7 +116,7 @@ async function main(){
  assert.equal(copies.find(x=>x.id==='C1').condition_history.length,1);
  assert.equal(copies.find(x=>x.id==='C2').status,'available');
  const catalog=ok(await lendingRead('search_items',{query:'Measuring tape'}));
- assert.deepEqual(catalog.copy_conditions,{I1:[{copy_id:'C1',at:new Date(at0).toISOString(),condition:condition.condition,finding:condition.finding,availability:'maintenance'}]});
+ assert.deepEqual(catalog.copy_conditions,{I1:[{copy_id:'C1',copy:1,at:new Date(at0).toISOString(),condition:condition.condition,finding:condition.finding,availability:'maintenance'}]});
  await staffApply(staff('condition-loan','copy_condition_reported',{...condition,copy_id:'C4',report_id:'RPT-LOAN',source_record_id:'CR-LOAN'}));
  assert.deepEqual((await fresh.call('env.snapshot')).snapshot.data.loans,loansBefore);
  assert.equal(ok(await lendingRead('list_loans')).loans[0].copy_condition.report.availability,'maintenance');
