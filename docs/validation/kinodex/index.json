@@ -1067,6 +1067,178 @@
       "base-runtime.json (independent base validator)",
       "reference-suite.node*.json (repository suite)",
       "the CI job command"
+    ],
+    "superseded_in_this_branch": "Superseded in this branch by revision_2026_12_16_cycle2 (commits f2d61607, e85b3202 and the docs commit that holds that block). The answers to the re-review stand; the figures here describe code hash e369e9a4 and package 455bab69. The reports listed in package_hash_agrees_in were re-run in the second cycle and now name package e43b7432."
+  },
+  "revision_2026_12_16_cycle2": {
+    "note": "Answer to the independent audit of the first cycle (71d02b1a / a060b60c / 617cb603; NOT READY): three must-fixes and four nits, the previous worker's two wording probes and the 2d steps, and the GUI standard's additions of 2026-12-16. Three commits on 617cb603: f2d61607 (code: apps/kinodex/ without evidence/), e85b3202 (evidence: apps/kinodex/evidence/ only) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": "f2d616078f1c94849a75f24c3b8d54ffb6dcfcf9",
+      "evidence": "e85b3202809cb09f353c5e89df70d34367fb3b34",
+      "docs": "the commit that adds this block"
+    },
+    "superseded_in_this_branch": [
+      "71d02b1ab13d719e75005430d5678beabc64353a",
+      "a060b60c724a4ccd282066283c33563b4f6db19e",
+      "617cb603428d919bea6ea037c1591736d6612779"
+    ],
+    "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder, by runtime/verify.cjs digestTree's algorithm (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,735,390 bytes at f2d61607 (git tree of the whole package there: 652b8feab9cd4340a973d78842e520b9378004ed)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "e85b3202809cb09f353c5e89df70d34367fb3b34",
+    "app_package_sha256": "e43b7432821335b1a7a5f5432fc0d0cd3fa1b4f733de8331ac9de6202216a26c",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "38ee8588252f8358f77d2bc3237bfc1f6ea5fc65",
+    "app_package_files": 501,
+    "app_package_bytes": 35493169,
+    "evidence_files": 212,
+    "evidence_bytes": 19757779,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.107 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "must_fixes": {
+      "1_status_line": "Done. refresh() answers what it did (drawn, not-found, kept, replaced, superseded) and a page change's \"Loading…\" never outlives its render; the watchlist's \"Add a title\" search changes the address; openSession draws Titles before it says the link is refused. Same kind: the line after a stale write says what the re-read found (current state shown; record gone and nothing changed; current state not read and nothing changed). Browser G2 1-2 and 10; every step checked for a stuck \"Loading…\" or \"Saving…\" (172 pages, 0).",
+      "2_browser_reproducible": "Done. A read cancelled by the test's own reload or navigation (net::ERR_ABORTED on an /api/ fetch while that reload or navigation runs) is recorded in navigation_aborts, apart from file_errors; any other failed request is still a file error and expected_failures is unchanged. P1 step 4 provokes one every run; both lists are checked again at the end. The test's MCP clients send a call again after Core's \"App is locked … No write was committed\". Two runs on f2d61607 passed: the worktree run (committed) and one from a fresh git archive.",
+      "3_plurals": "Done. aria-label \"1 star\"; the plural scan reads stars and more nouns in the text and in aria-label, title and alt (172 pages, 0)."
+    },
+    "nits": {
+      "synopsis_years": "Done. filmSynopsis() leaves out a lead year that differs from the record's US-release year (300: 2006 vs 2007; Paddington in Peru: 2024 vs 2025; Obsession: 2025 vs 2026) and lists the change; checkSynopsis() refuses another year; a business test runs it on all 160 films.",
+      "review_characters": "Done. A title and one name stay whole (Coach Beard; Gramma Tala); a character the cached plot summary calls by the surname is written so (Lockjaw, Mordo, Lamb, Karadec). Six review texts changed: rv-0072, rv-0135, rv-0162, rv-0172, rv-0206, rv-0222.",
+      "find_on_enter": "Done. Enter in the list editor's Find box finds; it does not submit the form. Browser G2 15.",
+      "load_check_lock": "Done. A lock run (8 Agent MCP clients reading heavier answers, navigating page) must meet Core's lock and ask every busy answer again; 0 on screen in every run."
+    },
+    "data_changed": {
+      "records": 9,
+      "synopses": [
+        "tt-300",
+        "tt-paddington-in-peru",
+        "tt-obsession"
+      ],
+      "review_texts": [
+        "rv-0072",
+        "rv-0135",
+        "rv-0162",
+        "rv-0172",
+        "rv-0206",
+        "rv-0222"
+      ],
+      "seed_sha256": "9af77ae0ddfe85cdf40304647ab24a50cb6b2ea90399cfb48acdb73489955354",
+      "seed_bytes": 1956502,
+      "rebuild": "From the 2026-12-12 cache (its import/ folder, 244 files before and after) with every network call blocked: importer, build-contracts, build-fixtures, build-dataset; 0 files differ from the committed package."
+    },
+    "browser_runs": [
+      {
+        "where": "worktree, clean tree (committed report)",
+        "code_commit": "f2d616078f1c94849a75f24c3b8d54ffb6dcfcf9",
+        "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
+        "passed": true,
+        "checks": 453,
+        "steps": 172,
+        "sequences": 27,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 172
+      },
+      {
+        "where": "fresh git archive of f2d61607 (not committed)",
+        "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
+        "passed": true,
+        "checks": 453,
+        "steps": 172,
+        "sequences": 27,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 172
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "page_answers": 43,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0,
+          "slowest_render_ms": null
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "page_answers": 105,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 1
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 8851
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "page_answers": 79,
+          "busy_answers": 23,
+          "busy_asked_again_ok": 23,
+          "busy_by_kind": {
+            "timeout 400": 15,
+            "lock 400 (Core, -32001)": 6,
+            "lock 403 (discovered tool)": 2
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 27733
+        }
+      ],
+      "totals": {
+        "page_answers": 227,
+        "page_400_403": 24,
+        "busy_answers": 24,
+        "busy_asked_again_ok": 24,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 77,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2000,
+        "mcp_reads_locked": 106
+      }
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926196
+    },
+    "business_tests": "56/56, also from the package alone (git archive e85b3202:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "layout": "All 14 pairs measured again on a Host from f2d61607: identical facts; layout_compare --no-report byte-identical to layout-compare.txt; average 0.57",
+    "merge_with_main": "git merge-tree --write-tree 02a6c570 e85b3202: clean (tree c5704e9524b9017e0a4a9bdf428a6f856ba23509); on a scratch copy: verifier 52 checks with package e43b7432, business 56/56",
+    "not_run": [
+      "Node 18",
+      "the repository suite",
+      "the independent base validator",
+      "the CI job command"
     ]
   }
 }

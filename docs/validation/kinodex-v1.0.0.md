@@ -14,14 +14,97 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 
 **Updated 2026-12-16: synopses, review texts and the round's GUI checks.** The re-review's six must-fixes are done, the page meets the GUI checks of the round of 2026-12-16, and the GUI evidence moved into the package; see [Revision of 2026-12-16](#revision-of-2026-12-16-synopses-review-texts-and-the-gui-checks-of-the-round), which describes code commit `71d02b1a` and package `455bab69…` (commit `a060b60c`). The figures of the earlier sections describe earlier packages.
 
+**Updated 2026-12-16, second cycle: the audit's findings.** The independent audit of the first cycle (NOT READY) found three must-fixes and four nits; they are answered, with the GUI standard's additions of that day; see [Revision of 2026-12-16, second cycle](#revision-of-2026-12-16-second-cycle-the-audits-findings-and-the-standards-additions), which describes code commit `f2d61607` and package `e43b7432…` (commit `e85b3202`). The first cycle's commits `71d02b1a`, `a060b60c` and `617cb603` are superseded in this branch.
+
+## Revision of 2026-12-16, second cycle: the audit's findings and the standard's additions
+
+This cycle answers the independent audit of the first cycle's chain (`71d02b1a` code, `a060b60c` evidence, `617cb603` docs; verdict NOT READY). The audit found three must-fixes and four nits. The previous worker's own probes added two wording faults, and the round's shared GUI standard grew on 2026-12-16. Those three commits are **superseded in this branch** by the three below; the section [Revision of 2026-12-16](#revision-of-2026-12-16-synopses-review-texts-and-the-gui-checks-of-the-round) still describes the re-review's six must-fixes, whose answers stand.
+
+**Commits.** Three, in this order, on `617cb603`:
+1. `f2d61607`, code: `apps/kinodex/` without `evidence/` (19 files changed).
+2. `e85b3202`, evidence: `apps/kinodex/evidence/` only. The browser report and its screenshots, the load check, the evidence README, and the layout README's note on the re-measure.
+3. This commit, docs: `docs/validation/` only. This section, `kinodex/index.json` (block `revision_2026_12_16_cycle2`), the verifier, walkthrough and dataset reports, and the coverage report.
+
+**Two hashes.**
+- **Code hash** `f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94`: `apps/kinodex/` without its top-level `evidence/` folder (`node apps/kinodex/dev/code-hash.cjs`). The browser report and the load check name it with the code commit.
+- **Package hash** `e43b7432821335b1a7a5f5432fc0d0cd3fa1b4f733de8331ac9de6202216a26c`: the verifier's, with `evidence/` included, at `e85b3202`. It is recorded here, in `kinodex/index.json`, and in the verifier, walkthrough and dataset reports beside this document.
+
+### The audit's must-fixes
+
+| Audit finding | What changed | Evidence |
+| --- | --- | --- |
+| 1. The status line stayed on "Loading…" (rule 4). `navigate()` called `refresh({keepStatus: true})`, so (a) a search from the watchlist's "Add a title" box kept "Loading…" for good, and (b) an old access link pasted into a working tab had its refusal overwritten by "Loading…" | `refresh()` now answers what it did (drawn, not found, kept, replaced or superseded), and a page change's "Loading…" never outlives the render that said it, with or without `keepStatus`. The watchlist search changes the address like the header's search. `openSession` draws Titles first, then puts the refusal on the line. Same kind, also fixed: after a write refused as stale, the line says what the re-read found. Either the page now shows the current state; or the record is no longer in Kinodex and nothing was changed (Not found in its place); or Kinodex could not read the current state and nothing was changed. A busy page after a write no longer says "Nothing was changed" | Browser G2 steps 1–2; every step's page is now checked for a status line left on "Loading…" or "Saving…" once the page has finished (172 pages, 0 found); G2 10 (a stale write whose re-read meets a busy Host) |
+| 2. The browser test did not reproduce: a reload while the 3 s background check was in flight aborted that `/api/call` (`net::ERR_ABORTED`), which the test filed as a failed file | A read the browser cancels because the test itself reloads or leaves the page is recorded apart, in `navigation_aborts`. It must be one of the page's own `/api/` reads (a fetch), cancelled while the test's own reload or navigation runs (`deliberate()` in `tests/browser.cjs`). Kinodex never cancels a request itself, so any other cancelled request, or one at another time, is still a failed file; `expected_failures` is unchanged (the lost response of S2 and the stopped Host of R1). P1 step 4 now reloads while a read is held, so the rule is exercised every run. File errors and the cancelled reads are checked again at the end of the run. The test's own MCP clients send a call again after Core's "App is locked … No write was committed", as the page does | Two runs on the final code, both PASS with 0 failed files: from the worktree (the committed report) and from a fresh `git archive f2d61607` |
+| 3. `aria-label="1 stars"` on title pages and Reviews | "1 star" (`stars()` in `gui/src/app.js`). The plural scan now reads `stars` and more nouns, in the visible text and in the `aria-label`, `title` and `alt` attributes. Every other count already went through `plural()` | The plural scan over 172 pages: 0 found |
+
+### The audit's nits
+
+| Nit | What changed | Evidence |
+| --- | --- | --- |
+| Three synopses give another year than the record (*300*, *Paddington in Peru*, *Obsession*) | The cached leads date each film by its first release or showing anywhere (*300*: a 2006 first showing; *Paddington in Peru*: the UK release in 2024; *Obsession*: a 2025 festival). Kinodex dates a film by its US release (2007, 2025, 2026). `filmSynopsis()` now leaves out a lead year that differs from the record's, with the right article ("300 is an epic historical fantasy action film…"), and lists the change in `synopsis_source.change`. `checkSynopsis()` refuses another year, and a business test runs it on all 160 films | Business test *the importer sends its contact only to Wikimedia's hosts…*; the offline rebuild below |
+| Character names in reviews ("Beard", "Steven", "Karl") | Checked against the cast data and the cached plot summaries. A title and one name stay whole (*Coach Beard*; *Gramma Tala*, the same fault in rv-0135). A character that the cached Wikipedia or TVmaze summary calls by the surname is written so (`SURNAME_KNOWN` in `dev/authored-text.cjs`): *Lockjaw*, *Mordo*, and *Lamb* and *Karadec*, the same fault in rv-0162 and rv-0222 | Business test *a review names a character as the film or series does…*; six texts changed, listed below |
+| Enter in the list editor's "Find" box submitted the whole form | Enter there runs the find only | Browser G2 15 |
+| The load check had 0 busy answers, so the busy-lock retry was never exercised | A lock run is added: the page navigates while 8 Agent MCP clients read heavier answers (the offers of every title, 200 reviews, 500 diary entries). It passes only if the page met the lock at least once and asked every busy answer again with success; nothing may reach the screen in any run | Load check: 3 runs of 120 s; 24 busy answers, 23 of them in the lock run, every one asked again with success; 0 on screen |
+
+**Data that changed (9 records).** Rebuilt from the cache of 2026-12-12 with every network call blocked: the importer, then `build-contracts`, `build-fixtures` and `build-dataset`. Exactly these records changed; nothing else moved (no seeded draw changed):
+- the synopses of *300*, *Paddington in Peru* and *Obsession* (in `data/real/films.json` and the three seeds);
+- rv-0072 "as Mordo" (was "as Karl"); rv-0135 "Rena Owen as Gramma Tala" (was "as Gramma"); rv-0162 "between Lamb and River" (was "Jackson"); rv-0172 "Brendan Hunt as Coach Beard" (was "as Beard"); rv-0206 "as Lockjaw" (was "as Steven"); rv-0222 "Karadec gets all the best lines" (was "Adam").
+
+The dataset files' descriptions changed with the wording rule below, and `dataset.json` names the new seed hash. The seed's size is unchanged (1,956,502 bytes): the synopses lost 13 bytes and the reviews gained 13.
+
+### The previous worker's probes
+
+| Probe | What changed | Evidence |
+| --- | --- | --- |
+| (a) The stale-write line over Not found ended "check it, then try again" | When the re-read finds the record gone, the line says "This record is no longer in Kinodex: it was deleted elsewhere since this page was loaded, so nothing was changed." | Browser G2 4, 6, 7, 8 and 18 |
+| (b) List editor Save after the list was deleted elsewhere stayed in the editor and said "Refresh to start again from the saved list" | A stale Save reads the list again. If it is gone, the editor closes and the page says Not found with the line above. If it still exists, the editor stays with the person's changes and says how to start again, which is then true | Browser G2 8 and 9 |
+| 2d on Refresh and after a stale write, at 1360 and 390 px | New steps. The focus in a filter field holds the background check, so Refresh and the stale write are seen on their own (the check's redraw count does not move) | Browser G2 3–6 |
+| `env.reset` (Kinodex marks alerts deleted and corrections withdrawn) | New steps on a Host of its own. A list made in the run is open when Infra resets the run: Not found within one background check, on Refresh, and after a stale Delete. A soft-deleted alert shows as Deleted within one check, with no Delete or Change, under "Up to date." | Browser G2 16–18 and 11 |
+| 9b re-create at one instant | The business test, browser C1 and the README note were finished and committed | Business tests *creating the same thing again…* and *same-instant follow-ups…*; browser C1 1–6 |
+
+### The standard's additions of 2026-12-16
+
+| Item | What the page does | Browser step |
+| --- | --- | --- |
+| 2d exception and soft states | A re-read that finds the page's own record gone shows Not found; every other refusal on a standing page stays in place; a soft-deleted alert shows its true status at once | G1 19; G2 3–8, 11, 16–18 |
+| 2d true status lines | "The page now shows the current state" only after the re-read has drawn the page; otherwise the line says the record is gone or the state could not be read | S1 3; G1 20; G2 4, 6–8, 10, 18 |
+| 4 visible cue inside one page | Sort, a filter, Show more and "With" dim the page under "Loading…" while it reads (opacity 0.5) | G1 16; G2 12 |
+| 4 tab title at once | "Loading… · Kinodex" at once on a page change; after a delete the tab never keeps the deleted list's name | G1 15; G2 13 |
+| 6 drawers and panels at 390 px | Kinodex has no drawer or menu that exists only at phone width (the sections bar scrolls inside itself). Every dialog closes on Escape and, new, on a click outside, with nothing changed and the focus back on its button; the Change panel closes on Escape | G2 14 (390 px); G1 21 (1360 px) |
+| 9b same-instant follow-ups | Create, edit, delete, create again and edit again of a list, a diary entry, an alert and a correction at one instant, over Agent MCP; also, in the business test, at the instant a catalog event moved the clock to (Core leaves the clock at the event's time). A second active alert and a second open correction are still refused. The clock cutoff shows a record at its own instant (`catalog.by` is "at or before"), and IDs come from the activity sequence, so no same-instant rule or ID collision exists | C1 6; business test *same-instant follow-ups…* |
+| 10 wording | No "invented" or "stands in" in any in-package text: the App README, the task-data README, the layout README, the builders' dataset descriptions (regenerated), the coverage report and test comments say "written for Kinodex" or "authored" | `grep -riE "invent|stand(s|ing)? in" apps/kinodex`: 0 |
+
+### Runs on the final package
+
+Node v22.23.5 on macOS (Darwin 27.2.0, arm64). Every command ran once on the commits named, except the browser test, which the audit asked to run twice.
+
+| Run | Command | Result |
+| --- | --- | --- |
+| Business tests | `cd apps/kinodex && npm test` | 56/56. From the package alone (`git archive e85b3202:apps/kinodex`, run with only `PATH` and `LANG`): 56/56, and `npm run example` exits 0 |
+| Public App verifier | `node runtime/cli.cjs verify --app apps/kinodex --output …` | Passed, 52 checks, package `e43b7432…` ([report](kinodex/public-runtime.node22.json)) |
+| Real-MCP walkthrough | `node apps/kinodex/examples/mcp-walkthrough.cjs` | Passed, 119 checks, 198 calls, package `e43b7432…` ([report](kinodex/mcp-walkthrough.node22.json)) |
+| Evaluation dataset over real MCP | `node apps/kinodex/examples/dataset-demo.cjs` | 36 checks, 0 failed; the whole dataset in one load request of 1,926,196 bytes (82 more than before: the dataset's reworded descriptions); package `e43b7432…` ([report](kinodex/dataset-demo.node22.json)) |
+| Realism | `node apps/kinodex/tests/realism.cjs` | PASS every realism limit |
+| Pictures | `node apps/kinodex/dev/check-pictures.cjs` | ok: 207 title photographs (7,315,346 bytes), 183 person portraits, no drawn pictures |
+| Size | the business tests' seed-size test and the picture check | Pass with `evidence/` in the package (212 files, 19,757,779 bytes); neither reads it |
+| Coverage | `node apps/kinodex/dev/coverage-report.cjs --json` | Every count unchanged; only the seed's hash and three reworded reasons changed ([coverage.json](kinodex/coverage.json)) |
+| Generators and importer | On a fresh copy of `e85b3202`: `KINODEX_RAW=<the import/ folder of the 2026-12-12 cache> node dev/import-real-catalog.cjs` with every network call blocked, then `node dev/build-contracts.cjs`, `node dev/build-fixtures.cjs`, `node dev/build-dataset.cjs` | 0 files differ from the committed package; 244 cache files before and after in the `import/` folder the importer reads; no network attempt |
+| Browser test | `node apps/kinodex/tests/browser.cjs --channel chrome --port 8950`, on `f2d61607`, twice | PASS both times: 453 checks over 172 steps in 27 sequences, 0 failed files, 1 read cancelled by the test's own reload, 0 unexpected console entries. Run 1 from the worktree (clean tree; the committed [report](../../apps/kinodex/evidence/report.json)); run 2 from a fresh `git archive f2d61607` (the same code hash; its commit field is empty, as an archive has no git history). Google Chrome 159.0.8154.107, Playwright 1.65.1 (from `NODE_PATH`; the repository pins 1.56.1) |
+| Load check | `node apps/kinodex/tests/load-check.cjs 8958 --idle-runs 1 --navigate-runs 1 --lock-runs 1 --seconds 120 --clients 2 --lock-clients 8 --chrome`, on `f2d61607` | PASS: 227 page answers; 24 busy answers (1 in the navigating run; 23 in the lock run: 15 Host timeouts, 6 Core `-32001`, 2 lock 403s), all asked again with success; 0 on screen ([report](../../apps/kinodex/evidence/load-check.json)) |
+| Layout | `capture/measure.py app` on a Host from `f2d61607`, then `layout_compare.py --no-report` | Identical facts on all 14 pairs; output byte-identical to `layout-compare.txt`; 0.57 over 14 pairs |
+| Merge with `main` | `git merge-tree --write-tree 02a6c570 e85b3202`; the verifier and the business tests on a scratch copy of that tree | Clean (tree `c5704e95`); verifier 52 checks with package `e43b7432…`; 56/56. Upstream changed nothing under `apps/kinodex/`, `runtime/` or `docs/validation/kinodex*` since the merge base `4d815e7c` |
+| Not run | | Node 18, the repository suite, the independent base validator and the CI job command |
+
 ## Revision of 2026-12-16: synopses, review texts and the GUI checks of the round
 
 This revision answers Chenngzz's re-review of `238068c5` (package `57cab3e`; [comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226#issuecomment-7760113318), 2026-12-16). The recommendation was "Small fixes": six must-fixes and no should-fix. The revision also applies the GUI checks this round shares with the other Apps under review (malformed and unknown addresses, address values, extreme values, tab titles, loading, changes made elsewhere, a restarted Host, dialogs and panels, required fields, wording and a busy Host), and moves the GUI evidence into the package.
 
+**Superseded in this branch.** This section's three commits (`71d02b1a`, `a060b60c`, `617cb603`) are superseded in this branch by the [second cycle](#revision-of-2026-12-16-second-cycle-the-audits-findings-and-the-standards-additions). Its answers to the re-review stand; its figures describe code hash `e369e9a4…` and package `455bab69…`.
+
 **Commits.** Three, in this order, on `238068c5`:
 1. `71d02b1a`, code: `apps/kinodex/` without `evidence/` (20 files changed).
 2. `a060b60c`, evidence: `apps/kinodex/evidence/` only. The browser report and its screenshots and the load check, run on the code commit; the evidence README; the reference captures, moved from `docs/validation/kinodex/evidence/`.
-3. This commit, docs: `docs/validation/` only. This section, `kinodex/index.json`, the verifier, walkthrough and dataset reports, the coverage report, and the removal of `docs/validation/kinodex/evidence/`.
+3. `617cb603`, docs: `docs/validation/` only. This section, `kinodex/index.json`, the verifier, walkthrough and dataset reports, the coverage report, and the removal of `docs/validation/kinodex/evidence/`.
 
 **Two hashes.** `runtime/verify.cjs`'s `digestTree` hashes every file under `apps/kinodex/`, so a file inside the package cannot state the hash of the package that holds it.
 - **Code hash** `e369e9a4a08b2cdb4437f1720c12487bd51a0d393f91e644dc21d9126f86fca4`: the same algorithm over `apps/kinodex/` without its top-level `evidence/` folder (`node apps/kinodex/dev/code-hash.cjs`). The browser report and the load check, which sit in `evidence/`, name it (`code_sha256`) with the code commit (`code_commit`).
