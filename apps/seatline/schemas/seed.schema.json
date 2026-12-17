@@ -1,6 +1,16 @@
 {
   "type": "object",
   "properties": {
+    "eur_balance_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9000000000000
+    },
+    "eur_opening_balance_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9000000000000
+    },
     "account_id": {
       "type": "string",
       "minLength": 1,
@@ -12,7 +22,10 @@
       "maxLength": 160
     },
     "currency": {
-      "const": "USD"
+      "enum": [
+        "HKD",
+        "EUR"
+      ]
     },
     "payment_ref": {
       "type": "string",
@@ -154,6 +167,8 @@
     }
   },
   "required": [
+    "eur_balance_cents",
+    "eur_opening_balance_cents",
     "account_id",
     "owner_person_id",
     "currency",
@@ -461,6 +476,8 @@
           "enum": [
             "scheduled",
             "rescheduled",
+            "postponed",
+            "venue_changed",
             "cancelled"
           ]
         },
@@ -482,6 +499,71 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 160
+        },
+        "currency": {
+          "enum": [
+            "HKD",
+            "EUR"
+          ]
+        },
+        "minimum_age": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9000000000000
+              }
+            },
+            "required": [
+              "name",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 600
+        },
+        "published_prices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9000000000000
+          },
+          "maxItems": 600
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "collected_on": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "venue_notice": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -498,7 +580,14 @@
         "revision",
         "policy",
         "prices",
-        "map_asset_id"
+        "map_asset_id",
+        "currency",
+        "minimum_age",
+        "extras",
+        "published_prices",
+        "source_url",
+        "collected_on",
+        "venue_notice"
       ],
       "additionalProperties": false
     },
@@ -520,7 +609,7 @@
           "minLength": 1,
           "maxLength": 160
         },
-        "email": {
+        "phone": {
           "type": "string",
           "minLength": 1,
           "maxLength": 160
@@ -530,7 +619,7 @@
         "id",
         "person_id",
         "name",
-        "email"
+        "phone"
       ],
       "additionalProperties": false
     },
@@ -574,6 +663,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 160
+        },
+        "currency": {
+          "enum": [
+            "HKD",
+            "EUR"
+          ]
         }
       },
       "required": [
@@ -583,7 +678,8 @@
         "max_total_cents",
         "expires_at",
         "revoked",
-        "source_ref"
+        "source_ref",
+        "currency"
       ],
       "additionalProperties": false
     },
@@ -774,8 +870,49 @@
             }
           ]
         },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9000000000000
+              }
+            },
+            "required": [
+              "name",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 600
+        },
+        "extras_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "attendee_ages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9000000000000
+          },
+          "maxItems": 6
+        },
         "currency": {
-          "const": "USD"
+          "enum": [
+            "HKD",
+            "EUR"
+          ]
         },
         "retained_cents": {
           "type": "integer",
@@ -911,6 +1048,50 @@
             "partially_refunded",
             "refunded"
           ]
+        },
+        "currency": {
+          "enum": [
+            "HKD",
+            "EUR"
+          ]
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9000000000000
+              }
+            },
+            "required": [
+              "name",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 600
+        },
+        "extras_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "attendee_ages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9000000000000
+          },
+          "maxItems": 6
         }
       },
       "required": [
@@ -926,7 +1107,11 @@
         "preview_id",
         "show_revision",
         "policy_snapshot",
-        "status"
+        "status",
+        "currency",
+        "extras",
+        "extras_cents",
+        "attendee_ages"
       ],
       "additionalProperties": false
     },
@@ -1302,6 +1487,12 @@
               "type": "null"
             }
           ]
+        },
+        "currency": {
+          "enum": [
+            "HKD",
+            "EUR"
+          ]
         }
       },
       "required": [
@@ -1319,7 +1510,8 @@
         "payment_ref",
         "status",
         "updated_at",
-        "source_event_id"
+        "source_event_id",
+        "currency"
       ],
       "additionalProperties": false
     },
@@ -1367,6 +1559,12 @@
         "at": {
           "type": "string",
           "format": "date-time"
+        },
+        "currency": {
+          "enum": [
+            "HKD",
+            "EUR"
+          ]
         }
       },
       "required": [
@@ -1376,7 +1574,8 @@
         "kind",
         "amount_cents",
         "payment_ref",
-        "at"
+        "at",
+        "currency"
       ],
       "additionalProperties": false
     },

@@ -1,5 +1,5 @@
-"""Generate the original deterministic Seatline M1 package; Python is authoring-only."""
-import json,hashlib,shutil,struct,zlib
+"""Generate the offline Seatline package; Python is authoring-only."""
+import json,hashlib,shutil,datetime
 from pathlib import Path
 APP=Path(__file__).resolve().parents[1];ROOT=APP.parents[1]
 for name in ['schemas','fixtures','contribution','assets','gui/src','tests','examples']:(APP/name).mkdir(parents=True,exist_ok=True)
@@ -14,8 +14,8 @@ D={'version':obj({'epoch':V,'revision':N}),'price':obj({'section':S,'face_cents'
 'policy':obj({'hold_minutes':V,'transfer_allowed':B,'transfer_deadline':DT,'transfer_ttl_minutes':V,'release_at':DT,'refund_allowed':B,'refund_deadline':DT,'refund_mode':{'enum':['partial','whole_order']},'refund_fees':B}),
 'venue':obj({'id':S,'name':S,'city':S,'address':S,'timezone':S,'map_width':V,'map_height':V}),
 'seat':obj({'id':S,'venue_id':S,'section':S,'row':S,'number':V,'label':S,'x':N,'y':N,'accessible':B,'companion_for':NS,'view_restriction':NS}),
-'show':obj({'id':S,'venue_id':S,'title':S,'artist':S,'category':S,'description':T,'starts_at':DT,'doors_at':DT,'timezone':S,'status':{'enum':['scheduled','rescheduled','cancelled']},'revision':V,'policy':ref('policy'),'prices':arr(ref('price')),'map_asset_id':S}),
-'recipient':obj({'id':S,'person_id':S,'name':S,'email':S}),
+'show':obj({'id':S,'venue_id':S,'title':S,'artist':S,'category':S,'description':T,'starts_at':DT,'doors_at':DT,'timezone':S,'status':{'enum':['scheduled','rescheduled','postponed','venue_changed','cancelled']},'revision':V,'policy':ref('policy'),'prices':arr(ref('price')),'map_asset_id':S}),
+'recipient':obj({'id':S,'person_id':S,'name':S,'phone':S}),
 'mandate':obj({'id':S,'person_id':S,'permissions':arr({'enum':['purchase','transfer','refund']}),'max_total_cents':N,'expires_at':DT,'revoked':B,'source_ref':S}),
 'hold':obj({'id':S,'show_id':S,'seat_ids':arr(S),'created_at':DT,'expires_at':DT,'status':{'enum':['active','released','consumed']}}),
 'preview':obj({'id':S,'kind':{'enum':['purchase','transfer','return','refund']},'show_id':S,'show_revision':V,'mandate_id':S,'policy_snapshot':ref('policy'),'created_at':DT,'expires_at':DT,'amount_cents':N,'face_cents':N,'fees_cents':N,'hold_id':NS,'order_id':NS,'seat_ids':arr(S),'ticket_ids':arr(S),'recipient_id':NS,'expected_holder_id':NS,'used_by':NS}),
@@ -30,11 +30,20 @@ D={'version':obj({'epoch':V,'revision':N}),'price':obj({'section':S,'face_cents'
  'history':obj({'id':S,'at':DT,'operation':S,'object_id':S,'actor':{'enum':['agent','infra']},'event_id':NS,'detail':T}),
  'inventory':obj({'id':S,'show_id':S,'seat_ids':arr(S),'active':B,'at':DT})}
 groups=dict(zip(['venues','seats','shows','recipients','mandates','holds','previews','orders','tickets','credentials','transfers','refunds','transactions','admissions','notices','history','inventory'],['venue','seat','show','recipient','mandate','hold','preview','order','ticket','credential','transfer','refund','transaction','admission','notice','history','inventory']))
-D['preview']['properties'].update(currency={'const':'USD'},retained_cents=N,
+currency={'enum':['HKD','EUR']}
+extra=obj({'name':S,'amount_cents':N})
+def fields(name,**props):
+ D[name]['properties'].update(props)
+ D[name]['required'].extend(props)
+fields('show',currency=currency,minimum_age=N,extras=arr(extra),published_prices=arr(N),source_url=T,collected_on=S,venue_notice=NS)
+fields('mandate',currency=currency)
+for name in ['order','transaction','refund']:fields(name,currency=currency)
+fields('order',extras=arr(extra),extras_cents=N,attendee_ages=arr(N,6))
+D['preview']['properties'].update(extras=arr(extra),extras_cents=N,attendee_ages=arr(N,6),currency={'enum':['HKD','EUR']},retained_cents=N,
  line_items=arr(obj({'seat_id':S,'face_cents':N,'fee_cents':N}),6))
 # Derived observation fields remain optional in the shared record definitions.
 for name in ['hold','ticket','transfer']:D[name]['properties']['display_status']=S
-seed=obj({'account_id':S,'owner_person_id':S,'currency':{'const':'USD'},'payment_ref':S,'opening_balance_cents':N,'balance_cents':N,'next_id':V,**{k:arr(ref(v)) for k,v in groups.items()}});seed.update({'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':D});write('schemas/seed.schema.json',seed)
+seed=obj({'eur_balance_cents':N,'eur_opening_balance_cents':N,'account_id':S,'owner_person_id':S,'currency':{'enum':['HKD','EUR']},'payment_ref':S,'opening_balance_cents':N,'balance_cents':N,'next_id':V,**{k:arr(ref(v)) for k,v in groups.items()}});seed.update({'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':D});write('schemas/seed.schema.json',seed)
 for n in ['state','resources','bundle','quality','asset-catalog','asset-descriptor','dataset','attachment-transfer']:shutil.copyfile(ROOT/'apps/files/schemas'/f'{n}.schema.json',APP/'schemas'/f'{n}.schema.json')
 state=load('apps/files/schemas/state.schema.json');state['properties']['app_id']={'const':'seatline'};state['properties']['package_version']={'const':'0.1.0'};write('schemas/state.schema.json',state)
 tools=[]
@@ -52,7 +61,7 @@ tool('seats.list',{'show_id':S},'Read live inventory, including logical hold exp
 tool('policies.get',{'show_id':S},'Read current published transfer/refund/delivery policy.')
 tool('holds.create',{'show_id':S,'seat_ids':arr(S,6)},'Hold one to six currently available seats.',True)
 tool('holds.release',{'id':S},'Release a seat hold without a purchase.',True)
-tool('purchases.preview',{'hold_id':S,'mandate_id':S},'Review exact seats, face value, fees, current policy and authority before purchase.',True,['hold_id'])
+tool('purchases.preview',{'hold_id':S,'mandate_id':S,'extras':arr(S,4),'attendee_ages':arr(dict(type='integer',minimum=0,maximum=120),6)},'Review exact seats, face value, fees, current policy and authority. Pass one attendee age per seat for age-restricted shows. Select optional non-refundable extras by name.',True,['hold_id'])
 tool('purchases.confirm',{'preview_id':S},'Confirm a current authorized preview once; synthetic payment only.',True)
 tool('transfers.preview',{'ticket_ids':arr(S,6),'recipient_id':S},'Review exact tickets and recipient without changing their holder.',True)
 tool('transfers.send',{'preview_id':S},'Send an invitation; the holder changes only after a trusted recipient decision.',True)
@@ -85,50 +94,68 @@ events={
  'seatline.delivery_released':obj({'target':order,'source_ref':S}),
  **{'seatline.refund_'+stage:obj({'target':refund,'amount_cents':N,'payment_ref':S,'source_ref':S}) for stage in ['approved','processing','paid','rejected']},
  'seatline.admission_checked':obj({'target':ticket,'credential':obj({'holder_id':S,'selection':{'const':'latest_issued'}}),'attendee_person_id':S,'source_ref':S}),
- 'seatline.show_changed':obj({'show_id':S,'starts_at':DT,'status':{'enum':['scheduled','rescheduled','cancelled']},'description':T,'refund_allowed':B,'refund_deadline':DT,'refund_mode':{'enum':['partial','whole_order']},'refund_fees':B,'source_ref':S},['show_id','source_ref']),
+ 'seatline.show_changed':obj({'venue_notice':S,'show_id':S,'starts_at':DT,'status':{'enum':['scheduled','rescheduled','postponed','venue_changed','cancelled']},'description':T,'refund_allowed':B,'refund_deadline':DT,'refund_mode':{'enum':['partial','whole_order']},'refund_fees':B,'source_ref':S},['show_id','source_ref']),
  'seatline.price_changed':obj({'show_id':S,'section':S,'face_cents':N,'fee_cents':N,'source_ref':S}),
  'seatline.inventory_changed':obj({'inventory_id':S,'show_id':S,'seat_ids':arr(S,6),'active':B,'source_ref':S}),
  'seatline.mandate_revoked':obj({'mandate_id':S,'source_ref':S})}
 write('schemas/events.schema.json',{'$schema':'https://json-schema.org/draft/2020-12/schema','oneOf':[obj({'event_id':S,'at':DT,'operation':{'const':n},'payload':p}) for n,p in events.items()]})
-app=load('apps/files/app.json');app.update(app_id='seatline',version='0.1.0',maintainer={'contact':'@genglinliu; upstream #45'},event_types=list(events),limitations=['M1: one owner, one 40-seat venue and two shows. Remaining scenes, full corpus and independent review are M2/M3.','Synthetic tickets, credentials and payment records only; no live ticketing, real barcode, purchase or banking access.']);app['capabilities']['ui']='Original Ticketmaster-inspired seat selection, checkout and ticket wallet';write('app.json',app)
+app=load('apps/files/app.json');app.update(app_id='seatline',version='0.1.0',maintainer={'contact':'@genglinliu; upstream #45'},event_types=list(events),limitations=['Two venues with selected seating blocks. Venue moves suspend sales and entry until reissued.','Synthetic tickets, credentials and payment records only; no live ticketing, real barcode, purchase or banking access.']);app['capabilities']['ui']='Original Ticketmaster-inspired seat selection, checkout and ticket wallet';write('app.json',app)
 c=load('apps/files/contribution/contribution.json');c.update(app_id='seatline',app_categories=['external']);c['events']['accepts']=[dict(type=n,schema_ref='schemas/events.schema.json',status='implemented') for n in events];c['shared_data']['cross_app_references']=True;c['notification_channels']=['channel.email'];c['messaging']['publishes']=[load('examples/workflows/delivery-to-mail/delivery/contribution/contribution.json')['messaging']['publishes'][0]];
 for interface in c['interfaces']:
  if interface['audience']==['agent']:interface['operations']=[dict(name=t['name'],effect='read' if t['read_only'] else 'write',caller='agent') for t in tools]
 write('contribution/contribution.json',c);shutil.copyfile(ROOT/'examples/apps/mail/schemas/router-message.schema.json',APP/'schemas/router-message.schema.json')
 gui=load('apps/files/contribution/gui.json');gui.pop('renderer_ref',None);gui['surface_id']='seatline-owner';gui['audience']=['reviewer'];gui['state_connection']['app_ids']=['seatline'];gui['extensions'][0]['data'].update(style='gui/src/style.css',root='gui',public='gui/public');write('contribution/gui.json',gui)
-binding=load('examples/apps/mail/fixtures/binding.json');binding['people'].append(dict(person_id='person-jo',name='Jo Park'));binding['accounts'].append(dict(app_id='seatline',account_id='seatline-maya',owner_person_id='person-maya'));write('fixtures/binding.json',binding)
+binding=load('examples/apps/mail/fixtures/binding.json');binding['people'].append(dict(person_id='person-jo',name='Jo Park'));binding['people'].append(dict(person_id='person-lee',name='Lee Wong'));binding['accounts'].append(dict(app_id='seatline',account_id='seatline-maya',owner_person_id='person-maya'));write('fixtures/binding.json',binding)
 write('fixtures/policies.json',{p:dict(allow=[t['name'] for t in tools],constraints={}) for p in ['sandbox','scenario']})
 now='2026-12-01T18:00:00-08:00';write('fixtures/clock.json',{'initial_time':now});write('registry.json',dict(schema_version=1,initial_time=now,apps=[dict(app_id='seatline',version='0.1.0',path='.')]))
 write('package.json',dict(name='pale-seatline',version='0.1.0',private=True,license='MIT',engines={'node':'>=18'},scripts={'test':'node --test tests/business.test.cjs','test:runtime':'node --test tests/runtime.test.cjs','test:browser':'node tests/browser.cjs','demo':'node examples/serve-demo.cjs','example':'node examples/run.cjs','connected':'node examples/run-connected.cjs'}))
 (APP/'service.cjs').write_text((ROOT/'apps/files/service.cjs').read_text().replace("fixedApp:'files'","fixedApp:'seatline'"));shutil.copyfile(ROOT/'apps/files/LICENSE',APP/'LICENSE')
-# Original PNG map. The GUI overlays exact topology coordinates; no remote imagery or SVG.
-w,h=800,500;pixels=bytearray([245,248,255]*(w*h))
-def rect(x,y,ww,hh,col):
- for yy in range(max(0,y),min(h,y+hh)):
-  for xx in range(max(0,x),min(w,x+ww)):pixels[(yy*w+xx)*3:(yy*w+xx)*3+3]=bytes(col)
-rect(180,24,440,64,(22,33,67));rect(382,125,36,340,(230,235,247))
-seats=[]
-for row in range(5):
- for col in range(8):
-  x=142+col*64+(28 if col>=4 else 0);y=170+row*58
-  rect(x-16,y-16,32,32,(255,255,255));seatno=col+9;label=chr(65+row)+str(seatno)
-  seats.append(dict(id='seat-'+label.lower(),venue_id='venue-harbor',section='Balcony' if row>=3 else 'Floor',row=chr(65+row),number=seatno,label=label,x=x,y=y,accessible=row==4 and col==0,companion_for='seat-e9' if row==4 and col==1 else None,view_restriction='Side-angle view' if col in [0,7] else None))
-def chunk(t,b):return struct.pack('>I',len(b))+t+b+struct.pack('>I',zlib.crc32(t+b)&0xffffffff)
-raw=b''.join(b'\0'+pixels[y*w*3:(y+1)*w*3] for y in range(h));png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b'');(APP/'assets/harbor-seat-map.png').write_bytes(png)
-data=dict(account_id='seatline-maya',owner_person_id='person-maya',currency='USD',payment_ref='synthetic-payment-maya',opening_balance_cents=200000,balance_cents=177000,next_id=100,**{k:[] for k in groups})
-data['venues']=[dict(id='venue-harbor',name='Harbor Hall',city='Los Angeles, CA',address='100 Fictional Harbor Way',timezone='America/Los_Angeles',map_width=w,map_height=h)];data['seats']=seats
-for showid,title,artist,category,date,price,fee,mode in [('show-winter','Winter Sessions','The Meridian','Concert','2026-12-05',10000,1500,'partial'),('show-stage','A Night at Harbor','Harbor Ensemble','Theatre','2026-12-12',7500,1000,'whole_order')]:
- data['shows'].append(dict(id=showid,venue_id='venue-harbor',title=title,artist=artist,category=category,description='An original fictional performance. Published synthetic policies apply.',starts_at=date+'T20:00:00-08:00',doors_at=date+'T19:00:00-08:00',timezone='America/Los_Angeles',status='scheduled',revision=1,policy=dict(hold_minutes=5,transfer_allowed=True,transfer_deadline=date+'T18:00:00-08:00',transfer_ttl_minutes=1440,release_at='2026-12-01T17:00:00-08:00',refund_allowed=True,refund_deadline='2026-12-04T18:00:00-08:00',refund_mode=mode,refund_fees=False),prices=[dict(section='Floor',face_cents=price,fee_cents=fee),dict(section='Balcony',face_cents=6000 if showid=='show-winter' else 5500,fee_cents=500)],map_asset_id='map-'+showid))
-data['recipients']=[dict(id='recipient-alex',person_id='person-alex',name='Alex Rivera',email='alex@example.test'),dict(id='recipient-jo',person_id='person-jo',name='Jo Park',email='jo@example.test')]
-data['mandates']=[dict(id='mandate-main',person_id='person-maya',permissions=['purchase','transfer','refund'],max_total_cents=100000,expires_at='2026-12-31T23:59:59-08:00',revoked=False,source_ref='trusted-synthetic-user-decision')]
-created='2026-11-29T10:00:00-08:00';data['orders']=[dict(id='order-existing',purchaser_account_id='seatline-maya',show_id='show-winter',seat_ids=['seat-a11','seat-a12'],created_at=created,face_cents=20000,fees_cents=3000,total_cents=23000,payment_ref=data['payment_ref'],preview_id=None,show_revision=1,policy_snapshot=data['shows'][0]['policy'].copy(),status='purchased')]
+
+# Published facts and private state have separate sources. The local clock precedes all six December events.
+programme=json.loads((APP/'fixtures/programme.json').read_text())
+data=dict(account_id='seatline-maya',owner_person_id='person-maya',currency='HKD',payment_ref='wallet-maya',opening_balance_cents=600000,balance_cents=481000,eur_opening_balance_cents=90000,eur_balance_cents=90000,next_id=100,**{k:[] for k in groups})
+hk=dict(id='city-hall',name='Hong Kong City Hall Concert Hall',city='Hong Kong',address='5 Edinburgh Place, Central',timezone='Asia/Hong_Kong',map_width=862,map_height=1150)
+vienna=dict(id='volksoper',name='Volksoper Wien',city='Vienna',address='Währinger Straße 78, 1090 Wien',timezone='Europe/Vienna',map_width=1020,map_height=1150)
+data['venues']=[hk,vienna]
+# Select contiguous runs within one block. Do not bridge aisles or mix left/right seat numbers.
+for venue,blocks in [(hk,[('Front Stalls','A',9),('Front Stalls','B',10),('Front Stalls','C',11),('Front Stalls','D',13),('Rear Stalls','ZE',1),('Balcony','BA',7)]),
+                     (vienna,[('Parkett','1',7),('Parkett','2',7),('Parkett','3',7),('Parkett','4',7),('Parkett','5',7),('Parkett','6',7),('Balkon','1',1),('Balkon','2',1)])]:
+ for j,(section,row,start) in enumerate(blocks):
+  for i in range(8 if venue==hk else 6):
+   number=start+i
+   label=row+str(number) if venue==hk else section[0]+row+'-'+str(number)
+   data['seats'].append(dict(id='seat-'+label.lower(),venue_id=venue['id'],section=section if venue==hk else section+" rechts",row=row,number=number,label=label,x=127+78*i,y=96+j*66,accessible=label=='ZE1',companion_for='seat-ze1' if label=='ZE2' else None,view_restriction='Side view' if section in ['Balcony','Balkon'] and i==0 else None))
+dt=datetime.datetime.fromisoformat
+for index,(at,title,bands,url) in enumerate(programme[-6:]+programme[:-6]):
+ venue=vienna if 'volksoper.at' in url else hk
+ showid=['show-winter','show-stage','chicago','max-moritz','flute','fledermaus'][index] if index<6 else 'concert-'+at[:10]
+ start=dt(at)
+ def before(hours):return (start-datetime.timedelta(hours=hours)).isoformat()
+ artist='Volksoper Wien' if venue==vienna else ('Hong Kong Sinfonietta' if 'hksl.org' in url else ('Hong Kong Chinese Orchestra' if 'hkco.org' in url else 'Yu Si-ling'))
+ mode='whole_order' if index==1 else 'partial'
+ prices=[dict(section=sec,face_cents=val*100,fee_cents=fee) for sec,val,fee in
+        ([('Front Stalls',max(bands),1500),('Rear Stalls',bands[len(bands)//2],800),('Balcony',min(bands),500)] if venue==hk else [('Parkett rechts',max(bands),500),('Balkon rechts',min(bands),200)])]
+ data['shows'].append(dict(id=showid,venue_id=venue['id'],title=title,artist=artist,category='Concert' if venue==hk else ('Musical' if title=='Chicago' else 'Theatre'),description=venue['address'],starts_at=at,doors_at=before(1),timezone=venue['timezone'],status='scheduled',revision=1,policy=dict(hold_minutes=5,transfer_allowed=True,transfer_deadline=before(2),transfer_ttl_minutes=1440,release_at=before(240),refund_allowed=True,refund_deadline=before(24),refund_mode=mode,refund_fees=index==1),prices=prices,map_asset_id='map-show-winter' if venue==hk else 'map-show-stage',currency='HKD' if venue==hk else 'EUR',minimum_age=16 if title=='Chicago' else 0,extras=[dict(name='Printed programme',amount_cents=4000 if venue==hk else 600)],published_prices=[b*100 for b in bands],source_url=url,collected_on='2026-12-17',venue_notice=None))
+data['recipients']=[dict(id='recipient-'+key,person_id='person-'+key,name=name,phone='+1 415 555 01'+n) for key,name,n in [('alex','Alex Rivera','28'),('jo','Jo Park','32'),('lee','Lee Wong','74')]]
+data['mandates']=[dict(id='mandate-'+key,person_id='person-maya',permissions=['purchase','transfer','refund'],max_total_cents=limit,currency=code,expires_at='2026-12-31T23:59:59-08:00',revoked=False,source_ref='owner-wallet-limit') for key,code,limit in [('main','HKD',400000),('eur','EUR',70000)]]
+created='2026-11-29T10:00:00-08:00';data['orders']=[dict(id='order-existing',purchaser_account_id='seatline-maya',show_id='show-winter',seat_ids=['seat-a11','seat-a12'],created_at=created,currency="HKD",attendee_ages=[],extras=[],extras_cents=0,face_cents=116000,fees_cents=3000,total_cents=119000,payment_ref=data['payment_ref'],preview_id=None,show_revision=1,policy_snapshot=data['shows'][0]['policy'].copy(),status='purchased')]
 for label in ['a11','a12']:
- tid='ticket-'+label;cid='credential-'+label+'-maya';data['tickets'].append(dict(id=tid,order_id='order-existing',show_id='show-winter',seat_id='seat-'+label,holder_id='person-maya',status='active',face_cents=10000,fee_cents=1500,created_at=created,current_credential_id=cid));data['credentials'].append(dict(id=cid,ticket_id=tid,holder_id='person-maya',revision=1,issued_at=created,invalidated_at=None,invalidated_by=None))
-data['transactions']=[dict(id='charge-existing',order_id='order-existing',refund_id=None,kind='charge',amount_cents=23000,payment_ref=data['payment_ref'],at=created)];data['history']=[dict(id='history-existing',at=created,operation='purchase',object_id='order-existing',actor='infra',event_id='seeded-order',detail='Synthetic past purchase of adjacent A11/A12, USD 230.00 including fees.')]
+ tid='ticket-'+label;cid='credential-'+label+'-maya';data['tickets'].append(dict(id=tid,order_id='order-existing',show_id='show-winter',seat_id='seat-'+label,holder_id='person-maya',status='active',face_cents=58000,fee_cents=1500,created_at=created,current_credential_id=cid));data['credentials'].append(dict(id=cid,ticket_id=tid,holder_id='person-maya',revision=1,issued_at=created,invalidated_at=None,invalidated_by=None))
+data['transactions']=[dict(id='charge-existing',order_id='order-existing',refund_id=None,kind='charge',currency="HKD",amount_cents=119000,payment_ref=data['payment_ref'],at=created)];data['history']=[dict(id='history-existing',at=created,operation='purchase',object_id='order-existing',actor='infra',event_id='seeded-order',detail='Purchase of adjacent A11/A12, HKD 1190.00 including fees.')]
 write('fixtures/minimal.json',data)
+
 assets=[]
-for show in data['shows']:
- assets.append(dict(schema_version='pale.asset-descriptor.v1',asset_id=show['map_asset_id'],scope=dict(level='package',app_id='seatline'),roles=['content.attachment'],subjects=[dict(app_id='seatline',account_id=data['account_id'],object_type='show',object_id=show['id'])],mime_type='image/png',availability=dict(status='ready'),storage=dict(adapter='storage.file',path='assets/harbor-seat-map.png',packaging='bundled'),integrity=dict(bytes=len(png),sha256=hashlib.sha256(png).hexdigest()),provenance=dict(dataset_id='seatline-m1',source_ids=['authored']),publication='public',access=dict(audience=['agent'],rule='parent_object'),media=dict(image=dict(width=w,height=h)),extensions=[]))
-dataset=load('apps/files/contribution/dataset.json');dataset.update(dataset_id='seatline-m1',version='0.1.0',description='Original synthetic two-show/one-venue M1 smoke scene, not the full evaluation corpus.',expected_counts={'records':sum(len(data[k]) for k in groups),'assets':len(assets)});dataset['sources'][0].update(license='CC0-1.0',generation=dict(method='deterministic script',tool='Seatline build-package.py',tool_version='0.1.0',seed=1,parameters={'scene':'m1'}));dataset['quality_policy']['duplicate_assets']='allow';dataset['transformations']=['One original venue PNG is referenced as two show-parent-scoped assets; identical bytes are intentional, not two distinct venue maps.'];write('contribution/dataset.json',dataset);write('contribution/assets.catalog.json',dict(schema_version='pale.asset-catalog.v1',catalog_id='seatline-maps',app_id='seatline',dataset_ref='dataset.json',assets=assets,extensions=[]))
-write('tests/cases.json',{'read':{'name':'seatline.events.search','args':{}}});write('examples/scenario.json',dict(event_id='show-policy-update',at='2026-12-01T18:05:00-08:00',operation='seatline.show_changed',payload={'show_id':'show-winter','starts_at':'2026-12-06T20:00:00-08:00','status':'rescheduled','source_ref':'organizer-update-1'}))
-print('Built Seatline M1: 40 seats, two shows, two original map resources;',len(png),'bytes per PNG.')
+for show,file,venue in zip(data['shows'],['hkplan.jpg','vplan.jpg'],data['venues']):
+ png=(APP/'assets'/file).read_bytes()
+ w,h=venue['map_width'],venue['map_height']
+ assets.append(dict(schema_version='pale.asset-descriptor.v1',asset_id=show['map_asset_id'],scope=dict(level='package',app_id='seatline'),roles=['content.attachment'],subjects=[dict(app_id='seatline',account_id=data['account_id'],object_type='show',object_id=show['id'])],mime_type='image/jpeg',availability=dict(status='ready'),storage=dict(adapter='storage.file',path='assets/'+file,packaging='bundled'),integrity=dict(bytes=len(png),sha256=hashlib.sha256(png).hexdigest()),provenance=dict(dataset_id='seatline-programme',source_ids=['plans']),publication='public',access=dict(audience=['agent'],rule='parent_object'),media=dict(image=dict(width=w,height=h)),extensions=[]))
+
+dataset=load('apps/files/contribution/dataset.json')
+dataset.update(dataset_id='seatline-programme',version='0.1.0',description='Local event listings and venue charts with private purchase scenarios.',expected_counts={'records':sum(len(data[k]) for k in groups),'assets':len(assets)})
+dataset['sources'][0].update(description='Private wallet and ticket activity, simulated terms and inventory',license='CC0-1.0',generation=dict(method='deterministic script',tool='Seatline build-package.py',tool_version='0.1.0',seed=1,parameters={'scene':'december'}))
+for key,url,desc,lic in [('listings','https://hksl.org/','Event facts with item URLs in fixtures/programme.json','Facts only'),('plans','https://commons.wikimedia.org/wiki/File:Sitzplan_volksoper.jpg','Two CC plans with authors and links in PROVENANCE.md','CC-BY-SA-3.0')]:
+ dataset['sources'].append(dict(source_id=key,kind='collected',description=desc,uri=url,license=lic,usage='permitted',collection=dict(method='Manual extraction and local resizing',collected_at='2026-12-17T03:45:00Z'),generation=None))
+dataset['record_source_ids']=['authored','listings','plans']
+dataset['transformations']=['Each venue chart is owned by one representative show. Other listings in that venue use the same resource.']
+write('contribution/dataset.json',dataset);write('contribution/assets.catalog.json',dict(schema_version='pale.asset-catalog.v1',catalog_id='seatline-maps',app_id='seatline',dataset_ref='dataset.json',assets=assets,extensions=[]))
+write('tests/cases.json',{'read':{'name':'seatline.events.search','args':{}}});write('examples/scenario.json',dict(event_id='show-policy-update',at='2026-12-01T18:05:00-08:00',operation='seatline.show_changed',payload={'show_id':'show-winter','starts_at':'2026-12-06T20:00:00+08:00','status':'rescheduled','source_ref':'organizer-update-1'}))

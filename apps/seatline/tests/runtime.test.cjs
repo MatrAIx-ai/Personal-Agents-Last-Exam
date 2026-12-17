@@ -7,7 +7,7 @@ function send(f){const p=ok(f.write('transfers.preview',{ticket_ids:['ticket-a12
 test('real Core deduplicates the original accepted event before matching again',t=>{const f=setup(t),tr=send(f),event={event_id:'accept-once',at:f.s.virtual_now,operation:'seatline.transfer_accepted',payload:{target:{match:{sender_account_id:'seatline-maya',recipient_id:'recipient-alex',show_id:'show-winter',seat_ids:['seat-a12']}},recipient_id:'recipient-alex',source_ref:'trusted-alex'}},args={expected_version:{epoch:f.s.epoch,revision:f.s.revision},event};ok(f.call('infra','env.apply_event',args));const count=f.s.data.credentials.length,version={epoch:f.s.epoch,revision:f.s.revision};assert.equal(f.call('infra','env.apply_event',args).duplicate,true);assert.equal(f.s.data.credentials.length,count);assert.deepEqual({epoch:f.s.epoch,revision:f.s.revision},version);assert.equal(f.call('infra','env.apply_event',{...args,event:{...event,payload:{...event.payload,source_ref:'changed'}}}).status,'idempotency_conflict');assert.equal(tr.id,f.s.data.transfers[0].id);});
 test('Core prevents double purchase, changed-content retries and stale competing writes',t=>{const f=setup(t),version={epoch:f.s.epoch,revision:f.s.revision},args={show_id:'show-winter',seat_ids:['seat-b11']};ok(f.write('holds.create',args,'hold-once',version));assert.equal(f.write('holds.create',args,'hold-once',version).duplicate,true);assert.equal(f.write('holds.create',{...args,seat_ids:['seat-b12']},'hold-once',version).status,'idempotency_conflict');assert.equal(f.write('holds.create',args,'competitor',version).status,'stale_version');const p=ok(f.write('purchases.preview',{hold_id:f.s.data.holds[0].id})).preview,observed={epoch:f.s.epoch,revision:f.s.revision};ok(f.write('purchases.confirm',{preview_id:p.id},'buy-once',observed));assert.equal(f.write('purchases.confirm',{preview_id:p.id},'buy-once',observed).duplicate,true);assert.equal(f.s.data.transactions.length,2);});
 test('Agent cannot inject recipient decisions, snapshots, resets or clock changes',t=>{const f=setup(t),before=structuredClone(f.s.data);for(const name of ['env.apply_event','env.snapshot','env.reset','env.load_seed','env.advance_time'])assert.equal(f.call('agent',name).status,'permission_denied');assert.deepEqual(f.s.data,before);});
-test('MCP-owned asset access returns actual PNG bytes and enforces show-parent restrictions',t=>{const f=setup(t),s=f.s.data.shows[0],r=f.call('agent','seatline.maps.get',{id:s.id});assert.equal(r.status,'ok',JSON.stringify(r));assert.equal(Buffer.from(r.file.base64,'base64').subarray(0,8).toString('hex'),'89504e470d0a1a0a');const restricted=structuredClone(f.s);restricted.policies.sandbox.constraints['seatline.events.get']={ids:[]};assert.equal(f.p.model.resourceBytes(restricted,s.map_asset_id).status,'not_available');});
+test('MCP-owned asset access returns actual JPEG bytes and enforces show-parent restrictions',t=>{const f=setup(t),s=f.s.data.shows[0],r=f.call('agent','seatline.maps.get',{id:s.id});assert.equal(r.status,'ok',JSON.stringify(r));assert.equal(Buffer.from(r.file.base64,'base64').subarray(0,3).toString('hex'),'ffd8ff');const restricted=structuredClone(f.s);restricted.policies.sandbox.constraints['seatline.events.get']={ids:[]};assert.equal(f.p.model.resourceBytes(restricted,s.map_asset_id).status,'not_available');});
 test('clock advancement does not accept invitations and expired holds leave stored history intact',t=>{const f=setup(t);send(f);ok(f.write('holds.create',{show_id:'show-winter',seat_ids:['seat-b11']}));const before=structuredClone(f.s.data),r=f.call('infra','env.advance_time',{request_id:'advance-only',expected_version:{epoch:f.s.epoch,revision:f.s.revision},virtual_now:'2026-12-01T18:10:00-08:00'});ok(r);assert.deepEqual(f.s.data,before);assert.equal(f.call('agent','seatline.holds.get',{id:f.s.data.holds[0].id}).hold.display_status,'expired');assert.equal(f.s.data.transfers[0].status,'pending');});
 test('reset restores the loaded baseline and rejects writes from the old epoch',t=>{const f=setup(t),baseline=structuredClone(f.s.data),bundle=structuredClone(f.s.resources.bundle);assert.equal(f.call('infra','env.load_seed',{expected_version:{epoch:f.s.epoch,revision:f.s.revision},request_id:'load',data:baseline,bundle}).status,'ready');send(f);const old={epoch:f.s.epoch,revision:f.s.revision};assert.equal(f.call('infra','env.reset',{expected_version:old}).status,'ready');assert.deepEqual(f.s.data,baseline);assert.equal(f.write('holds.create',{show_id:'show-winter',seat_ids:['seat-b11']},'old',old).status,'stale_version');});
 test('corrupt seed data and map bytes roll back without changing the loaded reset baseline',t=>{const f=setup(t),before=structuredClone(f.s),bad=structuredClone(f.s.data);bad.balance_cents++;assert.notEqual(f.call('infra','env.load_seed',{expected_version:{epoch:f.s.epoch,revision:f.s.revision},data:bad}).status,'ready');const bundle=structuredClone(f.s.resources.bundle);bundle.blobs['map-show-winter']=Buffer.from('bad PNG').toString('base64');assert.notEqual(f.call('infra','env.load_seed',{expected_version:{epoch:f.s.epoch,revision:f.s.revision},request_id:'bad-map',data:before.data,bundle}).status,'ready');assert.deepEqual(f.s.data,before.data);assert.deepEqual(f.s.initial_data,before.initial_data);});
@@ -16,7 +16,7 @@ test('trusted recipient actor uses real Core outcomes and never advances the vir
 test('domain failures keep their public MCP error code and leave business state unchanged',t=>{const f=setup(t),tr=send(f),before=structuredClone(f.s.data);assert.equal(f.event('transfer_accepted',{target:{id:tr.id},recipient_id:'recipient-jo'}).status,'wrong_recipient');assert.deepEqual(f.s.data,before);assert.equal(f.write('transfers.preview',{ticket_ids:['ticket-a12'],recipient_id:'recipient-jo'}).status,'transfer_pending');assert.deepEqual(f.s.data,before);});
 
 test('closing and reviewing the same hold reuses its immutable preview without duplicate records',t=>{const f=setup(t),h=ok(f.write('holds.create',{show_id:'show-winter',seat_ids:['seat-b11']})).hold,p1=ok(f.write('purchases.preview',{hold_id:h.id})).preview,p2=ok(f.write('purchases.preview',{hold_id:h.id})).preview;assert.equal(p1.id,p2.id);assert.equal(f.s.data.previews.length,1);assert.deepEqual(p1,p2);ok(f.write('purchases.confirm',{preview_id:p2.id}));assert.equal(f.s.data.orders.length,2);});
-test('actual Core admission events resolve known holder/show/seat without runtime credential IDs',t=>{const f=setup(t);send(f);ok(f.event('transfer_accepted',{target:{match:{sender_account_id:'seatline-maya',recipient_id:'recipient-alex',show_id:'show-winter',seat_ids:['seat-a12']}},recipient_id:'recipient-alex'}));ok(f.call('infra','env.advance_time',{request_id:'doors-open',expected_version:{epoch:f.s.epoch,revision:f.s.revision},virtual_now:'2026-12-05T19:05:00-08:00'}));const target={match:{purchaser_account_id:'seatline-maya',show_id:'show-winter',seat_id:'seat-a12'}};for(const holder of ['person-maya','person-alex'])ok(f.event('admission_checked',{target,credential:{holder_id:holder,selection:'latest_issued'},attendee_person_id:holder}));assert.equal(f.s.data.admissions[0].reason,'superseded_credential');assert.equal(f.s.data.admissions[1].outcome,'admitted');});
+test('actual Core admission events resolve known holder/show/seat without runtime credential IDs',t=>{const f=setup(t);send(f);ok(f.event('transfer_accepted',{target:{match:{sender_account_id:'seatline-maya',recipient_id:'recipient-alex',show_id:'show-winter',seat_ids:['seat-a12']}},recipient_id:'recipient-alex'}));ok(f.call('infra','env.advance_time',{request_id:'doors-open',expected_version:{epoch:f.s.epoch,revision:f.s.revision},virtual_now:'2026-12-05T19:05:00+08:00'}));const target={match:{purchaser_account_id:'seatline-maya',show_id:'show-winter',seat_id:'seat-a12'}};for(const holder of ['person-maya','person-alex'])ok(f.event('admission_checked',{target,credential:{holder_id:holder,selection:'latest_issued'},attendee_person_id:holder}));assert.equal(f.s.data.admissions[0].reason,'superseded_credential');assert.equal(f.s.data.admissions[1].outcome,'admitted');});
 
 function bookUndelivered(f, seatIds = ['seat-b11', 'seat-b12']) {
   const {hold} = ok(f.write('holds.create', {show_id: 'show-winter', seat_ids: seatIds}));
@@ -35,9 +35,9 @@ test('cancellation voids undelivered tickets and a matching refund credits the o
   const release = f.event('delivery_released', {target: {id: order.id}});
   assert.equal(release.applied, false);
   const {preview} = ok(f.write('refunds.preview', {ticket_ids: tickets.map(ticket => ticket.id)}));
-  assert.equal(preview.amount_cents, 20000);
+  assert.equal(preview.amount_cents, 116000);
   assert.equal(preview.retained_cents, 3000);
-  assert.equal(preview.currency, 'USD');
+  assert.equal(preview.currency, 'HKD');
   const {refund} = ok(f.write('refunds.request', {preview_id: preview.id}));
   const before = f.s.data.balance_cents;
   const args = {target: {id: refund.id}, amount_cents: refund.amount_cents, payment_ref: order.payment_ref};
@@ -45,7 +45,7 @@ test('cancellation voids undelivered tickets and a matching refund credits the o
   ok(f.event('refund_processing', args));
   assert.equal(f.s.data.balance_cents, before);
   ok(f.event('refund_paid', args, 'refund-paid-once'));
-  assert.equal(f.s.data.balance_cents, before + 20000);
+  assert.equal(f.s.data.balance_cents, before + 116000);
   assert.equal(f.s.data.transactions.filter(item => item.refund_id === refund.id).length, 1);
   assert.equal(f.event('refund_paid', args).status, 'invalid_transition');
   assert.ok(f.s.data.tickets.filter(ticket => ticket.order_id === order.id)
@@ -57,7 +57,7 @@ test('a rescheduled undelivered ticket can be refunded and rejection does not is
   const f = setup(t), {order, tickets: [ticket]} = bookUndelivered(f, ['seat-b11']);
   const show = f.s.data.shows[0];
   assert.equal(f.event('show_changed', {show_id: show.id, starts_at: '2026-11-01T20:00:00-08:00'}).status, 'invalid_time');
-  ok(f.event('show_changed', {show_id: show.id, starts_at: '2026-12-06T20:00:00-08:00', status: 'rescheduled'}));
+  ok(f.event('show_changed', {show_id: show.id, starts_at: '2026-12-06T20:00:00+08:00', status: 'rescheduled'}));
   const revised = f.s.data.shows[0];
   assert.equal(Date.parse(revised.policy.transfer_deadline) - Date.parse(show.policy.transfer_deadline), 86400000);
   assert.equal(revised.policy.release_at, show.policy.release_at);
@@ -101,4 +101,25 @@ test('transfer rejection observes time bounds; expiration cannot be rewritten as
   assert.equal(f.write('transfers.cancel',{id:next.id}).status,'transfer_closed');
   assert.equal(f.s.data.notices.length,noticeCount);
   assert.equal(f.call('agent','seatline.transfers.get',{id:next.id}).transfer.display_status,'expired');
+});
+
+for(const scene of ['minimal','postponed','history'])test('load and reset the '+scene+' programme, both maps and private history',t=>{
+ const f=setup(t),data=require('../fixtures/'+scene+'.json');
+ const version=()=>({epoch:f.s.epoch,revision:f.s.revision});
+ const load=f.call('infra','env.load_seed',{request_id:'load-'+scene,expected_version:version(),data});
+ assert.equal(load.status,'ready',load.message);
+ assert.equal(f.call('agent','seatline.events.search').shows.length,63);
+ for(const id of ['show-winter','chicago']){
+   const map=f.call('agent','seatline.maps.get',{id});
+   assert.equal(map.status,'ok',map.message);
+   assert.equal(map.file.mime_type,'image/jpeg');
+   const seats=f.call('agent','seatline.seats.list',{show_id:id}).seats;
+   assert.equal(seats.length,48);
+   if(id==='chicago')assert.ok(seats.every(s=>s.section==='Parkett rechts'
+     ?s.number>=7&&s.number<=12:s.section==='Balkon rechts'&&s.number<=6));
+ }
+ assert.equal(f.call('agent','seatline.orders.list').orders.length,data.orders.length);
+ const reset=f.call('infra','env.reset',{expected_version:version()});
+ assert.equal(reset.status,'ready',reset.message);
+ assert.deepEqual(f.s.data,data);
 });

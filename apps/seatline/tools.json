@@ -1104,7 +1104,7 @@
   },
   {
     "name": "seatline.purchases.preview",
-    "description": "Review exact seats, face value, fees, current policy and authority before purchase.",
+    "description": "Review exact seats, face value, fees, current policy and authority. Pass one attendee age per seat for age-restricted shows. Select optional non-refundable extras by name.",
     "read_only": false,
     "scope": "seatline.purchases.preview",
     "resource_target": "current account",
@@ -1120,6 +1120,24 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 160
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "maxItems": 4
+        },
+        "attendee_ages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "maxItems": 6
         },
         "request_id": {
           "type": "string",

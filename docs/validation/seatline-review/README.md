@@ -1,3 +1,5 @@
+> [December follow-up and revised evidence](revision/README.md) · [Open the comparison gallery](revision/index.html). The original submission record follows.
+
 # Seatline #45 review update
 
 This index covers the review update for [PR #45](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/45). This update follows the earlier submission at `60693f1124c80b85b0fdce96e7b7ecd331113e2e`. The tested App is identified by the SHA256 in the [browser report](browser/report.json). The approved plan remains at blob `ed66e02ee01681afcadeb1b6e6efb9c0e17b4251`.

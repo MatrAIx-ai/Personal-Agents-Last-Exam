@@ -37,7 +37,7 @@ function count(data, fields) {
   for (const [group, field] of Object.entries(fields)) {
     const days = new Map();
     for (const record of data[group]) {
-      const date = dateInZone(record[field]);
+      const date = group==='shows'?record.starts_at.slice(0,10):dateInZone(record[field]);
       if (!date || date < first || date > last) {
         excluded.push({group, id:record.id, field, value:record[field] ?? null,
           reason:date ? 'outside_window' : 'missing_or_invalid'});
@@ -66,9 +66,25 @@ const totals = Object.fromEntries(groups.map(group => [group, data[group].length
 const inventory = count(data, {shows:'starts_at'});
 const history = count(data, activityFields);
 const combined = new Set([...Object.keys(inventory.dates), ...Object.keys(history.dates)]);
+// Count only base facts. Section, row and number are transcribed, while seat flags and availability are modeled.
+function share(group,count) {
+ const real=['venues','seats','shows'].includes(group)?count:0;
+ return {count,real,share:count?real/count:null};
+}
+const byKind=Object.fromEntries(groups.map(k=>[k,share(k,totals[k])]));
+const byMonth=Object.fromEntries(monthKeys.map(month=>{
+ const values={shows:share('shows',inventory.months[month].records)};
+ for(const [group,field] of Object.entries(activityFields)){
+   values[group]=share(group,data[group].filter(x=>dateInZone(x[field])?.startsWith(month)).length);
+ }
+ const count=Object.values(values).reduce((n,x)=>n+x.count,0);
+ return [month,{...values,total:{count,real:values.shows.count,share:count?values.shows.count/count:null}}];
+}));
 const report = {
-  scope:'Seatline synthetic seed snapshot', input:path.basename(file),
-  sha256:createHash('sha256').update(bytes).digest('hex'), provenance:'synthetic',
+  real_share_by_kind:byKind,real_share_by_month:byMonth,venue_charts:share('venues',2),
+  denominator:'One per listing, venue or transcribed seat, excluding derived fields. Months omit undated records. Show dates are venue local. All activity is simulated.',
+  scope:'Seatline programme and private activity', input:path.basename(file),
+  sha256:createHash('sha256').update(bytes).digest('hex'), provenance:'mixed',
   timezone:zone, window:{first,last}, total_records:Object.values(totals).reduce((sum, total) => sum + total, 0),
   records_by_group:totals, scheduled_show_occurrences:inventory, recorded_activity:history,
   combined_distinct_dates:combined.size,

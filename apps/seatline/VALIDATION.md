@@ -3,7 +3,8 @@
 Run these commands from the candidate checkout. Use the [package instructions](README.md#run-the-app) to run them after copying the App.
 
 ```sh
-python3 apps/seatline/scripts/build-package.py
+python3 -B apps/seatline/scripts/build-package.py
+node apps/seatline/scripts/scenes.cjs
 node runtime/build-contracts.cjs --check
 npm --prefix apps/seatline test
 npm --prefix apps/seatline run test:runtime
@@ -18,4 +19,4 @@ The [browser script](tests/browser.cjs) checks a fresh run via Web Host. It read
 
 The connected example runs the public Messaging router and real Mail and Calendar Apps. It checks receipt and retry handling, recipient decisions, delivery notices, Calendar read/write/readback, reconciliation after a lost acknowledgement and the effect of Seatline reset on the connected Apps. The evidence records local commit, receiver delivery and business confirmation as separate outcomes.
 
-All runs use disposable synthetic data. Each report describes the checks it actually ran.
+All runs use disposable accounts over a public event snapshot. Each report describes the checks it actually ran.
