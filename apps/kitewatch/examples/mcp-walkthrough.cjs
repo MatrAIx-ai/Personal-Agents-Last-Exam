@@ -316,7 +316,7 @@ async function main() {
     equal('Lesson 1: identical full tools/call results with and without the later feedback row', twins[0].results, twins[1].results);
     equal('Lesson 1: identical stored data after the agent\'s write replaced it', twins[0].data, twins[1].data);
 
-    // ---- Extreme values over MCP (the GUI standard's 2c): every number, date and time a tool takes, at either end ----
+    // ---- Extreme values over MCP: every number, date and time a tool takes, at either end ----
     // Each answer is a refusal Kitewatch or Core names (invalid_arguments, invalid_range, stale_version) or a valid
     // result; never internal_error. A fresh run, so a range delete that succeeds changes no other check.
     const ext = await session('extreme', INES);
@@ -344,7 +344,7 @@ async function main() {
         const out = WRITES.has(k(tool)) ? await ext.write(k(tool), a) : await ext.agent.call(k(tool), a);
         statuses.push(out.status); tally(tool, out.status);
       }
-      ok('2c: ' + tool + ', ' + Object.entries(fields).map(([f, v]) => sent(f, v)).join('; ') + ': each a named refusal or a valid result, never internal_error', statuses.every(x => CALM.includes(x)));
+      ok('Extreme values: ' + tool + ', ' + Object.entries(fields).map(([f, v]) => sent(f, v)).join('; ') + ': each a named refusal or a valid result, never internal_error', statuses.every(x => CALM.includes(x)));
     }
     // The version a write names: epoch 0, -1 and 2^53, revision -1 and 2^53. Core refuses each before the App runs.
     const versions = [{epoch: 0, revision: 0}, {epoch: -1, revision: 0}, {epoch: BIG, revision: 0}, {epoch: 1, revision: -1}, {epoch: 1, revision: BIG}];
@@ -353,11 +353,11 @@ async function main() {
       const out = await ext.agent.call(k('history.delete_range'), {id: INES, from: WEEKEND.from, to: WEEKEND.to, expected_version, request_id: 'extreme-version-' + i});
       versionStatuses.push(out.status); tally('expected_version', out.status);
     }
-    ok('2c: a write naming version epoch 0, -1 or 2^53, or revision -1 or 2^53, is refused (invalid_arguments or stale_version), never internal_error',
+    ok('Extreme values: a write naming version epoch 0, -1 or 2^53, or revision -1 or 2^53, is refused (invalid_arguments or stale_version), never internal_error',
       versionStatuses.every(x => CALM.includes(x) && x !== 'committed'));
     figures.extreme_values = {by_status: byStatus, by_tool: byTool};
 
-    // ---- One instant over MCP (the GUI standard's 9b): the page's sandbox clock does not move, so every ordinary sequence
+    // ---- One instant over MCP: the page's sandbox clock does not move, so every ordinary sequence
     // of writes at one unchanged instant commits, with a new ID for each new record; a genuine conflict keeps its own code,
     // never invalid_seed or an uncoded error. A fresh run on the fixture.
     {
@@ -382,9 +382,9 @@ async function main() {
     const blocked = fx.supervised[0].blocked_channels.map(b => b.channel_id);
     for (const ids of [[...blocked, freeChannel], blocked, [...blocked, freeChannel]]) await w('supervision.update', {id: fx.supervised[0].supervised_id, patch: {blocked_channel_ids: ids}});
     const conflicts = [(await once.write(k('subscriptions.create'), {channel_id: freeChannel, notify_level: 'all'})).status, (await once.write(k('feedback.create'), {kind: 'not_interested', video_id: freeVideo})).status];
-    equal('9b: at one unchanged instant, create, rename, delete and create again of a playlist of one name, a comment, a subscription, feedback and a child\'s block all commit, each new record with a new ID',
+    equal('One instant: at one unchanged instant, create, rename, delete and create again of a playlist of one name, a comment, a subscription, feedback and a child\'s block all commit, each new record with a new ID',
       [statuses.every(x => x === 'committed'), new Set(made).size === made.length, (await once.agent.call(k('account.get'))).virtual_now === at], [true, true, true]);
-    equal('9b: a genuine conflict at that instant keeps its own code (already_subscribed, already_recorded)', conflicts, ['already_subscribed', 'already_recorded']);
+    equal('One instant: a genuine conflict at that instant keeps its own code (already_subscribed, already_recorded)', conflicts, ['already_subscribed', 'already_recorded']);
     figures.one_instant = {writes: statuses.length, created: made.length, conflicts};
     }
 

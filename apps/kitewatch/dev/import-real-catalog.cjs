@@ -186,10 +186,22 @@ function lines(html) {
   return text.split('\n').flatMap(l => unglue(l.replace(/[^\S\n]+/g, ' ').trim()).split('\n')).map(l => l.trim())
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-// A file page whose description field holds only a file name ("RASSOR_Excavation_Testing_Timelapse",
-// "jsc2026m000960_Go_Flight_Zebulon_Scoville_SOCIAL") or an uploader's test word ("TestA") gives no description: the
-// video has none, as 17 others have none. A one-word description that is a word ("Woolwich", "Jell-O") stays.
-const noFileName = text => /^\S+$/.test(text) && (text.includes('_') || /^test[a-z0-9]?$/i.test(text)) ? '' : text;
+// A file page whose description field holds only a file name gives no description, as some videos have none:
+// - one word with "_" ("RASSOR_Excavation_Testing_Timelapse", "jsc2026m000960_Go_Flight_Zebulon_Scoville_SOCIAL"), or an
+//   uploader's test word ("TestA");
+// - the file's own name, or its title, written as a file: with "_" for a space or a dot, NASA's "~orig", or an extension
+//   ("U_S_ Spacewalk 97 Animation" for "U S Spacewalk 97 Animation (jsc2026m000130).webm", "NASA Minute Aug. 21,
+//   2026~orig"), compared without case, spaces and punctuation, and without the name's trailing code bracket.
+// A description that repeats the title in plain words is the uploader's own text and stays, as does a one-word
+// description that is a word ("Woolwich", "Jell-O") and a longer text that only mentions a file.
+const FILE_MARK = /_|~orig\b|\.(?:webm|ogv|mp4|mov|mpe?g)\b/i;
+const nameKey = x => String(x).toLowerCase().replace(/~orig\b/g, '').replace(/\.(?:webm|ogv|mp4|mov|mpe?g)$/, '').replace(/[^a-z0-9]+/g, '');
+function noFileName(text, file, title) {
+  if (/^\S+$/.test(text) && (text.includes('_') || /^test[a-z0-9]?$/i.test(text))) return '';
+  if (!file || !FILE_MARK.test(text)) return text;
+  const stem = file.replace(/\.[A-Za-z0-9]+$/, ''), key = nameKey(text);
+  return [stem, stem.replace(/\s*\([^()]*\)\s*$/, ''), title].some(x => x && nameKey(x) === key) ? '' : text;
+}
 // Shortened to at most max characters at the end of a line or a sentence, keeping the line breaks; a text with no such
 // end inside the limit is cut at a word, with "…".
 const shorten = (text, max) => {
@@ -318,7 +330,8 @@ const assetKey = title => {
 //   or its start), a centre or asset code (KSC…, MSFC…, MAF…, SVS…, iss072m…, jsc2026m…, art002m…, a long number), a file
 //   slug (one word of eight or more characters with digits, hyphens or underscores, not a year range), an encoding
 //   ("2160p 30fps VP9 LQ-128kbit AAC", "NO AUDIO") and a layout tag ("Horizontal", "Vertical Mode");
-// - a leading date ("2026-04-06 ") or NASA asset code ("AFRC-2025-14521-01 "), a trailing " - 720p", a trailing NASA date code
+// - a leading date ("2026-04-06 "), NASA asset code ("AFRC-2025-14521-01 ") or centre and date code ("HQ 2026 0731 ",
+//   "NHQ 2026 0828 ", "MSFC 20260412 "), a trailing " - 720p", a trailing NASA date code
 //   ("… 251124") and a trailing ESA video ID ("Meet Smile ESA509439");
 // - a spacewalk segment's time range written as a file code ("93-04.30.00.000-05.45.00.000"), shown as its times.
 // Brackets that are part of the title stay: "(Official NASA Trailer)", "(2025)", "(EMRIs)", "(URT-12)", "(Part 2 of 2)".
@@ -407,7 +420,7 @@ function displayTitle(fileTitle, pid, description) {
   // A title that is a whole KSC or JPL photo ID ("KSC-20251205-MH-FJM01-0001-Artemis II Stacking Timelapse-M18000") keeps its words.
   if (/^(?:[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{3,4})?|JPL-\d{8}-[A-Za-z0-9]+-\d{4})-/.test(t)) t = idWords(t);
   t = t.replace(/^\d{4}-\d{2}-\d{2}\s+/, '').replace(/^[A-Z]{2,5}-\d{4}-\d{4,5}(?:-\d{2})?\s+/, '').replace(/^(?:jsc\d{4}m|iss0\d\dm|art0\d\dm)\d+\s+/i, '')
-    .replace(/^(?:MSFC|MAF|KSC|SSC|GSFC|AFRC|NHQ|JSC|LRC|GRC)[\s-]+\d{6,8}\s+/, '')
+    .replace(/^(?:MSFC|MAF|KSC|SSC|GSFC|AFRC|N?HQ|JSC|LRC|GRC)[\s_-]+(?:\d{6,8}|\d{4}[\s_-]\d{4})\s+/, '')
     // an encoding of the file at the end, before a closing bracket or alone ("… - 1080p (Part 2 of 2)", "… Helicopter 4K 120fps")
     .replace(/\s+-\s+(?:720p|1080p|4K|2160p|HD)(?=\s*(?:\([^()]*\))?\s*$)/i, '')
     .replace(/(?:\s+(?:\d{3,4}p|4K|8K|UHD|\d+ ?fps))+(?=\s*(?:\([^()]*\))?\s*$)/i, '')
@@ -659,7 +672,7 @@ async function main() {
       const text = lines(w.e.ImageDescription?.value).replace(/^Description\s*/i, ''), shown = displayTitle(w.page.title, photoId(w.e.Credit?.value), text);
       titled.set('vid-c' + w.page.pageid, shown);
       videos.push({video_id: 'vid-c' + w.page.pageid, channel_id: 'ch-' + o.key, title: shown.title,
-        description: shorten(noFileName(text), 420), duration_s: Math.max(1, Math.round(w.v.duration)),
+        description: shorten(noFileName(text, name, shown.title), 420), duration_s: Math.max(1, Math.round(w.v.duration)),
         published_at: at(w.day, w.v.timestamp), published_day: w.day, width: w.v.width, height: w.v.height, chapters: [],
         transcript: t ? t.cues : null,
         commons_categories: strip(w.e.Categories?.value).split('|').map(s => s.trim()).filter(Boolean).slice(0, 12),

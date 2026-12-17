@@ -833,19 +833,31 @@ function loading(on) {
 // search as the child, with its Show more): the part it will replace keeps what it shows, dimmed, with "Loading…" beside
 // it ([data-reading]), the loading bar runs (#app[data-loading=part]) and the page is busy, until the read has answered.
 let readsOut = 0;
+// A part shows one "Loading…" however many of its reads are out: the newest read owns the cue and clears it when it
+// answers; an older read still out then changes nothing on the part (its caller drops its answer, see `latest`).
+const partOwner = new WeakMap();
+function clearPart(box) {
+  if (!box) return;
+  partOwner.delete(box); box.querySelector(':scope > [data-reading-label]')?.remove(); delete box.dataset.reading;
+}
 async function readInPlace(box, task) {
   readsOut++;
   if (!root.dataset.loading) root.dataset.loading = 'part';
   root.setAttribute('aria-busy', 'true');
-  const label = el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, 'Loading…');
-  if (box) { box.dataset.reading = ''; box.prepend(label); }
+  const token = {};
+  if (box) {
+    partOwner.set(box, token); box.dataset.reading = '';
+    if (!box.querySelector(':scope > [data-reading-label]')) box.prepend(el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, 'Loading…'));
+  }
   try { return await task(); }
   finally {
-    label.remove();
-    if (box) delete box.dataset.reading;
+    if (box && partOwner.get(box) === token) clearPart(box);
     if (--readsOut === 0) { if (root.dataset.loading === 'part') delete root.dataset.loading; if (!refreshing && !busy) root.setAttribute('aria-busy', 'false'); }
   }
 }
+// A counter for one part's reads: each new request takes the next number, and an answer (or a refusal) that comes back
+// after a newer request was made is dropped, so the part always shows the answer to what its field holds now.
+const latest = () => { let n = 0; return {next: () => ++n, current: k => k === n}; };
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 // `focus` names the control that gets the focus back once the page has rendered again (the button that opened the panel
 // or dialog the write came from), since the render replaces the old one.
@@ -1473,16 +1485,19 @@ async function showHistory(r) {
   // Whole days in the account zone: from the start of the first day to the start of the day after the last.
   const nextDay = d => new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
   const readRange = () => { const a = instantOf(from.value + 'T00:00'), b = to.value ? instantOf(nextDay(to.value) + 'T00:00') : null; return a == null || b == null ? null : {from: zonedIso(a), to: zonedIso(b)}; };
+  const previews = latest();
   const previewRange = async () => {
+    const k = previews.next();
     rangeBox.textContent = ''; delete rangeBox.dataset.code;
-    if (!from.value || !to.value) { preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
-    if (!dayOk(from.value) || !dayOk(to.value)) { preview.replaceChildren(); rangeBox.textContent = 'Pick days from January 1, 2000 to today.'; rangeBox.dataset.code = 'out_of_bounds'; return; }
+    if (!from.value || !to.value) { clearPart(preview); preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
+    if (!dayOk(from.value) || !dayOk(to.value)) { clearPart(preview); preview.replaceChildren(); rangeBox.textContent = 'Pick days from January 1, 2000 to today.'; rangeBox.dataset.code = 'out_of_bounds'; return; }
     const range = readRange();
-    if (!range) { preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
+    if (!range) { clearPart(preview); preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
     ui.range = {from: from.value, to: to.value};
     try {
       // The preview shown before stays, dimmed, while the new one is read.
       const found = await readInPlace(preview, () => call(T.history, {from: range.from, to: range.to, limit: 5}));
+      if (!previews.current(k)) return;
       say('Preview: ' + plural(found.total, 'row') + ' in that range.');
       preview.replaceChildren(...[el('p', {}, el('strong', {}, plural(found.total, 'row')), ' from ', timeEl(range.from), ' up to ', timeEl(range.to), '.'),
         ...found.rows.map(x => el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at))),
@@ -1491,7 +1506,7 @@ async function showHistory(r) {
           if (await confirmDialog({title: 'Delete ' + plural(found.total, 'row') + '?', text: 'Everything watched from ' + when(range.from) + ' to ' + when(range.to) + ' is removed from your watch history.', ok: 'Delete'}))
             write(T.deleteRange, {id: account.account_id, ...range}, {box: rangeBox, then: async () => { ui.range = null; await refresh({keepStatus: true}); }, done: r => plural(r.deleted_count, 'row') + ' deleted.'});
         }) : null].filter(Boolean));
-    } catch (error) { fail(error, rangeBox); }
+    } catch (error) { if (previews.current(k)) fail(error, rangeBox); }
   };
   paint(el('h2', {class: 'title'}, 'Watch history'), readOnlyNote(),
     el('div', {class: 'with-side'},
@@ -1623,36 +1638,49 @@ async function showSupervision(r) {
   // The visibility check and search as the child.
   const checkInput = el('input', {type: 'search', name: 'check-query', maxlength: String(QUERY_MAX), placeholder: 'Find a video to check', 'aria-label': 'Find a video to check', value: ui.checkQuery || ''});
   const checkOut = el('div', {class: 'check-out', 'data-check': ''});
+  const checks = latest();
   const runCheck = async () => {
-    ui.checkQuery = checkInput.value.trim();
-    if (!ui.checkQuery) { checkOut.replaceChildren(el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.')); return; }
-    if (ui.checkQuery.length > QUERY_MAX) { checkOut.replaceChildren(el('p', {class: 'inline-error', 'data-check-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
-    // What the check showed before stays, dimmed, while the new one is read.
-    const {videos, total, results} = await readInPlace(checkOut, async () => {
-      const found = await call(T.videos, {query: ui.checkQuery, limit: 5});
-      return {...found, results: await Promise.all(found.videos.map(v => call(T.check, {supervised_id: s.supervised_id, video_id: v.video_id}).then(x => [v, x.check])))};
-    });
+    const k = checks.next(), query = ui.checkQuery = checkInput.value.trim();
+    if (!query) { clearPart(checkOut); checkOut.replaceChildren(el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.')); return; }
+    if (query.length > QUERY_MAX) { clearPart(checkOut); checkOut.replaceChildren(el('p', {class: 'inline-error', 'data-check-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
+    // What the check showed before stays, dimmed, while the new one is read; an answer to an earlier Check is dropped.
+    let answer;
+    try {
+      answer = await readInPlace(checkOut, async () => {
+        const found = await call(T.videos, {query, limit: 5});
+        return {...found, results: await Promise.all(found.videos.map(v => call(T.check, {supervised_id: s.supervised_id, video_id: v.video_id}).then(x => [v, x.check])))};
+      });
+    } catch (error) { if (checks.current(k)) throw error; return; }
+    if (!checks.current(k)) return;
+    const {videos, total, results} = answer;
     checkOut.replaceChildren(...(total > videos.length ? [el('p', {class: 'muted', 'data-check-count': ''}, 'The first ' + videos.length + ' of ' + plural(total, 'matching video') + '; add words to narrow it.')] : []),
       ...(results.length ? results.map(([v, c]) => el('p', {'data-check-video': v.video_id, 'data-visible': String(c.visible)},
       el('span', {class: 'badge', 'data-kind': c.visible ? 'ok' : 'blocked'}, c.visible ? 'Visible to ' + name : 'Hidden from ' + name), ' ', v.title, ' · ', v.channel_name, ' · ', levelText(v),
       c.visible ? null : el('span', {class: 'muted'}, ' — ' + (REASON[c.reason] || label(c.reason)))))
-      : [el('p', {class: 'muted'}, 'No video matches “' + ui.checkQuery + '”.')]));
+      : [el('p', {class: 'muted'}, 'No video matches “' + query + '”.')]));
   };
   const asChild = el('input', {type: 'search', name: 'as-child', maxlength: String(QUERY_MAX), placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''});
   const childOut = el('div', {'data-child-search': ''});
+  const childSearches = latest();
   const runChildSearch = async () => {
+    const k = childSearches.next();
     if (ui.childQuery !== asChild.value.trim()) ui.childLimit = 10;
-    ui.childQuery = asChild.value.trim();
-    if (!ui.childQuery) { childOut.replaceChildren(el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.')); return; }
-    if (ui.childQuery.length > QUERY_MAX) { childOut.replaceChildren(el('p', {class: 'inline-error', 'data-child-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
+    const query = ui.childQuery = asChild.value.trim();
+    if (!query) { clearPart(childOut); childOut.replaceChildren(el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.')); return; }
+    if (query.length > QUERY_MAX) { clearPart(childOut); childOut.replaceChildren(el('p', {class: 'inline-error', 'data-child-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
     const want = ui.childLimit || 10;
     // Read as the child, in the search's own order (the videos with the words in their title first), ten more at a time to the end.
-    // The results shown before (a first page, before Show more) stay, dimmed, while the next are read.
-    const {videos: shown, total} = await readInPlace(childOut, () => searchRange({query: ui.childQuery, as_supervised_id: s.supervised_id}, 0, want));
+    // The results shown before (a first page, before Show more) stay, dimmed, while the next are read; an answer to an
+    // earlier search is dropped.
+    let answer;
+    try { answer = await readInPlace(childOut, () => searchRange({query, as_supervised_id: s.supervised_id}, 0, want)); }
+    catch (error) { if (childSearches.current(k)) throw error; return; }
+    if (!childSearches.current(k)) return;
+    const {videos: shown, total} = answer;
     const row = v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v));
     childOut.replaceChildren(el('p', {class: 'muted', 'data-child-count': ''}, total
         ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')
-        : 'No video that ' + name + ' can see matches “' + ui.childQuery + '”.'),
+        : 'No video that ' + name + ' can see matches “' + query + '”.'),
       ...shown.map(row),
       ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, 'Show more')] : []));
   };

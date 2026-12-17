@@ -129,7 +129,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     for (const t of seen.page) if (!SOURCE_TIMES.some(x => x.includes(t.trim()) || t.includes(x))) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     // A value that never reached the page shows as a word of code ("null", "undefined", "NaN", "[object Object]").
     for (const t of seen.page) for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('placeholder', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
-    // Core's and the Host's own words never reach the page (the GUI standard's 2c): only Kitewatch's calm messages.
+    // Core's and the Host's own words never reach the page, even for extreme values: only Kitewatch's calm messages.
     for (const t of seen.texts) for (const m of t.matchAll(HOST_WORDS)) hit('host-words', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
     // An age ("3 days ago") carries the full time in the account zone as its tooltip.
@@ -1225,7 +1225,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return await text(page, '.watch h2');
     });
 
-    // ---------- S6: the GUI standard of 2026-12-16 (addresses, titles, menus and panels, reads on a page change) ----------
+    // ---------- S6: malformed and empty addresses, tab titles, menus and panels, reads on a page change ----------
     sequence('s6', 'Malformed and empty addresses, tab titles, menus and panels by keyboard, and no repeated reads on a page change', null);
     const origin = new URL(a.accessUrl).origin, BAD = '%E0%A4%A';
     await step(page, 'Load each address that takes an ID with a malformed percent escape (' + BAD + '), and a search with one, then click History in the guide.',
@@ -1321,7 +1321,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return labels.map(l => '“' + l.trim() + '”').join(', ');
     });
 
-    // ---------- S7: refusals in place, input caps, and a real Host restart (the GUI standard's A2b and A5b) ----------
+    // ---------- S7: refusals in place, input caps, and a real Host restart ----------
     sequence('s7', 'Refusals in place, input caps, and a real Host restart', null);
     const OVER = 'a'.repeat(201);   // one character over the tools' 200-character cap on search words
     await route(page, '#/home');
@@ -1511,7 +1511,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     });
     await rp.context().close();
 
-    // ---------- S8: extreme values (2c), refused reads of a standing page (2d), a redirect's loading state (A4), route changes (A5b) ----------
+    // ---------- S8: extreme values, refused reads of a standing page, a redirect's loading state, route changes ----------
     sequence('s8', 'Extreme values, refused reads of a standing page, the loading state after a redirect, and route changes closing the bell and menus', null);
     const BIG = '9007199254740992';   // 2^53
     const EXTREME_ADDRESSES = ['#/history/0', '#/history/-1', '#/history/' + BIG, '#/notices/0', '#/notices/' + BIG,
@@ -1964,6 +1964,38 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           + '; Show more: ' + x.moreAfter.first + ' then ' + x.moreAfter.now + ' results';
       });
     }
+    // Two reads of one part that overlap, at 1360 px: a Check for "moon" with its search held 2.5 s, then at once a Check for
+    // "mars"; the same with Search as Tali. While both are out the part shows one "Loading…"; once both have answered it
+    // shows the answer for "mars", the words in the field, as a Check of "mars" alone shows it.
+    const race = {};
+    {
+      await route(page, '#/supervision');
+      const ids = sel => page.$$eval(sel, l => l.map(e => e.dataset.checkVideo || e.dataset.childResult));
+      const alone = async (field, button, q, sel) => { await page.fill(field, q); await page.click(button); await settled(page); return ids(sel); };
+      const overlap = async (field, button, box, sel) => {
+        await page.fill(field, 'moon'); await page.click(button);
+        await page.fill(field, 'mars'); await page.click(button);
+        const labels = await count(page, box + ' [data-reading-label]');
+        await page.waitForTimeout(3200); await settled(page);
+        return {labels, ids: await ids(sel), left: await count(page, '[data-reading-label], [data-reading]'), field: await page.inputValue(field)};
+      };
+      race.checkMoon = await alone('[name=check-query]', '[data-action=check]', 'moon', '[data-check-video]');
+      race.checkMars = await alone('[name=check-query]', '[data-action=check]', 'mars', '[data-check-video]');
+      race.childMoon = await alone('[name=as-child]', '[data-action=child-search]', 'moon', '[data-child-result]');
+      race.childMars = await alone('[name=as-child]', '[data-action=child-search]', 'mars', '[data-child-result]');
+      await page.route('**/api/call', async r => { const b = r.request().postDataJSON(); if (b?.name === K('videos.search') && b.arguments?.query === 'moon') await new Promise(res => setTimeout(res, 2500)); return r.continue(); });
+      race.check = await overlap('[name=check-query]', '[data-action=check]', '[data-check]', '[data-check-video]');
+      race.child = await overlap('[name=as-child]', '[data-action=child-search]', '[data-child-search]', '[data-child-result]');
+      await page.unroute('**/api/call');
+    }
+    await step(page, 'At 1360 px on Supervision, Check “moon” with its search held 2.5 s, then at once Check “mars”; the same with Search as Tali.',
+      'While both reads are out the part shows one “Loading…”; once both have answered it shows the answer for “mars”, the words in the field, as “mars” alone shows it; the late answer for “moon” is dropped.', async () => {
+      const ok = (x, moon, mars) => x.labels === 1 && x.left === 0 && x.field === 'mars' && mars.length > 0 && x.ids.join() === mars.join() && mars.join() !== moon.join();
+      check('S9 two reads of one part that overlap (Check, Search as the child) show one “Loading…”, and then the answer for the words in the field',
+        ok(race.check, race.checkMoon, race.checkMars) && ok(race.child, race.childMoon, race.childMars));
+      const say = (name, x, mars) => name + ': ' + x.labels + ' “Loading…” while both were out; then ' + (x.ids.join() === mars.join() ? 'the ' + x.ids.length + ' results for “mars”' : 'NOT the results for “mars”') + ' under “' + x.field + '”';
+      return say('Check', race.check, race.checkMars) + '; ' + say('Search as Tali', race.child, race.childMars);
+    });
     // The guide drawer at 390 px with a click on the bell or on a card's ⋮: both keep their click to themselves, and the
     // drawer still closes.
     await route(phoneA, '#/home');

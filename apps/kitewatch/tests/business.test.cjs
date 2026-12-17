@@ -1055,7 +1055,7 @@ test('Clock rule: each event gives the same results and reads whether or not a l
       started_at: '2026-11-25T20:30:00-08:00', watched_s: 870})]], false);
 });
 
-// ---- Extreme values (the GUI standard's 2c): every number, date and time a tool takes, at either end ----
+// ---- Extreme values: every number, date and time a tool takes, at either end ----
 test('Extreme values: 0, -1, 1.5, ±2^53 and times at years 1 and 9999 are refused by the schema or by Kitewatch with a named code, or answered; never a crash or an uncoded error', () => {
   const {compile} = require('./schema-validator.cjs');
   const valid = new Map(tools.map(t => [t.name, compile(t.inputSchema, require('node:path').resolve(__dirname, '..'))]));
@@ -1445,7 +1445,7 @@ test('Dataset: consistency catches a missing notice, a notice the W2 rule does n
   assert.ok(check(late).some(p => p.includes('after the dataset clock')));
 });
 
-// ---- Same instant (the GUI standard's 9b): the page's sandbox clock does not move, so every ordinary sequence of writes
+// ---- Same instant: the page's sandbox clock does not move, so every ordinary sequence of writes
 // works at one unchanged instant; a genuine conflict still fails with its own code, never invalid_seed or an uncoded error ----
 test('Same instant: create, change, delete and create again of a playlist, a saved video, a comment, a reply, a subscription, feedback and the child\'s settings all work at one unchanged clock; genuine conflicts keep their codes', () => {
   const seed = require('../data/evaluation/seed.json'), clock = require('../data/evaluation/clock.json').initial_time;
@@ -1524,14 +1524,23 @@ test('Topics: a topic names the video\'s subject; channels that span several fie
 // ---- Text residue (the re-review's must-fixes 6 and 7): no file residue in a title, no glued line in a description ----
 test('Text residue: titles carry no file residue and descriptions no glued line, file name or test word, in either seed', () => {
   const seeds = [require('../data/evaluation/seed.json'), require('../data/evaluation/joss/seed.json')];
+  const files = new Map(require('../data/real/videos.json').videos.map(v => [v.video_id, v.source?.file || '']));
+  // The file's own name, or the title, written as a file (with "_", "~orig" or an extension), compared without case,
+  // spaces and punctuation, and without the name's trailing code bracket.
+  const FILE_MARK = /_|~orig\b|\.(?:webm|ogv|mp4|mov|mpe?g)\b/i;
+  const nameKey = x => String(x).toLowerCase().replace(/~orig\b/g, '').replace(/\.(?:webm|ogv|mp4|mov|mpe?g)$/, '').replace(/[^a-z0-9]+/g, '');
+  const asFile = (d, v) => { const stem = files.get(v.video_id).replace(/\.[A-Za-z0-9]+$/, '');
+    return FILE_MARK.test(d) && [stem, stem.replace(/\s*\([^()]*\)\s*$/, ''), v.title].some(x => x && nameKey(x) === nameKey(d)); };
   // A line run into the next (a lower-case letter or a full stop into a capital, a code, a quote or an upper-case opening),
   // outside web addresses.
   const GLUE = /[a-z](?:NASA\b|B-?ROLL\b|TRT:)|[a-z]["“][A-Z]|[a-z]{3}A [a-z]|[a-z]{2}[.!?](?:[A-Z]{2,}\b(?!\.[A-Za-z])|[A-Z]\d)|[a-z0-9)\]”"’][.!?][A-Z][a-z]|[a-z]:["“]?[A-Z][a-z]/;
-  const RESIDUE = /\bU S\b|\b\d{3,4}p\b|\b\d+ ?fps\b|\b(?:SOCIAL|NoTxt|BROLL|broll)\b|~orig|_|\b[A-Za-z]+ (?:com|gov|org)\b|\b\d{1,2}-\d{1,2}-20\d\d\b|\bpia\d/;
+  // A leading centre and date code ("HQ 2026 0731 ", "MSFC 20260412 ") is residue too.
+  const RESIDUE = /^(?:MSFC|MAF|KSC|SSC|GSFC|AFRC|N?HQ|JSC|LRC|GRC)[\s_-]+\d{4}|\bU S\b|\b\d{3,4}p\b|\b\d+ ?fps\b|\b(?:SOCIAL|NoTxt|BROLL|broll)\b|~orig|_|\b[A-Za-z]+ (?:com|gov|org)\b|\b\d{1,2}-\d{1,2}-20\d\d\b|\bpia\d/;
   for (const seed of seeds) for (const v of seed.videos) {
     assert.ok(!RESIDUE.test(v.title), 'title residue: ' + v.video_id + ' ' + v.title);
     const d = v.description || '', m = GLUE.exec(d);
     if (m) assert.ok(/https?:|www\.|\.(?:com|org|gov|net)\b/.test(d.slice(Math.max(0, m.index - 40), m.index + 20)), 'glued line: ' + v.video_id + ' …' + d.slice(Math.max(0, m.index - 20), m.index + 20) + '…');
     assert.ok(!(/^\S+$/.test(d) && (d.includes('_') || /^test[a-z0-9]?$/i.test(d))), 'a file name or test word as the description: ' + v.video_id);
+    assert.ok(!asFile(d, v), 'the file name as the description: ' + v.video_id + ' ' + d);
   }
 });
