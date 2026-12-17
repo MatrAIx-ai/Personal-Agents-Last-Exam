@@ -16,9 +16,53 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 
 **Updated 2026-12-16, second cycle: the audit's findings.** The independent audit of the first cycle (NOT READY) found three must-fixes and four nits; they are answered, with further GUI checks of that day; see [Revision of 2026-12-16, second cycle](#revision-of-2026-12-16-second-cycle-the-audits-findings-and-further-gui-checks), which describes code commit `f2d61607` and package `e43b7432…` (commit `e85b3202`). The first cycle's commits `71d02b1a`, `a060b60c` and `617cb603` are superseded in this branch.
 
+**Updated 2026-12-16, third cycle: "Add to a list" shows that it is loading.** The audit of the second cycle found one more must-fix: "Add to a list" waited on its reads with "Up to date." on the line. It is answered; see [Revision of 2026-12-16, third cycle](#revision-of-2026-12-16-third-cycle-add-to-a-list-shows-that-it-is-loading), which describes code commit `8e8fa187` and package `e3da7f8c…` (commit `20b564f8`). The second cycle's package commits `f2d61607` and `e85b3202` are superseded in this branch.
+
+## Revision of 2026-12-16, third cycle: "Add to a list" shows that it is loading
+
+The independent audit of the second cycle (`f2d61607` code, `e85b3202` evidence) found one more must-fix under the loading rule: a change of view that waits on a read must show a visible cue, never "Up to date.". "Add to a list" on a title page (`listDialog()` in `gui/src/app.js`) read `kinodex.lists.list` and every `kinodex.lists.get` before its dialog opened, with no cue. With those reads held 2.5 s, the dialog opened after 6.9 s, and every frame before it showed "Up to date.", full opacity, `aria-busy="false"` and an unchanged button, at 1360 and 390 px. It was the only read outside a page's render and a write. `f2d61607` and `e85b3202` are **superseded in this branch** by the two commits below; the [second cycle](#revision-of-2026-12-16-second-cycle-the-audits-findings-and-further-gui-checks) still describes its fixes, which stand.
+
+**Commits.** On `1a46d5c6`, the last docs commit of the second cycle (its wording commits `9e25f1dc` and `1a46d5c6` are kept):
+1. `8e8fa187`, code: `apps/kinodex/` without `evidence/` (3 files: `gui/src/app.js`, `tests/browser.cjs`, the App README).
+2. `20b564f8`, evidence: `apps/kinodex/evidence/` only (the browser report and its screenshots, the load check, the evidence README).
+3. This commit, docs: `docs/validation/` only.
+
+**Two hashes.**
+- **Code hash** `8fd690af2d6a80758ca73249b866fd85a9738ebb27e56d8aa2a2aea824cf792e`: `apps/kinodex/` without its top-level `evidence/` folder (`node apps/kinodex/dev/code-hash.cjs`); named by the browser report and the load check with the code commit. The same hash comes from a fresh `git archive 8e8fa187`.
+- **Package hash** `e3da7f8cf8b1dab9d0b60e03fd2e2f4e9fae33b0606d7a02865abe5d52df79e4`: the verifier's, with `evidence/` included, at `20b564f8`; recorded here, in `kinodex/index.json` and in the verifier, walkthrough and dataset reports.
+
+| Audit finding | What changed | Evidence |
+| --- | --- | --- |
+| "Add to a list" waited up to 6.9 s on its reads with "Up to date." on the line and no cue | The dialog opens at once and says "Loading your lists…", with "Loading…" on the status line and the page marked busy (`aria-busy="true"`, dimmed behind the dialog). The chooser then takes its place and the line says what it said before. Closed meanwhile (Escape, a click outside, Back), the dialog gives the line back at once and draws nothing when the reads end; a page change that started meanwhile keeps its own "Loading…". A refusal shows in the dialog and on the line | Browser G2 19 (1360 px) and G2 20 (390 px): the lists' reads held 2.5 s, every painted frame recorded from the click until the lists show: from the worktree, 429 frames over 7.1 s (1360 px) and 458 over 7.6 s (390 px); from a fresh archive, 468 over 7.8 s and 463 over 7.7 s. In every frame of the wait the dialog was open with "Loading your lists…", the line said "Loading…" and the page was busy; never "Up to date.". Then the lists, the line "Up to date." again, and Escape gave the focus back to the button |
+
+**Wording.** The App README and the evidence README no longer name the round's process: "the GUI checks of this round" and "the further GUI checks of that day" in place of the earlier phrases, and the evidence index's G2 row names what it checks.
+
+### Runs on the final package
+
+Node v22.23.5 on macOS (Darwin 27.2.0, arm64). Every command ran once on the commits named; the browser test ran twice, from a fresh archive and from the worktree.
+
+| Run | Command | Result |
+| --- | --- | --- |
+| Business tests | `cd apps/kinodex && npm test` | 56/56. From the package alone (`git archive 20b564f8:apps/kinodex`, run with only `PATH` and `LANG`): 56/56, and `npm run example` exits 0 |
+| Public App verifier | `node runtime/cli.cjs verify --app apps/kinodex --output …` | Passed, 52 checks, package `e3da7f8c…` ([report](kinodex/public-runtime.node22.json)) |
+| Real-MCP walkthrough | `node apps/kinodex/examples/mcp-walkthrough.cjs` | Passed, 119 checks, 198 calls, package `e3da7f8c…` ([report](kinodex/mcp-walkthrough.node22.json)) |
+| Evaluation dataset over real MCP | `node apps/kinodex/examples/dataset-demo.cjs` | 36 checks, 0 failed; one load request of 1,926,196 bytes; package `e3da7f8c…` ([report](kinodex/dataset-demo.node22.json)) |
+| Realism | `node apps/kinodex/tests/realism.cjs` | PASS every realism limit |
+| Pictures | `node apps/kinodex/dev/check-pictures.cjs` | ok: 207 title photographs (7,315,346 bytes), 183 person portraits, no drawn pictures |
+| Size | the business tests' seed-size test and the picture check | Pass with `evidence/` in the package (214 files, 19,933,316 bytes); neither reads it |
+| Coverage | `node apps/kinodex/dev/coverage-report.cjs --json` | Byte-identical to the committed [coverage.json](kinodex/coverage.json) |
+| Generators and importer | On a fresh copy of `20b564f8`: `KINODEX_RAW=<the import/ folder of the 2026-12-12 cache> node dev/import-real-catalog.cjs` with every network call blocked, then `node dev/build-contracts.cjs`, `node dev/build-fixtures.cjs`, `node dev/build-dataset.cjs` | 0 files differ from the committed package; 244 cache files before and after; no network attempt |
+| Browser test | `node apps/kinodex/tests/browser.cjs --channel chrome --port 8950` from the worktree, and `--port 8860` from a fresh `git archive 8e8fa187`, on `8e8fa187` | PASS both times: 457 checks over 174 steps in 27 sequences, 0 failed files, 1 read cancelled by the test's own reload, 0 unexpected console entries, 174 pages scanned with nothing found. The worktree run (clean tree) is the committed [report](../../apps/kinodex/evidence/report.json): it names its commit, which a run from an archive cannot (no git history there); the archive run gives the same code hash. Google Chrome 159.0.8154.107, Playwright 1.65.1 (from `NODE_PATH`; the repository pins 1.56.1) |
+| Load check | `node apps/kinodex/tests/load-check.cjs 8958 --idle-runs 1 --navigate-runs 1 --lock-runs 1 --seconds 120 --clients 2 --lock-clients 8 --chrome`, on `8e8fa187` | PASS: 244 page answers; 20 busy answers (2 background checks in the idle run, 18 in the lock run: 8 Host timeouts, 4 Core `-32001`, 6 lock 403s), all asked again with success; 0 on screen. The slowest page, 19.7 s, is a result of the 8-reader stress run, not of normal use (the 2-client navigating run: 5.2 s) ([report](../../apps/kinodex/evidence/load-check.json)) |
+| Layout | `capture/measure.py app` on a Host from `8e8fa187`, then `layout_compare.py --no-report` | Identical facts on all 14 pairs (no pair opens the changed dialog); output byte-identical to `layout-compare.txt`; 0.57 over 14 pairs |
+| Merge with `main` | `git merge-tree --write-tree 02a6c570 20b564f8`; the verifier and the business tests on a scratch copy of that tree | Clean (tree `096bddfe`); verifier 52 checks with package `e3da7f8c…`; 56/56 |
+| Not run | | Node 18, the repository suite, the independent base validator and the CI job command |
+
 ## Revision of 2026-12-16, second cycle: the audit's findings and further GUI checks
 
 This cycle answers the independent audit of the first cycle's chain (`71d02b1a` code, `a060b60c` evidence, `617cb603` docs; verdict NOT READY). The audit found three must-fixes and four nits. Two further checks found two wording faults, and further GUI checks were added for this round on 2026-12-16. Those three commits are **superseded in this branch** by the three below; the section [Revision of 2026-12-16](#revision-of-2026-12-16-synopses-review-texts-and-the-gui-checks-of-the-round) still describes the re-review's six must-fixes, whose answers stand.
+
+**Superseded in this branch.** This section's package commits (`f2d61607`, `e85b3202`) are superseded in this branch by the [third cycle](#revision-of-2026-12-16-third-cycle-add-to-a-list-shows-that-it-is-loading). Its fixes stand; its figures describe code hash `f6157c5b…` and package `e43b7432…`.
 
 **Commits.** Three, in this order, on `617cb603`:
 1. `f2d61607`, code: `apps/kinodex/` without `evidence/` (19 files changed).
