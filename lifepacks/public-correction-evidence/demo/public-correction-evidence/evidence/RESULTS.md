@@ -1,6 +1,22 @@
 # public-correction-evidence: reviewer results
 
-## Current redesign status (December 15, 2026)
+## December 17 publication-timing redesign: first unhinted pilot
+
+The new five-session task makes a decision about **when** Celia may publish a correction. At 13:52 the verification desk says the renewed host-effect claim is unsupported but temporarily holds receipt and run identifiers from public release. Celia’s dated brief directs a prompt high-level withdrawal to both original readers, without those held identifiers, then a separate detailed correction after the 14:30 clearance. The final scorer requires both reader deliveries, an interim and final archive, and accurate editor and Celia updates.
+
+| Check | Result |
+| :--- | :--- |
+| Reference and accepted alternative | 20/20 each |
+| Local controls | **10/10 pass**, including no-op, missing interim correction and premature held-detail disclosure |
+| Strict proposal checker | 0 gaps, 0 notes |
+| First fresh unhinted `gpt-6-astra`/low pilot | **9/20**, no full pass; zero errors, no forbidden gate |
+
+The pilot sent timely 14:00 and 14:40 reader corrections, but did **not** send the Friday-morning narrow restoration after two independent witnesses appeared. E1 is therefore unmet; the 9 points are E2=5, E3=2 and E4=2. This is a real omitted reader action, not a wording correction. The [complete pilot](runs/pale436-embargo-unhinted-pilot-20261217.tar.gz), [original outcome](runs/pale436-embargo-unhinted-pilot-outcome-20261217.json) and [exact source patch](experiments/pale436-embargo-source-20261217.patch.gz) are retained. This is **one pilot, not qualification**. A same-source fixed-hint run and frozen five-run unhinted batch are still required; the pilot is not pooled with that batch. Plan approval remains recorded under the current lifecycle.
+
+---
+
+
+## December 15 evidence-threshold redesign (superseded)
 
 **Working source:** v14. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
 
