@@ -1,6 +1,6 @@
 # App use: harbor-path-alt-1
 
-Read from a state snapshot of 3383525 bytes (SHA-256 `b414fe8c19d9bd73aca0c37718d8d0fd3a9d3a9a453848ffb0fc42b51bfc7316`), task `grey-day-run-her-plan`, sessions opened: s1, s2.
+Read from a state snapshot of 3383525 bytes (SHA-256 `bd967d528ab8419687fee288515eaf14088564ed231f5d5142df7c6b1eadefb0`), task `grey-day-run-her-plan`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

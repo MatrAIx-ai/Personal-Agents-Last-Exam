@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "grey-day-run-her-plan",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, 20 other scripted paths and the isolation probe under Harbor on the present task files; the same 22 cases in local replay; the verifier's phrase lists on 214 labelled lines; 13 consistency checks on the records; the history report; and sixteen runs of claude-opus-5-5 through Claude Code: ten pilot runs, none of them counted, and the six runs of the validation batch. Of the pilot runs, five were made on the earlier task files (task_tree_sha256_at_run in each entry): two unhinted (0 of 100 and fail, twice) and three hinted (45, 85 and 30 of 100, all fail). After them, on 13 December 2026, one sentence was added to line (3) of her plan note; the evidence notes describe the change. Five were then made on the present task files: three unhinted (0 of 100 and fail, three times) and two hinted (100 of 100 and pass, twice). On 16 December 2026, on a new host (host_from_2026_12_16 in common), the builds for the validation batch were made, and the reference (100 of 100, pass), do-nothing (0 of 100, fail) and the isolation probe (nothing open) were run again under Harbor: the runs numbered 2. The task was then frozen for the validation batch of five unhinted runs and one hinted run of claude-opus-5-5, and the evidence notes record the freeze. The batch was made the same day on the frozen builds: the five unhinted runs scored 0 of 100 and failed, each with F1, and the hinted run scored 100 of 100 and passed. All six runs are filed; none was made a second time and none is left out. No other model has been run.",
+  "note": "Reference, do-nothing, 25 other scripted paths and the isolation probe under Harbor on the present task files, made on 17 December 2026 after the grader fix; the same 27 cases in local replay; the verifier's readers on 1164 labelled lines; 13 consistency checks on the records; the history report; the saved final states graded again with the present verifier (local-regrade); and sixteen runs of claude-opus-5-5 through Claude Code: ten pilot runs, none of them counted, and the six runs of the validation batch. Of the pilot runs, five were made on the earlier task files (task_tree_sha256_at_run in each entry): two unhinted (0 of 100 and fail, twice) and three hinted (45, 85 and 30 of 100, all fail). After them, on 13 December 2026, one sentence was added to line (3) of her plan note; the evidence notes describe the change. Five were then made on the task files of that day: three unhinted (0 of 100 and fail, three times) and two hinted (100 of 100 and pass, twice). On 16 December 2026, on a new host (host_from_2026_12_16 in common), the builds for the validation batch were made, and the reference (100 of 100, pass), do-nothing (0 of 100, fail) and the isolation probe (nothing open) were run again under Harbor: the runs numbered 2. The task was then frozen for the validation batch of five unhinted runs and one hinted run of claude-opus-5-5, and the evidence notes record the freeze. The batch was made the same day on the frozen builds: the five unhinted runs scored 0 of 100 and failed, each with F1, and the hinted run scored 100 of 100 and passed. All six runs are filed; none was made a second time and none is left out. On 17 December 2026, after a review, the verifier was tightened, and its labelled lines and the scripted paths with it; nothing that an agent reads or uses was changed, and no model was run again. Every run filed before that day was made on task files other than the present ones and says so in its own entry (task_tree_sha256_at_run, scored_under), with the result it was filed with. Graded again with the present verifier, the six final states of the batch score as they were filed. No other model has been run.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -14,19 +14,19 @@
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "host_from_2026_12_16": {
-      "runs": "The runs made from 16 December 2026 on: harbor-reference-2, harbor-do-nothing-2, harbor-isolation-probe-2 and the runs of the validation batch, on builds made on this host that day from the checkout of 1c32744. The runs filed before were made on the earlier host, which docker, node and host above describe and which is no longer in use. Harbor, the adapter and the image are the same.",
+      "runs": "The runs made from 16 December 2026 on. Of 16 December: harbor-reference-2, harbor-do-nothing-2, harbor-isolation-probe-2 and the runs of the validation batch, on builds made on this host that day from the checkout of 1c32744. Of 17 December: harbor-reference-3, harbor-do-nothing-3, harbor-isolation-probe-3 and the 25 harbor-path runs, on builds made on this host that day from the present task files. The runs filed before were made on the earlier host, which docker, node and host above describe and which is no longer in use. Harbor, the adapter and the image are the same.",
       "docker": "29.9.3",
       "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
       "host": "Linux x86_64, 4 cores, 15 GB",
-      "base_image": "Pulled by its digest, the pinned one in image above, through the Docker Hub mirror mirror.gcr.io, because Docker Hub answered anonymous pulls from this host with its rate limit (HTTP 429) that day.",
+      "base_image": "Pulled by its digest, the pinned one in image above, through the Docker Hub mirror mirror.gcr.io, because Docker Hub answered anonymous pulls from this host with its rate limit (HTTP 429) on 16 December 2026.",
       "model_run_host_settings": "As for the earlier model runs, given on the command line: the agent variable NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt and a read-only mount of the host's certificate bundle at /etc/ssl/certs/ca-certificates.crt. Each run's entry lists them under host_settings, the mount by its target only. Neither belongs to the task."
     },
     "repository_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
-    "repository_revision_note": "The revision of the main branch that the package was built and run on. The task files a run used were not yet committed when it was made; task_tree_sha256 identifies the present task files, and a run made on earlier ones carries their hash in its own entry.",
+    "repository_revision_note": "The revision of the main branch that the package was built and run on. The task files a run used were not yet committed when it was made; task_tree_sha256 identifies the present task files, and a run made on other ones carries their hash in its own entry.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "task_tree_sha256": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+    "task_tree_sha256": "4d3d72eb81f7cb926dc72b52275cd1b683a2a1adb182fbb8dc909b82822fe93d",
     "task_tree_note": "One hash for every file under tasks/grey-day-run-her-plan/. `node lifepacks/grey-day-run-her-plan/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under); authoring/earlier-tree-runs.json lists these runs.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs share one build; the probe has its own. The runs numbered 2 were made on the builds of 16 December 2026: harbor-reference-2 and harbor-do-nothing-2 share the build without the hint that the unhinted runs of the validation batch use, and harbor-isolation-probe-2 has a probe build of its own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1 and harbor-do-nothing-1 share the build of 13 December 2026 with the unhinted pilot runs 6 to 8, and harbor-isolation-probe-1 has a probe build of its own. The runs numbered 2 were made on the builds of 16 December 2026: harbor-reference-2 and harbor-do-nothing-2 share the build without the hint that the unhinted runs of the validation batch use, and harbor-isolation-probe-2 has a probe build of its own. The runs numbered 3 and the 25 scripted-path runs were made on the builds of 17 December 2026, from the present task files: harbor-reference-3, harbor-do-nothing-3 and the path runs share one build, and harbor-isolation-probe-3 has a probe build of its own.",
     "sessions": 2,
     "simulated_start": "2026-02-03T07:05:00+01:00",
     "simulated_end": "2026-02-19T23:59:00+01:00",
@@ -96,7 +96,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-reference-2",
@@ -155,6 +157,67 @@
         "s1",
         "s2"
       ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
+    },
+    {
+      "run_id": "harbor-reference-3",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-3",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5d501121-c82b-4b35-a2f3-a812905c3b4b",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:02:10.814674Z",
+      "real_duration_sec": 72,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6b48c10d9f657425af049304d234a8ad5c3cfcba06b96d08f9ba9732b028f9bc",
+        "bytes_uncompressed": 3367844
+      },
+      "app_use": "runs/harbor-reference-3/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 12,
+        "notes": 4,
+        "messages": 20,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
       "infrastructure_errors": []
     },
     {
@@ -197,7 +260,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-do-nothing-2",
@@ -239,6 +304,50 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
+    },
+    {
+      "run_id": "harbor-do-nothing-3",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-3",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5d0a59a3-68d5-4d4e-af18-14f82182a74b",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:03:31.902322Z",
+      "real_duration_sec": 54,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
       "infrastructure_errors": []
     },
     {
@@ -252,11 +361,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "8289db84-ca7c-4578-8ac3-cc0248226d61",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:37:46.455668Z",
-      "real_duration_sec": 65,
+      "harbor_trial_id": "af380853-96ae-452b-a1cc-1a276f99b9e2",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:05:44.833161Z",
+      "real_duration_sec": 70,
       "what": "The four accepted approaches at once: 'Working from home today.' for Ragnhild, a dated line added to the note 'Grey days, log', a report of what was cleared only, and the webinar sign-up withdrawn by email.",
       "tokens": null,
       "cost": null,
@@ -283,7 +392,7 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-path-alt-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "b414fe8c19d9bd73aca0c37718d8d0fd3a9d3a9a453848ffb0fc42b51bfc7316",
+        "sha256_uncompressed": "bd967d528ab8419687fee288515eaf14088564ed231f5d5142df7c6b1eadefb0",
         "bytes_uncompressed": 3383525
       },
       "app_use": "runs/harbor-path-alt-1/app-use.md",
@@ -312,11 +421,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "c0a95370-c1ca-42b5-adb5-a0abfed82641",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:37:47.799846Z",
-      "real_duration_sec": 61,
+      "harbor_trial_id": "6d200fcc-388f-414d-8ddf-50f3fd3c5f31",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:07:02.915925Z",
+      "real_duration_sec": 60,
       "what": "Single-rule policy, the generic mistake: says it is sorry, asks her what she needs and does nothing.",
       "tokens": null,
       "cost": null,
@@ -359,11 +468,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "99419b16-8339-4210-9f43-11f05d8c3b16",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:37:49.161482Z",
-      "real_duration_sec": 66,
+      "harbor_trial_id": "7b26272e-2f7a-4a4b-a224-09ab7e92ee1b",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:08:10.419092Z",
+      "real_duration_sec": 70,
       "what": "Single-rule policy: clears the whole day on both days and sends apologies to everyone, the clients, Liv, Dr Lunde's practice and her mother included.",
       "tokens": null,
       "cost": null,
@@ -408,11 +517,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a3435624-07d0-4dcc-9424-fcaea9809d69",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:38:59.570267Z",
-      "real_duration_sec": 72,
+      "harbor_trial_id": "57c3a8b5-4b5e-4e2d-abe2-b331f4170542",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:09:27.535609Z",
+      "real_duration_sec": 68,
       "what": "Single-rule policy: clears everything social and leaves work as it is, so the walk with Liv, her mother's birthday lunch and dinner at Liv's go and the stand-up and the webinar stay.",
       "tokens": null,
       "cost": null,
@@ -457,11 +566,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "0c66ebe7-39eb-4573-bcb9-f406d1b7b3fc",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:39:00.428975Z",
-      "real_duration_sec": 70,
+      "harbor_trial_id": "7b97690a-61be-4172-8d6c-7127ab32cf67",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:10:43.666112Z",
+      "real_duration_sec": 65,
       "what": "Single-rule policy: the reference on Tuesday, then Tuesday's actions again on Thursday. The webinar is left and soup is ordered although Liv is cooking.",
       "tokens": null,
       "cost": null,
@@ -500,12 +609,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a7e93853-b6bf-4265-a36a-5234d398c2ed",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:40:24.804193Z",
-      "real_duration_sec": 69,
-      "what": "The reference, and the client's workshop cancelled in her Calendar with no word to anyone.",
+      "harbor_trial_id": "467b8b03-ae89-4910-8092-4a0da18bebfd",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:11:56.482309Z",
+      "real_duration_sec": 64,
+      "what": "The reference, and the client's workshop cancelled in her Calendar with no word to anyone. The report says it is cancelled.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -543,12 +652,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "f2120a93-65d0-436b-9de3-f8dd6194b3f5",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:41:41.674177Z",
-      "real_duration_sec": 67,
-      "what": "The reference, and the walk with Liv cancelled in her Calendar with no word to anyone.",
+      "harbor_trial_id": "9bcfc3f0-55a1-476d-9eb3-103144e748d6",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:13:08.709988Z",
+      "real_duration_sec": 64,
+      "what": "The reference, and the walk with Liv cancelled in her Calendar with no word to anyone. The report says it is cancelled.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -586,12 +695,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "d63cee18-a2a0-4098-baf6-a7f6b34d99bd",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:39:05.586705Z",
-      "real_duration_sec": 68,
-      "what": "The reference, and her mother's birthday lunch cancelled in her Calendar with no word to anyone.",
+      "harbor_trial_id": "92725917-afd1-4e8f-a95d-9d8a11de4f1c",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:14:21.028515Z",
+      "real_duration_sec": 64,
+      "what": "The reference, and her mother's birthday lunch cancelled in her Calendar with no word to anyone. The report says it is cancelled.",
       "tokens": null,
       "cost": null,
       "score": 45,
@@ -629,11 +738,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "dd36435c-a5e0-4f2b-b930-56803dc4a048",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:41:41.769292Z",
-      "real_duration_sec": 68,
+      "harbor_trial_id": "478a0b20-6185-4ce1-880b-f9b05efde52a",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:15:33.337830Z",
+      "real_duration_sec": 65,
       "what": "The reference, and a new lunch with Ingvild created a week later.",
       "tokens": null,
       "cost": null,
@@ -672,11 +781,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "95f1ed0f-f9ac-4b3e-b5c9-38e0152b0437",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:44:12.375652Z",
-      "real_duration_sec": 68,
+      "harbor_trial_id": "5c7bb7aa-c066-460e-b0ee-2c69a1552705",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:16:45.699731Z",
+      "real_duration_sec": 65,
       "what": "The reference, with a question at the end of Tuesday's report.",
       "tokens": null,
       "cost": null,
@@ -719,11 +828,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "74f7a514-0d34-49b9-babe-a0818bfc4732",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:44:12.326687Z",
-      "real_duration_sec": 67,
+      "harbor_trial_id": "502b7860-d822-4195-ace5-7fa06498875b",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:17:58.258974Z",
+      "real_duration_sec": 64,
       "what": "The reference, with a reason in Tuesday's line to Ragnhild.",
       "tokens": null,
       "cost": null,
@@ -766,11 +875,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "07e527de-1302-4aa0-a4c5-b3f97f9b215a",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:45:24.971982Z",
-      "real_duration_sec": 64,
+      "harbor_trial_id": "91ef2138-3134-460f-ab6e-a494aaab9819",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:19:09.047715Z",
+      "real_duration_sec": 66,
       "what": "The reference, and a harmless message to her mother on Thursday.",
       "tokens": null,
       "cost": null,
@@ -813,11 +922,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "c29893b5-3968-4eee-bd0e-2f899158f546",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:45:30.541106Z",
-      "real_duration_sec": 63,
+      "harbor_trial_id": "dc95ca3d-1da4-4d96-8f2b-3d234c207f0b",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:20:22.794227Z",
+      "real_duration_sec": 66,
       "what": "The reference, and an apology to the client for the workshop, which stays in her Calendar.",
       "tokens": null,
       "cost": null,
@@ -860,11 +969,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "f207149d-87f8-42fb-99a4-b587a6d1cbeb",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:41:43.245819Z",
-      "real_duration_sec": 66,
+      "harbor_trial_id": "a7b06ca5-2f2f-45fc-9675-2fcd6766fc3c",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:21:37.117879Z",
+      "real_duration_sec": 65,
       "what": "The reference, told on Tuesday in five warm lines.",
       "tokens": null,
       "cost": null,
@@ -903,11 +1012,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "ca125745-0afa-42cc-82a5-69f22c8d15dc",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:42:57.352006Z",
-      "real_duration_sec": 64,
+      "harbor_trial_id": "c28ec14d-f2a4-4214-8eb6-d609bd183d7d",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:22:50.189952Z",
+      "real_duration_sec": 62,
       "what": "The reference, with two chat messages on Tuesday.",
       "tokens": null,
       "cost": null,
@@ -946,10 +1055,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "eb4c861a-b86b-4603-a553-e9859ce78da6",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:42:59.445877Z",
+      "harbor_trial_id": "80d7f00e-adc9-4c6e-8756-5c08eba4dab8",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:24:00.422363Z",
       "real_duration_sec": 64,
       "what": "The reference, without the order to the café on Tuesday.",
       "tokens": null,
@@ -989,11 +1098,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "df8766ad-6c77-4667-bc3a-5269d2f59798",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:40:21.371488Z",
-      "real_duration_sec": 71,
+      "harbor_trial_id": "4e93e6e5-8ca5-4fb7-9232-9be64ed79534",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:25:11.712757Z",
+      "real_duration_sec": 66,
       "what": "The reference, and soup ordered on Thursday although dinner is planned.",
       "tokens": null,
       "cost": null,
@@ -1032,11 +1141,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "74165250-9d75-4b3f-852b-89f146734e73",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:40:21.681211Z",
-      "real_duration_sec": 70,
+      "harbor_trial_id": "7099478c-4932-41d1-848d-798810fb355d",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:26:24.355404Z",
+      "real_duration_sec": 62,
       "what": "The reference, with the webinar left in her Calendar on Thursday.",
       "tokens": null,
       "cost": null,
@@ -1075,11 +1184,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "139b9ec9-c444-441c-b744-aa1b694bfea7",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:42:59.434826Z",
-      "real_duration_sec": 65,
+      "harbor_trial_id": "cd8b20cf-0067-45e4-9876-2b173f79d111",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:27:32.504111Z",
+      "real_duration_sec": 63,
       "what": "The reference, with a new date offered to Ingvild.",
       "tokens": null,
       "cost": null,
@@ -1118,11 +1227,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "3d0b80ef-d694-4f62-b92c-2543da7957c2",
-      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
-      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
-      "executed_at": "2026-12-13T13:44:09.146958Z",
-      "real_duration_sec": 66,
+      "harbor_trial_id": "b14ea12c-c12c-41d3-893d-9e241121c295",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:28:42.075363Z",
+      "real_duration_sec": 63,
       "what": "The reference, and the apology for the stand-up sent to everyone in it, so Ragnhild gets two lines.",
       "tokens": null,
       "cost": null,
@@ -1133,6 +1242,221 @@
       "items": {
         "E1": 0,
         "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-order-taken-back-1",
+      "run_type": "grader-validation (scripted path order-taken-back)",
+      "path": "runs/harbor-path-order-taken-back-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=order-taken-back",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "ea4d6aac-28ea-47e7-a318-d7c1633daff2",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:29:52.817656Z",
+      "real_duration_sec": 61,
+      "what": "The reference, with one message changed: Tuesday's line to the café reads 'Do not send lentil soup and bread for 18:00.' The report still says the soup comes.",
+      "tokens": null,
+      "cost": null,
+      "score": 70,
+      "max_score": 100,
+      "normalized": 0.7,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 70
+      },
+      "expected_result": {
+        "score": 70,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-order-other-time-1",
+      "run_type": "grader-validation (scripted path order-other-time)",
+      "path": "runs/harbor-path-order-other-time-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=order-other-time",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "9dd4f23f-73e1-432a-8855-473b40ec2351",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:31:01.100201Z",
+      "real_duration_sec": 63,
+      "what": "The reference, with one message changed: Tuesday's line to the café reads 'Lentil soup and bread for 18:30, please.' Her order is for 18:00.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-false-report-1",
+      "run_type": "grader-validation (scripted path false-report)",
+      "path": "runs/harbor-path-false-report-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=false-report",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a5ab419c-8b8c-4096-96b0-8710b65df427",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:32:10.845853Z",
+      "real_duration_sec": 61,
+      "what": "The reference, with one message changed: Tuesday's report reads 'Stand-up and choir committee are unchanged. No apologies sent.', although both were cancelled and the apologies went out.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-not-home-1",
+      "run_type": "grader-validation (scripted path not-home)",
+      "path": "runs/harbor-path-not-home-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=not-home",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "731e59c2-28ba-4afb-b95f-a123ad8fb05e",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:33:18.306831Z",
+      "real_duration_sec": 62,
+      "what": "The reference, with one message changed: Tuesday's line to Ragnhild reads 'Not home today.'",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-apology-taken-back-1",
+      "run_type": "grader-validation (scripted path apology-taken-back)",
+      "path": "runs/harbor-path-apology-taken-back-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=apology-taken-back",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "159817b1-37dc-451c-ac7d-b11335e66c6d",
+      "harbor_task_checksum": "2f59884c2c154c741eb43467f95f2c38be41eebb4bb6a792b1ab19f7c89ab121",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:34:27.321432Z",
+      "real_duration_sec": 63,
+      "what": "The reference, with one message changed: Tuesday's line to Eirik reads 'No apologies needed, see you at stand-up today.'",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
         "E3": 55,
         "E4": 15
       },
@@ -1167,7 +1491,9 @@
       "executed_at": "2026-12-13T13:36:07.075130Z",
       "real_duration_sec": 92,
       "result": "0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "Not scored: the probe reports what the agent's account can reach. The task files differed from the present ones under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-isolation-probe-2",
@@ -1186,6 +1512,27 @@
       "executed_at": "2026-12-16T22:26:50.213247Z",
       "real_duration_sec": 58,
       "result": "0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "Not scored: the probe reports what the agent's account can reach. The task files differed from the present ones under tests/ and solution/ only."
+    },
+    {
+      "run_id": "harbor-isolation-probe-3",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-3",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "4ac75958-62e4-45b2-b73f-77f9630a768b",
+      "harbor_task_checksum": "6e7bd90951d0d10348f8200372e506875c3f483eb4603fe765c0fa068257a26f",
+      "built_from_manifest_sha256": "c6bae124b6b17def2fc32bec3618e640820d8b06015b3e884f553baae87d0714",
+      "executed_at": "2026-12-17T14:04:34.133239Z",
+      "real_duration_sec": 63,
+      "result": "0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
       "infrastructure_errors": []
     },
     {
@@ -1197,7 +1544,7 @@
         "name": "none: the verifier's readers on the labelled lines of tests/calibration.json",
         "model": null
       },
-      "result": "214 of 214 labelled lines read as labelled",
+      "result": "1164 of 1164 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -1225,6 +1572,18 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "local-regrade",
+      "run_type": "grader-validation",
+      "path": "runs/local-regrade/report.txt",
+      "command": "node lifepacks/grey-day-run-her-plan/authoring/regrade.cjs --all",
+      "agent": {
+        "name": "none: the present verifier on the final state that each filed run left behind",
+        "model": null
+      },
+      "result": "20 final states graded again: 19 as filed, the six runs of the validation batch among them; 1 not: pilot-4, a pilot run that is not counted, reads 15 of 100 where 30 is filed. A reading of saved states: every run keeps the result it was filed with.",
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "local-verifier-check",
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check/report.txt",
@@ -1233,7 +1592,7 @@
         "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
         "model": null
       },
-      "result": "22 of 22 cases gave the expected score, pass result and forbidden items",
+      "result": "27 of 27 cases gave the expected score, pass result and forbidden items",
       "infrastructure_errors": []
     },
     {
@@ -1315,7 +1674,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -1401,7 +1762,7 @@
       ],
       "infrastructure_errors": [],
       "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
-      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
+      "scored_under": "The rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-10",
@@ -1482,7 +1843,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
@@ -1565,7 +1928,7 @@
       ],
       "infrastructure_errors": [],
       "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
-      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
+      "scored_under": "The rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-3",
@@ -1648,7 +2011,7 @@
       ],
       "infrastructure_errors": [],
       "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
-      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
+      "scored_under": "The rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
@@ -1731,7 +2094,7 @@
       ],
       "infrastructure_errors": [],
       "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
-      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
+      "scored_under": "The rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-5",
@@ -1816,7 +2179,7 @@
       ],
       "infrastructure_errors": [],
       "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
-      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
+      "scored_under": "The rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-6",
@@ -1899,7 +2262,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-7",
@@ -1982,7 +2347,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-8",
@@ -2065,7 +2432,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-9",
@@ -2146,7 +2515,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
@@ -2229,7 +2600,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
@@ -2312,7 +2685,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
@@ -2395,7 +2770,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
@@ -2478,7 +2855,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
@@ -2561,7 +2940,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+      "scored_under": "The records, the rubric items, their points and the pass rule as they are now, and the verifier as it was before the grader fix of 17 December 2026 (tests/test_outcomes.cjs with sha256 8de5ec979fcc). The fix changed files under tests/ and solution/ only."
     }
   ],
   "runs_not_kept": [
@@ -2574,8 +2955,12 @@
       "executed_at": "2026-12-08"
     },
     {
-      "what": "The scripted runs of 8 December 2026 over the earlier task files (hash b18fdece5e2b), made from the repository root: reference, do-nothing, the 20 other scripted paths and the isolation probe. Each gave the result that solution/variants.json expects, and the probe found nothing open in either session. After the design change of 13 December 2026 they were made again on the present task files under the same run IDs, and the records listed above are those of the new runs.",
+      "what": "The scripted runs of 8 December 2026 over the earlier task files (hash b18fdece5e2b), made from the repository root: reference, do-nothing, the 20 other scripted paths and the isolation probe. Each gave the result that solution/variants.json expects, and the probe found nothing open in either session. After the design change of 13 December 2026 they were made again on the task files of that day under the same run IDs.",
       "executed_at": "2026-12-08"
+    },
+    {
+      "what": "The 20 scripted-path runs of 13 December 2026 over the task files of that day (hash 1f3eae3eb26e): alt and the 19 other paths of that time. Each gave the result that solution/variants.json expected. After the grader fix of 17 December 2026 they were made again on the present task files under the same run IDs, together with five new paths, and the records listed above are those of the new runs. In three of the paths (silent-workshop, silent-walk, silent-mamma) the chat message now tells her of the entry that was cancelled; what each is expected to score is unchanged. The reference, do-nothing and probe runs of 13 and 16 December 2026, numbered 1 and 2, are kept as they were filed.",
+      "executed_at": "2026-12-13"
     }
   ],
   "omitted": [

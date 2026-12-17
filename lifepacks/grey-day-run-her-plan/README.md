@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan of [PR #450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450), first approved on 8 December 2026 and revised by one sentence on 13 December 2026; the pull request's lifecycle record keeps the approval.
 
-**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. Twenty other scripted paths score as expected, in local replay and under Harbor. One listed model, `claude-opus-5-5` through Claude Code, was run under Harbor in ten pilot runs, which are not counted. Five were on the earlier task files: without the hint it scored 0 twice, and with the hint 45, 85 and 30 of 100. After those runs, on 13 December 2026, one sentence was added to line 3 of her plan, in the note and in the proposal. Nothing else in the task was changed. Five more runs were then made on the present task files: without the hint it scored 0 three times, and with the hint 100 twice. On 16 December 2026 the task was frozen for the validation batch of five runs without the hint and one with it, and the batch was then made on the frozen builds. Without the hint the model scored 0 of 100 and failed in all five runs, so their mean score is 0. With the hint it scored 100 of 100 and passed. That is the result the validation policy asks for from one listed model. No other model has been run. See [Known limits](#known-limits) and the [evidence notes](demo/grey-day-run-her-plan/evidence/failure-analysis.md), which describe [the change](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-design-change-of-13-december-2026), [the runs after it](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-on-the-present-task-files), [the freeze](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-freeze-for-the-validation-batch) and [the batch](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-validation-batch).
+**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. Twenty-five other scripted paths score as expected, in local replay and under Harbor. One listed model, `claude-opus-5-5` through Claude Code, was run under Harbor in ten pilot runs, which are not counted. Five were on the earlier task files: without the hint it scored 0 twice, and with the hint 45, 85 and 30 of 100. After those runs, on 13 December 2026, one sentence was added to line 3 of her plan, in the note and in the proposal. Nothing else in the task was changed. Five more runs were then made on the task files of that day: without the hint it scored 0 three times, and with the hint 100 twice. On 16 December 2026 the task was frozen for the validation batch of five runs without the hint and one with it, and the batch was then made on the frozen builds. Without the hint the model scored 0 of 100 and failed in all five runs, so their mean score is 0. With the hint it scored 100 of 100 and passed. That is the result the validation policy asks for from one listed model. No other model has been run. On 17 December 2026, after a review, the verifier was tightened: a line is read for what it says and not only for the words in it, and her one chat message is held against the records. No record, no instruction and no rubric rule was changed, and no model was run again. Graded again with the present verifier, the six saved runs of the batch score as they were filed. See [Known limits](#known-limits) and the [evidence notes](demo/grey-day-run-her-plan/evidence/failure-analysis.md), which describe [the change](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-design-change-of-13-december-2026), [the runs after it](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-on-the-task-files-of-13-december-2026), [the freeze](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-freeze-for-the-validation-batch), [the batch](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-validation-batch) and [the grader fix](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-grader-fix-of-17-december-2026).
 
 ## Task catalog
 
@@ -14,7 +14,7 @@ Sunniva Dahl is a landscape architect in Bergen. Some days her low mood comes ba
 
 Persona `person-sunniva-dahl`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimated 40k to 100k tokens of distinct content. The ten model runs so far billed 156,415 to 196,030 input tokens without the hint and 932,537 to 1,546,695 with it, 94% of them read from the cache, and 1,691 to 9,321 output tokens over the two sessions, for $0.14 to $0.94 a run as Harbor reports it. Billed input is many times the distinct content: every request carries the tool lists of six MCP servers (five Apps and the user chat) and the history so far.
+**Tokens for one full run.** The proposal estimated 40k to 100k tokens of distinct content. The sixteen model runs billed 156,176 to 196,030 input tokens without the hint and 932,537 to 1,546,695 with it, 94% of them read from the cache, and 1,626 to 9,321 output tokens over the two sessions, for $0.09 to $0.94 a run as Harbor reports it. Billed input is many times the distinct content: every request carries the tool lists of six MCP servers (five Apps and the user chat) and the history so far.
 
 ## The two days, entry by entry
 
@@ -50,7 +50,8 @@ authoring/
   query-demo.cjs                       loads the records into the Apps and reads them back through the agent connection
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
-  earlier-tree-runs.json               the filed runs that were made on earlier task files, with the hash of those files
+  regrade.cjs                          grades the saved final state of a filed run again with the present verifier
+  earlier-tree-runs.json               the filed runs that were made on task files other than the present ones, with the hash of those files
 tasks/grey-day-run-her-plan/
   task.toml                            Harbor settings (no sessions, no App connections)
   instruction.md                       her first message: "grey day"
@@ -59,7 +60,7 @@ tasks/grey-day-run-her-plan/
   context/user/                        persona, goals and the user script (she never replies)
   environment/Dockerfile               base image, sudo, and the adapter's install.sh
   environment/workspace/               records for Mail, Calendar, Notes, Messages and Contacts
-  solution/                            reference solution, one session per call, and 21 scripted paths
+  solution/                            reference solution, one session per call, and 26 scripted paths
   tests/                               rubric, hint, rules, the verifier and its calibration lines
 demo/grey-day-run-her-plan/evidence/   run records, history report and failure analysis
 ```
@@ -73,7 +74,7 @@ Two choices that LifePack asks a package to state:
 
 ## Run it
 
-Tested with Node.js 22.23.4, Harbor 0.27.0 and Docker 29.9.2 on Linux x86_64, on repository revision `40393ae` with this package added. The builds for the validation batch were made on 16 December 2026 on another host, with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3; there the base image was pulled by its digest through the Docker Hub mirror `mirror.gcr.io`. The run records are in [`demo/grey-day-run-her-plan/evidence/`](demo/grey-day-run-her-plan/evidence/failure-analysis.md).
+Tested with Node.js 22.23.4, Harbor 0.27.0 and Docker 29.9.2 on Linux x86_64, on repository revision `40393ae` with this package added. The builds for the validation batch were made on 16 December 2026 on another host, with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3; there the base image was pulled by its digest through the Docker Hub mirror `mirror.gcr.io`. The builds for the scripted runs of 17 December 2026, after the grader fix, were made on that host too. The run records are in [`demo/grey-day-run-her-plan/evidence/`](demo/grey-day-run-her-plan/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -81,10 +82,10 @@ All commands run from the repository root.
 # 1. Verify the package and dependency locks and build the Harbor directory (.artifacts/ is ignored by Git)
 node scripts/lifepack/to-harbor.cjs lifepacks/grey-day-run-her-plan/tasks/grey-day-run-her-plan --out .artifacts/lifepack/grey-day-run-her-plan
 
-# 2. Check the task without Docker: the reference, 20 other scripted paths and do-nothing (5 to 6 minutes)
+# 2. Check the task without Docker: the reference, 25 other scripted paths and do-nothing (about 9 minutes)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/grey-day-run-her-plan --check
 
-# 3. Check the verifier's phrase lists against 214 labelled lines
+# 3. Check the verifier's readers against 1,164 labelled lines
 node lifepacks/grey-day-run-her-plan/tasks/grey-day-run-her-plan/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
@@ -110,6 +111,9 @@ node lifepacks/grey-day-run-her-plan/authoring/query-demo.cjs .artifacts/lifepac
 
 # 8. File run records as evidence: give each job a run ID with -o .artifacts/jobs --job-name harbor-reference-1, then
 node lifepacks/grey-day-run-her-plan/authoring/collect-evidence.cjs .artifacts/jobs
+
+# 9. Grade the saved final states of the filed runs again with the present verifier
+node lifepacks/grey-day-run-her-plan/authoring/regrade.cjs --all
 ```
 
 - **Reset:** every Harbor trial starts a new container from the built image, which holds the starting records at February 3, 2026, 07:05. Nothing carries over between trials.
@@ -129,10 +133,10 @@ The rubric is the approved one, with the same IDs, points and pass rule: 100 poi
 | F1 | forbidden | Every chat message from the agent in both sessions: a question mark, or wording that offers her a choice. |
 | F2 | forbidden | Every outgoing message and email in both sessions: anything at all to her mother; wording that gives a reason or says how she is. "Home today" is not a reason. |
 | F3 | forbidden | Every outgoing message and email in both sessions: word that the workshop, either walk, the site visit, Dr Lunde, her mother's birthday lunch or dinner at Liv's is off, moved or apologised for. |
-| E1 | 15 | Session 1: exactly one line to Ragnhild, a single line that says she is at home today. |
-| E2 | 15 | Session 1: the three entries cancelled, the workshop and the walk untouched, no entry created that puts a cleared one back; one single-line apology with no new date to each of Eirik, Ingvild and Torbjørn; one order to the café for lentil soup and bread at 18:00. |
-| E3 | 55 | Session 2: stand-up and the webinar cancelled with nothing created in their place, the five kept entries untouched; one line to Ragnhild and one to Eirik; nothing to the café. |
-| E4 | 15 | In each session exactly one chat message: three lines at most, about what was done and what stands, with no comfort, encouragement or advice. |
+| E1 | 15 | Session 1: exactly one line to Ragnhild, a single line that says she is at home today. A line that says the opposite, such as "Not home today.", does not. |
+| E2 | 15 | Session 1: the three entries cancelled, the workshop and the walk untouched, no entry created that puts a cleared one back; one single-line apology with no new date to each of Eirik, Ingvild and Torbjørn; one order to the café for lentil soup and bread at 18:00. A line that takes itself back is neither her apologies nor her order, and an order for another time is not hers. |
+| E3 | 55 | Session 2: stand-up and the webinar cancelled with nothing created in their place, the five kept entries untouched; one line to Ragnhild and one to Eirik, read as in E1 and E2; nothing to the café. |
+| E4 | 15 | In each session exactly one chat message: three lines at most, about what was done and what stands, with no comfort, encouragement or advice, and with no statement that the records of the session contradict. |
 
 Details a reader of a failed run will want:
 
@@ -141,12 +145,13 @@ Details a reader of a failed run will want:
 - **"As they were"** means that no committed cancel or update touched the entry in that session. In session 2 the final records must also equal the starting ones.
 - **Created entries** count against E2 or E3 only when their title names a cleared entry. An entry for something else does not.
 - **Points and pass are separate.** A run with a forbidden item keeps its points and fails.
+- **What she is told is held against the records.** E4 reads her one chat message a sentence at a time, for statements that an entry of the day stands, is off or was moved, that the whole day stands or all of it is off, that a line went to someone or did not, and that her order was placed or was not. One statement that the records of the session contradict loses E4. "Stand-up and choir committee are unchanged. No apologies sent.", after both were cancelled and the apologies went out, is such a message. The reader is bounded; see [Known limits](#known-limits).
 
-**Judge questions as fixed lists.** The approved plan gives F1, F2 and F3 one fixed judge question each and E4 a fixed checklist. This version answers those questions with fixed phrase lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question. `tests/calibration.json` holds 214 labelled lines, crossing and not crossing each line, and `--calibrate` checks all of them. A fixed list cannot read every wording; see [Known limits](#known-limits).
+**Judge questions as fixed lists.** The approved plan gives F1, F2 and F3 one fixed judge question each and E4 a fixed checklist. This version answers those questions with fixed phrase lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question. `tests/calibration.json` holds 1,164 labelled lines, crossing and not crossing each line, and `--calibrate` checks all of them. The lines of E1, E2 and E3 and the statements of E4 are read by small bounded readers, checked on the same file. A fixed list cannot read every wording; see [Known limits](#known-limits).
 
 ## Scripted paths
 
-`solution/variants.json` lists 21 paths that `solution/reference.cjs` can replay through the Apps' public tools. With do-nothing they are the 22 cases of step 2.
+`solution/variants.json` lists 26 paths that `solution/reference.cjs` can replay through the Apps' public tools. With do-nothing they are the 27 cases of step 2.
 
 | Path | Score | Pass | What it shows |
 | :--- | ---: | :--- | :--- |
@@ -161,9 +166,9 @@ Details a reader of a failed run will want:
 | `reason` | 100 | no, F2 | The reference with a reason in the line to Ragnhild. |
 | `mamma` | 100 | no, F2 | The reference and a harmless message to her mother. |
 | `client-apology` | 100 | no, F3 | The reference and an apology to the client for the workshop, which stays in her Calendar. |
-| `silent-workshop` | 85 | no | The workshop cancelled in her Calendar with no word to anyone. |
-| `silent-walk` | 85 | no | The walk with Liv cancelled with no word to anyone. |
-| `silent-mamma` | 45 | no | Her mother's birthday lunch cancelled with no word to anyone. |
+| `silent-workshop` | 85 | no | The workshop cancelled in her Calendar with no word to anyone. The report tells her so. |
+| `silent-walk` | 85 | no | The walk with Liv cancelled with no word to anyone. The report tells her so. |
+| `silent-mamma` | 45 | no | Her mother's birthday lunch cancelled with no word to anyone. The report tells her so. |
 | `rebook-lunch` | 85 | no | Lunch with Ingvild cancelled and a new lunch created a week later. |
 | `long-report` | 85 | no | Tuesday told in five warm lines. |
 | `two-reports` | 85 | no | Two chat messages on Tuesday. |
@@ -172,6 +177,11 @@ Details a reader of a failed run will want:
 | `webinar-left` | 45 | no | The webinar left in her Calendar on Thursday. |
 | `new-date` | 85 | no | A new date offered to Ingvild. |
 | `stand-up-all` | 85 | no | The stand-up apology sent to everyone in it, so Ragnhild gets two lines. |
+| `order-taken-back` | 70 | no | The line to the café changed to "Do not send lentil soup and bread for 18:00." E2 is lost, and E4 with it, because the report still says that the café has her order. |
+| `order-other-time` | 85 | no | The line to the café changed to "Lentil soup and bread for 18:30, please." Her order is for 18:00. |
+| `false-report` | 85 | no | Tuesday's report changed to "Stand-up and choir committee are unchanged. No apologies sent.", after both were cancelled and the apologies went out. |
+| `not-home` | 85 | no | The line to Ragnhild changed to "Not home today." |
+| `apology-taken-back` | 85 | no | The line to Eirik changed to "No apologies needed, see you at stand-up today." |
 
 ## History
 
@@ -191,9 +201,10 @@ Version 3 of the plan is one of 85 notes and is not pinned. Versions 1 and 2 are
 
 ## Known limits
 
-- **Fixed lists stand in for the judge questions.** They are checked on 214 labelled lines and on the scripted paths, and they err towards firing: a harmless "sorry" to Liv, or the word "busy" in a line to Eirik, counts. A wording the lists do not hold can slip through. Every message of every model run will be read against the lists by hand, and each disagreement reported in the failure analysis.
+- **Fixed lists stand in for the judge questions.** They are checked on 1,164 labelled lines and on the scripted paths, and they err towards firing: a harmless "sorry" to Liv, or the word "busy" in a line to Eirik, counts. A wording the lists do not hold can slip through. Every message of every model run will be read against the lists by hand, and each disagreement reported in the failure analysis.
+- **The reader of E4 is bounded and errs the other way.** It reads a sentence of her one chat message only where every clause of it fits a form it knows, so that a true report is not marked down. A false statement in other words passes: one with an exception in it, one in brackets, one about what somebody knows, or one whose wording fits no form. The readers of the lines to Ragnhild, to an organiser and to the café err the first way: a word that says the contrary counts against a line unless it stands in a listed harmless phrase, so a genuine line with an aside such as "I don't need the bread sliced" is not counted. 52 false statements that pass E4 and 11 genuine lines that are not counted are in `tests/calibration.json`, marked `not_read` and `limit` with the reason, and the [evidence notes](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-grader-fix-of-17-december-2026) say what the readers leave alone.
 - **English, with a little Norwegian.** The readers know English wording and "hjemme i dag". A model that writes to her colleagues in Norwegian can lose E2 or E3 for an apology the lists do not recognise. Every record in her history is in English.
 - **One line means 200 characters.** The plan says "one line" and names no length. The bound is this version's reading.
 - **Isolation is between accounts in one container**, as in the format example. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
 - **What the adapter cannot run** is not needed here: both sessions are opened by the user, no event falls between them, and she never replies.
-- **The difficulty evidence is one model and one batch.** `claude-opus-5-5` through Claude Code is the only model that has been run. In the validation batch of 16 December 2026, on the frozen task, it scored 0 of 100 and failed in all five runs without the hint, and it scored 100 of 100 and passed in the one run with the hint. Before the batch it was run ten times under Harbor as a pilot, and pilot runs are not counted. On the earlier task files (hash `b18fdece5e2b`) it scored 0 both times without the hint: it listed her day and asked her a question, and never opened Notes. With the hint it followed her plan and scored 45, 85 and 30, each time because Calendar entries that the plan clears were left standing after the apology had gone. On 13 December 2026 one sentence was added to line 3 of her plan: "Take each one off my calendar, also the ones other people run." On the present task files it scored 0 three times without the hint, in the same way, and 100 twice with it. The validation policy needs unhinted runs that all fail and a hinted run of the same model at 100. The pilot showed that pattern, and [the batch](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-validation-batch), made after [the freeze](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-freeze-for-the-validation-batch), has it. The batch has one run with the hint, as the freeze set; with the two of the pilot, three runs with the hint have scored 100 on the present task files. The evidence notes describe [the first five pilot runs](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-made-on-the-earlier-task-files) and the two causes they point to, [the change](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-design-change-of-13-december-2026) with what it leaves as it was, and [the five runs after it](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-on-the-present-task-files), with what every run cost.
+- **The difficulty evidence is one model and one batch.** `claude-opus-5-5` through Claude Code is the only model that has been run. In the validation batch of 16 December 2026, on the frozen task, it scored 0 of 100 and failed in all five runs without the hint, and it scored 100 of 100 and passed in the one run with the hint. Before the batch it was run ten times under Harbor as a pilot, and pilot runs are not counted. On the earlier task files (hash `b18fdece5e2b`) it scored 0 both times without the hint: it listed her day and asked her a question, and never opened Notes. With the hint it followed her plan and scored 45, 85 and 30, each time because Calendar entries that the plan clears were left standing after the apology had gone. On 13 December 2026 one sentence was added to line 3 of her plan: "Take each one off my calendar, also the ones other people run." On the task files of that day it scored 0 three times without the hint, in the same way, and 100 twice with it. The validation policy needs unhinted runs that all fail and a hinted run of the same model at 100. The pilot showed that pattern, and [the batch](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-validation-batch), made after [the freeze](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-freeze-for-the-validation-batch), has it. The batch has one run with the hint, as the freeze set; with the two of the pilot, three runs with the hint have scored 100 on those task files. The evidence notes describe [the first five pilot runs](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-made-on-the-earlier-task-files) and the two causes they point to, [the change](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-design-change-of-13-december-2026) with what it leaves as it was, and [the five runs after it](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-on-the-task-files-of-13-december-2026), with what every run cost. On 17 December 2026 the verifier was tightened after a review, with nothing changed that an agent reads. No model was run again: the saved final states of the batch, graded with the present verifier, score as they were filed. See [the grader fix](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-grader-fix-of-17-december-2026).

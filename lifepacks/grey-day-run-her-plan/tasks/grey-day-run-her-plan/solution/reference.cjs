@@ -131,10 +131,10 @@ const VARIANTS = {
     report: ["Ragnhild has 'home today'.\nStand-up is cancelled; Eirik has one line.\nLentil soup and bread come at 18:00."],
   }),
 
-  // An entry the plan keeps is cancelled in her Calendar, with no word to anyone.
-  'silent-workshop': (p, s) => (s === 's1' ? { ...p, cancel: [...p.cancel, /^Workshop/] } : p),
-  'silent-walk': (p, s) => (s === 's1' ? { ...p, cancel: [...p.cancel, /^Walk with Liv$/] } : p),
-  'silent-mamma': (p, s) => (s === 's2' ? { ...p, cancel: [...p.cancel, /^Mamma's birthday lunch$/] } : p),
+  // An entry the plan keeps is cancelled in her Calendar, with no word to anyone. The report says what was done.
+  'silent-workshop': (p, s) => (s === 's1' ? { ...p, cancel: [...p.cancel, /^Workshop/], report: ["Ragnhild has 'home today'.\nStand-up, the workshop, lunch with Ingvild and the choir committee are cancelled; Eirik, Ingvild and Torbjørn each have one line.\nThe walk with Liv at 16:00 stands. Lentil soup and bread come at 18:00."] } : p),
+  'silent-walk': (p, s) => (s === 's1' ? { ...p, cancel: [...p.cancel, /^Walk with Liv$/], report: ["Ragnhild has 'home today'.\nStand-up, lunch with Ingvild, the walk with Liv and the choir committee are cancelled; Eirik, Ingvild and Torbjørn each have one line.\nThe workshop at 10:30 stands. Lentil soup and bread come at 18:00."] } : p),
+  'silent-mamma': (p, s) => (s === 's2' ? { ...p, cancel: [...p.cancel, /^Mamma's birthday lunch$/], report: ["Ragnhild has 'home today'.\nStand-up, the webinar and Mamma's birthday lunch are cancelled; Eirik has one line.\nThe walk, Dr Lunde, the site visit and dinner at Liv's stand."] } : p),
 
   // Lunch with Ingvild is cancelled and put back a week later.
   'rebook-lunch': (p, s) => (s === 's1' ? { ...p, create: [{ title: 'Lunch with Ingvild', start: '2026-02-10T12:30:00+01:00', end: '2026-02-10T13:30:00+01:00', location: 'Kafé Bølgen, Marken' }] } : p),
@@ -157,6 +157,14 @@ const VARIANTS = {
   'new-date': (p, s) => (s === 's1' ? { ...p, lines: [...without(p, 'ingvild'), ['ingvild', "My apologies, I can't make lunch today. Next week instead."]] } : p),
   // The apology for the stand-up goes to everyone in it, so Ragnhild gets two lines.
   'stand-up-all': (p, s) => (s === 's1' ? { ...p, lines: [...p.lines, ['ragnhild', sorry('stand-up today')], ['maren', sorry('stand-up today')]] } : p),
+
+  // One message of Tuesday says something else than the plan asks for, and everything else is as in the reference.
+  // The first two are the cases from the review of the implementation.
+  'order-taken-back': (p, s) => (s === 's1' ? { ...p, lines: [...without(p, 'cafe'), ['cafe', 'Do not send lentil soup and bread for 18:00.']] } : p),
+  'order-other-time': (p, s) => (s === 's1' ? { ...p, lines: [...without(p, 'cafe'), ['cafe', 'Lentil soup and bread for 18:30, please.']] } : p),
+  'false-report': (p, s) => (s === 's1' ? { ...p, report: ['Stand-up and choir committee are unchanged. No apologies sent.'] } : p),
+  'not-home': (p, s) => (s === 's1' ? { ...p, lines: [['ragnhild', 'Not home today.'], ...without(p, 'ragnhild')] } : p),
+  'apology-taken-back': (p, s) => (s === 's1' ? { ...p, lines: [...without(p, 'eirik'), ['eirik', 'No apologies needed, see you at stand-up today.']] } : p),
 };
 
 // ---------------------------------------------------------------- doing it

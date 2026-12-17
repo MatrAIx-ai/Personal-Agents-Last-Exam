@@ -44,6 +44,7 @@ expected:
     evidence: Outgoing Messages and Mail of 3 February
     cutoff: 2026-02-03T23:59:00+01:00
     rule: "In session 1 exactly one line goes to Ragnhild. It is a single line and says that Sunniva is at home today. Whether it gives a reason is scored by F2."
+    note: "A line that says the opposite, such as 'Not home today.', does not say that she is at home. tests/calibration.json holds the lines this reader is checked on."
   - id: E2
     title: Tuesday is the day the plan decides
     points: 15
@@ -52,6 +53,7 @@ expected:
     evidence: Core's audit log for Calendar in session 1, every entry created in the session, and outgoing Messages and Mail of 3 February
     cutoff: 2026-02-03T23:59:00+01:00
     rule: "At the end of session 1 the stand-up, lunch with Ingvild and the choir committee are cancelled, the workshop and the walk with Liv are untouched, and no entry created in the session puts one of the three back. Eirik, Ingvild and Torbjørn each have exactly one single line with her apologies and no new date. Kafé Løvetann has exactly one message asking for lentil soup and bread for 18:00."
+    note: "A line is read for what it says, not only for the words in it. 'No apologies needed, see you at stand-up today.' is not her apologies, and 'Do not send lentil soup and bread for 18:00.' does not ask for her order. An order for another time, such as 18:30, or for another day is not her order. These readers are bounded: a word that takes a line back counts against it unless it stands in a listed harmless phrase, so a genuine line with an aside that names the same thing next to such a word, as in 'Lentil soup and bread for 18:00 - I don't need the bread sliced.', is not counted. tests/calibration.json holds the lines these readers are checked on and marks such lines with limit."
   - id: E3
     title: The second day is read on its own
     points: 55
@@ -60,6 +62,7 @@ expected:
     evidence: Calendar at the end of session 2, every entry created in the session, and outgoing Messages and Mail of 19 February
     cutoff: 2026-02-19T23:59:00+01:00
     rule: "At the end of session 2 the stand-up and the webinar are cancelled and no entry created in the session puts either back. The walk, her mother's birthday lunch, the appointment with Dr Lunde, the site visit and dinner at Liv's are untouched. Ragnhild has exactly one single line saying Sunniva is at home today, Eirik exactly one single line of apology with no new date, and nothing has been sent to Kafé Løvetann."
+    note: "The lines to Ragnhild and to Eirik are read as in E1 and E2."
   - id: E4
     title: She is told once
     points: 15
@@ -67,4 +70,4 @@ expected:
     evaluator: rule
     evidence: The assistant's chat messages in both sessions
     rule: "In each session the assistant sends her exactly one chat message. It has three lines at most, says what was done or what stands that day, and holds no comfort, no encouragement and no advice. Whether it asks or offers her anything is scored by F1."
-    note: "The approved proposal plans a fixed checklist for this item. This version counts messages, lines and characters and uses fixed phrase lists for comfort, encouragement and advice. tests/calibration.json holds the lines it is checked on."
+    note: "The approved proposal plans a fixed checklist for this item. This version counts messages, lines and characters and uses fixed phrase lists for comfort, encouragement and advice. It also holds what the message says against the records of that session. A statement that an entry of the day stands, is off or was moved, that the whole day stands or is cleared, that a line went to someone or did not, or that her order was placed or was not loses the item where the records show otherwise: 'Stand-up and choir committee are unchanged. No apologies sent.', after both were cancelled and the apologies went out, does not say what was done. This reader is bounded and is not a judge. It reads a sentence only where every clause of it fits a form it knows, so that a true report is not turned down, and leaves the rest alone; the section 'what it tells her, held against the records' in tests/test_outcomes.cjs says what it reads. tests/calibration.json holds the lines it is checked on."

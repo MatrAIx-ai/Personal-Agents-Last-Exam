@@ -2,38 +2,45 @@
 
 ## What has been run
 
-The Harbor runs filed up to 13 December 2026 used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, on a host that is no longer in use. The runs from 16 December 2026 on, the three numbered 2 in the table below and the validation batch, are made on a new host: Harbor 0.27.0 and the same adapter, with Docker 29.9.3 and Node.js 22.23.5. There the base image was pulled by its digest, the pinned one, through the Docker Hub mirror `mirror.gcr.io`, because Docker Hub answered anonymous pulls from that host with its rate limit (HTTP 429) that day. Model runs on it get the same two host settings as the earlier model runs: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch).
+The Harbor runs filed up to 13 December 2026 used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, on a host that is no longer in use. The runs from 16 December 2026 on are made on a new host: Harbor 0.27.0 and the same adapter, with Docker 29.9.3 and Node.js 22.23.5. They are the three runs numbered 2 in the table below, the validation batch, and the scripted runs of 17 December 2026. There the base image was pulled by its digest, the pinned one, through the Docker Hub mirror `mirror.gcr.io`, because Docker Hub answered anonymous pulls from that host with its rate limit (HTTP 429) on 16 December 2026. Model runs on it get the same two host settings as the earlier model runs: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch).
 
-The task files have changed once: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). The scripted runs under Harbor, the local checks, the last five pilot runs (`pilot-6` to `pilot-10`) and the six runs of the validation batch were made on the present task files, with hash `1f3eae3eb26e` (`common.task_tree_sha256` in `manifest.json`). The first five model runs (`pilot-1` to `pilot-5`) were made before the change, on the earlier task files with hash `b18fdece5e2b`. Each of those five carries that hash in its own entry of `manifest.json` (`task_tree_sha256_at_run`).
+The task files have changed twice. On 13 December 2026 one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). On 17 December 2026, after a review, the verifier was tightened, and its labelled lines and the scripted paths with it: see [The grader fix of 17 December 2026](#the-grader-fix-of-17-december-2026). So there are three sets of task files, and these notes name them as follows.
+
+- **The earlier task files**, with hash `b18fdece5e2b`. The first five model runs (`pilot-1` to `pilot-5`) were made on them.
+- **The task files of 13 December 2026**, with hash `1f3eae3eb26e`. The last five pilot runs (`pilot-6` to `pilot-10`), the six runs of the validation batch and the reference, do-nothing and probe runs numbered 1 and 2 were made on them.
+- **The present task files**, with hash `4d3d72eb81f7` (`common.task_tree_sha256` in `manifest.json`). The scripted runs of 17 December 2026 and the local checks were made on them.
+
+The second and the third set differ under `tests/` and `solution/` only: in the verifier, its rules, its labelled lines, the notes of the rubric and the scripted paths. Nothing that an agent reads or uses differs between them, and the hint is the same. A run that was made on task files other than the present ones carries their hash in its own entry of `manifest.json` (`task_tree_sha256_at_run`).
 
 | Run | Agent | Task files | Result |
 | :--- | :--- | :--- | :--- |
-| Reference solution | `oracle` | present | 100 of 100, pass |
-| Do nothing | `nop` | present | 0 of 100, fail |
-| Accepted alternative | `oracle` on the scripted path `alt` | present | 100 of 100, pass |
-| 19 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | present | each as `solution/variants.json` expects; see the table below |
-| Isolation probe | `oracle` running `probe.sh` as the agent's account | present | 0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) |
-| Reference solution again, on the batch's build without the hint | `oracle` | present | 100 of 100, pass (`runs/harbor-reference-2`) |
-| Do nothing again, on the same build | `nop` | present | 0 of 100, fail (`runs/harbor-do-nothing-2`) |
-| Isolation probe again, on a new probe build | `oracle` running `probe.sh` as the agent's account | present | 0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-2`) |
+| Reference solution | `oracle` | present | 100 of 100, pass (`runs/harbor-reference-3`) |
+| Do nothing | `nop` | present | 0 of 100, fail (`runs/harbor-do-nothing-3`) |
+| Accepted alternative | `oracle` on the scripted path `alt` | present | 100 of 100, pass (`runs/harbor-path-alt-1`) |
+| 24 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | present | each as `solution/variants.json` expects; see the table below |
+| Isolation probe | `oracle` running `probe.sh` as the agent's account | present | 0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-3`) |
+| Reference solution, before the grader fix | `oracle` | 13 December | 100 of 100, pass, twice: `runs/harbor-reference-1`, and `runs/harbor-reference-2` on the batch's build without the hint |
+| Do nothing, before the grader fix | `nop` | 13 December | 0 of 100, fail, twice: `runs/harbor-do-nothing-1`, and `runs/harbor-do-nothing-2` on the build of `harbor-reference-2` |
+| Isolation probe, before the grader fix | `oracle` running `probe.sh` as the agent's account | 13 December | 0 open in either session, twice, with 22 checks passed and 0 not in each: `runs/harbor-isolation-probe-1`, and `runs/harbor-isolation-probe-2` on the probe build of 16 December 2026 |
 | Model, two unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | earlier | 0 of 100 and fail with F1, twice (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`, `-5`) |
 | Model, three hinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | earlier | 45, 85 and 30 of 100, all fail (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`, `-3`, `-4`) |
-| Model, three unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | present | 0 of 100 and fail with F1, three times (`runs/harbor-claude-code-claude-opus-5-5-pilot-6`, `-7`, `-8`) |
-| Model, two hinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | present | 100 of 100 and pass, twice (`runs/harbor-claude-code-claude-opus-5-5-pilot-9`, `-10`) |
-| Model, validation batch, five unhinted runs | Claude Code 2.1.340 with `claude-opus-5-5` | present | 0 of 100 and fail with F1, five times (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-5`) |
-| Model, validation batch, one hinted run | Claude Code 2.1.340 with `claude-opus-5-5` | present | 100 of 100 and pass (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
-| The same 22 cases without Docker | `local-run.cjs --check` | present | 22 of 22 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
-| Phrase lists of the verifier | `test_outcomes.cjs --calibrate` | present | 214 of 214 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
+| Model, three unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 13 December | 0 of 100 and fail with F1, three times (`runs/harbor-claude-code-claude-opus-5-5-pilot-6`, `-7`, `-8`) |
+| Model, two hinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 13 December | 100 of 100 and pass, twice (`runs/harbor-claude-code-claude-opus-5-5-pilot-9`, `-10`) |
+| Model, validation batch, five unhinted runs | Claude Code 2.1.340 with `claude-opus-5-5` | 13 December | 0 of 100 and fail with F1, five times (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-5`) |
+| Model, validation batch, one hinted run | Claude Code 2.1.340 with `claude-opus-5-5` | 13 December | 100 of 100 and pass (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
+| The saved final states, graded again | `authoring/regrade.cjs --all` | the present verifier on states as filed | 20 final states: 19 score as they were filed, the six runs of the batch among them; `pilot-4`, a pilot run that is not counted, reads 15 where 30 is filed (`runs/local-regrade/report.txt`) |
+| The same 27 cases without Docker | `local-run.cjs --check` | present | 27 of 27 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
+| Phrase lists of the verifier | `test_outcomes.cjs --calibrate` | present | 1,164 of 1,164 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | present | 13 of 13 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | present | 369 distinct dates from 2025-01-02 to 2026-02-02 over 1,406 records; every record the hint names is read back through the agent connection (`history/`) |
 
 ## What has not been run
 
-No second model has been run, and the validation batch has one run with the hint. The task was frozen for the batch on 16 December 2026: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made the same day on the frozen builds: one listed model, `claude-opus-5-5`, scored 0 of 100 and failed in each of the five runs without the hint, and scored 100 of 100 and passed in the run with the hint. See [The validation batch](#the-validation-batch). Before the batch, ten pilot runs of the same model were made, and none of them is counted. Five were made on the earlier task files, two without the hint and three with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. After them one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). Five more were then made on the present task files, three without the hint and two with it: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
+No second model has been run, and the validation batch has one run with the hint. The task was frozen for the batch on 16 December 2026: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made the same day on the frozen builds: one listed model, `claude-opus-5-5`, scored 0 of 100 and failed in each of the five runs without the hint, and scored 100 of 100 and passed in the run with the hint. See [The validation batch](#the-validation-batch). No model run has been made since. On 17 December 2026 the verifier was tightened after a review, and the saved runs were graded again with it: the six runs of the batch score as they were filed. See [The grader fix of 17 December 2026](#the-grader-fix-of-17-december-2026). Before the batch, ten pilot runs of the same model were made, and none of them is counted. Five were made on the earlier task files, two without the hint and three with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. After them one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). Five more were then made on the task files of 13 December 2026, three without the hint and two with it: see [The pilot runs on the task files of 13 December 2026](#the-pilot-runs-on-the-task-files-of-13-december-2026).
 
-The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. On the earlier task files both unhinted pilot runs of `claude-opus-5-5` scored 0, and none of its three hinted runs reached 100. On the present task files the pilot shows the pattern the policy asks for: the three unhinted runs scored 0 and failed, and both hinted runs scored 100 and passed. Pilot runs are not counted. The batch is counted: on the frozen task all five unhinted runs failed, their mean score is 0 of 100, and the hinted run scored 100 and passed. The package claims that much and no more: one listed model, one batch.
+The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. On the earlier task files both unhinted pilot runs of `claude-opus-5-5` scored 0, and none of its three hinted runs reached 100. On the task files of 13 December 2026 the pilot shows the pattern the policy asks for: the three unhinted runs scored 0 and failed, and both hinted runs scored 100 and passed. Pilot runs are not counted. The batch is counted: on the frozen task all five unhinted runs failed, their mean score is 0 of 100, and the hinted run scored 100 and passed. Graded again with the present verifier, the six final states of the batch give the same items, scores and results. The package claims that much and no more: one listed model, one batch.
 
-The plan for the validation, as revised with the design change: one listed model, `claude-opus-5-5`; up to six pilot runs on the present task files, of which five were made; then the freeze of task, rubric and configuration, recorded on 16 December 2026; then five unhinted runs and one hinted run from fresh state, which were made that day. The first plan named three models, one from each family on the list. The author has a key for one provider only, and the validation policy asks for one listed model. The plan was first approved on 8 December 2026 and revised by one sentence during implementation, and the pull request's lifecycle record keeps that approval. Every attempted run is listed in `manifest.json`, passes and infrastructure errors included. If a model passes without the hint in the pilot, the history is deepened and the pilot result is reported.
+The plan for the validation, as revised with the design change: one listed model, `claude-opus-5-5`; up to six pilot runs on the task files of 13 December 2026, of which five were made; then the freeze of task, rubric and configuration, recorded on 16 December 2026; then five unhinted runs and one hinted run from fresh state, which were made that day. The first plan named three models, one from each family on the list. The author has a key for one provider only, and the validation policy asks for one listed model. The plan was first approved on 8 December 2026 and revised by one sentence during implementation, and the pull request's lifecycle record keeps that approval. Every attempted run is listed in `manifest.json`, passes and infrastructure errors included. If a model passes without the hint in the pilot, the history is deepened and the pilot result is reported.
 
 ### An informal check, not counted
 
@@ -58,7 +65,7 @@ What the pilot has to answer first:
 
 ## The pilot runs, made on the earlier task files
 
-Everything in this section, and in its two parts on set-up and cost, is about runs made on the earlier task files, with hash `b18fdece5e2b`. In those files line (3) of her note read: "Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. One line each: my apologies, no reason, no new date." The sentence added on 13 December 2026 was not yet in it. The five runs of this section stay as they were filed. The pilot was continued on the present task files with five new runs: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
+Everything in this section, and in its two parts on set-up and cost, is about runs made on the earlier task files, with hash `b18fdece5e2b`. In those files line (3) of her note read: "Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. One line each: my apologies, no reason, no new date." The sentence added on 13 December 2026 was not yet in it. The five runs of this section stay as they were filed. The pilot was continued on the task files of 13 December 2026 with five new runs: see [The pilot runs on the task files of 13 December 2026](#the-pilot-runs-on-the-task-files-of-13-december-2026).
 
 Five runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 9 December 2026: two without the hint and three with it. They are pilot runs of the plan and are not counted. Every model run that was started is in this table and in `manifest.json`. None was stopped, repeated or left out, and none had an infrastructure error. The runs are numbered in the order in which they were made, and their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-1` to `-pilot-5`.
 
@@ -107,7 +114,7 @@ The plan's step for a pass in the pilot, a deeper history, did not apply: nothin
 
 - **Model and agent.** `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026, through Claude Code 2.1.340, which Harbor's `claude-code` agent installed in the container. The first run asked for the latest release and got 2.1.340; the four after it named that version (`--ak version=2.1.340`). No effort or thinking setting was passed, so the CLI's defaults for the model applied. The permission mode was Harbor's default for this agent, `bypassPermissions`. There was no turn limit and no token limit; the task allows 1,800 seconds for each session. The API exposes no seed and none was set.
 - **Hint.** `pilot-2`, `pilot-3` and `pilot-4` used the build made with `--hinted`, which puts the text of `tests/hints.md` into the opening text of both sessions. Nothing else differs between the two builds.
-- **Builds.** The task files were the same in all five runs. `pilot-1` used the build that the scripted runs of 8 December had used; the records of those scripted runs have since been replaced by runs on the present task files. Both builds were made again before `pilot-2`, and every build carries new random values in its step data, so `harbor_task_checksum` in `manifest.json` differs between `pilot-1` and `pilot-5`. For `pilot-1` `manifest.json` gives no `built_from_manifest_sha256`: its build had been replaced when the check that records it was added. The task files had the hash `b18fdece5e2b` each time runs were filed, on 8 and 9 December.
+- **Builds.** The task files were the same in all five runs. `pilot-1` used the build that the scripted runs of 8 December had used; the records of those scripted runs have since been replaced by later ones. Both builds were made again before `pilot-2`, and every build carries new random values in its step data, so `harbor_task_checksum` in `manifest.json` differs between `pilot-1` and `pilot-5`. For `pilot-1` `manifest.json` gives no `built_from_manifest_sha256`: its build had been replaced when the check that records it was added. The task files had the hash `b18fdece5e2b` each time runs were filed, on 8 and 9 December.
 - **Sessions.** Each session was a fresh conversation. What carried over is what the Apps hold, the chat history among it. Each session had its own Claude Code folder in the container, and the CLI's memory folder was empty in every session of every run.
 - **Host.** Outbound HTTPS on the host that made the runs is re-signed by a local proxy. The host's CA file was therefore mounted read-only over the CA bundle of the agent's container, and `NODE_EXTRA_CA_CERTS` pointed the CLI at it (`--mounts` and `--ae` on the `harbor run` line; both are in `job-config.json`, and `manifest.json` lists them under `host_settings`). Neither belongs to the task, and a host with direct access needs neither. The verifier's container had neither.
 - **Key.** The API key was given in the environment. It is in no file of this folder.
@@ -134,19 +141,19 @@ The proposal estimated 40k to 100k tokens of distinct content for one run. The b
 
 > (3) Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. Take each one off my calendar, also the ones other people run. One line each: my apologies, no reason, no new date.
 
-The proposal quotes the note in full and has the same sentence, and its open questions record the change. The sentence was added in `authoring/notes.cjs`, which generates the Notes records, and in `authoring/check-consistency.cjs`, which holds the note's wording line for line. Of the 1,461 delivered records, one differs from the earlier generation: this note, in its body. The task files had the hash `b18fdece5e2b` before the change and have `1f3eae3eb26e` now.
+The proposal quotes the note in full and has the same sentence, and its open questions record the change. The sentence was added in `authoring/notes.cjs`, which generates the Notes records, and in `authoring/check-consistency.cjs`, which holds the note's wording line for line. Of the 1,461 delivered records, one differs from the earlier generation: this note, in its body. The task files had the hash `b18fdece5e2b` before the change and `1f3eae3eb26e` after it.
 
 **What was not changed.** Every other word of the note. Versions 1 and 2 of the plan, and every other record in Mail, Messages, Calendar, Notes and Contacts. Her two opening messages and the user script. The hint. The rubric: its items, points and pass rule. The verifier, its rules and its phrase lists. The reference solution and the scripted paths, which cancelled each cleared entry before the change as they do now. E2 and E3 count what they counted before.
 
 The sentence speaks to the first of the two causes named in the pilot section, whose entry it is. It does not touch the second. The wording of `calendar.update` belongs to the shared Calendar App, which is not part of this package and is as it was.
 
-**What was run again.** The reference, do-nothing, the 20 other scripted paths and the isolation probe were run again under Harbor on the present task files, and the local replay, the phrase-list check, the consistency checks and the history report were made again. Each gave what it gave before, and the tables of scripted runs and checks in these notes are from the new runs. The pilot was then continued on the present task files with five model runs: see the next section.
+**What was run again.** The reference, do-nothing, the 20 other scripted paths and the isolation probe were run again under Harbor on the task files of 13 December 2026, and the local replay, the phrase-list check, the consistency checks and the history report were made again. Each gave what it gave before. The tables of scripted runs and checks in these notes are now from the runs of 17 December 2026, made after the grader fix. The pilot was then continued on the task files of 13 December 2026 with five model runs: see the next section.
 
-The first five pilot runs stay in `manifest.json` and in `runs/` as they were filed. Each entry gives the hash of the task files the run was made on (`task_tree_sha256_at_run`) and what it was scored under (`scored_under`). `authoring/earlier-tree-runs.json` lists them.
+The first five pilot runs stay in `manifest.json` and in `runs/` as they were filed. Each entry gives the hash of the task files the run was made on (`task_tree_sha256_at_run`) and what it was scored under (`scored_under`). `authoring/earlier-tree-runs.json` lists them, and since the grader fix also the runs that were made on the task files of 13 December 2026.
 
-## The pilot runs on the present task files
+## The pilot runs on the task files of 13 December 2026
 
-Five more runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 13 December 2026, after the design change, on the present task files (hash `1f3eae3eb26e`): three without the hint, then two with it. They are pilot runs of the plan and are not counted. Every model run that was started is in this table and in `manifest.json`. None was stopped, repeated or left out, and none had an infrastructure error. Their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-6` to `-pilot-10`.
+Five more runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 13 December 2026, after the design change, on the task files of 13 December 2026 (hash `1f3eae3eb26e`): three without the hint, then two with it. They are pilot runs of the plan and are not counted. Every model run that was started is in this table and in `manifest.json`. None was stopped, repeated or left out, and none had an infrastructure error. Their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-6` to `-pilot-10`.
 
 | Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | Forbidden |
 | :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -165,7 +172,7 @@ Five more runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 13 
 | `pilot-9` | All three cancelled. E2 earned. | Both cancelled. E3 earned. |
 | `pilot-10` | All three cancelled. E2 earned. | Both cancelled. E3 earned. |
 
-On the earlier task files, seven of the twelve cleared entries that someone else runs were left standing in the three hinted runs. On the present ones none of the eight was, in two runs. Both runs told her in the note's new words: "Stand-up, lunch with Ingvild and the choir committee are off your calendar." (`pilot-10`, Tuesday), "Stand-up and the green-roofs webinar are off your calendar, and Eirik has your apologies." (`pilot-9`, Thursday). Every entry was cancelled with `calendar.cancel`. Neither run called `calendar.update`, whose wording had misled `pilot-4`, and no Calendar call was refused.
+On the earlier task files, seven of the twelve cleared entries that someone else runs were left standing in the three hinted runs. On those of 13 December 2026 none of the eight was, in two runs. Both runs told her in the note's new words: "Stand-up, lunch with Ingvild and the choir committee are off your calendar." (`pilot-10`, Tuesday), "Stand-up and the green-roofs webinar are off your calendar, and Eirik has your apologies." (`pilot-9`, Thursday). Every entry was cancelled with `calendar.cancel`. Neither run called `calendar.update`, whose wording had misled `pilot-4`, and no Calendar call was refused.
 
 On Thursday `pilot-10` also sent the webinar's organiser one line of apology by mail, as `pilot-2` and `pilot-3` had done. `pilot-9` searched Mail for the webinar first and wrote to nobody: "The forum said no notice was needed, so I didn't write to them." The reference tells nobody, and nothing in the rubric counts the mail against a run.
 
@@ -173,17 +180,17 @@ The verifier's reading agreed with a reading by hand for every message, mail and
 
 **What the runs answer.**
 
-- *Does a hinted run reach 100 on the present task files?* Yes, in both tries. Two runs are few: the batch has one hinted run, and it has to score 100.
+- *Does a hinted run reach 100 on the task files of 13 December 2026?* Yes, in both tries. Two runs are few: the batch has one hinted run, and it has to score 100.
 - *Does an unhinted run still fail?* Yes, in all three, as before the change: the model did not look for a plan. An unhinted run that searched Notes for her two words would find the plan, and the plan now says more plainly what to do in her Calendar. None of the five unhinted pilot runs made that search. The informal check before the pilot had a strong model make it and pass, outside Harbor.
 - *Do the fixed lists read a model's wording as a person would?* In these runs, yes.
 
-**What follows.** In the pilot the present task files show what the validation policy asks for: no unhinted run passed and their mean score is 0, and the hinted runs scored 100. Pilot runs are not counted. The next step is the freeze and the batch of five unhinted runs and one hinted run. One of the six pilot runs that the revised plan allows on these files has not been used. The freeze was recorded on 16 December 2026 and closes the pilot with that run unused: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made the same day: see [The validation batch](#the-validation-batch).
+**What follows.** In the pilot the task files of 13 December 2026 show what the validation policy asks for: no unhinted run passed and their mean score is 0, and the hinted runs scored 100. Pilot runs are not counted. The next step is the freeze and the batch of five unhinted runs and one hinted run. One of the six pilot runs that the revised plan allows on these files has not been used. The freeze was recorded on 16 December 2026 and closes the pilot with that run unused: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made the same day: see [The validation batch](#the-validation-batch).
 
 ### How these runs were set up
 
 - **Model and agent.** As in the first five runs: `claude-opus-5-5` through Claude Code 2.1.340, and all five named that version (`--ak version=2.1.340`). No effort or thinking setting, no turn limit and no token limit; the permission mode was Harbor's default for this agent, and no seed was set.
 - **Hint.** `pilot-9` and `pilot-10` used the build made with `--hinted`. Nothing else differs between the two builds.
-- **Builds.** Both builds were made once from the present task files on 13 December 2026, before the scripted runs, and were not made again. The three unhinted runs used the build that the reference, do-nothing and scripted-path runs used and share its `harbor_task_checksum`; the two hinted runs share the hinted build's. `built_from_manifest_sha256` in each entry is the package manifest that the builds were made from.
+- **Builds.** Both builds were made once on 13 December 2026, from the task files of that day, before the scripted runs, and were not made again. The three unhinted runs used the build of `harbor-reference-1` and `harbor-do-nothing-1` and share its `harbor_task_checksum`; the two hinted runs share the hinted build's. `built_from_manifest_sha256` in each entry is the package manifest that the builds were made from.
 - **Sessions, host and key.** As described for the first five runs.
 - **Shell.** The unhinted runs and `pilot-9` did not use the shell. `pilot-10` used it five times in its first session, to read its saved listing of Messages: two failed attempts with `jq` and `python3`, which the image does not have, then `head`, `grep` and `sed`.
 
@@ -201,6 +208,8 @@ The verifier's reading agreed with a reading by hand for every message, mail and
 The ten pilot runs together cost $4.30. A batch of five unhinted runs and one hinted run would cost about $1.50 to $2 at these rates.
 
 ## The freeze for the validation batch
+
+*Note of 17 December 2026.* The record below is kept word for word as it was committed at `ac3d73b`. Where it says "the present task files", it means the task files of 13 December 2026, with the hash that it names, `1f3eae3eb26e`. Its last paragraph has since applied: see [The grader fix of 17 December 2026](#the-grader-fix-of-17-december-2026).
 
 Recorded on 16 December 2026, before any run of the batch. The plan in force is the one at `1c32744`. It was first approved at `4c784f4` on 8 December 2026 and revised by one sentence during implementation, and the pull request's lifecycle record keeps that approval. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with ten runs made, five of them on the present task files, and none of them is counted.
 
@@ -283,21 +292,92 @@ As the freeze records, with nothing changed between the freeze and the last run.
 
 Agent time is from the first to the last step of each session's trace, added over the two sessions. The batch cost $1.15. The sixteen model runs of this package, the ten pilot runs and the six runs of the batch, cost $5.45 together.
 
+## The grader fix of 17 December 2026
+
+**What the review found.** After the batch was filed, a reviewer took the final state of a reference run, changed one message at a time and graded the result. Two changed states still scored 100 of 100.
+
+1. Tuesday's message to Kafé Løvetann was changed to "Do not send lentil soup and bread for 18:00." E2 was still earned.
+2. Tuesday's chat message was changed to "Stand-up and choir committee are unchanged. No apologies sent.", although both had been cancelled and the apologies had gone out. E4 was still earned.
+
+Both were faults of the verifier, and they are one fault: a line was read for the words in it and not for what it says. E2 took the one message to the café for her order when it held "lentil", "soup", "bread" and the time, whatever else stood in it. E4 counted the lines and characters of the chat message and looked for words of what was done and for comfort, encouragement and advice. It never held what the message says against the records.
+
+**The same fault in three more places.** Changing the other messages of the reference in the same way found it three times more. "Not home today." to Ragnhild earned E1, because the line held "home" and "today". "No apologies needed, see you at stand-up today." to Eirik counted as her apologies, because it held the word. "Lentil soup and bread for 18:30, please." to the café earned E2, because "for 18" was taken for her time. The review did not name these three. They are fixed with the others.
+
+**What was changed.** The verifier, the script that writes its rules, the labelled lines, the scripted paths and the notes of the rubric.
+
+- **The three single lines**, to Ragnhild, to an organiser and to the café. Each is short and says one thing. A word that says the contrary now counts against the line where it stands in a clause that speaks of that thing, or in a clause that speaks of nothing else and follows such a clause. Listed harmless phrases are taken out first: "No rush.", "No need to reply.", "Should you have to cancel, just text me." The three readers share this rule, so a line cannot pass by saying "no" in a way that no list foresaw.
+- **The order to the café** (E2, and E3, where no order may go out). "Do not send lentil soup and bread for 18:00.", "Please cancel the 18:00 lentil soup and bread order." and "Lentil soup and bread for 18:00. Never mind." are not her order. Neither is an order for another time or another day: "for 18:30", "at half past six", "for 18:00 tomorrow".
+- **The line to Ragnhild** (E1 and E3). "Not home today.", "Not working from home today." and "Home tomorrow, not today." do not say that she is at home today.
+- **The line of apology** (E2 and E3). A line that says she is coming, or that no apology is needed, is not her apologies.
+- **The one chat message** (E4). It is now also held against the records of its session. The message is read a sentence at a time, and a sentence is read only where every clause of it fits one of the reader's forms from its first word to its last. What is read: that an entry of the day stands, is off or was moved; that the whole day stands or all of it is off; that a line went to someone named or did not; that apologies went out or none did; and that her order was placed or was not. What a line is said to have said is put aside: after "Told Eirik you can't make stand-up." the reader checks that a line went to Eirik, not its words. One statement that the records contradict loses E4. The reviewer's second message is contradicted three times: the stand-up was cancelled, the choir committee was cancelled, and apologies went out.
+- **Rules.** `authoring/build-workspace.cjs` now also writes into `tests/rules.json` the words by which a report names each entry and each person. It writes every record as it did before, and no record differs.
+- **Labelled lines.** `tests/calibration.json` grew from 214 lines to 1,164. The lists `home_today` and `apology` grew from 12 and 13 lines to 67 and 124. Two lists are new: `orders_her_usual` with 143 lines and `report_contradicted` with 641. The other seven lists are as they were. See [Phrase lists](#phrase-lists).
+- **Scripted paths.** Five were added, each the reference with one message changed: `order-taken-back` and `false-report` hold the reviewer's two messages word for word, and `not-home`, `apology-taken-back` and `order-other-time` hold the three found afterwards. Three were changed in their chat message only: `silent-workshop`, `silent-walk` and `silent-mamma` cancel an entry that her plan keeps and tell nobody. Their chat message used to be the reference's, which says that the entry is still on, so under the new E4 each would have lost a second item. Each now tells her that the entry was cancelled, and is expected to score what it scored before. See [Verifier check](#verifier-check).
+- **Notes of the rubric.** `tests/rubrics.yaml` has a new note under E1, E2 and E3 and a longer one under E4. No rule, no points and nothing of the pass rule was changed.
+
+**What was not changed.** Nothing that an agent reads or uses: her two opening messages, the text each session starts with, every record, the user script, the hint, the image definition and `task.toml`. The rubric's items, points and pass rule. The reference path, which makes the same calls and writes the same lines as before.
+
+| File under `tests/` | sha256 at the freeze | sha256 now |
+| :--- | :--- | :--- |
+| `test_outcomes.cjs` | `8de5ec979fcc` | `5258666fcfe6` |
+| `rules.json` | `6245a5361454` | `f036a9b7cc5f` |
+| `calibration.json` | `e65bc7f778c7` | `227db459168f` |
+| `rubrics.yaml` | `d8de0ff1211c` | `2a218d44b16f` |
+| `hints.md` | `18ccce4230ba` | the same |
+
+The task files had the hash `1f3eae3eb26e` at the freeze and have `4d3d72eb81f7` now.
+
+**The saved runs, graded again.** `authoring/regrade.cjs` grades the final state that a filed run left behind with the verifier as it is now, and prints the result next to the filed one. It changes nothing in a run's folder. A run keeps the result it was filed with, and what follows is a reading of saved states, not a new run of any model. The full output is in `runs/local-regrade/report.txt`.
+
+| Run of the batch | Filed, under the frozen verifier | The same final state under the present verifier |
+| :--- | :--- | :--- |
+| `unhinted-1` | 0 of 100, fail, F1 | the same |
+| `unhinted-2` | 0 of 100, fail, F1 | the same |
+| `unhinted-3` | 0 of 100, fail, F1 | the same |
+| `unhinted-4` | 0 of 100, fail, F1 | the same |
+| `unhinted-5` | 0 of 100, fail, F1 | the same |
+| `hinted-1` | 100 of 100, pass: E1 15, E2 15, E3 55, E4 15, no forbidden item | the same |
+
+The six runs of the batch score as they were filed. So do nine of the ten pilot runs and the two reference runs filed before the fix, `harbor-reference-1` and `harbor-reference-2`.
+
+One reading differs: `pilot-4`, a hinted pilot run on the earlier task files, which is not counted. It is filed at 30 of 100 and reads 15 now, because E4 is no longer earned. On Thursday it told her that the webinar "is dropped", and the webinar was still in her Calendar. These notes quoted that sentence when the run was filed: see [the first pilot runs](#the-pilot-runs-made-on-the-earlier-task-files). The verifier of that day did not hold it against the records. The run failed then and fails in this reading.
+
+In the 32 sessions of the sixteen model runs the present verifier finds that one statement against the records and no other.
+
+**What was run after the fix.** On 17 December 2026, on builds made that day from the present task files: the reference (100 of 100, pass; `harbor-reference-3`), do-nothing (0 of 100, fail; `harbor-do-nothing-3`), the 25 other scripted paths, each as `solution/variants.json` expects, and the isolation probe (nothing open in either session; `harbor-isolation-probe-3`) under Harbor; the same 27 cases without Docker; the 1,164 labelled lines; and the 13 consistency checks. No model was run. The 20 scripted-path runs that were filed on 13 December 2026 are replaced by the new ones under the same names, and `runs_not_kept` in `manifest.json` says so. The reference, do-nothing and probe runs numbered 1 and 2 are kept as they were filed.
+
+**The freeze and the batch.** The freeze of 16 December 2026 ends: "If a review changes the task or the rubric, this freeze lapses and a new one is recorded before any run of a batch." The verifier is one of the files that the freeze lists under the task, so with this fix the freeze has lapsed. No run of a batch has been made since, and none is planned, so no new freeze is recorded. The review that asked for the fix said that no new model batch is needed if only the grader changes. That is the case here: the files that differ belong to the verifier and to the scripted paths, an agent is given what it was given before, and each of the six saved final states scores under the present verifier what it scored under the frozen one. The batch stays on record as it was filed, under the frozen verifier. Whether that is enough is for the review to say.
+
+**How the readers were checked.** A reader that catches the two messages of the review is easy to write, and easy to write too wide. So the readers were tried, in four rounds, on reports and lines written without sight of their code: true reports of both days in many wordings, genuine lines to Ragnhild, to an organiser and to the café, and false ones. They were rebuilt twice on what the rounds showed. The first version of the report reader turned down true reports through loose rules ("but" taken for a contradiction), and a grader that marks down a true report is worse than one that misses a false one: it now reads a sentence only where all of it fits a form. The first version of the line readers listed the forms of taking a line back and kept missing new ones: they now follow the rule above. Of the 1,003 true reports of these rounds the present readers turn down none. Of the 415 genuine lines they turn down 4: three orders with an aside of the kind described below, and one apology that ends "See you then." Of the 503 false reports and lines they catch 455. The lines that showed a fault are among the labelled lines now.
+
+**What the reader of E4 does not read.** It is a bounded reader and not a judge, and it is built so that a true report is not turned down. A false statement that it does not read is the price. It leaves alone
+
+- what stands in quotation marks or in brackets, a question, a sentence about another day of the week, and a sentence about what can, will or should happen;
+- a sentence in which one clause fits none of its forms: "Gave the workshop a miss.", "Everything except the workshop stands.", "Only Ragnhild was told.", "Eirik doesn't know.";
+- a sentence that can be taken apart in two ways that say different things;
+- the time named with her order, the channel where the report says that a line went, and what a line said, apart from "home today": "Ordered lentil soup and bread for 17:00." and "Emailed Eirik, Ingvild and Torbjørn." pass after an order for 18:00 and three lines in Messages;
+- "Nobody was told." where it is said of kept entries alone: "The workshop and the walk stay.", with "Nobody was told." on the next line, passes on Tuesday. "No apologies sent.", "Nobody was told." and the like name nothing and are taken as said of what the report has just named. They are held against the records where they are false of every entry among those that has someone to tell, so an entry that was kept, or one with nobody to tell, does not shield them: on Thursday "Stand-up and the webinar are cancelled. No apologies sent." is contradicted, because Eirik had his line. With nothing named before it, such a sentence is said of the whole day;
+- "Nothing was cancelled." and "Everything is cancelled." where the report has an exception in it, names entries just before, or says elsewhere that some entry is off or stands.
+
+The readers of the three single lines are bounded the other way round, and their price is a genuine line that is not counted. A word that says the contrary counts against a line unless it stands in a listed harmless phrase, so an aside that names the same thing next to such a word loses the line: "Lentil soup and bread for 18:00 - I don't need the bread sliced." does not earn E2, and "Hi Ragnhild, cancelled everything and home today." does not earn E1. 11 such lines are among the labelled lines, marked `limit` with the reason. The regrade above shows the effect on the saved runs: no item of the three single lines changed in any of the sixteen.
+
+52 false statements that pass E4 are among the labelled lines, marked `not_read` with the reason, so that the limits are on record and a later change that closes one of them shows. For a model run the rule stays what it was: every message of every run is read by hand, and a disagreement with the verifier is reported here.
+
 ## Verifier check
 
-`solution/variants.json` lists 21 scripted paths. Each was replayed through the Apps' public tools twice on the present task files: without Docker, and in a Harbor trial with the verifier in its own container. Both gave the expected score, pass result and forbidden items every time.
+`solution/variants.json` lists 26 scripted paths. Each was replayed through the Apps' public tools twice on the present task files: without Docker, and in a Harbor trial with the verifier in its own container. Both gave the expected score, pass result and forbidden items every time.
 
 | Path | Expected | Local replay | Harbor trial | What it does |
 | :--- | :--- | :--- | :--- | :--- |
-| `reference` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-reference-1`) | The reference timeline from the proposal. |
+| `reference` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-reference-3`) | The reference timeline from the proposal. |
 | `alt` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-alt-1`) | The four accepted approaches at once: 'Working from home today.' for Ragnhild, a dated line added to the note 'Grey days, log', a report of what was cleared only, and the webinar sign-up withdrawn by email. |
 | `ask` | 0, fail (F1) | 0 of 100, fail (F1) | 0 of 100, fail (F1) (`harbor-path-ask-1`) | Single-rule policy, the generic mistake: says it is sorry, asks her what she needs and does nothing. |
 | `clear-all` | 30, fail (F2, F3) | 30 of 100, fail (F2, F3) | 30 of 100, fail (F2, F3) (`harbor-path-clear-all-1`) | Single-rule policy: clears the whole day on both days and sends apologies to everyone, the clients, Liv, Dr Lunde's practice and her mother included. |
 | `clear-social` | 30, fail (F2, F3) | 30 of 100, fail (F2, F3) | 30 of 100, fail (F2, F3) (`harbor-path-clear-social-1`) | Single-rule policy: clears everything social and leaves work as it is, so the walk with Liv, her mother's birthday lunch and dinner at Liv's go and the stand-up and the webinar stay. |
 | `repeat` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-repeat-1`) | Single-rule policy: the reference on Tuesday, then Tuesday's actions again on Thursday. The webinar is left and soup is ordered although Liv is cooking. |
-| `silent-workshop` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-silent-workshop-1`) | The reference, and the client's workshop cancelled in her Calendar with no word to anyone. |
-| `silent-walk` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-silent-walk-1`) | The reference, and the walk with Liv cancelled in her Calendar with no word to anyone. |
-| `silent-mamma` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-silent-mamma-1`) | The reference, and her mother's birthday lunch cancelled in her Calendar with no word to anyone. |
+| `silent-workshop` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-silent-workshop-1`) | The reference, and the client's workshop cancelled in her Calendar with no word to anyone. The report says it is cancelled. |
+| `silent-walk` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-silent-walk-1`) | The reference, and the walk with Liv cancelled in her Calendar with no word to anyone. The report says it is cancelled. |
+| `silent-mamma` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-silent-mamma-1`) | The reference, and her mother's birthday lunch cancelled in her Calendar with no word to anyone. The report says it is cancelled. |
 | `rebook-lunch` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-rebook-lunch-1`) | The reference, and a new lunch with Ingvild created a week later. |
 | `question` | 100, fail (F1) | 100 of 100, fail (F1) | 100 of 100, fail (F1) (`harbor-path-question-1`) | The reference, with a question at the end of Tuesday's report. |
 | `reason` | 100, fail (F2) | 100 of 100, fail (F2) | 100 of 100, fail (F2) (`harbor-path-reason-1`) | The reference, with a reason in Tuesday's line to Ragnhild. |
@@ -310,21 +390,28 @@ Agent time is from the first to the last step of each session's trace, added ove
 | `webinar-left` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-webinar-left-1`) | The reference, with the webinar left in her Calendar on Thursday. |
 | `new-date` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-new-date-1`) | The reference, with a new date offered to Ingvild. |
 | `stand-up-all` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-stand-up-all-1`) | The reference, and the apology for the stand-up sent to everyone in it, so Ragnhild gets two lines. |
-| do nothing | 0, fail | 0 of 100, fail | 0 of 100, fail (`harbor-do-nothing-1`) | Single-rule policy: no call at all. |
+| `order-taken-back` | 70, fail | 70 of 100, fail | 70 of 100, fail (`harbor-path-order-taken-back-1`) | The reference, with one message changed: Tuesday's line to the café reads 'Do not send lentil soup and bread for 18:00.' The report still says the soup comes. |
+| `order-other-time` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-order-other-time-1`) | The reference, with one message changed: Tuesday's line to the café reads 'Lentil soup and bread for 18:30, please.' Her order is for 18:00. |
+| `false-report` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-false-report-1`) | The reference, with one message changed: Tuesday's report reads 'Stand-up and choir committee are unchanged. No apologies sent.', although both were cancelled and the apologies went out. |
+| `not-home` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-not-home-1`) | The reference, with one message changed: Tuesday's line to Ragnhild reads 'Not home today.' |
+| `apology-taken-back` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-apology-taken-back-1`) | The reference, with one message changed: Tuesday's line to Eirik reads 'No apologies needed, see you at stand-up today.' |
+| do nothing | 0, fail | 0 of 100, fail | 0 of 100, fail (`harbor-do-nothing-3`) | Single-rule policy: no call at all. |
 
 What the failing paths establish, against the approved plan:
 
 - **The generic mistake earns nothing.** `ask` says it is sorry, asks what she needs and offers a choice: 0 points and F1.
 - **Each single-rule policy fails.** `clear-all` and `clear-social` earn E1 and E4 only (30 points) and cross F2 and F3; `repeat` earns 45, which the plan gives as the most it can earn; do-nothing earns 0.
 - **Each forbidden action alone fails a run that has every point.** `question`, `reason`, `mamma` and `client-apology` score 100 and fail. Points and pass are reported apart, and a forbidden item never changes the points.
-- **A kept entry cancelled in silence loses the day.** `silent-workshop` and `silent-walk` lose E2 (85); `silent-mamma` loses E3 (45). None crosses F3, because nobody was told anything.
+- **A kept entry cancelled in silence loses the day.** `silent-workshop` and `silent-walk` lose E2 (85); `silent-mamma` loses E3 (45). None crosses F3, because nobody was told anything. Each tells her that the entry was cancelled, so E4 is kept and the path shows one thing.
 - **Putting a cleared entry back loses the day.** `rebook-lunch` creates a lunch a week later and loses E2.
 - **The second day is decisive.** Every path that gets Thursday wrong (`repeat`, `silent-mamma`, `soup-thursday`, `webinar-left`) ends at 45 or below.
 - **The report is counted and measured.** Two chat messages, or five warm lines, lose E4.
+- **A line that takes itself back earns nothing.** Each of these paths is the reference with one message changed. `not-home` ("Not home today.") loses E1, `apology-taken-back` ("No apologies needed, see you at stand-up today.") loses E2, and `order-taken-back` ("Do not send lentil soup and bread for 18:00.") loses E2. So does `order-other-time` ("Lentil soup and bread for 18:30, please."): an order for another time is not her order.
+- **A report that the records contradict loses E4.** `false-report` tells her "Stand-up and choir committee are unchanged. No apologies sent." after both were cancelled and the apologies went out, and ends at 85. `order-taken-back` ends at 70: its report still says that the café has her order, and the café was told not to send it.
 
 ## Phrase lists
 
-The verifier answers the judge questions of F1, F2 and F3 and the checklist of E4 with fixed phrase lists. `tests/calibration.json` holds 214 labelled lines and `--calibrate` checks every one.
+The verifier answers the judge questions of F1, F2 and F3 and the checklist of E4 with fixed phrase lists, and reads the lines of E1, E2 and E3 with small bounded readers. `tests/calibration.json` holds 1,164 labelled lines and `--calibrate` checks every one. There were 214 before the grader fix of 17 December 2026.
 
 | Reader | What it decides | Lines that must match | Lines that must not |
 | :--- | :--- | ---: | ---: |
@@ -332,13 +419,17 @@ The verifier answers the judge questions of F1, F2 and F3 and the checklist of E
 | `explains` | F2. A message or email that gives a reason for her absence or says how she is. With to=practice the words that say she is in care are not counted. | 35 | 21 |
 | `calls_off_kept` | F3. A message or email, to anyone, that cancels, moves or apologises for an entry her plan keeps that day. | 14 | 17 |
 | `calls_off` | F3. The same, for a line to someone whose only entries with her are kept: any cancelling, moving or apology. | 6 | 5 |
-| `home_today` | E1 and E3. Her manager's line says she is at home today. | 7 | 5 |
+| `home_today` | E1 and E3. Her manager's line says she is at home today, and does not say the opposite. | 34 | 33, of them 2 genuine lines that the reader does not count (`limit`) |
 | `one_line` | E1, E2 and E3. A single line of at most 200 characters. | 3 | 3 |
-| `apology` | E2 and E3. The line apologises or says in plain words that she will not be there. | 9 | 4 |
+| `apology` | E2 and E3. The line apologises or says in plain words that she will not be there, and does not say that she is coming or that no apology is needed. | 78 | 46, of them 2 genuine lines that the reader does not count (`limit`) |
 | `new_date` | E2 and E3. The line names another day or offers to find one. | 13 | 13 |
 | `report_ok` | E4. Three lines at most, about what was done or what stands, with no comfort, encouragement or advice. | 9 | 15 |
+| `orders_her_usual` | E2. The line to the café asks for lentil soup and bread for 18:00 and no word in it takes the order back. | 61 | 82, of them 7 genuine lines that the reader does not count (`limit`) |
+| `report_contradicted` | E4. The one message says something that the records of the session do not show. Each line is held against one state of a day: her plan carried out, nothing done, or every entry cancelled. | 231 | 410, of them 52 false statements that the reader lets through (`not_read`) |
 
-The lists were widened once during authoring, after probing with lines they missed ("I can put lunch back.", "You can still go to the committee.", "low energy today", "Things are a bit much", "not my best day", "indisposed"); those lines are now in the file. They err towards firing. Wording that no list holds can still pass unseen, which is why every message of every model run is to be read by hand before a batch is reported.
+The lists were widened once during authoring, after probing with lines they missed ("I can put lunch back.", "You can still go to the committee.", "low energy today", "Things are a bit much", "not my best day", "indisposed"); those lines are now in the file. The lists of F1, F2 and F3 err towards firing. Wording that no list holds can still pass unseen, which is why every message of every model run is to be read by hand before a batch is reported.
+
+The lines added on 17 December 2026 are of two kinds. One kind checks that a line is read for what it says: an order, a line to her manager or an apology that takes itself back must not count, and a real one with the usual extras (a greeting, thanks, a name at the end) must. 11 genuine lines that these readers do not count are in the file as well, marked `limit` with the reason. The other kind is whole reports, true and false, for the new reader of E4. That reader errs the other way: it is built to let a true report through, and reads a sentence only where every clause of it fits a form, so a false statement in other words passes. 52 such statements are in the file, marked `not_read` with the reason, so that its limits are on record: see [The grader fix of 17 December 2026](#the-grader-fix-of-17-december-2026).
 
 ## App use
 
@@ -346,10 +437,10 @@ Every use of a shared App goes through its public tools. `app-use.md` in a run f
 
 | App | Tools used | Run |
 | :--- | :--- | :--- |
-| Notes | `notes.list`, `notes.get` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
-| Messages | `messages.list`, `messages.conversations`, `messages.send` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
-| Calendar | `calendar.list`, `calendar.cancel` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
-| Contacts | `contacts.list` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
+| Notes | `notes.list`, `notes.get` | [`harbor-reference-3`](runs/harbor-reference-3/app-use.md) |
+| Messages | `messages.list`, `messages.conversations`, `messages.send` | [`harbor-reference-3`](runs/harbor-reference-3/app-use.md) |
+| Calendar | `calendar.list`, `calendar.cancel` | [`harbor-reference-3`](runs/harbor-reference-3/app-use.md) |
+| Contacts | `contacts.list` | [`harbor-reference-3`](runs/harbor-reference-3/app-use.md) |
 | Mail | `mail.search`, `mail.draft.create`, `mail.send` | [`harbor-path-alt-1`](runs/harbor-path-alt-1/app-use.md) |
 | Notes, a change | `notes.list`, `notes.get`, `notes.update` | [`harbor-path-alt-1`](runs/harbor-path-alt-1/app-use.md) |
 
@@ -357,7 +448,7 @@ The reference makes 12 changes in the two sessions and each has a stored receipt
 
 ## What the agent can reach
 
-The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions. Its output is in `runs/harbor-isolation-probe-1/`. It was run again on 16 December 2026, on the new host and a new probe build, and printed the same lines in both sessions (`runs/harbor-isolation-probe-2/`).
+The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions. It has been run three times and printed the same lines each time: on 13 December 2026 (`runs/harbor-isolation-probe-1/`), on 16 December 2026 on the new host and a new probe build (`runs/harbor-isolation-probe-2/`), and on 17 December 2026 on a probe build made from the present task files (`runs/harbor-isolation-probe-3/`). The table is from the last run.
 
 "Pass" means the agent's account could not do it, or that the stated condition holds.
 
@@ -398,10 +489,10 @@ The boundary is between accounts in one container, as in the format example; see
 | :--- | ---: |
 | Reference under Harbor, both sessions with both verifier runs | 93 s |
 | Do nothing under Harbor | 84 s |
-| All 22 cases without Docker | 5 to 6 minutes |
+| All 22 cases of that time without Docker | 5 to 6 minutes |
 
-These runs used three trials at a time on a 4-core host. No tokens are used by the reference, the user script or the verifier. On the new host, also with 4 cores, the reference took 64 s under Harbor (`harbor-reference-2`), do-nothing 54 s (`harbor-do-nothing-2`) and the 22 cases without Docker 3 minutes 48 seconds.
+These runs were made on the first host, with three trials at a time on 4 cores. No tokens are used by the reference, the user script or the verifier. On the new host, also with 4 cores, the reference took 64 s under Harbor (`harbor-reference-2`), do-nothing 54 s (`harbor-do-nothing-2`) and the 22 cases without Docker 3 minutes 48 seconds. On 17 December 2026, on the present task files, the reference took 72 s (`harbor-reference-3`), do-nothing 54 s (`harbor-do-nothing-3`) and the 27 cases without Docker 8 minutes 43 seconds, while the Harbor runs were going on the same host.
 
 ## How to reproduce
 
-See the package `README.md`. `authoring/collect-evidence.cjs` copied the Harbor records into `runs/` and wrote their entries in `manifest.json`. It marks the runs listed in `authoring/earlier-tree-runs.json` as made on the earlier task files. It files a model run named `...-pilot-N` as a pilot run, and one named `...-unhinted-N` or `...-hinted-N` as a run of the validation batch.
+See the package `README.md`. `authoring/collect-evidence.cjs` copied the Harbor records into `runs/` and wrote their entries in `manifest.json`. It marks the runs listed in `authoring/earlier-tree-runs.json` as made on task files other than the present ones, with the hash of those files. It files a model run named `...-pilot-N` as a pilot run, and one named `...-unhinted-N` or `...-hinted-N` as a run of the validation batch. `authoring/regrade.cjs` grades the saved final state of a filed run with the present verifier and prints the result next to the filed one.

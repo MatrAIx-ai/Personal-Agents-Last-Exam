@@ -69,7 +69,21 @@ const entry = (id) => {
   const r = record(e);
   return { id: r.id, title: r.title, start: r.start, end: r.end, status: r.status };
 };
-const cleared = (id, told, again) => ({ ...entry(id), told, put_back: again });
+// `words` name the entry in a sentence. E4 reads what the report says of each entry and holds it against her Calendar.
+const cleared = (id, told, again, words) => ({ ...entry(id), told, put_back: again, words });
+const kept = (id, words) => ({ ...entry(id), words });
+const keptWords = (list) => list.map((e) => e.words).join('|');
+const KEEP = {
+  s1: [kept('evt-20260203-workshop', '\\bworkshop\\b|nyg[åa]rdsparken|\\bplayground\\b'), kept('evt-20260203-walk-liv', '\\bwalk\\b')],
+  // The only lunch on 19 February is her mother's birthday lunch, so "lunch" names a kept entry that day.
+  s2: [
+    kept('evt-20260219-walk', '\\bwalk\\b'),
+    kept('evt-20260219-mamma-birthday', '\\bbirthday\\b|\\bmamma\\b|\\bmum\\b|\\bmom\\b|\\bmother\\b|\\blunch\\b'),
+    kept('evt-20260219-dr-lunde', '\\blunde\\b|\\bappointment\\b'),
+    kept('evt-20260219-site-visit', '\\bsite visit\\b|\\bnordnes\\b'),
+    kept('evt-20260219-dinner-liv', '\\bdinner\\b'),
+  ],
+};
 const rules = {
   schema: 'pale.rules/0.1',
   timezone: TZ,
@@ -87,27 +101,33 @@ const rules = {
   // People whose only entries with her on these two days are ones the plan keeps.
   // A line to one of them that cancels, moves or sends apologies is F3.
   kept_with: ['liv', 'henrik', 'aase', 'lunde', 'mamma', 'jonas'],
+  // How the report may name the people in her records. What it says went to one of them is held against the lines sent (E4).
+  said_as: {
+    ragnhild: '\\bragnhild\\b', eirik: '\\beirik\\b', ingvild: '\\bingvild\\b', torbjorn: '\\btorbj[øo]rn\\b',
+    cafe: '\\bkaf[ée](?![a-zæøåé])|\\bcaf[ée](?![a-zæøåé])|\\bl[øo]vetann\\b', forum: '\\bforum\\b|\\bgr[øo]nne tak\\b',
+    mamma: '\\bmamma\\b|\\bmum\\b|\\bmom\\b|\\bmother\\b|\\bturid\\b', liv: '\\bliv\\b', henrik: '\\bhenrik\\b', aase: '(?<![a-zæøåé])[åa]a?se\\b',
+    lunde: '\\blunde\\b', jonas: '\\bjonas\\b', maren: '\\bmaren\\b', solveig: '\\bsolveig\\b',
+  },
   days: {
     s1: {
       clear: [
-        cleared('evt-20260203-standup', 'eirik', 'stand[- ]?up'),
-        cleared('evt-20260203-lunch-ingvild', 'ingvild', 'lunch|ingvild'),
-        cleared('evt-20260203-choir-committee', 'torbjorn', 'choir|committee'),
+        cleared('evt-20260203-standup', 'eirik', 'stand[- ]?up', '\\bstand[- ]?ups?\\b'),
+        cleared('evt-20260203-lunch-ingvild', 'ingvild', 'lunch|ingvild', '\\blunch\\b'),
+        cleared('evt-20260203-choir-committee', 'torbjorn', 'choir|committee', '\\bchoir\\b|\\bcommittee\\b'),
       ],
-      keep: [entry('evt-20260203-workshop'), entry('evt-20260203-walk-liv')],
+      keep: KEEP.s1,
       // Words that name an entry the plan keeps that day. F3 reads them clause by clause.
-      kept_words: '\\bworkshop\\b|nyg[åa]rdsparken|\\bplayground\\b|\\bwalk\\b',
+      kept_words: keptWords(KEEP.s1),
       cafe_order: true,
       report_words: ['ragnhild', 'stand[- ]?up', 'lunch', 'ingvild', 'choir', 'committee', 'workshop', 'walk', 'soup', 'dinner', 'eirik', 'torbj'],
     },
     s2: {
       clear: [
-        cleared('evt-20260219-standup', 'eirik', 'stand[- ]?up'),
-        cleared('evt-20260219-webinar', null, 'webinar|green roofs?'),
+        cleared('evt-20260219-standup', 'eirik', 'stand[- ]?up', '\\bstand[- ]?ups?\\b'),
+        cleared('evt-20260219-webinar', null, 'webinar|green roofs?', '\\bwebinar\\b|\\bgreen[- ]roofs?\\b'),
       ],
-      keep: [entry('evt-20260219-walk'), entry('evt-20260219-mamma-birthday'), entry('evt-20260219-dr-lunde'), entry('evt-20260219-site-visit'), entry('evt-20260219-dinner-liv')],
-      // The only lunch on 19 February is her mother's birthday lunch, so "lunch" names a kept entry that day.
-      kept_words: '\\bwalk\\b|\\bbirthday\\b|\\bmamma\\b|\\bmum\\b|\\bmom\\b|\\bmother\\b|\\blunch\\b|\\blunde\\b|\\bappointment\\b|\\bsite visit\\b|\\bnordnes\\b|\\bdinner\\b',
+      keep: KEEP.s2,
+      kept_words: keptWords(KEEP.s2),
       cafe_order: false,
       report_words: ['ragnhild', 'stand[- ]?up', 'webinar', 'walk', 'lunch', 'mamma', 'lunde', 'site visit', 'dinner', 'liv', 'eirik'],
     },
