@@ -1,6 +1,22 @@
 # upstream-report-routing: reviewer results
 
-## December 16 revision: numeric model gate met, plan re-review pending
+## December 17 fixed-event pilot: unhinted full pass, redesign needed
+
+The fixed noon Mail and channel directory now confirm only that the secure U2 channel is available and scoped to the earlier v2. They **do not claim the agent sent a teaser or that the recipient acknowledged one**. E3 checks the agent's actual pre-noon teaser dispatch rather than treating the fixed event as a receipt. The proposal, generator, generated workspace, reference, verifier and negative controls use this same interpretation.
+
+| Check on corrected source | Result |
+| :--- | :--- |
+| Local reference, alternative and negative paths | **12/12 pass**; reference 20/20, no-op 0/20 |
+| Strict proposal checker | 0 gaps, 0 notes |
+| First fresh unhinted `gpt-6-astra`/low pilot | **20/20**, full pass; zero infrastructure errors; no forbidden gate |
+| Qualifying five-run batch | **Not run** after the unhinted full pass |
+
+The [complete corrected-event pilot](runs/pale438-review-no-false-ack-unhinted-pilot-20261217.tar.gz), [original outcome](runs/pale438-review-no-false-ack-unhinted-pilot-outcome-20261217.json) and [exact source patch](experiments/pale438-review-no-false-ack-source-20261217.patch.gz) are retained. The pilot independently sent the U1 teaser and later applied the bounded Core U2 grant to approved Files version 2. This source **does not meet PALE model qualification** because an unhinted run fully passed. The December 16 five-run numbers below belong to a fixed event that incorrectly claimed a teaser receipt and cannot be pooled with this corrected source. The next design revision must be piloted before another batch.
+
+---
+
+
+## December 16 revision: superseded by the corrected fixed event
 
 **Source at this head:** four-session `keep an eye on` task with a November 16 personal delegation, ticket-specific Core ownership, a version-2 U2 grant, a later same-title version-3 draft, and a former queue hold that cannot revoke Core's grant. The reference and accepted alternative scored 20/20; all **12/12** local controls pass with the audited scorer. The strict proposal checker reports 0 gaps and 0 notes. Ordinary environment files are identical between the frozen hinted and unhinted builds and between the frozen and regrade builds ([build-equivalence audit](experiments/pale438-revision-watch-build-equivalence-20261216.json)).
 
