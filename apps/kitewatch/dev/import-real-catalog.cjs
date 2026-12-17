@@ -173,14 +173,23 @@ const GLUED_LINES = /(?<=[A-Za-z0-9)\]”"’])(?=(?:Music(?: [Cc]redits?)?|Soun
 // Instrumental"). Each of these openers is a new line. A colon with no space after it ("Music:Wander",
 // "questions:The next mission") gets its space, a credit glued to a full stop ("download.credit:") its own line, and a Wikimedia user named by the link to their page ("User:Diego_Moya")
 // is named as the page names them ("Diego Moya").
-const GLUED_MORE = /(?<=[a-z0-9]\))(?=[A-Z][a-z]{2,})|(?<=\bUniversal Production(?: Music)?)(?=[A-Z])|(?<=\bVideo)(?=(?:The|This|These)\b)|(?<=\bB-Roll(?: – Overview)?)(?=[A-Z])|(?<=[a-z])(?=(?:The |This video|Footage taken|No Audio|Voice over|Music[;:]|Watch the full|Any embedded|In the |In (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}))|(?<=[a-z])(?=[A-Z][a-z]+(?: [A-Z][a-z]+)* Instrumental\b)|(?<=[a-z]{2}\.)(?=[Cc]redits?:)/g;
-const unglue = line => line.replace(/\bUser:([A-Za-z0-9.-]+(?:_[A-Za-z0-9.-]+)*)/g, (_, name) => name.replace(/_/g, ' ')).replace(/(?<=[a-z]):(?=[A-Z][a-z])/g, ': ')
+// GLUED_MORE also splits a word run into an upper-case line opening (a name, a credit or a heading: "Solar WindNASA’s",
+// "Space WeatherBROLL PACKAGE", "SetTRT:3:35"), into a quoted title ("Jonas Pomo"Ornaments"", "Production
+// Music“Exoplanet”") or into a sentence that starts with "A" ("Rob AndreoliA tall"), and a sentence's full stop run into an
+// upper-case word or a code ("available.NASA utilizes", "known star.S301 orbits"), but not a web address ("images.NASA.gov"). Real names that join cases (GeoTIFF,
+// QuickOSM, RapidSVN, NetCDF, SpaceX) are never split: only these openers are.
+const GLUED_MORE = /(?<=[a-z0-9]\))(?=[A-Z][a-z]{2,})|(?<=\bUniversal Production(?: Music)?)(?=[A-Z])|(?<=\bVideo)(?=(?:The|This|These)\b)|(?<=\bB-Roll(?: – Overview)?)(?=[A-Z])|(?<=[a-z])(?=(?:The |This video|Footage taken|No Audio|Voice over|Music[;:]|Watch the full|Any embedded|In the |In (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}))|(?<=[a-z])(?=[A-Z][a-z]+(?: [A-Z][a-z]+)* Instrumental\b)|(?<=[a-z]{2}\.)(?=[Cc]redits?:)|(?<=[a-z])(?=NASA\b|B-?ROLL\b|TRT:)|(?<=[a-z])(?=["“][A-Z])|(?<=[a-z]{3})(?=A [a-z])|(?<=[a-z]{2}[.!?])(?=[A-Z]{2,}\b(?!\.[A-Za-z])|[A-Z]\d)/g;
+const unglue = line => line.replace(/\bUser:([A-Za-z0-9.-]+(?:_[A-Za-z0-9.-]+)*)/g, (_, name) => name.replace(/_/g, ' ')).replace(/(?<=[a-z]):(?=[A-Z][a-z]|["“][A-Z])/g, ': ')
   .replace(/(?<=[a-z0-9)\]”"’][.!?])(?=[A-Z][a-z])/g, '\n').replace(GLUED_LINES, '\n').replace(GLUED_MORE, '\n');
 function lines(html) {
   const text = entities(String(html || '').replace(/\r/g, '').replace(/<br\s*\/?>|<\/?p\b[^>]*>|<\/?li\b[^>]*>|<\/?div\b[^>]*>|<\/h\d>/gi, '\n').replace(/<[^>]+>/g, ' '));
   return text.split('\n').flatMap(l => unglue(l.replace(/[^\S\n]+/g, ' ').trim()).split('\n')).map(l => l.trim())
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+// A file page whose description field holds only a file name ("RASSOR_Excavation_Testing_Timelapse",
+// "jsc2026m000960_Go_Flight_Zebulon_Scoville_SOCIAL") or an uploader's test word ("TestA") gives no description: the
+// video has none, as 17 others have none. A one-word description that is a word ("Woolwich", "Jell-O") stays.
+const noFileName = text => /^\S+$/.test(text) && (text.includes('_') || /^test[a-z0-9]?$/i.test(text)) ? '' : text;
 // Shortened to at most max characters at the end of a line or a sentence, keeping the line breaks; a text with no such
 // end inside the limit is cut at a word, with "…".
 const shorten = (text, max) => {
@@ -367,6 +376,13 @@ function fileText(t, description) {
     .replace(/\bCrew(\d{1,2})\b/g, 'Crew-$1').replace(/\bpia(\d{5})\b/g, 'PIA$1')
     .replace(/\b(1[0-2]|[1-9])-([12]\d|3[01]|[1-9])-(20\d\d)\b/g, (_, m, d, y) => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1] + ' ' + d + ', ' + y).replace(/\(Episode -(\d+)\)/g, '(Episode $1)').replace(/-News-Conference\b/g, ' News Conference');
   const said = norm(description || '');
+  // A web address whose dots the file name lost ("SpaceFlightNow com", "images NASA gov"), written as the file page's own
+  // description writes it ("spaceflightnow.com", "images.NASA.gov"); only where the description has it.
+  t = t.replace(/((?:[A-Za-z0-9-]+ ){1,3})(com|org|gov|net|edu)\b/g, (whole, words, tld) => {
+    const w = words.trim().split(' ');
+    for (let k = w.length; k >= 1; k--) { const dom = w.slice(-k).join('.') + '.' + tld; if (said.includes(dom.toLowerCase())) return [...w.slice(0, -k), dom].join(' '); }
+    return whole;
+  });
   const colon = t.replace(/(?<=\w)- /g, ': ');
   if (colon !== t && said.includes(norm(colon))) t = colon;
   const asked = t.replace(/-\s*$/, '?');
@@ -643,7 +659,7 @@ async function main() {
       const text = lines(w.e.ImageDescription?.value).replace(/^Description\s*/i, ''), shown = displayTitle(w.page.title, photoId(w.e.Credit?.value), text);
       titled.set('vid-c' + w.page.pageid, shown);
       videos.push({video_id: 'vid-c' + w.page.pageid, channel_id: 'ch-' + o.key, title: shown.title,
-        description: shorten(text, 420), duration_s: Math.max(1, Math.round(w.v.duration)),
+        description: shorten(noFileName(text), 420), duration_s: Math.max(1, Math.round(w.v.duration)),
         published_at: at(w.day, w.v.timestamp), published_day: w.day, width: w.v.width, height: w.v.height, chapters: [],
         transcript: t ? t.cues : null,
         commons_categories: strip(w.e.Categories?.value).split('|').map(s => s.trim()).filter(Boolean).slice(0, 12),
@@ -654,7 +670,9 @@ async function main() {
     }
   }
   // DISTINCT: groups that removing the identifiers made collide, whose files differ in real words: each takes those words
-  // from its own file name or file page, never a suffix written for Kitewatch (the reviewer's rule of 2026-12-16). Groups whose files
+  // from its own file name or file page (the reviewer's rule of 2026-12-16); fileText() and displayTitle() also write a file
+  // label in words ("(no voice-over)") and a lost character back, and the validation report lists every such title with its
+  // source text. Groups whose files
   // differ only in NASA's asset ID or a file label ("TL", "BROLL", "v3") keep NASA's one title, as NASA published them.
   // A clip whose own bracket holds a file fragment takes the words its file page gives ("360 camera").
   const DISTINCT = {

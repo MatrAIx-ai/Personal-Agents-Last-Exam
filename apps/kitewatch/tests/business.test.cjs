@@ -1510,9 +1510,28 @@ test('Topics: a topic names the video\'s subject; channels that span several fie
     astronomy: ['vid-c194977284', 'vid-c187626181'], 'earth-science': ['vid-c187787019', 'vid-c187682466', 'vid-c199786889', 'vid-c203158679', 'vid-c203686104', 'vid-c187695245', 'vid-p-o4oN9uLHFPfd5yQhQNpTzi'],
     launches: ['vid-c187694888', 'vid-c187620117', 'vid-c196661324', 'vid-p-qFGMGmjhVhdjeq4PRJ4Cr7', 'vid-c173636833', 'vid-c187582482'], moon: ['vid-c199786889', 'vid-c196748819', 'vid-p-hrbEwHjBvCwoMDuTdjbR3N'],
     skywatching: ['vid-c171877424'], telescopes: ['vid-c175963279'], maps: ['vid-c175165487'], animation: ['vid-c187815973', 'vid-p-oU5Hcn7Mearzec5tToi3to'],
-    aeronautics: ['vid-c187728786', 'vid-c187584809']};
-  for (const [topic, list] of Object.entries(absent)) for (const id of list) assert.ok(!has(id, topic), id + ' is not ' + topic + ': ' + t(id));
+    aeronautics: ['vid-c187728786', 'vid-c187584809'],
+    // flight directors are no astronauts; Earth's magnetosphere and its "halo" are heliophysics; a harvest, a rover test, a sea
+    // recovery test, a splashdown and a fuel transfer in orbit are no launch
+    astronauts: ['vid-c200107471', 'vid-c202801667', 'vid-c201164976'], 'earth-science ': ['vid-c170138561', 'vid-c175258421', 'vid-c190973316', 'vid-c170219737'],
+    'launches ': ['vid-c188843732', 'vid-c187154273', 'vid-c187627856', 'vid-c190617766', 'vid-c187626478']};
+  for (const [topic, list] of Object.entries(absent)) for (const id of list) assert.ok(!has(id, topic.trim()), id + ' is not ' + topic + ': ' + t(id));
   const present = {'earth-science': ['vid-c199787954', 'vid-c171877424', 'vid-c162094600', 'vid-c169784914', 'vid-c188758628'], sun: ['vid-c169691523', 'vid-c160731434'],
     telescopes: ['vid-c170797384', 'vid-c187803814'], aeronautics: ['vid-c187620117', 'vid-c173636833'], astronomy: ['vid-c187154578'], launches: ['vid-c187800459']};
   for (const [topic, list] of Object.entries(present)) for (const id of list) assert.ok(has(id, topic), id + ' is ' + topic + ': ' + t(id));
+});
+
+// ---- Text residue (the re-review's must-fixes 6 and 7): no file residue in a title, no glued line in a description ----
+test('Text residue: titles carry no file residue and descriptions no glued line, file name or test word, in either seed', () => {
+  const seeds = [require('../data/evaluation/seed.json'), require('../data/evaluation/joss/seed.json')];
+  // A line run into the next (a lower-case letter or a full stop into a capital, a code, a quote or an upper-case opening),
+  // outside web addresses.
+  const GLUE = /[a-z](?:NASA\b|B-?ROLL\b|TRT:)|[a-z]["“][A-Z]|[a-z]{3}A [a-z]|[a-z]{2}[.!?](?:[A-Z]{2,}\b(?!\.[A-Za-z])|[A-Z]\d)|[a-z0-9)\]”"’][.!?][A-Z][a-z]|[a-z]:["“]?[A-Z][a-z]/;
+  const RESIDUE = /\bU S\b|\b\d{3,4}p\b|\b\d+ ?fps\b|\b(?:SOCIAL|NoTxt|BROLL|broll)\b|~orig|_|\b[A-Za-z]+ (?:com|gov|org)\b|\b\d{1,2}-\d{1,2}-20\d\d\b|\bpia\d/;
+  for (const seed of seeds) for (const v of seed.videos) {
+    assert.ok(!RESIDUE.test(v.title), 'title residue: ' + v.video_id + ' ' + v.title);
+    const d = v.description || '', m = GLUE.exec(d);
+    if (m) assert.ok(/https?:|www\.|\.(?:com|org|gov|net)\b/.test(d.slice(Math.max(0, m.index - 40), m.index + 20)), 'glued line: ' + v.video_id + ' …' + d.slice(Math.max(0, m.index - 20), m.index + 20) + '…');
+    assert.ok(!(/^\S+$/.test(d) && (d.includes('_') || /^test[a-z0-9]?$/i.test(d))), 'a file name or test word as the description: ' + v.video_id);
+  }
 });

@@ -265,6 +265,10 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .kw-progress{display:none;position:fixed;left:0;top:0;height:3px;width:100%;z-index:20;background:linear-gradient(90deg,#f00 0 40%,transparent 40%);background-size:250% 100%;animation:kwbar 1.1s linear infinite}
 #app[data-loading] .kw-progress{display:block}
 #app[data-loading=view] .kw-main{opacity:.45;transition:opacity .15s}
+/* A read outside a page change (a panel's search, a check, a preview, the Save dialog's list): the part it will replace
+   stays, dimmed, with "Loading…" beside it, under the same bar. */
+[data-reading] > :not([data-reading-label]){opacity:.45;transition:opacity .15s}
+.reading{margin:6px 0;font-size:13px;color:#606060}
 @keyframes kwbar{from{background-position:100% 0}to{background-position:-150% 0}}
 .sk-card i{display:block;background:#e3e7eb;border-radius:8px}
 .sk-thumb{aspect-ratio:16/9;border-radius:12px!important;margin-bottom:10px}
@@ -760,7 +764,8 @@ function setGuide(open, view, chosen = false) {
 // to ☰, and a click outside it closes it, as YouTube's does.
 const guideDrawer = () => root.dataset.guide === 'open' && (PHONE.matches || root.dataset.view === 'video');
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && guideDrawer()) { setGuide(false, root.dataset.view); guideButton.focus(); } });
-document.addEventListener('click', e => { if (guideDrawer() && !nav.contains(e.target) && !guideButton.contains(e.target)) setGuide(false, root.dataset.view); });
+// In the capture phase, so that a click on a control that keeps its click to itself (the bell, a card's ⋮) closes it too.
+document.addEventListener('click', e => { if (guideDrawer() && !nav.contains(e.target) && !guideButton.contains(e.target)) setGuide(false, root.dataset.view); }, true);
 const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
@@ -823,6 +828,23 @@ function fail(error, box) {
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+}
+// A read outside a page change (the Save dialog's playlists, the history range's preview, the Supervision check and the
+// search as the child, with its Show more): the part it will replace keeps what it shows, dimmed, with "Loading…" beside
+// it ([data-reading]), the loading bar runs (#app[data-loading=part]) and the page is busy, until the read has answered.
+let readsOut = 0;
+async function readInPlace(box, task) {
+  readsOut++;
+  if (!root.dataset.loading) root.dataset.loading = 'part';
+  root.setAttribute('aria-busy', 'true');
+  const label = el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, 'Loading…');
+  if (box) { box.dataset.reading = ''; box.prepend(label); }
+  try { return await task(); }
+  finally {
+    label.remove();
+    if (box) delete box.dataset.reading;
+    if (--readsOut === 0) { if (root.dataset.loading === 'part') delete root.dataset.loading; if (!refreshing && !busy) root.setAttribute('aria-busy', 'false'); }
+  }
 }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 // `focus` names the control that gets the focus back once the page has rendered again (the button that opened the panel
@@ -1165,10 +1187,14 @@ async function showChannel(r) {
 // ---------- Watch page: artwork where the player is; title, channel, Save; description and chapters; transcript beside;
 // comments below ----------
 async function saveDialog(v) {
-  const {playlists} = await call(T.playlists, {video_id: v.video_id});
+  let playlists;
+  try { ({playlists} = await readInPlace(page.querySelector('[data-action=save]')?.parentElement, () => call(T.playlists, {video_id: v.video_id}))); }
+  catch (error) { fail(error); return; }
   const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', placeholder: 'Playlist name'}), privacy = select('privacy', Object.entries(PRIVACY), 'private');
   const toggle = async (p, on) => {
-    const {playlist} = await call(T.playlist, {playlist_id: p.playlist_id});
+    let playlist;
+    try { ({playlist} = await readInPlace(dialog.querySelector('.save-list'), () => call(T.playlist, {playlist_id: p.playlist_id}))); }
+    catch (error) { fail(error, box); return; }
     const ids = playlist.items.map(i => i.video.video_id), next = on ? [...ids, v.video_id] : ids.filter(id => id !== v.video_id);
     dialog.close();
     await write(T.updatePlaylist, {id: p.playlist_id, patch: {video_ids: next}}, {done: (on ? 'Saved to ' : 'Removed from ') + p.name + '.', focus: '[data-action=save]'});
@@ -1448,14 +1474,15 @@ async function showHistory(r) {
   const nextDay = d => new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
   const readRange = () => { const a = instantOf(from.value + 'T00:00'), b = to.value ? instantOf(nextDay(to.value) + 'T00:00') : null; return a == null || b == null ? null : {from: zonedIso(a), to: zonedIso(b)}; };
   const previewRange = async () => {
-    rangeBox.textContent = ''; delete rangeBox.dataset.code; preview.replaceChildren();
-    if (!from.value || !to.value) { rangeBox.textContent = 'Pick both a first and a last day.'; return; }
-    if (!dayOk(from.value) || !dayOk(to.value)) { rangeBox.textContent = 'Pick days from January 1, 2000 to today.'; rangeBox.dataset.code = 'out_of_bounds'; return; }
+    rangeBox.textContent = ''; delete rangeBox.dataset.code;
+    if (!from.value || !to.value) { preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
+    if (!dayOk(from.value) || !dayOk(to.value)) { preview.replaceChildren(); rangeBox.textContent = 'Pick days from January 1, 2000 to today.'; rangeBox.dataset.code = 'out_of_bounds'; return; }
     const range = readRange();
-    if (!range) { rangeBox.textContent = 'Pick both a first and a last day.'; return; }
+    if (!range) { preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
     ui.range = {from: from.value, to: to.value};
     try {
-      const found = await call(T.history, {from: range.from, to: range.to, limit: 5});
+      // The preview shown before stays, dimmed, while the new one is read.
+      const found = await readInPlace(preview, () => call(T.history, {from: range.from, to: range.to, limit: 5}));
       say('Preview: ' + plural(found.total, 'row') + ' in that range.');
       preview.replaceChildren(...[el('p', {}, el('strong', {}, plural(found.total, 'row')), ' from ', timeEl(range.from), ' up to ', timeEl(range.to), '.'),
         ...found.rows.map(x => el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at))),
@@ -1598,11 +1625,13 @@ async function showSupervision(r) {
   const checkOut = el('div', {class: 'check-out', 'data-check': ''});
   const runCheck = async () => {
     ui.checkQuery = checkInput.value.trim();
-    checkOut.replaceChildren();
     if (!ui.checkQuery) { checkOut.replaceChildren(el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.')); return; }
     if (ui.checkQuery.length > QUERY_MAX) { checkOut.replaceChildren(el('p', {class: 'inline-error', 'data-check-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
-    const {videos, total} = await call(T.videos, {query: ui.checkQuery, limit: 5});
-    const results = await Promise.all(videos.map(v => call(T.check, {supervised_id: s.supervised_id, video_id: v.video_id}).then(x => [v, x.check])));
+    // What the check showed before stays, dimmed, while the new one is read.
+    const {videos, total, results} = await readInPlace(checkOut, async () => {
+      const found = await call(T.videos, {query: ui.checkQuery, limit: 5});
+      return {...found, results: await Promise.all(found.videos.map(v => call(T.check, {supervised_id: s.supervised_id, video_id: v.video_id}).then(x => [v, x.check])))};
+    });
     checkOut.replaceChildren(...(total > videos.length ? [el('p', {class: 'muted', 'data-check-count': ''}, 'The first ' + videos.length + ' of ' + plural(total, 'matching video') + '; add words to narrow it.')] : []),
       ...(results.length ? results.map(([v, c]) => el('p', {'data-check-video': v.video_id, 'data-visible': String(c.visible)},
       el('span', {class: 'badge', 'data-kind': c.visible ? 'ok' : 'blocked'}, c.visible ? 'Visible to ' + name : 'Hidden from ' + name), ' ', v.title, ' · ', v.channel_name, ' · ', levelText(v),
@@ -1614,12 +1643,12 @@ async function showSupervision(r) {
   const runChildSearch = async () => {
     if (ui.childQuery !== asChild.value.trim()) ui.childLimit = 10;
     ui.childQuery = asChild.value.trim();
-    childOut.replaceChildren();
     if (!ui.childQuery) { childOut.replaceChildren(el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.')); return; }
     if (ui.childQuery.length > QUERY_MAX) { childOut.replaceChildren(el('p', {class: 'inline-error', 'data-child-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
     const want = ui.childLimit || 10;
     // Read as the child, in the search's own order (the videos with the words in their title first), ten more at a time to the end.
-    const {videos: shown, total} = await searchRange({query: ui.childQuery, as_supervised_id: s.supervised_id}, 0, want);
+    // The results shown before (a first page, before Show more) stay, dimmed, while the next are read.
+    const {videos: shown, total} = await readInPlace(childOut, () => searchRange({query: ui.childQuery, as_supervised_id: s.supervised_id}, 0, want));
     const row = v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v));
     childOut.replaceChildren(el('p', {class: 'muted', 'data-child-count': ''}, total
         ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')

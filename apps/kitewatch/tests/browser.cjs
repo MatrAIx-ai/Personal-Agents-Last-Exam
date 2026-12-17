@@ -198,7 +198,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       report.requests.push(entry);
       if (kind) retryable.push({entry, page, sig, t});
     });
-    page.on('requestfailed', r => { const error = r.failure()?.errorText || ''; report.requests.push({run: h.run, error, path: new URL(r.url()).pathname, expected: error === 'net::ERR_ABORTED' || page.expected.some(x => x.test(error))}); });
+    // The page's navigations (Playwright's framenavigated: a goto, a reload, and every address change inside the page, each
+    // made by the test or by the page answering the test's action). An aborted request (net::ERR_ABORTED) is expected
+    // only inside the window one of them opens (NAV_WINDOW_MS, classified at the end); any other abort is a failure.
+    page.navs = [];
+    page.on('framenavigated', f => { if (f === page.mainFrame()) page.navs.push(Date.now()); });
+    page.on('requestfailed', r => { const error = r.failure()?.errorText || ''; report.requests.push({run: h.run, page: page.kwId, t: Date.now(), route: new URL(page.url()).hash, type: r.resourceType(), error,
+      path: new URL(r.url()).pathname, expected: error !== 'net::ERR_ABORTED' && page.expected.some(x => x.test(error))}); });
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -1912,6 +1918,71 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         && (await count(page, '[data-playlists] [data-playlist="' + again[0].playlist_id + '"]')) === 1 && (await count(page, '[data-toast-error], #toast[data-error]')) === 0);
       return 'Created, deleted and created again at ' + clockBefore + '; listed once (' + plural(await count(page, '[data-playlists] [data-playlist]'), 'playlist') + ' in all)';
     });
+    // Reads outside a page change (the watch page's Save, the History range's Preview, the Supervision check, and search as
+    // the child with its Show more), each read held 1.5 s: what the part showed stays, dimmed, with "Loading…" beside it,
+    // under the loading bar, and the page is busy; all of it goes once the read has answered.
+    const partCue = {};
+    for (const [w, p] of widths) {
+      let held = null;
+      await p.route('**/api/call', async r => { if (held && r.request().postDataJSON()?.name === held) await new Promise(res => setTimeout(res, 1500)); return r.continue(); });
+      const cueNow = () => p.evaluate(() => { const box = document.querySelector('[data-reading]'), kid = box && box.querySelector(':scope > :not([data-reading-label])');
+        return {loading: document.querySelector('#app').dataset.loading || null, busy: document.querySelector('#app').getAttribute('aria-busy'), bar: getComputedStyle(document.querySelector('.kw-progress')).display !== 'none',
+          label: document.querySelector('[data-reading-label]')?.textContent || null, kept: box ? box.querySelectorAll(':scope > :not([data-reading-label])').length : 0, dim: kid ? Number(getComputedStyle(kid).opacity) : null}; });
+      const held15 = async (name, action) => {
+        held = K(name); await action();
+        await p.waitForSelector('[data-reading-label]'); await p.waitForTimeout(400);   // the dim fades in over 0.15 s
+        const during = await cueNow();
+        await p.waitForSelector('[data-reading-label]', {state: 'detached'}); held = null; await settled(p); await p.waitForTimeout(250);
+        return {during, after: await cueNow()};
+      };
+      const x = {};
+      await route(p, '#/video/' + CARD);
+      x.save = await held15('playlists.list', () => p.click('[data-action=save]'));
+      await p.waitForSelector('dialog[open]'); x.saveDialog = true; await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('dialog').open);
+      await route(p, '#/history');
+      const days = (f, t) => p.evaluate(([f, t]) => { for (const [n, v] of [['from', f], ['to', t]]) { const i = document.querySelector('[data-range] input[name=' + n + ']'); i.value = v; i.dispatchEvent(new Event('input', {bubbles: true})); } }, [f, t]);
+      await days('2026-11-21', '2026-11-21'); await p.click('[data-action=preview-range]'); await p.waitForSelector('[data-range-preview] strong');
+      await days('2026-11-20', '2026-11-21');
+      x.preview = await held15('history.list', () => p.click('[data-action=preview-range]'));
+      await route(p, '#/supervision');
+      await p.fill('[name=check-query]', 'moon'); await p.click('[data-action=check]'); await p.waitForSelector('[data-check-video]');
+      await p.fill('[name=check-query]', 'mars');
+      x.check = await held15('videos.search', () => p.click('[data-action=check]'));
+      await p.fill('[name=as-child]', 'space'); await p.click('[data-action=child-search]'); await p.waitForSelector('[data-child-result]');
+      const firstPage = await count(p, '[data-child-result]');
+      x.more = await held15('videos.search', () => p.click('[data-action=more-child-search]'));
+      x.moreAfter = {first: firstPage, now: await count(p, '[data-child-result]')};
+      await p.unroute('**/api/call');
+      partCue[w] = x;
+      await step(p, 'At ' + w + ' px, with each read held 1.5 s: Save on a watch page; Preview on History after an earlier preview; Check on Supervision after an earlier check; Search as Tali, then Show more.',
+        'While each read is out, the part keeps what it showed, dimmed, with “Loading…” beside it, under the loading bar, and the page is busy; then the dialog or the new results show, and the cue is gone.', async () => {
+        const held = c => c.during.loading === 'part' && c.during.busy === 'true' && c.during.bar && c.during.label === 'Loading…' && c.during.kept > 0 && c.during.dim < 1
+          && !c.after.loading && c.after.busy === 'false' && !c.after.bar && !c.after.label;
+        check('S9 at ' + w + ' px a read outside a page change (Save, Preview, Check, Search as the child and its Show more) keeps the part, dimmed, with “Loading…” and the loading bar, until it answers',
+          held(x.save) && x.saveDialog && held(x.preview) && held(x.check) && held(x.more) && x.moreAfter.now > x.moreAfter.first);
+        return ['save', 'preview', 'check', 'more'].map(k => k + ': ' + x[k].during.kept + ' kept at ' + x[k].during.dim + ', “' + x[k].during.label + '”, bar ' + (x[k].during.bar ? 'shown' : 'NOT shown') + ', busy ' + x[k].during.busy + '; after: ' + (x[k].after.label || x[k].after.bar ? 'NOT cleared' : 'cleared')).join('; ')
+          + '; Show more: ' + x.moreAfter.first + ' then ' + x.moreAfter.now + ' results';
+      });
+    }
+    // The guide drawer at 390 px with a click on the bell or on a card's ⋮: both keep their click to themselves, and the
+    // drawer still closes.
+    await route(phoneA, '#/home');
+    const guideOpen = () => phoneA.getAttribute('[data-action=guide]', 'aria-expanded');
+    const drawer2 = {};
+    await phoneA.click('[data-action=guide]'); drawer2.open1 = await guideOpen();
+    await phoneA.click('[data-action=bell]'); await phoneA.waitForSelector('#notif-panel footer [data-action=see-all-notices]');
+    drawer2.bell = {guide: await guideOpen(), bell: await phoneA.getAttribute('[data-action=bell]', 'aria-expanded')};
+    await phoneA.keyboard.press('Escape');
+    await phoneA.click('[data-action=guide]'); drawer2.open2 = await guideOpen();
+    await phoneA.locator('[data-feed] [data-action=menu]').first().click();
+    drawer2.menu = {guide: await guideOpen(), menus: await count(phoneA, '.popup:not([hidden])')};
+    await step(phoneA, 'At 390 px on Home, open the guide and click the bell; close the bell, open the guide again and click a card’s ⋮.',
+      'Each click closes the guide drawer, and the bell’s panel or the ⋮ menu opens.', async () => {
+      check('S9 at 390 px a click on the bell or on a card’s ⋮ closes the open guide drawer', drawer2.open1 === 'true' && drawer2.bell.guide === 'false' && drawer2.bell.bell === 'true'
+        && drawer2.open2 === 'true' && drawer2.menu.guide === 'false' && drawer2.menu.menus === 1);
+      return 'Bell: guide ' + (drawer2.bell.guide === 'false' ? 'closed' : 'OPEN') + ', panel open; ⋮: guide ' + (drawer2.menu.guide === 'false' ? 'closed' : 'OPEN') + ', ' + drawer2.menu.menus + ' menu open';
+    });
+    await phoneA.evaluate(() => document.body.click());
     await phoneA.context().close();
 
     // ================= Run B: an early-clock run, for empty states =================
@@ -2312,6 +2383,17 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Each provoked failure is recorded with the message shown and the recovery (' + report.expected_failures.length + ')',
       report.expected_failures.length >= 7 && report.expected_failures.every(f => f.failure && f.shown && f.recovery));
+    // Aborted requests in their own bucket: expected only within NAV_WINDOW_MS after a navigation of the same page.
+    const NAV_WINDOW_MS = 2000;   // in a rehearsal every abort came within 488 ms of its navigation
+    report.aborted = {window_ms: NAV_WINDOW_MS, total: 0, in_navigation_windows: 0, by_type: {}, outside: []};
+    for (const q of report.requests.filter(x => x.error === 'net::ERR_ABORTED')) {
+      const navs = pages.find(p => p.kwId === q.page)?.navs || [], since = navs.filter(t => t <= q.t).map(t => q.t - t);
+      q.after_navigation_ms = since.length ? Math.min(...since) : null;
+      report.aborted.total++; report.aborted.by_type[q.type] = (report.aborted.by_type[q.type] || 0) + 1;
+      if (q.after_navigation_ms != null && q.after_navigation_ms <= NAV_WINDOW_MS) { q.expected = true; report.aborted.in_navigation_windows++; }
+      else { q.expected = false; report.aborted.outside.push({route: q.route, path: q.path, type: q.type, after_navigation_ms: q.after_navigation_ms}); }
+    }
+    check('Every aborted request falls inside a window opened by a navigation of its page (' + report.aborted.in_navigation_windows + ' of ' + report.aborted.total + ')', report.aborted.outside.length === 0);
     const failedRequests = report.requests.filter(x => !x.expected);
     check('No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock, lock-403, tool-discovery or timeout answers the page recovered from by asking again', failedRequests.length === 0);
     report.passed = true;

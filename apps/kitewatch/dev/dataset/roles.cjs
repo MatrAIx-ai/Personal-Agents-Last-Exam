@@ -18,10 +18,10 @@ const P = require('./scenario.cjs');
 // ---------- Channels ----------
 const CHANNELS = {
   'ch-nasa-jpl': {topics: ['space', 'astronomy'], videos: ['space'], level: 'all'},
-  'ch-nasa-kennedy': {topics: ['space', 'launches'], level: 'all', notDefault: /\bswearing[- ]in\b|\bceremony\b|\bcermony\b|\bawards?\b|\bawardees\b|\bwildlife\b|\bremembrance\b|\bvpp\b|\baboard iss\b|\bexperiment\b|\bconversation with\b|\bmoon base\b/i,
+  'ch-nasa-kennedy': {topics: ['space', 'launches'], level: 'all', notDefault: /\bswearing[- ]in\b|\bceremony\b|\bcermony\b|\bawards?\b|\bawardees\b|\bwildlife\b|\bremembrance\b|\bvpp\b|\baboard iss\b|\bexperiment\b|\bconversation with\b|\bmoon base\b|\bharvest\b|\brassor\b|\bswamp works\b|\brecovery test\b|\bsplashdown\b/i,
     picture: {file: 'Falcon 9 Intelsat G-37 Launch (7950363).jpg', what: 'a Falcon 9 launch at night from Space Launch Complex 40, Cape Canaveral Space Force Station, Florida (2023)', instead: 'the photograph Wikidata gives (P18), which shows NASA\'s insignia on the Vehicle Assembly Building'}},
   'ch-nasa-goddard': {topics: ['space', 'earth-science'], videos: ['space'], level: 'all'},
-  'ch-nasa-johnson': {topics: ['space', 'astronauts'], level: 'all', notDefault: /\bsurprisingly stem\b/i},
+  'ch-nasa-johnson': {topics: ['space', 'astronauts'], level: 'all', notDefault: /\bsurprisingly stem\b|\bgo,? flight\b|\bflight director\b/i},
   'ch-nasa': {topics: ['space', 'aeronautics'], videos: ['space'], level: 'all'},
   'ch-esa': {topics: ['space', 'earth-science'], videos: ['space'], level: 'all',
     picture: {file: 'ESA Malargüe tracking station ESA15562091.jpeg', what: 'ESA\'s deep-space antenna at Malargüe, Argentina', instead: 'the photograph Wikidata gives (P18), which shows the ESA logo on its headquarters'}},
@@ -71,8 +71,8 @@ const CHANNELS = {
 // (aeronautics, earth-science, astronomy) only from words of their title, like any other topic: a Hubble video on
 // Goddard's channel is no earth science, and an Artemis broadcast on NASA's is no aeronautics. Kennedy's launch processing
 // and Johnson's human spaceflight are the subject of nearly every video they publish, so their second topic stays the
-// default, except for the titles `notDefault` names (a swearing-in, an award, wildlife, an experiment aboard the station,
-// a staff profile).
+// default, except for the titles `notDefault` names (a swearing-in, an award, wildlife, an experiment, a field or
+// recovery test, a splashdown, a harvest, a staff profile such as "Surprisingly STEM" or a flight director's "Go Flight").
 // Then up to two more topics (four in all) from whole words of the title (and PeerTube tags), in TITLE_TOPICS order.
 // A word adds a topic only on a channel of that field: the space words (Mars, Moon, Sun, telescopes, launches,
 // astronauts, astronomy, skywatching, aeronautics) only on a space channel that is not fiction (one whose topics include
@@ -102,13 +102,13 @@ const TITLE_TOPICS = [
   rule(/\bmoon\b|\blunar\b|\bartemis\b/i, 'moon', SPACE, {not: /\bmoon-like\b|\b(?:jupiter|saturn|uranus|neptune|pluto)['’]s [\w\s]*?\bmoons?\b(?: \w+)?|\bmoons? (?:europa|titan|enceladus|ganymede|callisto|io|triton)\b/gi}),
   rule(/\bsun\b|\bsolar\b|\bheliospher\w*|\bcorona(l)?\b|\bsunspots?\b/i, 'sun', SPACE, {not: /\bsolar (?:arrays?|array wings?|panels?|park|power|cells?|energy|farm)\b|\bsun ?sets?\b|\bsunset\b|\bsunrise\b/gi}),
   rule(/\btelescopes?\b|\bwebb\b|\bhubble\b|\broman space|\bchandra\b|\bxrism\b|\bnustar\b|\bspherex\b|\beuclid\b|\bgaia\b|\bplato['’]s\b|\bobservator(y|ies)\b/i, 'telescopes', SPACE, {veto: /\blandsat/i}),
-  rule(/\b(pre)?launch(es|ed|ing)?\b|\brockets?\b|\bliftoff\b|\blift-off\b|\bboosters?\b|\bfalcon\b|\bstarship\b|\bsls\b/i, 'launches', SPACE, {not: /\blaunching (?:the future|america)\b|\brocket (?:plane|research aircraft)\b/gi}),
+  rule(/\b(pre)?launch(es|ed|ing)?\b|\brockets?\b|\bliftoff\b|\blift-off\b|\bboosters?\b|\bfalcon\b|\bstarship\b|\bsls\b/i, 'launches', SPACE, {not: /\blaunching (?:the future|america)\b|\brocket (?:plane|research aircraft|fuel)\b/gi}),
   rule(/\bastronauts?\b|\bspacewalk(s|ing|ers?)?\b|\bcrew\b|\bspace station\b|\biss\b/i, 'astronauts', SPACE),
   rule(/\bgalax(y|ies)\b|\bnebula[es]?\b|\bblack holes?\b|\bexoplanets?\b|\bcomets?\b|\basteroids?\b|\bmeteors?\b|\beclipses?\b|\baurora[es]?\b|\bsupernova[es]?\b|\bstars?\b|\bskywatching\b|\bquasars?\b|\bpulsars?\b|\bmilky way\b|\bcosmic\b|\bastrophysics\b/i, 'astronomy', SPACE, {not: /\bstar (?:talk|site)\b|\bvpp star\b/gi}),
   rule(/\bskywatching\b|\bwhat's up\b|\bnight sky\b/i, 'skywatching', SPACE, {veto: /\bblack marble\b/i}),
   rule(/\boceans?\b|\bsea level\b/i, 'earth-science', topics => NOT_FICTION(topics) && !topics.includes('ocean'), {veto: OTHER_WORLD}),
   rule(/\bearth\b|\bclimate\b|\bhurricanes?\b|\bstorms?\b|\bwildfires?\b|\bglaciers?\b|\bice\b|\brivers?\b|\bfloods?\b|\bflooding\b|\bvegetation\b|\bforests?\b|\bdroughts?\b|\btornado(?:es)?\b|(?<!space )\bweather\b|\bair quality\b|\baerosols?\b|\bcarbon dioxide\b|\bsea (?:surface|ice)\b|\bbiosphere\b|\bcoastal\b|\bbiomass\b|\bplants\b|\bdrinking water\b|\bwater storage\b|\bfires\b|\bmethane\b|\bgreenhouse\b|\bglobal temperatures?\b|\btemperature anomal\w*|\bminerals?\b|\bgeolog\w*|\b(?:black|blue) marble\b/i, 'earth-science', NOT_FICTION,
-    {veto: OTHER_WORLD, not: /\b(?:from|to|around|beyond|leaves|leaving|orbiting|reaches)\s+(?:the\s+)?earth\b|\bearth to space\b|\bearth (?:gravity assist|flyby|fly-by|swing-?by)\b|\bearth['’]s (?:space weather|magnetic|magnetosphere|magnetotail)\w*|\bice mining\b|\bpolar ice experiment\b|\bstorm(?:s)? (?:of|on) the sun\b|\bgeomagnetic storms?\b|\bsolar storms?\b/gi}),
+    {veto: OTHER_WORLD, not: /\b(?:from|to|around|above|surrounding|encircling|beyond|leaves|leaving|orbiting|reaches)\s+(?:the\s+)?earth\b|\bearth to space\b|\bearth (?:gravity assist|flyby|fly-by|swing-?by)\b|\bearth['’]s (?:space weather|magnetic|magnetosphere|magnetotail|polar cusps)\w*|\bice mining\b|\bpolar ice experiment\b|\bstorm(?:s)? (?:of|on) the sun\b|\bgeomagnetic storms?\b|\bsolar storms?\b/gi}),
   // Earth-observing missions by name, only on a space channel ("PACE" in a synthetic biology talk is phage-assisted evolution).
   rule(/\blandsat\b|\bicesat(?:-2)?\b/i, 'earth-science', SPACE, {veto: OTHER_WORLD, cased: EARTH_MISSIONS}),
   rule(/\baircraft\b|\baeronaut\w*|\bx-\d+\b|\bsupersonic\b|\bflight test\b|\bwind tunnel\b|\bairplanes?\b|\bplanes?\b|\baviation\b|\bhelicopters?\b|\ber-2\b|\bwb-57\b|\bg-i[il]{2}\b|\bnaca\b|\bair taxi\b|\bking air\b|\bfuture of flight\b/i, 'aeronautics', SPACE, {not: /\bnational aeronautics and space administration\b/gi, veto: /\blaunch (?:view|coverage)\b/i}),
