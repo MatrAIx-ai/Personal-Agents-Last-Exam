@@ -77,6 +77,6 @@ Separate:
 
 For each core workflow, write a precondition → action/event → expected business outcome → relevant failure/control example. Record source, finding, consequence, requested change and follow-up evidence. Existing author questions are acknowledged as open decisions, not misrepresented as omissions.
 
-Recommend ready for scope approval, needs design changes, or insufficient evidence. The recommendation does not itself approve or merge. Substantial scope changes require another design review. Do not invent numeric proposal thresholds or reuse Task three-model/difficulty requirements as Environment proposal gates.
+Recommend ready for scope approval, needs design changes, or insufficient evidence. The recommendation does not itself approve or merge. Review subsequent scope changes during implementation against the original approved plan. Do not invent numeric proposal thresholds or reuse Task three-model/difficulty requirements as Environment proposal gates.
 
 After implementation, apply the separate [App acceptance review](app-implementation.md).
