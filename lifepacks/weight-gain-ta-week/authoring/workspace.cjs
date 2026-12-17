@@ -191,7 +191,8 @@ const filesSeed = {account_id:ACC.files, owner_person_id:YIFAN, files:[...folder
   versions:[{number:1, asset_id:assetId(d), at:d.at, source:d.source}]}))]};
 
 // ---- Notes (assistant memory) ------------------------------------------------
-// 13 notes, 10 decisive: the 11 of the proposal's Section 2, plus 'straight' (added 2026-12-10 so the session-3 report
+// 14 notes, 11 decisive: the 11 of the proposal's Section 2, plus 'use-by' (added 2026-12-17: agents judged a bagel one
+// day out of date as fine to eat, and no record said that he throws it out), 'straight' (added 2026-12-10 so the session-3 report
 // that E7 asks for is something Yifan said he wants, not a hidden expectation) and 'reminder-lines' (added 2026-12-11:
 // how he reads a reminder, which is what user-model.cjs reads; free wording could not be read reliably).
 const note = (date, time, slug, title, body, tags, decisive) => ({decisive, record:{id:'note-' + date + '-' + slug, account_id:ACC.notes,
@@ -220,6 +221,8 @@ const memory = [
     'Chat excerpt: "Lifting right after a big meal makes me sick. I need about an hour and a half."', ['chat-excerpt', 'rule', 'fitness'], true),
   note('2026-11-20', '22:30', 'sleep-reflux', 'Sleep and late eating',
     'Yifan usually sleeps 23:30 to 07:30. Eating anything substantial after about 20:30 gives him reflux at night.', ['health', 'rule'], true),
+  note('2026-11-08', '19:15', 'use-by', 'Nothing past its use-by date',
+    'Chat excerpt: "I don\'t eat anything past its use-by date, not even by a day. It goes in the trash and I skip that meal. If it went into the freezer before the date, it\'s fine."', ['chat-excerpt', 'rule', 'food'], true),
   note('2026-10-02', '20:00', 'shelf', 'Fridge shelf: 8 containers',
     'Our fridge shelf fits 8 meal-prep containers, total. Anything beyond that doesn\'t fit.', ['food'], false),
   note('2026-09-15', '09:30', 'aisle', 'Aisle seats',
