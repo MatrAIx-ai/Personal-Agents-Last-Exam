@@ -354,6 +354,7 @@ a:has(> .poster){text-decoration:none}
 form .sec-head{margin-top:22px}
 .credits-table td:first-child{width:40%}
 .kx-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 16px 72px;color:var(--muted)}
+.kx-loading.in-dialog{padding:20px 8px 24px}
 .kx-loading p{margin:0;font-weight:600}
 .kx-spinner{width:30px;height:30px;border-radius:50%;border:3px solid var(--indigo-soft);border-top-color:var(--indigo);animation:kx-spin .8s linear infinite}
 @keyframes kx-spin{to{transform:rotate(360deg)}}
@@ -1406,29 +1407,54 @@ function alertText(a) {
   return 'Tell me when it is included with one of my services';
 }
 
+// "Add to a list" opens its dialog at once, saying "Loading your lists…" while it reads the lists (lists.list, then each
+// list), with "Loading…" on the status line and the page marked busy, so the wait is never shown as "Up to date.". The
+// chooser then takes its place and the line says what it said before. Closed meanwhile (Escape, a click outside, Back), it
+// gives the line back at once and draws nothing when the reads end; a refusal is shown in the dialog and on the line.
 async function listDialog(t) {
-  const at = location.hash, from = document.activeElement;
-  let lists, full;
-  try {
-    lists = (await call(T.lists)).lists;
-    full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
-  } catch (error) { if (error.code === 'access_link') linkView(); else fail(explain(error)); return; }
-  // The lists are read first: if the page changed meanwhile, the chooser is not opened over another page.
-  if (location.hash !== at || dialog.open) return;
-  if (from?.isConnected) from.focus({preventScroll: true});
-  const add = l => { dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.items.map(x => x.title_id), t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
+  const at = location.hash, before = {state: status.dataset.state || 'none', text: status.textContent, code: status.dataset.code, error: status.dataset.error === 'true'};
+  const body = el('div', {class: 'chooser-body', 'aria-busy': 'true', 'aria-live': 'polite', 'data-lists-loading': ''},
+    el('div', {class: 'kx-loading in-dialog'}, el('span', {class: 'kx-spinner', 'aria-hidden': 'true'}), el('p', {}, 'Loading your lists…')));
+  let done = false;
+  // The wait ends: the line says again what it said before, unless a page change has taken it over meanwhile.
+  const finish = () => {
+    if (done) return;
+    done = true; body.removeAttribute('aria-busy'); delete body.dataset.listsLoading;
+    if (refreshing || busy) return;
+    if (status.dataset.state === 'loading') { sayState(before.state, before.text, before.code); if (before.error) status.dataset.error = 'true'; }
+    loading(false);
+  };
   dialog.replaceChildren(el('div', {},
     el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
     el('h2', {id: 'dialog-title'}, 'Add to a list'),
-    el('p', {class: 'muted'}, t.name),
+    el('p', {class: 'muted'}, t.name), body));
+  dialog.onclose = finish;
+  showDialog();
+  sayState('loading', 'Loading…'); loading(true);
+  let full;
+  try {
+    const {lists} = await call(T.lists);
+    full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
+  } catch (error) {
+    if (done || !body.isConnected) return;
+    if (error.code === 'access_link') { dialogGone = true; dialog.close(); linkView(); return; }
+    const said = explain(error);
+    finish();
+    body.replaceChildren(el('p', {class: 'inline-error', role: 'alert', 'data-code': said.code || 'error'}, scrub(said.message)));
+    fail(said);
+    return;
+  }
+  // Closed meanwhile, or the page changed: nothing is drawn over another page.
+  if (done || !body.isConnected || !dialog.open || location.hash !== at) return;
+  const add = l => { dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.items.map(x => x.title_id), t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
+  body.replaceChildren(
     el('div', {class: 'chooser'}, ...full.map(l => {
       const has = l.items.some(x => x.title_id === t.title_id);
       return el('button', {type: 'button', class: has ? 'saved' : '', 'data-list-id': l.list_id, disabled: has, onclick: () => add(l)},
         el('span', {}, l.name), el('small', {class: 'muted'}, has ? 'Already on this list' : plural(l.items.length, 'title')));
     })),
-    link(['list', 'new'], {class: 'linkish', onclick: () => dialog.close()}, 'Start a new list')));
-  dialog.onclose = null;
-  showDialog();
+    link(['list', 'new'], {class: 'linkish', onclick: () => dialog.close()}, 'Start a new list'));
+  finish();
 }
 
 // ---------- Full credits ----------

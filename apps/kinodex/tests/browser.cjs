@@ -1722,7 +1722,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return statuses.length + ' writes, all ' + [...new Set(statuses)].join(', ') + '; IDs ' + made.join(', ') + '; second active alert: ' + dupAlert + '; second open correction: ' + dupCorr + '; clock ' + at;
     }, {shot: false});
 
-    // ---------- G2: the audit of 2026-12-16 and the standard's additions of that day: status lines that say only what is
+    // ---------- G2: the audit of 2026-12-16 and the further GUI checks of that day: status lines that say only what is
     // true, records deleted elsewhere at 1360 and 390 px (Refresh, a stale write, an editor, a reset run), a soft-deleted
     // alert, view cues inside one page, the tab title on a delete, dialogs at 390 px, Enter in the list editor's Find box ----------
     sequence('g2', 'Status lines that say only what is true, records deleted elsewhere at 1360 and 390 px, view cues, the tab title on a delete, dialogs at 390 px (cycle 2 of 2026-12-16)', null);
@@ -1966,6 +1966,46 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('G10 after env.reset a stale Delete on a list made in the run: Not found, with a true line', st === 'ready' && x.view === 'not-found' && GONE_LINE.test(x.status));
       return 'env.reset ' + st + '; "' + x.status + '"';
     });
+    // "Add to a list" reads the lists before it can offer them (audit of 2026-12-16, addendum): with those reads held, every
+    // painted frame from the click until the chooser shows must show that it is loading, never "Up to date.".
+    for (const [pg, w] of [[g, '1360'], [g390, '390']]) {
+      await step(pg, 'At ' + w + ' px: hold every read of the lists (kinodex.lists.list and kinodex.lists.get) for 2.5 s, and on ' + TL.name + ' click "Add to a list"; record every painted frame until the lists show; then press Escape.',
+        'The dialog opens at once saying "Loading your lists…", with "Loading…" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says "Up to date." again. Escape closes it with the focus back on the button.', async () => {
+        await route(pg, '#/title/' + LH);
+        await pg.route('**/api/call', async r => {
+          let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ }
+          if (['kinodex.lists.list', 'kinodex.lists.get'].includes(b.name)) await new Promise(x => setTimeout(x, 2500));
+          await r.continue().catch(() => {});
+        });
+        // The sampler starts in the click's capture phase, before the page's own handler, and reads every frame after it.
+        await pg.evaluate(() => {
+          window.__frames = null;
+          document.querySelector('[data-action=add-to-list]').addEventListener('click', () => {
+            const frames = window.__frames = [], t0 = performance.now(), d = document.querySelector('dialog');
+            const tick = () => {
+              const chooser = !!d.querySelector('.chooser');
+              frames.push({at: Math.round(performance.now() - t0), open: d.open, loadingBox: !!d.querySelector('[data-lists-loading]') && /Loading your lists…/.test(d.textContent),
+                chooser, status: document.querySelector('#status').textContent, busy: document.querySelector('#app').getAttribute('aria-busy')});
+              if (!chooser) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          }, {capture: true, once: true});
+        });
+        await pg.click('[data-action=add-to-list]');
+        await pg.waitForSelector('dialog[open] .chooser [data-list-id]', {timeout: 20000});
+        await pg.unroute('**/api/call');
+        const frames = await pg.evaluate(() => window.__frames), wait = frames.filter(f => !f.chooser), last = frames.at(-1);
+        await pg.waitForFunction(() => document.querySelector('#status').dataset.state !== 'loading');
+        const after = await look(pg);
+        await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('dialog[open]'));
+        await pg.waitForFunction(() => document.activeElement === document.querySelector('[data-action=add-to-list]'), null, {timeout: 3000}).catch(() => {});
+        const focus = await pg.evaluate(() => document.activeElement === document.querySelector('[data-action=add-to-list]'));
+        check('G14 at ' + w + ' px "Add to a list" with its reads held: every frame of the wait shows the open dialog saying "Loading your lists…", "Loading…" on the line and the page busy, never "Up to date."',
+          wait.length > 0 && wait.every(f => f.open && f.loadingBox && f.status === 'Loading…' && f.busy === 'true') && !wait.some(f => f.status === 'Up to date.') && wait.at(-1).at >= 4500);
+        check('G14 at ' + w + ' px then the lists show, the line says "Up to date." again, and Escape gives the focus back to the button', last.chooser && after.status === 'Up to date.' && focus);
+        return wait.length + ' frames over ' + (wait.at(-1).at / 1000).toFixed(1) + ' s, each with the dialog open, "Loading your lists…", "Loading…" and the page busy; then the lists; line "' + after.status + '"';
+      });
+    }
 
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
