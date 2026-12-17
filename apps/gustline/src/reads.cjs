@@ -4,6 +4,7 @@ const {render, ms, instantOf, addDays} = require('./time.cjs');
 const {FIELDS, DAILY_FIELDS, DEFAULT_PROVIDER, PROVIDERS, LIMITS, INFORMATIONAL_EVENTS} = require('./catalog.cjs');
 const aqi = require('./aqi.cjs');
 const solar = require('./solar.cjs');
+const {withDerived} = require('./derive.cjs');
 
 const view = p => ({place_id: p.place_id, name: p.name, time_zone: p.time_zone});
 // Station and monitor names travel with their IDs, so a page can show the name a person knows.
@@ -46,7 +47,7 @@ function forecastGet(ctx, data, args) {
     const horizon = Math.min(ms(issuance.valid_to), ms(issuance.issued_at) + LIMITS.hourly_hours * 3600e3);
     if (to > horizon || from < ms(issuance.valid_from)) fail('outside_horizon', 'The window is outside the current issuance.');
     periods = issuance.hourly.filter(h => ms(h.start) >= from && ms(h.start) <= to)
-      .map(h => ({start: render(h.start, p.time_zone), ...convert(h, FIELDS, units)}));
+      .map(h => ({start: render(h.start, p.time_zone), ...convert(withDerived(h), FIELDS, units)}));
   } else {
     const firstDate = render(from, p.time_zone).slice(0, 10), lastDate = render(to, p.time_zone).slice(0, 10);
     if (lastDate > addDays(render(issuance.issued_at, p.time_zone).slice(0, 10), LIMITS.daily_days)) fail('outside_horizon', 'The window is beyond the daily horizon.');
@@ -68,7 +69,7 @@ function forecastHistory(ctx, data, args) {
       issuance_id: i.issuance_id, provider, issued_at: render(i.issued_at, p.time_zone),
       valid_from: render(i.valid_from, p.time_zone), valid_to: render(i.valid_to, p.time_zone),
       status: current && current.issuance_id === i.issuance_id ? 'current' : 'superseded',
-      hourly_count: i.hourly.length, daily_count: i.daily.length, products: copy(i.products || [])}));
+      hourly_count: i.hourly.length, daily_count: i.daily.length, products: copy(i.products || []), ...(i.issuer ? {issuer: i.issuer} : {})}));
   } else {
     if (!p.air_area_id) fail('no_issuance', 'This place has no air-quality area.');
     const current = currentAirIssuance(data, p.air_area_id, now);
@@ -89,7 +90,7 @@ function observationsGet(ctx, data, args) {
   const units = data.settings.units;
   const rows = data.observations.filter(o => o.station_id === p.station_id && ms(o.observed_at) >= from && ms(o.observed_at) <= to)
     .sort((a, b) => ms(a.observed_at) - ms(b.observed_at))
-    .map(o => ({observation_id: o.observation_id, observed_at: render(o.observed_at, p.time_zone), ...convert(o, FIELDS, units),
+    .map(o => ({observation_id: o.observation_id, observed_at: render(o.observed_at, p.time_zone), ...convert(withDerived(o), FIELDS, units),
       corrected: o.corrected, revisions: o.revisions.map(r => ({observation_id: r.observation_id, values: convert(r.values, FIELDS, units)}))}))
     .map(row => { for (const k of Object.keys(row)) if (row[k] === null) delete row[k]; return row; });
   return {place: view(p), station_id: p.station_id, station: stationView(data, p.station_id), as_of: render(now, p.time_zone), units, observations: rows};

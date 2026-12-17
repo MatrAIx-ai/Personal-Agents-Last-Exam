@@ -17,7 +17,8 @@ const out = path.resolve(process.env.PALE_WEB_REPORT_DIR || path.join(root, '.ar
 // Every page the App declares, with a concrete address (contribution/gui.json routes).
 const PAGES = ['/', '/forecast/pl-school', '/forecast/pl-school/graph', '/forecast/pl-school/tabular', '/forecast/pl-school/discussion',
   '/obhistory/pl-school', '/air/pl-school', '/alerts', '/alerts/aqa-77', '/places', '/rules', '/rules/new', '/rules/rule-1', '/rules/rule-1/edit',
-  '/notifications', '/settings', '/credits', '/forecast/pl-dunes', '/forecast/pl-dunes?provider=regional_office'];
+  '/notifications', '/settings', '/credits', '/forecast/pl-dunes', '/forecast/pl-dunes?provider=gustline',
+  '/forecast/pl-school/text', '/forecast/pl-school/print', '/forecast/pl-school/zone', '/forecast/pl-school?unit=si', '/forecast/pl-school/discussion?format=text'];
 
 async function main() {
   fs.mkdirSync(out, {recursive: true});
@@ -28,6 +29,10 @@ async function main() {
   try {
     host = await start({app: 'gustline', registry: path.join(pkg, 'registry.json'), stateDir, run: 'browser-gustline'});
     infra = new Client('gustline', 'infra', host.run, stateDir, 'gustline-web-inspector', {registry: host.registry}); await infra.initialize();
+    // The checks run on the synthetic minimal fixture, whatever seed the App declares as its default.
+    const seeded = await infra.call('env.load_seed', {expected_version: (await infra.call('env.snapshot')).version, data: require('../fixtures/minimal.json'),
+      binding: require('../fixtures/binding.json'), virtual_now: require('./minimal-clock.json').initial_time, request_id: 'load-minimal'});
+    assert.equal(seeded.status, 'ready', JSON.stringify(seeded));
     const data = async () => (await infra.call('env.snapshot')).snapshot.data;
     const event = async e => { const s = await infra.call('env.snapshot'); const r = await infra.call('env.apply_event', {expected_version: s.version, event: e}); assert.equal(r.status, 'committed', JSON.stringify(r)); };
     const context = await browser.newContext({viewport: {width: 1280, height: 900}}), page = await context.newPage();
@@ -42,8 +47,131 @@ async function main() {
     const confirm = async () => { await page.locator('dialog [data-confirm=yes]').click(); await idle(); };
     const h1 = () => page.evaluate(() => (document.querySelector('main h1') || document.querySelector('main h2'))?.textContent || '');
 
+    // Replies changed in flight, for fields the minimal fixture does not carry (present weather, pressure, as-issued texts).
+    const augment = async (change, body) => {
+      await page.route('**/api/call', async route => {
+        const request = route.request().postDataJSON(), response = await route.fetch(), json = await response.json();
+        await route.fulfill({response, json: change(request, json) || json});
+      });
+      try { await body(); } finally { await page.unroute('**/api/call'); }
+    };
+    const call = name => (req) => req.name === name;
+    async function newChecks() {
+      // Navigation: hover opens a menu on a desktop; the home bar spreads its items across the width.
+      await open('/forecast/pl-school');
+      await page.locator('.nav-toggle', {hasText: 'Past Weather'}).hover();
+      record('A top menu opens on hover', await page.locator('.dropdown-menu:not([hidden])').count() === 1 && await page.locator('.dropdown-menu:not([hidden])', {hasText: 'Observation history'}).count() === 1);
+      await page.mouse.move(640, 700);
+      record('A hovered menu closes when the pointer leaves', await page.locator('.dropdown-menu:not([hidden])').count() === 0);
+      record('Only the home page has the wide blue bar', await page.locator('.navbar-home').count() === 0);
+      await open('/');
+      record('The home bar spreads bold blue items across the width', await page.locator('.navbar-home .navbar-nav').evaluate(n => {
+        const items = [...n.children].map(li => li.getBoundingClientRect()), box = n.getBoundingClientRect(), a = n.querySelector('.nav-toggle');
+        return box.right - items[items.length - 1].right < 4 && items[0].left - box.left < 4 && getComputedStyle(a).fontWeight === '700' && getComputedStyle(a).color === 'rgb(10, 69, 149)'; }));
+      await page.locator('.location-help summary').click();
+      const names = (await infra.call('env.snapshot')).snapshot.data.places.map(p => p.name), help = await page.locator('.location-help p').textContent();
+      record('Location Help quotes place names the account has', names.filter(n => help.includes('“' + n + '”')).length === 2);
+      // Current conditions from the station's own present weather, sky and pressure.
+      const wx = (req, json) => { if (req.name === 'gustline.observations.get' && json.observations) json.observations = json.observations.map((o, i) => ({...o, weather: '-RA BR', sky: 'FEW025 BKN040',
+        altimeter_inhg: 29.73, sea_level_hpa: 1007.4, ...(i % 2 ? {wind_mph: 0, wind_kph: 0} : {}), gust_mph: undefined, gust_kph: undefined})); return json; };
+      await augment(wx, async () => {
+        await open('/forecast/pl-school');
+        record('Current conditions read the station’s weather codes in words', (await page.locator('.current-sky').textContent()) === 'Light Rain Fog/Mist' && /\/sky\/rain/.test(await page.locator('.current-big img.sky').getAttribute('src')));
+        record('Current conditions show the barometer', await page.locator('.current-table tr', {hasText: 'Barometer'}).locator('td').textContent() === '29.73 in (1007.4 mb)');
+        await open('/obhistory/pl-school');
+        const heads = await page.locator('.obs-table thead th').allTextContents();
+        record('Observation history has weather.gov’s columns', ['Date', 'Weather', 'Sky Cond.', 'Air', 'Dwpt', 'Max.', 'Min.', 'Relative Humidity', 'altimeter (in)', 'sea level (mb)', '1 hr', '3 hr', '6 hr'].every(t => heads.includes(t))
+          && heads.some(t => /^Wind Chill/.test(t)) && heads.some(t => /^Heat Index/.test(t)));
+        const first = await page.locator('.obs-table tbody tr').nth(0).locator('td').allTextContents(), second = await page.locator('.obs-table tbody tr').nth(1).locator('td').allTextContents();
+        record('Observation rows show weather words, the sky report, Calm and no gust', [first, second].some(r => r[2] === 'Calm') && [first, second].every(r => !/ G /.test(r[2]))
+          && first[4] === 'Light Rain Fog/Mist' && first[5] === 'FEW025 BKN040' && first[13] === '29.73' && first[14] === '1007.4');
+      });
+      await open('/obhistory/pl-school');
+      record('Observation cells are empty where a value is absent', (await page.locator('.obs-table tbody tr').first().locator('td').nth(13).textContent()) === '' && await page.locator('.obs-table tbody td', {hasText: '—'}).count() === 0);
+      // Units: a page-level metric view, no write.
+      await open('/forecast/pl-school');
+      await page.getByRole('link', {name: 'International System of Units'}).click(); await idle();
+      record('International System of Units shows the page in metric without a write', new URL(page.url()).searchParams.get('unit') === 'si' && await page.locator('.tombstone .temp', {hasText: '°C'}).count() > 0
+        && (await data()).settings.units === 'us');
+      // Text only, printable and zone area forecasts.
+      await open('/forecast/pl-school');
+      await page.getByRole('link', {name: 'Text Only Forecast'}).click(); await idle();
+      record('Text Only Forecast lists the periods in plain text', new URL(page.url()).pathname === '/forecast/pl-school/text' && await page.locator('.text-period').count() >= 4 && await page.locator('.site-header').count() === 0);
+      await open('/forecast/pl-school/print');
+      await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed++; }; });
+      await page.getByRole('button', {name: 'Print this forecast'}).click();
+      record('Printable Forecast prints the detailed forecast', await page.evaluate(() => window.printed) === 1 && await page.locator('.print-table tr').count() >= 4);
+      await open('/forecast/pl-school');
+      await page.getByRole('link', {name: /^Zone Area Forecast for/}).click(); await idle();
+      record('Zone Area Forecast without a zone product says so', new URL(page.url()).pathname === '/forecast/pl-school/zone' && /no zone area forecast/.test(await page.locator('main .notice').textContent()));
+      await augment((req, json) => { if (req.name === 'gustline.forecast.history' && json.issuances) for (const i of json.issuances) i.products = [...i.products, {kind: 'zone_forecast', title: 'Zone Forecast for Cedar Basin', text: 'CAZ017-101100-\nCEDAR BASIN-\n.TODAY...Sunny.\n$$'}]; return json; }, async () => {
+        await open('/forecast/pl-school/zone');
+        record('Zone Area Forecast prints the zone product', /^CAZ017/.test(await page.locator('.product-text').textContent()));
+      });
+      // Graph: wind barbs, wind unit, toggles, buttons on the Submit row, axis from 0.
+      await open('/forecast/pl-school/graph');
+      record('Back/Forward 2 Days sit on the Submit row', await page.locator('.period-row button[type=submit]').count() === 1 && await page.locator('.period-row .page-buttons a', {hasText: 'Forward 2 Days'}).count() === 1);
+      record('The wind chart carries wind barbs', /Wind barbs every 3 hours/.test(await page.locator('canvas.graph-wind').getAttribute('aria-label')));
+      await page.locator('select[name=windunit]').selectOption('kt'); await page.getByRole('button', {name: 'Submit'}).click(); await idle();
+      record('The wind unit menu redraws in knots', new URL(page.url()).searchParams.get('windunit') === 'kt' && await page.locator('.chart-key li', {hasText: 'Surface Wind (knots)'}).count() === 1);
+      await page.getByRole('link', {name: '[b/w]'}).click(); await idle();
+      await page.getByRole('link', {name: '[dashes/dots]'}).click(); await idle();
+      record('The [b/w] and [dashes/dots] links switch the drawing', new URL(page.url()).searchParams.get('bw') === '1' && new URL(page.url()).searchParams.get('lines') === 'dashed' && new URL(page.url()).searchParams.get('windunit') === 'kt'
+        && await page.locator('.chart-key li').evaluateAll(l => l.every(x => { const [r, g, b] = getComputedStyle(x).backgroundColor.match(/\d+/g).map(Number); return r === g && g === b; })));
+      await page.getByRole('link', {name: '[hide menu]'}).click(); await idle();
+      record('[hide menu] hides the element form and [show menu] brings it back', await page.locator('.element-grid').count() === 0 && await page.getByRole('button', {name: 'Submit'}).count() === 1
+        && await (async () => { await page.getByRole('link', {name: '[show menu]'}).click(); await idle(); return page.locator('.element-grid').count(); })() === 1);
+      // Tabular: gust only when forecast, wind chill, weather types with weather.gov's codes.
+      await augment((req, json) => { if (req.name === 'gustline.forecast.get' && req.arguments.granularity === 'hourly') json.periods = json.periods.map((p, i) => ({...p, gust_mph: i === 0 ? p.gust_mph : undefined,
+        gust_kph: i === 0 ? p.gust_kph : undefined, temp_f: i === 1 ? 30 : i === 0 ? 70 : p.temp_f, wind_mph: i === 1 ? 15 : p.wind_mph, weather: i === 0 ? [{type: 'rain', coverage: 'chance'}, {type: 'thunder', coverage: 'slight_chance'}] : i === 2 ? [{type: 'snow', coverage: 'likely'}] : undefined})); return json; }, async () => {
+        await open('/forecast/pl-school/tabular');
+        const row = async k => page.locator(`tr[data-row=${k}] td`).allTextContents();
+        const gust = await row('gust'), rain = await row('rain'), tstm = await row('tstm'), snow = await row('snow'), chill = await row('wchill');
+        record('Tabular Gust cells are empty unless a gust is forecast', gust[0] !== '' && gust.slice(1).every(c => c === ''));
+        record('Tabular Wind Chill follows the NWS formula', chill[1] === '19' && chill[0] === '');
+        record('Tabular Rain, Thunder and Snow rows use weather.gov’s codes', rain[0] === 'Chc' && tstm[0] === 'SChc' && snow[2] === 'Lkly' && rain[1] === '' && await page.locator('tr[data-row=fzra]').count() > 0 && await page.locator('tr[data-row=sleet]').count() > 0);
+      });
+      // Discussion: as issued, Text Only, Print, Product List.
+      const afd = 'FXUS66 KSTO 101033\nAFDSTO\n\nArea Forecast Discussion\nNational Weather Service Sacramento CA\n233 AM PST Thu Dec 10 2026\n\n.KEY MESSAGES...\n\n - Dry.\n\n$$';
+      await augment((req, json) => { if (req.name === 'gustline.forecast.history' && json.issuances && json.issuances[0]) json.issuances[0].products = json.issuances[0].products.map(p => (p.kind === 'discussion' ? {...p, text: afd} : p)); return json; }, async () => {
+        await open('/forecast/pl-school/discussion');
+        record('A discussion issued with its WMO heading is printed as issued', (await page.locator('.product-text').textContent()).startsWith(afd) && !/Gustline model\n/.test(await page.locator('.product-text').textContent()));
+      });
+      await open('/forecast/pl-school/discussion');
+      record('The discussion header uses the product’s own time when it has none', /^Area Forecast Discussion\n.+\n\d{3,4} [AP]M [A-Z]{3,4} \w{3} \w{3} \d{1,2} \d{4}\n/.test(await page.locator('.product-text').textContent()));
+      await page.getByRole('link', {name: 'Product List'}).click(); await idle();
+      const versions = (await data()).issuances.filter(i => i.zone_id === 'z-cedar' && i.provider === 'gustline').length;
+      record('Product List numbers every version with its issue time', new URL(page.url()).searchParams.get('list') === '1' && await page.locator('.product-list tbody tr').count() === versions);
+      await open('/forecast/pl-school/discussion');
+      await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed++; }; });
+      await page.getByRole('button', {name: 'Print'}).click();
+      record('The discussion’s Print prints', await page.evaluate(() => window.printed) === 1);
+      await page.getByRole('link', {name: 'Text Only'}).click(); await idle();
+      record('Text Only shows the product alone on a white page', new URL(page.url()).searchParams.get('format') === 'text' && await page.locator('.site-header').count() === 0 && await page.locator('main pre.product-text').count() === 1);
+      // Hazards: every product printed in full; the single product as issued with its history below.
+      await open('/alerts');
+      record('The hazards page prints every product in full, one after another', await page.locator('.alert-product').count() > 0 && await page.locator('.alert-product .product-text').count() === await page.locator('.alert-product').count()
+        && await page.locator('.alert-product .product-text').first().evaluate(e => e.getBoundingClientRect().width > 900));
+      const body = '* WHAT...Smoke from wildfires.\n\n* WHERE...Cedar Basin.\n\n* WHEN...Until Sunday noon.\n\n* IMPACTS...Poor air quality.';
+      await augment((req, json) => { if (req.name === 'gustline.alerts.get' && json.alert) json.alert.version = {...json.alert.version, issuer: 'National Weather Service Sacramento CA', headline: 'SMOKE ADVISORY IN EFFECT UNTIL NOON SUNDAY', description: body, instruction: undefined}; return json; }, async () => {
+        await open('/alerts/aqa-77');
+        const text = await page.locator('.product-text').textContent();
+        record('An alert with its body is printed as issued', /^SMOKE ADVISORY\nNational Weather Service Sacramento CA\n.+\n\n\.\.\.SMOKE ADVISORY IN EFFECT UNTIL NOON SUNDAY\.\.\.\n\n\* WHAT\.\.\.Smoke/.test(text) && text.includes('* IMPACTS...Poor air quality.')
+          && !text.includes('PRECAUTIONARY') && /\$\$$/.test(text));
+      });
+      await open('/alerts/aqa-77');
+      const [txt, hist] = await Promise.all([page.locator('.product-box').boundingBox(), page.locator('.versions-table').boundingBox()]);
+      record('The alert text is full width with its history below', hist.y > txt.y + txt.height && txt.width > 1000 && /PRECAUTIONARY\/PREPAREDNESS ACTIONS/.test(await page.locator('.product-text').textContent()));
+      // Air forecast: the basis line instead of the issue time when the forecast states one.
+      await augment((req, json) => { if (req.name === 'gustline.air.forecast' && json.days) json.basis = 'Built from the monitor’s measured readings.'; return json; }, async () => {
+        await open('/air/pl-school');
+        record('An air forecast with a basis shows it instead of the issue time', (await page.locator('#air-forecast .air-basis').textContent()) === 'Built from the monitor’s measured readings.');
+      });
+    }
+
     // Page and discovery.
     await page.goto(host.accessUrl); await idle();
+    await page.reload(); await idle();
     record('Public Host loads the home page with the hazard headline and the map', await page.locator('.headline h1').count() === 1 && await page.locator('canvas.map').count() === 1);
     const sources = fs.readdirSync(path.join(pkg, 'gui/src')).map(f => fs.readFileSync(path.join(pkg, 'gui/src', f), 'utf8')).join('\n');
     record('The pages use every declared business tool', require('../tools.json').every(t => sources.includes("'" + t.name + "'")));
@@ -122,12 +250,16 @@ async function main() {
 
     // W2: provider choice, the graph's element form and its 2-day steps, the discussion's versions, observations by month.
     await open('/forecast/pl-dunes');
-    await page.locator('#provider').selectOption('regional_office'); await idle();
-    record('The forecast source menu switches provider', new URL(page.url()).searchParams.get('provider') === 'regional_office' && await page.locator('.office-link').textContent() === 'Regional Weather Office');
+    record('The office forecast is the default where an office forecast covers the place', await page.locator('#provider').inputValue() === 'regional_office' && await page.locator('.office-link').textContent() === 'Regional Weather Office');
+    await page.locator('#provider').selectOption('gustline'); await idle();
+    record('The forecast source menu switches provider', new URL(page.url()).searchParams.get('provider') === 'gustline' && await page.locator('.office-link').textContent() === 'Gustline model');
+    await open('/forecast/pl-school');
+    record('A place no office forecast covers falls back to the Gustline model', await page.locator('#provider').inputValue() === 'gustline');
+    await open('/forecast/pl-dunes?provider=gustline');
     record('The extended forecast shows a picture for every period', await page.locator('.tombstone img.sky').count() === await page.locator('.tombstone').count() && await page.locator('.tombstone').count() >= 4);
     await open('/forecast/pl-school/graph');
     const charts = await page.locator('canvas.graph').count();
-    for (const k of ['temp', 'dew', 'feels']) await page.locator(`input[name=show][value=${k}]`).uncheck();
+    for (const k of ['temp', 'dew', 'wchill', 'feels']) await page.locator(`input[name=show][value=${k}]`).uncheck();
     await page.getByRole('button', {name: 'Submit'}).click(); await idle();
     record('Submitting the element form redraws without the unchecked elements', await page.locator('canvas.graph').count() === charts - 1 && !new URL(page.url()).searchParams.getAll('show').includes('temp'));
     await page.getByRole('link', {name: 'Forward 2 Days'}).click(); await idle();
@@ -197,7 +329,7 @@ async function main() {
     record('Revision history reads in words', /^2\b/.test(historyText) && ['threshold to 34 mph', 'delivery to email', 'quiet hours to 10:00 pm–7:00 am'].every(t => historyText.includes(t)) && !/[{}"]|sp-\d|_/.test(historyText));
     await open('/rules/rule-3/edit');
     await page.locator('[data-field=threshold]').fill('60');
-    await event(require('../examples/scenario.json'));
+    await event(require('./minimal-scenario.json'));
     await page.getByRole('button', {name: 'Save rule'}).click(); await page.locator('form.rule-form [role=alert][data-code=stale_version]').waitFor();
     record('A stale form reports the conflict', Math.abs((await data()).rules.find(r => r.rule_id === 'rule-3').threshold - 54.72) < 0.01);
     await open('/rules');
@@ -237,8 +369,12 @@ async function main() {
       record(`${address} says “${title}” with a way on`, (await h1()) === title && await page.getByRole('button', {name: 'Try again'}).count() === 0);
     }
     await open('/forecast/pl-school');
-    record('The point forecast has the hazard bar, the hazard band and the graph thumbnail', await page.locator('a.hazard-bar').count() === 1 && await page.locator('.tombstone .hazard-band').count() > 0 && await page.locator('#graph-thumb canvas').count() === 1);
-    const pictures = await page.locator('.tombstones img.sky').evaluateAll(i => i.map(x => x.getAttribute('src')));
+    record('The point forecast has the hazard label, the framed hazard periods and the graph thumbnail', await page.locator('a.hazard-info', {hasText: 'Click here for hazard details and duration'}).count() === 1
+      && await page.locator('.hazard-group .hazard-group-title', {hasText: 'Smoke Advisory'}).count() > 0 && await page.locator('.hazard-group .tombstone').count() > 0 && await page.locator('#graph-thumb canvas').count() === 1);
+    record('The NOW tile carries a picture for the hazard', /\/sky\/smoke/.test(await page.locator('.hazard-tile img.sky').getAttribute('src')));
+    record('Each period tile prints the temperature above the short words', await page.locator('.tombstone:not(.hazard-tile)').evaluateAll(ts => ts.every(t => {
+      const kids = [...t.children].map(c => c.className); return kids.indexOf('sky-box') < kids.findIndex(c => /^temp /.test(c)) && kids.findIndex(c => /^temp /.test(c)) < kids.indexOf('short-desc'); })));
+    const pictures = await page.locator('.tombstone:not(.hazard-tile) img.sky').evaluateAll(i => i.map(x => x.getAttribute('src')));
     record('Neighbouring periods with the same sky show different photographs', pictures.every((src, i) => i === 0 || src !== pictures[i - 1]));
     await open('/air/pl-school');
     const [num, band] = await Promise.all([page.locator('.aqi-now').boundingBox(), page.locator('#air-now canvas.aqi-band').boundingBox()]);
@@ -248,6 +384,7 @@ async function main() {
     record('The air month menu keeps the history in view', new URL(page.url()).hash === '#history' && new URL(page.url()).searchParams.get('month') === '2025-09');
     await open('/obhistory/pl-school?month=2026-01');
     record('A winter month is labelled PST', /times are PST/.test(await page.locator('.issued-by').textContent()));
+    await newChecks();
 
     // Settings: switch to metric units and back, and see the pages change.
     await open('/settings');
@@ -282,6 +419,8 @@ async function main() {
     record('At 390 px the navigation folds behind a menu button', await page.locator('.navbar-toggle').isVisible() && !(await page.locator('#main-nav').isVisible()));
     await page.locator('.navbar-toggle').click();
     record('The menu button opens the navigation', await page.locator('#main-nav').isVisible());
+    record('At 390 px the menu button is an icon at the right of the bar', await page.locator('.navbar-toggle').evaluate(b => b.getBoundingClientRect().right > window.innerWidth - 40 && b.textContent.trim() === '' && b.getAttribute('aria-label') === 'Menu'));
+    record('At 390 px each detailed period stacks its name above its text', await page.locator('.detailed tr').first().evaluate(r => r.querySelector('th').getBoundingClientRect().bottom <= r.querySelector('td').getBoundingClientRect().top + 1));
     record('At 390 px the period tiles scroll sideways', await page.locator('.tombstones').evaluate(u => u.scrollWidth > u.clientWidth && getComputedStyle(u).flexWrap === 'nowrap'));
     for (const p of ['/air/pl-school', '/rules']) {
       await open(p);

@@ -6,7 +6,10 @@ const {ms} = require('./time.cjs');
 const {currentIssuance, currentAirIssuance} = require('./reads.cjs');
 const rules = require('./rules.cjs');
 
-const OBSERVED = ['temp_c', 'feels_like_c', 'dew_point_c', 'precip_mm', 'wind_kph', 'gust_kph', 'wind_dir_deg', 'visibility_km', 'humidity_pct'];
+// Everything a station report can carry: numbers, and its sky and present-weather codes (text).
+const OBSERVED = ['temp_c', 'feels_like_c', 'dew_point_c', 'precip_mm', 'wind_kph', 'gust_kph', 'wind_dir_deg', 'visibility_km', 'humidity_pct',
+  'altimeter_inhg', 'sea_level_hpa', 'max_temp_6h_c', 'min_temp_6h_c', 'precip_3h_mm', 'precip_6h_mm', 'sky', 'weather'];
+const reported = v => typeof v === 'number' || (typeof v === 'string' && v !== '');
 const notLater = (value, at, what) => { if (ms(value) > ms(at)) fail('invalid_event', what + ' is later than the event time.'); };
 const exists = (list, key, value, what) => { if (!list.some(x => x[key] === value)) fail('invalid_event', 'Unknown ' + what + '.'); };
 
@@ -28,14 +31,14 @@ function observationRecorded(ctx, data, p) {
   exists(data.stations, 'station_id', p.station_id, 'station');
   if (data.observations.some(o => o.observation_id === p.observation_id) ||
       data.observations.some(o => o.revisions.some(r => r.observation_id === p.observation_id))) fail('invalid_event', 'Observation ID already exists.');
-  const values = Object.fromEntries(OBSERVED.filter(k => typeof p[k] === 'number').map(k => [k, p[k]]));
+  const values = Object.fromEntries(OBSERVED.filter(k => reported(p[k])).map(k => [k, p[k]]));
   let record;
   if (p.correction_of) {
     // The corrected observation may be named by its current ID or by any earlier ID in its revisions.
     record = data.observations.find(o => o.observation_id === p.correction_of || o.revisions.some(r => r.observation_id === p.correction_of));
     if (!record) fail('observation_not_found', 'The corrected observation does not exist.');
     if (record.station_id !== p.station_id || ms(record.observed_at) !== ms(p.observed_at)) fail('invalid_event', 'A correction must keep the station and observation time.');
-    const previous = Object.fromEntries(OBSERVED.filter(k => typeof record[k] === 'number').map(k => [k, record[k]]));
+    const previous = Object.fromEntries(OBSERVED.filter(k => reported(record[k])).map(k => [k, record[k]]));
     record.revisions.push({observation_id: record.observation_id, values: previous});
     for (const k of OBSERVED) delete record[k];
     Object.assign(record, values, {observation_id: p.observation_id, corrected: true});

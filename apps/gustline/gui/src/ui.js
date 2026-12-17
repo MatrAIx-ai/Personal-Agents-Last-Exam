@@ -162,3 +162,72 @@ export const field = (label, control, hint) => h('label', {class: 'field'}, h('s
 export const errorBox = () => h('p', {class: 'form-error', role: 'alert', hidden: true});
 export function showError(box, error) { box.textContent = error.message; box.hidden = false; box.dataset.code = error.code || 'error'; }
 export const failure = (title, error) => h('div', {class: 'notice'}, h('strong', {}, title + ': '), error.message || String(error));
+
+// ---- Present weather and sky reports (METAR codes) in weather.gov's words ----
+const WX = {DZ: 'Drizzle', RA: 'Rain', SN: 'Snow', SG: 'Snow Grains', IC: 'Ice Crystals', PL: 'Ice Pellets', GR: 'Hail', GS: 'Small Hail', UP: 'Unknown Precip',
+  BR: 'Fog/Mist', FG: 'Fog', FU: 'Smoke', VA: 'Volcanic Ash', DU: 'Dust', SA: 'Sand', HZ: 'Haze', PY: 'Spray', PO: 'Dust Whirls', SQ: 'Squalls', FC: 'Funnel Cloud', SS: 'Sandstorm', DS: 'Duststorm'};
+const WX_DESC = {MI: 'Shallow', PR: 'Partial', BC: 'Patches of', DR: 'Low Drifting', BL: 'Blowing'};
+function wxToken(t) {
+  const m = /^(-|\+|VC)?(MI|PR|BC|DR|BL|SH|TS|FZ)?((?:[A-Z]{2})*)$/.exec(t);
+  if (!m) return t;
+  const [, inten, desc] = m, ph = (m[3].match(/../g) || []).map(c => WX[c] || c);
+  let text;
+  if (desc === 'SH') text = !ph.length || (ph.length === 1 && ph[0] === 'Rain') ? 'Showers' : ph.join(' ') + ' Showers';
+  else if (desc === 'TS') text = ['Thunderstorm', ...ph].join(' ');
+  else if (desc === 'FZ') text = 'Freezing ' + (ph.join(' ').replace('Fog/Mist', 'Fog') || 'Rain');
+  else text = [WX_DESC[desc], ...ph].filter(Boolean).join(' ');
+  if (inten === '-') text = 'Light ' + text; else if (inten === '+') text = 'Heavy ' + text; else if (inten === 'VC') text += ' in Vicinity';
+  return text;
+}
+// "-RA BR" → "Light Rain Fog/Mist"; '' when there is no present weather.
+export const wxWords = code => String(code || '').trim().split(/\s+/).filter(Boolean).map(wxToken).join(' ');
+// "FEW025 BKN040" → "Mostly Cloudy" (the most covering layer); CLR/SKC → Fair (Clear at night).
+export function skyWords(sky, night = false) {
+  const s = String(sky || '').toUpperCase();
+  if (!s.trim()) return '';
+  if (/\b(OVC|VV)/.test(s)) return 'Overcast';
+  if (/\bBKN/.test(s)) return 'Mostly Cloudy';
+  if (/\bSCT/.test(s)) return 'Partly Cloudy';
+  if (/\bFEW/.test(s)) return 'A Few Clouds';
+  return night ? 'Clear' : 'Fair';
+}
+// The picture kind for weather.gov's observation words.
+export const obsKind = (text, night) => skyKind(text === 'A Few Clouds' ? 'mostly sunny' : text === 'Fair' || text === 'Clear' ? 'sunny' : /Dust|Sand/.test(text) ? 'haze' : text, night);
+// The picture for a hazard product, from its event name.
+export function hazardKind(event) {
+  const e = String(event || '');
+  if (/fog/.test(e)) return 'fog';
+  if (/smoke|air_quality/.test(e)) return 'smoke';
+  if (/winter|snow|blizzard|ice|freeze|frost|cold/.test(e)) return 'snow';
+  if (/flood|rain/.test(e)) return 'rain';
+  if (/thunder|tornado/.test(e)) return 'thunder';
+  if (/heat/.test(e)) return 'sunny';
+  return 'cloudy';
+}
+// NWS wind chill (°F, mph); null unless temperature ≤ 50 °F and wind > 3 mph.
+export function windChillF(tf, mph) {
+  if (typeof tf !== 'number' || typeof mph !== 'number' || tf > 50 || mph <= 3) return null;
+  const v = Math.pow(mph, 0.16);
+  return 35.74 + 0.6215 * tf - 35.75 * v + 0.4275 * tf * v;
+}
+// NWS heat index (°F) from temperature and relative humidity; null below 80 °F.
+export function heatIndexF(tf, rh) {
+  if (typeof tf !== 'number' || typeof rh !== 'number' || tf < 80) return null;
+  return -42.379 + 2.04901523 * tf + 10.14333127 * rh - 0.22475541 * tf * rh - 0.00683783 * tf * tf - 0.05481717 * rh * rh + 0.00122874 * tf * tf * rh + 0.00085282 * tf * rh * rh - 0.00000199 * tf * tf * rh * rh;
+}
+// A page-level unit override (?unit=si / ?unit=us): the reads come in the account's units, and this turns a
+// record's fields into the other system (temp_f ↔ temp_c, wind_mph ↔ wind_kph, visibility_mi ↔ _km, precip_in ↔ _mm).
+const TO_METRIC = [[/_f$/, '_c', v => (v - 32) * 5 / 9], [/_mph$/, '_kph', v => v * 1.609344], [/_mi$/, '_km', v => v * 1.609344], [/_in$/, '_mm', v => v * 25.4]];
+const TO_US = [[/_c$/, '_f', v => v * 9 / 5 + 32], [/_kph$/, '_mph', v => v / 1.609344], [/_km$/, '_mi', v => v / 1.609344], [/_mm$/, '_in', v => v / 25.4]];
+export function convertRecord(rec, from, to) {
+  if (from === to || !rec || typeof rec !== 'object') return rec;
+  const rules = to === 'us' ? TO_US : TO_METRIC, out = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const r = typeof v === 'number' ? rules.find(([re]) => re.test(k)) : null;
+    if (r) out[k.replace(r[0], r[1])] = Math.round(r[2](v) * 100) / 100; else out[k] = v;
+  }
+  return out;
+}
+export const pageUnits = ctx => { const q = ctx.query.get('unit'); return q === 'si' ? 'metric' : q === 'us' ? 'us' : ctx.shell.settings.units; };
+// A wind speed in the account's unit (mph or km/h) as mph, knots or km/h.
+export const windIn = (v, us, unit) => { if (typeof v !== 'number') return null; const mph = us ? v : v / 1.609344; return unit === 'kt' ? mph / 1.150779 : unit === 'kmh' ? mph * 1.609344 : mph; };

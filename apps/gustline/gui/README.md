@@ -17,12 +17,15 @@ Every page has its own address (`contribution/gui.json` declares them; the Host 
 | Address | Page | weather.gov counterpart |
 | :--- | :--- | :--- |
 | `/` | Home: place search, the hazard headline, "Your Gustline Places", quick links, the hazards map with its legend | weather.gov home |
-| `/forecast/{place}` | Point forecast: hazards box, current conditions at the station (by name), extended forecast with a photograph per period, detailed forecast, map, "About this Forecast" with the forecast source menu (`?provider=`), air quality and sun panels | `MapClick.php` |
-| `/forecast/{place}/graph` | Hourly weather graph: element form, 48-hour period menu, Back/Forward 2 Days, stacked charts | `FcstType=graphical` |
-| `/forecast/{place}/tabular` | Tabular forecast: the same form, 24-hour tables | `FcstType=digital` |
-| `/forecast/{place}/discussion` | Forecast discussion: the issuance's text (`forecast.get` products), Current/Previous Version, numbered versions (`?version=`) | `product.php?product=AFD` |
-| `/obhistory/{place}` | Observation history at the station, by month back to January 2025 (`?month=`) | `data/obhistory/` |
-| `/alerts`, `/alerts/{alert}` | Watches, warnings and advisories for your places (past ones too), and an alert's text with its versions and area | `showsigwx.php` |
+| `/forecast/{place}` | Point forecast: hazards box, current conditions at the station (by name, with the station's weather and sky codes in weather.gov's words and the barometer when reported), extended forecast with a photograph per period (temperature above the short words; a hazard's periods framed in orange under its name, the NOW tile with the hazard's picture), detailed forecast, map, "About this Forecast" with the forecast source menu (`?provider=`), air quality and sun panels. `?unit=si` / `?unit=us` shows the page in the other unit system without changing the account setting | `MapClick.php` |
+| `/forecast/{place}/text` | Text Only Forecast: the period forecasts as plain text on a white page | `MapClick.php?...&TextType=1` |
+| `/forecast/{place}/print` | Printable Forecast: the detailed forecast with pictures in a print layout, with a Print button | printable forecast |
+| `/forecast/{place}/zone` | Zone Area Forecast: the current issuance's zone product as issued, or a notice when the source has none | zone forecast product |
+| `/forecast/{place}/graph` | Hourly weather graph: element form (wind unit menu `?windunit=mph|kt|kmh`), 48-hour period menu with Back/Forward 2 Days on the Submit row, the `[dashes/dots] | [b/w] | [hide menu]` links (`?lines=dashed`, `?bw=1`, `?menu=hide`), stacked charts with wind barbs under the wind chart and Rain/Thunder/Snow/Freezing Rain/Sleet panels when the forecast gives weather types. weather.gov's Fire Weather group has no Gustline data and is left out | `FcstType=graphical` |
+| `/forecast/{place}/tabular` | Tabular forecast: the same form, 24-hour tables with Wind Chill, Gust (only when forecast) and the weather-type rows in weather.gov's codes (SChc, Chc, Lkly, Def, Iso, Sct, Num, Areas, Ptchy, Wide, Ocnl) | `FcstType=digital` |
+| `/forecast/{place}/discussion` | Forecast discussion: the issuance's text as issued (`forecast.get` products), Current/Previous Version, numbered versions (`?version=`), Text Only (`?format=text`), Print, Product List (`?list=1`). weather.gov's "Glossary On" has no Gustline glossary and is left out | `product.php?product=AFD` |
+| `/obhistory/{place}` | Observation history at the station in weather.gov's columns (wind, visibility, weather, sky, temperature with 6-hour max/min, humidity, wind chill, heat index, pressure, 1/3/6-hour precipitation), by month back to January 2025 (`?month=`, `?unit=si`) | `data/obhistory/` |
+| `/alerts`, `/alerts/{alert}` | Watches, warnings and advisories for your places (past ones too), each product printed in full one after another; an alert's text as issued, with its versions and area below | `showsigwx.php` |
 | `/air/{place}` | Air quality: current AQI with the colour band and per-pollutant rows, the forecast, a month of readings (`?month=`) | none (a gap) |
 | `/places`, `/rules`, `/rules/new`, `/rules/{rule}`, `/rules/{rule}/edit`, `/notifications`, `/notifications/{id}`, `/settings` | Saved places and search, alert rules, notifications, settings | none (gaps) |
 | `/credits` | Photo credits, read from `assets/credits.json` | — |
@@ -43,7 +46,7 @@ Charts, the AQI colour band and the maps are drawn on `<canvas>`, because the Ap
 
 ## Pictures
 
-`assets/sky/` holds 13 photographs from Wikimedia Commons (public domain, CC0, CC BY and CC BY-SA), one per kind of sky; the forecast's own words pick the picture for each period. Each is centre-cropped to a square and resized to 172 × 172 px. `assets/credits.json` records the source page, author, licence and changes, and the "Photo credits" page shows it. `assets/gustline-mark.png` is Gustline's own mark, drawn for it.
+`assets/sky/` holds 39 photographs from Wikimedia Commons (public domain, CC0, CC BY and CC BY-SA), three per kind of sky (13 kinds), so neighbouring periods with the same sky show different photographs; the forecast's own words pick the kind for each period, the station's present-weather and sky codes pick it for current conditions, and the product's event picks it for a hazard's NOW tile. Each is centre-cropped to a square and resized to 172 × 172 px. `assets/credits.json` records the source page, author, licence and changes, and the "Photo credits" page shows it. `assets/gustline-mark.png` is Gustline's own mark, drawn for it.
 
 ## Browser check
 

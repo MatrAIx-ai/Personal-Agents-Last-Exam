@@ -25,11 +25,17 @@ const enumOf = values => ({enum: values});
 const hourlyFields = {temp_c: num(-90, 70), feels_like_c: num(-100, 80), dew_point_c: num(-90, 50),
   precip_prob_pct: int(0, 100), precip_mm: num(0, 1000), thunder_prob_pct: int(0, 100),
   wind_kph: num(0, 500), gust_kph: num(0, 500), wind_dir_deg: int(0, 360), cloud_pct: int(0, 100),
-  visibility_km: num(0, 200), uv_index: num(0, 20), humidity_pct: int(0, 100)};
+  visibility_km: num(0, 200), uv_index: num(0, 20), humidity_pct: int(0, 100),
+  // Weather the office forecasts for the period (the PFM's weather rows), e.g. a chance of rain.
+  weather: arr(obj({type: enumOf(['rain', 'showers', 'drizzle', 'snow', 'freezing_rain', 'sleet', 'thunder', 'fog']),
+    coverage: enumOf(['slight_chance', 'chance', 'likely', 'definite', 'isolated', 'scattered', 'numerous', 'areas', 'patchy', 'widespread', 'occasional'])}), 8)};
 const observedFields = {temp_c: hourlyFields.temp_c, feels_like_c: hourlyFields.feels_like_c,
   dew_point_c: hourlyFields.dew_point_c, precip_mm: hourlyFields.precip_mm, wind_kph: hourlyFields.wind_kph,
   gust_kph: hourlyFields.gust_kph, wind_dir_deg: hourlyFields.wind_dir_deg, visibility_km: hourlyFields.visibility_km,
-  humidity_pct: hourlyFields.humidity_pct};
+  humidity_pct: hourlyFields.humidity_pct,
+  // As the station reported them (METAR): present weather and sky codes, pressure, 6-hour extremes, 3- and 6-hour precipitation.
+  weather: text(80), sky: text(80), altimeter_inhg: num(25, 33), sea_level_hpa: num(850, 1100),
+  max_temp_6h_c: hourlyFields.temp_c, min_temp_6h_c: hourlyFields.temp_c, precip_3h_mm: hourlyFields.precip_mm, precip_6h_mm: hourlyFields.precip_mm};
 const window = {anyOf: [
   obj({type: {const: 'recurring'}, days: arr(int(1, 7), 7, {minItems: 1, uniqueItems: true}), start: hhmm, end: hhmm}),
   obj({type: {const: 'absolute'}, from: time, to: time}),
@@ -54,13 +60,14 @@ const defs = {
   hourly: obj({start: time, ...hourlyFields}, ['start']),
   daily: obj({date, high_c: hourlyFields.temp_c, low_c: hourlyFields.temp_c, precip_prob_pct: int(0, 100),
     headline: text(200), day_text: text(2000), night_text: text(2000)}, ['date']),
-  product: obj({kind: enumOf(['outlook', 'discussion']), text: text(5000)}),
+  // A text product the office issued with the forecast: its discussion, outlook or zone forecast, with its own time.
+  product: obj({kind: enumOf(['outlook', 'discussion', 'zone_forecast']), text: text(30000), issued_at: time, title: text(200)}, ['kind', 'text']),
   issuance: obj({issuance_id: id, provider: enumOf(Object.keys(PROVIDERS)), zone_id: id, issued_at: time,
     valid_from: time, valid_to: time, hourly: arr(localRef('hourly'), 168), daily: arr(localRef('daily'), 7),
-    products: arr(localRef('product'), 10)}, ['issuance_id', 'provider', 'zone_id', 'issued_at', 'valid_from', 'valid_to', 'hourly', 'daily']),
+    products: arr(localRef('product'), 10), issuer: text(120)}, ['issuance_id', 'provider', 'zone_id', 'issued_at', 'valid_from', 'valid_to', 'hourly', 'daily']),
   air_day: obj({date, aqi_category: enumOf(CATEGORIES), aqi: int(0, 500), dominant_pollutant: enumOf(['pm25', 'pm10', 'o3'])}, ['date', 'aqi_category']),
   air_issuance: obj({issuance_id: id, air_area_id: id, issued_at: time, days: arr(localRef('air_day'), 7, {minItems: 1}),
-    narrative: text(2000)}, ['issuance_id', 'air_area_id', 'issued_at', 'days']),
+    narrative: text(2000), basis: text(300)}, ['issuance_id', 'air_area_id', 'issued_at', 'days']),
   observation_revision: obj({observation_id: id, values: obj(observedFields, [])}),
   observation: obj({observation_id: id, station_id: id, observed_at: time, ...observedFields, corrected: {type: 'boolean'},
     revisions: arr(localRef('observation_revision'), 50)}, ['observation_id', 'station_id', 'observed_at', 'corrected', 'revisions']),
@@ -71,7 +78,7 @@ const defs = {
     urgency: enumOf(['immediate', 'expected', 'future', 'past', 'unknown']),
     certainty: enumOf(['observed', 'likely', 'possible', 'unlikely', 'unknown']),
     areas: obj({zone_ids: arr(id, 50), air_area_ids: arr(id, 50), place_ids: arr(id, 50)}, []),
-    onset: time, expires: time, headline: text(300), description: text(5000), instruction: text(2000),
+    onset: time, expires: time, headline: text(300), description: text(12000), instruction: text(6000),
     references: arr(obj({alert_id: id, version: int(1, 1000)}), 50)},
     ['version', 'msg_type', 'issued_at', 'issuer', 'event', 'severity', 'urgency', 'certainty', 'areas', 'onset', 'expires', 'headline']),
   alert: obj({alert_id: id, versions: arr(localRef('alert_version'), 1000, {minItems: 1})}),
@@ -95,17 +102,23 @@ const defs = {
     acknowledged_at: nullable(time)})
 };
 
+// The seed schema carries each definition inline where it is used: Core's validator resolves a file ref through the
+// file system every time it follows one (each record, each nested ref), which made every call on a real seed take
+// seconds. $defs stays for the events and tools schemas, which point into it once per record.
+const inline = v => (Array.isArray(v) ? v.map(inline) : v && typeof v === 'object'
+  ? (typeof v.$ref === 'string' && v.$ref.startsWith('seed.schema.json#/$defs/') && Object.keys(v).length === 1 ? inline(defs[v.$ref.slice(24)])
+    : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, inline(x)]))) : v);
 const seed = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:pale:gustline:seed:1',
-  title: 'Gustline account and world data', ...obj({
+  title: 'Gustline account and world data', ...inline(obj({
     account_id: id, owner_person_id: id, settings: localRef('settings'),
     zones: arr(localRef('zone'), 200), air_areas: arr(localRef('air_area'), 200),
     stations: arr(localRef('station'), 200), monitors: arr(localRef('monitor'), 200), places: arr(localRef('place'), 500),
     saved_places: arr(localRef('saved_place'), LIMITS.saved_places), issuances: arr(localRef('issuance'), 2000),
     air_issuances: arr(localRef('air_issuance'), 2000), observations: arr(localRef('observation'), 20000),
     air_observations: arr(localRef('air_observation'), 20000), alerts: arr(localRef('alert'), 1000),
-    rules: arr(localRef('rule'), LIMITS.rules), notifications: arr(localRef('notification'), 20000)}),
-  $defs: defs
+    rules: arr(localRef('rule'), LIMITS.rules), notifications: arr(localRef('notification'), 20000)})),
+  $defs: inline(defs)
 };
 
 const envelope = (operation, payload) => obj({event_id: id, at: time, operation: {const: operation}, payload});

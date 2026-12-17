@@ -6,6 +6,7 @@ const {parts, instantOf, render, windowDate, quietRelease, ms, addDays} = requir
 const {METRICS, SEVERITIES, PROVIDERS} = require('./catalog.cjs');
 const aqi = require('./aqi.cjs');
 const {affects} = require('./reads.cjs');
+const {withDerived} = require('./derive.cjs');
 
 // Notice text is written for the person, in the account's units: names instead of keys, times as the pages show them.
 const LABELS = {temp_max_c: 'High temperature', temp_min_c: 'Low temperature', temp_c: 'Temperature', feels_like_c: 'Feels-like temperature',
@@ -124,7 +125,7 @@ function forecastRules(ctx, data, issuance) {
     // High and low temperature rules compare each occurrence's warmest or coolest forecast hour, so
     // "high at most X" means the whole period stays at or below X, not that one cool hour exists.
     const extreme = {temp_max_c: Math.max, temp_min_c: Math.min}[rule.metric], peaks = new Map();
-    for (const h of issuance.hourly) {
+    for (const h of issuance.hourly.map(withDerived)) {
       const t = ms(h.start);
       if (t < at || t >= end) continue;
       const occ = occurrence(rule, ref.place.time_zone, t);
@@ -189,7 +190,7 @@ function observationRules(ctx, data, kind, record) {
       extra = computed.category ? `${CATEGORY_TEXT[computed.category]}, mainly ${POLLUTANT_TEXT[computed.dominant_pollutant]}; ` : '';
     } else {
       if (kind !== 'weather' || ref.place.station_id !== record.station_id) continue;
-      value = record[METRICS[rule.metric].field];
+      value = withDerived(record)[METRICS[rule.metric].field];
     }
     const occ = occurrence(rule, zone, t);
     if (!occ || typeof value !== 'number') continue;

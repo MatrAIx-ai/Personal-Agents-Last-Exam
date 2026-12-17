@@ -20,6 +20,12 @@ async function main() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gustline-runtime-')), clients = [];
   try {
     fs.cpSync(pkg, path.join(dir, 'pkg/gustline'), {recursive: true});
+    // These checks use the small test fixture and its own scenario (the App's default seed is real data; app:verify loads it).
+    const appJson = path.join(dir, 'pkg/gustline/app.json'), app = JSON.parse(fs.readFileSync(appJson, 'utf8'));
+    fs.writeFileSync(appJson, JSON.stringify({...app, fixtures: {...app.fixtures, seed: 'fixtures/minimal.json'}}, null, 2));
+    const datasetJson = path.join(dir, 'pkg/gustline/contribution/dataset.json'), dataset = JSON.parse(fs.readFileSync(datasetJson, 'utf8'));
+    dataset.expected_counts.records = require('../src/model.cjs').records(require('../fixtures/minimal.json')).length;
+    fs.writeFileSync(datasetJson, JSON.stringify(dataset, null, 2));
     const registry = path.join(dir, 'pkg/registry.json');
     fs.writeFileSync(registry, JSON.stringify({schema_version: 1, apps: [{app_id: 'gustline', version: '1.0.0', path: 'gustline'}], initial_time: '2026-10-09T09:30:00-07:00'}));
     const infra = new Client('gustline', 'infra', 'rt', dir, 'gustline-infra', {registry}); clients.push(infra); await infra.initialize();
@@ -38,7 +44,7 @@ async function main() {
 
     // A version read before an event is stale after it.
     const before = (await snap()).version;
-    const applied = await infra.call('env.apply_event', {expected_version: before, event: require('../examples/scenario.json')});
+    const applied = await infra.call('env.apply_event', {expected_version: before, event: require('./minimal-scenario.json')});
     assert.equal(applied.status, 'committed');
     const stale = await agent.call('gustline.rules.pause', {rule_id: 'rule-1', request_id: 'pause-1', expected_version: before});
     assert.equal(stale.status, 'stale_version');

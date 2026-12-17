@@ -27,6 +27,12 @@ async function world(granted) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gustline-mail-')), clients = [];
   // Copy the package so its registry can sit beside it (registry paths must stay inside the registry folder).
   fs.cpSync(pkg, path.join(dir, 'pkg/gustline'), {recursive: true, filter: s => !s.includes('node_modules')});
+  // Gustline starts on the small test fixture (its time is 2026-10-09); the example then loads Maya's seed.
+  const appJson = path.join(dir, 'pkg/gustline/app.json'), app = JSON.parse(fs.readFileSync(appJson, 'utf8'));
+  fs.writeFileSync(appJson, JSON.stringify({...app, fixtures: {...app.fixtures, seed: 'fixtures/minimal.json'}}, null, 2));
+  const datasetJson = path.join(dir, 'pkg/gustline/contribution/dataset.json'), dataset = JSON.parse(fs.readFileSync(datasetJson, 'utf8'));
+  dataset.expected_counts.records = require('../../src/model.cjs').records(require('../../fixtures/minimal.json')).length;
+  fs.writeFileSync(datasetJson, JSON.stringify(dataset, null, 2));
   const registry = path.join(dir, 'pkg/registry.json');
   fs.writeFileSync(registry, JSON.stringify({schema_version: 1, apps: [{app_id: 'gustline', version: '1.0.0', path: 'gustline'}],
     initial_time: '2026-10-09T09:30:00-07:00'}));
@@ -71,7 +77,7 @@ async function main() {
   const w = await world(true);
   try {
     const before = (await w.inbox()).length;
-    await w.apply(require('../scenario.json'));                         // AQI 132 at Kids' school, Fri 10:05
+    await w.apply(require('../../tests/minimal-scenario.json'));                         // AQI 132 at Kids' school, Fri 10:05
     const first = await publisher.deliver({infra: w.gustline, router: w.router});
     assert.equal(first.length, 1);
     assert.equal(first[0].receipt.status, 'committed', JSON.stringify(first[0].receipt));
@@ -106,7 +112,7 @@ async function main() {
   const u = await world(false);
   try {
     const before = (await u.inbox()).length;
-    await u.apply(require('../scenario.json'));
+    await u.apply(require('../../tests/minimal-scenario.json'));
     const out = await publisher.deliver({infra: u.gustline, router: u.router});
     assert.equal(out[0].receipt.status, 'rejected');
     assert.equal(out[0].receipt.code, 'recipient_not_authorized');

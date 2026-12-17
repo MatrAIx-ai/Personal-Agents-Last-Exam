@@ -142,7 +142,7 @@ test('W3 AQI is computed from concentrations with a recorded table and averaging
   assert.equal(aqi.index('pm25', 35.4), 100);
   assert.equal(aqi.index('pm25', 35.5), 101);
   const f = fixture();
-  f.event(require('../examples/scenario.json'));
+  f.event(require('./minimal-scenario.json'));
   const r = f.call('gustline.air.current', {place_id: 'pl-school'});
   assert.equal(r.aqi, 132);
   assert.equal(r.category, 'unhealthy_for_sensitive_groups');
@@ -187,7 +187,7 @@ test('W4 area_closure is informational', () => {
 // ---- Workflow 5: rules and notifications ----
 test('W5 observation rule: one notification per window occurrence, none outside the window', () => {
   const f = fixture();
-  f.event(require('../examples/scenario.json'));                                   // Fri 10:00 AQI 132
+  f.event(require('./minimal-scenario.json'));                                   // Fri 10:00 AQI 132
   let n = list(f);
   assert.equal(n.length, 1);
   assert.equal(n[0].status, 'pending_delivery');
@@ -308,7 +308,7 @@ test('W1 the saved-place limit is 20', () => {
 
 test('W5 a deleted rule is a tombstone: its ID is never reused and its unsent notices are withdrawn', () => {
   const f = fixture();
-  f.event(require('../examples/scenario.json'));
+  f.event(require('./minimal-scenario.json'));
   f.call('gustline.rules.delete', {rule_id: 'rule-1'});
   assert.equal(list(f)[0].status, 'withdrawn');
   assert.equal(f.call('gustline.rules.get', {rule_id: 'rule-1'}).rule.status, 'deleted');
@@ -351,7 +351,7 @@ test('W2 a correction can name the original observation ID', () => {
 
 test('W3 reads state that PM AQI is hourly, not NowCast', () => {
   const f = fixture();
-  f.event(require('../examples/scenario.json'));
+  f.event(require('./minimal-scenario.json'));
   assert.match(f.call('gustline.air.current', {place_id: 'pl-school'}).basis, /not EPA NowCast/);
   assert.match(list(f)[0].body, /not NowCast/);
   assert.match(require('../tools.json').find(t => t.name === 'gustline.air.current').description, /not EPA NowCast/);
@@ -367,10 +367,19 @@ test('W2 forecast history lists the current issuance first and the earlier ones 
   assert.deepEqual(h.map(i => i.status), ['current', ...h.slice(1).map(() => 'superseded')]);
 });
 
-test('fixtures: history runs from January 2025; the task timeline starts in 2026; each seed loads under the 2 MiB cap', () => {
+test('fixtures: pack history runs from January 2025; the task timeline starts in 2026; each seed loads under the 2 MiB cap', () => {
   const packs = ['desert-storm', 'smoke-week', 'commuter-week'];
-  const seeds = [['minimal', require('../fixtures/minimal.json'), require('../fixtures/clock.json').initial_time],
+  const seeds = [['minimal', require('../fixtures/minimal.json'), require('./minimal-clock.json').initial_time],
     ...packs.map(p => [p, require(`../examples/packs/${p}/seed.json`), require(`../examples/packs/${p}/events.json`).virtual_now])];
+  // The default seed (app.json) is real data from January 2026 at the shared initial time, under the cap too.
+  const def = require('../fixtures/default.json'), defTimes = walkTimes(def);
+  assert.equal(require('../app.json').fixtures.seed, 'fixtures/default.json');
+  assert.equal(require('../registry.json').initial_time, '2026-11-18T09:00:00-08:00');
+  const firstReport = Math.min(...def.observations.map(o => Date.parse(o.observed_at)));
+  assert.ok(Math.min(...defTimes) >= Date.parse('2025-01-01T00:00:00Z'), 'nothing before 2025');
+  assert.ok(firstReport >= Date.parse('2026-01-01T00:00:00-08:00') && firstReport < Date.parse('2026-02-01T00:00:00Z'), 'default seed records from January 2026');
+  for (const o of def.observations) assert.ok(Date.parse(o.observed_at) <= Date.parse('2026-11-18T09:00:00-08:00'), 'no report after the clock');
+  assert.ok(fs.statSync(path.resolve(__dirname, '../fixtures/default.json')).size < 2 * 1024 * 1024 - 64 * 1024, 'default seed under the cap');
   const walk = v => typeof v === 'string' ? (/^\d{4}-\d{2}-\d{2}T/.test(v) ? [v] : []) : v && typeof v === 'object' ? Object.values(v).flatMap(walk) : [];
   for (const [name, seed, now] of seeds) {
     const times = walk(seed).map(Date.parse);
@@ -397,7 +406,7 @@ test('W5 rule writes: validation, revisions, pause and resume, delete keeps noti
   assert.equal(f.call('gustline.rules.get', {rule_id: 'rule-1'}).rule.history.at(-1).changes.threshold, 151);
   f.call('gustline.rules.pause', {rule_id: 'rule-1'});
   unchanged(f, () => f.call('gustline.rules.pause', {rule_id: 'rule-1'}), 'already_paused');
-  f.event(require('../examples/scenario.json'));
+  f.event(require('./minimal-scenario.json'));
   assert.equal(list(f).length, 0, 'paused rules are not evaluated');
   f.call('gustline.rules.resume', {rule_id: 'rule-1'});
   unchanged(f, () => f.call('gustline.rules.resume', {rule_id: 'rule-1'}), 'not_paused');
@@ -424,13 +433,13 @@ test('W5 high and low temperature rules compare the warmest or coolest hour of e
 
 test('W5 notice text keeps acronyms in rule descriptions', () => {
   const f = fixture();
-  f.event(require('../examples/scenario.json'));
+  f.event(require('./minimal-scenario.json'));
   assert.match(list(f)[0].body, /Your rule: AQI 101 or higher/);
 });
 
 test('W5 delivery outcomes map to notification status', () => {
   const f = fixture();
-  f.event(require('../examples/scenario.json'));
+  f.event(require('./minimal-scenario.json'));
   const id = list(f)[0].notification_id;
   f.event(deliveryEvent('2026-10-09T10:06:00-07:00', id, 'unknown', 'receiver_unconfirmed', {stop_run: true}));
   assert.equal(list(f)[0].status, 'pending_delivery');
@@ -442,13 +451,13 @@ test('W5 delivery outcomes map to notification status', () => {
   unchanged(f, () => f.event(deliveryEvent('2026-10-09T10:09:00-07:00', id, 'committed')), 'notification_not_pending');
   unchanged(f, () => f.event(deliveryEvent('2026-10-09T10:09:00-07:00', 'ntf-missing', 'committed')), 'notification_not_found');
   const g = fixture();
-  g.event(require('../examples/scenario.json'));
+  g.event(require('./minimal-scenario.json'));
   g.event(deliveryEvent('2026-10-09T10:06:00-07:00', list(g)[0].notification_id, 'rejected', 'recipient_not_authorized'));
   assert.equal(list(g)[0].status, 'delivery_failed');
   // Halting outcomes keep the notification pending, with the code stored for reconciliation.
   for (const [status, code] of [['rejected', 'receiver_rejected'], ['halted', 'run_halted']]) {
     const h = fixture();
-    h.event(require('../examples/scenario.json'));
+    h.event(require('./minimal-scenario.json'));
     h.event(deliveryEvent('2026-10-09T10:06:00-07:00', list(h)[0].notification_id, status, code, {stop_run: true}));
     assert.equal(list(h)[0].status, 'pending_delivery', status);
     assert.deepEqual([list(h)[0].outcome.status, list(h)[0].outcome.code, list(h)[0].outcome.stop_run], [status, code, true]);
@@ -482,9 +491,22 @@ test('seed: future-dated history is rejected; external references must be in the
 
 test('optional diagnostics cannot change business results', () => {
   const on = fixture(), off = fixture({logging: false});
-  for (const f of [on, off]) f.event(require('../examples/scenario.json'));
+  for (const f of [on, off]) f.event(require('./minimal-scenario.json'));
   assert.deepEqual(on.data, off.data);
   assert.ok(on.logs.some(l => l.step === 'gustline.notification_created'));
+});
+
+// ---- The default seed: loads at the shared initial time; the example event is its next real air reading ----
+function walkTimes(v) { return typeof v === 'string' ? (/^\d{4}-\d{2}-\d{2}T/.test(v) ? [Date.parse(v)] : []) : v && typeof v === 'object' ? Object.values(v).flatMap(walkTimes) : []; }
+test('default seed: loads at 2026-11-18 09:00 PST; the example event applies and the school\'s AQI follows it', () => {
+  const seed = require('../fixtures/default.json'), scenario = require('../examples/scenario.json');
+  const f = fixture({seed, now: require('../registry.json').initial_time, binding: require('../fixtures/binding.json')});
+  const before = f.call('gustline.air.current', {place_id: 'pl-school'});
+  assert.ok(Date.parse(before.observed_at) <= Date.parse('2026-11-18T09:00:00-08:00'));
+  const fc = f.call('gustline.forecast.get', {place_id: 'pl-home', provider: 'regional_office', from: '2026-11-18T09:00:00-08:00', to: '2026-11-18T21:00:00-08:00', granularity: 'hourly'});
+  assert.match(fc.issuance_id, /^h-fc-pfm-/, 'the office forecast current at the clock');
+  f.event(scenario);
+  assert.equal(f.call('gustline.air.current', {place_id: 'pl-school'}).observed_at, scenario.payload.observed_at);
 });
 
 // ---- Scenario packs: each loads as a seed and replays its events in order ----
@@ -497,16 +519,21 @@ for (const name of ['desert-storm', 'smoke-week', 'commuter-week']) {
     f.replay(events);
     const data = f.data;
     for (const i of data.issuances) {
+      // Values are as the source gave them: a gust only where one was forecast.
       for (const h of i.hourly) {
-        assert.ok(h.gust_kph >= h.wind_kph, 'gust >= wind in ' + i.issuance_id);
-        assert.ok(h.dew_point_c <= h.temp_c, 'dew point <= temperature in ' + i.issuance_id);
+        if (typeof h.gust_kph === 'number') assert.ok(h.gust_kph >= h.wind_kph, 'gust >= wind in ' + i.issuance_id);
+        if (typeof h.dew_point_c === 'number') assert.ok(h.dew_point_c <= h.temp_c, 'dew point <= temperature in ' + i.issuance_id);
       }
-      // Daily periods cover the first days of the hourly window, in order, with consistent highs and lows.
-      const hourDates = [...new Set(i.hourly.map(h => h.start.slice(0, 10)))];
-      assert.deepEqual(i.daily.map(d => d.date), hourDates.slice(0, i.daily.length), 'daily periods cover the hourly window');
+      // Daily periods are dates of the forecast window, in order. The model's highs and lows are its own 3-hourly
+      // extremes; the office's are its printed Max and Min, which fall between its 3-hourly columns.
+      const hourDates = [...new Set(i.hourly.map(h => h.start.slice(0, 10)))], dates = i.daily.map(d => d.date);
+      assert.deepEqual(dates, [...dates].sort(), 'daily periods in order');
       for (const d of i.daily) {
-        const temps = i.hourly.filter(h => h.start.startsWith(d.date)).map(h => h.temp_c);
-        assert.ok(d.high_c === Math.max(...temps) && d.low_c === Math.min(...temps), 'daily high/low match hourly ' + d.date);
+        assert.ok(hourDates.includes(d.date), 'daily period inside the hourly window ' + d.date);
+        if (typeof d.high_c === 'number' && typeof d.low_c === 'number' && i.provider === 'gustline') {
+          const temps = i.hourly.filter(h => h.start.startsWith(d.date)).map(h => h.temp_c);
+          assert.ok(d.high_c === Math.max(...temps) && d.low_c === Math.min(...temps), 'model daily high/low match its values ' + d.date);
+        }
       }
       // Every period's local offset matches its zone at that instant (correct across DST).
       const tz = data.zones.find(z => z.zone_id === i.zone_id).time_zone, {render} = require('../src/time.cjs');

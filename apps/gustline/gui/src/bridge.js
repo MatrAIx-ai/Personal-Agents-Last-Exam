@@ -43,9 +43,19 @@ export async function connect() {
 export const has = name => tools.some(t => t.name === name);
 export const schemaOf = name => tools.find(t => t.name === name)?.inputSchema || {properties: {}};
 export const currentVersion = () => (version ? {...version} : null);
-export const read = (name, args = {}) => call(name, args);
+// While one page renders, the same read with the same arguments is answered once (several parts of a page may ask
+// for it). The memo is cleared when the next page starts rendering and after every write, so no page shows an
+// answer older than its own opening.
+let memo = new Map();
+export const newPage = () => { memo = new Map(); };
+function remembered(name, args) {
+  const key = name + JSON.stringify(args);
+  if (!memo.has(key)) memo.set(key, call(name, args).catch(error => { memo.delete(key); throw error; }));
+  return memo.get(key);
+}
+export const read = (name, args = {}) => remembered(name, args);
 // A read that may legitimately fail for a place (no station, no issuance yet) returns its error instead.
-export const attempt = (name, args = {}) => call(name, args).catch(error => ({error}));
+export const attempt = (name, args = {}) => remembered(name, args).catch(error => ({error}));
 
 // A write with the version from when its form opened. The same write sent again (after a lost reply) reuses
 // its request_id; a refusal from the App clears it, so a corrected form is a new request.
@@ -53,6 +63,7 @@ export const attempt = (name, args = {}) => call(name, args).catch(error => ({er
 // it is checked against Gustline's state as it is now, so a change made in another tab does not refuse it. The App
 // still refuses it when the object itself no longer allows it (already paused, deleted, in use).
 export async function write(name, args, formVersion) {
+  newPage();
   if (formVersion === 'fresh') { await call('gustline.settings.get', {}); formVersion = version; }
   const payload = {...args, expected_version: formVersion || version}, key = name + JSON.stringify(payload);
   if (!pending.has(key)) pending.set(key, 'gustline-web-' + crypto.randomUUID());

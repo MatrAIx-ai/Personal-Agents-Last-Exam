@@ -109,58 +109,81 @@ const realPacks = require('./real-packs.cjs');
 const PACK_NAMES = ['desert-storm', 'smoke-week', 'commuter-week'];
 // The minimal fixture's own activity starts on this date; its synthetic history is backfilled before it.
 const HISTORY_UNTIL = {minimal: '2026-10-06'};
-const COLLECTED_AT = '2026-12-14T20:00:00Z';
+const COLLECTED_AT = '2026-12-16T20:00:00Z';
 // The public sources every pack's records come from, declared once (contribution data for env-real-data).
 const REAL_SOURCES = [
-  ['nws-asos', 'NWS/FAA ASOS routine hourly surface observations for the stations behind each zone (temperature, dew point, humidity, wind, gusts, visibility, precipitation), from the Iowa Environmental Mesonet ASOS archive.',
-    'https://mesonet.agron.iastate.edu/request/download.phtml', 'IEM asos.py download, one CSV per station, 2025-01-01 to 2026-12-14 (report_type=3, routine hourly)'],
-  ['nws-mos-gfs', 'NWS GFS Model Output Statistics (MAV): the "Gustline model" forecasts, 3-hourly guidance to 72 hours, interpolated to hours.',
-    'https://mesonet.agron.iastate.edu/mos/', 'IEM mos.py download per station, model GFS, 2025-01-01 to 2026-12-14'],
-  ['nws-mos-nam', 'NWS NAM Model Output Statistics (MET): the "Regional Weather Office" forecasts until the NAM was retired (last run 2026-11-03), 3-hourly guidance to 72 hours, interpolated to hours.',
-    'https://mesonet.agron.iastate.edu/mos/', 'IEM mos.py download per station, model NAM, 2025-01-01 to 2026-12-14'],
-  ['nws-nbm', 'NWS National Blend of Models station guidance (NBS): the "Regional Weather Office" forecasts after the NAM was retired in November 2026, 3-hourly to 72 hours with a gust forecast, interpolated to hours.',
-    'https://mesonet.agron.iastate.edu/mos/', 'IEM mos.py download per station, model NBS, 2026-10-01 to 2026-12-14'],
-  ['nws-afd', 'NWS Area Forecast Discussions of the forecast offices covering each zone: the key messages, discussion and long-term sections, attached to the Regional Weather Office forecasts.',
+  ['nws-asos', 'NWS/FAA ASOS station reports for the station behind each zone, as reported: temperature, dew point, wind, a gust only when one was reported, visibility, pressure, precipitation, sky-cover and present-weather codes; the 6-hour extremes and 3/6-hour precipitation of the METAR remarks.',
+    'https://mesonet.agron.iastate.edu/request/download.phtml', 'IEM asos.py download (all fields, every report) and the raw METAR of each report, one file per station, 2025-01-01 to 2026-12-14'],
+  ['nws-station-names', 'NWS observation station names (api.weather.gov/stations/<id>), used as the stations\' names.',
+    'https://api.weather.gov/stations', 'api.weather.gov station metadata, one request per station, 2026-12-16'],
+  ['nws-pfm', 'NWS Point Forecast Matrices of the forecast office covering each zone: the "Regional Weather Office" forecast values (3-hourly, then 6-hourly), read from the matrix as printed.',
+    'https://mesonet.agron.iastate.edu/wx/afos/', 'IEM AFOS retrieve.py, products PFM<office>, 2025-01-01 to 2026-12-16'],
+  ['nws-zfp', 'NWS Zone Forecast Products of the same offices: the "Regional Weather Office" period-by-period words for each zone, and the zone forecast text as issued.',
+    'https://mesonet.agron.iastate.edu/wx/afos/', 'IEM AFOS retrieve.py, products ZFP<office>, 2025-01-01 to 2026-12-16'],
+  ['nws-afd', 'NWS Area Forecast Discussions of the same offices, whole and as issued (WMO header, every section), attached to the office forecast of the same cycle.',
     'https://mesonet.agron.iastate.edu/wx/afos/', 'IEM AFOS retrieve.py, products AFD<office>, 2025-01-01 to 2026-12-14'],
-  ['nws-vtec', 'NWS watches, warnings and advisories for each zone: every product of each VTEC event (issue, extension, continuation, cancellation), with its headline and precautionary actions.',
+  ['nws-mos-gfs', 'NWS GFS Model Output Statistics (MAV): the "Gustline model" forecasts, 3-hourly values to 72 hours as printed.',
+    'https://mesonet.agron.iastate.edu/mos/', 'IEM mos.py download per station, model GFS, 2025-01-01 to 2026-12-14'],
+  ['nws-vtec', 'NWS watches, warnings and advisories for each zone: every product of each VTEC event (issue, continuation, extension, expiry, cancellation), its headline, description and precautionary text as issued, and its issuing office.',
     'https://mesonet.agron.iastate.edu/vtec/', 'IEM vtec_events_byugc.py per zone, then vtec_event.py per event, 2025-01-01 to 2026-12-14'],
-  ['nws-aqa', 'Air Quality Alert messages issued by the state air agencies and relayed by NWS Chicago and Milwaukee.',
+  ['nws-aqa', 'Air Quality Alert messages issued by the state air agencies and relayed by NWS Chicago and Milwaukee, as issued.',
     'https://mesonet.agron.iastate.edu/wx/afos/', 'IEM AFOS retrieve.py, products AQALOT and AQAMKX, 2025-01-01 to 2026-12-14'],
-  ['epa-airnow-hourly', 'EPA AirNow hourly monitor readings (PM2.5, PM10, ozone) for the monitors behind each air area: 21 UTC each day, and every hour of each scenario week.',
+  ['epa-airnow-sites', 'EPA AirNow monitoring site list: the monitors\' names and their reporting agencies.',
+    'https://files.airnowtech.org/airnow/', 'monitoring_site_locations.dat from the AirNow file archive, 2026-12-14'],
+  ['epa-airnow-hourly', 'EPA AirNow hourly monitor readings (PM2.5, PM10, ozone) for the monitor behind each air area: 21 UTC each day, and every hour from four days before each clock.',
     'https://files.airnowtech.org/airnow/', 'HourlyData_YYYYMMDDHH.dat files from the AirNow file archive'],
   ['epa-airnow-daily', 'EPA AirNow daily monitor summaries (24-hour PM2.5, 8-hour ozone): the basis of the filled-in air-quality forecasts.',
     'https://files.airnowtech.org/airnow/', 'daily_data.dat files from the AirNow file archive, 2025-01-01 to 2026-12-13']
 ].map(([source_id, description, uri, method]) => ({source_id, kind: 'collected', description, uri, license: 'Public domain (U.S. Government work)', usage: 'permitted',
   collection: {method, collected_at: COLLECTED_AT}, generation: null}));
 const PACK_TEXT = {
+  default: ['Ana Reyes', 'the morning of 18 November 2026, as a Pacific storm brings heavy rain and a Wind Advisory to the Sacramento Valley (the App\'s default seed)'],
   'desert-storm': ['Kai Morgan', 'a September 2026 storm week at Dune Flats Park, with the real Flood Watch issued on 20 September and extended'],
   'smoke-week': ['Marcus Webb', 'a July 2026 wildfire-smoke week at Lake Michigan shore campgrounds, with the daily Air Quality Alerts issued while smoke lingered'],
   'commuter-week': ['Priya Nair', 'a December 2026 commuting week in River City, with dense fog on most mornings']};
+// How the delivered seeds were made from their sources; shared by contribution/dataset.json and examples/packs/dataset.json.
+const TRANSFORMATIONS = [
+  'All times are RFC 3339 with the place\'s UTC offset; values are converted to metric units (°C, km/h, km, mm, hPa; the altimeter setting stays in inHg) and rounded to 0.1.',
+  'Observations: the report nearest 3 pm local each day of the history, and every report from four days before the clock to the end of the scenario week, with only the values the station reported (no gust when none was reported; sky and present weather as their METAR codes). Humidity and feels-like are not stored: Gustline computes them on read with the NWS formulas, as weather.gov does.',
+  'Regional Weather Office forecasts: the office\'s PFM values as printed at their 3- or 6-hourly times (cloud categories at the middle of their NWS range; each PoP 12hr on the columns of its 12 hours), its daily Max and Min, the ZFP period words for each day and night, and the ZFP segment and the AFD of the same cycle as text products with their own issue times. Each reaches Gustline when its last part was issued.',
+  'Gustline model forecasts: GFS MOS 3-hourly values as printed (cloud and visibility categories at the middle of their range); the daily high, low and chance of precipitation from those values, for dates the run covers all day; no words.',
+  'Alerts: one alert per VTEC event and a version per product (NEW is the alert; CAN and UPG cancel it; every other product, continuations included, updates it), with the headline, description, precautionary text and issuing office as issued. A product that ends the event before it began runs from its own issue time. Urgency and certainty are not in the text products and follow the VTEC significance. Air Quality Alert messages on consecutive days form one alert with updates.',
+  'Seeds keep whole the forecasts of the last 36 hours and the alert products of the last 30 days. An older forecast a past notice was made from keeps the values of its first 36 hours and its daily highs and lows, without words or text products; an older alert product keeps its headline and times (trimmed records, labelled mixed in evidence/data/labels.json).',
+  'Air-quality forecasts have no public archive: each is filled in from the real 24-hour PM2.5 and 8-hour ozone of the next two days, and its basis field says so.',
+  'History IDs start with h- (alerts al-h-); the scenario week keeps plain IDs. Station, monitor, air agency and forecast office names are the sources\' own; zone and place names are invented, and places\' coordinates are rounded to 0.01°.',
+  'Agreed data scope (Gustline review of 2026-12-17): station observations, air readings, and alerts with their versions are real; forecasts and their discussions are real office and model products, labelled mixed where categories are set at the middle of their range; air-quality forecasts are filled from real readings; places, saved places, rules, notifications and settings are the account\'s own (synthetic).'];
+const {records: countRecords} = require('../src/model.cjs');
+function accountSource(name, seed, now) {
+  const [person, text] = PACK_TEXT[name], def = realPacks.PACKS[name];
+  return {source_id: 'gustline-account-' + name, kind: 'synthetic',
+    description: `${person}'s own account on ${text}: the person, their saved places and labels, alert rules, settings and notifications are invented, and so are the zone and place names. The stations, monitors and air agencies are the real ones behind each zone, and every observation, air reading, forecast and alert in the seed is a real record (the collected sources).`,
+    uri: null, license: 'MIT', usage: 'permitted', collection: null,
+    generation: {method: 'saved places, rules and settings written by hand; past notifications made by replaying the real records through the App\'s own event handlers; air-quality forecasts filled in from the next days\' real readings',
+      tool: 'apps/gustline/scripts/real-packs.cjs', tool_version: '3.0.0', seed: def.seed,
+      parameters: {partition: name === 'default' ? 'fixtures/default.json' : `examples/packs/${name}/seed.json`, account_id: def.account, expected_records: countRecords(seed).length,
+        virtual_now: now, history_from: (def.history_from || '2025-01-01').slice(0, 10)}}};
+}
 // The delivered evaluation data's own declaration; record counts follow the generated seeds.
 function packDataset(outputs) {
-  const {records} = require('../src/model.cjs');
-  const accounts = PACK_NAMES.map((name, i) => {
-    const seed = outputs[`examples/packs/${name}/seed.json`], now = outputs[`examples/packs/${name}/events.json`].virtual_now, [person, text] = PACK_TEXT[name];
-    return {source_id: 'gustline-account-' + name, kind: 'synthetic',
-      description: `${person}'s own account in ${text}: the person, their saved places and labels, alert rules, settings and notifications are invented; the place, zone, station and monitor names are invented too. Every observation, air reading, forecast and alert in the seed is a real record (the collected sources).`,
-      uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: {method: 'saved places, rules and settings written by hand; past notifications made by replaying the real records through the App\'s own event handlers; air-quality forecasts filled in from the next days\' real readings',
-        tool: 'apps/gustline/scripts/real-packs.cjs', tool_version: '2.0.0', seed: realPacks.PACKS[name].seed,
-        parameters: {partition: `examples/packs/${name}/seed.json`, account_id: realPacks.PACKS[name].account, expected_records: records(seed).length, virtual_now: now, history_from: '2025-01-01'}}};
-  });
+  const accounts = PACK_NAMES.map(name => accountSource(name, outputs[`examples/packs/${name}/seed.json`], outputs[`examples/packs/${name}/events.json`].virtual_now));
   const sources = [...REAL_SOURCES, ...accounts];
-  return {schema_version: 'pale.dataset.v1', dataset_id: 'gustline-scenario-packs', version: '2.0.0',
+  return {schema_version: 'pale.dataset.v1', dataset_id: 'gustline-scenario-packs', version: '3.0.0',
     description: 'Delivered evaluation data for Gustline: three account seeds with their scenario weeks, together covering 2025-01-01 to 2026-12-13, each loadable with env.load_seed. Observations, air readings, forecasts, forecast discussions and alerts are real public records for the real area behind each invented zone; the accounts themselves are invented. Real share by record kind and month: evidence/data/real-data-report.md; coverage by month: evidence/coverage.md.',
-    record_source_ids: sources.map(x => x.source_id), sources,
-    transformations: ['All times are RFC 3339 with the place\'s UTC offset; values are converted to metric units (°C, km/h, km, mm) and rounded to 0.1.',
-      'Observations: the routine report nearest 3 pm local each day of the history, and every routine report from four days before the clock to the end of the scenario week. A report with no gust gives its sustained wind as the gust; feels-like is IEM\'s heat index or wind chill.',
-      'Forecasts: MOS 3-hourly values interpolated to hours; humidity, feels-like, gusts (1.3 to 1.45 × wind) and a clear-sky UV estimate are derived from them; the period words are written from the numbers (mixed records).',
-      'Alerts: one alert per VTEC event, a version per product that changes it (NEW is the alert; EXT/EXA/EXB and continuations with new times are updates; CAN/UPG the cancellation; continuations that change nothing are left out); headlines in sentence case; precautionary text cut at a sentence near 320 characters; issuers named generically. Air Quality Alert messages on consecutive days form one alert with updates.',
-      'Air-quality forecasts have no public archive: each is filled in from the real 24-hour PM2.5 and 8-hour ozone of the next two days.',
-      'History IDs start with h- (alerts al-h-); the scenario week keeps plain IDs. Station, monitor and place names are invented; coordinates of places are rounded to 0.01°.'],
+    record_source_ids: sources.map(x => x.source_id), sources, transformations: TRANSFORMATIONS,
     expected_counts: {records: accounts.reduce((a, x) => a + x.generation.parameters.expected_records, 0), assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'Real records: check the drawn examples in evidence/data/ against their saved source files. Automatic checks do not replace human review of the wording of notifications.'}};
+}
+// The App's default seed (app.json fixtures.seed): Ana's account at the shared registry's initial time, real records.
+function defaultDataset(seed, now, previous) {
+  const account = accountSource('default', seed, now), reused = previous.sources.filter(x => x.kind === 'reused');
+  const sources = [...REAL_SOURCES, account, ...reused];
+  return {schema_version: 'pale.dataset.v1', dataset_id: 'gustline-default', version: '2.0.0',
+    description: 'Gustline\'s default seed (fixtures/default.json), loaded by app:verify and the shared Web Host at the registry\'s initial time 2026-11-18 09:00 PST: Ana Reyes\'s account with places in four real areas (Davis and Sacramento CA, Holloman NM, Chicago IL) and their real observations, air readings, office and model forecasts, discussions and alerts since 2026-01-01. fixtures/minimal.json is a small synthetic fixture kept for the tests only. The evaluation packs are declared in examples/packs/dataset.json.',
+    record_source_ids: [...REAL_SOURCES.map(x => x.source_id), account.source_id], sources, transformations: TRANSFORMATIONS,
+    expected_counts: {records: account.generation.parameters.expected_records, assets: 0},
+    quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
+    review: previous.review};
 }
 
 function packs() {
@@ -173,6 +196,15 @@ function packs() {
   }
   return out;
 }
+// The default seed, its binding (used by the minimal test fixture too: the same person and account), and the
+// example event: the next real reading of the school's air monitor after the clock.
+function defaults(previousDataset) {
+  const p = realPacks.build(realPacks.PACKS.default), monitor = p.seed.places.find(x => x.place_id === 'pl-school').monitor_id;
+  const next = p.events.find(e => e.operation === 'air.observation_recorded' && e.payload.monitor_id === monitor);
+  const scenario = {event_id: 'ev-ao-' + next.payload.observed_at.slice(11, 16).replace(':', ''), at: next.at, operation: next.operation, payload: next.payload};
+  return {'fixtures/default.json': p.seed, 'fixtures/binding.json': p.binding, 'examples/scenario.json': scenario,
+    'contribution/dataset.json': defaultDataset(p.seed, p.now, previousDataset)};
+}
 
 // Pack files keep one record per line: close to compact JSON in size, still readable in a diff.
 function lines(value) {
@@ -184,21 +216,18 @@ function lines(value) {
 function build({check = false} = {}) {
   const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/binding.json'), 'utf8'));
   const seed = backfill(minimal(), binding, prng(SEED + 99), HISTORY_UNTIL.minimal);
-  // The package dataset's record count follows the minimal fixture (Core checks it at load).
-  const dataset = JSON.parse(fs.readFileSync(path.join(root, 'contribution/dataset.json'), 'utf8'));
-  dataset.expected_counts.records = require('../src/model.cjs').records(seed).length;
-  // The public sources of the evaluation packs are declared here too, where env-real-data reads them.
-  dataset.sources = [...dataset.sources.filter(x => x.kind !== 'collected'), ...REAL_SOURCES];
-  const outputs = {'fixtures/minimal.json': seed, 'contribution/dataset.json': dataset, ...packs()};
+  const previous = JSON.parse(fs.readFileSync(path.join(root, 'contribution/dataset.json'), 'utf8'));
+  // fixtures/minimal.json: the synthetic test fixture (the business and browser tests depend on its exact values).
+  const outputs = {'fixtures/minimal.json': seed, ...defaults(previous), ...packs()};
   outputs['examples/packs/dataset.json'] = packDataset(outputs);
   for (const [file, value] of Object.entries(outputs)) {
-    const pack = file.startsWith('examples/packs/') && !file.endsWith('binding.json') && !file.endsWith('dataset.json');
-    const expected = pack ? lines(value) : JSON.stringify(value, null, 2) + '\n', target = path.join(root, file);
+    const perLine = (file.startsWith('examples/packs/') && !file.endsWith('binding.json') && !file.endsWith('dataset.json')) || file === 'fixtures/default.json';
+    const expected = perLine ? lines(value) : JSON.stringify(value, null, 2) + '\n', target = path.join(root, file);
     fs.mkdirSync(path.dirname(target), {recursive: true});
     if (check) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== expected) throw new Error('Generated fixture drift: ' + file); }
     else fs.writeFileSync(target, expected);
   }
   return Object.keys(outputs);
 }
-module.exports = {build, prng, hourly, daily};
+module.exports = {build, prng, hourly, daily, defaults};
 if (require.main === module) console.log(JSON.stringify(build({check: process.argv.includes('--check')})));

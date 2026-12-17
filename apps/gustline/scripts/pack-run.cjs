@@ -31,8 +31,16 @@ function stateAt(name, until, {trim = false} = {}) {
   // With trim, forecasts are kept as a seed keeps them (the last 36 hours, and those a notice came from), so a
   // state late in a week stays under the 2 MiB env.load_seed request.
   if (trim) {
-    const fired = new Set(data.notifications.map(n => n.source && n.source.id));
-    data.issuances = data.issuances.filter(i => Date.parse(i.issued_at) > Date.parse(now) - 36 * 3600e3 || fired.has(i.issuance_id));
+    // As scripts/real-packs.cjs does: whole, the current and previous forecast of each source for each zone; a forecast
+    // a notice came from keeps its values without words or text products.
+    const fired = new Set(data.notifications.map(n => n.source && n.source.id)), keep = new Set(), seen = new Map();
+    for (const i of [...data.issuances].sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at))) {
+      const k = i.zone_id + '|' + i.provider, n = seen.get(k) || 0;
+      if (n < 2 && Date.parse(i.issued_at) > Date.parse(now) - 36 * 3600e3) keep.add(i.issuance_id);
+      seen.set(k, n + 1);
+    }
+    data.issuances = data.issuances.filter(i => keep.has(i.issuance_id) || fired.has(i.issuance_id))
+      .map(i => (keep.has(i.issuance_id) ? i : {...i, products: [], daily: i.daily.map(({headline, day_text, night_text, ...d}) => d)}));
   }
   plugin.validateSeed({app_id: 'gustline', role: 'infra', virtual_now: now, binding}, data);
   return {data, binding, now, rest};

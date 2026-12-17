@@ -14,7 +14,7 @@ const eventValid = compile(require('../schemas/events.schema.json'), schemaDir);
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, dir)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, dir)]));
 
-function fixture({seed = require('../fixtures/minimal.json'), now = require('../fixtures/clock.json').initial_time,
+function fixture({seed = require('../fixtures/minimal.json'), now = require('./minimal-clock.json').initial_time,
   binding = require('../fixtures/binding.json'), logging = true} = {}) {
   let data = structuredClone(seed);
   const logs = [];

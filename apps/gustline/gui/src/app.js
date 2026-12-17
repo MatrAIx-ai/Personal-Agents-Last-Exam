@@ -1,7 +1,7 @@
 // Gustline web pages, laid out like weather.gov: one page per workflow, each at its own address, so reload,
 // back/forward and a direct link return the same page. Every page reads Gustline's state through the Agent
 // MCP tools when it opens, and every change goes through a business tool; the page keeps no business data.
-import {connect, read, write, has, currentVersion, BusinessError} from '/src/bridge.js';
+import {connect, read, write, has, currentVersion, BusinessError, newPage} from '/src/bridge.js';
 import {h, link, showError} from '/src/ui.js';
 import * as F from '/src/forecast.js';
 import * as A from '/src/account.js';
@@ -12,6 +12,9 @@ const ROUTES = [
   [/^\/forecast\/([^/]+)\/graph$/, F.graphPage],
   [/^\/forecast\/([^/]+)\/tabular$/, F.tabularPage],
   [/^\/forecast\/([^/]+)\/discussion$/, F.discussionPage],
+  [/^\/forecast\/([^/]+)\/text$/, F.textPage],
+  [/^\/forecast\/([^/]+)\/print$/, F.printPage],
+  [/^\/forecast\/([^/]+)\/zone$/, F.zonePage],
   [/^\/obhistory\/([^/]+)$/, F.observationsPage],
   [/^\/air\/([^/]+)$/, F.airPage],
   [/^\/alerts$/, F.alertsPage],
@@ -56,22 +59,32 @@ function confirmDialog({title, body, confirm = 'Confirm', danger = false}) {
 }
 
 // ---- Shell: banner, the navigation bar with its menus, and the footer ----
+const wide = () => matchMedia('(min-width:901px)').matches;
+function closeMenus(except = null) {
+  for (const m of document.querySelectorAll('.dropdown-menu')) if (m !== except) { m.hidden = true; delete m.dataset.pinned; }
+  for (const b of document.querySelectorAll('.nav-toggle')) if (!except || b.nextElementSibling !== except) b.setAttribute('aria-expanded', 'false');
+}
+// A menu opens on hover (desktop) and on click; a click on a menu the pointer already opened keeps it open.
 function menu(label, items) {
   const list = h('ul', {class: 'dropdown-menu', hidden: true}, items.map(([text, href]) => (href ? h('li', {}, link(href, {}, text)) : h('li', {class: 'menu-head'}, text))));
   const button = h('button', {type: 'button', class: 'nav-toggle', 'aria-expanded': 'false', 'aria-haspopup': 'true'}, label, h('span', {class: 'caret', 'aria-hidden': 'true'}));
+  const show = (open, pinned = false) => {
+    closeMenus(open ? list : null);
+    list.hidden = !open; button.setAttribute('aria-expanded', String(open));
+    if (open && pinned) list.dataset.pinned = 'true'; else if (!open) delete list.dataset.pinned;
+  };
   button.addEventListener('click', e => {
     e.stopPropagation();
-    const open = list.hidden;
-    for (const m of document.querySelectorAll('.dropdown-menu')) m.hidden = true;
-    for (const b of document.querySelectorAll('.nav-toggle')) b.setAttribute('aria-expanded', 'false');
-    list.hidden = !open; button.setAttribute('aria-expanded', String(open));
+    const hovered = !list.hidden && !list.dataset.pinned && list.dataset.hover && Date.now() - +list.dataset.hover < 600;
+    show(hovered ? true : list.hidden, true);
   });
-  return h('li', {class: 'dropdown'}, button, list);
+  const li = h('li', {class: 'dropdown'}, button, list);
+  li.addEventListener('mouseenter', () => { if (wide() && list.hidden) { show(true); list.dataset.hover = String(Date.now()); } });
+  li.addEventListener('mouseleave', () => { if (wide() && !list.dataset.pinned) show(false); });
+  return li;
 }
-document.addEventListener('click', () => {
-  for (const m of document.querySelectorAll('.dropdown-menu')) m.hidden = true;
-  for (const b of document.querySelectorAll('.nav-toggle')) b.setAttribute('aria-expanded', 'false');
-});
+document.addEventListener('click', () => closeMenus());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
 
 function header(shell) {
   const p = shell.place, pl = p ? p.place_id : null, here = location.pathname;
@@ -89,11 +102,11 @@ function header(shell) {
     h('div', {class: 'banner'}, link('/', {class: 'brand', 'aria-label': 'Gustline home'}, h('img', {src: '/assets/gustline-mark.png', alt: '', class: 'brand-mark', width: 52, height: 52}),
       h('span', {class: 'brand-text'}, h('strong', {}, 'GUSTLINE'), h('small', {}, 'WEATHER · AIR QUALITY · ALERTS FOR YOUR PLACES'))),
     h('div', {class: 'banner-swoosh', 'aria-hidden': 'true'})),
-    h('nav', {class: 'navbar', 'aria-label': 'Main'}, menuButton(nav), nav));
+    h('nav', {class: 'navbar' + (here === '/' ? ' navbar-home' : ''), 'aria-label': 'Main'}, nav, menuButton(nav)));
 }
 // On a phone the navigation folds behind one menu button, as weather.gov's does.
 function menuButton(nav) {
-  const b = h('button', {type: 'button', class: 'navbar-toggle', 'aria-expanded': 'false', 'aria-controls': 'main-nav'}, h('span', {class: 'bars', 'aria-hidden': 'true'}), 'Menu');
+  const b = h('button', {type: 'button', class: 'navbar-toggle', 'aria-expanded': 'false', 'aria-controls': 'main-nav', 'aria-label': 'Menu', title: 'Menu'}, h('span', {class: 'bars', 'aria-hidden': 'true'}));
   nav.id = 'main-nav';
   b.addEventListener('click', e => { e.stopPropagation(); const open = !nav.classList.contains('open'); nav.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); });
   return b;
@@ -133,6 +146,7 @@ const notFound = async () => ({title: 'Page not found', main: h('div', {class: '
   h('p', {}, 'This address is not a Gustline page.'), link('/', {class: 'btn btn-primary'}, 'Go to the home page'))});
 
 async function render({keepStatus = true} = {}) {
+  newPage();
   const mine = ++ticket, url = location.pathname + location.search;
   root.setAttribute('aria-busy', 'true');
   if (!keepStatus) say('');
@@ -149,7 +163,10 @@ async function render({keepStatus = true} = {}) {
   }
   if (mine !== ticket) return;
   document.title = `${view.title} | Gustline`;
-  root.replaceChildren(h('a', {href: '#main', class: 'skip-link'}, 'Skip to content'),
+  // A "Text Only" or printable product is the text alone on a white page, without the site's banner and menus.
+  document.body.classList.toggle('bare-page', !!view.bare);
+  if (view.bare) root.replaceChildren(h('main', {id: 'main', class: 'bare'}, view.main));
+  else root.replaceChildren(h('a', {href: '#main', class: 'skip-link'}, 'Skip to content'),
     h('div', {class: 'wrapper'}, header(shell), status, h('main', {id: 'main', class: 'main'}, view.main), footer()));
   rendered = url;
   root.dataset.rendered = `${DOC}-${++renders}`;

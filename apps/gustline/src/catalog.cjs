@@ -3,8 +3,8 @@
 const CATALOG_VERSION = 'gustline-catalog-2';
 
 const PROVIDERS = {
-  gustline: {name: 'Gustline model', schedule: 'every 6 hours'},
-  regional_office: {name: 'Regional Weather Office', schedule: '05:00 and 17:00 local'}
+  gustline: {name: 'Gustline model', schedule: 'every 6 hours (GFS MOS guidance)'},
+  regional_office: {name: 'Regional Weather Office', schedule: 'twice a day with updates (the NWS office forecast)'}
 };
 const DEFAULT_PROVIDER = 'gustline';
 
@@ -17,7 +17,13 @@ const FIELDS = {
   precip_mm: {us: 'precip_in', convert: v => Math.round(v / 25.4 * 100) / 100},
   wind_kph: {us: 'wind_mph', convert: v => Math.round(v / 1.609344 * 10) / 10},
   gust_kph: {us: 'gust_mph', convert: v => Math.round(v / 1.609344 * 10) / 10},
-  visibility_km: {us: 'visibility_mi', convert: v => Math.round(v / 1.609344 * 10) / 10}
+  visibility_km: {us: 'visibility_mi', convert: v => Math.round(v / 1.609344 * 10) / 10},
+  // Observation extras as the station reported them (pressure stays in its own units in both systems).
+  weather: {}, sky: {}, altimeter_inhg: {}, sea_level_hpa: {},
+  max_temp_6h_c: {us: 'max_temp_6h_f', convert: v => Math.round((v * 9 / 5 + 32) * 10) / 10},
+  min_temp_6h_c: {us: 'min_temp_6h_f', convert: v => Math.round((v * 9 / 5 + 32) * 10) / 10},
+  precip_3h_mm: {us: 'precip_3h_in', convert: v => Math.round(v / 25.4 * 100) / 100},
+  precip_6h_mm: {us: 'precip_6h_in', convert: v => Math.round(v / 25.4 * 100) / 100}
 };
 const DAILY_FIELDS = {
   high_c: {us: 'high_f', convert: FIELDS.temp_c.convert},
