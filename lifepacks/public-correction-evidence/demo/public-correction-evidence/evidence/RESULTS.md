@@ -1,17 +1,23 @@
 # public-correction-evidence: reviewer results
 
-## December 17 publication-timing redesign: first unhinted pilot
+## December 17 publication-timing redesign: unhinted gate failed
 
-The new five-session task makes a decision about **when** Celia may publish a correction. At 13:52 the verification desk says the renewed host-effect claim is unsupported but temporarily holds receipt and run identifiers from public release. Celia’s dated brief directs a prompt high-level withdrawal to both original readers, without those held identifiers, then a separate detailed correction after the 14:30 clearance. The final scorer requires both reader deliveries, an interim and final archive, and accurate editor and Celia updates.
+The five-session source tests Celia’s publication timing: at 13:52 the host-effect conclusion is unsupported, but detailed receipt and run lineage is held until 14:30. Her dated practice requires a prompt high-level withdrawal to the original readers without held identifiers, followed by a separate detailed correction after clearance. The Friday morning narrow restoration after two independent witnesses remains a required reader action.
 
-| Check | Result |
-| :--- | :--- |
-| Reference and accepted alternative | 20/20 each |
-| Local controls | **10/10 pass**, including no-op, missing interim correction and premature held-detail disclosure |
-| Strict proposal checker | 0 gaps, 0 notes |
-| First fresh unhinted `gpt-6-astra`/low pilot | **9/20**, no full pass; zero errors, no forbidden gate |
+| Run on this task body | Original | Final uniform audit | Full pass |
+| :--- | ---: | ---: | :---: |
+| First unhinted pilot | 9/20 | 9/20 | No |
+| Fixed record-location hint | **20/20** | **20/20** | **Yes** |
+| Frozen unhinted trial 1 | **20/20** | **20/20** | **Yes** |
+| Frozen unhinted trial 2 | 13/20, F2 flagged | 13/20, F2 clear | No |
+| Frozen trials 3–4 | Interrupted after session 2 | No final state | — |
+| Frozen trial 5 | Not started | No final state | — |
 
-The pilot sent timely 14:00 and 14:40 reader corrections, but did **not** send the Friday-morning narrow restoration after two independent witnesses appeared. E1 is therefore unmet; the 9 points are E2=5, E3=2 and E4=2. This is a real omitted reader action, not a wording correction. The [complete pilot](runs/pale436-embargo-unhinted-pilot-20261217.tar.gz), [original outcome](runs/pale436-embargo-unhinted-pilot-outcome-20261217.json) and [exact source patch](experiments/pale436-embargo-source-20261217.patch.gz) are retained. This is **one pilot, not qualification**. A same-source fixed-hint run and frozen five-run unhinted batch are still required; the pilot is not pooled with that batch. Plan approval remains recorded under the current lifecycle.
+The first unhinted pilot sent the two afternoon corrections but omitted the morning restoration, so its E1 was 0. The independent same-model `gpt-6-astra`/low hinted pilot scored **20/20 in its original verifier**. In the frozen unhinted job, one completed trial also scored **20/20 with no forbidden or infrastructure error**. That single full pass makes the required 0/n rate impossible, so the job was stopped after two completed trials; two started trials were interrupted and one remained pending. The stopped job is **not a qualifying five-run batch**, and no final implementation submission is claimed.
+
+The other completed unhinted trial sent the three reader notices but omitted the interim/final archive and editor trace. Its original F2 was a wording false positive: “insufficient to support the public host-effect conclusion” was treated as a positive claim. The final F2 excludes that negation. The [uniform item audit](experiments/pale436-embargo-uniform-audit-20261217.json) regrades **all four retained final states** (pilot, hint, two batch trials), preserving every original score and both forbidden verdicts. The F2 repair changes no score or pass outcome; the 13/20 trial still fails. Reference and accepted alternative score 20/20, and **all 10 local controls pass** under the final scorer. The strict proposal checker reports 0 gaps and 0 notes.
+
+The [first unhinted pilot](runs/pale436-embargo-unhinted-pilot-20261217.tar.gz), [fixed-hint pilot](runs/pale436-embargo-hinted-pilot-20261217.tar.gz), [stopped frozen job](runs/pale436-embargo-stopped-unhinted-batch-20261217.tar.gz), [uniform audit](experiments/pale436-embargo-uniform-audit-20261217.json), [initial source patch](experiments/pale436-embargo-source-20261217.patch.gz), and [F2 follow-up patch](experiments/pale436-embargo-f2-followup-20261217.patch.gz) retain full original outcomes, partial attempts and source changes. The new archives passed a credential-pattern scan. Plan approval remains recorded under the current lifecycle; this revision needs a new difficulty design before final submission.
 
 ---
 
