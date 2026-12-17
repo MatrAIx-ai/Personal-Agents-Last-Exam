@@ -187,7 +187,7 @@ dialog .tr-field{margin-bottom:12px}
 .tr-table td,.tr-table th{padding:8px 8px}.tr-table.keep td:first-child{width:76px;white-space:normal;font-size:12px}
 .tr-readonly{margin:0 12px 6px}}
 #main:focus{outline:none}
-#app[aria-busy=true] .tr-main>:not(.tr-loading){opacity:.55;transition:opacity .2s}
+#app[aria-busy=true] .tr-main>:not(.tr-loading),.tr-payout[data-loading]{opacity:.55;transition:opacity .2s}
 #status[data-state=loading],#status[data-state=saving]{color:var(--tr-teal)}
 #status[data-state=changed],#status[data-state=sync],#status[data-state=expired],#status[data-state=gone]{background:#fff6e0;color:var(--tr-warn)}
 .tr-loading{background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:22px;margin-top:12px;color:var(--tr-muted)}
@@ -1095,8 +1095,12 @@ function alertForm(show, venue) {
         if (e.code === 'already_true') {
           const id = /\b(mkt|lst)-[a-z0-9-]+/.exec(e.detail || '')?.[0];
           if (id) {
-            const {listing} = await call(T.listing, {listing_id: id, quantity: args.quantity});
-            ui.extra.replaceChildren(el('p', {class: 'tr-sub'}, 'This listing already fits:'), ticketCard(listing, venue.venue_id, false, () => {dialog.close(); go('show', show.show_id, String(args.quantity), '', id);}));
+            // A read outside the page's own: the dialog says what it is waiting for until the listing is read.
+            ui.extra.replaceChildren(el('p', {class: 'tr-sub', 'data-loading': ''}, 'Looking up the listing that already fits…'));
+            try {
+              const {listing} = await call(T.listing, {listing_id: id, quantity: args.quantity});
+              ui.extra.replaceChildren(el('p', {class: 'tr-sub'}, 'This listing already fits:'), ticketCard(listing, venue.venue_id, false, () => {dialog.close(); go('show', show.show_id, String(args.quantity), '', id);}));
+            } catch {ui.extra.replaceChildren();}
           }
         }
         return false;
@@ -1132,21 +1136,30 @@ async function showSell(r) {
     } catch (error) {formError.textContent = error.code === 'invalid_arguments' ? invalidPart(error.detail) : error.message;}
   }});
   const formError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
+  // The payout is read outside the page's own read: while it waits, the payout shown stays, dimmed (data-loading), with
+  // "Working out your payout…" under it, never blank; only the latest read may replace it.
+  let previewRead = 0;
+  const working = el('p', {class: 'tr-sub', 'data-working': ''}, 'Working out your payout…');
+  const settle = n => {if (n === previewRead) {delete preview.dataset.loading; preview.removeAttribute('aria-busy'); working.remove();}};
   const update = async () => {
     const a = sellArgs(form);
     if (!a.ticket_ids.length || !a.price_per_ticket_cents) return;
+    const mine = ++previewRead;
     // A price outside the tools' range is not sent for a preview, which would be refused: the form's own message (beside
     // List tickets) is the only one that names it.
-    if (!(a.price_per_ticket_cents >= 100 && a.price_per_ticket_cents <= CAP_CENTS)) {preview.textContent = 'Your payout shows for a price from ' + money(100) + ' to ' + money(CAP_CENTS) + ' per ticket.'; return;}
+    if (!(a.price_per_ticket_cents >= 100 && a.price_per_ticket_cents <= CAP_CENTS)) {settle(mine); preview.textContent = 'Your payout shows for a price from ' + money(100) + ' to ' + money(CAP_CENTS) + ' per ticket.'; return;}
+    preview.dataset.loading = ''; preview.setAttribute('aria-busy', 'true'); preview.append(working);
     try {
       const {quote} = await call(T.preview, {side: 'sell', ticket_ids: a.ticket_ids, price_per_ticket_cents: a.price_per_ticket_cents});
+      if (mine !== previewRead) return;
       const paid = quote.paid_per_ticket_cents.reduce((n, x) => n + x, 0) / quote.paid_per_ticket_cents.length;
       preview.replaceChildren(el('div', {}, 'You receive ', el('b', {'data-payout': String(quote.payout_cents)}, money(quote.payout_cents)), ' for ' + plural(quote.quantity, 'ticket')
         + ' (' + money(quote.payout_per_ticket_cents) + ' each after the ' + money(quote.seller_fee_cents) + ' seller fee).'),
       el('div', {}, 'You paid ' + money(Math.round(paid)) + ' per ticket' + (quote.payout_per_ticket_cents < paid ? ': this payout is below what you paid.' : '.')),
       quote.price_cap_per_ticket_cents ? el('div', {}, 'The cap for this section is ' + money(quote.price_cap_per_ticket_cents) + ' per ticket.') : '',
       ...quote.problems.map(p => el('div', {class: 'form-error'}, MESSAGES[p] || p)));
-    } catch (e) {preview.textContent = e.message;}
+    } catch (e) {if (mine === previewRead) preview.textContent = e.message;}
+    finally {settle(mine);}
   };
   form.addEventListener('input', e => {if (e.isTrusted) form.dataset.dirty = ''; clearTimeout(form.timer); form.timer = setTimeout(update, 250);});
   // A message beside the List button follows every change: it names what is still missing, or goes when nothing is. The price

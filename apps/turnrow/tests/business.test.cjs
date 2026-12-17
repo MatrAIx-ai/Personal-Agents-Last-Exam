@@ -1049,6 +1049,49 @@ test('Same instant after a sale (STANDARD 9b): a sale event leaves the clock at 
   rejected(q, pairsAt(T1), /pairs_only with an odd number of seats/);
 });
 
+test('Same instant across kinds (STANDARD 9b): a match_lowest sale, then a purchase that buys out the listing it matched; tickets bought, listed, delisted and refunded; all at one instant, while the same records at an earlier instant still fail', () => {
+  const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
+  const rejected = (f, mutate, pattern) => {const seed = f.data; mutate(seed); assert.throws(() => plugin.validateSeed(ctxOf(f), seed), {code: 'invalid_seed', message: pattern});};
+  const {sellerFee} = require('../src/pricing.cjs');
+  // Seats 9-10 match the lowest (floor €90.00); a market listing in Parkett rechts at €95.00 appears; a buyer takes one
+  // seat at the matched €94.00; then the person buys out that €95.00 listing. All at 11:40 on 8 December.
+  const T = '2026-12-08T11:40:00+01:00';
+  const setup = (buyAt, sellAt) => {
+    const f = fixture();
+    listSeats9to10(f, {pricing: 'match_lowest', floor_cents: 9000, split_rule: 'any'});
+    f.advance(T);
+    f.event({...example('haensel-gretel-market-pr12'), at: T});
+    const steps = {buy: () => f.call('turnrow.purchases.create', {listing_id: 'lst-hg-pr12', quantity: 2, max_total_cents: 10000000}),
+      sell: () => f.event({event_id: 'sale-m', at: f.ctx.virtual_now, operation: 'sale.create', payload: {sale_id: 'sale-m', quantity: 1,
+        listing_ref: {seller_account_id: 'acct-ines', show_id: SC}, buyer: {label: 'Paul W.', transfer_to: 'm@market.turnrow.example'}}})};
+    for (const [at, step] of [[sellAt, 'sell'], [buyAt, 'buy']].sort((x, y) => Date.parse(x[0]) - Date.parse(y[0]) || (x[1] === 'sell' ? -1 : 1))) {
+      if (Date.parse(at) > Date.parse(f.ctx.virtual_now)) f.advance(at);
+      steps[step]();
+    }
+    return f;
+  };
+  const f = setup(T, T);
+  assert.deepEqual([sale(f, 'sale-m').price_per_ticket_cents, f.call('turnrow.purchases.list', {}).purchases.find(p => p.listing_id === 'lst-hg-pr12').quantity], [9400, 2]);
+  // Bought out at an earlier instant, the €95.00 listing no longer counts: a sale at €94.00 after it fails.
+  const g = setup(T, '2026-12-08T12:00:00+01:00');
+  assert.equal(sale(g, 'sale-m').price_per_ticket_cents, 10200);
+  rejected(g, s => {const x = s.sales.find(y => y.sale_id === 'sale-m'); x.price_per_ticket_cents = 9400; x.subtotal_cents = 9400; x.seller_fee_cents = sellerFee(s.fee_schedule, 9400);
+    x.payout.net_cents = x.subtotal_cents - x.seller_fee_cents - x.late_fee_cents;}, /not at the price in effect/);
+  // After a reschedule with a refund window: the two Block O seats bought and delivered, listed, delisted and refunded at
+  // one instant (the page's clock does not move).
+  const h = request(2), bought = buyO2(h).purchase;
+  h.event(DELIVERY);
+  h.event({event_id: 'bsc-moved', at: '2026-12-10T12:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-19T13:30:00+01:00', new_ends_at: '2026-12-19T15:30:00+01:00'}});
+  const ids = h.call('turnrow.wallet.list', {show_id: SJ}).tickets.filter(k => k.purchase_id === bought.purchase_id).map(k => k.ticket_id);
+  const listed = h.call('turnrow.listings.create', {ticket_ids: ids, price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+  h.call('turnrow.listings.delist', {id: listed.listing_id});
+  assert.equal(h.call('turnrow.purchases.refund', {id: bought.purchase_id}).purchase.status, 'refunded');
+  assert.ok(h.call('turnrow.wallet.list', {show_id: SJ}).tickets.filter(k => ids.includes(k.ticket_id)).every(k => k.status === 'void'));
+  // A listing still up when its tickets were voided at that instant, or tickets voided before it was listed, still fail.
+  rejected(h, s => {Object.assign(s.listings.find(l => l.listing_id === listed.listing_id), {delisted_at: null, status: 'active'});}, /not held then/);
+  rejected(h, s => {for (const k of s.wallet) if (ids.includes(k.ticket_id)) k.voided_at = '2026-12-10T11:00:00+01:00';}, /not held then/);
+});
+
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {
   // A seed whose sale, delivery and payout all lie after the run clock.
   const later = sold(); later.advance('2026-12-09T19:05:00+01:00');

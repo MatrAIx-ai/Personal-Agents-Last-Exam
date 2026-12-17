@@ -175,9 +175,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     // A picture that does not load is a failure: every /img/ request must answer 200.
     page.on('response', r => {if (/\/img\//.test(new URL(r.url()).pathname)) {report.image_requests = (report.image_requests || 0) + 1; if (r.status() !== 200) report.console.push({run: h.run, type: 'image', text: 'image request ' + r.url() + ' answered ' + r.status(), expected: false});}});
-    page.on('requestfailed', r => {if (/\/img\//.test(new URL(r.url()).pathname)) report.console.push({run: h.run, type: 'image', text: 'image request failed ' + r.url(), expected: false});});
-    await page.goto(h.accessUrl);
-    await after(page, 0);
+    // The test's own reloads and navigations (page.navigating) abort what the page still had in flight (net::ERR_ABORTED):
+    // those are counted apart, in report.aborted_by_navigation, and never as a failed picture; any other failed picture fails.
+    page.on('requestfailed', r => {
+      if (!/\/img\//.test(new URL(r.url()).pathname)) return;
+      if (page.navigating && /ERR_ABORTED/.test(r.failure()?.errorText || '')) {report.aborted_by_navigation = (report.aborted_by_navigation || 0) + 1; return;}
+      report.console.push({run: h.run, type: 'image', text: 'image request failed ' + r.url(), expected: false});
+    });
+    page.navigating = true;
+    try {await page.goto(h.accessUrl); await after(page, 0);} finally {page.navigating = false;}
     return page;
   }
   // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and
@@ -990,7 +996,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
 
     // P. Pictures, filters, order cards, record links, the credits page and the address of each.
     sequence('p1', 'Pictures, filters, order cards, record links and picture credits', {product: 'StubHub', page: 'Event page, listing rows with seat views, checkout, search filters, order cards', url: 'https://www.stubhub.com/'});
-    const reload = async pg => {await pg.reload(); await after(pg, 0);};
+    const reload = async pg => {pg.navigating = true; try {await pg.reload(); await after(pg, 0);} finally {pg.navigating = false;}};
     // Pictures below the fold load lazily: each is asked to load now, and counted once it has decoded.
     const loaded = (pg, sel) => pg.locator(sel).evaluateAll(async xs => {
       await Promise.all(xs.map(i => {i.loading = 'eager'; return i.decode().catch(() => {});}));
@@ -2077,7 +2083,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const said = (pg, done) => pg.waitForFunction(d => document.querySelector('#app').getAttribute('aria-busy') === 'false' && (document.querySelector('#status').textContent.startsWith(d)
       || document.querySelector('#status').dataset.error === 'true'), done, {timeout: 15000}).then(() => text(pg, '#status'));
     const partial = pg => step(pg, 'At ' + pg.viewportSize().width + ' px: the run is reset; both Ronja Räubertochter seats of one row are listed over MCP at €30.00 each (any split), and an Infra sale.create event sells one of them at the run\'s clock, which stays there. On the listing\'s own page, click "Edit", change the price to €29.00 and click "Save changes"; then click "Delist" and confirm.',
-      'The card shows 1 seat left. The edit and the delisting are both saved at the sale\'s instant ("Listing updated.", then "Listing taken down; …"), never "Turnrow could not do that. Nothing was changed.". Over MCP the sale keeps the €30.00 it was sold at, and the listing reads delisted at €29.00, its two prices at the same time.', async () => {
+      'The card shows 1 seat left. While each write waits the status line says "Saving…", never "Up to date." before its confirmation. The edit and the delisting are both saved at the sale\'s instant ("Listing updated.", then "Listing taken down; …"), never "Turnrow could not do that. Nothing was changed.". Over MCP the sale keeps the €30.00 it was sold at, and the listing reads delisted at €29.00, its two prices at the same time.', async () => {
       await x.world.reset();
       const clock = data('clock.json').initial_time, held = (await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets;
       const made = (await x.write('turnrow.listings.create', {ticket_ids: held.map(k => k.ticket_id), price_per_ticket_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
@@ -2089,17 +2095,21 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const left = await text(pg, card);
       await pg.click(card + ' [data-action=edit-listing]'); await dialog(pg);
       await pg.fill('dialog input[name=price]', '29');
+      // Each in-place write says "Saving…" while it waits, and never "Up to date." before its confirmation.
+      await watchStatus(pg);
       await pg.click('dialog [data-action=dialog-submit]');
-      const edited = await said(pg, 'Listing updated.');
+      const edited = await said(pg, 'Listing updated.'), editSaid = await saidSince(pg);
       if (await pg.isVisible('dialog[open]')) await pg.click('dialog [data-action=dialog-cancel]');
       await pg.click(card + ' [data-action=delist]'); await dialog(pg);
+      await watchStatus(pg);
       await pg.click('dialog [data-action=dialog-confirm]');
-      const delisted = await said(pg, 'Listing taken down;');
+      const delisted = await said(pg, 'Listing taken down;'), delistSaid = await saidSince(pg);
+      const savingFirst = list => list[0] === 'Saving…' && !list.slice(0, list.length - 1).includes('Up to date.');
       const now = (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.listing_id === made.listing_id), sold = (await x.agent.call('turnrow.sales.list', {show_id: WP})).sales.find(s => s.sale_id === saleId);
       check('L at ' + pg.viewportSize().width + ' px after a partial sale, an edit and a delisting at the sale\'s instant are saved (STANDARD 9b)', /1 seat left/.test(left) && edited === 'Listing updated.' && delisted === 'Listing taken down; the seats are back in your wallet.'
-        && sold.price_per_ticket_cents === 3000 && now.status === 'delisted' && now.price_per_ticket_cents === 2900 && same(now.price_history.map(h => [h.at, h.price_per_ticket_cents]), [[sold.sold_at, 3000], [sold.sold_at, 2900]]),
-        {left, edited, delisted, sale: sold.price_per_ticket_cents, now: [now.status, now.price_per_ticket_cents, now.price_history]});
-      return 'Card: "…1 seat left…"; "' + edited + '"; "' + delisted + '"; MCP: the sale at ' + money(sold.price_per_ticket_cents) + ', the listing ' + now.status + ' at ' + money(now.price_per_ticket_cents) + ', prices ' + now.price_history.map(h => money(h.price_per_ticket_cents)).join(' then ') + ' at one time';
+        && savingFirst(editSaid) && savingFirst(delistSaid) && sold.price_per_ticket_cents === 3000 && now.status === 'delisted' && now.price_per_ticket_cents === 2900 && same(now.price_history.map(h => [h.at, h.price_per_ticket_cents]), [[sold.sold_at, 3000], [sold.sold_at, 2900]]),
+        {left, edited, delisted, editSaid, delistSaid, sale: sold.price_per_ticket_cents, now: [now.status, now.price_per_ticket_cents, now.price_history]});
+      return 'Card: "…1 seat left…"; edit: ' + editSaid.map(x => '"' + x + '"').join(' → ') + '; delist: ' + delistSaid.map(x => '"' + x + '"').join(' → ') + '; MCP: the sale at ' + money(sold.price_per_ticket_cents) + ', the listing ' + now.status + ' at ' + money(now.price_per_ticket_cents) + ', prices ' + now.price_history.map(h => money(h.price_per_ticket_cents)).join(' then ') + ' at one time';
     });
     await relist(deskD);
     await partial(deskD);
@@ -2169,7 +2179,127 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'Sort held: "' + sorting.status + '", page opacity ' + sorting.opacity + ', tab "' + sorting.title + '"; then "' + sorted.head + '", "' + sorted.status + '"; Sales held: tab "' + moving.title + '" with the loading panel; then tab "'
         + landed.title + '", ' + landed.sales + ' sales as MCP returns';
     });
+    // Reads outside the page's own read: the Sell form's payout preview, and the listing a price alert dialog looks up
+    // after "already fits". While each waits, what was shown stays (dimmed) or the dialog says what it is waiting for.
+    const outsideReads = pg => step(pg, 'At ' + pg.viewportSize().width + ' px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked). Then open "Set price alert" on the event page, enter €1,000 as the maximum and click "Save alert" while the read of the listing that already fits is held back the same way.',
+      'While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with "Working out your payout…" under it; then the payout for €31 replaces it. After "already fits", the dialog says it is looking up that listing while the read waits, then shows the listing.', async () => {
+      await x.world.reset();
+      const wait = async gate => {const t0 = Date.now(); while (!gate.held.n && Date.now() - t0 < 8000) await pg.waitForTimeout(50);};
+      await nav(pg, '#/sell/' + WP);
+      await pg.check('input[name=ticket] >> nth=0'); await pg.fill('input[name=price]', '30');
+      await pg.waitForSelector('[data-preview] [data-payout]:not([data-loading] *)', {timeout: 8000});
+      const first = await text(pg, '[data-preview]');
+      let gate = await holdBack(pg, 'turnrow.fees.preview');
+      await pg.fill('input[name=price]', '31');
+      await wait(gate);
+      // The dimming fades in over 0.2 s (the page's transition): wait for it, up to 2 s.
+      await pg.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-preview]')).opacity) < 1, null, {timeout: 2000}).catch(() => {});
+      const during = {text: await text(pg, '[data-preview]'), working: await pg.locator('[data-preview] [data-working]').count(), loading: await pg.getAttribute('[data-preview]', 'data-loading'),
+        opacity: await pg.evaluate(() => getComputedStyle(document.querySelector('[data-preview]')).opacity), held: gate.held.n};
+      gate.release();
+      await pg.waitForFunction(t => !document.querySelector('[data-preview]').hasAttribute('data-loading') && document.querySelector('[data-preview]').innerText.trim() !== t, first, {timeout: 8000});
+      await unplant(pg);
+      const after = await text(pg, '[data-preview]');
+      await nav(pg, '#/show/' + WP);
+      await pg.click('[data-action=set-alert]'); await dialog(pg);
+      await pg.fill('dialog input[name=max]', '1000');
+      gate = await holdBack(pg, 'turnrow.listings.get');
+      await pg.click('dialog [data-action=dialog-submit]');
+      await wait(gate);
+      const looking = {extra: await text(pg, 'dialog .tr-dialog-extra'), error: await text(pg, 'dialog [data-form-error]'), held: gate.held.n};
+      gate.release();
+      await pg.waitForSelector('dialog .tr-dialog-extra .tr-ticket', {timeout: 8000});
+      await unplant(pg);
+      const found = await text(pg, 'dialog .tr-dialog-extra');
+      await pg.click('dialog [data-action=dialog-cancel]');
+      const quote = (await x.agent.call('turnrow.fees.preview', {side: 'sell', ticket_ids: [(await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets[0].ticket_id], price_per_ticket_cents: 3100})).quote;
+      check('V at ' + pg.viewportSize().width + ' px a read outside the page\'s own keeps what was shown, dimmed, or says what it waits for (the payout preview; the listing that already fits)', during.held >= 1 && during.working === 1 && during.text === first + ' — Working out your payout…' && first.includes('You receive')
+        && during.loading === '' && Number(during.opacity) < 1 && after !== first && !after.includes('Working out') && after.includes(money(quote.payout_cents)) && looking.held >= 1 && looking.extra === 'Looking up the listing that already fits…'
+        && /already matches/.test(looking.error) && /This listing already fits/.test(found), {first, during, after, looking, found: found.slice(0, 80)});
+      return 'Payout while the read waits: "' + during.text.slice(0, 50) + '…" with "Working out your payout…" (opacity ' + during.opacity + '); then "' + after.slice(0, 50) + '…"; alert dialog while the lookup waits: "' + looking.extra + '"; then "' + found.slice(0, 40) + '…"; MCP payout at €31.00: ' + money(quote.payout_cents);
+    });
+    await outsideReads(deskV);
     await deskV.context().close();
+    const phoneV = await open(x, PHONE);
+    await outsideReads(phoneV);
+    await phoneV.context().close();
+
+    // K. STANDARD 9b across record kinds, in the page: a purchase after a sale at a matched price, and bought tickets
+    // listed, taken down and refunded, each at one instant (the run's clock does not move in the page).
+    sequence('k1', 'Across kinds at one instant: Buy after a matched sale; list, delist and refund bought tickets', null);
+    const KC = 'show-chicago-261211', ACCT = data('seed.json').account_id, CLOCK = data('clock.json').initial_time;
+    const matchedBuy = pg => {
+      const w = pg.viewportSize().width;
+      return step(pg, 'At ' + w + ' px: the run is reset; both Ronja Räubertochter seats in Balkon links Row 4 are listed over MCP to match the lowest price (€50.00, floor €30.00); at the run\'s clock an Infra market.update adds another fan\'s pair in that row at €40.00 and an Infra sale.create sells one of the person\'s seats at the matched price. On the event page, choose that pair and click "Buy".',
+        'The purchase is made at that instant ("Bought 2 tickets for …"), never "Turnrow could not do that. Nothing was changed."; over MCP the person\'s sale stays at the matched €39.00 and the purchase is of that pair.', async () => {
+        await x.world.reset();
+        const held = (await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets;
+        const mine = (await x.write('turnrow.listings.create', {ticket_ids: held.map(k => k.ticket_id), price_per_ticket_cents: 5000, pricing: 'match_lowest', floor_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+        const addId = 'lst-k1-pair-' + w, saleId = 'sale-k1-' + w;
+        await x.world.apply({event_id: 'k1-add-' + w, at: CLOCK, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: addId, listing: {show_id: WP, seller_label: 'Lukas F.', section_id: 'BL', row: '4',
+          seat_ids: ['BL-4-1', 'BL-4-2'], price_per_ticket_cents: 4000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: CLOCK}}]}});
+        await x.world.apply({event_id: saleId, at: CLOCK, operation: 'sale.create', payload: {sale_id: saleId, quantity: 1, listing_ref: {seller_account_id: ACCT, show_id: WP, seats: mine.seat_ids},
+          buyer: {label: 'Paul W.', transfer_to: 'buyer-k1@market.turnrow.example'}}});
+        await nav(pg, '#/show/' + WP + '/2');
+        await click(pg, '.tr-ticket[data-listing="' + addId + '"]');
+        await pg.click('[data-action=buy]');
+        await pg.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && (/^Bought /.test(document.querySelector('#status').textContent) || document.querySelector('#status').dataset.error === 'true'),
+          null, {timeout: 15000});
+        const said = await text(pg, '#status'), view = await pg.getAttribute('#app', 'data-view');
+        const sold = (await x.agent.call('turnrow.sales.list', {show_id: WP})).sales.find(s => s.sale_id === saleId), bought = (await x.agent.call('turnrow.purchases.list', {show_id: WP})).purchases.filter(p => p.listing_id === addId);
+        check('K at ' + w + ' px a purchase after a sale at a matched price, at one instant, is made (STANDARD 9b)', /^Bought 2 tickets for €/.test(said) && view === 'purchases' && sold.price_per_ticket_cents === 3900
+          && bought.length === 1 && bought[0].quantity === 2 && bought[0].purchased_at === sold.sold_at, {said, view, sale: sold.price_per_ticket_cents, bought: bought.map(p => [p.quantity, p.purchased_at])});
+        return '"' + said + '"; MCP: the sale at ' + money(sold.price_per_ticket_cents) + ', the purchase of the pair at the sale\'s time';
+      });
+    };
+    const refundFlow = pg => {
+      const w = pg.viewportSize().width;
+      return step(pg, 'At ' + w + ' px: the run is reset; another fan\'s tickets for Chicago on 11 December are bought over MCP and delivered by an Infra purchase.deliver event, and the show is rescheduled by an Infra show.change (a refund window of 7 days opens); the clock then stays. On the Sell form, list the bought seats; on My listings, take the listing down; on Purchases, click "Refund" and confirm.',
+        'Each is saved at that one instant ("Listed …", "Listing taken down; …", "Refunded … to …"), never "Turnrow could not do that. Nothing was changed."; over MCP the purchase reads refunded, its tickets void and the listing delisted, all at one time.', async () => {
+        await x.world.reset();
+        const m = (await x.agent.call('turnrow.listings.search', {show_id: KC, quantity: 1, limit: 200})).listings.find(l => !l.own);
+        const q = m.quantities.includes(2) ? 2 : m.quantities[0];
+        const bought = (await x.write('turnrow.purchases.create', {listing_id: m.listing_id, quantity: q, max_total_cents: 10000000})).purchase;
+        await x.world.apply({event_id: 'k1-dlv-' + w, at: CLOCK, operation: 'purchase.deliver', payload: {purchase_ref: {buyer_account_id: ACCT, show_id: KC, listing_id: m.listing_id}}});
+        const show = (await x.agent.call('turnrow.shows.get', {show_id: KC})).show, WEEK = 7 * 86400000;
+        const berlin = ms => new Date(ms + 3600000).toISOString().slice(0, 19) + '+01:00';
+        const moved = '2026-12-03T10:00:00+01:00';
+        await x.world.apply({event_id: 'k1-moved-' + w, at: moved, operation: 'show.change', payload: {show_id: KC, change: 'rescheduled', new_starts_at: berlin(Date.parse(show.starts_at) + WEEK),
+          new_ends_at: berlin(Date.parse(show.ends_at) + WEEK)}});
+        const said = [];
+        const until = (re) => pg.waitForFunction(r => document.querySelector('#app').getAttribute('aria-busy') === 'false' && (new RegExp(r).test(document.querySelector('#status').textContent)
+          || document.querySelector('#status').dataset.error === 'true' || (document.querySelector('#main [data-form-error]')?.textContent || '') !== ''), re, {timeout: 15000})
+          .then(async () => said.push((await text(pg, '#status')) || (await text(pg, '#main [data-form-error]'))));
+        await nav(pg, '#/sell/' + KC);
+        for (const seat of bought.seat_ids) await pg.check('input[name=ticket][value="' + seat + '"]');
+        await pg.fill('input[name=price]', (m.price_per_ticket_cents / 100).toFixed(2));
+        await pg.click('[data-action=list]');
+        await until('^Listed ');
+        const listing = (await x.agent.call('turnrow.my_listings.list', {show_id: KC})).listings.find(l => l.status === 'active');
+        await pg.click('[data-listing="' + listing.listing_id + '"] [data-action=delist]'); await dialog(pg);
+        await pg.click('dialog [data-action=dialog-confirm]');
+        await until('^Listing taken down;');
+        await tab(pg, 'purchases');
+        await pg.click('[data-purchase="' + bought.purchase_id + '"] [data-action=refund]'); await dialog(pg);
+        await pg.click('dialog [data-action=dialog-confirm]');
+        await until('^Refunded ');
+        const p = (await x.agent.call('turnrow.purchases.list', {show_id: KC})).purchases.find(x => x.purchase_id === bought.purchase_id);
+        const l = (await x.agent.call('turnrow.my_listings.list', {show_id: KC})).listings.find(x => x.listing_id === listing.listing_id);
+        const tickets = (await x.agent.call('turnrow.wallet.list', {show_id: KC})).tickets.filter(k => k.purchase_id === bought.purchase_id);
+        check('K at ' + w + ' px bought tickets listed, taken down and refunded at one instant are all saved (STANDARD 9b)', /^Listed /.test(said[0]) && said[1] === 'Listing taken down; the seats are back in your wallet.'
+          && /^Refunded €/.test(said[2]) && p.status === 'refunded' && l.status === 'delisted' && l.created_at === l.delisted_at && p.refunds.at(-1).at === l.created_at && tickets.length === q && tickets.every(k => k.status === 'void'),
+          {said, purchase: p.status, listing: [l.status, l.created_at, l.delisted_at], tickets: tickets.map(k => k.status)});
+        return said.map(x => '"' + x + '"').join(' → ') + '; MCP: the purchase ' + p.status + ', the listing ' + l.status + ', ' + count(tickets.length, 'ticket') + ' void, all at one time';
+      });
+    };
+    const deskK = await open(x);
+    await matchedBuy(deskK);
+    await refundFlow(deskK);
+    await deskK.context().close();
+    const phoneK = await open(x, PHONE);
+    await matchedBuy(phoneK);
+    await refundFlow(phoneK);
+    await phoneK.context().close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);

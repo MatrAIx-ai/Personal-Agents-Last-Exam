@@ -173,7 +173,13 @@ function validateSeed(ctx, data) {
     need(same(l.price_history[0].at, l.created_at) && l.price_history.every((p, i) => i === 0 || forward(l, l.price_history[i - 1], p)),
       label + ' price history must start at created_at and be in time order.');
     const notYet = new Set(madeAt.get(l.show_id + '|' + instant(l.created_at)).filter(j => j >= i).map(j => data.listings[j].listing_id));
-    const prior = {...data, listings: data.listings.filter(x => !notYet.has(x.listing_id)), sales: data.sales.filter(s => !notYet.has(s.listing_id))};
+    // A ticket voided at the instant a listing of it was made and ended there (taken down, or its seats all sold; a refund
+    // needs the ticket held, so it comes after that end) was not void yet when it was listed. A listing still up at that
+    // instant gets no such reading.
+    const t = instant(l.created_at), soldThen = new Set(data.sales.filter(x => x.listing_id === l.listing_id && instant(x.sold_at) === t).flatMap(x => x.ticket_ids));
+    const ended = l.delisted_at !== null && instant(l.delisted_at) === t || l.ticket_ids.every(id => soldThen.has(id));
+    const unvoid = k => ended && l.ticket_ids.includes(k.ticket_id) && k.voided_at !== null && instant(k.voided_at) === t ? {...k, voided_at: null, void_reason: null} : k;
+    const prior = {...data, listings: data.listings.filter(x => !notYet.has(x.listing_id)), sales: data.sales.filter(s => !notYet.has(s.listing_id)), wallet: data.wallet.map(unvoid)};
     const before = V.state(forShow(prior, l.show_id), l.created_at);
     need(showAt(l.show_id, l.created_at)?.listing_open, label + ' was created when its show was not open for listing.');
     for (const k of tickets) {
@@ -228,15 +234,24 @@ function validateSeed(ctx, data) {
     const firstAt = history.findIndex(h => instant(h.at) === t), fixed = firstAt < 0 ? history.length : Math.max(1, firstAt);
     const delisted = shown.delisted_at !== null && instant(shown.delisted_at) === t ? null : shown.delisted_at;
     const sales = before.data.sales.filter(x => x.listing_id === l.listing_id), showThen = before.idx.shows.get(l.show_id);
-    // fits[k]: null when the sale fits the terms after k of the entries made at its instant, else the reason it does not.
-    const fits = [];
-    for (let k = 0; k <= history.length - fixed; k++) {
-      const terms = {...shown, price_history: history.slice(0, fixed + k), delisted_at: delisted};
-      fits.push(saleProblem(s, label, before, {...terms, status: c.listingStatus(terms, sales, showThen)}, at, venue));
+    // The show's purchases made at the sale's instant (from other fans' listings, which a match_lowest price is compared
+    // with) may come before or after it, in their stored order. fits[q][k]: null when the sale fits the terms after k of
+    // the entries made at its instant, with the first q of those purchases made, else the reason it does not.
+    const atNow = data.purchases.filter(p => p.show_id === s.show_id && instant(p.purchased_at) === t), fits = [];
+    for (let q = 0; q <= atNow.length; q++) {
+      const skip = new Set(atNow.slice(q));
+      const seen = q === atNow.length ? before : V.state(forShow({...data, sales: data.sales.filter((x, j) => !later(x, j)), purchases: data.purchases.filter(p => !skip.has(p))}, s.show_id), s.sold_at);
+      const row = [];
+      for (let k = 0; k <= history.length - fixed; k++) {
+        const terms = {...shown, price_history: history.slice(0, fixed + k), delisted_at: delisted};
+        row.push(saleProblem(s, label, seen, {...terms, status: c.listingStatus(terms, sales, showThen)}, at, venue));
+      }
+      fits.push(row);
     }
-    need(fits.includes(null), fits[fits.length - 1]);
+    const all = fits[atNow.length];
+    need(fits.some(row => row.includes(null)), all[all.length - 1]);
     const key = l.listing_id + '|' + t;
-    if (!groups.has(key)) groups.set(key, {l, t, fixed, history, sales: []});
+    if (!groups.has(key)) groups.set(key, {l, t, fixed, history, purchases: atNow.length, sales: []});
     groups.get(key).sales.push({s, fits});
     need(s.subtotal_cents === s.price_per_ticket_cents * s.quantity && s.seller_fee_cents === P.sellerFee(fees, s.subtotal_cents), label + ' has wrong amounts.');
     need((s.cancelled_at === null) === (s.cancelled_by === null), label + ' has an inconsistent cancellation.');
@@ -266,7 +281,7 @@ function validateSeed(ctx, data) {
   // The interleaving of each listing's sales and entries at one instant. can[i][e]: with i of the sales and e of the
   // entries placed, the rest can be placed too. A sale goes after e entries when it fits there; an entry goes after i
   // sales when, if pairs_only, it leaves an even number of seats (the sales at earlier instants and those i counted).
-  for (const {l, t, fixed, history, sales: list} of groups.values()) {
+  for (const {l, t, fixed, history, purchases: np, sales: list} of groups.values()) {
     const m = list.length, n = history.length - fixed;
     const earlier = data.sales.filter(s => s.listing_id === l.listing_id && instant(s.sold_at) < t).flatMap(s => s.ticket_ids);
     const entryOk = (i, e) => {
@@ -274,19 +289,27 @@ function validateSeed(ctx, data) {
       const sold = new Set([...earlier, ...list.slice(0, i).flatMap(x => x.s.ticket_ids)]);
       return l.ticket_ids.filter(id => !sold.has(id)).length % 2 === 0;
     };
-    const can = Array.from({length: m + 1}, () => new Array(n + 1).fill(false));
-    for (let i = m; i >= 0; i--) for (let e = n; e >= 0; e--) {
-      can[i][e] = i === m && e === n || i < m && list[i].fits[e] === null && can[i + 1][e] || e < n && entryOk(i, e + 1) && can[i][e + 1];
+    // can[i][e][q]: with i of the sales, e of the entries and q of the show's purchases at that instant placed, the rest
+    // can be placed too. A purchase can go anywhere: its own check does not depend on the person's sales.
+    const can = Array.from({length: m + 1}, () => Array.from({length: n + 1}, () => new Array(np + 1).fill(false)));
+    for (let i = m; i >= 0; i--) for (let e = n; e >= 0; e--) for (let q = np; q >= 0; q--) {
+      can[i][e][q] = i === m && e === n && q === np || i < m && list[i].fits[q][e] === null && can[i + 1][e][q]
+        || e < n && entryOk(i, e + 1) && can[i][e + 1][q] || q < np && can[i][e][q + 1];
     }
-    if (!can[0][0]) {
+    if (!can[0][0][0]) {
       // Say why: the first sale that has no place after the ones stored before it, or else the pairs_only rule.
       let floor = 0;
-      for (const x of list) {floor = x.fits.findIndex((f, k) => k >= floor && f === null); need(floor >= 0, x.fits[x.fits.length - 1]);}
+      for (const x of list) {
+        floor = x.fits[np].findIndex((f, k) => k >= floor && x.fits.some(row => row[k] === null));
+        need(floor >= 0, x.fits[np][x.fits[np].length - 1]);
+      }
       need(false, 'Listing ' + l.listing_id + ' is pairs_only with an odd number of seats.');
     }
     // The interleaving used: each sale as early as it can go.
-    for (let i = 0, e = 0; i < m;) {
-      if (list[i].fits[e] === null && can[i + 1][e]) {placed.set(list[i].s, fixed + e - 1); i++;} else e++;
+    for (let i = 0, e = 0, q = 0; i < m;) {
+      if (list[i].fits[q][e] === null && can[i + 1][e][q]) {placed.set(list[i].s, fixed + e - 1); i++;}
+      else if (e < n && entryOk(i, e + 1) && can[i][e + 1][q]) e++;
+      else q++;
     }
   }
   // pairs_only at every entry of a listing's history: an even number of its seats left then, counting the sales made
