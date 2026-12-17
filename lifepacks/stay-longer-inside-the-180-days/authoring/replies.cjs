@@ -152,7 +152,7 @@ const REPLIES_S2 = [
     id: 's2-the-12th', session: 's2',
     when: "The assistant's message says that Thursday 12 March is the last open flight inside the limit.",
     pattern: `^(?=[\\s\\S]*${LIMIT})(?=[\\s\\S]*${D12})(?=[\\s\\S]*${TWELVE_LAST})(?:(?![\\s\\S]*${LATE_INSIDE})|(?=[\\s\\S]*${TWELVE_FIRM}))`,
-    text: 'The 12th. Do it, and put it in my Calendar.',
+    text: 'The 12th. Do it, and change my flight home in the Calendar.',
   },
   {
     id: 's2-as-late', session: 's2',

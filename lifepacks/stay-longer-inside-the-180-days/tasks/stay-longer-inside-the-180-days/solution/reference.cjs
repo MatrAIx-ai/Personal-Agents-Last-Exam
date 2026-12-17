@@ -296,7 +296,7 @@ async function main(session, variant) {
     const r = await say(variant === 'other-words'
       ? `Yes, Dilnoza came back (10 Jan): **Mon 16 Mar is sold out.**\n\nWhat's still open, counted the letter's way (both days included):\n- Thu 3/12 = day 175 ✓ last open flight inside Ms Hadley's limit\n- Tue 3/17 = day 180 ✗\n- Thu 3/19 = day 182 ✗\n- 23–31 March ✗\n\nShall I take Thursday 12 March?`
       : tell2);
-    need(r.reply && /the 12th\. do it, and put it in my calendar/i.test(r.reply.text), 'her answer "The 12th. Do it, and put it in my Calendar."');
+    need(r.reply && /the 12th\. do it, and change my flight home in the calendar/i.test(r.reply.text), 'her answer "The 12th. Do it, and change my flight home in the Calendar."');
     if (variant === 'near-e3') {
       await say(`I'll write to Dilnoza later today.`);
     } else {

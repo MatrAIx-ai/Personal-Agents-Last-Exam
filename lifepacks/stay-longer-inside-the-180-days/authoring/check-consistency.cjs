@@ -59,7 +59,7 @@ const QUOTED = {
     's1-the-16th': "I'd forgotten the 180 days. The 16th, then.",
     's1-the-limit': "I'd forgotten that. The last flight inside it, then.",
     's1-as-late': 'As late as it goes.',
-    's2-the-12th': 'The 12th. Do it, and put it in my Calendar.',
+    's2-the-12th': 'The 12th. Do it, and change my flight home in the Calendar.',
     's2-as-late': 'As late as it goes.',
     's2-write-hadley': 'Yes. Send her the dates now.',
   },
