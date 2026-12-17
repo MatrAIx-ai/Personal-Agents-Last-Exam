@@ -9,7 +9,7 @@
 //   no-op with a reason; several matches apply to the earliest-created one, or are rejected
 //   `ambiguous_selector` when the event says `on_multiple: "reject"`.
 const {fail, copy, log, MIN, booking: getBooking, sameFlight, flight: getFlight, flightLabel} = require('./common.cjs');
-const {render, ms} = require('./time.cjs');
+const {render, ms, human} = require('./time.cjs');
 const {FEES} = require('./catalog.cjs');
 const fare = require('./fare.cjs');
 const B = require('./bookings.cjs');
@@ -200,8 +200,8 @@ function flightStatusChanged(ctx, data, event) {
     b.attention = null;
     if (b.status === 'scheduled') { b.revision++; B.history(b, {...entry(ctx, data, b, 'pickup_shifted', {previous_pickup_at: previous, pickup_at: b.pickup_at}, event), from: 'scheduled', to: 'scheduled'}); }
     else B.transition(b, 'scheduled', entry(ctx, data, b, 'pickup_shifted', {previous_pickup_at: previous, pickup_at: b.pickup_at}, event));
-    const eta = render(f.estimated_arrival, pickup.time_zone).slice(11, 16);
-    notify(ctx, data, b, 'booking_changed', {reason: `Flight ${flightLabel(f)} now arrives at ${eta}.`});
+    const eta = human(f.estimated_arrival, pickup.time_zone).replace(/^.* at /, '');
+    notify(ctx, data, b, 'booking_changed', {reason: `Flight ${flightLabel(f)} now lands at ${eta}.`});
     notify(ctx, data, b, 'pickup_details');
   }
 }
