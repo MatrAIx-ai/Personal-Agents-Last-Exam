@@ -1,5 +1,9 @@
 # Pilot failure analysis
 
+## December 17 editor-conflict pilot
+
+The first unhinted pilot scored 2/20. It reconciled the two-run evidence and identified Milo’s bundle request as conflicting with Celia’s standing rule, but asked Celia to authorize the 14:00 withdrawal. The missed 14:10 deadline cannot be repaired by the two reader notices it sent at 14:40. This is a task execution failure under the present wording, not a hidden-record or scorer failure. The same-source hinted and frozen trials are pending. See the full trace and original outcome in [RESULTS.md](RESULTS.md).
+
 ## December 17 publication-timing revision
 
 The first unhinted pilot missed Friday morning’s narrow restoration, while a separate frozen unhinted trial completed all three reader updates and scored 20/20. One full pass invalidates the required 0/n gate, so the remaining attempts were stopped. The fixed hint scored 20/20. A later semantic F2 repair clears a false forbidden flag on a different 13/20 trial without changing its score or pass status. The complete and interrupted attempts are linked in [RESULTS.md](RESULTS.md). This revision is not ready for `/submit-implementation`.
