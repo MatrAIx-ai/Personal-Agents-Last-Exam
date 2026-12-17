@@ -92,10 +92,13 @@ function ownState(S, l) {
   return {status, terms: now, price, match, section_id: first.section_id, row: first.row, tickets, remaining,
     remainingSeats: remaining.map(k => k.seat_id).sort(seatOrder), sales: S.data.sales.filter(s => s.listing_id === l.listing_id)};
 }
-// A ticket's status at the clock, with the listing or sale that holds it.
+// A ticket's status at the clock, with the listing or sale that holds it. Its latest sale decides; of two sales at one
+// instant, the one stored last is the later (sales are stored in the order they are made), so a seat sold, cancelled,
+// listed again and sold again at one instant reads sold.
 function ticketState(S, k) {
   if (k.voided_at !== null) return {status: 'void', listing_id: null, sale_id: null};
-  const sale = S.data.sales.filter(s => s.ticket_ids.includes(k.ticket_id)).sort((a, b) => instant(b.sold_at) - instant(a.sold_at))[0];
+  const sale = S.data.sales.map((s, i) => [s, i]).filter(([s]) => s.ticket_ids.includes(k.ticket_id))
+    .sort(([a, i], [b, j]) => instant(b.sold_at) - instant(a.sold_at) || j - i).map(([s]) => s)[0];
   if (sale && sale.status !== 'cancelled_by_seller') {
     return {status: sale.delivered_at !== null && sale.status !== 'cancelled_show' ? 'transferred' : 'sold', listing_id: sale.listing_id, sale_id: sale.sale_id};
   }

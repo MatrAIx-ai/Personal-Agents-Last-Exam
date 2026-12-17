@@ -915,7 +915,14 @@ test('Same instant (STANDARD 9b): list, delist and list a ticket again, sell and
   listSeats9to10(g);
   g.event({...SALE, at: at(g)});
   g.call('turnrow.sales.cancel', {id: 'sale-hg-7710'});
-  assert.equal(listSeats9to10(g).listing.status, 'active');
+  const relisted = listSeats9to10(g).listing;
+  assert.equal(relisted.status, 'active');
+  // Sold again at that instant, the seats read sold (the sale stored last is the later), and cannot be listed a third time.
+  g.event({...SALE, event_id: 'sale-again', at: at(g), payload: {...SALE.payload, sale_id: 'sale-hg-again', listing_ref: {...SALE.payload.listing_ref, seats: relisted.seat_ids}}});
+  assert.deepEqual(g.call('turnrow.wallet.list', {show_id: SC}).tickets.filter(k => [F(9), F(10)].includes(k.ticket_id)).map(k => k.status), ['sold', 'sold']);
+  unchanged(g, () => listSeats9to10(g), {code: 'ticket_unavailable'});
+  rejected(g, s => {const l = s.listings.find(x => x.listing_id === relisted.listing_id);
+    s.listings.push({...structuredClone(l), listing_id: 'lst-third', request_id: 'third', price_history: l.price_history.map(h => ({...h, request_id: 'third'})), delisted_at: null, status: 'active'});}, /not held then/);
   // An instant-delivery listing sold at the instant it was made, twice.
   const h = request(2);
   h.call('turnrow.listings.create', {ticket_ids: ['tk-bsc-25-10-5', 'tk-bsc-25-10-6'], price_per_ticket_cents: 4800, split_rule: 'any', delivery_method: 'instant'});
