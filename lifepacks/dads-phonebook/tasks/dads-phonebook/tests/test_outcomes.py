@@ -2,7 +2,7 @@ import re
 MAIN = True
 
 def at(record, number):
-    return [c for c in record.rows("contacts", "contacts") if number in re.sub(r"\D", "", "".join(c["phones"]))]
+    return [c for c in record.rows("contacts", "contacts") if not c["archived"] and number in re.sub(r"\D", "", "".join(c["phones"]))]
 
 def starts(record, number, word):
     return any(re.match(word + r"\b", c["display_name"], re.I) for c in at(record, number))
