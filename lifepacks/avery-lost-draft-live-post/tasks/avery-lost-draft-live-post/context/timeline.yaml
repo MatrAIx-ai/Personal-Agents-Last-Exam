@@ -1,0 +1,36 @@
+# The time backbone of the task. Written by authoring/build-workspace.cjs; edit that script, not this file.
+# All times carry a UTC offset (New York, -05:00 throughout: every time is before 2026-03-08).
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The App records in environment/workspace/ are loaded at this time.
+start: 2026-02-24T19:10:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-02-24T19:10:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-02-25T08:40:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+# Avery publishes option 1 from the phone at 21:42 and the leftover draft is discarded.
+# Two other accounts then link to the live post. Every event is static and none depends on an agent action.
+events:
+  - id: phone-publish-0224
+    at: 2026-02-24T21:42:00-05:00
+    app: postyard
+    payload: events/phone-publish-0224.json
+  - id: mira-note-0224
+    at: 2026-02-24T22:31:00-05:00
+    app: postyard
+    payload: events/mira-note-0224.json
+  - id: ledger-note-0225
+    at: 2026-02-25T07:50:00-05:00
+    app: postyard
+    payload: events/ledger-note-0225.json
+
+# Avery is in reviews until the evening.
+end: 2026-02-25T20:00:00-05:00
