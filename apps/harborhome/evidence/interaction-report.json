@@ -1,0 +1,61 @@
+{
+  "schema": "pale.harborhome-interaction-evidence.v1",
+  "app": "harborhome",
+  "passed": true,
+  "steps": [
+    {
+      "name": "seed_loaded_through_core",
+      "seed": "dataset/seeds/harbor-court.json",
+      "records": 84,
+      "assets": 24,
+      "validate_status": "ok",
+      "load_status": "ready"
+    },
+    {
+      "name": "representative_month_reads",
+      "requests_2025_01": [
+        "harbor-court-request-01",
+        "harbor-court-request-02"
+      ],
+      "visits_2026_12": [
+        "harbor-court-visit-31",
+        "harbor-court-visit-32"
+      ],
+      "requests_2026_12": 0,
+      "property": "Harbor Court",
+      "amenities": [
+        "Rooftop deck",
+        "Bike storage",
+        "Package lockers",
+        "Co-working lobby",
+        "Secure entry",
+        "Outdoor grilling area"
+      ]
+    },
+    {
+      "name": "submit_triage_assign_propose_confirm",
+      "request_id": "request-1",
+      "visit_id": "visit-1"
+    },
+    {
+      "name": "reminder_event_retry_deduplicated",
+      "applied_status": "committed",
+      "retry_duplicate": true,
+      "reminder_notifications": 1
+    },
+    {
+      "name": "separate_connection_read_back",
+      "request_id": "request-1",
+      "status": "scheduled",
+      "version": 5,
+      "visits": 1
+    },
+    {
+      "name": "mail_delivery_retry_deduplicated",
+      "subject": "Maintenance visit reminder",
+      "receipt_status": "committed",
+      "retry_duplicate": true
+    }
+  ],
+  "note": "Property/unit facts anonymised from public listings; tenant history synthetic. GUI and MCP tools share this Core state; see evidence/README.md."
+}

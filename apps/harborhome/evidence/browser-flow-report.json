@@ -1,0 +1,93 @@
+{
+  "schema": "pale.harborhome-browser-flow.v1",
+  "app": "harborhome",
+  "passed": true,
+  "browser": "HeadlessChrome/141.0.7390.37",
+  "node": "v24.22.1",
+  "viewport": "390x844",
+  "state": "harbor-court seed at 2026-11-15T09:00:00-08:00; isolation cedar-row seed",
+  "controls_exercised": [
+    "Add Update",
+    "Assign vendor",
+    "Confirm access",
+    "Escalate",
+    "Propose visit",
+    "Request Cancellation",
+    "Request Maintenance",
+    "Save update",
+    "Submit Request",
+    "Triage",
+    "Withdraw request",
+    "nav:credits",
+    "nav:property",
+    "nav:vendors",
+    "photo picker",
+    "search",
+    "sort",
+    "tab:Closed",
+    "tab:Open"
+  ],
+  "steps": [
+    {
+      "name": "resident_list",
+      "controls": [
+        "Request Maintenance",
+        "View details",
+        "Add Update",
+        "Request Cancellation"
+      ]
+    },
+    {
+      "name": "list_controls",
+      "tabs": true,
+      "search": true,
+      "sort": true
+    },
+    {
+      "name": "submit_new_request",
+      "request_id": "request-1",
+      "number": "HH-2026-029"
+    },
+    {
+      "name": "add_update_before_dispatch"
+    },
+    {
+      "name": "manager_triage_assign_propose"
+    },
+    {
+      "name": "edit_after_dispatch_hidden_or_rejected",
+      "add_update_offered": false
+    },
+    {
+      "name": "confirm_access_scheduled"
+    },
+    {
+      "name": "gui_escalate_notification",
+      "notification_id": "notification-1",
+      "subject": "Maintenance request escalated"
+    },
+    {
+      "name": "mail_from_gui_control",
+      "subject": "Maintenance request escalated",
+      "recipient": "mail-maya",
+      "receipt_status": "committed",
+      "retry_duplicate": true
+    },
+    {
+      "name": "withdraw_cancels_visit"
+    },
+    {
+      "name": "reload_back_forward_direct_route"
+    },
+    {
+      "name": "console_clean",
+      "console_errors": 0,
+      "failed_requests": 0
+    },
+    {
+      "name": "isolation_second_bundle",
+      "property": "Cedar Row",
+      "leaked": false
+    }
+  ]
+}
