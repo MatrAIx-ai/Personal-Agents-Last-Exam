@@ -23,13 +23,10 @@ Delivery never changes Visitwise. The booking stays `booked` whatever the Router
 | Mail | `examples/apps/mail` 1.3.0, the receiver of `channel.email` (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`) |
 | Visitwise | `apps/visitwise` 1.0.0, a publish-only declaration of `channel.email` in `contribution/contribution.json` |
 | Visitwise wire schema | `schemas/router-message.schema.json`, byte-identical to Mail's copy (checked in `tests/mcp/mail.test.cjs`) |
-| Branch base | `env-proposal/visitwise` at `faedde78`; the Visitwise package files were not yet committed |
+| Revision | `env-proposal/visitwise` at `e411afc0` (App code identical to `d1436543`), run from a clean `git archive` export |
 | Node | v22.24.0 (traces); the same tests also pass on v18.20.8 (`node:18-bookworm`) |
 
-**Before merging:** re-run the commands below on the committed revision and replace the base line above with that
-commit. These traces were produced before `apps/visitwise/README.md` existed. Core refuses to register a package that
-has no README, so the run used a disposable copy of the worktree with a one-line README stub. Every other file was
-identical.
+The traces were regenerated on that export with the commands below. Apart from timestamps, they are identical to the earlier run made before the package was committed.
 
 ## Commands (repository root)
 
