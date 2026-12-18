@@ -1,0 +1,620 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "plateway",
+  "timezone": "America/New_York",
+  "product": "DoorDash",
+  "seed_files": [
+    "evidence/data/seeds/fixture.json",
+    "evidence/data/seeds/dataset.json",
+    "evidence/data/seeds/by-month.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "restaurant",
+      "path": "restaurants",
+      "id_field": "id",
+      "date_field": null,
+      "catalogue": true,
+      "filters": [
+        "cuisine"
+      ],
+      "distribution_fields": [
+        "cuisine"
+      ],
+      "identifying_fields": [
+        "name",
+        "store_id",
+        "street",
+        "phone",
+        "urls"
+      ],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "dish",
+      "path": "dishes",
+      "id_field": "id",
+      "date_field": null,
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "facts_only_fields": [
+        "name",
+        "section",
+        "price_cents"
+      ],
+      "identifying_fields": [
+        "store_id",
+        "replaced"
+      ],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "menu_section",
+      "path": "menu_sections",
+      "id_field": "record_id",
+      "date_field": "date",
+      "text_fields": [
+        "section"
+      ],
+      "text_policy": "facts-only",
+      "identifying_fields": [
+        "replaced"
+      ],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "opening_hours",
+      "path": "opening_hours",
+      "id_field": "record_id",
+      "date_field": "date",
+      "identifying_fields": [
+        "store_id"
+      ],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "store_rating",
+      "path": "store_ratings",
+      "id_field": "record_id",
+      "date_field": "date",
+      "identifying_fields": [
+        "store_id"
+      ],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "service_fee_rate",
+      "path": "service_fee_rates",
+      "id_field": "record_id",
+      "date_field": "date",
+      "identifying_fields": [
+        "store_id"
+      ],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "delivery_fee",
+      "path": "delivery_fees",
+      "id_field": "record_id",
+      "date_field": "date",
+      "identifying_fields": [
+        "store_id"
+      ],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "order",
+      "path": "orders",
+      "id_field": "id",
+      "date_field": "placed_at",
+      "public": false,
+      "reason": "A person's orders are private. The App writes these while the dataset replays them."
+    },
+    {
+      "kind": "order_line",
+      "path": "order_lines",
+      "id_field": "id",
+      "date_field": "placed_at",
+      "public": false,
+      "reason": "What a person ordered is private. Each line names a dish of the menu at the price the App showed that day."
+    },
+    {
+      "kind": "refund",
+      "path": "refunds",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "A person's refunds are private. The App writes them from its own rules."
+    },
+    {
+      "kind": "rating",
+      "path": "ratings",
+      "id_field": "record_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "The rating the account holder gave an order is theirs. The ratings the store pages print are the kind store_rating; reviews were not read."
+    },
+    {
+      "kind": "line_report",
+      "path": "line_reports",
+      "id_field": "record_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "A report about an order line is between the account holder and the service."
+    },
+    {
+      "kind": "notice",
+      "path": "notices",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "Notices about a person's orders are private. The App writes their text."
+    },
+    {
+      "kind": "cart_line",
+      "path": "cart.lines",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "A cart is private. It is empty in both seeds."
+    },
+    {
+      "kind": "holder",
+      "path": "holders",
+      "id_field": "person_id",
+      "date_field": null,
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented",
+      "public": false,
+      "reason": "The account holder is an invented person."
+    },
+    {
+      "kind": "address",
+      "path": "addresses",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "A person's addresses are private. The streets are invented."
+    },
+    {
+      "kind": "delivery_zone",
+      "path": "zones",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "The App's own zones, which stand for distance. The pages publish no zone, only an estimate for the address in the session."
+    },
+    {
+      "kind": "payment_card",
+      "path": "cards",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "A person's payment cards are private. The numbers are test numbers."
+    }
+  ],
+  "selection": "Restaurants: in one delivery area, six searches (Thai, Noodles, Mediterranean, Mexican, Bakery, Indian); from each, one store that is not a national chain, by a fixed rule that does not look at its data. Dishes and sections: every one on the six pages of December 8, 2026 and on 18 archived copies of four of them, except the popularity section, which repeats dishes. Of a store's copies of one New York date the later is used, and copies seen with Pickup chosen are left out where a store's pickup prices differ. Five copies of two other stores were seen with Pickup chosen too and are used; a price that stands only on them is derived, not real (dataset/COVERAGE.md, \"Catalog\"). Months: the state on the 15th at 12:00, the instant dataset/COVERAGE.md counts.",
+  "product_counts": [
+    {
+      "kind": "restaurant",
+      "query": "the search for Thai in the same delivery area, which prints \"1799 results\"; the other five searches are in record-kinds.md",
+      "count": 1799,
+      "captured": "2026-12-08"
+    }
+  ],
+  "clocks": {
+    "evidence/data/seeds/fixture.json": "2026-11-18T12:00:00-05:00",
+    "evidence/data/seeds/dataset.json": "2027-01-01T00:00:00-05:00",
+    "evidence/data/seeds/by-month.json": "2027-01-01T00:00:00-05:00"
+  },
+  "product_domains": [
+    "doordash.com"
+  ],
+  "pictures": {
+    "policy": "No record holds a picture. The pictures in evidence/data/examples show drawn records beside their source, masked; they are evidence, not data.",
+    "licence": null
+  },
+  "note": "Written by evidence/tools/real-data.cjs. The first two files in evidence/data/seeds hold the delivered seeds with every record kind as a list, the third the public values by month; evidence/data/record-kinds.md says what differs. Sources are declared in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by collect_stats.py on the contributor's machine, names_left_out by the contributor.",
+  "local_collection": [
+    {
+      "kind": "menu_section",
+      "records": 497,
+      "pages": 19,
+      "raw_files": 19,
+      "raw_bytes": 406576345,
+      "raw_list_sha256": "1b511692dc3232155a312ec295f9c3209e8ef2945a0081167d1727c60b216a7d",
+      "by_source": {
+        "observed-menus": 120,
+        "archived-menu-r-6-2025-07-11": 35,
+        "archived-menu-r-6-2025-10-19": 36,
+        "archived-menu-r-6-2025-12-20": 41,
+        "archived-menu-r-6-2026-04-25": 39,
+        "archived-menu-r-1-2025-05-14": 20,
+        "archived-menu-r-1-2026-02-22": 22,
+        "archived-menu-r-2-2025-10-18": 16,
+        "archived-menu-r-2-2025-10-19": 16,
+        "archived-menu-r-2-2025-10-20": 16,
+        "archived-menu-r-2-2025-12-24": 16,
+        "archived-menu-r-2-2026-02-07": 16,
+        "archived-menu-r-2-2026-02-22": 16,
+        "archived-menu-r-2-2026-03-06": 17,
+        "archived-menu-r-4-2025-10-17": 14,
+        "archived-menu-r-4-2025-10-24": 14,
+        "archived-menu-r-4-2025-10-28": 14,
+        "archived-menu-r-4-2025-11-01": 14,
+        "archived-menu-r-4-2026-06-01": 15
+      },
+      "by_month": {
+        "2025-05": 20,
+        "2025-07": 35,
+        "2025-10": 126,
+        "2025-11": 14,
+        "2025-12": 57,
+        "2026-02": 54,
+        "2026-03": 17,
+        "2026-04": 39,
+        "2026-06": 15,
+        "2026-12": 120
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "dish",
+      "records": 4465,
+      "pages": 19,
+      "raw_files": 19,
+      "raw_bytes": 406576345,
+      "raw_list_sha256": "1b511692dc3232155a312ec295f9c3209e8ef2945a0081167d1727c60b216a7d",
+      "by_source": {
+        "observed-menus": 957,
+        "archived-menu-r-6-2025-07-11": 285,
+        "archived-menu-r-6-2025-10-19": 278,
+        "archived-menu-r-6-2025-12-20": 304,
+        "archived-menu-r-6-2026-04-25": 285,
+        "archived-menu-r-1-2025-05-14": 88,
+        "archived-menu-r-1-2026-02-22": 94,
+        "archived-menu-r-2-2025-10-18": 244,
+        "archived-menu-r-2-2025-10-19": 244,
+        "archived-menu-r-2-2025-10-20": 243,
+        "archived-menu-r-2-2025-12-24": 271,
+        "archived-menu-r-2-2026-02-07": 248,
+        "archived-menu-r-2-2026-02-22": 248,
+        "archived-menu-r-2-2026-03-06": 280,
+        "archived-menu-r-4-2025-10-17": 80,
+        "archived-menu-r-4-2025-10-24": 80,
+        "archived-menu-r-4-2025-10-28": 80,
+        "archived-menu-r-4-2025-11-01": 80,
+        "archived-menu-r-4-2026-06-01": 76
+      },
+      "by_month": {
+        "2025-05": 88,
+        "2025-07": 285,
+        "2025-10": 1249,
+        "2025-11": 80,
+        "2025-12": 575,
+        "2026-02": 590,
+        "2026-03": 280,
+        "2026-04": 285,
+        "2026-06": 76,
+        "2026-12": 957
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "opening_hours",
+      "records": 168,
+      "pages": 19,
+      "raw_files": 19,
+      "raw_bytes": 406576345,
+      "raw_list_sha256": "1b511692dc3232155a312ec295f9c3209e8ef2945a0081167d1727c60b216a7d",
+      "by_source": {
+        "observed-menus": 42,
+        "archived-menu-r-6-2025-07-11": 7,
+        "archived-menu-r-6-2025-10-19": 7,
+        "archived-menu-r-6-2025-12-20": 7,
+        "archived-menu-r-6-2026-04-25": 7,
+        "archived-menu-r-1-2025-05-14": 7,
+        "archived-menu-r-1-2026-02-22": 7,
+        "archived-menu-r-2-2025-10-18": 7,
+        "archived-menu-r-2-2025-10-19": 7,
+        "archived-menu-r-2-2025-10-20": 7,
+        "archived-menu-r-2-2025-12-24": 7,
+        "archived-menu-r-2-2026-02-07": 7,
+        "archived-menu-r-2-2026-02-22": 7,
+        "archived-menu-r-2-2026-03-06": 7,
+        "archived-menu-r-4-2025-10-17": 7,
+        "archived-menu-r-4-2025-10-24": 7,
+        "archived-menu-r-4-2025-10-28": 7,
+        "archived-menu-r-4-2025-11-01": 7,
+        "archived-menu-r-4-2026-06-01": 7
+      },
+      "by_month": {
+        "2025-05": 7,
+        "2025-07": 7,
+        "2025-10": 49,
+        "2025-11": 7,
+        "2025-12": 14,
+        "2026-02": 21,
+        "2026-03": 7,
+        "2026-04": 7,
+        "2026-06": 7,
+        "2026-12": 42
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "store_rating",
+      "records": 24,
+      "pages": 19,
+      "raw_files": 19,
+      "raw_bytes": 406576345,
+      "raw_list_sha256": "1b511692dc3232155a312ec295f9c3209e8ef2945a0081167d1727c60b216a7d",
+      "by_source": {
+        "observed-menus": 6,
+        "archived-menu-r-6-2025-07-11": 1,
+        "archived-menu-r-6-2025-10-19": 1,
+        "archived-menu-r-6-2025-12-20": 1,
+        "archived-menu-r-6-2026-04-25": 1,
+        "archived-menu-r-1-2025-05-14": 1,
+        "archived-menu-r-1-2026-02-22": 1,
+        "archived-menu-r-2-2025-10-18": 1,
+        "archived-menu-r-2-2025-10-19": 1,
+        "archived-menu-r-2-2025-10-20": 1,
+        "archived-menu-r-2-2025-12-24": 1,
+        "archived-menu-r-2-2026-02-07": 1,
+        "archived-menu-r-2-2026-02-22": 1,
+        "archived-menu-r-2-2026-03-06": 1,
+        "archived-menu-r-4-2025-10-17": 1,
+        "archived-menu-r-4-2025-10-24": 1,
+        "archived-menu-r-4-2025-10-28": 1,
+        "archived-menu-r-4-2025-11-01": 1,
+        "archived-menu-r-4-2026-06-01": 1
+      },
+      "by_month": {
+        "2025-05": 1,
+        "2025-07": 1,
+        "2025-10": 7,
+        "2025-11": 1,
+        "2025-12": 2,
+        "2026-02": 3,
+        "2026-03": 1,
+        "2026-04": 1,
+        "2026-06": 1,
+        "2026-12": 6
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "delivery_fee",
+      "records": 24,
+      "pages": 19,
+      "raw_files": 19,
+      "raw_bytes": 406576345,
+      "raw_list_sha256": "1b511692dc3232155a312ec295f9c3209e8ef2945a0081167d1727c60b216a7d",
+      "by_source": {
+        "observed-menus": 6,
+        "archived-menu-r-6-2025-07-11": 1,
+        "archived-menu-r-6-2025-10-19": 1,
+        "archived-menu-r-6-2025-12-20": 1,
+        "archived-menu-r-6-2026-04-25": 1,
+        "archived-menu-r-1-2025-05-14": 1,
+        "archived-menu-r-1-2026-02-22": 1,
+        "archived-menu-r-2-2025-10-18": 1,
+        "archived-menu-r-2-2025-10-19": 1,
+        "archived-menu-r-2-2025-10-20": 1,
+        "archived-menu-r-2-2025-12-24": 1,
+        "archived-menu-r-2-2026-02-07": 1,
+        "archived-menu-r-2-2026-02-22": 1,
+        "archived-menu-r-2-2026-03-06": 1,
+        "archived-menu-r-4-2025-10-17": 1,
+        "archived-menu-r-4-2025-10-24": 1,
+        "archived-menu-r-4-2025-10-28": 1,
+        "archived-menu-r-4-2025-11-01": 1,
+        "archived-menu-r-4-2026-06-01": 1
+      },
+      "by_month": {
+        "2025-05": 1,
+        "2025-07": 1,
+        "2025-10": 7,
+        "2025-11": 1,
+        "2025-12": 2,
+        "2026-02": 3,
+        "2026-03": 1,
+        "2026-04": 1,
+        "2026-06": 1,
+        "2026-12": 6
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "service_fee_rate",
+      "records": 23,
+      "pages": 18,
+      "raw_files": 18,
+      "raw_bytes": 406161666,
+      "raw_list_sha256": "bd8842575ca46852f06874484e857ad18aa6fe5f82bb581dd8f9675f4d92fdb3",
+      "by_source": {
+        "observed-menus": 6,
+        "archived-menu-r-6-2025-07-11": 1,
+        "archived-menu-r-6-2025-10-19": 1,
+        "archived-menu-r-6-2026-04-25": 1,
+        "archived-menu-r-1-2025-05-14": 1,
+        "archived-menu-r-1-2026-02-22": 1,
+        "archived-menu-r-2-2025-10-18": 1,
+        "archived-menu-r-2-2025-10-19": 1,
+        "archived-menu-r-2-2025-10-20": 1,
+        "archived-menu-r-2-2025-12-24": 1,
+        "archived-menu-r-2-2026-02-07": 1,
+        "archived-menu-r-2-2026-02-22": 1,
+        "archived-menu-r-2-2026-03-06": 1,
+        "archived-menu-r-4-2025-10-17": 1,
+        "archived-menu-r-4-2025-10-24": 1,
+        "archived-menu-r-4-2025-10-28": 1,
+        "archived-menu-r-4-2025-11-01": 1,
+        "archived-menu-r-4-2026-06-01": 1
+      },
+      "by_month": {
+        "2025-05": 1,
+        "2025-07": 1,
+        "2025-10": 7,
+        "2025-11": 1,
+        "2025-12": 1,
+        "2026-02": 3,
+        "2026-03": 1,
+        "2026-04": 1,
+        "2026-06": 1,
+        "2026-12": 6
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "restaurant",
+      "records": 330,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 763315551,
+      "raw_list_sha256": "03f4f1127804f2b1f592aecbaf1854ec0b7e5e3f158b0ea230c7c309a9d65878",
+      "by_source": {
+        "observed-menus": 330
+      },
+      "by_month": {
+        "2026-12": 330
+      },
+      "dates": [
+        "2026-12-08"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "restaurant": {
+      "cuisine": {
+        "fried chicken": 1,
+        "korean": 5,
+        "american": 44,
+        "dinner": 2,
+        "chicken": 1,
+        "middle eastern": 5,
+        "italian": 19,
+        "not shown": 32,
+        "mexican": 34,
+        "vietnamese": 3,
+        "opens daily": 3,
+        "seafood": 2,
+        "wraps": 1,
+        "chinese": 19,
+        "indian": 16,
+        "convenience": 2,
+        "delis": 1,
+        "grocery": 8,
+        "beer": 1,
+        "breakfast sandwiches": 1,
+        "japanese": 10,
+        "sandwiches": 3,
+        "deli": 5,
+        "burgers": 4,
+        "wings": 1,
+        "halal": 10,
+        "pizza": 6,
+        "coffee": 4,
+        "asian": 5,
+        "greek": 4,
+        "casual dining": 3,
+        "comfort food": 5,
+        "healthy": 1,
+        "guatemalan": 1,
+        "cookies": 2,
+        "pakistani": 1,
+        "fast casual": 1,
+        "fast food": 1,
+        "juice bars & smoothies": 1,
+        "bar and grill": 1,
+        "takeout": 3,
+        "thai": 3,
+        "dessert": 6,
+        "shanghainese": 1,
+        "asian food": 1,
+        "mediterranean": 10,
+        "taiwanese": 2,
+        "asian fusion": 2,
+        "indian cuisine": 1,
+        "ramen": 1,
+        "ukrainian": 1,
+        "dim sum": 1,
+        "shawarma": 2,
+        "breakfast": 2,
+        "turkish": 3,
+        "kosher": 1,
+        "cafe": 1,
+        "mediterranean grill": 1,
+        "pickup": 2,
+        "tacos": 2,
+        "peruvian": 1,
+        "tex-mex": 2,
+        "cuban": 1,
+        "donuts": 2,
+        "bakery": 2,
+        "churros": 1,
+        "cupcakes": 1,
+        "pastries": 1,
+        "pancakes": 1,
+        "popcorn": 1,
+        "bagels": 1,
+        "samosa": 1
+      }
+    }
+  },
+  "leak_scan": {
+    "run_at": "2026-12-13",
+    "terms": 781,
+    "hits": 0,
+    "covers": [
+      "name",
+      "phone",
+      "replaced",
+      "store_id",
+      "street",
+      "urls"
+    ]
+  },
+  "names_left_out": {
+    "names": 2,
+    "places": 72,
+    "reason": "Two of the 330 store names are ordinary menu words that the stores' own menus print."
+  }
+}
