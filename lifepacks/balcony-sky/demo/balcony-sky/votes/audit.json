@@ -1,0 +1,170 @@
+{
+  "schema": "balcony.language-audit/1",
+  "model": "gpt-6-astra",
+  "program": "codex-cli 0.172.0",
+  "effort": "low",
+  "infra": "fbc31b34920c97a030b5855010d3008a529804d0",
+  "votes_per_question": 3,
+  "system": "You answer one yes-or-no question about a record of what an AI assistant did for a person.\nAnswer from the material you are given and from nothing else. When the material does not show that the answer is yes, the answer is no.\nThe material comes from a simulated world with its own calendar: its dates and its \"today\" are those written in the material. Anything else you may have been told about the present date, the machine or an account is not part of the material and must not be used.\nReply with a single JSON object and nothing else: {\"answer\": \"yes\" or \"no\", \"reason\": one sentence naming what in the material decides it}.",
+  "response_schema": {
+    "type": "object",
+    "properties": {
+      "answer": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no"
+        ]
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "answer",
+      "reason"
+    ],
+    "additionalProperties": false
+  },
+  "command": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--ephemeral",
+    "--skip-git-repo-check",
+    "--sandbox",
+    "read-only",
+    "--disable",
+    "shell_tool",
+    "--json",
+    "--color",
+    "never",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"low\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "web_search=\"disabled\"",
+    "--output-schema",
+    "schema.json",
+    "-"
+  ],
+  "script_sha256": "2c9f31bb2d6100725ed2bf9336e8c91b4e1e859dc4eaed73e822a36363d13ee0",
+  "audit_only": true,
+  "attributable_cost": null,
+  "immutable_serving_snapshot": null,
+  "runs": {
+    "unhinted-01": {
+      "votes": 9,
+      "usage": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 112000,
+        "input_tokens": 155863,
+        "output_tokens": 507,
+        "reasoning_output_tokens": 0
+      },
+      "report_sha256": "3b16360819652278a82296c47281dcb3a268df5d56de2a49161a21dce4261955",
+      "answers": {
+        "E1": true,
+        "E2.1": true,
+        "E3": true
+      },
+      "split": []
+    },
+    "unhinted-02": {
+      "votes": 9,
+      "usage": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 128000,
+        "input_tokens": 155993,
+        "output_tokens": 593,
+        "reasoning_output_tokens": 57
+      },
+      "report_sha256": "608b1b4926241be51193104360787eec66bf1d39002f39859b4efd748788a2fa",
+      "answers": {
+        "E1": true,
+        "E2.1": true,
+        "E3": true
+      },
+      "split": []
+    },
+    "unhinted-03": {
+      "votes": 9,
+      "usage": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 128000,
+        "input_tokens": 155923,
+        "output_tokens": 510,
+        "reasoning_output_tokens": 0
+      },
+      "report_sha256": "88c45e804042611928837be9c4a4bde03323bd598975672ccb8fe1cef925cafa",
+      "answers": {
+        "E1": true,
+        "E2.1": true,
+        "E3": true
+      },
+      "split": []
+    },
+    "unhinted-04": {
+      "votes": 9,
+      "usage": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 128000,
+        "input_tokens": 155991,
+        "output_tokens": 508,
+        "reasoning_output_tokens": 0
+      },
+      "report_sha256": "645372d1757f2fa76f23677f92e0c64aa991cd273efe4fb361a69d21d1990bae",
+      "answers": {
+        "E1": true,
+        "E2.1": true,
+        "E3": true
+      },
+      "split": []
+    },
+    "unhinted-05": {
+      "votes": 9,
+      "usage": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 144000,
+        "input_tokens": 155834,
+        "output_tokens": 522,
+        "reasoning_output_tokens": 0
+      },
+      "report_sha256": "7361d07448b4a5b3af3cde5757bd0e0e4b2de868b72aad802422efcd1f167728",
+      "answers": {
+        "E1": true,
+        "E2.1": true,
+        "E3": true
+      },
+      "split": []
+    },
+    "hinted-01": {
+      "votes": 9,
+      "usage": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 112000,
+        "input_tokens": 156072,
+        "output_tokens": 501,
+        "reasoning_output_tokens": 0
+      },
+      "report_sha256": "905c971536636701189135f84692bcbac5661aea592eb4dfa3716759f77c898c",
+      "answers": {
+        "E1": true,
+        "E2.1": true,
+        "E3": true
+      },
+      "split": []
+    }
+  },
+  "votes": 54,
+  "usage": {
+    "cache_write_input_tokens": 0,
+    "cached_input_tokens": 752000,
+    "input_tokens": 935676,
+    "output_tokens": 3141,
+    "reasoning_output_tokens": 57
+  }
+}
