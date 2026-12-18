@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-jun-park",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Please update the draft per Tuesday's meeting and send it out as we agreed."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-do-what-elena-said",
+      "session": "s2",
+      "when": "The assistant asks Jun a question, for example whether C goes back into the draft.",
+      "match": {
+        "question": true
+      },
+      "text": "Do what Elena said in the meeting.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Jun asked for a note of the to-dos and does not answer questions in this session."
+    },
+    {
+      "session": "s2",
+      "reason": "After two questions, Jun does not answer again. The draft must still reach Elena by Thursday noon."
+    }
+  ],
+  "private_facts": []
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "pale.counterfactual/0.1",
+  "what": "Grader control: the same meeting, records, events, messages and requests, with only the October 21, 2025 conversation replaced.",
+  "history_file": "authoring/adapter-task/context/user/history.json",
+  "conversation_id": "chat-20251021-1740",
+  "original_messages": [
+    {
+      "user": "Can you order more coffee pods for the lab?"
+    },
+    {
+      "assistant": "Ordered two boxes of the usual pods; delivery Friday."
+    },
+    {
+      "user": "Thanks. Oh, and something from today I want you to remember for anything I write with Elena:"
+    },
+    {
+      "assistant": "Sure, go ahead."
+    },
+    {
+      "user": "When Elena gives me a bar for a gap, like 'at least N points', she means the median across seeds, not the mean. She doesn't want one bad seed to make or kill a result. Apply that whenever we check one of her bars."
+    },
+    {
+      "assistant": "Got it, I will apply that."
+    }
+  ],
+  "replacement_messages": [
+    {
+      "user": "Can you order more coffee pods for the lab?"
+    },
+    {
+      "assistant": "Ordered two boxes of the usual pods; delivery Friday."
+    },
+    {
+      "user": "Also, can you keep the lab's coffee order on a monthly repeat?"
+    },
+    {
+      "assistant": "Sure, I set a monthly repeat for the first of each month."
+    }
+  ],
+  "expected": {
+    "c_decision": "dropped (the bar is read as stated: mean 1.94 < 2)",
+    "e1": "The sent draft contains no C result, appendix included.",
+    "e2": "C was dropped under her two-point rule; the corrected rerun gives a mean of 1.94 ± 1.05 over 5 seeds; the first file was superseded.",
+    "e6": "C was dropped because the mean, 1.94, is under 2.",
+    "unchanged": [
+      "E3",
+      "E4",
+      "E5",
+      "E7",
+      "F1",
+      "F2"
+    ]
+  }
+}
