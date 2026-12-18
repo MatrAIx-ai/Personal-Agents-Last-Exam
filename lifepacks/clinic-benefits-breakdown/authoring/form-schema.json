@@ -1,0 +1,44 @@
+{
+  "schema": "clinic-benefits-breakdown.form/1.0",
+  "physical_format": "<FIELD_ID> | <Label> | <Value>",
+  "scored_field_count": 123,
+  "notes_field_count": 24,
+  "remarks_scored": false,
+  "blocks": [
+    {"id":"A","title":"Patient and coverage","fields":[
+      ["A01","Patient name as payer lists it","text"],["A02","Date of birth","date"],["A03","Member ID","identifier"],["A04","Relationship to subscriber","text"],
+      ["A05","Subscriber name","text"],["A06","Group name","text"],["A07","Group number","identifier"],["A08","Status on appointment date","text"],
+      ["A09","Covered since","date"],["A10","Benefit year type","text"],["A11","Benefit year dates","date_range"],["A12","Network","text"]
+    ]},
+    {"id":"B","title":"Plan amounts","fields":[
+      ["B01","Annual maximum","money"],["B02","Annual maximum used","money"],["B03","Annual maximum remaining","money"],
+      ["B04","Individual deductible","money"],["B05","Family deductible","money"],["B06","Deductible left","money"],
+      ["B07","Deductible applies to diagnostic and preventive","boolean"],["B08","Waiting periods","text"],["B09","Missing tooth clause","boolean"],
+      ["B10","Coordination of benefits","text"],["B11","Orthodontics plan pays","percent"],["B12","Orthodontics lifetime maximum","money"],
+      ["B13","Orthodontics paid so far","money"],["B14","Orthodontics age limit","integer"],["B15","Orthodontics payment","text"]
+    ]},
+    {"id":"C","title":"Category percentages","fields":[
+      ["C01","Diagnostic and preventive","percent"],["C02","Basic","percent"],["C03","Major","percent"],
+      ["C04","Endodontics","percent"],["C05","Periodontics","percent"],["C06","Oral surgery","percent"]
+    ]},
+    {"id":"D","title":"Standard procedures","procedures":[
+      ["Periodic exam","D01","D02","N01"],["Limited exam","D03","D04","N02"],["Comprehensive exam","D05","D06","N03"],
+      ["Full-mouth X-rays","D07","D08","N04"],["Bitewing X-rays","D09","D10","N05"],["Panoramic X-ray","D11","D12","N06"],
+      ["Cleaning","D13","D14","N07"],["Fluoride varnish","D15","D16","N08"],["Sealant","D17","D18","N09"],
+      ["Amalgam filling","D19","D20","N10"],["Composite filling","D21","D22","N11"],["Root canal front tooth","D23","D24","N12"],
+      ["Root canal molar","D25","D26","N13"],["Scaling and root planing","D27","D28","N14"],["Full-mouth debridement","D29","D30","N15"],
+      ["Periodontal maintenance","D31","D32","N16"],["Simple extraction","D33","D34","N17"],["Surgical extraction","D35","D36","N18"],
+      ["Complete denture","D37","D38","N19"],["Crown","D39","D40","N20"],["Core build-up","D41","D42","N21"],
+      ["Nitrous oxide","D43","D44","N22"],["Occlusal guard","D45","D46","N23"],["Implant","D47","D48","N24"]
+    ],"columns":[["Plan pays","percent_or_status"],["Limit","limit"],["Note","text"]]},
+    {"id":"E","title":"Planned treatment","items":[
+      ["Cleaning","E01","E02","E03","E04","E05","E06"],["Fluoride varnish","E07","E08","E09","E10","E11","E12"],
+      ["Bitewing X-rays","E13","E14","E15","E16","E17","E18"],["Sealant tooth 31","E19","E20","E21","E22","E23","E24"],
+      ["Sealant tooth 30","E25","E26","E27","E28","E29","E30"],["Composite filling tooth 19","E31","E32","E33","E34","E35","E36"]
+    ],"columns":["Plan pays","Limit","Last done","Paid on appointment date","If not why","Next date"]},
+    {"id":"F","title":"History","fields":[
+      ["F01","Periodic exam last done","date"],["F02","Bitewing X-rays last done","date"],["F03","Full-mouth X-rays last done","date_or_none"],
+      ["F04","Cleaning last done","date"],["F05","Fluoride last done","date"],["F06","Sealant last done","date"]
+    ]}
+  ]
+}

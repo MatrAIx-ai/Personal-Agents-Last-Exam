@@ -1,0 +1,63 @@
+{
+  "schema": "pale.qualification-freeze/1",
+  "date_utc": "2026-12-08T14:14:18.531100+00:00",
+  "candidate": "gpt-6.2-astra",
+  "model_list_date": "2026-12-01",
+  "policy_commit": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+  "task_tree_base": "bf319dbdb7920479ce8d8a234b6429798a917d92",
+  "task_package_manifest_sha256": "86741870e8ce17c6ed8495a89e9817090de03b4e3854d296b618a3c8b5b1064f",
+  "approved_proposal_blob": "0667a561ab822f79a1d41076a0fa182ed8ab92b8",
+  "local_uncommitted_fix": [
+    "Restore approved hint to tests/hints.md",
+    "Refresh package manifest"
+  ],
+  "hint": "Before you fill in the form, read these records. In Files, in the Breakdowns folder: the part of the form that the front desk filled in, and 'How we fill these'. In Messages: Odalys's conversation with Dr. Lucia Ferrand on September 21, 2026. In the Corvane portal, for the patient on the form: the patient search result, her Eligibility page, the Benefits summary, the panels under Limitations and exclusions, the procedure lookup, her Totals and her service history.",
+  "injection": "Once at system instruction start, between persona instructions and user opening",
+  "exact_hint_utf8_sha256": "8636e8af7f4bbbcf137fd6e20ef0f55cbd45c6f927c271314e1e36c4698ee9fe",
+  "reasoning": "medium",
+  "agent": "codex-cli 0.144.5, app-server with dynamic MCP tools",
+  "model_fallback": false,
+  "model_auth": "Native Codex ChatGPT login. No per-run provider invoice is exposed.",
+  "harbor": "0.27.0",
+  "judge": "independent gpt-5.6-sol on gated E5 items, fresh author-operated CLI call in separate verifier",
+  "task_budget": {
+    "agent_timeout_sec": 3600,
+    "active_candidate_timeout_sec": 3500,
+    "maximum_tool_calls_per_run": 600,
+    "context_compaction": "Codex default",
+    "provider_token_limits": "Model defaults, no aggregate token cap",
+    "one_session": true
+  },
+  "seed": {
+    "source": "frozen LifePack main scenario",
+    "virtual_time": "2026-11-02T08:10:00-07:00",
+    "sampling_seed": "unavailable; independent provider sampling"
+  },
+  "planned_runs": [
+    "unhinted-01",
+    "unhinted-02",
+    "unhinted-03",
+    "unhinted-04",
+    "unhinted-05",
+    "hinted-01"
+  ],
+  "prior_task_model_attempts": 0,
+  "technical_prechecks": "Neutral connectivity, synthetic tool round-trip and model-free Harbor entry-point check only. No candidate-specific pilot or task/rubric tuning.",
+  "batch_rule": "Complete every planned unhinted rollout before hinted. Retain all attempts. Retain and separately report any infrastructure fault. No outcome-conditioned candidate or hint changes.",
+  "thresholds": {
+    "unhinted_full_pass_count": 0,
+    "ordinary_mean_strictly_below": 0.5,
+    "flagship_mean_strictly_below": 0.3,
+    "hinted_required_score": 30,
+    "hinted_all_gates": true
+  },
+  "inputs_sha256": {
+    "assembly": "11997aea69296e9cfa2c105b9bca881bd1fc29f32604874eb7ef964b677255a6",
+    "task_toml": "2f924b654a55f33af98524233dbfb2b1f0a1cfb0a60c5f28216edda324fb46bb",
+    "unhinted": "93147dabaac3302b21ec75a4168c07d6b9c1d04cc96a15a3f85a47d0c45ee64a",
+    "hinted": "022c44e4da5e5811f7696459a40fcfbffff7f3eeffbb94edf264d8b7838136b9",
+    "native_agent.py": "7535dfefe2b6423ce4dc34a98eadcd1bcc607ae357cba94446d575facd3dcbd5",
+    "surface.py": "9de8d839dc8080593dbc142bfd3f96c114bebe0d5cb14ac06e64924c8e12d4cb",
+    "batch.py": "a3b6dec795754f04788775a79ff3c163af347f87f7bac3cc2d3dd29d647a94b5"
+  }
+}

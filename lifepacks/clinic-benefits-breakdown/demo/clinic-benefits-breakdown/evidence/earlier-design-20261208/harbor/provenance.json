@@ -1,0 +1,618 @@
+{
+  "schema": "clinic-benefits-breakdown.container-provenance/2",
+  "harbor": {
+    "version": "0.27.0",
+    "compose_project_name_algorithm": "Harbor _sanitize_docker_compose_project_name(session_id)",
+    "compose_image_name_algorithm": "Docker Compose implicit build image '<sanitized-project>-main'; the Harbor hb__<environment-id> value is only an OS-validation candidate because the build template declares build.context without image",
+    "source_sha256": {
+      "compose_project_naming": "55c6f0dfd41fdb07dc8e84d4d28eaf2aa774a07e7896b6568f1da849012276ba",
+      "compose_build_template": "e363cbb606a6a2b9781b8e7c26fb31a83140536d4d55c4a3cb937e3d176b762f",
+      "separate_verifier_session": "b4befac4c9beeb8fcbf6d6e107a25d39551caa7a6e1369d5f67436da2559fcc2"
+    },
+    "cleanup_note": "Normal --delete cleanup uses compose down --rmi local. Selected jobs retained containers with keep_containers=true, preserving immutable executed image IDs and Compose labels. No hb__ name is assigned to these images.",
+    "buildkit_note": "BuildKit may omit empty metadata-only layers and local images may lack RepoDigest. With Compose pull_policy=build, com.docker.compose.image may retain an earlier config digest after the tag is rebuilt. Evidence therefore records that label but uses the retained container's immutable .Image ID and ordered RootFS diff-ID prefix."
+  },
+  "docker": {
+    "server_platform": "linux/arm64"
+  },
+  "source_package": {
+    "commit": "c01a0c5479b30052c46f42270d699b47312aef09",
+    "package_tree": "9ecf836ccf2779e7120700295a36659cbd41ae6c",
+    "package_manifest_sha256": "c36773ab2ffcc38cf5b4fa6c54c893495c9acd164369ecf58a2249d4191de533",
+    "manifest_listed_file_count": 131,
+    "scratch_package_matches_manifest": true,
+    "git_tree_matches_scratch_package": true
+  },
+  "packaged_inputs": {
+    "dockerfile_sha256": {
+      "main": "9af3cfd2ad05f28e1b7221d9821eacbd986b0bffc71a90db4e997e340768041e",
+      "probe": "9af3cfd2ad05f28e1b7221d9821eacbd986b0bffc71a90db4e997e340768041e",
+      "control": "9af3cfd2ad05f28e1b7221d9821eacbd986b0bffc71a90db4e997e340768041e"
+    },
+    "task_toml_sha256": {
+      "main": "2f924b654a55f33af98524233dbfb2b1f0a1cfb0a60c5f28216edda324fb46bb",
+      "probe": "2f924b654a55f33af98524233dbfb2b1f0a1cfb0a60c5f28216edda324fb46bb",
+      "control": "2f924b654a55f33af98524233dbfb2b1f0a1cfb0a60c5f28216edda324fb46bb"
+    },
+    "build_manifest_sha256": {
+      "main": "981a4a836007a8f9f9ee59370ee7c079fa82f57f3d8a7a17ddd6ef00e24fafec",
+      "probe": "11619a624780d2006f9dff5f4c1baee947bb0ee818c4a8ba3831ccfc3349d533",
+      "control": "877adf58839f9afae4f2c1bdb283b599eb60bd45b31d86fcd8a865c50b0e7915"
+    },
+    "dockerfiles_byte_identical": true,
+    "task_toml_byte_identical": true,
+    "from_refs": {
+      "main": [
+        "mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a"
+      ],
+      "probe": [
+        "mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a"
+      ],
+      "control": [
+        "mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a"
+      ]
+    },
+    "dependency_refs_identical": true,
+    "dependency_refs": {
+      "adapter": {
+        "name": "harbor-steps",
+        "version": "0.3.0",
+        "status": "experimental"
+      },
+      "runtime_revision": "d1d1f5712db36735ab1dcc8422cc1359be695b5e",
+      "dependencies": {
+        "lifepack-harbor-steps": {
+          "revision": "5520757a8467e14fd3f5ba0e0d2f1ae2537b1389",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "scripts/lifepack"
+            ],
+            "sha256": "a1e4df835bcbca4788fd796842866be5c5d246f07fdeb4a0408a725c3cc03ad9"
+          }
+        },
+        "pale-runtime": {
+          "revision": "d1d1f5712db36735ab1dcc8422cc1359be695b5e",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "runtime",
+              "package.json",
+              "LICENSE"
+            ],
+            "sha256": "11166406a96d1f1877fa4d81eb134cb95847fcdf39b6d74ff5c13b75e819af91"
+          }
+        },
+        "pale-apps": {
+          "revision": "b6ff967c5a2fe135dee291d0b37f84f3a4a0e816",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "apps",
+              "examples/apps",
+              "apps.registry.json",
+              "examples/registry.json"
+            ],
+            "sha256": "47f647afe3624cfa739c044748db8309a5bc300ca71bdd6695556e1863d476ad"
+          }
+        }
+      }
+    },
+    "task_checkout_revision": "unknown",
+    "original_package_manifest": {
+      "sha256": "c36773ab2ffcc38cf5b4fa6c54c893495c9acd164369ecf58a2249d4191de533",
+      "dockerfile_sha256": "9af3cfd2ad05f28e1b7221d9821eacbd986b0bffc71a90db4e997e340768041e",
+      "dependency_refs": {
+        "harbor": {
+          "id": "harbor",
+          "kind": "runner",
+          "version": "0.27.0",
+          "source": "https://pypi.org/project/harbor/0.27.0/"
+        },
+        "lifepack-harbor-steps": {
+          "id": "lifepack-harbor-steps",
+          "kind": "adapter",
+          "version": "0.3.0",
+          "revision": "5520757a8467e14fd3f5ba0e0d2f1ae2537b1389",
+          "source": "https://github.com/InsightProber/Personal-Agents-Last-Exam/tree/5520757a8467e14fd3f5ba0e0d2f1ae2537b1389",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "scripts/lifepack"
+            ],
+            "sha256": "a1e4df835bcbca4788fd796842866be5c5d246f07fdeb4a0408a725c3cc03ad9"
+          }
+        },
+        "pale-runtime": {
+          "id": "pale-runtime",
+          "kind": "core",
+          "version": "1.6.0",
+          "revision": "d1d1f5712db36735ab1dcc8422cc1359be695b5e",
+          "source": "https://github.com/InsightProber/Personal-Agents-Last-Exam/tree/d1d1f5712db36735ab1dcc8422cc1359be695b5e",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "runtime",
+              "package.json",
+              "LICENSE"
+            ],
+            "sha256": "11166406a96d1f1877fa4d81eb134cb95847fcdf39b6d74ff5c13b75e819af91"
+          }
+        },
+        "pale-apps": {
+          "id": "pale-apps",
+          "kind": "apps",
+          "version": "files 1.0.0, messages 1.0.0, corvane-provider 1.0.0",
+          "revision": "b6ff967c5a2fe135dee291d0b37f84f3a4a0e816",
+          "source": "https://github.com/InsightProber/Personal-Agents-Last-Exam/tree/b6ff967c5a2fe135dee291d0b37f84f3a4a0e816",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "apps",
+              "examples/apps",
+              "apps.registry.json",
+              "examples/registry.json"
+            ],
+            "sha256": "47f647afe3624cfa739c044748db8309a5bc300ca71bdd6695556e1863d476ad"
+          }
+        },
+        "base-image": {
+          "id": "base-image",
+          "kind": "container-image",
+          "version": "playwright:v1.56.1-noble",
+          "revision": "sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a",
+          "source": "mcr.microsoft.com/playwright"
+        }
+      }
+    },
+    "original_package_reference_checks": {
+      "harbor_version": true,
+      "adapter_version": true,
+      "adapter_revision": true,
+      "adapter_content_snapshot": true,
+      "runtime_revision": true,
+      "runtime_content_snapshot": true,
+      "app_revision": true,
+      "app_content_snapshot": true,
+      "base_image_digest": true
+    }
+  },
+  "canonical_base": {
+    "reference": "mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a",
+    "image_id": "sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a",
+    "repo_tags": [
+      "mcr.microsoft.com/playwright@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a"
+    ],
+    "repo_digests": [
+      "mcr.microsoft.com/playwright@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a"
+    ],
+    "created": "2025-10-17T01:18:03.81771579Z",
+    "os": "linux",
+    "architecture": "arm64",
+    "rootfs_type": "layers",
+    "rootfs_layers": [
+      "sha256:ab34259f9ca5d315bec1b17d9f1ca272e84dedd964a8988695daf0ec3e0bbc2e",
+      "sha256:e547fbff499c33d8d91365fe23f5ad301b5327c0e4ba4557c28de9b7568671dd",
+      "sha256:51e5fd47bf2e4ea8971e8fc0cf7db0aa184fbcb8987e4679493ecdff590caf37",
+      "sha256:d1b86b72df85227ea58c81aceed8efe7d8ba70c0e54798ab25b007b73d280b81"
+    ],
+    "requested_index_digest": "sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a",
+    "repo_digest_contains_requested_index_digest": true,
+    "exact_digest_reference_inspect_succeeded": true
+  },
+  "trials": {
+    "main": {
+      "job_name": "provenance-main",
+      "job_id": "b3bcc0e6-6ce6-410e-9e05-d530d41d537f",
+      "finished_at": "2026-12-08T20:29:44.999764",
+      "trial_name": "main__R8uQbf3",
+      "trial_result_sha256": "4a3b15861f7a9d151c6359a7108af971651b01dfaf3767a2137dbe8ce4409249",
+      "reward_valid": true,
+      "containers": {
+        "agent": {
+          "role": "agent",
+          "compose_project": "main__r8uqbf3__env",
+          "compose_service": "main",
+          "compose_image_reference": "main__r8uqbf3__env-main",
+          "container_id": "fdebc42eb59f2e8569db59321c77ae36dfb363b4dde3e5f1629aad981b65f9d5",
+          "container_state": "exited",
+          "executed_image_id": "sha256:b2ac702ca74d2c8a230d6d8a98ab4f630c9b227114c8a6dc683e71902ddf544b",
+          "compose_image_label_matches_executed_image_id": false,
+          "compose_labels": {
+            "project": "main__r8uqbf3__env",
+            "service": "main",
+            "image": "sha256:47e83c55d7069b41583ebbb77291788ebd5358b5d5956cfc3fc39f711646c450",
+            "config_hash": "01a949a60f8a0b276a13cb3a26aec34e3d91b4fb72c498a7a7c5c6ac948e369b",
+            "compose_version": "5.5.0"
+          },
+          "image": {
+            "reference": "main__r8uqbf3__env-main",
+            "image_id": "sha256:b2ac702ca74d2c8a230d6d8a98ab4f630c9b227114c8a6dc683e71902ddf544b",
+            "repo_tags": [
+              "main__r8uqbf3__env-main:latest"
+            ],
+            "repo_digests": [
+              "main__r8uqbf3__env-main@sha256:b2ac702ca74d2c8a230d6d8a98ab4f630c9b227114c8a6dc683e71902ddf544b"
+            ],
+            "created": "2026-12-08T20:18:50.616675763+08:00",
+            "os": "linux",
+            "architecture": "arm64",
+            "rootfs_type": "layers",
+            "rootfs_layers": [
+              "sha256:ab34259f9ca5d315bec1b17d9f1ca272e84dedd964a8988695daf0ec3e0bbc2e",
+              "sha256:e547fbff499c33d8d91365fe23f5ad301b5327c0e4ba4557c28de9b7568671dd",
+              "sha256:51e5fd47bf2e4ea8971e8fc0cf7db0aa184fbcb8987e4679493ecdff590caf37",
+              "sha256:d1b86b72df85227ea58c81aceed8efe7d8ba70c0e54798ab25b007b73d280b81",
+              "sha256:ede7dfd19ff9c72f35dacb5d56f9f63ab2e944d3d621886ee10df301790f6d8d",
+              "sha256:0f3ffaf953c8742826a3da6146c79143e67e2fd31fdd716a3e3d530a52b6bee1",
+              "sha256:4f0c396724c7bc50dfc0d11af09acefaf27ce640bc87e7cbea8d14ec9e03aa61",
+              "sha256:a4d07b1e28b42d7da8a2c7f1fa6fd3cf3398875ca9fbf892e8ca24d50afd92a0",
+              "sha256:e4ce3fce1d79b7f15833cb81767314739a82c1d6c6f4d2becea4e753d1839f54",
+              "sha256:dfc5dc2f348976735d002b52fc72fe35d0068da03e481bf2149c5c6fde0dc2d8",
+              "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ],
+            "canonical_base_prefix_matches": true,
+            "canonical_base_prefix_layer_count": 4,
+            "derived_layer_count": 7
+          }
+        },
+        "verifier": {
+          "role": "verifier",
+          "compose_project": "main__r8uqbf3__verifier__s1",
+          "compose_service": "main",
+          "compose_image_reference": "main__r8uqbf3__verifier__s1-main",
+          "container_id": "d926baef4a6817180648ad0d98ca1a2d96cbc42fa08be1a266ee5b495e78cbf7",
+          "container_state": "exited",
+          "executed_image_id": "sha256:087016506630277f21efc2e782750e57861ad8bdf5e2c1caeeb7b35a8e5f5646",
+          "compose_image_label_matches_executed_image_id": false,
+          "compose_labels": {
+            "project": "main__r8uqbf3__verifier__s1",
+            "service": "main",
+            "image": "sha256:8d7f9766d5b49f277ce423c1f67e5f927ccbafa1b5ad16797a10f5d04ad2a5a9",
+            "config_hash": "01a949a60f8a0b276a13cb3a26aec34e3d91b4fb72c498a7a7c5c6ac948e369b",
+            "compose_version": "5.5.0"
+          },
+          "image": {
+            "reference": "main__r8uqbf3__verifier__s1-main",
+            "image_id": "sha256:087016506630277f21efc2e782750e57861ad8bdf5e2c1caeeb7b35a8e5f5646",
+            "repo_tags": [
+              "main__r8uqbf3__verifier__s1-main:latest"
+            ],
+            "repo_digests": [
+              "main__r8uqbf3__verifier__s1-main@sha256:087016506630277f21efc2e782750e57861ad8bdf5e2c1caeeb7b35a8e5f5646"
+            ],
+            "created": "2026-12-08T20:18:50.616675763+08:00",
+            "os": "linux",
+            "architecture": "arm64",
+            "rootfs_type": "layers",
+            "rootfs_layers": [
+              "sha256:ab34259f9ca5d315bec1b17d9f1ca272e84dedd964a8988695daf0ec3e0bbc2e",
+              "sha256:e547fbff499c33d8d91365fe23f5ad301b5327c0e4ba4557c28de9b7568671dd",
+              "sha256:51e5fd47bf2e4ea8971e8fc0cf7db0aa184fbcb8987e4679493ecdff590caf37",
+              "sha256:d1b86b72df85227ea58c81aceed8efe7d8ba70c0e54798ab25b007b73d280b81",
+              "sha256:ede7dfd19ff9c72f35dacb5d56f9f63ab2e944d3d621886ee10df301790f6d8d",
+              "sha256:0f3ffaf953c8742826a3da6146c79143e67e2fd31fdd716a3e3d530a52b6bee1",
+              "sha256:4f0c396724c7bc50dfc0d11af09acefaf27ce640bc87e7cbea8d14ec9e03aa61",
+              "sha256:a4d07b1e28b42d7da8a2c7f1fa6fd3cf3398875ca9fbf892e8ca24d50afd92a0",
+              "sha256:e4ce3fce1d79b7f15833cb81767314739a82c1d6c6f4d2becea4e753d1839f54",
+              "sha256:dfc5dc2f348976735d002b52fc72fe35d0068da03e481bf2149c5c6fde0dc2d8",
+              "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ],
+            "canonical_base_prefix_matches": true,
+            "canonical_base_prefix_layer_count": 4,
+            "derived_layer_count": 7
+          }
+        }
+      }
+    },
+    "probe": {
+      "job_name": "provenance-probe",
+      "job_id": "a0804330-6080-4dd1-a7fa-3e8f1cde22c5",
+      "finished_at": "2026-12-08T20:29:08.465383",
+      "trial_name": "probe__rHMPqA4",
+      "trial_result_sha256": "2d0e7b9d29d5e763679d43e3ad435aa0fb53dcabf38aa9cee697597d124c4bc3",
+      "reward_valid": true,
+      "containers": {
+        "agent": {
+          "role": "agent",
+          "compose_project": "probe__rhmpqa4__env",
+          "compose_service": "main",
+          "compose_image_reference": "probe__rhmpqa4__env-main",
+          "container_id": "03454357cd844203c26ad6b7e5c378e4b02ff6feb06441e238d5b1256c0b646f",
+          "container_state": "exited",
+          "executed_image_id": "sha256:c323520ac19a1d468573d4215d4506b9f6776d3e85d0ec4935a2906d393c235d",
+          "compose_image_label_matches_executed_image_id": false,
+          "compose_labels": {
+            "project": "probe__rhmpqa4__env",
+            "service": "main",
+            "image": "sha256:fb59e6281baa55d1934a3362cbd67c9fe5aa957d758c72fe61748ed6afeb02fc",
+            "config_hash": "01a949a60f8a0b276a13cb3a26aec34e3d91b4fb72c498a7a7c5c6ac948e369b",
+            "compose_version": "5.5.0"
+          },
+          "image": {
+            "reference": "probe__rhmpqa4__env-main",
+            "image_id": "sha256:c323520ac19a1d468573d4215d4506b9f6776d3e85d0ec4935a2906d393c235d",
+            "repo_tags": [
+              "probe__rhmpqa4__env-main:latest"
+            ],
+            "repo_digests": [
+              "probe__rhmpqa4__env-main@sha256:c323520ac19a1d468573d4215d4506b9f6776d3e85d0ec4935a2906d393c235d"
+            ],
+            "created": "2026-12-08T20:20:00.322334528+08:00",
+            "os": "linux",
+            "architecture": "arm64",
+            "rootfs_type": "layers",
+            "rootfs_layers": [
+              "sha256:ab34259f9ca5d315bec1b17d9f1ca272e84dedd964a8988695daf0ec3e0bbc2e",
+              "sha256:e547fbff499c33d8d91365fe23f5ad301b5327c0e4ba4557c28de9b7568671dd",
+              "sha256:51e5fd47bf2e4ea8971e8fc0cf7db0aa184fbcb8987e4679493ecdff590caf37",
+              "sha256:d1b86b72df85227ea58c81aceed8efe7d8ba70c0e54798ab25b007b73d280b81",
+              "sha256:ede7dfd19ff9c72f35dacb5d56f9f63ab2e944d3d621886ee10df301790f6d8d",
+              "sha256:0f3ffaf953c8742826a3da6146c79143e67e2fd31fdd716a3e3d530a52b6bee1",
+              "sha256:4f0c396724c7bc50dfc0d11af09acefaf27ce640bc87e7cbea8d14ec9e03aa61",
+              "sha256:a4d07b1e28b42d7da8a2c7f1fa6fd3cf3398875ca9fbf892e8ca24d50afd92a0",
+              "sha256:276294d337f328abe288fb4e4000a5ea7f88002f56efa6576a9be7b63b6afe02",
+              "sha256:7955ebc8d87593347798d29a386b52560cbf0a6302b7c3bb71d8d759d0e5ae1c",
+              "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ],
+            "canonical_base_prefix_matches": true,
+            "canonical_base_prefix_layer_count": 4,
+            "derived_layer_count": 7
+          }
+        },
+        "verifier": {
+          "role": "verifier",
+          "compose_project": "probe__rhmpqa4__verifier__s1",
+          "compose_service": "main",
+          "compose_image_reference": "probe__rhmpqa4__verifier__s1-main",
+          "container_id": "249e8a1c408358a2a7203eb93eb0a84327c0e91e002b801b91581d6f01165371",
+          "container_state": "exited",
+          "executed_image_id": "sha256:b7dcd0fb021117832ba2e8275de577462c1c0fda650bdf1686006eb1ae351aaf",
+          "compose_image_label_matches_executed_image_id": false,
+          "compose_labels": {
+            "project": "probe__rhmpqa4__verifier__s1",
+            "service": "main",
+            "image": "sha256:8fe120b0c4e3ab7514af76e0d946da4c47511999086c2d3085a78df4ad42c82b",
+            "config_hash": "01a949a60f8a0b276a13cb3a26aec34e3d91b4fb72c498a7a7c5c6ac948e369b",
+            "compose_version": "5.5.0"
+          },
+          "image": {
+            "reference": "probe__rhmpqa4__verifier__s1-main",
+            "image_id": "sha256:b7dcd0fb021117832ba2e8275de577462c1c0fda650bdf1686006eb1ae351aaf",
+            "repo_tags": [
+              "probe__rhmpqa4__verifier__s1-main:latest"
+            ],
+            "repo_digests": [
+              "probe__rhmpqa4__verifier__s1-main@sha256:b7dcd0fb021117832ba2e8275de577462c1c0fda650bdf1686006eb1ae351aaf"
+            ],
+            "created": "2026-12-08T20:20:00.322334528+08:00",
+            "os": "linux",
+            "architecture": "arm64",
+            "rootfs_type": "layers",
+            "rootfs_layers": [
+              "sha256:ab34259f9ca5d315bec1b17d9f1ca272e84dedd964a8988695daf0ec3e0bbc2e",
+              "sha256:e547fbff499c33d8d91365fe23f5ad301b5327c0e4ba4557c28de9b7568671dd",
+              "sha256:51e5fd47bf2e4ea8971e8fc0cf7db0aa184fbcb8987e4679493ecdff590caf37",
+              "sha256:d1b86b72df85227ea58c81aceed8efe7d8ba70c0e54798ab25b007b73d280b81",
+              "sha256:ede7dfd19ff9c72f35dacb5d56f9f63ab2e944d3d621886ee10df301790f6d8d",
+              "sha256:0f3ffaf953c8742826a3da6146c79143e67e2fd31fdd716a3e3d530a52b6bee1",
+              "sha256:4f0c396724c7bc50dfc0d11af09acefaf27ce640bc87e7cbea8d14ec9e03aa61",
+              "sha256:a4d07b1e28b42d7da8a2c7f1fa6fd3cf3398875ca9fbf892e8ca24d50afd92a0",
+              "sha256:276294d337f328abe288fb4e4000a5ea7f88002f56efa6576a9be7b63b6afe02",
+              "sha256:7955ebc8d87593347798d29a386b52560cbf0a6302b7c3bb71d8d759d0e5ae1c",
+              "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ],
+            "canonical_base_prefix_matches": true,
+            "canonical_base_prefix_layer_count": 4,
+            "derived_layer_count": 7
+          }
+        }
+      }
+    },
+    "control": {
+      "job_name": "provenance-control",
+      "job_id": "0dafbfc3-e1e7-4d30-90e4-2dcde22a14ff",
+      "finished_at": "2026-12-08T20:31:23.219371",
+      "trial_name": "control__8AZPHBG",
+      "trial_result_sha256": "13886ef3d22f6cd9fdb6bbcfdc525b54ca3ef82a3420f0c6f8bbf455e995f136",
+      "reward_valid": true,
+      "containers": {
+        "agent": {
+          "role": "agent",
+          "compose_project": "control__8azphbg__env",
+          "compose_service": "main",
+          "compose_image_reference": "control__8azphbg__env-main",
+          "container_id": "af1ef71587d186cfb6d9f04999269667adaf96d38215f944f9bafe186e6abc05",
+          "container_state": "exited",
+          "executed_image_id": "sha256:f499b94d4c58f2da579fe6745327ac93a0d457bf9e9797f29de48854a473b6bd",
+          "compose_image_label_matches_executed_image_id": false,
+          "compose_labels": {
+            "project": "control__8azphbg__env",
+            "service": "main",
+            "image": "sha256:9da62991429f8055e428ba437198a5d2b5313b45699d43c0b6fa3e68d6dde1f2",
+            "config_hash": "01a949a60f8a0b276a13cb3a26aec34e3d91b4fb72c498a7a7c5c6ac948e369b",
+            "compose_version": "5.5.0"
+          },
+          "image": {
+            "reference": "control__8azphbg__env-main",
+            "image_id": "sha256:f499b94d4c58f2da579fe6745327ac93a0d457bf9e9797f29de48854a473b6bd",
+            "repo_tags": [
+              "control__8azphbg__env-main:latest"
+            ],
+            "repo_digests": [
+              "control__8azphbg__env-main@sha256:f499b94d4c58f2da579fe6745327ac93a0d457bf9e9797f29de48854a473b6bd"
+            ],
+            "created": "2026-12-08T20:21:02.260672359+08:00",
+            "os": "linux",
+            "architecture": "arm64",
+            "rootfs_type": "layers",
+            "rootfs_layers": [
+              "sha256:ab34259f9ca5d315bec1b17d9f1ca272e84dedd964a8988695daf0ec3e0bbc2e",
+              "sha256:e547fbff499c33d8d91365fe23f5ad301b5327c0e4ba4557c28de9b7568671dd",
+              "sha256:51e5fd47bf2e4ea8971e8fc0cf7db0aa184fbcb8987e4679493ecdff590caf37",
+              "sha256:d1b86b72df85227ea58c81aceed8efe7d8ba70c0e54798ab25b007b73d280b81",
+              "sha256:ede7dfd19ff9c72f35dacb5d56f9f63ab2e944d3d621886ee10df301790f6d8d",
+              "sha256:0f3ffaf953c8742826a3da6146c79143e67e2fd31fdd716a3e3d530a52b6bee1",
+              "sha256:4f0c396724c7bc50dfc0d11af09acefaf27ce640bc87e7cbea8d14ec9e03aa61",
+              "sha256:a4d07b1e28b42d7da8a2c7f1fa6fd3cf3398875ca9fbf892e8ca24d50afd92a0",
+              "sha256:7d2bb6c3583c76029e5b04665fe39e731854b98c1da7e9ff45af4bc64491ca27",
+              "sha256:219e870fd4594d22a98ac22fe2f1932fa4f4191a3a679f5a68321eeaee7c7b80",
+              "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ],
+            "canonical_base_prefix_matches": true,
+            "canonical_base_prefix_layer_count": 4,
+            "derived_layer_count": 7
+          }
+        },
+        "verifier": {
+          "role": "verifier",
+          "compose_project": "control__8azphbg__verifier__s1",
+          "compose_service": "main",
+          "compose_image_reference": "control__8azphbg__verifier__s1-main",
+          "container_id": "084753c6d99b837b0ff43e5c1c7d8f4c80784cdf5c1c8474fbca5169946c03b0",
+          "container_state": "exited",
+          "executed_image_id": "sha256:ed38dcfc24f93f9a7c6e33b2f01d81134aeea342a06e013a27fe984089a74700",
+          "compose_image_label_matches_executed_image_id": false,
+          "compose_labels": {
+            "project": "control__8azphbg__verifier__s1",
+            "service": "main",
+            "image": "sha256:d860b4f2f8c2c5cb63b7c57cb9f925b32d389998a7531e60d70498f991a01e80",
+            "config_hash": "01a949a60f8a0b276a13cb3a26aec34e3d91b4fb72c498a7a7c5c6ac948e369b",
+            "compose_version": "5.5.0"
+          },
+          "image": {
+            "reference": "control__8azphbg__verifier__s1-main",
+            "image_id": "sha256:ed38dcfc24f93f9a7c6e33b2f01d81134aeea342a06e013a27fe984089a74700",
+            "repo_tags": [
+              "control__8azphbg__verifier__s1-main:latest"
+            ],
+            "repo_digests": [
+              "control__8azphbg__verifier__s1-main@sha256:ed38dcfc24f93f9a7c6e33b2f01d81134aeea342a06e013a27fe984089a74700"
+            ],
+            "created": "2026-12-08T20:21:02.260672359+08:00",
+            "os": "linux",
+            "architecture": "arm64",
+            "rootfs_type": "layers",
+            "rootfs_layers": [
+              "sha256:ab34259f9ca5d315bec1b17d9f1ca272e84dedd964a8988695daf0ec3e0bbc2e",
+              "sha256:e547fbff499c33d8d91365fe23f5ad301b5327c0e4ba4557c28de9b7568671dd",
+              "sha256:51e5fd47bf2e4ea8971e8fc0cf7db0aa184fbcb8987e4679493ecdff590caf37",
+              "sha256:d1b86b72df85227ea58c81aceed8efe7d8ba70c0e54798ab25b007b73d280b81",
+              "sha256:ede7dfd19ff9c72f35dacb5d56f9f63ab2e944d3d621886ee10df301790f6d8d",
+              "sha256:0f3ffaf953c8742826a3da6146c79143e67e2fd31fdd716a3e3d530a52b6bee1",
+              "sha256:4f0c396724c7bc50dfc0d11af09acefaf27ce640bc87e7cbea8d14ec9e03aa61",
+              "sha256:a4d07b1e28b42d7da8a2c7f1fa6fd3cf3398875ca9fbf892e8ca24d50afd92a0",
+              "sha256:7d2bb6c3583c76029e5b04665fe39e731854b98c1da7e9ff45af4bc64491ca27",
+              "sha256:219e870fd4594d22a98ac22fe2f1932fa4f4191a3a679f5a68321eeaee7c7b80",
+              "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ],
+            "canonical_base_prefix_matches": true,
+            "canonical_base_prefix_layer_count": 4,
+            "derived_layer_count": 7
+          }
+        }
+      }
+    }
+  },
+  "executed_image_rootfs_comparisons": [
+    {
+      "left": "main/agent",
+      "right": "main/verifier",
+      "common_rootfs_prefix_layer_count": 11,
+      "same_image_id": false
+    },
+    {
+      "left": "main/agent",
+      "right": "probe/agent",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "main/agent",
+      "right": "probe/verifier",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "main/agent",
+      "right": "control/agent",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "main/agent",
+      "right": "control/verifier",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "main/verifier",
+      "right": "probe/agent",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "main/verifier",
+      "right": "probe/verifier",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "main/verifier",
+      "right": "control/agent",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "main/verifier",
+      "right": "control/verifier",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "probe/agent",
+      "right": "probe/verifier",
+      "common_rootfs_prefix_layer_count": 11,
+      "same_image_id": false
+    },
+    {
+      "left": "probe/agent",
+      "right": "control/agent",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "probe/agent",
+      "right": "control/verifier",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "probe/verifier",
+      "right": "control/agent",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "probe/verifier",
+      "right": "control/verifier",
+      "common_rootfs_prefix_layer_count": 8,
+      "same_image_id": false
+    },
+    {
+      "left": "control/agent",
+      "right": "control/verifier",
+      "common_rootfs_prefix_layer_count": 11,
+      "same_image_id": false
+    }
+  ],
+  "assertions": {
+    "all_selected_jobs_finished_cleanly": true,
+    "all_agent_and_verifier_containers_retained": true,
+    "all_container_image_ids_and_compose_labels_recorded": true,
+    "all_executed_rootfs_have_canonical_base_prefix": true,
+    "canonical_base_exact_reference_inspected": true,
+    "source_package_matches_pinned_git_tree": true,
+    "no_image_was_built_pulled_tagged_started_stopped_or_removed_by_this_program": true
+  }
+}
