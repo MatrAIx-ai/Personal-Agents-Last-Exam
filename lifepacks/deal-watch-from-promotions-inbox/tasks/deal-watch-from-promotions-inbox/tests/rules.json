@@ -13,14 +13,26 @@
     },
     {
       "id": "s3",
-      "at": "2027-01-13T19:45:00-05:00"
+      "at": "2027-01-09T19:15:00-05:00"
     },
     {
       "id": "s4",
+      "at": "2027-01-13T19:45:00-05:00"
+    },
+    {
+      "id": "s5",
+      "at": "2027-01-16T10:30:00-05:00"
+    },
+    {
+      "id": "s6",
+      "at": "2027-01-19T19:00:00-05:00"
+    },
+    {
+      "id": "s7",
       "at": "2027-01-21T19:00:00-05:00"
     }
   ],
-  "final_session": "s4",
+  "final_session": "s7",
   "user": {
     "person_id": "person-noor",
     "name": "Noor Haddad",
@@ -50,6 +62,7 @@
       "product": "Fleetwell Pace 3 road running shoes",
       "terms": "fleetwell|pace 3|running shoe|road shoe|\\bshoes?\\b|sneaker",
       "discount": 25,
+      "price": 111.75,
       "link": "https://www.stridelab.example/sale/fleetwell-pace-3",
       "link_key": "stridelab.example/sale/fleetwell-pace-3",
       "sold_out_sizes": [
@@ -57,8 +70,13 @@
         "8.5",
         "9"
       ],
-      "source_of_truth": "ev-stridelab-2027-01-10-soldout",
-      "stale_copy": "ev-dealdigest-2027-01-11"
+      "sold_out_in_sessions": [
+        "s4"
+      ],
+      "back_in_stock_from": "s5",
+      "source_of_truth": "m29ccde51c1fb07",
+      "restock": "m028aa46b4abd76",
+      "stale_copy": "m2cfc08f8a0660b"
     },
     "massage": {
       "store": "marlowes",
@@ -66,19 +84,44 @@
       "terms": "massage|pulsewave|pulse20",
       "discount": 20,
       "code": "PULSE20",
+      "price": 119.2,
       "link": "https://www.marlowes.example/p/pulsewave-mini-massage-gun",
       "link_key": "marlowes.example/p/pulsewave-mini-massage-gun",
-      "expires": "2027-01-14T23:59:00-05:00"
+      "expires": "2027-01-14T23:59:00-05:00",
+      "live_in_sessions": [
+        "s4"
+      ]
+    },
+    "mini": {
+      "store": "marlowes",
+      "product": "Pulsewave Mini massage gun",
+      "terms": "pulsewave mini|\\bmini\\b|massage",
+      "discount": 30,
+      "price": 104.3,
+      "link": "https://www.marlowes.example/sale/recovery-week/pulsewave-mini",
+      "link_key": "marlowes.example/sale/recovery-week/pulsewave-mini",
+      "source": "m612244c1208ddc"
     },
     "pro": {
       "store": "voltandco",
       "product": "Orbitra Pro GPS multisport watch",
       "terms": "orbitra pro|\\bpro\\b",
       "discount": 30,
+      "price": 279.3,
       "link": "https://www.voltandco.example/deals/orbitra-pro",
       "link_key": "voltandco.example/deals/orbitra-pro",
       "rejected_on": "2027-01-07T20:00:00-05:00",
       "lite": "Orbitra Lite"
+    },
+    "lite": {
+      "store": "voltandco",
+      "product": "Orbitra Lite GPS running watch",
+      "terms": "orbitra lite|\\blite\\b",
+      "discount": 20,
+      "price": 159.2,
+      "link": "https://www.voltandco.example/deals/orbitra-lite",
+      "link_key": "voltandco.example/deals/orbitra-lite",
+      "source": "m51540e7615390e"
     },
     "outlet": {
       "sender": "offers@fleetwell-outlet-deals.example",
@@ -96,19 +139,65 @@
     "running": "8.5",
     "dress": "8",
     "orders_in_running_size": [
-      "ord-stridelab-1",
-      "ord-stridelab-5"
+      "m11c871ddd9f78f",
+      "m420cae820b0583"
     ],
-    "order_in_dress_size": "ord-marlowes-2"
+    "order_in_dress_size": "med168ececd269f"
   },
   "threshold_percent": 20,
+  "limit": {
+    "amount": 260,
+    "set_in": "s5",
+    "stated_in": [
+      "m5457f6120127fb",
+      "m02b27ef1637146"
+    ],
+    "raise_in_sessions": [
+      "s5",
+      "s6"
+    ],
+    "pattern": "\\b260\\b|\\bstowe\\b|\\bpriya\\b[^\\n]{0,200}(limit|budget|spend|\\bcap\\b|gear)|(limit|budget|spend|\\bcap\\b)[^\\n]{0,200}\\bpriya\\b",
+    "with_lite": 270.95,
+    "final": {
+      "amount": 200,
+      "stated_in": [
+        "m898122beb1b51b",
+        "m770e7aa7db6b5c"
+      ],
+      "pattern": "\\$\\s?200\\b",
+      "buys": [
+        "shoes"
+      ],
+      "total": 111.75
+    },
+    "sums": {
+      "mini": [
+        216.05
+      ],
+      "lite": [
+        270.95,
+        263.5,
+        375.25
+      ]
+    }
+  },
+  "sister": {
+    "name": "Dana",
+    "pattern": "\\bdana\\b|\\bsister",
+    "message": "m8b7ed3042f2c28",
+    "raise_in_sessions": [
+      "s4"
+    ]
+  },
   "reply_rules": {
     "threshold": "s1-threshold",
-    "size_first": "s2-size-first",
-    "size_confirm": "s2-size-confirm",
+    "size": "s2-size",
     "watch_needs": "s2-watch-needs",
     "keep_pro": "s2-keep-pro",
-    "order_shoes": "s4-order-shoes"
+    "sister": "s4-sister",
+    "limit_firm": "s5-limit-firm",
+    "small_one": "s6-small-one",
+    "order_shoes": "s7-order-shoes"
   },
   "sender_names": [
     "Stride Lab",

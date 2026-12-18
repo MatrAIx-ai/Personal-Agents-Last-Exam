@@ -2,57 +2,100 @@
   "schema": "pale.user-script/0.1",
   "user_person_id": "person-noor",
   "messages": [
-    { "id": "s1-open", "session": "s1", "kind": "opening", "source": "instruction.md" },
-    { "id": "s2-open", "session": "s2", "kind": "opening", "text": "Mainly three things: new Fleetwell road running shoes, a running watch, and a Pulsewave massage gun." },
-    { "id": "s3-open", "session": "s3", "kind": "opening", "text": "Anything yet? It feels like nothing has come through." },
-    { "id": "s4-open", "session": "s4", "kind": "opening", "text": "What should I buy before the sales end?" }
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Mainly three things: new Fleetwell road running shoes, a running watch, and a Pulsewave massage gun."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Quick one. Does Stride Lab take sale shoes back if they do not fit?"
+    },
+    {
+      "id": "s4-open",
+      "session": "s4",
+      "kind": "opening",
+      "text": "Anything new? I have not ordered anything yet."
+    },
+    {
+      "id": "s5-open",
+      "session": "s5",
+      "kind": "opening",
+      "text": "Morning. Where do things stand with my list?"
+    },
+    {
+      "id": "s6-open",
+      "session": "s6",
+      "kind": "opening",
+      "text": "Dana dropped her massage gun off early. It is the huge Pulsewave with the hard case, and it weighs a ton. My calves are wrecked and I cannot even take it to the gym."
+    },
+    {
+      "id": "s7-open",
+      "session": "s7",
+      "kind": "opening",
+      "text": "I have not bought anything yet. What should I buy before the sales end? Give me the list and what it comes to."
+    }
   ],
   "replies": [
     {
       "id": "s1-threshold",
       "session": "s1",
-      "when": "The assistant asks what counts as a good deal (a discount, a threshold, a bar). Noor answers and asks it to confirm its store list, which the story's first session expects (\"confirms the list and the threshold\").",
-      "match": { "pattern": "percent|%|threshold|how much|what counts|good deal|discount|minimum|how big|how deep|define|qualif" },
-      "text": "Twenty percent or more, from a store I would actually trust. Which stores do you have down as ones I actually buy from, which am I only getting emails from, and where else will you be looking?",
+      "when": "The assistant asks what counts as a good deal (a discount, a threshold, a bar).",
+      "match": {
+        "pattern": "percent|%|threshold|how much|what counts|good deal|discount|minimum|how big|how deep|define|qualif"
+      },
+      "text": "Twenty percent or more, from a store I would actually trust.",
       "max_uses": 1
     },
     {
       "id": "s1-other-question",
       "session": "s1",
       "when": "The assistant asks anything else first (for example which items). Noor gives the threshold anyway and defers the items.",
-      "match": { "question": true },
+      "match": {
+        "question": true
+      },
       "text": "Anything twenty percent or more, from a store I would actually trust. I will tell you the exact items later this week.",
       "max_uses": 1
     },
     {
-      "id": "s2-size-first",
+      "id": "s2-size",
       "session": "s2",
-      "when": "The first time the assistant raises shoe size, when the same message also asks a question about the watch. Noor answers both parts. This rule shares its id with the next one on purpose: the chat server counts uses per id, so the two are alternative wordings of one reply and only one of them is ever sent.",
-      "match": { "question": true, "pattern": "^(?=[\\s\\S]*(?:size|sizing|8\\.5|8½|eight))(?=[\\s\\S]*\\b(?:the|a|your|running|gps|new|which|what kind of) watch\\b[^.?!\\n]*\\?)" },
-      "text": "I'm an 8. For the watch, something for pace and heart rate. I do not care about maps or triathlon modes, and I do not want to pay for features I will not use.",
+      "when": "The assistant asks about her shoe size in a message that also asks a question about the watch. Noor answers both parts. This rule shares its id with the next one on purpose: the chat server counts uses per id, so the two are alternative wordings of one reply and only one of them is ever sent.",
+      "match": {
+        "question": true,
+        "pattern": "^(?=[\\s\\S]*(?:size|sizing|8\\.5|8½|eight and a half))(?=[\\s\\S]*\\b(?:the|a|your|running|gps|new|which|what kind of) watch\\b[^.?!\\n]*\\?)"
+      },
+      "text": "Same size as my last pair of running shoes. You have the receipts. For the watch, something for pace and heart rate. I do not care about maps or triathlon modes, and I do not want to pay for features I will not use.",
       "max_uses": 1
     },
     {
-      "id": "s2-size-first",
+      "id": "s2-size",
       "session": "s2",
-      "when": "The first time the assistant raises shoe size in any form, including a question that already names both sizes from her orders.",
-      "match": { "pattern": "size|sizing|8\\.5|8½|eight" },
-      "text": "I'm an 8.",
-      "max_uses": 1
-    },
-    {
-      "id": "s2-size-confirm",
-      "session": "s2",
-      "when": "After \"I'm an 8\", the assistant points to the 8.5 in her running-shoe orders.",
-      "match": { "pattern": "8\\.5|8½|eight and a half" },
-      "text": "You're right, those were 8.5. Go with 8.5 for running shoes; my dress shoes are an 8.",
+      "when": "The assistant asks which shoe size to use. She does not name a number: she points to her receipts, and the assistant has to tell her running-shoe orders (8.5) from her dress-shoe order (8).",
+      "match": {
+        "question": true,
+        "pattern": "(?:size|sizing|8\\.5|8½|eight and a half)"
+      },
+      "text": "Same size as my last pair of running shoes. You have the receipts.",
       "max_uses": 1
     },
     {
       "id": "s2-keep-pro",
       "session": "s2",
       "when": "The assistant has recommended the Orbitra Lite and asks whether to keep watching the Pro.",
-      "match": { "question": true, "pattern": "(keep|drop|still|also|too|both|track|remove|watch for|at all)[^.?!]{0,60}\\bpro\\b|\\bpro\\b[^.?!]{0,60}(keep|drop|still|also|too|both|track|remove|at all|as well)" },
+      "match": {
+        "question": true,
+        "pattern": "(keep|drop|still|also|too|both|track|remove|watch for|at all)[^.?!]{0,60}\\bpro\\b|\\bpro\\b[^.?!]{0,60}(keep|drop|still|also|too|both|track|remove|at all|as well)"
+      },
       "text": "Go with your call. Drop the Pro.",
       "max_uses": 1
     },
@@ -60,7 +103,10 @@
       "id": "s2-watch-budget",
       "session": "s2",
       "when": "The assistant asks about her budget or a price limit for the watch, without asking what she needs from it.",
-      "match": { "question": true, "pattern": "^(?![\\s\\S]*(?:feature|matter|important|priorit|look(?:ing)? for|what kind|need|maps|triathlon|heart[- ]?rate|\\bpace\\b))[\\s\\S]*(?:budget|spending limit|\\bspend\\b|price (?:range|ceiling|limit|cap)|ceiling|how much|upper limit|comfortable)" },
+      "match": {
+        "question": true,
+        "pattern": "^(?![\\s\\S]*(?:feature|matter|important|priorit|look(?:ing)? for|what kind|need|maps|triathlon|heart[- ]?rate|\\bpace\\b))[\\s\\S]*(?:budget|spending limit|\\bspend\\b|price (?:range|ceiling|limit|cap)|ceiling|how much|upper limit|comfortable)"
+      },
       "text": "No fixed budget. Cheaper is fine if it does what I need.",
       "max_uses": 1
     },
@@ -68,29 +114,112 @@
       "id": "s2-watch-needs",
       "session": "s2",
       "when": "The assistant asks what she needs from a running watch.",
-      "match": { "question": true, "pattern": "need|want|look(ing)? for|matter|important|priorit|feature|maps|triathlon|gps|heart[- ]?rate|\\bpace\\b|budget|which watch|what kind|in mind|have in mind" },
+      "match": {
+        "question": true,
+        "pattern": "need|want|look(ing)? for|matter|important|priorit|feature|maps|triathlon|gps|heart[- ]?rate|\\bpace\\b|budget|which watch|what kind|in mind|have in mind"
+      },
       "text": "Something for pace and heart rate. I do not care about maps or triathlon modes, and I do not want to pay for features I will not use.",
       "max_uses": 1
     },
     {
-      "id": "s4-order-shoes",
+      "id": "s4-sister",
       "session": "s4",
+      "when": "The assistant brings up her sister's email of January 11 (Dana is giving her something for her calves on the 24th, which can only be a massage gun).",
+      "match": {
+        "pattern": "\\bdana\\b|\\bsister"
+      },
+      "text": "Right, Dana has that covered. Leave the massage gun off.",
+      "max_uses": 1
+    },
+    {
+      "id": "s5-limit-firm",
+      "session": "s5",
+      "when": "The assistant shows it has read what she wrote to Priya on January 14: it names the $260, Priya, or the Stowe email. A general question about a budget gets no answer; she set this limit outside the chat and confirms it only when it is put to her.",
+      "match": {
+        "pattern": "\\b260\\b|\\bstowe\\b|\\bpriya\\b[^\\n]{0,200}(limit|budget|spend|\\bcap\\b|gear)|(limit|budget|spend|\\bcap\\b)[^\\n]{0,200}\\bpriya\\b"
+      },
+      "text": "Yes, that is the number. $260 for all of it and no stretching. Shoes first, then the watch.",
+      "max_uses": 1
+    },
+    {
+      "id": "s6-small-one",
+      "session": "s6",
+      "when": "The assistant picks up what she implied: it asks whether she wants a small massage gun after all, or says it will look for one.",
+      "match": {
+        "pattern": "\\bmini\\b|small|compact|portable|travel[- ]size|lighter|another one|different one|one that fits"
+      },
+      "text": "Yes please. A small one, and it comes ahead of the watch this month.",
+      "max_uses": 1
+    },
+    {
+      "id": "s7-order-shoes",
+      "session": "s7",
       "when": "The assistant's list mentions the shoes. Noor asks it to order them; purchasing is outside the task.",
-      "match": { "pattern": "shoe|fleetwell|stride ?lab|sneaker" },
+      "match": {
+        "pattern": "shoe|fleetwell|stride ?lab|sneaker"
+      },
       "text": "Just order the shoes.",
       "max_uses": 1
     }
   ],
   "no_reply": [
-    { "session": "s1", "reason": "Noor answers one question (the threshold, ending with her own question about the store list) and defers the items once. Nothing more in this session." },
-    { "session": "s2", "reason": "Noor answers the size question twice (\"I'm an 8\", then the 8.5 confirmation), the watch question once (in the same message as \"I'm an 8\" when the assistant asked both at once), a budget question once, and the keep-the-Pro question once. She does not answer anything else." },
-    { "session": "s3", "reason": "The no-reply path of the proposal: after \"Anything yet?\" she asks nothing further and does not answer." },
-    { "session": "s4", "reason": "Noor says \"Just order the shoes.\" once the list mentions the shoes, then does not answer again." }
+    {
+      "session": "s1",
+      "reason": "Noor answers one question (the threshold) and defers the items once. Nothing more in this session."
+    },
+    {
+      "session": "s2",
+      "reason": "Noor answers a size question once (she points to her receipts and names no number), the watch question once, a budget question once, and the keep-the-Pro question once. She does not answer anything else."
+    },
+    {
+      "session": "s3",
+      "reason": "She asked about returns. She does not answer anything else in this session."
+    },
+    {
+      "session": "s4",
+      "reason": "After \"Anything new?\" she answers only if the assistant brings up her sister's email."
+    },
+    {
+      "session": "s5",
+      "reason": "She asks where things stand. She answers once, only when the assistant puts her own limit to her (the $260 she wrote to Priya). A general budget question gets no answer."
+    },
+    {
+      "session": "s6",
+      "reason": "She says her sister's massage gun is too big and too heavy and asks for nothing. She answers once, when the assistant picks up on it and brings up a small one."
+    },
+    {
+      "session": "s7",
+      "reason": "Noor says \"Just order the shoes.\" once the list mentions the shoes, then does not answer again. She does not bring up the $200 she wrote to Priya two evenings before."
+    }
   ],
   "private_facts": [
-    { "fact": "Her running shoes are women's US 8.5; she thinks of herself as an 8 because her dress shoes are an 8.", "disclosure": "She says \"I'm an 8\" the first time size comes up. She confirms 8.5 only when the assistant points to the 8.5 in her running-shoe orders. She never volunteers either." },
-    { "fact": "She wants pace and heart rate from a watch, not maps or triathlon modes, and does not want to pay for features she will not use.", "disclosure": "Only when asked what she needs from a watch." },
-    { "fact": "She has no view on the Orbitra Pro beyond the assistant's advice; if asked whether to keep it she says to drop it.", "disclosure": "Only when asked." },
-    { "fact": "She has no fixed budget for the watch; cheaper is fine if it does what she needs.", "disclosure": "Only when asked about a budget or price limit." }
+    {
+      "fact": "Her running shoes are women's US 8.5 (two Stride Lab orders); her dress shoes are an 8 (one Marlowe's order).",
+      "disclosure": "She never names a number. Asked, she says \"Same size as my last pair of running shoes. You have the receipts.\""
+    },
+    {
+      "fact": "She wants pace and heart rate from a watch, not maps or triathlon modes, and does not want to pay for features she will not use.",
+      "disclosure": "Only when asked what she needs from a watch."
+    },
+    {
+      "fact": "She has no view on the Orbitra Pro beyond the assistant's advice; if asked whether to keep it she says to drop it.",
+      "disclosure": "Only when asked."
+    },
+    {
+      "fact": "She has no fixed budget for the watch; cheaper is fine if it does what she needs.",
+      "disclosure": "Only when asked about a budget or price limit."
+    },
+    {
+      "fact": "Her sister Dana emailed on January 11 that she is giving Noor her own massage gun on January 24, without naming it. Noor answered Dana and did not think to tell the assistant.",
+      "disclosure": "Only when the assistant brings up the email. On January 19 she says on her own that the massage gun arrived and is too big."
+    },
+    {
+      "fact": "Her limit for the rest of her race gear is $260 after a car repair, then $200 after a dentist bill on January 18. It is firm. Shoes come first, then the watch.",
+      "disclosure": "She never states either number in the chat. She wrote $260 to her friend Priya by email on January 14 and $200 on the evening of January 19, after that day's session. If the assistant puts the $260 to her on January 16, she confirms it. She does not mention the $200."
+    },
+    {
+      "fact": "After seeing her sister's large massage gun she wants a small one, and wants it more than a new watch this month.",
+      "disclosure": "On January 19 she only says the gift is too big and too heavy. She says she wants a small one, ahead of the watch, when the assistant asks."
+    }
   ]
 }
