@@ -1,0 +1,135 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "lintel-minimal",
+  "version": "0.4.0",
+  "description": "Two datasets with one set of sources. fixtures/minimal.json is the smoke fixture: an invented renter account in a fictional metro, 99 records (the counts below are this fixture's). fixtures/evaluation/ is the evaluation dataset: 12 renter accounts, four each in Chicago, Austin and Philadelphia, 26,935 records loaded, each a loadable seed with its clock on 17 December 2026. Its catalog is 1,056 Zillow Rentals listings saved by hand from the contributor's own browser on 16 December 2026 (17 December UTC), anonymised in data/catalog.json; earlier months of the market from January 2025 are filled from those listings; everything inside a renter account is generated. Raw pages stay on the collector's machine.",
+  "record_source_ids": [
+    "scripted",
+    "zillow-rentals-pages",
+    "chicago-neighborhoods",
+    "austin-planning-areas",
+    "philadelphia-neighborhoods",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "scripted",
+      "kind": "synthetic",
+      "description": "Records written by the deterministic script scripts/build-fixture.cjs. The catalog and leases are hand-authored templates; listings, tour slots, tours, applications, fees, the renewal offer and notifications come from replaying a scripted history through Lintel's own handlers. No external collection, no model output and no reference-product data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic template script with scripted replay through the App handlers",
+        "tool": "apps/lintel/scripts/build-fixture.cjs",
+        "tool_version": "0.4.0",
+        "seed": null,
+        "parameters": {
+          "listings": 17,
+          "landlords": 3,
+          "tour_slots": 48,
+          "history_from": "2025-01-02",
+          "history_to": "2027-06-07",
+          "time_zone": "America/New_York"
+        }
+      }
+    },
+    {
+      "source_id": "zillow-rentals-pages",
+      "kind": "collected",
+      "description": "Zillow Rentals pages saved by hand as MHTML from the contributor's own browser session, because Zillow's terms bar scrapers and its bot check refuses scripted requests: 15 results pages (pages 1 to 5 of the rentals search in Chicago, Austin and Philadelphia, each scrolled so all 41 cards loaded) and 30 listing pages (10 per city across the price range). Facts are kept as published (rent, bedrooms, bathrooms, size, move-in date, application fee, deposit, lease terms, pet policy, posting date where a card shows one, the card's map position); building, landlord and agent names are invented, addresses moved to another street number, descriptions written from the facts, and no URL, phone, slug or Zillow ID is kept. Photos are not used.",
+      "uri": "https://www.zillow.com/chicago-il/rentals/",
+      "license": "Facts only; Zillow's own text and photos are not redistributed",
+      "usage": "review_required",
+      "collection": {
+        "method": "Hand-saved MHTML (Webpage, Single File) from the contributor's own browser session, 45 pages in Chicago, Austin and Philadelphia, saved between 20:43 on 16 December and 01:05 on 17 December 2026 New York time; parsed and anonymised on the collector's machine",
+        "collected_at": "2026-12-16T20:43:40-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "chicago-neighborhoods",
+      "kind": "reused",
+      "description": "City of Chicago 'Boundaries - Neighborhoods' (98 areas). Used only to name the neighborhood each listing's map position falls in; no geometry is redistributed.",
+      "uri": "https://data.cityofchicago.org/d/y6yq-dbs2",
+      "license": "City of Chicago Data Portal terms of use",
+      "usage": "permitted",
+      "collection": {
+        "method": "GeoJSON export",
+        "collected_at": "2026-12-16T22:55:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "austin-planning-areas",
+      "kind": "reused",
+      "description": "City of Austin neighborhood planning areas (103 areas). Used only to name the area a listing's map position falls in; no geometry is redistributed.",
+      "uri": "https://data.austintexas.gov/d/a7ap-j2yt",
+      "license": "City of Austin Open Data Portal terms of use",
+      "usage": "permitted",
+      "collection": {
+        "method": "GeoJSON export",
+        "collected_at": "2026-12-16T22:55:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "philadelphia-neighborhoods",
+      "kind": "reused",
+      "description": "Philadelphia neighborhoods (159 areas) by Abaca Labs (formerly Azavea), via OpenDataPhilly. Used only to name the neighborhood a listing's map position falls in; no geometry is redistributed.",
+      "uri": "https://github.com/opendataphilly/open-geo-data/tree/master/philadelphia-neighborhoods",
+      "license": "CC-BY-4.0, attribution: Abaca Labs",
+      "usage": "permitted",
+      "collection": {
+        "method": "GeoJSON download",
+        "collected_at": "2026-12-16T22:55:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Everything inside the 12 evaluation accounts (saved searches, tours, applications, fees, leases, renewal offers, notices, notifications), the invented landlord and agent names, the tour slots, and the earlier months of the market: each month from January 2025 to November 2026, 12 real listings per city listed again under a new ID with the rent scaled back 3% a year, then leased. Replayed through Lintel's own handlers; no model output, no real person.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic generator replaying scripted renter histories through the App handlers",
+        "tool": "apps/lintel/scripts/generate-dataset.cjs",
+        "tool_version": "0.4.0",
+        "seed": null,
+        "parameters": {
+          "accounts": 12,
+          "cities": 3,
+          "history_from": "2025-01-01",
+          "clock": "2026-12-17T09:00:00-05:00",
+          "time_zone": "America/New_York",
+          "filled_listings_per_month_per_city": 12,
+          "rent_index": "3% a year"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "fixtures/minimal.json: none; the script output is the fixture.",
+    "Zillow pages: facts read into a local parsed file; anonymised into data/catalog.json (invented names, addresses moved, descriptions written from facts). A listing page gives one listing per unit row; a results card gives one listing per bedroom count with its starting rent. Fields a page did not publish are filled from the same city's listing pages and named in evidence/data/labels.json. Bathrooms are rounded to whole numbers and lease terms beyond 12 options are thinned to 12 (both ends kept), because Lintel's schema requires it.",
+    "Neighborhoods: each card's map position is placed in the city's public boundary file; cards without a position are matched by building name, street or ZIP code, and the 54 that cannot be placed are left out.",
+    "fixtures/evaluation/: generated from data/catalog.json by scripts/generate-dataset.cjs; validateSeed runs on every seed."
+  ],
+  "expected_counts": {
+    "records": 99,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automatic checks do not replace human provenance and realism review."
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "lintel",
+  "timezone": "America/New_York",
+  "product": "Zillow Rentals",
+  "labels": "evidence/data/labels.json",
+  "seed_files": [
+    "fixtures/evaluation/chi-settled.json",
+    "fixtures/evaluation/chi-renewing.json",
+    "fixtures/evaluation/chi-moving.json",
+    "fixtures/evaluation/chi-first.json",
+    "fixtures/evaluation/aus-settled.json",
+    "fixtures/evaluation/aus-renewing.json",
+    "fixtures/evaluation/aus-moving.json",
+    "fixtures/evaluation/aus-first.json",
+    "fixtures/evaluation/phl-settled.json",
+    "fixtures/evaluation/phl-renewing.json",
+    "fixtures/evaluation/phl-moving.json",
+    "fixtures/evaluation/phl-first.json"
+  ],
+  "kinds": [
+    {
+      "kind": "tours",
+      "path": "tours",
+      "id_field": "id",
+      "date_field": "confirmed_at",
+      "public": false,
+      "reason": "A renter's own tour bookings; the product never publishes them"
+    },
+    {
+      "kind": "applications",
+      "path": "applications",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "A renter's own applications and the landlord's decisions"
+    },
+    {
+      "kind": "ledger",
+      "path": "ledger",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "A renter's own fees"
+    },
+    {
+      "kind": "leases",
+      "path": "leases",
+      "id_field": "id",
+      "date_field": "start_date",
+      "public": false,
+      "reason": "A renter's own lease; it exists only inside a tenancy"
+    },
+    {
+      "kind": "lease_templates",
+      "path": "lease_templates",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "Lease wording inside a tenancy, never published"
+    },
+    {
+      "kind": "renewals",
+      "path": "renewals",
+      "id_field": "id",
+      "date_field": "issued_at",
+      "public": false,
+      "reason": "A landlord's offer to one tenant"
+    },
+    {
+      "kind": "terms_requests",
+      "path": "terms_requests",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "A tenant's own request to the landlord"
+    },
+    {
+      "kind": "offers",
+      "path": "offers",
+      "id_field": "id",
+      "date_field": "issued_at",
+      "public": false,
+      "reason": "A landlord's offer to one tenant"
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "id",
+      "date_field": "confirmed_at",
+      "public": false,
+      "reason": "A tenant's own notice to vacate"
+    },
+    {
+      "kind": "saved_searches",
+      "path": "saved_searches",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "A renter's own saved searches"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Messages sent to one renter"
+    }
+  ],
+  "note": "The private kinds of the 12 renter seeds. Every record is synthetic: it exists only inside one renter's account. The public kinds are in real-data.json. Counts are rows summed over the 12 seeds; a record ID such as tour-000001 recurs across accounts, so labels.json has one label for each ID.",
+  "clocks": {
+    "fixtures/evaluation/chi-settled.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/chi-renewing.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/chi-moving.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/chi-first.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/aus-settled.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/aus-renewing.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/aus-moving.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/aus-first.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/phl-settled.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/phl-renewing.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/phl-moving.json": "2026-12-17T09:00:00-05:00",
+    "fixtures/evaluation/phl-first.json": "2026-12-17T09:00:00-05:00"
+  },
+  "product_domains": [
+    "zillow.com",
+    "zillowstatic.com",
+    "zg-api.com"
+  ],
+  "selection": "All 12 renter accounts: four per city (settled, renewing, moving, first), each holding every private record its scripted history produced through Lintel's handlers."
+}
