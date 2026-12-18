@@ -14,11 +14,12 @@
 // only through image/door (see image/install.sh).
 //
 // Supported in this version (adapter "harbor-steps" 0.2):
-//   - any number of sessions, each opened by a fixed user message
+//   - any number of sessions, each opened by a fixed user message or a fixed system notice
 //   - events that arrive before or between sessions, delivered with env.apply_event
+//   - events between sessions that depend on what the agent did, produced by the task's event script
 //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
 // Not supported, and reported as an error instead of being skipped:
-//   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
+//   - sessions opened by an event or a wake-up, events during a session
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -26,7 +27,7 @@ const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.2.2', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -131,7 +132,7 @@ function plan(task) {
     if (!need(isTime(s.at), `${where}: at must be a time with a UTC offset`)) continue;
     need(Date.parse(s.at) > previous, `${where}: sessions must be in time order, at or after the start`);
     previous = Date.parse(s.at);
-    need(s.opened_by === 'user', `${where}: opened_by "${s.opened_by}" is not supported. This adapter runs only sessions opened by a user message.`);
+    need(['user', 'system'].includes(s.opened_by), `${where}: opened_by "${s.opened_by}" is not supported. This adapter runs only sessions opened by a user message or a system notice.`);
     let opening = null;
     if (typeof s.opening === 'string' && s.opening.startsWith('script:')) {
       const m = messages.get(s.opening.slice(7));
@@ -140,13 +141,13 @@ function plan(task) {
       const f = confined(task.dir, s.opening);
       if (need(fs.existsSync(f), `${where}: opening file ${s.opening} not found`)) opening = fs.readFileSync(f, 'utf8');
     } else problems.push(`${where}: opening is required (a file path, or script:<message id>)`);
-    out.push({ id: s.id, at: s.at, opening: opening && opening.trim(), events: [], replies: [] });
+    out.push({ id: s.id, at: s.at, opened_by: s.opened_by, opening: opening && opening.trim(), events: [], replies: [], event_script: null });
   }
 
   for (const [i, e] of (timeline.events || []).entries()) {
     const where = `context/timeline.yaml: event ${e && e.id}`;
     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
-    need(!('when' in e) && !('condition' in e), `${where}: conditional events are not supported by this adapter`);
+    need(!('when' in e) && !('condition' in e), `${where}: conditions on a single event are not supported; use event_script`);
     need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
     const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
@@ -158,6 +159,15 @@ function plan(task) {
     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
     target.events.push({ id: e.id, app: e.app, order: i, event });
+  }
+  // The event script is task code that returns the events due before a session, given what the agent did so far.
+  if ('event_script' in timeline) {
+    const where = 'context/timeline.yaml: event_script';
+    const f = confined(path.join(task.dir, 'context'), timeline.event_script);
+    if (need(fs.existsSync(f) && fs.statSync(f).isFile(), `${where}: file context/${timeline.event_script} not found`)) {
+      const source = fs.readFileSync(f, 'utf8');
+      for (const s of out) s.event_script = source;
+    }
   }
   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
 
@@ -241,12 +251,12 @@ function build(task, sessions, opts, integrity) {
   const system = task.permissions.system_instructions.trim() + (opts.hinted ? `\n\n${task.hint.trim()}` : '');
   for (const s of sessions) {
     const step = path.join(out, 'steps', s.id);
-    write(path.join(step, 'instruction.md'), `${system}\n\nCurrent time: ${humanTime(s.at, task.timeline.timezone)}.\n\n${user} writes:\n\n${s.opening}\n`);
+    write(path.join(step, 'instruction.md'), `${system}\n\nCurrent time: ${humanTime(s.at, task.timeline.timezone)}.\n\n${s.opened_by === 'system' ? 'System notice' : `${user} writes`}:\n\n${s.opening}\n`);
     // The step data reaches the container only when its session starts. The image holds its SHA-256, so the door
     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+    const stepData = JSON.stringify({ id: s.id, at: s.at, opened_by: s.opened_by, opening: s.opening, event_script: s.event_script, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
     write(path.join(step, 'workdir/.pale-step.json'), stepData);
     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
@@ -326,7 +336,7 @@ function build(task, sessions, opts, integrity) {
     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
-    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, opened_by: s.opened_by, event_script: s.event_script ? crypto.createHash('sha256').update(s.event_script).digest('hex') : null, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
   }, null, 2) + '\n');
   return out;
 }
