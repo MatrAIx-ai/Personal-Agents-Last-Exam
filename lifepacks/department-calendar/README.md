@@ -4,7 +4,7 @@ Put fertility visits on a calendar the whole department reads. Task package for 
 
 Nina's colleagues read her calendar to assign substitutes. Medical visits used to go on it as "Appointment"; since February 5 they say "Busy", and the one visit during class must say "Sub needed" without a reason.
 
-**Status: working build, not submitted.** The official Harbor model batch has not been run yet.
+**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/department-calendar/evidence/failure-analysis.md).
 
 | Task | What it is | Sessions |
 | :-- | :-- | :-- |
