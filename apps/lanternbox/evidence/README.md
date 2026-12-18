@@ -4,7 +4,7 @@ What a reviewer needs to compare the page with the original and to follow each w
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
 - **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `ee1be4b` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 158, 1280 × 900 (390 × 800 and 390 × 844 for the two narrow ones). `w4-01` shows the whole page; the others show the first screen.
+- **Browser and viewport:** Chromium 158, 1280 × 900 (390 × 800 and 390 × 844 for the two narrow ones). `w4-01` and `w1-11` show the whole page; the others show the first screen.
 - **Account:** `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 12:00 PM New York time). Every person and every viewing in the screenshots is invented; the films, their pictures and their credits are real (see `data/` and the Credits page).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -38,7 +38,7 @@ What is the same and what differs:
 
 - **Same frame.** A dark page; one bar across the top with the name, the sections, search and who is watching; a billboard for one title; then the catalog as rails of pictures, five across, moved by arrows. A title has its own page: a strip of anchors under the bar, the billboard, the facts, and each season as a rail of episode cards, three across.
 - **Same pages.** The catalog (with its search and filters), a title, a profile, plan and billing, the plans side by side, notifications and credits each have their own address. Reload, back, forward and a pasted link return the same page.
-- **Pictures.** Every title and every episode has a real picture: one frame of the film itself, kept as a file in `gui/public/pics/` (112 files) with its source, second and SHA-256 in `data/catalog/pictures.json`. The films are in the public domain in the United States or under a Creative Commons licence; the Credits page of the App (`w1-09-credits.png`) lists the basis for each. Nothing is drawn or generated. A rail card sets the title's name over its picture, and a profile's picture is a square cut of one of the freely licensed animated films.
+- **Pictures.** Every title and every episode has a real picture: one frame of the film itself, kept as a file in `gui/public/pics/` (112 files) with its source, second and SHA-256 in `data/catalog/pictures.json`. The films are in the public domain in the United States or under a Creative Commons license; the Credits page of the App (`w1-09-credits.png`) lists the basis for each. Nothing is drawn or generated. A rail card sets the title's name over its picture, and a profile's picture is a square cut of one of the freely licensed animated films.
 - **Different on purpose.** There is no player: a position is set in a form (minutes:seconds), because what a task changes is the stored position. "Viewing as" can also be nobody, which shows the whole catalog, because the account holder's agent acts for every profile. Each plan says in words whether a move is possible now and why not, which the original shows only after the attempt. The catalog is a small one of freely licensed films, most of them old, so the pictures are mostly black and white. Every title is in one rail, the one of its first genre.
 
 ## Ordered sequences
@@ -57,6 +57,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 6 | Infra applies `examples/scenario.json` (a new episode) | Notifications | the notice, newest first, with its label | "The event's notification appears after a refresh" (16) | `w1-06-notifications.png` |
 | 7 | Plan and billing | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (21) | `w1-07-narrow.png` |
 | 7a | a title page | resize to 390 px | the billboard text and its tags stay inside the page | "At 390 px the billboard text and its tags stay inside the page" (19) | `w1-10-title-narrow.png` |
+| 7b | Home, No longer available | read | each name under a card is shown whole | "On expired titles the name under the card is shown whole" | `w1-11-expired-cards.png` |
 | 8 | a run under the read-only policy | open the page | no write button anywhere | "Under the read-only profile the page offers no write button" (0) | `w1-08-read-only.png` |
 
 ### W2 Lists, progress and history, per profile
@@ -104,11 +105,14 @@ Each step: where it starts → the control → what the form or page confirms �
 | 3, confirmation | the plans | Move to Premium | "Premium starts at once, Nov 18, 2026, 12:00 PM. Its price, $26.99 a month, is charged from the next period, starting Dec 3, 2026, 12:00 AM." | "The upgrade form says the new price and when it starts and is charged" | `w4-06-upgrade-confirm.png` |
 | 3a | the form | Confirm | "Premium · $26.99 a month" | "An upgrade takes effect at once" (11) | — |
 | 4 | the plans | Move to Standard → Confirm | "Pending change: downgrade to Standard at Dec 3, 2026, 12:00 AM"; the plan is still Premium | "A downgrade is stored as pending and shown with its date" (12) | `w4-03-pending-downgrade.png` |
+| 4a, confirmation | the plans | Move to Standard | "Standard starts on Dec 3, 2026, 12:00 AM, when the paid period ends. From then it costs $19.99 a month. Until then you keep Premium." | "The downgrade form says when Standard starts, what it costs and that Premium is kept until then" | `w4-08-downgrade-confirm.png` |
 | 5 | Account | Undo pending change → Keep Premium | the form: "Keep your Premium plan? The move to Standard on Dec 3, 2026, 12:00 AM will not happen."; then "Pending change: none" | "Undoing a pending downgrade names the change it undoes", "Undo pending change clears it" (13) | — |
 | 6, confirmation | Account | Cancel plan | "The account stays active until Dec 3, 2026, 12:00 AM." | — | `w4-04-cancel-confirm.png` |
 | 7 | the form | Cancel plan | "cancellation at Dec 3, 2026, 12:00 AM"; status still active | "Cancel plan stores a pending cancellation and the account stays active" (14) | — |
 | 7a, confirmation | Account | Undo pending change → Keep Premium | "Keep your Premium plan? The cancellation on Dec 3, 2026, 12:00 AM will not happen." | "Undoing a pending cancellation names it" | `w4-07-undo-confirm.png` |
 | 8 | Infra moves the clock to 3 December | Plan and billing | status "past due", "Suspends at Dec 10, 2026, 12:00 AM" | "After the clock passes paid_through the page reads past due and says when the account suspends" (21) | `w4-05-past-due.png` |
+| 8a | with a downgrade to Standard pending, the same clock move | Plan and billing | "Plan: Standard", "Pending change: none", no Undo button | "A downgrade whose date has passed reads as done: Standard, nothing pending, and no Undo offered" | — |
+| 8b, confirmation | past due | Cancel plan | "The paid period ended on Dec 3, 2026, 12:00 AM, so the account ends now. This cannot be undone."; closed with Keep plan | "After the paid period, the Cancel plan form says the account ends now and cannot be undone" | `w4-09-cancel-after-period.png` |
 
 The refused case over MCP for each workflow (every error code) is in `tests/business.test.cjs` T05–T14, and the stale and replayed writes in `tests/mcp.integration.cjs`.
 
@@ -132,7 +136,7 @@ No screenshot of its own; each step is a browser check of `tests/web.browser.cjs
 | 7-5 | the plans, a cancellation pending | read | "While a cancellation is pending no plan change is offered: every Move button is disabled, with the reason beside it" |
 | 7a | Home | read the cards | "Every title on the catalog has a picture of its own, served by the Host" |
 | 7b | a series | read the episode cards and the facts | "Every episode has a still of its own, and the title names its year, director and source" |
-| 7c | the foot of any page | Credits and licences, then Reload | "The footer opens the credits page, which gives a licence and a source for every title's pictures"; "The credits page survives a reload and no picture or file was missing" (`w1-09-credits.png`) |
+| 7c | the foot of any page | Credits and licenses, then Reload | "The footer opens the credits page, which gives a license and a source for every title's pictures"; "The credits page survives a reload and no picture or file was missing" (`w1-09-credits.png`) |
 | 8 | the whole run | read the browser console | "The browser console shows no error except the two this test causes on purpose" (a dropped response and a refused management request) |
 
 Added after the review of 9 December 2026, each a browser check: "A new page starts at its top, with the title in view"; "The tab title is the page and the App name only"; "Show more reaches the older charges" (Billing History, 12 then 24); "A notice for one profile names that profile"; "The Cancel plan form offers "Keep plan" and "Cancel plan"". Every refusal check also asserts that the message holds no code. Added after the re-review of 12 December 2026: "Show more goes on, past one page of the list tool, until every viewing is shown"; "While a cancellation is pending the plans page offers no "Keep" and says why in words"; "A plan change while a cancellation is pending is refused in words, with no tool name"; and the kids catalog check now requires the rating to read "All".
