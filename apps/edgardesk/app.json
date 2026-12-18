@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "app_id": "edgardesk",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:edgardesk"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "edgardesk.filing.accepted",
+    "edgardesk.filing.amended",
+    "edgardesk.entity.metadata_updated"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "reviewer bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Offline SEC filing and CompanyFacts selection. Issuer narratives link-only.",
+    "One account per run. No live trading, polling or email transport."
+  ],
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

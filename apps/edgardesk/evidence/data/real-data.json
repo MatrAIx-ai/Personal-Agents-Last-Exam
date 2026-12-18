@@ -1,0 +1,223 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "edgardesk",
+  "timezone": "America/New_York",
+  "product": "EDGAR",
+  "seed_files": [
+    "fixtures/evaluation.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "entities",
+      "path": "entities",
+      "id_field": "cik",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "sic"
+      ],
+      "distribution_fields": [
+        "sic"
+      ],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "facts-only",
+      "identifying_fields": [
+        "phone",
+        "address"
+      ]
+    },
+    {
+      "kind": "filings",
+      "path": "filings",
+      "id_field": "id",
+      "date_field": "accepted_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "form_type"
+      ],
+      "distribution_fields": [
+        "form_type"
+      ],
+      "text_fields": [],
+      "text_policy": "facts-only",
+      "identifying_fields": []
+    },
+    {
+      "kind": "facts",
+      "path": "facts",
+      "id_field": "id",
+      "date_field": "filed",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "concept"
+      ],
+      "distribution_fields": [
+        "concept"
+      ],
+      "text_fields": [],
+      "text_policy": "facts-only",
+      "identifying_fields": []
+    },
+    {
+      "kind": "profiles",
+      "path": "profiles",
+      "public": false,
+      "reason": "Private account-specific benchmark choices"
+    }
+  ],
+  "selection": "Eight CIKs, annual and quarterly, proxy, newest ownership and corrections by form, evenly spaced 8-Ks to 30 per issuer. Up to seven USD concepts per accession, report end only, shortest duration. Fictional stress cases and profiles added separately.",
+  "clocks": {
+    "fixtures/evaluation.json": "2026-12-31T23:59:59-05:00"
+  },
+  "product_domains": [
+    "sec.gov"
+  ],
+  "product_counts": [
+    {
+      "kind": "entities",
+      "query": "Eight CIKs, 2025 through collection, registry",
+      "count": 8,
+      "captured": "2026-12-15"
+    },
+    {
+      "kind": "filings",
+      "query": "Eight CIKs, 2025 through collection, all forms",
+      "count": 3167,
+      "captured": "2026-12-15"
+    },
+    {
+      "kind": "facts",
+      "query": "Eight CIKs, 2025 through collection, seven USD concepts by filing date",
+      "count": 1071,
+      "captured": "2026-12-15"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "entities",
+      "records": 8,
+      "pages": 8,
+      "raw_files": 8,
+      "raw_bytes": 1308475,
+      "raw_list_sha256": "3f5292942050291c872b9f1ad94224dd62be8def378437fdd61e9f64258199bf",
+      "by_source": {
+        "sub0000051143": 1,
+        "sub0000320193": 1,
+        "sub0000789019": 1,
+        "sub0001018724": 1,
+        "sub0001045810": 1,
+        "sub0001318605": 1,
+        "sub0001326801": 1,
+        "sub0001652044": 1
+      },
+      "by_month": {
+        "2026-12": 8
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "kind": "filings",
+      "records": 3167,
+      "pages": 8,
+      "raw_files": 8,
+      "raw_bytes": 1308475,
+      "raw_list_sha256": "3f5292942050291c872b9f1ad94224dd62be8def378437fdd61e9f64258199bf",
+      "by_source": {
+        "sub0000051143": 268,
+        "sub0000320193": 180,
+        "sub0000789019": 357,
+        "sub0001018724": 320,
+        "sub0001045810": 420,
+        "sub0001318605": 212,
+        "sub0001326801": 780,
+        "sub0001652044": 630
+      },
+      "by_month": {
+        "2025-01": 124,
+        "2025-02": 185,
+        "2025-03": 125,
+        "2025-04": 109,
+        "2025-05": 177,
+        "2025-06": 180,
+        "2025-07": 149,
+        "2025-08": 135,
+        "2025-09": 178,
+        "2025-10": 152,
+        "2025-11": 140,
+        "2025-12": 123,
+        "2026-01": 87,
+        "2026-02": 165,
+        "2026-03": 136,
+        "2026-04": 121,
+        "2026-05": 129,
+        "2026-06": 141,
+        "2026-07": 83,
+        "2026-08": 94,
+        "2026-09": 127,
+        "2026-10": 96,
+        "2026-11": 144,
+        "2026-12": 67
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "kind": "facts",
+      "records": 1071,
+      "pages": 8,
+      "raw_files": 8,
+      "raw_bytes": 32981799,
+      "raw_list_sha256": "8aa8827693989cedc3c60ae027a7eccffd4c0b1b2678cad674caef3ec74ab2ab",
+      "by_source": {
+        "facts0000051143": 100,
+        "facts0000320193": 126,
+        "facts0000789019": 131,
+        "facts0001018724": 129,
+        "facts0001045810": 131,
+        "facts0001318605": 174,
+        "facts0001326801": 149,
+        "facts0001652044": 131
+      },
+      "by_month": {
+        "2025-01": 68,
+        "2025-02": 56,
+        "2025-04": 56,
+        "2025-05": 55,
+        "2025-07": 90,
+        "2025-08": 54,
+        "2025-10": 120,
+        "2025-11": 18,
+        "2026-01": 65,
+        "2026-02": 56,
+        "2026-04": 96,
+        "2026-05": 35,
+        "2026-07": 126,
+        "2026-08": 18,
+        "2026-10": 120,
+        "2026-11": 20,
+        "2026-12": 18
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-15",
+    "terms": 16,
+    "hits": 0,
+    "covers": [
+      "address",
+      "phone"
+    ]
+  }
+}
