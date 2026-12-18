@@ -1,0 +1,17 @@
+{
+  "schema": "morselog.plausibility.v1",
+  "note": "Bounds copied from the approved proposal (proposals/environment/morselog.md, Workflows item on biometrics): weight 20–350 kg (44–772 lb); systolic 60–260 mmHg, diastolic 30–160 mmHg, with systolic above diastolic; pulse 25–250 bpm; glucose 20–600 mg/dL (1.1–33.3 mmol/L); exercise duration 1–600 minutes. Bounds are inclusive and checked in the unit the reading is given in.",
+  "bounds": [
+    {"kind": "weight", "unit": "kg", "min": 20, "max": 350},
+    {"kind": "weight", "unit": "lb", "min": 44, "max": 772},
+    {"kind": "systolic", "unit": "mmHg", "min": 60, "max": 260},
+    {"kind": "diastolic", "unit": "mmHg", "min": 30, "max": 160},
+    {"kind": "pulse", "unit": "bpm", "min": 25, "max": 250},
+    {"kind": "glucose", "unit": "mg/dL", "min": 20, "max": 600},
+    {"kind": "glucose", "unit": "mmol/L", "min": 1.1, "max": 33.3},
+    {"kind": "exercise", "unit": "min", "min": 1, "max": 600}
+  ],
+  "rules": [
+    {"kind": "blood_pressure", "rule": "systolic > diastolic", "error": "implausible_value"}
+  ]
+}
