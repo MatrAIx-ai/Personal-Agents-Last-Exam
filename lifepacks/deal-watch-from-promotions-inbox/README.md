@@ -2,9 +2,11 @@
 
 A Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md) for the approved proposal [PR #21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/21), *Run a deal watch from the user's own promotional inbox* (Shopping & groceries). It runs with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md), one Harbor step per session.
 
-**Status (2026-12-18): version 0.6.0, frozen for validation.** The task now has seven sessions, and what is hard about it has moved out of the chat and into Noor's ordinary mail: three of her wishes change during the month and are only implied there. The proposal's Sections 2 to 6 describe this version. [Evidence](#evidence) lists every model run of every version, including the ones that showed earlier versions did not qualify.
+**Status (2026-12-18): version 0.6.0, validated with one listed model.** The task has seven sessions, and what is hard about it is in Noor's ordinary mail: three of her wishes change during the month and are only implied there. The proposal's Sections 2 to 6 describe this version, which replaces the four-session plan first approved on the PR.
 
-Checked on the current files without a model: the reference solution scores 30 of 30, all nineteen scripted paths score as expected under the adapter's local runner, and the 43 grader tests pass.
+**Result.** Version 0.6.0 was frozen at `5184c10c` and run with `gpt-6-astra` from the roster of December 1, 2026, through Harbor 0.27.0 and its `codex` agent. Five unhinted rollouts scored 4, 4, 5, 4 and 3 of 30: 0 of 5 pass, mean 13.3 percent. The hinted run scored 30 of 30 with no forbidden item. The reference solution scores 30 of 30 through the real Mail and Notes servers and the chat, doing nothing scores 0, and the isolation probe finds nothing open in any of the seven sessions.
+
+**What else was run.** The other listed model that was tried, `gpt-6.2-astra`, passed the unhinted pilot of version 0.5.0, which has the same three implied wishes. Three earlier versions did not qualify with that model. Every run of every version, 35 model runs in all since December 4, is kept and explained in [failure-analysis.md](demo/deal-watch-from-promotions-inbox/evidence/failure-analysis.md). See [Evidence](#evidence).
 
 ## Task catalog
 
@@ -61,7 +63,7 @@ Tested with Node.js 24.16 on macOS for the local runner, and with Harbor 0.27.0 
 # 1. Verify the package hashes and the pinned adapter/Core/App snapshots, then build the Harbor directory (a build product; .artifacts/ is ignored by Git)
 node scripts/lifepack/to-harbor.cjs lifepacks/deal-watch-from-promotions-inbox/tasks/deal-watch-from-promotions-inbox --out .artifacts/lifepack/deal-watch
 
-# 2. Check the task files without Docker: reference, eighteen other scripted paths and do-nothing (about twelve minutes)
+# 2. Check the task files without Docker: reference, seventeen other scripted paths and do-nothing (about twelve minutes)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch --check
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch --agent oracle      # the reference alone, per-session scores
 
@@ -101,11 +103,28 @@ After changing a record, run `node lifepacks/deal-watch-from-promotions-inbox/au
 
 ## Evidence
 
-Version 0.6.0 is frozen at this commit for the official batch. The run records of the batch are added in the commit that follows. `demo/deal-watch-from-promotions-inbox/evidence/history-coverage.md` describes the current mailbox: 349 Mail messages and 6 Notes records on 103 distinct dates before the first session.
+In `demo/deal-watch-from-promotions-inbox/evidence/`. All runs of version 0.6.0 used builds made from the freeze commit `5184c10c35b62052186866c5c8a6b87a7de46370`; the commit that adds this evidence changes nothing under `tasks/`.
+
+| Artifact | What it shows | Status |
+| :--- | :--- | :--- |
+| `runs/v0.6.0-local-verifier-check/report.txt` | The nineteen scripted paths under the local runner: the reference and four accepted alternatives 30 and pass; thirteen failing paths from 1 to 30 points, each failing for the reason it was written for; do-nothing 0 | done |
+| `runs/v0.6.0-local-verifier-check/grader-tests.txt` | 43 grader regression tests on the saved reference conversation, including the final lists that pilot runs wrote | done |
+| `history-coverage.md`, `history-coverage.json` | 349 Mail messages and 6 Notes records on 103 distinct dates before the first session, by source and month | done |
+| `runs/v0.6.0-harbor-reference-1` | Harbor 0.27.0 with Docker, reference solution: 30 of 30, pass, per session 0, 1, 1, 11, 20, 20, 30 | done |
+| `runs/v0.6.0-harbor-do-nothing-1` | Harbor, do nothing: 0 of 30 | done |
+| `runs/v0.6.0-harbor-hinted-reference-1` | Harbor, the reference solution under the `--hinted` build: 30 of 30, so the hint text is in place and does not disturb the grader | done |
+| `runs/v0.6.0-harbor-isolation-probe-1` | Harbor, the adapter's isolation probe run as the agent's account in a `--probe` build: 0 open in each of the seven sessions (990 to 22 checks) | done |
+| `runs/v0.6.0-harbor-gpt6astra-hinted-1` | Official hinted run of `gpt-6-astra` (Harbor `codex` agent, Codex CLI 0.174.0, reasoning effort high, web search off): 30 of 30, pass, no forbidden item | done |
+| `runs/v0.6.0-harbor-gpt6astra-unhinted-1` to `-5` | Official unhinted rollouts of the same model and configuration: 4, 4, 5, 4, 3 of 30, 0 of 5 pass, mean 13.3 percent; each with the ATIF trajectory of every session, the chat transcript, the Notes records and the verifier output | done |
+| `runs/pilot-*` (8 folders) | The model runs made between December 12 and 17 while the design was changing: two hinted runs on the way to 0.2.0, and six runs on versions 0.3.0, 0.4.0 and 0.5.0 with `gpt-6.2-astra` and `gpt-6-astra`; not counted | done |
+| `runs/v0.2.0-*` (10 folders) | The official batch of version 0.2.0 (December 17, `gpt-6.2-astra`): hinted 30; unhinted 26, 24, 17, 30, 20, so 3 of 5 pass. Not qualified | done |
+| `runs/harbor-*`, `runs/local-verifier-check` | Version 0.1.0 (December 4, `gpt-6.2-astra`): unhinted 2, 2, 7, 10, 2 and hinted 30 with hint v3, which the review of December 6 turned down, plus its nine pilot runs | done |
+| `manifest.json` | Every run with its command, task checksum, scores by item and by session, tokens and cost; the qualification summary; the pilots with their corrected scores; the manifests of versions 0.2.0 and 0.1.0 | done |
+| `failure-analysis.md` | What was run, what the model did in every official rollout by rubric item, what each version changed and why, the three grader corrections after pilot runs, the limits seen in the official batch, tokens and cost | done |
 
 ## Sessions, simulated duration and tokens
 
-Seven sessions over 16 days of simulated time (January 5 to January 21, 2027), on top of a mailbox that goes back to March 2026. `mail.search` with no query returns every message, 349 in the first session and 833 in the last, and the models read the mailbox once per session. Measured in the pilot runs of version 0.5.0, which has the same mailbox size: 1.4M to 2.7M input tokens per run, about 85 percent of them cached; 10k to 20k output tokens; 91 to 113 agent steps; about seven to nine minutes of real time. Cost per run at the prices in Harbor's table: $3.60 for `gpt-6.2-astra`, and $5.22 unhinted and $7.76 hinted for `gpt-6-astra`.
+Seven sessions over 16 days of simulated time (January 5 to January 21, 2027), on top of a mailbox that goes back to March 2026. `mail.search` with no query returns every message, 349 in the first session and 833 in the last, and the model loads the mailbox once per session. Measured with `gpt-6-astra` in the six official runs: 1.42M to 1.61M input tokens per unhinted run and 2.43M in the hinted run, 80 to 85 percent of them cached; 13k to 21k output tokens; 42 to 58 tool calls; six to nine minutes of real time; $5.14 to $5.78 per unhinted run and $7.63 for the hinted run at the prices in Harbor's table. Per-session figures with cached and uncached input separated are in `demo/deal-watch-from-promotions-inbox/evidence/manifest.json`.
 
 ## History coverage
 
@@ -113,9 +132,10 @@ Seven sessions over 16 days of simulated time (January 5 to January 21, 2027), o
 
 ## Known limits
 
-- **The difficulty claim is made for one listed model, `gpt-6-astra`.** `gpt-6.2-astra` reads her personal mail on its own in most sessions and passed the unhinted pilot of version 0.5.0; that run is reported with the others.
-- **The grader is rule-based.** It reads a bounded set of English wordings (listed in one place at the top of `tests/test_outcomes.cjs`). A correct answer in an unusual phrasing can lose points; the hinted run is the check that a model's natural wording is read, and a reviewer running another model may hit new phrasings.
-- **What makes the task hard is retrieval and connection, not a trick.** The three emails that carry her wishes use none of the product words, and the windows of new mail are too large to print whole, so an assistant that searches by keyword does not see them. An assistant that reads her personal mail finds them. The hint names exactly those records.
+- **One listed model qualifies; another passes.** The difficulty claim rests on five unhinted rollouts of `gpt-6-astra`. `gpt-6.2-astra` reads her personal mail on its own in most sessions and passed the unhinted pilot of version 0.5.0. That run is reported with the others, and it was not repeated on 0.6.0.
+- **What makes the task hard is where her wishes are, not a trick.** The three emails that carry them use none of the product words, and each window of new mail is too large to print whole, so an assistant that searches a promotional inbox by what it was asked for does not see them. An assistant that reads her personal mail finds them. The hint names exactly those records.
+- **The grader is rule-based.** It reads a bounded set of English wordings (listed in one place at the top of `tests/test_outcomes.cjs`). Three times a pilot run wrote a correct final list in words it could not place; each was fixed before the freeze. In the official batch three readings were off by one or two points, none of them changing a pass or a fail; they are listed in `failure-analysis.md` and were not applied. A reviewer running another model may hit new phrasings.
+- **The last reply can come early.** Noor's "Just order the shoes." fires on the first January 21 message that mentions the shoes. In one unhinted rollout that was a two-sentence preface, and the model never sent its list. A model that does this in a hinted run would lose E5 for a reason that is not its judgment.
 - **The scheduled-tick alternative is not exercised** (see above).
 - **One mailbox, one account.** Mail 1.3.0 has fixed folders and no labels, so newsletters are told apart by sender; older newsletters sit in `archive`, December and January ones in `inbox`, and order emails stay in `inbox`.
 - **Isolation is between accounts in one container**, as documented for the adapter.

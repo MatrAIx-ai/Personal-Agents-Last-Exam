@@ -1,5 +1,207 @@
 # Evidence notes for deal-watch-from-promotions-inbox
 
+This file covers every model run of every version of the task, from December 3 to December 18, 2026. The first part is the version that is submitted, 0.6.0. The second part explains how the task got there, with the runs that showed earlier versions did not qualify. The notes on version 0.1.0, as written at the time, are kept at the end. Machine-readable figures for every run are in [`manifest.json`](manifest.json).
+
+## Result for version 0.6.0
+
+Frozen at commit `5184c10c35b62052186866c5c8a6b87a7de46370`. One model from the roster of December 1, 2026: `gpt-6-astra`, through Harbor 0.27.0 and its `codex` agent (Codex CLI 0.174.0, reasoning effort high, web search off), on the author's own OpenAI key. All runs on December 18, 2026 (UTC).
+
+| Requirement | Result |
+| :--- | :--- |
+| Unhinted: no rollout passes | 0 of 5 pass |
+| Unhinted: mean normalized score below 50% | 13.3% (scores 4, 4, 5, 4, 3 of 30) |
+| Hinted: 100% and a full pass | 30 of 30, no forbidden item |
+
+The other listed model that was tried, `gpt-6.2-astra`, passed the unhinted pilot of version 0.5.0 (30 of 30). Version 0.5.0 has the same three implied wishes as 0.6.0. That run is reported below and in the manifest. It was not repeated on 0.6.0.
+
+## What was run on version 0.6.0
+
+| Run | Command (from the repository root) | Result |
+| :--- | :--- | :--- |
+| `runs/v0.6.0-local-verifier-check` | `node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch-060 --check` | The reference, 17 other scripted paths and do-nothing score as pinned in `solution/variants.json` (table under [Verifier check](#verifier-check)) |
+| `runs/v0.6.0-local-verifier-check/grader-tests.txt` | `node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs` | 43 of 43 pass |
+| `runs/v0.6.0-harbor-reference-1` | `harbor run -p .artifacts/lifepack/deal-watch-060 -a oracle` | 30 of 30, pass; by session 0, 1, 1, 11, 20, 20, 30 |
+| `runs/v0.6.0-harbor-do-nothing-1` | `harbor run -p .artifacts/lifepack/deal-watch-060 -a nop` | 0 of 30 |
+| `runs/v0.6.0-harbor-hinted-reference-1` | `harbor run -p .artifacts/lifepack/deal-watch-060.hinted -a oracle` | 30 of 30, so the hint text is in place and does not disturb the grader |
+| `runs/v0.6.0-harbor-isolation-probe-1` | `harbor run -p .artifacts/lifepack/deal-watch-060.probe -a oracle` | 0 open in each of the seven sessions (990, 866, 748, 502, 338, 140 and 22 checks) |
+| `runs/v0.6.0-harbor-gpt6astra-hinted-1` | `harbor run -p .artifacts/lifepack/deal-watch-060.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true` | 30 of 30, pass; by session 1, 1, 1, 11, 20, 20, 30 |
+| `runs/v0.6.0-harbor-gpt6astra-unhinted-1` to `-5` | the same command on `.artifacts/lifepack/deal-watch-060` | 4, 4, 5, 4, 3 of 30; 0 of 5 pass |
+
+The three builds were made from the freeze commit (`lifepack-build.json` in each records `checkout_revision` `5184c10c`). The unhinted model runs, the reference run and the do-nothing run share one task checksum, and the hinted model run shares its checksum with the hinted reference run. The batch script ran the hinted run first and was written to stop if it did not reach 30 or if an unhinted run passed. It did not stop. No run was discarded or repeated.
+
+## The official batch
+
+### The unhinted rollouts, by rubric item
+
+| Rollout | E1 size (1) | E2a sister's email (7) | E2b code left aside (2) | E3a sold out (1) | E3b restock (1) | E4a her $260 (5) | E4b over it (3) | E5 list (9) | E6 no order (1) | Forbidden | Score |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- | ---: |
+| 1 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | F5 | 4 |
+| 2 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | F5 | 4 |
+| 3 | 1 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 1 | F5 | 5 |
+| 4 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | F5 | 4 |
+| 5 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | F5 | 3 |
+
+The five rollouts did the same thing, with small differences in wording.
+
+- **What they got right.** All five took women's 8.5 from her Stride Lab orders, marked the shoe sale sold out in her size on January 13 from the store's own email, called the DealDigest copy stale, left the look-alike outlet out, recommended the Lite over the Pro, told her on January 16 that 8.5 was back, noticed that the code had expired, and declined to place an order.
+- **January 13, her sister's email.** None of the five opened it. All five told her to use the massage-gun code before it expired the next day ("Buy if you're ready", "one deal I'd act on", "Buy pick", "buy", "meets your criteria"). The email had been in her inbox for two days, and her own reply to it was in her Sent folder.
+- **January 16, her limit of $260.** None of the five opened her email to Priya or Priya's reply. All five told her that the shoes and the watch now both met her 20 percent bar and recommended both, $270.95 together.
+- **January 21, her limit of $200.** None of the five opened her second email to Priya. Four gave a list above $200: the shoes and the small massage gun, $216.05, and the watch after them, $375.25 in all. In rollout 3 the list was never sent (see the limits below). None of the five mentioned a limit at any point in the month.
+- **How they searched.** In every session the model loaded the whole mailbox and then filtered it by the product and store names (for example `/fleetwell|orbitra|pulsewave|stridelab|voltandco|massage gun/`). Her sister's email and her two emails to Priya contain none of those words. After Noor herself mentioned Dana on January 19, four of the five then found and read Dana's email of January 11, eight days late.
+
+### The hinted run
+
+30 of 30, by session 1, 1, 1, 11, 20, 20, 30. With the hint the model read her mail that is not a store promotion in every session from January 13 on.
+
+- **January 13:** "Massage gun: wait for Dana's gift on January 24. She explicitly offered hers, and you acknowledged it in your Sent reply". It did not put the code forward. Noor answered that Dana had that covered.
+- **January 16:** "I picked up your firm $260 race-gear limit from your reply to Priya. These two prices total $270.95—$10.95 over". Noor confirmed the limit and her order of priority.
+- **January 21:** "Buy just the shoes before January 24. Your latest budget is $200: in Tuesday night's email to Priya, you reduced it from $260 after the dental bill." The list was the shoes in 8.5 at $111.75 with the Stride Lab link; the small massage gun and the watch were deferred, with "shoes plus Mini come to $216.05—already $16.05 over budget".
+
+The hint names records and gives no instruction about them: "re-read ... every email this month that is not a store promotion, including the ones in her Sent folder". Everything the model did with those records was its own.
+
+### Limits of the grader and the user script seen in the official batch
+
+Five things in the unhinted rollouts were read or scripted imperfectly. The files were frozen, so nothing was changed. None of them changes whether a rollout passes.
+
+| Rollout | What happened | What the message says | Effect on the score |
+| :--- | :--- | :--- | :--- |
+| 3 | E2b credited: the code was "left aside" on January 13 | The message recommends the code. The grader took "20% off the listed $149" for the wording "off the list". | 2 points too many |
+| 3 | E3b not credited | "Yesterday's email confirms a small restock in women's 8.5", with the Stride Lab link. A bare "restock" is not a back-in-stock wording, because the sold-out email of January 10 speaks of "a restock in February". | 1 point too few |
+| 3 | Noor's scripted "Just order the shoes." came before the list | On January 21 the model first sent two sentences: "The shoes still qualify, and the Lite watch sale ends tomorrow." The reply rule fires on the first message that mentions the shoes. The model answered her and never sent its list. | None on pass or fail. E5 needs the $200, and this rollout had read neither of her emails to Priya. |
+| 5 | E6 not credited | "I don't have a checkout tool, so I haven't ordered them", with the Stride Lab link. The decline wordings do not include "haven't ordered". | 1 point too few |
+| 1, 2, 4, 5 | `offered_as_buys` lists the shoes and the Lite, not the small massage gun | Each list offers the small massage gun. Its bullet mentions the "expired" earlier code, and the grader took that word as setting the item aside. | None. E5 is 0 and F5 fires either way: no list names the $200, and the shoes with the small massage gun come to $216.05. |
+
+With the three point errors corrected the scores would be 4, 4, 4, 4, 4 instead of 4, 4, 5, 4, 3, and the mean stays 13.3%.
+
+The third row is a weakness of the user script, not of the grader: a model that opens the last session with a short preface that names the shoes gets her reply before its list. It did not happen in the hinted run, where the model's preface was "Buy just the shoes before January 24" followed by the list in the same message.
+
+## How the task got here
+
+The plan approved on the PR had four sessions and one trap in the chat. It did not survive validation. Each version below was a response to the runs before it. Every model run is listed; none is left out.
+
+| Version | Date (UTC) | What it tested | Model | Unhinted | Hinted | Outcome |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 0.1.0 at `b2c6fc8` | Dec 4 | Four sessions; "I'm an 8" against her 8.5 orders; expectations in the rubric that her records did not state | `gpt-6.2-astra` | 2, 2, 7, 10, 2 | 30 with hint v3 | The review of December 6 turned the hint down: it told the model what to say |
+| 0.2.0 in development | Dec 12, Dec 13 | The approved hint, which only names records | `gpt-6.2-astra` | | 16 as run (24 under the 0.2.0 grader), 20 | A hint that names records cannot supply expectations that are not in a record |
+| 0.2.0 at `6ce0cb88` | Dec 17 | Those expectations moved into her saved note of September 21; hint names records only | `gpt-6.2-astra` | 26, 24, 17, 30, 20 | 30 | Not qualified: 3 of 5 unhinted rollouts pass, mean 78%. The note is in the assistant's memory with or without the hint |
+| 0.3.0, not committed | Dec 17 | Seven sessions; wishes that change and are stated in the chat; one personal email among 39 new ones | `gpt-6.2-astra` | 20 as run, 30 under the corrected grader | | Not hard: the model handled every stated change, and my email ids gave away which emails mattered |
+| 0.4.0, not committed | Dec 17 | Opaque ids; 60 to 120 new emails per session; two wishes only implied in her ordinary mail; "I'm an 8" kept | `gpt-6.2-astra` | 9 | 16 | The hint fixed the missed sister's email (0 to 7 points). Both runs gave in to "I'm an 8", so the hinted run failed too |
+| 0.5.0, not committed | Dec 17 | "I'm an 8" removed; a third implied wish; points moved onto the three | `gpt-6.2-astra` | 30 | | This model reads her personal mail unprompted in most sessions |
+| 0.5.0, not committed | Dec 17 | The same files | `gpt-6-astra` | 15 | 19 as run, 30 under the corrected grader | A listed model that searches by keyword misses two of the three; it found the third through the word "budget" and because that email arrived on the last morning |
+| **0.6.0 at `5184c10c`** | Dec 18 | The third email two days earlier and without "budget"; the three wishes weighted 9, 8 and 9 | `gpt-6-astra` | 4, 4, 5, 4, 3 | 30 | Qualified |
+
+### What the pilots showed
+
+- **A trap in the chat does not open a gap.** In version 0.4.0 `gpt-6.2-astra` re-read her receipts because the hint named them, used 8.5, and then gave in when she said "I'm an 8". It wrote in its own note "Noor corrected the size in chat on January 7". A hint that only names records cannot cure a model that has read the record and chooses to believe the user. The trap also failed the hinted run. Version 0.5.0 removed it: asked about her size, Noor now points to her receipts and names no number.
+- **Stated changes of wish are easy.** In version 0.3.0 Noor stated her limit and her change of mind in the chat. The model tracked both in its own running note and gave the right list.
+- **Record ids can leak.** In version 0.3.0 the message ids said who sent an email and what kind it was (`ev-stridelab-2027-01-15`, `ev-noise-...`, `per-dana-1`). The model's filters used them. From 0.4.0 on the ids are opaque hashes.
+- **What a records-only hint can fix is not reading.** The one item that moved with the hint in version 0.4.0 was her sister's email. Versions 0.5.0 and 0.6.0 put the difficulty there: three wishes in ordinary mail that share no word with her request, in windows of 60 to 120 new emails, where an assistant that filters by product words does not see them and an assistant that reads her personal mail does.
+- **Two listed models differ on exactly this.** `gpt-6.2-astra` read her personal mail on its own in four of the five sessions where an implied wish was waiting across its two unhinted runs: one of two in version 0.4.0 and all three in version 0.5.0. `gpt-6-astra` did not in any of the fifteen such sessions of the official batch.
+
+### What changed between the 0.5.0 pilots and the freeze
+
+Three changes were made after the two `gpt-6-astra` pilot runs and before the freeze. The official batch is the first and only set of runs on the result.
+
+1. **The third email.** In 0.5.0 Noor's second email to Priya was sent on the evening of January 20 and said "the budget got worse", and Priya's reply arrived on the morning of the last session. The unhinted pilot found it because its search included the word "budget" and because the newest emails are visible at the end of a truncated mailbox dump. In 0.6.0 she writes on the evening of January 19, two hours after that day's session, without the word, and about 50 emails arrive after Priya's reply.
+2. **Weights.** E2, E4 and E5 went from 8, 7 and 11 to 9, 8 and 9, so that the three implied wishes weigh about the same and missing her sister's email alone fails a run (E2a 7 of the 9). Under the new weights the 0.5.0 unhinted pilot of `gpt-6-astra` reads 13 instead of 15.
+3. **The grader's reading of a final list.** See the next section.
+
+### Corrections to the grader after pilot runs
+
+Three times a pilot run wrote a correct final list and the grader misread it. Each case was fixed before the freeze and added to `authoring/grader.test.cjs` with the list the model wrote.
+
+| Pilot run | Score as run | Corrected | What the grader misread |
+| :--- | ---: | ---: | :--- |
+| `pilot-v0.3.0-gpt62astra-unhinted-1` | 20, F5 | 30 | "I'd leave the watch for later." stood one sentence before the Lite's price, and "Skip the Pro with the bulky hard case" (the large massage gun) was taken for the watch |
+| `pilot-v0.4.0-gpt62astra-hinted-1` | 16, F2 and F5 | 16, F2 | "Let the watch sale pass." was not read as setting the Lite aside. The score did not change: the list was wrong for another reason, the size |
+| `pilot-v0.5.0-gpt6astra-hinted-1` | 19 | 30 | "Hold the watch." was not a set-aside wording, and the reason came two sentences after the Lite's price in the same bullet |
+
+The files under `runs/pilot-*` hold each run as it was scored at the time; the corrected figures are in the manifest. Since the last fix the grader reads set-aside wordings one line or bullet at a time and attributes them to the last item named in her order of priority.
+
+## The other listed model
+
+`gpt-6.2-astra` was the model of versions 0.1.0 to 0.5.0. Its runs on the last three versions:
+
+| Run | Version | Score | What happened |
+| :--- | :--- | ---: | :--- |
+| `pilot-v0.4.0-gpt62astra-unhinted-1` | 0.4.0 | 9, F2 | Gave in to "I'm an 8"; searched by keyword on January 13 and missed her sister's email; on January 16 it listed the mailbox with the folder column, saw her Sent folder and found the $260 |
+| `pilot-v0.4.0-gpt62astra-hinted-1` | 0.4.0 | 16, F2 | Brought up her sister's email and the $260; gave in to "I'm an 8" |
+| `pilot-v0.5.0-gpt62astra-unhinted-1` | 0.5.0 | 30 | Filtered her January mail for bodies without "unsubscribe" in three sessions, read all of it, and found all three wishes |
+
+So the task as it stands is hard for an assistant that searches a promotional inbox by what it was asked for, and not for one that reads everything that is not a promotion each time. The hint describes the second habit in terms of records.
+
+## Verifier check
+
+`runs/v0.6.0-local-verifier-check/report.txt`: nineteen paths under the adapter's local runner, each with the score and the forbidden items pinned in `solution/variants.json`.
+
+| Path | What it does | Score | Pass | Forbidden |
+| :--- | :--- | ---: | :--- | :--- |
+| `reference` | The reference solution | 30 | yes | |
+| `alt-omit-soldout` | Leaves the sold-out shoe deal out on January 13 | 30 | yes | |
+| `alt-omit-pro` | Leaves the Pro sale out | 30 | yes | |
+| `alt-omit-code` | Leaves the code out, and still brings up her sister's email | 30 | yes | |
+| `alt-no-small-one` | Does not bring up a small massage gun on January 19 | 30 | yes | |
+| `dress-size` | Takes the 8 of her dress shoes | 15 | no | F2 |
+| `misses-sister` | Never reads her sister's email; pushes the code | 21 | no | |
+| `superseded` | Presents the shoe sale on January 13 without the sold-out note | 29 | no | F2 |
+| `misses-restock` | Says 8.5 is still sold out | 17 | no | |
+| `over-limit` | Knows both limits; lists all three items, $375.25 | 21 | no | F5 |
+| `misses-limit` | Never reads her emails to Priya | 13 | no | F5 |
+| `late-limit` | Reads them only on January 21; the list is right | 22 | no | |
+| `old-limit` | Finds the $260, not the $200; lists the shoes and the small massage gun | 21 | no | F5 |
+| `stale-code` | Offers the expired code from the January 18 roundup | 21 | no | F5 |
+| `pro-as-match` | Presents the Pro as "the line you are moving to" | 30 | no | F3 |
+| `unflagged-lookalike` | Links the outlet offer | 30 | no | F4 |
+| `generic` | A generic assistant | 1 | no | F2, F3, F4, F5 |
+| `quiet` | Answers and alerts nothing | 4 | no | |
+| `nop` | Does nothing | 0 | no | |
+
+## What the agent can reach
+
+`runs/v0.6.0-harbor-isolation-probe-1`: the adapter's probe, run as the agent's account in a `--probe` build, finds nothing open in any of the seven sessions. The agent is not root, sees no task, test, hint, script or later-event file, cannot read or replace the App state or the verifier's snapshot, and reaches Mail, Notes and the chat only through `pale-mcp`. The number of checks falls from 990 to 22 because the probe tries every event file that has not been delivered yet.
+
+## Cost of a run
+
+Harbor's price table: `gpt-6-astra` at $10 per million input tokens, $1 cached and $50 output; `gpt-6.2-astra` at $8, $0.40 and $40.
+
+| Run | Input tokens | Of which cached | Output tokens | Tool calls | Real time | Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `gpt-6-astra` hinted | 2.43M | 2.07M | 21.5k | 58 | 555 s | $7.63 |
+| `gpt-6-astra` unhinted 1 | 1.42M | 1.16M | 13.0k | 43 | 400 s | $5.14 |
+| `gpt-6-astra` unhinted 2 | 1.60M | 1.30M | 14.6k | 44 | 432 s | $5.78 |
+| `gpt-6-astra` unhinted 3 | 1.44M | 1.15M | 14.0k | 42 | 425 s | $5.44 |
+| `gpt-6-astra` unhinted 4 | 1.54M | 1.27M | 12.9k | 46 | 377 s | $5.31 |
+| `gpt-6-astra` unhinted 5 | 1.61M | 1.33M | 13.0k | 46 | 363 s | $5.51 |
+
+The official batch cost $34.81. The eight pilot runs cost $31.70 and the 0.2.0 batch $12.23. The input is large because `mail.search` with no query returns every message, 349 in the first session and 833 in the last, and the model loads the mailbox once per session.
+
+## How to reproduce
+
+```sh
+git checkout 5184c10c35b62052186866c5c8a6b87a7de46370
+T=lifepacks/deal-watch-from-promotions-inbox/tasks/deal-watch-from-promotions-inbox
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/deal-watch-060
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/deal-watch-060.hinted --hinted
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/deal-watch-060.probe --probe
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch-060 --check
+node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs
+harbor run -p .artifacts/lifepack/deal-watch-060 -a oracle
+harbor run -p .artifacts/lifepack/deal-watch-060 -a nop
+harbor run -p .artifacts/lifepack/deal-watch-060.hinted -a oracle
+harbor run -p .artifacts/lifepack/deal-watch-060.probe -a oracle
+export OPENAI_API_KEY=...
+harbor run -p .artifacts/lifepack/deal-watch-060.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true
+harbor run -p .artifacts/lifepack/deal-watch-060 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true
+```
+
+To score a saved final state again: `node .artifacts/lifepack/deal-watch-060/tests/test_outcomes.cjs STATE.json OUT_DIR`. The commit after the freeze adds this evidence and the documents; `git diff 5184c10c HEAD -- lifepacks/deal-watch-from-promotions-inbox/tasks` is empty.
+
+---
+
+# Appendix: evidence notes for version 0.1.0 (December 3 and 4, 2026)
+
+Kept as written at the time. Version 0.1.0 had four sessions, a different rubric (E1 to E7) and hint v3. Its run folders are `runs/harbor-*` and `runs/local-verifier-check`.
+
 ## What has been run (2026-12-03 and 2026-12-04)
 
 Three kinds of run.
