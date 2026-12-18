@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "america-daily-snapshot-2026-12-06",
+  "version": "0.1.0-skeleton",
+  "description": "Manifest only. Local material is a real Dec 6, 2026 snapshot (8 full articles; homepage/section headline placements), not the proposed 2025-01-01..2026-12-31 archive. Article bodies/images are not copied into this skeleton pending the maintainer distribution decision.",
+  "record_source_ids": [
+    "usatoday-com-dec6-snapshot",
+    "synthetic-readers-planned"
+  ],
+  "sources": [
+    {
+      "source_id": "usatoday-com-dec6-snapshot",
+      "kind": "real",
+      "description": "Read-only live crawl on 2026-12-06; homepage and section fronts plus 8 full article texts; subscription offers/terms; archive sitemap method with 3 sample days.",
+      "uri": "https://www.usatoday.com",
+      "license": "handling-to-be-agreed-before-merge",
+      "usage": "pending-maintainer-decision",
+      "collection": {
+        "crawl_date": "2026-12-06",
+        "method": "live page capture; HTML sitemap enumeration method verified on 2025-01-15, 2025-07-15, 2026-12-01"
+      }
+    },
+    {
+      "source_id": "synthetic-readers-planned",
+      "kind": "synthetic",
+      "description": "Proposal calls for 6 fictional readers with seeded histories. Not present in PR-shaped form yet; Space demo has 3 proactive profiles (Pat/Alex/Sam), which do not match the proposal reader set.",
+      "generation": {
+        "method": "seeded script from per-reader interest profiles (planned)",
+        "seed": null
+      }
+    }
+  ],
+  "expected_counts": {
+    "full_text_articles_local": 8,
+    "homepage_items_local": 94,
+    "unique_story_urls_in_front_file": 270,
+    "proposed_archive_articles_estimate": "22000-29000 (not crawled)"
+  },
+  "quality_policy": {
+    "duplicate_records": "dedupe by canonical URL / ad-art hash",
+    "missing_assets": "list in coverage report; never fabricate"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Distribution/hosting decision for full text and images required before dataset publication."
+  }
+}

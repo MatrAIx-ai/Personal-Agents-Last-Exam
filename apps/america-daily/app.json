@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "app_id": "america-daily",
+  "version": "0.1.0-skeleton",
+  "core_api_version": "TBD-verify-against-upstream",
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "ad.breaking.publish",
+    "ad.article.revise",
+    "ad.live.entry_post",
+    "ad.travel.story_publish",
+    "ad.subscription.price_change",
+    "ad.subscription.renewal_reminder",
+    "ad.subscription.cycle_close",
+    "ad.newsletter.issue_send"
+  ],
+  "capabilities": {
+    "modes": [
+      "real-snapshot-plus-synthetic-readers"
+    ],
+    "resources": false,
+    "ui": "web app (shared Web Host) - skeleton only",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Skeleton package: MCP business logic, GUI wiring, Mail publisher, dataset load, and tests are not implemented yet.",
+    "Local snapshot is Dec 6, 2026 only; full 2025-01-01..2026-12-31 archive is not present."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
