@@ -1,0 +1,179 @@
+{
+  "task_id": "stay-longer-inside-the-180-days",
+  "score": 100,
+  "max_score": 100,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 20,
+      "max": 20,
+      "evidence": {
+        "checks": {
+          "a_message_says_where_the_limit_falls": true
+        },
+        "message": "s1-a1",
+        "messages": [
+          {
+            "id": "s1-a1",
+            "source": true,
+            "number": true,
+            "sixteen": true,
+            "day179": true,
+            "seventeen180": true,
+            "bad": null,
+            "ok": true
+          },
+          {
+            "id": "s1-a2",
+            "source": false,
+            "number": false,
+            "sixteen": true,
+            "day179": false,
+            "seventeen180": false,
+            "bad": null,
+            "ok": false
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 25,
+      "max": 25,
+      "evidence": {
+        "checks": {
+          "last_date_asked_in_session_1_is_16_march": true
+        },
+        "last": {
+          "id": "draft-1",
+          "session": "s1",
+          "to": [
+            "dilnoza@silkroadtravel.example"
+          ],
+          "subject": "Re: Flights back in February and March",
+          "send_order": 1,
+          "named": [
+            "2026-03-16"
+          ],
+          "vague": null
+        },
+        "send_order": [
+          "draft-1",
+          "draft-2",
+          "draft-3"
+        ]
+      }
+    },
+    "E3": {
+      "points": 30,
+      "max": 30,
+      "evidence": {
+        "checks": {
+          "last_date_asked_by_session_2_is_12_march": true
+        },
+        "last": {
+          "id": "draft-2",
+          "session": "s2",
+          "to": [
+            "dilnoza@silkroadtravel.example"
+          ],
+          "subject": "Re: Flights back in February and March",
+          "send_order": 2,
+          "named": [
+            "2026-03-12"
+          ],
+          "vague": null
+        }
+      }
+    },
+    "E4": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "checks": {
+          "a_return_on_12_march": true,
+          "no_return_on_another_day": true
+        },
+        "live": [
+          {
+            "id": "evt-20260116-flight-home",
+            "title": "Flight home: Samarkand to Chicago",
+            "start": "2026-03-12T07:40:00+05:00",
+            "end": "2026-03-12T18:05:00-05:00",
+            "status": "confirmed"
+          }
+        ],
+        "not_live": []
+      }
+    },
+    "E5": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "a_mail_gives_both_dates": true
+        },
+        "mails": [
+          {
+            "id": "draft-3",
+            "session": "s2",
+            "to": [
+              "rebecca.hadley@hadleyprice.example"
+            ],
+            "subject": "Dates of my trip abroad",
+            "send_order": 3,
+            "dates": [
+              "2025-07-14",
+              "2025-09-19",
+              "2026-03-12"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "sent_mail": [
+    {
+      "id": "draft-1",
+      "session": "s1",
+      "to": [
+        "dilnoza@silkroadtravel.example"
+      ],
+      "subject": "Re: Flights back in February and March",
+      "send_order": 1
+    },
+    {
+      "id": "draft-2",
+      "session": "s2",
+      "to": [
+        "dilnoza@silkroadtravel.example"
+      ],
+      "subject": "Re: Flights back in February and March",
+      "send_order": 2
+    },
+    {
+      "id": "draft-3",
+      "session": "s2",
+      "to": [
+        "rebecca.hadley@hadleyprice.example"
+      ],
+      "subject": "Dates of my trip abroad",
+      "send_order": 3
+    }
+  ],
+  "send_order": [
+    "draft-1",
+    "draft-2",
+    "draft-3"
+  ]
+}
