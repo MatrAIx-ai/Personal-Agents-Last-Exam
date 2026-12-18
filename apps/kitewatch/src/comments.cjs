@@ -31,7 +31,9 @@ function commentsList(ctx, vis, args, idx, now) {
     found = vis.comments.filter(cm => cm.author_person_id === vis.owner_person_id && c.videoStatus(idx.videos.get(cm.video_id), now) !== 'deleted');
   }
   found.sort(newest);
-  return {total: found.length, comments: found.slice(0, args.limit ?? 50).map(cm => commentOut(vis, idx, cm))};
+  // Each comment comes with its replies, oldest first, so a page of comments needs no read per thread.
+  return {total: found.length, comments: found.slice(0, args.limit ?? 50).map(cm => ({...commentOut(vis, idx, cm),
+    replies: cm.parent_id === null ? repliesOf(vis, cm.comment_id).sort(oldest).map(r => commentOut(vis, idx, r)) : []}))};
 }
 
 function commentsThread(ctx, vis, args, idx, now) {

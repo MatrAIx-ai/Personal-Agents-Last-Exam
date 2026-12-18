@@ -39,7 +39,9 @@ const capitalised = s => s[0].toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '
 // ---------- Catalogue ----------
 for (const c of REAL_CH.channels) if (!R.CHANNELS[c.channel_id]) throw Error('No Kitewatch settings for ' + c.channel_id);
 const channels = [...REAL_CH.channels.map(c => ({channel_id: c.channel_id, name: c.name, handle: c.handle, topics: R.CHANNELS[c.channel_id].topics,
-  description: c.wikidata_description ? capitalised(c.wikidata_description) : R.CHANNELS[c.channel_id].description})),
+  // An organisation's description is Wikidata's (CC0). A PeerTube channel's description is its owner's text, which carries
+  // no licence (only the videos do), so it shows none.
+  description: c.wikidata_description ? capitalised(c.wikidata_description) : ''})),
   ...Object.entries(R.PSEUDONYMS).map(([channel_id, p]) => ({channel_id, name: p.name, handle: p.handle, topics: p.topics, description: p.description}))];
 for (const [id, p] of Object.entries(R.PSEUDONYMS)) if (REAL_CH.channels.some(c => c.channel_id === id || c.name === p.name || c.handle === p.handle)) throw Error('Pseudonym ' + id + ' matches a real channel');
 const channelName = new Map(channels.map(c => [c.channel_id, c.name]));

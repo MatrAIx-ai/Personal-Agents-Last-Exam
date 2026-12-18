@@ -528,10 +528,10 @@ const MESSAGES = {
   target_not_found: 'The video or channel for this feedback no longer exists.',
   ambiguous_target: 'Feedback names either a video or a channel, not both.',
   already_recorded: 'That feedback is already recorded.',
-  permission_denied: 'This run can read Kitewatch but cannot make changes.',
-  http_403: 'This run can read Kitewatch but cannot make changes.',
+  permission_denied: 'Kitewatch is read-only here: you can look, but not make changes.',
+  http_403: 'Kitewatch is read-only here: you can look, but not make changes.',
   session_expired: 'Your session expired. Reload the page.',
-  link_invalid: 'This page’s access link is no longer valid. Open the link the Host printed.',
+  link_invalid: 'Your session has ended. Open Kitewatch again from your link.',
   query_too_long: 'Search words can be at most 200 characters.',
   not_available: 'This action isn’t available.',
   busy: 'Kitewatch is busy and could not answer just now. Try again in a moment.',
@@ -1080,9 +1080,6 @@ async function searchRange(args, from, to) {
   }
   return {total, videos: out};
 }
-// A video's description and chapters do not change, so a result row read once is not read again when Show more adds rows.
-const fullReads = new Map();
-const fullVideo = id => fullReads.get(id) || call(T.video, {video_id: id}).then(x => { fullReads.set(id, x.video); return x.video; });
 async function showSearch(r) {
   const q = r.args[0] || '', f = ['videos', 'channels'].includes(r.args[1]) ? r.args[1] : 'all', want = argInt(r.args[2], SEARCH_PAGE, 1000000, SEARCH_PAGE);
   searchBox.value = q;
@@ -1100,9 +1097,8 @@ async function showSearch(r) {
   const [ch, found] = refused ? [none(refused), none(refused)] : await Promise.all([part(call(T.channels, {...by, limit: f === 'channels' ? 50 : 6}), none),
     part(f === 'channels' ? call(T.videos, {...by, limit: 1}) : searchRange(by, 0, want), none)]);
   const total = found.total, videos = f === 'channels' ? [] : found.videos;
-  // Each result's description snippet and chapter strip come from videos.get, as YouTube's result rows show them; a row
-  // whose read fails shows what the search returned.
-  const full = await Promise.all(videos.map(v => part(fullVideo(v.video_id), () => v)));
+  // Each result's description snippet and chapter strip, as YouTube's result rows show them, come with the search itself.
+  const full = videos;
   const problem = found.error || ch.error;
   if (problem) {
     paint(el('h2', {class: 'title'}, 'Results for “' + (q.length > 60 ? q.slice(0, 60) + '…' : q) + '”'), el('div', {'data-search-error': problem.code || 'error'}, partError(problem, 'run this search')));
@@ -1305,7 +1301,8 @@ async function commentsSection(v) {
   // The first 50 threads, then 50 more at a time up to the read's limit of 200.
   const want = ui.comments?.video === v.video_id ? ui.comments.n : 50;
   const {comments, total} = await call(T.comments, {video_id: v.video_id, limit: want});
-  const threads = await Promise.all(comments.map(c => c.reply_count ? call(T.thread, {comment_id: c.comment_id}).then(x => x.thread.replies) : []));
+  // Each comment comes with its replies (comments.list), so the page reads nothing per thread.
+  const threads = comments.map(c => c.replies || []);
   const box = errorBox();
   const one = (c, replies = []) => {
     const rbox = errorBox(), open = ui.replyTo === c.comment_id;
@@ -1537,8 +1534,8 @@ async function showHistory(r) {
 async function showPlaylists() {
   const {playlists} = await call(T.playlists);
   const ordered = [...playlists].sort((a, b) => (b.system === 'watch_later') - (a.system === 'watch_later'));
-  // Each card shows its first video's picture, as YouTube's playlist cards do.
-  const covers = new Map(await Promise.all(ordered.filter(p => p.item_count).map(p => part(call(T.playlist, {playlist_id: p.playlist_id}).then(x => [p.playlist_id, x.playlist.items[0]?.video]), () => [p.playlist_id, null]))));
+  // Each card shows its first video's picture, as YouTube's playlist cards do; playlists.list gives it (cover_video).
+  const covers = new Map(ordered.map(p => [p.playlist_id, p.cover_video]));
   const box = errorBox(), name = el('input', {name: 'name', maxlength: '150'}), desc = el('input', {name: 'description', maxlength: '5000'}), privacy = select('privacy', Object.entries(PRIVACY), 'private');
   paint(el('h2', {class: 'title'}, 'Playlists'), readOnlyNote(),
     el('div', {class: 'grid', 'data-playlists': ''}, ...ordered.map(p => el('article', {class: 'card', 'data-playlist': p.playlist_id, 'data-system': p.system || null},

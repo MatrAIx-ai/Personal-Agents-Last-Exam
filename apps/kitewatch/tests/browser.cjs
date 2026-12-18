@@ -1253,10 +1253,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     // ---------- S6: malformed and empty addresses, tab titles, menus and panels, reads on a page change ----------
     sequence('s6', 'Malformed and empty addresses, tab titles, menus and panels by keyboard, and no repeated reads on a page change', null);
     const origin = new URL(a.accessUrl).origin, BAD = '%E0%A4%A';
-    await step(page, 'Load each address that takes an ID with a malformed percent escape (' + BAD + '), and a search with one, then click History in the guide.',
+    // Every view of the page, each with a broken percent escape after it.
+    const ALL_VIEWS = ['video', 'channel', 'playlist', 'search', 'home', 'subscriptions', 'notices', 'history', 'playlists', 'feedback', 'credits', 'supervision'];
+    await step(page, 'Load each view’s address with a malformed percent escape (' + BAD + ') after it, the twelve of them, then click History in the guide.',
       'Each shows Not found with the tab title "Not found - Kitewatch", never a raw error or an empty page; the next click works, as the session was read first.', async () => {
       const seen = [], errors = []; const onError = e => errors.push(e.message); page.on('pageerror', onError);
-      for (const view of ['video', 'channel', 'playlist', 'search']) {
+      for (const view of ALL_VIEWS) {
         await page.goto('about:blank'); await page.goto(origin + '/#/' + view + '/' + BAD);
         await page.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 || !!document.querySelector('[data-load-error]'), null, {timeout: 25000}); await settled(page);
         const row = {view, notFound: (await count(page, '[data-not-found]')) === 1, title: await page.title(), loadError: await count(page, '[data-load-error]')};
@@ -1265,21 +1267,22 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         seen.push(row);
       }
       page.off('pageerror', onError);
-      check('S6 a malformed address loaded directly shows Not found, with its own tab title, for every view that takes an ID and for search', seen.every(x => x.notFound && x.title === 'Not found - Kitewatch' && !x.loadError));
+      check('S6 a malformed address loaded directly shows Not found, with its own tab title, for every view (' + seen.length + ')', seen.length === ALL_VIEWS.length && seen.every(x => x.notFound && x.title === 'Not found - Kitewatch' && !x.loadError));
       check('S6 after a malformed address the next click works (the session is read before the address)', seen.every(x => x.next) && errors.length === 0);
-      provoked('s6', 'Addresses with a malformed percent escape (#/video/' + BAD + ', #/channel/…, #/playlist/…, #/search/…), loaded directly', 'Not found, “This address isn’t valid.”', 'The Go to Home button and the guide');
+      provoked('s6', 'Addresses with a malformed percent escape after each of the twelve views (#/video/' + BAD + ', #/home/…, #/history/…, …), loaded directly', 'Not found, “This address isn’t valid.”', 'The Go to Home button and the guide');
       return seen.map(x => '#/' + x.view + '/' + BAD + ': ' + (x.notFound ? 'Not found' : 'NOT Not found') + ', tab “' + x.title + '”, then History ' + (x.next ? 'opened' : 'FAILED')).join('; ');
     });
-    await step(page, 'From Home, follow links to the same malformed addresses, to empty IDs (#/video/, #/channel/, #/playlist/) and to IDs that cannot exist (#/video/%20, #/channel/a%2Fb).',
-      'Each replaces the page before it with Not found and its tab title; no schema message.', async () => {
-      const seen = [];
-      for (const hash of ['#/video/' + BAD, '#/channel/' + BAD, '#/playlist/' + BAD, '#/search/' + BAD, '#/video/', '#/channel/', '#/playlist/', '#/video/%20', '#/channel/a%2Fb']) {
+    await step(page, 'From Home, follow links to the same twelve malformed addresses, to empty IDs (#/video/, #/channel/, #/playlist/) and to IDs that cannot exist (#/video/%20, #/channel/a%2Fb).',
+      'Each replaces the page before it with Not found and its tab title, with no error thrown; no schema message.', async () => {
+      const seen = [], errors = []; const onError = e => errors.push(e.message); page.on('pageerror', onError);
+      for (const hash of [...ALL_VIEWS.map(v => '#/' + v + '/' + BAD), '#/video/', '#/channel/', '#/playlist/', '#/video/%20', '#/channel/a%2Fb']) {
         await route(page, '#/home'); await route(page, hash);
         seen.push({hash, notFound: (await count(page, '[data-not-found]')) === 1, feed: await count(page, '[data-feed]'), title: await page.title(),
           schema: /fields are missing/.test(await page.evaluate(() => document.body.innerText))});
       }
-      check('S6 a malformed, empty or impossible ID reached by a link shows Not found with its tab title, never the page before it or a schema message',
-        seen.every(x => x.notFound && !x.feed && x.title === 'Not found - Kitewatch' && !x.schema));
+      page.off('pageerror', onError);
+      check('S6 a malformed address of every view, or an empty or impossible ID, reached by a link shows Not found with its tab title, never the page before it, a thrown error or a schema message',
+        seen.every(x => x.notFound && !x.feed && x.title === 'Not found - Kitewatch' && !x.schema) && errors.length === 0);
       provoked('s6', 'Links to malformed, empty and impossible IDs', await text(page, '[data-not-found]'), 'The Go to Home button and the guide');
       return seen.map(x => x.hash + ': ' + (x.notFound ? 'Not found' : 'NOT Not found')).join('; ');
     });
@@ -1511,18 +1514,18 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await rp.waitForTimeout(10000);
     rp.off('request', countCalls);
     await step(rp, 'With Home open, stop the Host and start it again on the same port and state folder (a new access link), then wait 10 s.',
-      'The page says calmly that its access link is no longer valid, never that it tries again; its background check stops (no request in 10 s).', async () => {
+      'The page says calmly that its session has ended, never that it tries again, and names no server or printed link; its background check stops (no request in 10 s).', async () => {
       const shownText = await text(rp, '#toast-text'), body = await rp.evaluate(() => document.body.innerText);
-      check('S7 after a real Host restart (401) the page says its access link is no longer valid, and its background check sends nothing',
-        /access link is no longer valid/.test(shownText) && afterRestart.length === 0 && !/Access link required|Trying again|tries again/i.test(body) && (await rp.getAttribute('#app', 'data-sync')) === 'stopped');
+      check('S7 after a real Host restart (401) the page says its session has ended, in plain words, and its background check sends nothing',
+        /Your session has ended\. Open Kitewatch again from your link\./.test(shownText) && afterRestart.length === 0 && !/Access link|access link|\bHost\b|printed|Trying again|tries again/i.test(body) && (await rp.getAttribute('#app', 'data-sync')) === 'stopped');
       provoked('s7', 'A real Host restart on the same port and state folder: the page\'s session and link are unknown to it (401 "Access link required")', 'Message "' + shownText + '"; 0 requests in the next 10 s', 'Open the new link the Host printed (next steps)');
       return 'Message "' + shownText + '"; requests in the 10 s after: ' + afterRestart.length;
     });
     await rp.evaluate(h => { location.hash = h; }, oldLink);
     await rp.locator('[data-load-error=link_invalid]').waitFor({state: 'visible', timeout: 20000});
-    await step(rp, 'Paste the old access link into the same tab.', 'The calm view stays: the link is no longer valid, with no Retry.', async () => {
+    await step(rp, 'Paste the old access link into the same tab.', 'The calm view stays: the session has ended, with no Retry.', async () => {
       const view = await text(rp, '[data-load-error]');
-      check('S7 the old link keeps the calm view with no Retry', /access link is no longer valid/.test(view) && (await count(rp, '[data-load-error] [data-action=retry]')) === 0
+      check('S7 the old link keeps the calm view with no Retry', /Your session has ended/.test(view) && !/\bHost\b|printed|access link/i.test(view) && (await count(rp, '[data-load-error] [data-action=retry]')) === 0
         && (await rp.title()) === 'This page couldn’t load - Kitewatch' && !/Open the access link printed by the Host/.test(await rp.evaluate(() => document.body.innerText)));
       provoked('s7', 'The old access link pasted after the restart (the Host answers 403 at /session)', view, 'The new link (next step)');
       return view;

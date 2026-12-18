@@ -10,9 +10,10 @@ const order = (a, b) => (a.system === null) - (b.system === null) || a.name.loca
 const fields = p => ({playlist_id: p.playlist_id, system: p.system, name: p.name, description: p.description, privacy: p.privacy,
   item_count: p.items.length, created_at: p.created_at, updated_at: p.updated_at});
 
-function playlistsList(ctx, vis, args, idx) {
+// Each playlist carries its first video (its cover), so a page of playlist cards needs no read per playlist.
+function playlistsList(ctx, vis, args, idx, now) {
   if (args.video_id !== undefined) c.get(idx.videos, args.video_id, 'Video');
-  return {playlists: [...vis.playlists].sort(order).map(p => ({...fields(p),
+  return {playlists: [...vis.playlists].sort(order).map(p => ({...fields(p), cover_video: p.items.length ? c.videoSummary(idx, idx.videos.get(p.items[0].video_id), now) : null,
     contains_video: args.video_id === undefined ? null : p.items.some(i => i.video_id === args.video_id)}))};
 }
 

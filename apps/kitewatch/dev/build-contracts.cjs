@@ -144,6 +144,8 @@ const CHANNEL_REF = obj({channel_id: ID, name: text(100), handle: HANDLE});
 const videoSummaryFields = {video_id: ID, channel_id: ID, channel_name: text(100), title: text(200), duration_s: DURATION, content_level: LEVEL,
   kind: VIDEO_KIND, status: VIDEO_STATUS, published_at: TIME, premiere_at: nullable(TIME), topics: TOPICS};
 const VIDEO_SUMMARY = obj(videoSummaryFields);
+// A search result: the summary with the description and chapters a result row shows (search never returns a deleted video).
+const VIDEO_RESULT = obj({...videoSummaryFields, description: text(5000, 0), chapters: CHAPTERS});
 // A deleted video keeps its title and channel; its description and chapters read null, and unavailable carries the code
 // (video_unavailable) that its chapters and transcript return.
 const VIDEO_FULL = obj({...videoSummaryFields, channel_handle: HANDLE, description: nullable(text(5000, 0)), chapters: nullable(CHAPTERS),
@@ -168,7 +170,7 @@ const FEED_ITEM = obj({position: int(1, 30), video: VIDEO_SUMMARY, reason: FEED_
 const FEEDBACK_OUT = obj({feedback_id: ID, kind: FEEDBACK_KIND, video: nullable(VIDEO_SUMMARY), channel: CHANNEL_REF, created_at: TIME});
 const playlistFields = {playlist_id: ID, system: nullable(WATCH_LATER), name: text(150), description: text(5000, 0), privacy: PRIVACY,
   item_count: COUNT, created_at: TIME, updated_at: TIME};
-const PLAYLIST_SUMMARY = obj({...playlistFields, contains_video: nullable(BOOL)});
+const PLAYLIST_SUMMARY = obj({...playlistFields, cover_video: nullable(VIDEO_SUMMARY), contains_video: nullable(BOOL)});
 const PLAYLIST_FULL = obj({...playlistFields, items: arr(obj({position: int(1, 5000), video: VIDEO_SUMMARY, added_at: TIME}), 5000)});
 const CHANNEL_SINCE_OUT = obj({channel_id: ID, name: text(100), handle: HANDLE, since: TIME});
 const SUPERVISED_OUT = obj({supervised_id: ID, person: PERSON, display_name: text(100), content_level: CHILD_LEVEL, approved_only: BOOL,
@@ -179,6 +181,10 @@ const CHILD_ROW_OUT = obj({row_id: ID, video: VIDEO_SUMMARY, device: DEVICE, wat
 const CHECK_OUT = obj({supervised_id: ID, video_id: ID, channel_id: ID, content_level: LEVEL, visible: BOOL, reason: nullable(BLOCK_REASON)});
 const COMMENT_OUT = obj({comment_id: ID, video_id: ID, video_title: text(200), parent_id: nullable(ID),
   author: obj({person_id: nullable(ID), name: text(100), is_creator: BOOL}), own: BOOL, text: text(10000), posted_at: TIME, reply_count: COUNT});
+// A listed comment with its replies, oldest first (a reply lists none), so a page of comments needs no read per thread.
+const COMMENT_LISTED = obj({comment_id: ID, video_id: ID, video_title: text(200), parent_id: nullable(ID),
+  author: obj({person_id: nullable(ID), name: text(100), is_creator: BOOL}), own: BOOL, text: text(10000), posted_at: TIME, reply_count: COUNT,
+  replies: arr(COMMENT_OUT, 2000)});
 // Every write returns a receipt naming the object; Core adds the App instance's new version (Kitewatch keeps no per-object version).
 const receipt = (actions, objectType) => obj({action: {enum: actions}, object_type: {const: objectType}, object_id: ID});
 
@@ -203,9 +209,9 @@ const tools = [
     'Read one channel: name, handle, topics and description, the account\'s subscription and notice level, any "Don\'t recommend channel" feedback, and its videos newest first (up to limit, default 50; deleted videos are not listed). video_count is the total of those videos; offset (default 0) skips that many of the newest, so pages of limit reach the oldest video. Reading adds no history.',
     true, {channel_id: ID, offset: COUNT, limit: LIMIT(200)}, {channel: CHANNEL_FULL}, ['channel_id']),
   tool(k + 'videos.search',
-    'Search videos by words in the video\'s own title and description (never its topics): whole words, case- and accent-insensitive, where a word also matches its plural (s, es) and a hyphenated term such as yo-yo matches only those words in a row. Optional channel, topic (an exact topic filter), kind and publication range. Videos with every word in the title come first, then those with them only in the description; newest publication first within each (newest first overall without a query). total counts every match; offset (default 0) skips that many, so pages of up to limit (default 20) read to the end. Deleted videos are left out; an announced premiere is listed with status upcoming. With as_supervised_id, only videos that supervised account may see are returned (search as the child).',
+    'Search videos by words in the video\'s own title and description (never its topics): whole words, case- and accent-insensitive, where a word also matches its plural (s, es) and a hyphenated term such as yo-yo matches only those words in a row. Optional channel, topic (an exact topic filter), kind and publication range. Videos with every word in the title come first, then those with them only in the description; newest publication first within each (newest first overall without a query). total counts every match; offset (default 0) skips that many, so pages of up to limit (default 20) read to the end. Each result carries its description and chapters. Deleted videos are left out; an announced premiere is listed with status upcoming. With as_supervised_id, only videos that supervised account may see are returned (search as the child).',
     true, {query: text(200, 0), channel_id: ID, topic: TOPIC, kind: VIDEO_KIND, published_after: TIME, published_before: TIME, as_supervised_id: ID,
-      offset: COUNT, limit: LIMIT(100)}, {total: COUNT, videos: arr(VIDEO_SUMMARY, 100)}, []),
+      offset: COUNT, limit: LIMIT(100)}, {total: COUNT, videos: arr(VIDEO_RESULT, 100)}, []),
   tool(k + 'videos.get',
     'Read one video: channel, title, description, duration, topics, content level (all, 9+, 13+ or 18+), kind (upload or premiere), status (available; upcoming before a premiere starts; deleted), publication and premiere times, and chapters as {start_s, title}. transcript says whether videos.transcript can read it (available), there is none (none), or the video is deleted or not yet premiered (unavailable). A deleted video keeps its title and channel, while its description and chapters read null and unavailable is "video_unavailable", the code its chapters and transcript return. Reading adds no history.',
     true, {video_id: ID}, {video: VIDEO_FULL}),
@@ -234,7 +240,7 @@ const tools = [
     true, {kind: FEEDBACK_KIND}, {feedback: arr(FEEDBACK_OUT, 5000)}, []),
   // W5 Watch Later and playlists
   tool(k + 'playlists.list',
-    'List the account\'s playlists, Watch Later first, with privacy and item count. With video_id, each playlist also says whether it contains that video (for saving a video).',
+    'List the account\'s playlists, Watch Later first, with privacy, item count and the first video (cover_video, null for an empty playlist). With video_id, each playlist also says whether it contains that video (for saving a video).',
     true, {video_id: ID}, {playlists: arr(PLAYLIST_SUMMARY, 200)}, []),
   tool(k + 'playlists.get',
     'Read one playlist with its ordered items, each with the date it was added. A video deleted after it was saved stays in the list with status deleted.',
@@ -252,8 +258,8 @@ const tools = [
     true, {supervised_id: ID, video_id: ID}, {check: CHECK_OUT}),
   // W7 comments
   tool(k + 'comments.list',
-    'List comments newest first. With video_id, the top-level comments on that video (with mine, only the owner\'s); without it, the owner\'s own comments on every video. Each has its author, own (the owner wrote it and can delete it) and reply_count.',
-    true, {video_id: ID, mine: BOOL, limit: LIMIT(200)}, {total: COUNT, comments: arr(COMMENT_OUT, 200)}, []),
+    'List comments newest first. With video_id, the top-level comments on that video (with mine, only the owner\'s); without it, the owner\'s own comments on every video. Each has its author, own (the owner wrote it and can delete it), reply_count and its replies oldest first (as comments.thread gives them; a reply lists none).',
+    true, {video_id: ID, mine: BOOL, limit: LIMIT(200)}, {total: COUNT, comments: arr(COMMENT_LISTED, 200)}, []),
   tool(k + 'comments.thread',
     'Read a comment thread: the top-level comment and its replies, oldest first. Given a reply, returns the thread it sits in.',
     true, {comment_id: ID}, {thread: obj({comment: COMMENT_OUT, replies: arr(COMMENT_OUT, 2000)})}),

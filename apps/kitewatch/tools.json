@@ -612,7 +612,7 @@
   },
   {
     "name": "kitewatch.videos.search",
-    "description": "Search videos by words in the video's own title and description (never its topics): whole words, case- and accent-insensitive, where a word also matches its plural (s, es) and a hyphenated term such as yo-yo matches only those words in a row. Optional channel, topic (an exact topic filter), kind and publication range. Videos with every word in the title come first, then those with them only in the description; newest publication first within each (newest first overall without a query). total counts every match; offset (default 0) skips that many, so pages of up to limit (default 20) read to the end. Deleted videos are left out; an announced premiere is listed with status upcoming. With as_supervised_id, only videos that supervised account may see are returned (search as the child).",
+    "description": "Search videos by words in the video's own title and description (never its topics): whole words, case- and accent-insensitive, where a word also matches its plural (s, es) and a hyphenated term such as yo-yo matches only those words in a row. Optional channel, topic (an exact topic filter), kind and publication range. Videos with every word in the title come first, then those with them only in the description; newest publication first within each (newest first overall without a query). total counts every match; offset (default 0) skips that many, so pages of up to limit (default 20) read to the end. Each result carries its description and chapters. Deleted videos are left out; an announced premiere is listed with status upcoming. With as_supervised_id, only videos that supervised account may see are returned (search as the child).",
     "read_only": true,
     "scope": "kitewatch.videos.search",
     "resource_target": "current account",
@@ -770,6 +770,36 @@
                 },
                 "maxItems": 12,
                 "uniqueItems": true
+              },
+              "description": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 5000
+              },
+              "chapters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "start_s": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "start_s",
+                    "title"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
               }
             },
             "required": [
@@ -783,7 +813,9 @@
               "status",
               "published_at",
               "premiere_at",
-              "topics"
+              "topics",
+              "description",
+              "chapters"
             ],
             "additionalProperties": false
           },
@@ -2315,7 +2347,7 @@
   },
   {
     "name": "kitewatch.playlists.list",
-    "description": "List the account's playlists, Watch Later first, with privacy and item count. With video_id, each playlist also says whether it contains that video (for saving a video).",
+    "description": "List the account's playlists, Watch Later first, with privacy, item count and the first video (cover_video, null for an empty playlist). With video_id, each playlist also says whether it contains that video (for saving a video).",
     "read_only": true,
     "scope": "kitewatch.playlists.list",
     "resource_target": "current account",
@@ -2407,6 +2439,102 @@
                 "type": "string",
                 "format": "date-time"
               },
+              "cover_video": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "video_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "channel_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "channel_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "\\S"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "\\S"
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 86400
+                      },
+                      "content_level": {
+                        "enum": [
+                          "all",
+                          "9+",
+                          "13+",
+                          "18+"
+                        ]
+                      },
+                      "kind": {
+                        "enum": [
+                          "upload",
+                          "premiere"
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "available",
+                          "upcoming",
+                          "deleted"
+                        ]
+                      },
+                      "published_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "premiere_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "topics": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                        },
+                        "maxItems": 12,
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "video_id",
+                      "channel_id",
+                      "channel_name",
+                      "title",
+                      "duration_s",
+                      "content_level",
+                      "kind",
+                      "status",
+                      "published_at",
+                      "premiere_at",
+                      "topics"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "contains_video": {
                 "anyOf": [
                   {
@@ -2427,6 +2555,7 @@
               "item_count",
               "created_at",
               "updated_at",
+              "cover_video",
               "contains_video"
             ],
             "additionalProperties": false
@@ -3249,7 +3378,7 @@
   },
   {
     "name": "kitewatch.comments.list",
-    "description": "List comments newest first. With video_id, the top-level comments on that video (with mine, only the owner's); without it, the owner's own comments on every video. Each has its author, own (the owner wrote it and can delete it) and reply_count.",
+    "description": "List comments newest first. With video_id, the top-level comments on that video (with mine, only the owner's); without it, the owner's own comments on every video. Each has its author, own (the owner wrote it and can delete it), reply_count and its replies oldest first (as comments.thread gives them; a reply lists none).",
     "read_only": true,
     "scope": "kitewatch.comments.list",
     "resource_target": "current account",
@@ -3382,6 +3511,101 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 1000000
+              },
+              "replies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "comment_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "video_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "video_title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "parent_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "author": {
+                      "type": "object",
+                      "properties": {
+                        "person_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "\\S"
+                        },
+                        "is_creator": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "person_id",
+                        "name",
+                        "is_creator"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "own": {
+                      "type": "boolean"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000,
+                      "pattern": "\\S"
+                    },
+                    "posted_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "reply_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    }
+                  },
+                  "required": [
+                    "comment_id",
+                    "video_id",
+                    "video_title",
+                    "parent_id",
+                    "author",
+                    "own",
+                    "text",
+                    "posted_at",
+                    "reply_count"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 2000
               }
             },
             "required": [
@@ -3393,7 +3617,8 @@
               "own",
               "text",
               "posted_at",
-              "reply_count"
+              "reply_count",
+              "replies"
             ],
             "additionalProperties": false
           },

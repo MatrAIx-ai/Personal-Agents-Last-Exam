@@ -66,7 +66,8 @@ function videosSearch(ctx, vis, args, idx, now) {
   const inTitle = v => c.matchesWords(args.query, [v.title]);
   const ranked = args.query ? [...found.filter(inTitle), ...found.filter(v => !inTitle(v))] : found;
   const offset = args.offset ?? 0;
-  return {total: ranked.length, videos: ranked.slice(offset, offset + (args.limit ?? 20)).map(v => c.videoSummary(idx, v, now))};
+  // Each result carries its description and chapters, as a result row shows them, so a page needs no read per result.
+  return {total: ranked.length, videos: ranked.slice(offset, offset + (args.limit ?? 20)).map(v => ({...c.videoSummary(idx, v, now), description: v.description, chapters: copy(v.chapters)}))};
 }
 
 const videosGet = (ctx, vis, args, idx, now) => ({video: c.videoFull(idx, vis, c.get(idx.videos, args.video_id, 'Video'), now)});

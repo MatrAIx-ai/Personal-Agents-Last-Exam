@@ -1546,3 +1546,55 @@ test('Text residue: titles carry no file residue and descriptions no glued line,
     assert.ok(!/\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)_ \d|\b(?:[A-Z]_){2,} /.test(d), 'a "_" for an abbreviation\'s full stop: ' + v.video_id + ' ' + d);
   }
 });
+
+// ---- Channel descriptions: only licensed source text ----
+test('Channel descriptions: the 17 PeerTube channels show none (their owners\' text carries no licence; only the videos do), and the 9 organisation channels keep Wikidata\'s CC0 description, in both seeds and through channels.get', () => {
+  const real = require('../data/real/channels.json').channels;
+  const pt = real.filter(c => c.source.kind === 'peertube'), org = real.filter(c => c.source.kind === 'wikidata');
+  assert.equal(pt.length, 17); assert.equal(org.length, 9);
+  const capitalised = s => s[0].toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.');
+  for (const [seed, bindingFile] of [[require('../data/evaluation/seed.json'), '../data/evaluation/binding.json'], [require('../data/evaluation/joss/seed.json'), '../data/evaluation/joss/binding.json']]) {
+    const byId = new Map(seed.channels.map(c => [c.channel_id, c]));
+    for (const c of pt) assert.equal(byId.get(c.channel_id).description, '', 'no description: ' + c.channel_id);
+    for (const c of org) { assert.ok(c.wikidata_description); assert.equal(byId.get(c.channel_id).description, capitalised(c.wikidata_description), c.channel_id); }
+    const f = fixture({seed, binding: require(bindingFile), virtual_now: require('../data/evaluation/clock.json').initial_time, logging: false});
+    assert.equal(f.call('kitewatch.channels.get', {channel_id: pt[0].channel_id, limit: 1}).channel.description, '');
+    assert.equal(f.call('kitewatch.channels.get', {channel_id: 'ch-nasa-jpl', limit: 1}).channel.description, 'Research and development center and NASA field center in California, United States.');
+  }
+});
+
+// ---- List outputs carry what a row shows, so a page reads nothing per row (added fields only) ----
+test('Lists carry their rows\' own fields: search results their description and chapters, playlists their first video (cover_video), comments their replies; each equals the per-item read, also after writes', () => {
+  const seed = require('../data/evaluation/seed.json'), clock = require('../data/evaluation/clock.json').initial_time;
+  const f = fixture({seed, binding: require('../data/evaluation/binding.json'), virtual_now: clock, logging: false});
+  const K = n => 'kitewatch.' + n;
+  // Search: every result's description and chapters are videos.get's; no summary field is removed or renamed.
+  const found = [...f.call(K('videos.search'), {query: 'space', limit: 40}).videos, ...f.call(K('videos.search'), {query: 'QGIS', limit: 20}).videos];
+  assert.ok(found.length === 60 && found.some(v => v.chapters.length) && found.some(v => v.description));
+  for (const v of found) {
+    const full = f.call(K('videos.get'), {video_id: v.video_id}).video;
+    assert.equal(v.description, full.description, v.video_id); assert.deepEqual(v.chapters, full.chapters, v.video_id);
+    for (const k of ['video_id', 'channel_id', 'channel_name', 'title', 'duration_s', 'content_level', 'kind', 'status', 'published_at', 'premiere_at', 'topics']) assert.ok(k in v, k);
+  }
+  // Playlists: cover_video is the first item of playlists.get, and null for an empty playlist; it follows a reorder and a new playlist.
+  const covers = () => f.call(K('playlists.list')).playlists;
+  const same = () => { for (const p of covers()) { const items = f.call(K('playlists.get'), {playlist_id: p.playlist_id}).playlist.items;
+    assert.deepEqual(p.cover_video, items.length ? items[0].video : null, p.playlist_id); } };
+  same();
+  const busy = covers().find(p => p.item_count >= 2), items = f.call(K('playlists.get'), {playlist_id: busy.playlist_id}).playlist.items.map(i => i.video.video_id);
+  f.call(K('playlists.update'), {id: busy.playlist_id, patch: {video_ids: [...items.slice(1), items[0]]}});
+  assert.equal(covers().find(p => p.playlist_id === busy.playlist_id).cover_video.video_id, items[1]);
+  const empty = f.call(K('playlists.create'), {name: 'Empty for the cover test'}).receipt.object_id;
+  assert.equal(covers().find(p => p.playlist_id === empty).cover_video, null);
+  same();
+  // Comments: each listed comment's replies are comments.thread's, oldest first; a new reply shows at once, and a deleted one goes.
+  const withReplies = seed.comments.find(c => c.parent_id && seed.comments.some(x => x.comment_id === c.parent_id && x.parent_id === null));
+  const parent = seed.comments.find(c => c.comment_id === withReplies.parent_id);
+  const listed = () => f.call(K('comments.list'), {video_id: parent.video_id, limit: 200}).comments;
+  const check = () => { for (const c of listed()) assert.deepEqual(c.replies, f.call(K('comments.thread'), {comment_id: c.comment_id}).thread.replies, c.comment_id); };
+  check();
+  const mine = f.call(K('comments.post'), {video_id: parent.video_id, parent_id: parent.comment_id, text: 'A reply for the list test.'}).receipt.object_id;
+  assert.ok(listed().find(c => c.comment_id === parent.comment_id).replies.some(r => r.comment_id === mine)); check();
+  f.call(K('comments.delete'), {id: mine});
+  assert.ok(!listed().find(c => c.comment_id === parent.comment_id).replies.some(r => r.comment_id === mine)); check();
+});
