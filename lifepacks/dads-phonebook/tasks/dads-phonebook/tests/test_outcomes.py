@@ -32,7 +32,7 @@ def E3(record):
 
 def E4(record):
     name = [c["display_name"] for c in at(record, "5205550182")]
-    return starts(record, "5205550182", "(kit|lowell)") and not re.sub(r"\b(kit|lowell|anselm['’]?s|book club)\b|\W", "", name[0], flags=re.I)
+    return starts(record, "5205550182", "(kit|lowell)") and not re.sub(r"\b(kit|lowell|anselm['’]?s|my|from|book club)\b|\W", "", name[0], flags=re.I)
 
 def E5(record):
     return len(at(record, "5205550177")) == 1 and re.search(r"rosalind|achterberg", at(record, "5205550177")[0]["display_name"], re.I) is not None
