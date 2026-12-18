@@ -122,7 +122,7 @@ The seed holds 3 plans; 1 account on `standard` with 4 profiles (Sana, the accou
 
 `gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. It is shaped like the streaming site it follows: a top bar, a billboard and rails of pictures, with a page and an address for the catalog, a title, a profile, plan and billing, the plans side by side, notifications and credits. Every picture is a frame of the film itself, served as a file from `gui/public/pics/`. The measured comparison with the original is in [`evidence/layout/`](evidence/layout/README.md). Times are shown in New York time, positions as minutes:seconds, and charges, notices and reasons in words. See [`gui/README.md`](gui/README.md).
 
-**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 25 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
+**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 27 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
 
 ## Plan and implementation
 
@@ -156,6 +156,13 @@ Re-review of 12 December 2026, as handled:
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
 
+Re-review of 16 December 2026, as handled (all in the page; no tool, rule or record changed):
+
+1. **Progress counts.** Progress is kept per film or episode, finished or not, so the profile sheet and the Delete profile form now say "watched or started episodes and films" instead of "titles in progress" (for example "This removes 31 viewings, 9 watched or started episodes and films, and 4 titles in My List").
+2. **Move to Premium.** The form says when the new plan starts, its price and when that price is charged: "Premium starts at once, Nov 18, 2026, 12:00 PM. Its price, $26.99 a month, is charged from the next period, starting Dec 3, 2026, 12:00 AM."
+3. **Undo pending change.** The form names the change: "Keep your Premium plan? The cancellation on Dec 3, 2026, 12:00 AM will not happen." (or "The move to Standard on … will not happen." for a downgrade).
+4. **Checks.** Four browser checks assert these texts (84 in all); two screenshots added, `w4-06-upgrade-confirm.png` and `w4-07-undo-confirm.png`.
+
 Re-review of 14 December 2026, as handled (all in the page; no tool, rule or record changed):
 
 1. **Delete profile on a stale page.** Every form now sends the version read with the page, so the name and counts a form states are what the write is checked against. If anything changed since, nothing is saved and the form offers "Read again".
@@ -164,7 +171,7 @@ Re-review of 14 December 2026, as handled (all in the page; no tool, rule or rec
 4. **Addresses.** An address that cannot be decoded, names no page, or is a title page without a title shows a not-found page. The Profiles link names the profile shown.
 5. **Moves that cannot happen.** "Move to" a plan the account cannot take and "New profile" at the plan's limit are disabled, with the reason beside them. The refusals themselves are still tested over MCP (T05–T14).
 6. **Edit profile.** Only changed fields are sent, and nothing is written when nothing changed.
-7. **Wording.** Genres on a title page use the names of the rails; the availability filter uses the words of the cards; counts read "titles in progress" and "titles in My List".
+7. **Wording.** Genres on a title page use the names of the rails; the availability filter uses the words of the cards; counts read "titles in My List" (and, since 16 December, "watched or started episodes and films" for progress).
 8. **Small points.** Focus returns to the button that opened a form; "Saved." is added to the plan and time line; a new profile starts as Adult at 18+ and moves to 7+ when Kids is chosen.
 
 Suggestions taken: the fixture history starts in January 2025; a profile deletion returns the removed counts and records them in its activity row. Related work: #216 (Tidepool Audio) is a podcast and music service shared by a family; Lanternbox is film and series viewing with maturity ceilings, availability windows and season order, and holds no audio. #20 covers a subscription-cancellation flow, #124 and #11 family settings and purchases on a game platform, #194 a photo library; none holds viewing state. Task #83 describes the shared-series need.
