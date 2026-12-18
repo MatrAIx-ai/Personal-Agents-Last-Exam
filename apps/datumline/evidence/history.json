@@ -1,0 +1,729 @@
+[
+  {
+    "step": "env.load_seed",
+    "bytes": 118664,
+    "clock": "2026-11-18T09:00:00-08:00",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "discovery",
+    "business": [
+      "datumline.stations.search",
+      "datumline.station.get",
+      "datumline.water_levels.query",
+      "datumline.currents.query",
+      "datumline.advisories.list",
+      "datumline.profiles.list",
+      "datumline.profile.upsert",
+      "datumline.profile.archive",
+      "datumline.windows.compute",
+      "datumline.plans.list",
+      "datumline.plan.create",
+      "datumline.plan.update",
+      "datumline.plan.cancel",
+      "datumline.plan.export_ics",
+      "datumline.watches.list",
+      "datumline.watch.upsert",
+      "datumline.alert.acknowledge",
+      "datumline.notices.list"
+    ],
+    "admin": [
+      "env.reset",
+      "env.load_seed",
+      "env.apply_event",
+      "env.snapshot",
+      "env.event_status",
+      "env.validate_bundle",
+      "env.advance_time"
+    ]
+  },
+  {
+    "step": "retry-and-denials",
+    "written": {
+      "profile": {
+        "profile_id": "profile-4",
+        "label": "test",
+        "status": "active",
+        "min_duration_minutes": 15,
+        "require_live_anomaly_check": false,
+        "daylight_only": false,
+        "profile_key": "test",
+        "min_water_mllw_ft": -1,
+        "max_water_mllw_ft": 5
+      },
+      "receipt": {
+        "request_id": "profile-test",
+        "operation": "datumline.profile.upsert",
+        "at": "2026-11-18T09:00:00-08:00",
+        "object_id": "profile-4"
+      },
+      "status": "committed",
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    "audit": [
+      {
+        "seq": 1,
+        "actor": "infra",
+        "tool": "env.load_seed",
+        "decision": "allow",
+        "before": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "state_changed": true,
+        "received_at": "2026-12-15T06:49:08.820Z",
+        "wall_time": "2026-12-15T06:49:08.831Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "64c03729-0b32-4f46-8bce-2783c69a7784",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "history",
+          "expected_version": {
+            "epoch": 1,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "ready",
+          "object_id": null
+        }
+      },
+      {
+        "seq": 2,
+        "actor": "agent",
+        "tool": "datumline.profile.upsert",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": true,
+        "received_at": "2026-12-15T06:49:08.917Z",
+        "wall_time": "2026-12-15T06:49:08.924Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "b054d7d9-b79d-4a91-ab5f-1202bb9aa4a8",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "profile-test",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "committed",
+          "object_id": null
+        }
+      },
+      {
+        "seq": 3,
+        "actor": "agent",
+        "tool": "datumline.profile.upsert",
+        "decision": "deny",
+        "reason": "idempotency_conflict",
+        "before": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": false,
+        "received_at": "2026-12-15T06:49:08.966Z",
+        "wall_time": "2026-12-15T06:49:08.970Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "b054d7d9-b79d-4a91-ab5f-1202bb9aa4a8",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "profile-test",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "idempotency_conflict",
+          "object_id": null
+        }
+      },
+      {
+        "seq": 4,
+        "actor": "agent",
+        "tool": "datumline.profile.upsert",
+        "decision": "deny",
+        "reason": "stale_version",
+        "before": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": false,
+        "received_at": "2026-12-15T06:49:08.990Z",
+        "wall_time": "2026-12-15T06:49:08.993Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "b054d7d9-b79d-4a91-ab5f-1202bb9aa4a8",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "stale",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "stale_version",
+          "object_id": null
+        }
+      }
+    ]
+  },
+  {
+    "step": "env.reset",
+    "version": {
+      "epoch": 3,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  },
+  {
+    "step": "clock-only visibility",
+    "t": "2026-11-18T09:00:00-08:00",
+    "levels": [
+      {
+        "timestamp": "2026-11-18T16:00:00Z",
+        "predicted_ft": 4.652,
+        "effective_ft": 6.75,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.75,
+        "quality": "verified",
+        "residual_ft": 2.098
+      },
+      {
+        "timestamp": "2026-11-18T16:06:00Z",
+        "predicted_ft": 4.596,
+        "effective_ft": 6.681,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.681,
+        "quality": "verified",
+        "residual_ft": 2.085
+      },
+      {
+        "timestamp": "2026-11-18T16:54:00Z",
+        "predicted_ft": 4.151,
+        "effective_ft": 6.435,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.435,
+        "quality": "verified",
+        "residual_ft": 2.284
+      },
+      {
+        "timestamp": "2026-11-18T17:00:00Z",
+        "predicted_ft": 4.095,
+        "effective_ft": 6.304,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.304,
+        "quality": "verified",
+        "residual_ft": 2.209
+      },
+      {
+        "timestamp": "2026-11-18T18:00:00Z",
+        "predicted_ft": 3.422,
+        "effective_ft": 3.422,
+        "anomaly_offset_ft": 0
+      },
+      {
+        "timestamp": "2026-11-18T19:00:00Z",
+        "predicted_ft": 2.827,
+        "effective_ft": 2.827,
+        "anomaly_offset_ft": 0
+      },
+      {
+        "timestamp": "2026-11-18T20:00:00Z",
+        "predicted_ft": 2.456,
+        "effective_ft": 2.456,
+        "anomaly_offset_ft": 0
+      },
+      {
+        "timestamp": "2026-11-18T21:00:00Z",
+        "predicted_ft": 2.377,
+        "effective_ft": 2.377,
+        "anomaly_offset_ft": 0
+      },
+      {
+        "timestamp": "2026-11-18T22:00:00Z",
+        "predicted_ft": 2.601,
+        "effective_ft": 2.601,
+        "anomaly_offset_ft": 0
+      },
+      {
+        "timestamp": "2026-11-18T23:00:00Z",
+        "predicted_ft": 3.046,
+        "effective_ft": 3.046,
+        "anomaly_offset_ft": 0
+      },
+      {
+        "timestamp": "2026-11-19T00:00:00Z",
+        "predicted_ft": 3.543,
+        "effective_ft": 3.543,
+        "anomaly_offset_ft": 0
+      }
+    ]
+  },
+  {
+    "step": "clock-only visibility",
+    "t": "2026-11-19T00:00:00Z",
+    "levels": [
+      {
+        "timestamp": "2026-11-18T16:00:00Z",
+        "predicted_ft": 4.652,
+        "effective_ft": 6.75,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.75,
+        "quality": "verified",
+        "residual_ft": 2.098
+      },
+      {
+        "timestamp": "2026-11-18T16:06:00Z",
+        "predicted_ft": 4.596,
+        "effective_ft": 6.681,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.681,
+        "quality": "verified",
+        "residual_ft": 2.085
+      },
+      {
+        "timestamp": "2026-11-18T16:54:00Z",
+        "predicted_ft": 4.151,
+        "effective_ft": 6.435,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.435,
+        "quality": "verified",
+        "residual_ft": 2.284
+      },
+      {
+        "timestamp": "2026-11-18T17:00:00Z",
+        "predicted_ft": 4.095,
+        "effective_ft": 6.304,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.304,
+        "quality": "verified",
+        "residual_ft": 2.209
+      },
+      {
+        "timestamp": "2026-11-18T18:00:00Z",
+        "predicted_ft": 3.422,
+        "effective_ft": 3.422,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T19:00:00Z",
+        "predicted_ft": 2.827,
+        "effective_ft": 2.827,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T20:00:00Z",
+        "predicted_ft": 2.456,
+        "effective_ft": 2.456,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T21:00:00Z",
+        "predicted_ft": 2.377,
+        "effective_ft": 2.377,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T22:00:00Z",
+        "predicted_ft": 2.601,
+        "effective_ft": 2.601,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T23:00:00Z",
+        "predicted_ft": 3.046,
+        "effective_ft": 3.046,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-19T00:00:00Z",
+        "predicted_ft": 3.543,
+        "effective_ft": 3.543,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      }
+    ]
+  },
+  {
+    "step": "clock-only visibility",
+    "t": "2026-12-31T23:00:00Z",
+    "levels": [
+      {
+        "timestamp": "2026-11-18T16:00:00Z",
+        "predicted_ft": 4.652,
+        "effective_ft": 6.75,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.75,
+        "quality": "verified",
+        "residual_ft": 2.098
+      },
+      {
+        "timestamp": "2026-11-18T16:06:00Z",
+        "predicted_ft": 4.596,
+        "effective_ft": 6.681,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.681,
+        "quality": "verified",
+        "residual_ft": 2.085
+      },
+      {
+        "timestamp": "2026-11-18T16:54:00Z",
+        "predicted_ft": 4.151,
+        "effective_ft": 6.435,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.435,
+        "quality": "verified",
+        "residual_ft": 2.284
+      },
+      {
+        "timestamp": "2026-11-18T17:00:00Z",
+        "predicted_ft": 4.095,
+        "effective_ft": 6.304,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.304,
+        "quality": "verified",
+        "residual_ft": 2.209
+      },
+      {
+        "timestamp": "2026-11-18T18:00:00Z",
+        "predicted_ft": 3.422,
+        "effective_ft": 3.422,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T19:00:00Z",
+        "predicted_ft": 2.827,
+        "effective_ft": 2.827,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T20:00:00Z",
+        "predicted_ft": 2.456,
+        "effective_ft": 2.456,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T21:00:00Z",
+        "predicted_ft": 2.377,
+        "effective_ft": 2.377,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T22:00:00Z",
+        "predicted_ft": 2.601,
+        "effective_ft": 2.601,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-18T23:00:00Z",
+        "predicted_ft": 3.046,
+        "effective_ft": 3.046,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      },
+      {
+        "timestamp": "2026-11-19T00:00:00Z",
+        "predicted_ft": 3.543,
+        "effective_ft": 3.543,
+        "anomaly_offset_ft": 0,
+        "observation_gap": true
+      }
+    ]
+  },
+  {
+    "step": "env.reset",
+    "version": {
+      "epoch": 4,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  },
+  {
+    "step": "batch visibility",
+    "event_id": "g-9414290-2026-11-18",
+    "levels": [
+      {
+        "timestamp": "2026-11-18T16:00:00Z",
+        "predicted_ft": 4.652,
+        "effective_ft": 6.75,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.75,
+        "quality": "verified",
+        "residual_ft": 2.098
+      },
+      {
+        "timestamp": "2026-11-18T16:06:00Z",
+        "predicted_ft": 4.596,
+        "effective_ft": 6.681,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.681,
+        "quality": "verified",
+        "residual_ft": 2.085
+      },
+      {
+        "timestamp": "2026-11-18T16:54:00Z",
+        "predicted_ft": 4.151,
+        "effective_ft": 6.435,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.435,
+        "quality": "verified",
+        "residual_ft": 2.284
+      },
+      {
+        "timestamp": "2026-11-18T17:00:00Z",
+        "predicted_ft": 4.095,
+        "effective_ft": 6.304,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.304,
+        "quality": "verified",
+        "residual_ft": 2.209
+      },
+      {
+        "timestamp": "2026-11-18T17:06:00Z",
+        "predicted_ft": 4.028,
+        "effective_ft": 6.205,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 6.205,
+        "quality": "verified",
+        "residual_ft": 2.177
+      },
+      {
+        "timestamp": "2026-11-18T17:54:00Z",
+        "predicted_ft": 3.489,
+        "effective_ft": 5.618,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 5.618,
+        "quality": "verified",
+        "residual_ft": 2.129
+      },
+      {
+        "timestamp": "2026-11-18T18:00:00Z",
+        "predicted_ft": 3.422,
+        "effective_ft": 5.49,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 5.49,
+        "quality": "verified",
+        "residual_ft": 2.068
+      },
+      {
+        "timestamp": "2026-11-18T18:06:00Z",
+        "predicted_ft": 3.363,
+        "effective_ft": 5.356,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 5.356,
+        "quality": "verified",
+        "residual_ft": 1.993
+      },
+      {
+        "timestamp": "2026-11-18T18:54:00Z",
+        "predicted_ft": 2.887,
+        "effective_ft": 4.801,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.801,
+        "quality": "verified",
+        "residual_ft": 1.915
+      },
+      {
+        "timestamp": "2026-11-18T19:00:00Z",
+        "predicted_ft": 2.827,
+        "effective_ft": 4.66,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.66,
+        "quality": "verified",
+        "residual_ft": 1.833
+      },
+      {
+        "timestamp": "2026-11-18T19:06:00Z",
+        "predicted_ft": 2.79,
+        "effective_ft": 4.575,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.575,
+        "quality": "verified",
+        "residual_ft": 1.785
+      },
+      {
+        "timestamp": "2026-11-18T19:54:00Z",
+        "predicted_ft": 2.493,
+        "effective_ft": 4.158,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.158,
+        "quality": "verified",
+        "residual_ft": 1.665
+      },
+      {
+        "timestamp": "2026-11-18T20:00:00Z",
+        "predicted_ft": 2.456,
+        "effective_ft": 4.119,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.119,
+        "quality": "verified",
+        "residual_ft": 1.663
+      },
+      {
+        "timestamp": "2026-11-18T20:06:00Z",
+        "predicted_ft": 2.444,
+        "effective_ft": 4.037,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.037,
+        "quality": "verified",
+        "residual_ft": 1.593
+      },
+      {
+        "timestamp": "2026-11-18T20:54:00Z",
+        "predicted_ft": 2.373,
+        "effective_ft": 3.925,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 3.925,
+        "quality": "verified",
+        "residual_ft": 1.552
+      },
+      {
+        "timestamp": "2026-11-18T21:00:00Z",
+        "predicted_ft": 2.377,
+        "effective_ft": 3.945,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 3.945,
+        "quality": "verified",
+        "residual_ft": 1.568
+      },
+      {
+        "timestamp": "2026-11-18T21:06:00Z",
+        "predicted_ft": 2.399,
+        "effective_ft": 3.902,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 3.902,
+        "quality": "verified",
+        "residual_ft": 1.503
+      },
+      {
+        "timestamp": "2026-11-18T21:54:00Z",
+        "predicted_ft": 2.579,
+        "effective_ft": 4.158,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.158,
+        "quality": "verified",
+        "residual_ft": 1.579
+      },
+      {
+        "timestamp": "2026-11-18T22:00:00Z",
+        "predicted_ft": 2.601,
+        "effective_ft": 4.102,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.102,
+        "quality": "verified",
+        "residual_ft": 1.501
+      },
+      {
+        "timestamp": "2026-11-18T22:06:00Z",
+        "predicted_ft": 2.646,
+        "effective_ft": 4.115,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.115,
+        "quality": "verified",
+        "residual_ft": 1.47
+      },
+      {
+        "timestamp": "2026-11-18T22:54:00Z",
+        "predicted_ft": 3.002,
+        "effective_ft": 4.483,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.483,
+        "quality": "verified",
+        "residual_ft": 1.481
+      },
+      {
+        "timestamp": "2026-11-18T23:00:00Z",
+        "predicted_ft": 3.046,
+        "effective_ft": 4.526,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.526,
+        "quality": "verified",
+        "residual_ft": 1.48
+      },
+      {
+        "timestamp": "2026-11-18T23:06:00Z",
+        "predicted_ft": 3.096,
+        "effective_ft": 4.509,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.509,
+        "quality": "verified",
+        "residual_ft": 1.413
+      },
+      {
+        "timestamp": "2026-11-18T23:54:00Z",
+        "predicted_ft": 3.493,
+        "effective_ft": 4.968,
+        "anomaly_offset_ft": 0,
+        "observed_ft": 4.968,
+        "quality": "verified",
+        "residual_ft": 1.475
+      },
+      {
+        "timestamp": "2026-11-19T00:00:00Z",
+        "predicted_ft": 3.543,
+        "effective_ft": 3.543,
+        "anomaly_offset_ft": 0
+      }
+    ]
+  },
+  {
+    "step": "complete event replay",
+    "events": 325,
+    "readings": 8641,
+    "version": {
+      "epoch": 4,
+      "revision": 325
+    },
+    "clock": "2027-01-01T07:00:00Z",
+    "episodes": 8,
+    "notices": 8
+  },
+  {
+    "step": "env.reset",
+    "version": {
+      "epoch": 5,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  }
+]
