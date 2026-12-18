@@ -1,6 +1,7 @@
 'use strict';
 // Browser helpers for the Morselog GUI tests: a page that records its console errors and its /api/call traffic,
-// a wait for "the GUI is idle" (no call in flight, page rendered), and an ordered screenshot sequence writer
+// a wait for "the GUI is idle" (no call in flight, page rendered) that also checks the page for stray "null",
+// "undefined" and "NaN" text, and an ordered screenshot sequence writer
 // (evidence/sequences/<workflow>/NN-<step>.png plus steps.md with the action, the MCP call, the record id and
 // version, and the receipt of each step). Screenshots are re-encoded losslessly (support/png.cjs) before writing.
 const fs = require('node:fs');
@@ -18,11 +19,12 @@ async function launch() {
 }
 
 // A page with bookkeeping. `calls` lists every /api/call as {name, args, result}; `errors` every console error and
-// page error (allowed ones are those raised while page.expectNetworkErrors is set, by tests that cut a connection).
+// page error (allowed ones are those raised while page.expectNetworkErrors is set, by tests that cut a connection);
+// `strays` every stray "null", "undefined" or "NaN" text seen when the GUI settled (see strayText).
 async function openPage(context, url) {
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
-  const state = {inflight: 0, last: Date.now(), calls: [], errors: [], allowNet: false};
+  const state = {inflight: 0, last: Date.now(), calls: [], errors: [], strays: [], allowNet: false};
   page.morselog = state;
   page.on('console', m => {
     if (m.type() !== 'error') return;
@@ -50,7 +52,34 @@ async function openPage(context, url) {
   return page;
 }
 
-// The GUI is idle when no call is in flight for a short quiet period and the router has finished rendering.
+// Text no page or dialog may show: a null or undefined child that the DOM turned into the word ("null"), a missing
+// field joined into a sentence ("from undefined"), or a number that went wrong ("NaN kcal"). Checked: every text
+// node that is drawn (it has a layout box, or it is an <option> label) in the page and in every open dialog, and the
+// values of the inputs. Returns one line per finding, naming the dialog or page and the element.
+function strayText(page) {
+  return page.evaluate(() => {
+    const bad = t => /\b(null|undefined)\b/.test(t) || t.includes('NaN');
+    const where = el => {
+      const d = el.closest('dialog'), title = d && d.querySelector('.modal-title');
+      const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '';
+      return location.pathname + location.search + ' ' + (title ? 'dialog “' + title.textContent + '”' : 'page') + ' <' + el.tagName.toLowerCase() + cls + '>';
+    };
+    const out = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const t = n.nodeValue.trim(), el = n.parentElement;
+      if (!t || !el || !bad(t) || el.closest('script, style, template')) continue;
+      if (el.closest('option') || el.getClientRects().length) out.push(where(el) + ': ' + JSON.stringify(t.slice(0, 120)));
+    }
+    for (const el of document.querySelectorAll('input, textarea')) {
+      if (el.type !== 'hidden' && bad(el.value)) out.push(where(el) + ' value: ' + JSON.stringify(el.value.slice(0, 120)));
+    }
+    return out;
+  }).catch(() => []);
+}
+
+// The GUI is idle when no call is in flight for a short quiet period and the router has finished rendering. The
+// settled page is then checked for stray text; findings are kept on page.morselog.strays.
 async function idle(page, quiet = 350) {
   const s = page.morselog;
   const t0 = Date.now();
@@ -59,7 +88,10 @@ async function idle(page, quiet = 350) {
     const ready = await page.evaluate(() => document.body.dataset.ready === 'true' &&
       document.getElementById('page') && document.getElementById('page').getAttribute('aria-busy') === 'false' &&
       !document.querySelector('dialog[aria-busy="true"]')).catch(() => false);
-    if (ready && s.inflight === 0 && Date.now() - s.last >= quiet) return;
+    if (ready && s.inflight === 0 && Date.now() - s.last >= quiet) {
+      for (const x of await strayText(page)) if (!s.strays.includes(x)) s.strays.push(x);
+      return;
+    }
     await page.waitForTimeout(100);
   }
 }
@@ -152,4 +184,4 @@ class Sequence {
   }
 }
 
-module.exports = {launch, openPage, idle, visit, mark, callsSince, writesSince, Sequence, VIEWPORT, EVIDENCE};
+module.exports = {launch, openPage, idle, visit, mark, callsSince, writesSince, strayText, Sequence, VIEWPORT, EVIDENCE};

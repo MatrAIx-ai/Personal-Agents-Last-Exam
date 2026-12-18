@@ -1,7 +1,7 @@
 // The page frame: the dark navigation rail with expandable groups, and the main area with its top strip (page
 // title, today, and the account's name as the App reports it).
 import {h, icon, link} from './dom.js';
-import {LATER} from './meta.js';
+import {LATER, NOT_OFFERED, reason} from './meta.js';
 import {dateMedium, setZone} from './format.js';
 
 const choice = new Map();        // group id -> expanded, for groups the person toggled in this page session
@@ -22,22 +22,25 @@ function setGroup(id, expanded) {
   g.querySelector('.nav-chev').src = '/icons/' + (expanded ? 'chevron-up' : 'chevron-down') + '.svg';
   g.classList.toggle('is-open', expanded);
 }
-const later = label => h('span', {class: 'nav-subitem is-disabled', 'aria-disabled': 'true', title: LATER}, label);
+// A rail item that is not in v1: its title is the reason, and it points at the group's note that states it.
+const off = (label, why, note) => h('span', {class: 'nav-subitem is-disabled', 'aria-disabled': 'true', title: why, 'aria-describedby': note}, label);
 
 export function buildShell() {
   const rail = h('aside', {class: 'rail', 'aria-label': 'Morselog navigation'},
     link('/diary', {class: 'brand', 'aria-label': 'Morselog diary'}, icon('logo', 'brand-mark'), h('span', {class: 'brand-name'}, 'Morselog')),
     h('nav', {class: 'rail-nav'},
       link('/diary', {class: 'nav-item', dataset: {nav: 'diary'}}, icon('nav-diary', 'nav-icon'), h('span', {}, 'Diary')),
-      group('trends', 'Trends', 'nav-trends', [later('Charts'), later('Nutrition Report'), later('Food Report'),
-        h('p', {class: 'nav-note'}, 'Trends and reports: ' + LATER.toLowerCase() + '.')]),
+      group('trends', 'Trends', 'nav-trends', [off('Charts', LATER, 'nav-trends-later'), off('Nutrition Report', LATER, 'nav-trends-later'),
+        off('Food Report', LATER, 'nav-trends-later'),
+        h('p', {class: 'nav-note', id: 'nav-trends-later'}, reason('Trends and reports', LATER))]),
       group('foods', 'Foods', 'nav-foods', [
         link('/foods/custom', {class: 'nav-subitem', dataset: {nav: 'custom-foods'}}, 'Custom Foods'),
         link('/foods/recipes', {class: 'nav-subitem', dataset: {nav: 'recipes'}}, 'Custom Recipes')]),
       group('more', 'More', 'nav-more', [
         link('/targets', {class: 'nav-subitem', dataset: {nav: 'targets'}}, 'Targets'),
-        later('Exercise'), later('Fasting'), later('Sharing'),
-        h('p', {class: 'nav-note'}, 'Exercise, fasting and sharing: ' + LATER.toLowerCase() + '.')]),
+        off('Exercise', LATER, 'nav-more-later'), off('Fasting', NOT_OFFERED, 'nav-more-off'), off('Sharing', LATER, 'nav-more-later'),
+        h('p', {class: 'nav-note'}, h('span', {id: 'nav-more-later'}, reason('Exercise and sharing', LATER)), ' ',
+          h('span', {id: 'nav-more-off'}, reason('Fasting', NOT_OFFERED)))]),
       group('about', 'About', 'nav-about', [
         h('p', {class: 'nav-text'}, 'Morselog 1.0, a nutrition diary. Food data: USDA FoodData Central (public domain). Default targets: Dietary Guidelines for Americans and NIH ODS fact sheets.')])));
   const todayChip = h('span', {class: 'today-chip', hidden: true});

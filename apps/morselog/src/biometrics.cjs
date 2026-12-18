@@ -2,7 +2,7 @@
 // Biometrics: weight, blood pressure and glucose readings. Values are checked against data/plausibility.json
 // in the unit given, stored in that original unit, and converted exactly when read.
 const data = require('./data.cjs');
-const {fail, nextId, checkRange, localDate, round, log} = require('./common.cjs');
+const {fail, nextId, idNumber, checkRange, localDate, round, log} = require('./common.cjs');
 
 const KG_PER_LB = 0.45359237;
 const MGDL_PER_MMOLL = 18.0182;
@@ -120,6 +120,8 @@ function importReadings(ctx, state, event) {
   const {device_label, readings} = event.payload, ids = new Set(state.biometrics.map(b => b.id)), batch = [];
   for (const r of readings) {
     if (ids.has(r.reading_id)) fail('invalid_event', 'A reading in the batch reuses an existing reading ID.');
+    // IDs in the App's own bio-NNNNNN sequence are reserved for readings the App creates.
+    if (idNumber('biometric', r.reading_id) !== null) fail('invalid_event', 'Device reading IDs must not use the App\'s own "bio-" + number form.');
     ids.add(r.reading_id);
     const unit = r.unit ?? (r.kind === 'blood_pressure' ? 'mmHg' : undefined);
     if (!unit) fail('invalid_event', 'Weight and glucose readings need a unit.');

@@ -45,6 +45,16 @@ test('biometrics: list filters by local date and kind, sorted by time; diary.get
   refuses(f, () => f.call(T('biometrics.list'), {from: '2026-01-01', to: '2026-11-14'}), 'range_too_large');
 });
 
+test('biometrics: the approved cases, 132/84 mmHg stored and systolic 400 refused with nothing stored', () => {
+  const f = fixture();
+  const before = f.call(T('biometrics.list'), {from: '2026-11-18', to: '2026-11-18'}).readings.length;
+  const bp = add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: 132, diastolic: 84});
+  assert.deepEqual([bp.kind, bp.unit, bp.values, bp.rev], ['blood_pressure', 'mmHg', {systolic: 132, diastolic: 84}, 1]);
+  refuses(f, () => add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: 400, diastolic: 84}), 'implausible_value');
+  const after = f.call(T('biometrics.list'), {from: '2026-11-18', to: '2026-11-18'}).readings;
+  assert.equal(after.length, before + 1, 'only the 132/84 reading was stored');
+});
+
 test('biometrics: values outside the plausibility bounds are implausible_value, checked in the unit given', () => {
   const f = fixture();
   const kg = bound('weight', 'kg'), lb = bound('weight', 'lb');

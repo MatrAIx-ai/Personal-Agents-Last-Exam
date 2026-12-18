@@ -76,7 +76,10 @@ export function openEnergyTarget({t, date, refresh}) {
   for (const el of [mode, p, c, f]) el.addEventListener('input', sync);
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date});
   const reason = h('input', {type: 'text', class: 'text-input', maxlength: '500', 'aria-label': 'Reason', placeholder: 'Optional'});
-  const w = writer(m, {reload: () => refresh()});
+  // A percent split that does not add up to 100 is the App's invalid_range; the headline names that case.
+  const splitOff = a => a.macros && a.macros.mode === 'percent' && Math.abs(a.macros.protein + a.macros.carbs + a.macros.fat - 100) > 0.5;
+  const w = writer(m, {reload: () => refresh(), explain: (e, name, a) => e.code === 'invalid_range' && splitOff(a) ?
+    'The macro shares add up to ' + num(a.macros.protein + a.macros.carbs + a.macros.fat, 1) + '%. Change them so that the three shares make 100%.' : null});
   m.body.append(h('div', {class: 'fd-form'}, field('Energy target (kcal)', kcal), field('Effective from', from)),
     h('h4', {class: 'mini-title'}, 'MACRO TARGETS'),
     h('div', {class: 'fd-form'}, field('Mode', mode), field('Protein', p), field('Carbs', c), field('Fat', f)), unit, total,
@@ -88,6 +91,10 @@ export function openEnergyTarget({t, date, refresh}) {
     const changed = mode.value !== mac.mode || p.value !== text(mac.protein) || c.value !== text(mac.carbs) || f.value !== text(mac.fat);
     if (changed) args.macros = {mode: mode.value, protein: p.value === '' ? null : Number(p.value), carbs: c.value === '' ? null : Number(c.value), fat: f.value === '' ? null : Number(f.value)};
     if (!args.energy && !args.macros) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
+    // An empty number is not sent (the App would refuse its form): each one needs a value.
+    if (args.energy && args.energy.kcal === null) { m.error({code: 'required', message: 'Enter an energy target in kcal. Nothing was sent.'}); kcal.focus(); return; }
+    const blank = args.macros ? [p, c, f].find(x => x.value === '') : null;
+    if (blank) { m.error({code: 'required', message: 'Enter a value for each of the three macro targets. Nothing was sent.'}); blank.focus(); return; }
     if (reason.value.trim()) args.reason = reason.value.trim();
     await w.submit('targets.set', args, async r => {
       m.close(); toast('Energy and macro targets saved from ' + dateMedium(r.target_version.effective_from)); await refresh();

@@ -16,8 +16,12 @@ export function modal({title, cls = '', subtitle}) {
   const conflictBox = h('div', {class: 'conflict', role: 'alert', hidden: true});
   const body = h('div', {class: 'modal-body'});
   const foot = h('div', {class: 'modal-foot'});
-  // Optional parts are passed as null; skip them (the native append would add the text "null").
-  for (const part of [body, foot]) part.append = (...xs) => Element.prototype.append.apply(part, xs.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false));
+  // Optional parts are passed as null; skip them (the native append and replaceChildren would add the text "null").
+  const kept = xs => xs.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false);
+  for (const part of [body, foot]) {
+    part.append = (...xs) => Element.prototype.append.apply(part, kept(xs));
+    part.replaceChildren = (...xs) => Element.prototype.replaceChildren.apply(part, kept(xs));
+  }
   const closeBtn = h('button', {type: 'button', class: 'icon-btn modal-close', 'aria-label': 'Close'}, icon('close'));
   const head = h('div', {class: 'modal-head'}, h('div', {class: 'modal-titles'}, h('h2', {class: 'modal-title'}, title),
     subtitle ? h('p', {class: 'modal-subtitle'}, subtitle) : null), closeBtn);
@@ -35,12 +39,14 @@ export function modal({title, cls = '', subtitle}) {
     },
     clearError() { errorBox.hidden = true; errorBox.replaceChildren(); delete errorBox.dataset.code; },
     // Show an App error (its code stays in data-code) or a lost reply with a Retry that resends the same request.
-    error(e, retry) {
+    // `headline` replaces the code's general text when the form knows the case better (a macro split off 100).
+    // The App's own message is shown below as the detail, except the raw schema text of invalid_arguments.
+    error(e, retry, headline) {
       errorBox.hidden = false;
       errorBox.dataset.code = e.code || 'error';
       const lines = [icon('warning', 'icon inline-icon'), h('span', {class: 'form-error-text'},
-        e instanceof TransportError ? 'The connection was interrupted, so this change may or may not have been saved. Retry sends the same request again; it is never applied twice.' : errorText(e))];
-      if (!(e instanceof TransportError) && e.message && ERRORS[e.code] && e.message !== ERRORS[e.code]) {
+        e instanceof TransportError ? 'The connection was interrupted, so this change may or may not have been saved. Retry sends the same request again; it is never applied twice.' : headline || errorText(e))];
+      if (!(e instanceof TransportError) && e.message && ERRORS[e.code] && e.message !== ERRORS[e.code] && e.message !== headline && !/inputSchema/.test(e.message)) {
         lines.push(h('span', {class: 'form-error-detail'}, e.message));
       }
       if (retry) lines.push(h('button', {type: 'button', class: 'btn btn-small', onclick: retry}, 'Retry'));
@@ -69,7 +75,8 @@ export function modal({title, cls = '', subtitle}) {
 }
 
 // The write side of a dialog. reload() re-reads what the form shows; after it, the form adopts the new version.
-export function writer(m, {reload}) {
+// explain(error, name, args), when given, may return a headline for an App error that fits this form better.
+export function writer(m, {reload, explain}) {
   const form = writeForm();
   async function submit(name, args, done) {
     m.clearError();
@@ -89,7 +96,7 @@ export function writer(m, {reload}) {
       } else if (e instanceof TransportError) {
         m.error(e, () => submit(name, args, done));
       } else {
-        m.error(e);
+        m.error(e, undefined, explain ? explain(e, name, args) : null);
       }
       return null;
     }

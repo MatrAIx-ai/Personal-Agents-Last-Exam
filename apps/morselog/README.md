@@ -2,7 +2,7 @@
 
 Morselog is a resettable nutrition diary for the PALE Environment Track. An agent logs what a person ate, checks each day against that person's own dated targets (including limits a clinician set), and records weight, blood pressure and glucose readings. Every entry pins the immutable food version it was logged with, every target change is a new version with who set it and from when, and every reading keeps its original unit, so a task's outcome can be checked from the final state.
 
-Morselog is an independently branded synthetic App. [Cronometer](https://cronometer.com/) is the layout and workflow reference only; no Cronometer brand asset, page text, picture or food entry is used.
+Morselog is an independently branded synthetic App. [Cronometer](https://cronometer.com/) is the layout and workflow reference only; no Cronometer brand asset, page text, picture or food data is used. The comparison day, 2026-11-16, repeats the made-up foods and amounts that the author entered in a test account for the Cronometer capture, so the two diaries can be set side by side.
 
 - **Approved plan:** [`proposals/environment/morselog.md`](../../proposals/environment/morselog.md), PR [#468](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468)
 - **Version:** App 1.0.0 · Core API 1.2.0 · public runtime 1.6.0 · contribution revision 0.4.0
@@ -19,11 +19,16 @@ npm run example
 
 # From the repository root: real Core verification and MCP checks
 npm run app:verify -- --app apps/morselog --output .artifacts/morselog.json
-node --test apps/morselog/tests/mcp/core.test.cjs
+node --test apps/morselog/tests/mcp/core.test.cjs apps/morselog/tests/mcp/default-events.test.cjs
 
-# The GUI on the shared Web Host (prints an access link)
+# The GUI on the shared Web Host with the delivered seed loaded (prints an access link; 127.0.0.1 only)
+node apps/morselog/tests/browser/support/host.cjs --seed default --run <run> --state-dir <state-dir>
+
+# The same Host on the small App fixture (fixtures/minimal.json) instead of the delivered seed
 node runtime/web/server.cjs --app morselog --registry apps/morselog.registry.json --run morselog-demo --profile sandbox
 ```
+
+The evidence screenshots were taken on the delivered seed, so use the first Host command to compare with them.
 
 `apps/morselog.registry.json` registers Morselog alone, with the registry clock `2026-11-18T09:00:00-08:00`. The main `apps.registry.json` is left unchanged, because its runtime test counts exactly seven Apps.
 

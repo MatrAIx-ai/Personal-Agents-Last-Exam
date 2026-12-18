@@ -1,8 +1,9 @@
 # Morselog package data: provenance
 
-Every file in `data/` comes from public U.S. government sources or from the approved proposal. Nothing comes
-from Cronometer. The Cronometer captures were used only to choose which foods must be in the catalog: the
-14 diary foods, the recipe ingredients and an "apple" search. Raw downloads are kept outside the repository in
+Every file in `data/` comes from public U.S. government sources or from the approved proposal. No food data
+comes from Cronometer. The Cronometer captures were used only to choose which foods must be in the catalog:
+the 14 diary foods, the recipe ingredients and an "apple" search. Those diary foods and amounts were made up by
+the author for the capture account, and the seed's 2026-11-16 repeats them with FoodData Central values. Raw downloads are kept outside the repository in
 a local `<raw>/` folder: `fdc/`, `ods/` and `dga/`. All dates are 2026-12-18
 UTC unless stated.
 

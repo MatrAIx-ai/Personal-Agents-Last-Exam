@@ -3,7 +3,7 @@
 import {h, icon, clear} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field, select, confirm} from '../dialog.js';
-import {MEALS, foodIcon, mealName, categoryName} from '../meta.js';
+import {MEALS, ERRORS, foodIcon, mealName, categoryName} from '../meta.js';
 import {num, foodName, instant, dateMedium} from '../format.js';
 import {unitOptions, gramsOf, preview} from './add-food.js';
 
@@ -22,7 +22,7 @@ export async function openEntry({view, entry, refresh}) {
   m.body.append(h('p', {class: 'detail-empty'}, 'Loading…'));
   let food, current = entry, reloaded = false;
   try { food = (await read('foods.get', {food_id: entry.food.id, version: entry.food.version})).food; }
-  catch (e) { m.body.replaceChildren(); m.error(e); return m; }
+  catch (e) { clear(m.body); m.error(e); return m; }
 
   const amount = h('input', {type: 'number', step: 'any', class: 'amount-input', 'aria-label': 'Amount'});
   const unit = select(unitOptions(food), entry.unit, {'aria-label': 'Unit', class: 'unit-select'});
@@ -54,7 +54,7 @@ export async function openEntry({view, entry, refresh}) {
   }});
   m.onclose = () => { if (reloaded) refresh(); };
 
-  m.body.replaceChildren(
+  clear(m.body,
     h('div', {class: 'fd-head'}, icon(foodIcon(entry.food), 'food-icon-lg'), h('div', {},
       h('h3', {class: 'fd-name'}, foodName(food.name)),
       h('p', {class: 'fd-src'}, (food.kind === 'catalog' ? 'USDA FoodData Central · ' : food.kind === 'custom' ? 'Custom food · ' : 'Recipe · ') +
@@ -68,7 +68,9 @@ export async function openEntry({view, entry, refresh}) {
 
   const save = h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
     const args = {entry_id: entry.id};
-    const value = amount.value === '' ? null : Number(amount.value);
+    // An empty amount is the same mistake as 0: the same message, and nothing is sent.
+    if (amount.value.trim() === '') { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); amount.focus(); return; }
+    const value = Number(amount.value);
     if (value !== current.amount) args.amount = value;
     if (unit.value !== current.unit) args.unit = unit.value;
     if (meal.value !== current.meal) args.meal = meal.value;

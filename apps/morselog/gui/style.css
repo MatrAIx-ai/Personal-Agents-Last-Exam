@@ -154,6 +154,7 @@ a.nav-subitem:hover { background: rgba(255, 255, 255, .06); }
 .banner { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius); background: #eef6f3; border: 1px solid #cfe6dc; }
 .banner p { margin: 0; }
 .banner-title { display: block; margin-bottom: 2px; }
+.banner .banner-off { margin-top: 4px; color: var(--muted); }
 .banner-icon { width: 30px; height: 30px; flex: none; }
 .banner-done { background: #f0f5ee; border-color: #d3e2cf; }
 .banner-done .btn { margin-left: auto; }
@@ -257,7 +258,8 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .tool:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-dark); }
 .tool:disabled { opacity: .42; cursor: not-allowed; }
 .tool-icon { width: 21px; height: 21px; }
-.tool-later { margin-left: 10px; font-size: 12px; color: var(--muted); }
+.tool-later { margin-left: 10px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.tool-later > span { display: block; }
 .menu-wrap { position: relative; margin-left: auto; }
 .menu {
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 230px; padding: 6px 0;
@@ -542,11 +544,34 @@ dialog.modal-food { position: fixed; inset: 15px auto auto 4vw; margin: 0; width
 .note-input { min-height: 120px; }
 .modal-entry .preview { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
-/* biometric: kind tabs across, the form on the left and the most recent readings on the right */
+/* biometric. Step 1, the picker: a full-width search box, the tabs with the custom action on the right, and the
+   measures in a bordered panel. Step 2, the form on the left and the measure's recent readings on the right. */
 dialog.modal-bio { position: fixed; inset: 15px auto auto 9vw; margin: 0; width: min(935px, 90vw); height: calc(100vh - 32px); max-height: none; }
-.modal-bio .modal-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-content: start; gap: 12px 28px; }
-.modal-bio .bio-tabs, .modal-bio .tabs { grid-column: 1 / -1; }
-.modal-bio .bio-recent, .modal-bio .modal-body > .form-note { grid-column: 2; grid-row: 2; }
+.bio-search { flex: none; margin: 6px 0 18px; }
+.bio-tabrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); margin: 0 0 12px; }
+.bio-tabrow .tabs { flex-wrap: nowrap; margin: 0; border-bottom: 0; }
+.bio-custom { display: flex; align-items: center; gap: 12px; padding-bottom: 9px; }
+.bio-custom .link-btn:disabled { color: var(--grey); cursor: not-allowed; text-decoration: none; }
+.later-note { font-size: 12px; color: var(--muted); }
+.bio-panel { min-height: 290px; border: 1px solid var(--line); border-radius: 6px; background: var(--zebra); }
+.measure-list { margin: 0; padding: 0; list-style: none; }
+.measure-list li + li { border-top: 1px solid var(--line); }
+.measure-row {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px; align-items: center; gap: 16px; width: 100%; padding: 13px 20px;
+  border: 0; background: none; text-align: left; cursor: pointer;
+}
+.measure-list li:first-child .measure-row { border-radius: 6px 6px 0 0; }
+.measure-row:hover, .measure-row:focus-visible { background: var(--accent-soft); }
+.measure-icon { width: 34px; height: 34px; }
+.measure-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.measure-name { font-size: 15.5px; font-weight: 600; }
+.measure-detail { font-size: 13.5px; color: var(--muted); }
+.measure-go { opacity: .55; }
+.measure-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; padding: 56px 20px; text-align: center; }
+.bio-step { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-content: start; gap: 12px 28px; }
+.bio-back-row { grid-column: 1 / -1; }
+.bio-step > .bio-form { grid-column: 1; }
+.bio-step > .bio-recent, .bio-step > .form-note { grid-column: 2; }
 .bio-kind { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .bio-recent { padding: 14px 16px; border-radius: 6px; background: #f6f8f5; }
 .recent-list { margin: 0; padding: 0; list-style: none; font-size: 13.5px; }

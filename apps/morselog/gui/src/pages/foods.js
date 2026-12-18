@@ -1,10 +1,11 @@
 // Custom Foods (/foods/custom, /foods/custom/<id>) and Custom Recipes (/foods/recipes, /foods/recipes/<id>).
 // Lists come from morselog.foods.search (scope custom) and morselog.recipes.list; details from foods.get / recipes.get.
-// Recipes are read-only in v1: their create and import controls are disabled with the reason shown.
-import {h, icon, link} from '../dom.js';
+// Recipes are read-only in v1: creating and editing them comes in M2, and importing them is not offered. Each disabled
+// control has its reason as its title and points at the visible line that states it.
+import {h, icon, link, clear} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {toast, confirm} from '../dialog.js';
-import {NUTRIENTS, NUTRIENT_GROUPS, nutrientName, nutrientUnit, categoryName, foodIcon, errorText, LATER} from '../meta.js';
+import {NUTRIENTS, NUTRIENT_GROUPS, nutrientName, nutrientUnit, categoryName, foodIcon, errorText, LATER, NOT_OFFERED} from '../meta.js';
 import {num, grouped, foodName, instant, instantDay, unitText, portionText} from '../format.js';
 import {openCustomFood} from '../dialogs/custom-food.js';
 
@@ -76,12 +77,13 @@ export async function recipesPage(ctx) {
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
       h('span', {class: 'row-sub'}, '1 serving (' + num(x.serving.grams, 1) + ' g) · ' + grouped(x.energy_per_serving) + ' kcal per serving' +
         (x.updated_at ? ' · updated ' + instantDay(x.updated_at) : '')))));
-  const later = label => h('button', {type: 'button', class: 'btn btn-text', disabled: true, title: LATER, 'aria-describedby': 'recipe-later'}, label);
+  const off = (label, why, note) => h('button', {type: 'button', class: 'btn btn-text', disabled: true, title: why, 'aria-describedby': note}, label);
   const node = listPage({ctx, q, sort, rows, title: 'Custom Recipes', desc: 'Dishes you make often, saved with their ingredients so one entry logs the lot.',
-    banner: h('div', {class: 'banner banner-later', id: 'recipe-later'}, icon('recipe', 'icon banner-icon'),
-      h('div', {}, h('strong', {class: 'banner-title'}, 'Recipe editing is coming in a later version.'),
-        h('p', {}, 'Your recipes open read-only: see each ingredient, the servings and the nutrition per serving, and log them from the diary.'))),
-    actions: [later('CREATE RECIPE'), later('IMPORT RECIPE')],
+    banner: h('div', {class: 'banner banner-later'}, icon('recipe', 'icon banner-icon'),
+      h('div', {}, h('strong', {class: 'banner-title', id: 'recipe-later'}, 'Creating and editing recipes: coming in a later version.'),
+        h('p', {}, 'Your recipes open read-only: see each ingredient, the servings and the nutrition per serving, and log them from the diary.'),
+        h('p', {class: 'banner-off', id: 'recipe-import-off'}, 'Importing recipes: not offered in Morselog.'))),
+    actions: [off('CREATE RECIPE', LATER, 'recipe-later'), off('IMPORT RECIPE', NOT_OFFERED, 'recipe-import-off')],
     searchLabel: 'Search recipes', searchHint: 'Find a recipe by name…', listLabel: 'Your recipes',
     empty: 'You have no recipes yet.',
     foot: countText(total, items.length, 'recipe', 'recipes', q)});
@@ -121,9 +123,23 @@ function versionsCard(versions, latest) {
       v.servings ? ' · ' + v.servings + ' servings' : '', v.version === latest ? h('span', {class: 'badge badge-ok'}, 'current') : null))));
 }
 
+// An address whose food or recipe the App does not know: a page of its own under a real title, with the way back to
+// its list. Any other failed read is the router's error page with Try again.
+function missingPage({what, list, listName, nav, id}) {
+  const title = what[0].toUpperCase() + what.slice(1) + ' not found';
+  return {title: title + ' · ' + listName, nav, node: h('div', {class: 'page-plain page-missing', dataset: {code: 'not_found'}},
+    icon('warning', 'icon big-icon'), h('h1', {class: 'page-title'}, title),
+    h('p', {class: 'page-desc'}, 'Morselog has no ' + what + ' with the ID “' + id + '”. It may have been typed wrong, or the link is out of date.'),
+    link(list, {class: 'btn btn-primary'}, icon('chevron-left', 'icon inline-icon'), 'Back to ' + listName))};
+}
+const missingFood = ctx => missingPage({what: 'custom food', list: '/foods/custom', listName: 'Custom Foods', nav: 'custom-foods', id: ctx.params.id});
+const missingRecipe = ctx => missingPage({what: 'recipe', list: '/foods/recipes', listName: 'Custom Recipes', nav: 'recipes', id: ctx.params.id});
+
 export async function customFoodPage(ctx) {
-  const food = (await read('foods.get', {food_id: ctx.params.id})).food;
-  if (food.kind !== 'custom') throw Object.assign(new Error('Not a custom food'), {code: 'not_found'});
+  let food;
+  try { food = (await read('foods.get', {food_id: ctx.params.id})).food; }
+  catch (e) { if (e.code === 'not_found') return missingFood(ctx); throw e; }
+  if (food.kind !== 'custom') return missingFood(ctx);
   const per = {};
   for (const n of NUTRIENTS) per[n.id] = food.nutrients[n.id] === undefined ? null : food.nutrients[n.id] * food.serving.grams / 100;
   const archived = food.status === 'archived';
@@ -135,7 +151,8 @@ export async function customFoodPage(ctx) {
     try { await form.submit('foods.archive_custom', {food_id: food.id}); toast('Archived ' + food.name); await ctx.refresh(); }
     catch (e) {
       err.hidden = false; err.dataset.code = e.code || 'error';
-      err.replaceChildren(errorText(e), e.code === 'stale_version' ? h('button', {type: 'button', class: 'link-btn', onclick: () => ctx.refresh()}, ' Reload and review') : '');
+      clear(err, errorText(e), e.code === 'stale_version' ? ' ' : null,
+        e.code === 'stale_version' ? h('button', {type: 'button', class: 'link-btn', onclick: () => ctx.refresh()}, 'Reload and review') : null);
     }
   };
   const node = h('div', {class: 'detail-page'},
@@ -158,7 +175,9 @@ export async function customFoodPage(ctx) {
 }
 
 export async function recipePage(ctx) {
-  const recipe = (await read('recipes.get', {recipe_id: ctx.params.id})).recipe;
+  let recipe;
+  try { recipe = (await read('recipes.get', {recipe_id: ctx.params.id})).recipe; }
+  catch (e) { if (e.code === 'not_found') return missingRecipe(ctx); throw e; }
   const missing = Object.values(recipe.missing || {}).filter(Boolean).length;
   const node = h('div', {class: 'detail-page'},
     link('/foods/recipes', {class: 'back-link'}, icon('chevron-left', 'icon inline-icon'), 'Custom Recipes'),
@@ -167,9 +186,9 @@ export async function recipePage(ctx) {
         h('p', {class: 'page-desc'}, recipe.ingredients.length + ' ingredients · makes ' + recipe.servings + (recipe.servings === 1 ? ' serving' : ' servings') +
           ' of ' + num(recipe.serving.grams, 1) + ' g · version ' + recipe.version + ', ' + instant(recipe.created_at))),
       h('div', {class: 'detail-actions'},
-        h('button', {type: 'button', class: 'btn', disabled: true, title: LATER}, icon('edit', 'icon inline-icon'), 'Edit recipe'),
+        h('button', {type: 'button', class: 'btn', disabled: true, title: LATER, 'aria-describedby': 'recipe-edit-later'}, icon('edit', 'icon inline-icon'), 'Edit recipe'),
         link('/diary?add=food&scope=recipes&q=' + encodeURIComponent(recipe.name), {class: 'btn btn-primary'}, 'Log this recipe'))),
-    h('p', {class: 'banner banner-later'}, icon('info', 'icon inline-icon'), 'Recipe editing is coming in a later version; this recipe is read-only.'),
+    h('p', {class: 'banner banner-later', id: 'recipe-edit-later'}, icon('info', 'icon inline-icon'), 'Recipe editing: coming in a later version. This recipe is read-only.'),
     h('div', {class: 'detail-grid'},
       factsLabel({title: 'Nutrition per Serving', serving: '1 serving (' + num(recipe.serving.grams, 1) + ' g)', perServing: recipe.per_serving, missingCount: missing}),
       h('div', {class: 'detail-col'},

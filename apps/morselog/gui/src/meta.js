@@ -66,7 +66,14 @@ export const BIO_KINDS = [
   {id: 'glucose', name: 'Blood Glucose', icon: 'bio-glucose', units: ['mg/dL', 'mmol/L']}
 ];
 export const GLUCOSE_CONTEXT = [['fasting', 'Fasting'], ['before_meal', 'Before a meal'], ['after_meal', 'After a meal']];
+// Why a control is disabled. LATER: a later milestone of the approved plan has it (M2 recipe editing, exercise and
+// trends; M3 sharing). NOT_OFFERED: the plan leaves it out (fasting timers are excluded by its scope boundary; recipe
+// import, weight goals, profile editing and custom measures are in no milestone).
 export const LATER = 'Coming in a later version';
+export const NOT_OFFERED = 'Not offered in Morselog';
+// The visible note for a disabled control, worded from its title: reason('Exercise', LATER) is
+// "Exercise: coming in a later version."
+export const reason = (what, why) => what + ': ' + why.charAt(0).toLowerCase() + why.slice(1) + '.';
 
 // What each App error code means to the person using the page. The code stays in data-code for tests.
 export const ERRORS = {

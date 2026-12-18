@@ -4,7 +4,7 @@
 import {h, icon, link, clear} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {ring, bar} from '../charts.js';
-import {MEALS, NUTRIENT_GROUPS, HIGHLIGHTED, DAY_STATUS, LATER, foodIcon, nutrientName, nutrientUnit, errorText, BIO_KINDS, GLUCOSE_CONTEXT} from '../meta.js';
+import {MEALS, NUTRIENT_GROUPS, HIGHLIGHTED, DAY_STATUS, LATER, NOT_OFFERED, reason, foodIcon, nutrientName, nutrientUnit, errorText, BIO_KINDS, GLUCOSE_CONTEXT} from '../meta.js';
 import {dateMedium, dateNoYear, dateDay, addDays, num, grouped, pct, foodName, unitText, time, monthBounds, addMonths, parseDate, monthYear, weekday} from '../format.js';
 import {toast} from '../dialog.js';
 import {openAddFood} from '../dialogs/add-food.js';
@@ -182,7 +182,25 @@ function calendar(date, today, go) {
       box.append(h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e)));
     }
   }
-  return {box, toggle() { box.hidden = !box.hidden; if (!box.hidden) draw(); }};
+  // Escape closes the open calendar and gives the focus back to the date button that opened it.
+  let button = null;
+  const onKey = ev => {
+    if (!box.isConnected) { document.removeEventListener('keydown', onKey); return; }
+    if (ev.key === 'Escape' && !box.hidden && !document.querySelector('dialog[open]')) { ev.preventDefault(); close(); if (button) button.focus(); }
+  };
+  function close() {
+    box.hidden = true;
+    if (button) button.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('keydown', onKey);
+  }
+  function toggle() {
+    if (!box.hidden) { close(); return; }
+    box.hidden = false;
+    if (button) button.setAttribute('aria-expanded', 'true');
+    document.addEventListener('keydown', onKey);
+    draw();
+  }
+  return {box, toggle, close, attach(b) { button = b; }};
 }
 
 export async function diaryPage(ctx) {
@@ -217,7 +235,7 @@ export async function diaryPage(ctx) {
     } catch (e) {
       dayError.hidden = false;
       dayError.dataset.code = e.code || 'error';
-      dayError.replaceChildren(errorText(e) + (e.code === 'stale_version' ? ' ' : ''),
+      clear(dayError, errorText(e) + (e.code === 'stale_version' ? ' ' : ''),
         e.code === 'stale_version' ? h('button', {type: 'button', class: 'link-btn', onclick: refresh}, 'Reload and review') : null);
       for (const b of side.querySelectorAll('.day-card button')) b.disabled = false;
     }
@@ -231,15 +249,17 @@ export async function diaryPage(ctx) {
       icon('check'), completed ? 'Reopen day' : 'Mark day complete'));
   const menuBtn = h('button', {type: 'button', class: 'icon-btn day-menu-btn', 'aria-label': 'Day actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
     onclick: ev => { ev.stopPropagation(); menu.hidden = !menu.hidden; menuBtn.setAttribute('aria-expanded', String(!menu.hidden)); }}, icon('more-horizontal'));
-  const tool = (label, iconName, onclick, disabled) => h('button', {type: 'button', class: 'tool', disabled: !!disabled,
-    title: disabled ? LATER : null, 'aria-describedby': disabled ? 'later-note' : null, onclick}, icon(iconName, 'tool-icon'), h('span', {}, label));
+  // A tool that is not in v1 is disabled with its own reason: the title, and a visible note it points at.
+  const tool = (label, iconName, onclick, off) => h('button', {type: 'button', class: 'tool', disabled: !!off,
+    title: off ? off.why : null, 'aria-describedby': off ? off.note : null, onclick}, icon(iconName, 'tool-icon'), h('span', {}, label));
   const toolbar = h('div', {class: 'diary-toolbar'},
     tool('FOOD', 'tool-food', () => actions.addFood(null)),
-    tool('EXERCISE', 'tool-exercise', null, true),
+    tool('EXERCISE', 'tool-exercise', null, {why: LATER, note: 'exercise-note'}),
     tool('BIOMETRIC', 'tool-biometric', () => actions.biometric(null)),
     tool('NOTE', 'tool-note', () => actions.note()),
-    tool('FAST', 'tool-fast', null, true),
-    h('span', {class: 'tool-later', id: 'later-note'}, 'Exercise and fasting: ' + LATER.toLowerCase()),
+    tool('FAST', 'tool-fast', null, {why: NOT_OFFERED, note: 'fast-note'}),
+    h('span', {class: 'tool-later'}, h('span', {id: 'exercise-note'}, reason('Exercise', LATER)),
+      h('span', {id: 'fast-note'}, reason('Fasting', NOT_OFFERED))),
     h('div', {class: 'menu-wrap'}, menuBtn, menu));
 
   // ---- meal groups ----
@@ -303,14 +323,16 @@ export async function diaryPage(ctx) {
 
   // ---- right column ----
   const cal = calendar(date, today, go);
+  const dateBtn = h('button', {type: 'button', class: 'date-btn', 'aria-label': 'Choose a day, ' + dateMedium(date), 'aria-expanded': 'false', 'aria-haspopup': 'dialog',
+    onclick: ev => { ev.stopPropagation(); cal.toggle(); }},
+  icon('calendar', 'icon'), h('span', {class: 'date-label'}, dateNoYear(date)), date === today ? h('span', {class: 'date-today'}, 'Today') : null);
+  cal.attach(dateBtn);
   const versionRow = view.targets.version_id ? 'Since ' + dateDay(view.targets.effective_from) : 'The defaults for your profile';
   const professional = view.targets.rows.some(r => r.set_by === 'professional');
   const side = h('div', {class: 'diary-side'},
     h('div', {class: 'side-card date-card'},
       link('/diary/' + addDays(date, -1), {class: 'icon-btn', 'aria-label': 'Previous day', title: 'Previous day'}, icon('chevron-left')),
-      h('button', {type: 'button', class: 'date-btn', 'aria-label': 'Choose a day, ' + dateMedium(date), 'aria-expanded': 'false',
-        onclick: ev => { ev.stopPropagation(); cal.toggle(); ev.currentTarget.setAttribute('aria-expanded', String(!cal.box.hidden)); }},
-      icon('calendar', 'icon'), h('span', {class: 'date-label'}, dateNoYear(date)), date === today ? h('span', {class: 'date-today'}, 'Today') : null),
+      dateBtn,
       link('/diary/' + addDays(date, 1), {class: 'icon-btn', 'aria-label': 'Next day', title: 'Next day'}, icon('chevron-right')),
       cal.box),
     link('/targets', {class: 'side-card target-card'}, icon('edit', 'icon'),
@@ -335,12 +357,13 @@ export async function diaryPage(ctx) {
 
   return {
     title: 'Diary · ' + dateMedium(date), nav: 'diary', node, view,
-    // Dialog state lives in the query (?add=food&q=…, ?add=biometric), so a reload or a direct visit reopens it.
+    // Dialog state lives in the query (?add=food&q=…, ?add=biometric&tab=…&q=…&kind=…), so a reload or a direct visit
+    // reopens it.
     after() {
       const q = ctx.query;
       if (document.querySelector('dialog.modal')) return;
       if (q.get('add') === 'food') actions.addFood(q.get('meal'), {query: q.get('q') || '', scope: q.get('scope') || 'all', filter: q.get('fn') ? {nutrient: q.get('fn'), op: q.get('fop') || 'lt', value: q.get('fv') || '', per: q.get('fper') || 'serving'} : null});
-      else if (q.get('add') === 'biometric') actions.biometric(null, {kind: q.get('kind') || 'weight'});
+      else if (q.get('add') === 'biometric') actions.biometric(null, {kind: q.get('kind'), tab: q.get('tab'), query: q.get('q') || ''});
     }
   };
 }

@@ -5,7 +5,7 @@
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {lineChart} from '../charts.js';
-import {NUTRIENT_GROUPS, SET_BY, nutrientName, LATER} from '../meta.js';
+import {NUTRIENT_GROUPS, SET_BY, nutrientName, NOT_OFFERED, reason} from '../meta.js';
 import {num, grouped, dateMedium, dateDay, addDays, isDate, instant} from '../format.js';
 import {openNutrientTarget, openEnergyTarget} from '../dialogs/target.js';
 import {openBiometric} from '../dialogs/biometric.js';
@@ -141,18 +141,18 @@ export async function targetsPage(ctx) {
     h('h3', {class: 'sub-title'}, 'Weight Trend, last 90 days'),
     h('div', {class: 'box box-narrow chart-box'}, lineChart(ws, {unit: ws[0] ? ws[0].unit : 'kg', label: 'Weight readings, last 90 days'}),
       h('p', {class: 'chart-legend'}, h('span', {class: 'legend-line'}), 'Weight (' + (ws[0] ? ws[0].unit : 'kg') + '), ' + ws.length + (ws.length === 1 ? ' reading' : ' readings'))),
-    h('p', {class: 'box-text'}, 'Weight goals: ' + LATER.toLowerCase() + '.'));
+    h('p', {class: 'box-text weight-goals', id: 'weight-goals-off'}, reason('Weight goals', NOT_OFFERED)));
 
   // ---- profile (read-only in v1) ----
   const pRows = t.profile ? profileRows(t.profile) : [];
   const profileCard = h('section', {class: 'profile-card card targets-card'},
     h('div', {class: 'card-head'}, h('div', {}, h('h2', {class: 'card-title card-title-lg'}, 'Profile'),
       h('p', {class: 'card-desc'}, 'Your sex, age, height and life stage choose the default targets below.')),
-    h('button', {type: 'button', class: 'btn', disabled: true, title: LATER, 'aria-describedby': 'profile-later'}, icon('edit', 'icon inline-icon'), 'Edit profile')),
+    h('button', {type: 'button', class: 'btn', disabled: true, title: NOT_OFFERED, 'aria-describedby': 'profile-off'}, icon('edit', 'icon inline-icon'), 'Edit profile')),
     h('div', {class: 'box box-narrow'}, pRows.length
       ? h('dl', {class: 'profile-list'}, pRows.map(([id, label, value]) => h('div', {class: 'profile-row', dataset: {field: id}}, h('dt', {}, label), h('dd', {}, value))))
       : h('p', {class: 'box-text'}, 'Morselog has no profile details for this account.')),
-    h('p', {class: 'box-text profile-later', id: 'profile-later'}, 'Profile editing: ' + LATER.toLowerCase() + '. Log a weight above to update the latest weight.'));
+    h('p', {class: 'box-text profile-later', id: 'profile-off'}, reason('Profile editing', NOT_OFFERED) + ' Log a weight above to update the latest weight.'));
 
   // ---- where defaults come from ----
   const defaultsCard = h('section', {class: 'defaults-card card targets-card'},

@@ -5,7 +5,7 @@ import {h, icon, clear} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {setQuery} from '../router.js';
-import {MEALS, NUTRIENTS, NUTRIENT, foodIcon, mealName, errorText, categoryName} from '../meta.js';
+import {MEALS, NUTRIENTS, NUTRIENT, ERRORS, foodIcon, mealName, errorText, categoryName} from '../meta.js';
 import {num, foodName, isMass, massGrams, dateMedium} from '../format.js';
 
 const TABS = [['all', 'All'], ['catalog', 'Common Foods'], ['custom', 'Custom'], ['recipes', 'Recipes']];
@@ -143,6 +143,7 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', fil
       clear(box, preview(food, g));
     };
     amount.addEventListener('input', update); unit.addEventListener('change', update);
+    amount.addEventListener('input', () => { if (m.el.querySelector('.form-error')?.dataset.code === 'invalid_amount') m.clearError(); });
     mealSel.addEventListener('change', () => { state.meal = mealSel.value; remember(); });
     const src = food.kind === 'catalog' ? 'USDA FoodData Central · ' + (food.source ? food.source.dataset : 'catalog') + ' · ' + categoryName(food.category)
       : food.kind === 'custom' ? 'Custom food · ' + categoryName(food.category) + (food.version > 1 ? ' · version ' + food.version : '')
@@ -160,8 +161,9 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', fil
 
   async function add() {
     const food = state.food, {amount, unit, mealSel} = addBtn.onclickArgs;
-    const value = amount.value === '' ? null : Number(amount.value);
-    await w.submit('entries.add', {date, meal: mealSel.value, food_id: food.id, food_version: food.version, amount: value, unit: unit.value}, async r => {
+    // An empty amount is the same mistake as 0: the same message, and nothing is sent.
+    if (amount.value.trim() === '') { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); amount.focus(); return; }
+    await w.submit('entries.add', {date, meal: mealSel.value, food_id: food.id, food_version: food.version, amount: Number(amount.value), unit: unit.value}, async r => {
       m.close();
       toast('Added ' + foodName(r.entry.food.name) + ' to ' + mealName(r.entry.meal));
       await refresh();

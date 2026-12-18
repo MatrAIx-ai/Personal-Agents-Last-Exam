@@ -86,7 +86,7 @@ export async function render({keepScroll = false} = {}) {
     if (my !== seq) return null;
     setActive(route ? route.nav : null, '');
     page.replaceChildren(failed(e, () => render({keepScroll})));
-    document.title = 'Morselog';
+    document.title = 'Page could not be loaded · Morselog';
     page.setAttribute('aria-busy', 'false');
     document.body.dataset.ready = 'true';
     return null;

@@ -30,8 +30,8 @@ token protect `/api/call`.
   `gui/public` (serves `/icons/*.svg`), `spa: true` (every path without an extension serves `index.html`).
 - The Host's CSP (`default-src 'self'`, no inline script or style): every style is a class in `style.css`. Bar
   widths are set through the CSSOM, and the charts are SVG elements built in code.
-- Query strings are used on documents only (dialog state such as `?add=food&q=apple`, list state such as
-  `?q=wrap&sort=name`), never on assets.
+- Query strings are used on documents only (dialog state such as `?add=food&q=apple` or
+  `?add=biometric&tab=all&q=glu`, list state such as `?q=wrap&sort=name`), never on assets.
 - The Host calls `tools/list` before each call, and each call costs Core about 0.3 to 1 s on the default seed.
   The bridge (`src/bridge.js`) sends one call at a time and pages make as few calls as they can.
 
@@ -45,9 +45,9 @@ opens next to the original product.
 
 | Path | Page |
 |---|---|
-| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Diary: a visually hidden title ("Diary, Mon, Nov 16, 2026"), toolbar, four meals whose headers read "339 kcal • 10 g protein • 59 g carbs • 5 g fat", biometrics and note rows, the day's energy rings and macro bars, nutrient targets (day score, key nutrients, six nutrient tables), date card with calendar, targets-in-effect card, day status |
-| `/foods/custom[?q=…&sort=name]`, `/foods/custom/<id>` | Custom foods list (every active food in a scrolling box, "Last changed first" or "Name, A to Z", search) and detail (nutrition facts, all nutrients, versions, edit, archive, log) |
-| `/foods/recipes[?q=…&sort=name]`, `/foods/recipes/<id>` | Recipes list (the same layout) and read-only detail (ingredients, nutrition per serving, versions, log) |
+| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Diary: a visually hidden title ("Diary, Mon, Nov 16, 2026"), toolbar, four meals whose headers sum their entries (Breakfast on Nov 16 reads "304 kcal • 10 g protein • 58 g carbs • 5 g fat"), biometrics and note rows, the day's energy rings and macro bars, nutrient targets (day score, key nutrients, six nutrient tables), date card with calendar, targets-in-effect card, day status |
+| `/foods/custom[?q=…&sort=name]`, `/foods/custom/<id>` | Custom foods list (every active food in a scrolling box, "Last changed first" or "Name, A to Z", search; with the default seed, custom foods: 40 in the seed, 37 active and listed) and detail (nutrition facts, all nutrients, versions, edit, archive, log). An unknown ID shows "Custom food not found" with Back to Custom Foods |
+| `/foods/recipes[?q=…&sort=name]`, `/foods/recipes/<id>` | Recipes list (the same layout) and read-only detail (ingredients, nutrition per serving, versions, log). An unknown ID shows "Recipe not found" with Back to Custom Recipes |
 | `/targets[?date=…&tab=…&macro=…]` | Targets: energy and macro split (Ratios or Fixed Targets), weight and its 90-day trend, the read-only profile (sex, age and birth date, height, activity level, latest weight, life stage, time zone), the sources of the defaults, nutrient targets by group, target history |
 
 The top strip shows the page, today and the account's name. The name and the time zone come from the App
@@ -60,11 +60,23 @@ query, and the sort menu keeps the query.
 
 Dialogs: Add Food (search, All / Common Foods / Custom / Recipes tabs, results in the App's order with a Source
 column, nutrient filter, unit list limited to the food's own units, live preview), Edit Diary Entry (amount, unit,
-meal, date, delete), Copy meal or day, Day Note, Add and Edit Biometric (weight, blood pressure, glucose), Create and
-Edit Custom Food (an empty required field is marked "Required" in place and nothing is sent), Edit nutrient target
-(with the override reason a professional limit needs), and Edit energy and macro targets. Complete and Reopen are on the day
-card, the banner and the day menu. While a dialog is open the whole page is dimmed, rail included, down its full
-length (`html.has-modal .shell::after`; the dialog's own `::backdrop` covers only the window).
+meal, date, delete), Copy meal or day, Day Note, Add and Edit Biometric (below), Create and Edit Custom Food (an empty
+required field is marked "Required" in place and nothing is sent), Edit nutrient target (with the override reason a
+professional limit needs), and Edit energy and macro targets (shares that do not add up to 100% are named as such).
+Complete and Reopen are on the day card, the banner and the day menu. While a dialog is open the whole page is
+dimmed, rail included, down its full length (`html.has-modal .shell::after`; the dialog's own `::backdrop` covers
+only the window). Escape closes a dialog, and the diary's calendar popup.
+
+Add Biometric has two steps. It opens on a picker: a full-width search box over the measures (it also finds them by
+words such as "bp", "sugar" or "kg"; Enter opens the first match), the tabs Recently used and All measures, a
+"Custom measure" action on the right that is disabled "Not offered in Morselog", and a bordered panel listing the
+measures with their icons. Recently used lists the measures read in the 92 days up to the day, newest first, each with
+its latest reading and its date and time; All measures lists Weight, Blood Pressure and Blood Glucose with their
+units. ADD TO DIARY waits for a measure. Choosing one opens the form: the values, unit (and context for glucose), date
+and time, and that measure's recent readings on the right; Back returns to the picker. One
+`morselog.biometrics.list` read serves both steps. Editing a reading, Add weight on Targets and a direct
+`?add=biometric&kind=…` open the form at once; the picker keeps its tab and search in the address
+(`?add=biometric&tab=all&q=…`), so a reload reopens the same step.
 
 How some values read. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
 Legacy", when `morselog.foods.search` reports it for an item (field `source.dataset`), so near-identical names from
@@ -77,14 +89,24 @@ How writes behave: each form keeps the Core version it was opened with and sends
 form sent again unchanged reuses its `request_id`, so after a lost reply a retry gets Core's stored receipt and
 the change is never applied twice. `stale_version` shows a conflict with "Reload and review". Every other App
 error code is shown in the form in plain words, with its code in `data-code`. Success is announced only after
-Core commits. Names, notes and reasons are inserted with `textContent` only.
+Core commits. An empty amount is refused in the form with the `invalid_amount` message, as 0 is by the App, and nothing
+is sent; the raw schema text of `invalid_arguments` is never shown. Names, notes and reasons are inserted with
+`textContent` only. The DOM helpers (`h()`, `s()`, `clear()` and a dialog's `body`/`foot`) drop null, undefined and
+false children, so an optional part that is left out never shows as the text "null".
 
 ## Not in v1
 
-These controls are visible but disabled, with the reason "Coming in a later version": Exercise and Fast in the diary
-toolbar, Trends (Charts, Nutrition Report, Food Report), Exercise, Fasting and Sharing in the rail, recipe create,
-import and edit, weight goals, and Edit profile on the Profile card. Water tracking, custom biometrics and account
-settings are left out entirely.
+These controls are visible but disabled. Each has its reason as its title and points (`aria-describedby`) at a
+visible line that states the same reason. There are two reasons (`LATER` and `NOT_OFFERED` in `src/meta.js`):
+
+- "Coming in a later version", for what a later milestone of the approved plan brings: Trends (Charts, Nutrition
+  Report, Food Report) in the rail (M2 trends and export), EXERCISE in the diary toolbar and Exercise in the rail
+  (M2), Sharing in the rail (M3), and CREATE RECIPE and Edit recipe (M2 recipe editing).
+- "Not offered in Morselog", for what the plan leaves out: FAST in the diary toolbar and Fasting in the rail
+  (fasting timers are excluded by the plan's scope boundary), and IMPORT RECIPE, weight goals, Edit profile and
+  Custom measure in Add Biometric, which are in no milestone.
+
+Water tracking and account settings are left out entirely.
 
 ## Files
 
@@ -119,7 +141,7 @@ output of the last run is `evidence/layout/wording-audit.txt`.
 
 ## Browser tests
 
-`tests/browser/gui.test.cjs` holds 16 `node:test` tests. They share one Host loaded with `seeds/default.json` and
+`tests/browser/gui.test.cjs` holds 17 `node:test` tests. They share one Host loaded with `seeds/default.json` and
 one Chromium context, and they rewrite `evidence/sequences/<workflow>/NN-<step>.png` and `steps.md` on every run
 (with `-e MORSELOG_SEQUENCES_DIR=<dir>` they write them to `<dir>` instead and leave the committed ones alone).
 They need Playwright for Node. `<pwnode>` is a folder whose `node_modules` holds the `playwright` package. Run
@@ -139,13 +161,26 @@ writes them. The commit, seed hash, image digest and result of the run behind th
 `--network host` only lets the container reach the Host on 127.0.0.1. Nothing is published.
 
 Besides the workflows, the tests check:
+- that no page or dialog they open shows the text "null" or "undefined" or contains "NaN" (`support/browser.cjs`
+  `strayText`, run each time the GUI settles; the last test fails on any finding);
+- the approved plan's accepted cases with its exact values, through the GUI: 150 g of a food logged to Lunch on
+  2026-11-16 (Add Food), a 132/84 mmHg reading stored, and systolic 400 refused with `implausible_value` and nothing
+  stored (Add Biometric, opened directly as `?add=biometric&kind=blood_pressure`);
+- that each disabled control's title is its own reason and its visible note states that reason (Exercise and
+  Fast, the rail items, CREATE RECIPE and IMPORT RECIPE, Edit recipe, Edit profile, weight goals, Custom measure);
+- the Add Biometric picker: the search box, the two tabs, the disabled Custom measure with its reason, the Recently
+  used measures and their latest readings against `morselog.biometrics.list`, search, Enter, Back, and the picker's
+  address state across a reload;
+- that an empty amount in Add Food and Edit Diary Entry is refused in the form with the same message as 0 and
+  nothing is sent; that a macro split adding to 105% is named as such; that Escape closes the calendar popup; and
+  that an unknown food or recipe address shows a not-found page with the way back;
 - the meal header lines against the App's entry macros;
 - the diary's hidden title, the "×" before a portion that starts with a number, and that the macro rows of the
   nutrient tables show the energy card's percents;
 - the Source column of the "apple" results against the App's items;
 - that creating a custom food with an empty required field marks that field and sends nothing;
 - the account's name and time zone (a reading entered at 7:30 shows as 7:30 AM);
-- the Profile card fields and its disabled Edit profile;
+- the Profile card fields;
 - the whole custom-food and recipe lists in the App's Most Recent order, and switching to Name and back;
 - the "apple" results in the App's order, with a raw apple first;
 - the dialog shade running the full page length;
