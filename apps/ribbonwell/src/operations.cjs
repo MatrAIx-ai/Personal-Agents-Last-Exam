@@ -99,6 +99,8 @@ function write(ctx, s, data, name, args) {
   switch (name) {
     case 'lists.update': {
       const l = s.editor(s.list(args.id)), p = patch(), replaced = Object.fromEntries(Object.keys(p).map(k => [k, l[k]]));
+      const next = {...l, ...p};
+      if ((next.occasion_name === null) !== (next.occasion_date === null)) fail('incomplete_occasion', 'An occasion needs both a name and a date. Send both, or set both to null.');
       Object.assign(l, copy(p)); done(name, {object_id: l.list_id, list_id: l.list_id, replaced}); return {id: l.list_id};
     }
     case 'items.add': {
@@ -197,7 +199,7 @@ function write(ctx, s, data, name, args) {
     }
     case 'exchanges.join': {
       const x = s.exchange(args.id);
-      if (d.exchangeStatus(x, now) !== 'open') fail('joining_closed', 'Joining is closed. This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + '. It is now ' + spoken(now) + '.');
+      if (d.exchangeStatus(x, now) !== 'open') fail('joining_closed', (d.exchangeStatus(x, now) === 'closed' ? 'Joining is closed: the join-by date has passed.' : 'Joining is closed. This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + '.') + ' It is now ' + spoken(now) + '.');
       if (x.participant_ids.includes(s.my)) fail('already_joined', 'This member has already joined.');
       if (x.participant_ids.length >= 10) fail('exchange_full', 'An exchange has at most 10 participants.');
       x.participant_ids.push(s.my); done(name, {object_id: x.exchange_id, exchange_id: x.exchange_id}); return {id: x.exchange_id};

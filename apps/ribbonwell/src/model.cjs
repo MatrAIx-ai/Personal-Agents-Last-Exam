@@ -30,6 +30,7 @@ function validateSeed(ctx, data) {
     if (!g || !g.member_ids.includes(l.owner_member_id)) bad('A list owner is outside the list\'s group.');
     if (l.managed_by !== null && (!g.member_ids.includes(l.managed_by) || l.managed_by === l.owner_member_id)) bad('A list manager is outside the list\'s group.');
     time(l.created_at, 'List creation time'); time(l.occasion_date, 'Occasion date', {future: true});
+    if ((l.occasion_name === null) !== (l.occasion_date === null)) bad('A list occasion needs both a name and a date, or neither.');
   }
   const items = new Map(data.items.map(i => [i.item_id, i])), names = new Set();
   for (const i of data.items) {

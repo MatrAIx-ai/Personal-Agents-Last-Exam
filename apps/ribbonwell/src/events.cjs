@@ -110,7 +110,7 @@ function applyEvent(ctx, data, event) {
   } else if (name === 'exchange.member_changed') {
     const x = findExchange(), who = actor(x.group_id), status = d.exchangeStatus(x, now);
     if (p.change === 'joined') {
-      if (status !== 'open') reject('Joining is closed. This exchange ' + STATE_WORDS[status] + '.');
+      if (status !== 'open') reject(status === 'closed' ? 'Joining is closed: the join-by date has passed.' : 'Joining is closed. This exchange ' + STATE_WORDS[status] + '.');
       if (x.participant_ids.includes(who)) reject('The member has already joined.');
       if (x.participant_ids.length >= 10) reject('An exchange has at most 10 participants.');
       x.participant_ids.push(who);
