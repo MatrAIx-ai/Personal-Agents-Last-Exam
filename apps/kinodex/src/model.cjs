@@ -43,7 +43,10 @@ function checkEpisode(t, ep, seasons, numbers, code) {
   const key = ep.season_number + ':' + ep.number;
   if (numbers.has(key)) fail(code, 'Episode number ' + key + ' repeats in ' + t.title_id + '.');
   if (!c.isDate(ep.air_date)) fail(code, 'Episode ' + ep.episode_id + ' has an invalid air date.');
-  if (!text(ep.name, 200) || !text(ep.synopsis, 1000)) fail(code, 'Episode names and synopses cannot be blank.');
+  // A stored episode whose source publishes no summary has a null synopsis (nothing is made up from its other fields); an
+  // episode an event adds, a film and a series always carry text, and a synopsis is never blank.
+  const synopsisOk = ep.synopsis === null ? code === 'invalid_seed' : text(ep.synopsis, 1000);
+  if (!text(ep.name, 200) || !synopsisOk) fail(code, 'Episode names and synopses cannot be blank.');
   numbers.add(key);
 }
 

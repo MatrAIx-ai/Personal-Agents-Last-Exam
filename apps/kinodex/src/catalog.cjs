@@ -196,8 +196,9 @@ function boundary(idx, data, titleId, personId) {
   }
   return {person_id: personId, furthest_episode: best && {episode_id: best.episode_id, season_number: best.season_number, number: best.number}};
 }
+// An episode whose source publishes no summary has synopsis null and is never "withheld": there is nothing to hide.
 function episodeView(ep, hide, b) {
-  const withheld = hide && (!b.furthest_episode || later(ep, b.furthest_episode));
+  const withheld = ep.synopsis !== null && hide && (!b.furthest_episode || later(ep, b.furthest_episode));
   return {episode_id: ep.episode_id, season_number: ep.season_number, number: ep.number, name: ep.name, air_date: ep.air_date,
     runtime_minutes: ep.runtime_minutes, synopsis: withheld ? null : ep.synopsis, synopsis_withheld: withheld};
 }

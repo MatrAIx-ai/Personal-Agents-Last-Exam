@@ -78,7 +78,7 @@ const ANCHORS = [
   for (const e of seed.episodes) {
     const r = sourceOf(titleOf.get(e.title_id)), x = r && r.episodes && r.episodes.find(y => y.season === e.season_number && y.number === e.number);
     if (!x || x.name !== e.name || x.air_date !== e.air_date || (x.runtime_minutes || r.runtime_minutes) !== e.runtime_minutes
-      || e.synopsis !== (x.synopsis || 'Season ' + x.season + ', episode ' + x.number + ' of ' + r.name + '.')) bad.push(e.episode_id + ' differs from TVmaze');
+      || e.synopsis !== (x.synopsis || null)) bad.push(e.episode_id + ' differs from TVmaze');   // no summary from TVmaze: null
   }
   const unknownPeople = seed.people.filter(p => !names.has(p.name)).map(p => p.person_id);
   const anchors = ANCHORS.map(([name, read, want]) => {const t = titles.find(x => x.name === name); return [name, t ? read(t) : null, want];}).filter(([, got, want]) => JSON.stringify(got) !== JSON.stringify(want));

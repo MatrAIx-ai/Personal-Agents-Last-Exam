@@ -399,7 +399,8 @@ function addSeason(titleId) {
   added.seasons.push({title_id: titleId, season_number: n, added_at: at0});
   const at = seed.episodes.indexOf(seed.episodes.filter(e => e.title_id === titleId).at(-1)) + 1;
   const fresh = eps.map(e => ({episode_id: 'ep-' + slug(titleId) + '-s' + n + 'e' + e.number, title_id: titleId, season_number: n, number: e.number, name: e.name,
-    synopsis: keep(e.synopsis || 'Season ' + n + ', episode ' + e.number + ' of ' + t.name + '.'), air_date: e.air_date, runtime_minutes: e.runtime_minutes || real.runtime_minutes}));
+    // No summary from TVmaze (Only Murders in the Building S6E5 and S6E6): null, never a line made from the episode's own fields.
+    synopsis: e.synopsis ? keep(e.synopsis) : null, air_date: e.air_date, runtime_minutes: e.runtime_minutes || real.runtime_minutes}));
   seed.episodes.splice(at, 0, ...fresh);
   added.episodes.push(...fresh.map(e => e.episode_id));
   return n;

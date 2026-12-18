@@ -311,6 +311,9 @@ const CSS2 = `
 .person-hero{display:flex;align-items:center;gap:20px}
 .person-hero .face{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:750;font-size:36px;flex-shrink:0}
 .face.photo{overflow:hidden;padding:0}.face.photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.face.silhouette{position:relative;overflow:hidden;padding:0}
+.face.silhouette::before{content:"";position:absolute;left:50%;top:20%;width:36%;height:36%;transform:translateX(-50%);border-radius:50%;background:#a9a7dc}
+.face.silhouette::after{content:"";position:absolute;left:50%;bottom:-22%;width:74%;height:50%;transform:translateX(-50%);border-radius:50% 50% 0 0/62% 62% 0 0;background:#a9a7dc}
 .result{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;padding:18px;border-bottom:1px solid var(--line)}
 .result:last-child{border-bottom:0}
 .result h3{font-size:19px;font-weight:700}.result h3 a{color:var(--ink);text-decoration:none}
@@ -598,10 +601,11 @@ async function loadPictures() {
   try { const res = await fetch('/img/index.json'); if (res.ok) {const j = await res.json(); pictures = j.titles || {}; portraits = j.people || {};} } catch { pictures = {}; portraits = {}; }
 }
 const caption = id => pictures[id] ? pictures[id][1].replace(/ \(photograph\)$/, '') : '';
-// A person's portrait when Kinodex has one, otherwise their initials.
+// A person's portrait when Kinodex has one, otherwise a neutral silhouette.
 const face = (personId, name) => portraits[personId]
   ? el('span', {class: 'face photo'}, el('img', {src: '/img/' + portraits[personId][0], alt: portraits[personId][1], width: 360, height: 540, loading: 'lazy', decoding: 'async'}))
-  : el('span', {class: 'face', 'aria-hidden': 'true'}, initials(name));
+  // No licensed portrait: Kinodex's own neutral silhouette (CSS), named for assistive tools, never initials (round of 2026-12-18).
+  : el('span', {class: 'face silhouette', role: 'img', 'aria-label': name || 'No photograph', 'data-silhouette': ''});
 const poster = (t, size = 'sm') => {
   const pic = pictures[t.title_id];
   return el('span', {class: 'poster ' + size, 'data-poster': t.title_id},
@@ -671,7 +675,7 @@ const MESSAGES = {
   busy: 'Kinodex is busy right now. Try again in a moment.',
   busy_write: 'Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session has expired. Reload the page to continue.',
-  access_link: 'This page\'s access link is no longer valid. Open the link the Host printed.',
+  access_link: 'Your session has ended. Open Kinodex again from your link.',
   not_available: 'That action is not available in this run.',
   http: 'Kinodex could not answer that request. Try again in a moment.',
   refused: 'Kinodex could not do that just now. Try again in a moment.',
@@ -1407,8 +1411,8 @@ function alertText(a) {
   return 'Tell me when it is included with one of my services';
 }
 
-// "Add to a list" opens its dialog at once, saying "Loading your lists…" while it reads the lists (lists.list, then each
-// list), with "Loading…" on the status line and the page marked busy, so the wait is never shown as "Up to date.". The
+// "Add to a list" opens its dialog at once, saying "Loading your lists…" while it reads the lists (one lists.list, which
+// carries each list's titles), with "Loading…" on the status line and the page marked busy, so the wait is never shown as "Up to date.". The
 // chooser then takes its place and the line says what it said before. Closed meanwhile (Escape, a click outside, Back), it
 // gives the line back at once and draws nothing when the reads end; a refusal is shown in the dialog and on the line.
 async function listDialog(t) {
@@ -1431,10 +1435,10 @@ async function listDialog(t) {
   dialog.onclose = finish;
   showDialog();
   sayState('loading', 'Loading…'); loading(true);
+  // One read: lists.list carries each list's titles, so no list is opened one by one (round of 2026-12-18).
   let full;
   try {
-    const {lists} = await call(T.lists);
-    full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
+    full = (await call(T.lists)).lists;
   } catch (error) {
     if (done || !body.isConnected) return;
     if (error.code === 'access_link') { dialogGone = true; dialog.close(); linkView(); return; }
@@ -1446,12 +1450,12 @@ async function listDialog(t) {
   }
   // Closed meanwhile, or the page changed: nothing is drawn over another page.
   if (done || !body.isConnected || !dialog.open || location.hash !== at) return;
-  const add = l => { dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.items.map(x => x.title_id), t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
+  const add = l => { dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.title_ids, t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
   body.replaceChildren(
     el('div', {class: 'chooser'}, ...full.map(l => {
-      const has = l.items.some(x => x.title_id === t.title_id);
+      const has = l.title_ids.includes(t.title_id);
       return el('button', {type: 'button', class: has ? 'saved' : '', 'data-list-id': l.list_id, disabled: has, onclick: () => add(l)},
-        el('span', {}, l.name), el('small', {class: 'muted'}, has ? 'Already on this list' : plural(l.items.length, 'title')));
+        el('span', {}, l.name), el('small', {class: 'muted'}, has ? 'Already on this list' : plural(l.title_ids.length, 'title')));
     })),
     link(['list', 'new'], {class: 'linkish', onclick: () => dialog.close()}, 'Start a new list'));
   finish();
@@ -1580,7 +1584,8 @@ async function showEpisodes(r, id, season, person) {
         el('div', {}, el('h4', {}, epCode(e) + ' ∙ ' + e.name), el('small', {class: 'muted'}, day(e.air_date) + ' · ' + runtime(e.runtime_minutes))),
         el('div', {class: 'ep-actions'}, seen ? badge('Watched ' + day(seen.watched_on, {dow: false}), 'ok') : null,
           can(T.log) ? link(['log', id, e.episode_id], {class: 'btn', 'data-action': 'log-episode'}, 'Log') : null),
-        e.synopsis_withheld ? el('p', {class: 'syn withheld'}, 'Synopsis hidden to avoid spoilers.') : el('p', {class: 'syn'}, e.synopsis));
+        // No summary published (synopsis null): no synopsis line, as on IMDb.
+        e.synopsis_withheld ? el('p', {class: 'syn withheld'}, 'Synopsis hidden to avoid spoilers.') : e.synopsis ? el('p', {class: 'syn'}, e.synopsis) : null);
     }))));
 }
 
@@ -1993,9 +1998,9 @@ async function showReviews(r) {
 
 // ---------- Lists ----------
 async function showLists(r) {
+  // One read: lists.list carries each list's titles in order, so no list is opened one by one (round of 2026-12-18).
   const {lists} = await call(T.lists);
-  // A list whose titles cannot be read is shown with its name, count and description, and plain blocks for its posters.
-  const full = await Promise.all(lists.map(l => part(call(T.list, {list_id: l.list_id}).then(x => x.list), {...l, items: Array.from({length: l.count}, () => ({}))}, 'some lists\' posters')));
+  const full = lists.map(l => ({...l, items: l.title_ids.map(title_id => ({title_id}))}));
   paint(r, el('h2', {class: 'title-l'}, 'Lists'),
     el('p', {class: 'meta-line'}, el('span', {class: 'muted'}, plural(lists.length, 'list')), can(T.createList) ? link(['list', 'new'], {class: 'btn primary', 'data-action': 'new-list'}, 'Start a new list') : null),
     readOnlyNote(),
@@ -2152,17 +2157,9 @@ async function showAlerts(r) {
 // ---------- Corrections ----------
 async function showCorrections(r) {
   const {corrections} = await call(T.corrections);
-  // Each runtime or credit correction names its version or person from the title's own records; a title whose records
-  // cannot be read leaves that name out ("Main version", "a credit"), and the page says so.
-  const titles = new Map(await Promise.all([...new Set(corrections.filter(c => c.field === 'runtime' || c.field === 'credit').map(c => c.title_id))].map(async id =>
-    [id, await part(Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]).then(([{title}, {credits}]) => ({title, credits})), null, 'some corrections\' versions and credits')])));
-  const target = c => {
-    const x = titles.get(c.title_id);
-    if (c.field === 'runtime') return (x?.title.editions.find(e => e.edition_id === c.target.edition_id)?.label || 'Main') + ' version';
-    if (c.field === 'credit') { const cr = x?.credits.find(k => k.credit_id === c.target.credit_id); return cr ? cr.person_name + ' (' + label(cr.role) + ')' : 'a credit'; }
-    if (c.field === 'guide_item') return c.current_value?.text ? '“' + c.current_value.text + '”' : 'a guide item';
-    return c.target.region;
-  };
+  // Each correction names its target in words from corrections.list itself (target_label: the version, the region, the
+  // person and role, or the guide item), so no title or credit list is read one by one (round of 2026-12-18).
+  const target = c => c.target_label;
   const card = c => {
     const box = errorBox();
     const open = c.status === 'submitted' || c.status === 'needs_info';
@@ -2403,9 +2400,8 @@ function linkView() {
   sessionExpired = true;
   if (dialog.open) { dialogGone = true; dialog.close(); }
   renderHeader({view: ''});
-  page.replaceChildren(el('div', {'data-access': ''}, empty('This page\'s access link is no longer valid',
-    'Open the link the Host printed when it started (it ends in “#access=…”): paste it into this tab\'s address bar, or open it in a new tab.')));
-  setTitle('Access link needed');
+  page.replaceChildren(el('div', {'data-access': ''}, empty('Your session has ended', 'Open Kinodex again from your link, in this tab or in a new one.')));
+  setTitle('Session ended');
   sayState('expired', MESSAGES.access_link, 'access_link');
   root.dataset.view = 'access'; root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
   root.setAttribute('aria-busy', 'false');
@@ -2421,7 +2417,7 @@ async function openSession(token) {
     // The page is drawn first, then the refusal goes on the line, where it stays until the person's next action.
     if (started && !sessionExpired && error.code === 'http_403') {
       await refresh();
-      fail(Object.assign(Error('That access link is no longer valid; this page keeps its session.'), {code: 'link_refused'}));
+      fail(Object.assign(Error('That link no longer opens Kinodex; this page keeps working.'), {code: 'link_refused'}));
       return;
     }
     if (['access_link', 'http_403'].includes(error.code) || !started) linkView(); else fail(error);

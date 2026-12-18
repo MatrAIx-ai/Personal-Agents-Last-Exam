@@ -1585,3 +1585,59 @@ test('same-instant follow-ups: create, edit, delete, create again and edit again
   assert.deepEqual(logged.map(e => [e.entry_id, e.rating]), [[e2, 3.5]]);
   assert.equal(f.ctx.virtual_now, T, 'Every follow-up above happened at the instant the last event moved the clock to');
 });
+
+test('lists.list carries each list\'s title_ids in order, also after a write and for an empty list, so no list need be opened one by one (round of 2026-12-18)', () => {
+  const f = fixture();
+  const check = () => {
+    for (const l of f.call('kinodex.lists.list').lists) {
+      const items = f.call('kinodex.lists.get', {list_id: l.list_id}).list.items.map(x => x.title_id);
+      assert.deepEqual(l.title_ids, items, l.name + ': title_ids are the list\'s titles in order');
+      assert.equal(l.count, l.title_ids.length);
+    }
+  };
+  check();
+  const id = f.call('kinodex.lists.create', {name: 'Empty for now', title_ids: []}).id;
+  assert.deepEqual(f.call('kinodex.lists.list').lists.find(l => l.list_id === id).title_ids, [], 'An empty list has no title_ids');
+  f.call('kinodex.lists.save', {id, patch: {title_ids: [SY, LH]}});
+  f.call('kinodex.lists.save', {id, patch: {title_ids: [LH, SY, CS]}});
+  assert.deepEqual(f.call('kinodex.lists.list').lists.find(l => l.list_id === id).title_ids, [LH, SY, CS], 'After a write, the new order');
+  check();
+});
+
+test('corrections.list names each target in words (target_label): a version, a region, a person and role, a guide item (round of 2026-12-18)', () => {
+  const f = fixture();
+  const item = guideItems(HL, 'frightening').find(i => !i.spoiler);
+  const actor = seed.credits.find(c => c.title_id === LH && c.role === 'actor' && c.billing_order === 1), person = seed.people.find(p => p.person_id === actor.person_id).name;
+  const ids = {
+    runtime: f.call('kinodex.corrections.submit', {title_id: SY, field: 'runtime', target: {edition_id: SY_TH.edition_id}, proposed_value: SY_EX.runtime_minutes, evidence: 'The in-flight edition.'}).id,
+    certification: f.call('kinodex.corrections.submit', {title_id: LH, field: 'certification', target: {region: 'US'}, proposed_value: 'PG-13', evidence: 'Board listing.'}).id,
+    credit: f.call('kinodex.corrections.submit', {title_id: LH, field: 'credit', target: {credit_id: actor.credit_id}, proposed_value: {billing_order: 2}, evidence: 'The end credits.'}).id,
+    guide_item: f.call('kinodex.corrections.submit', {title_id: HL, field: 'guide_item', target: {item_id: item.item_id}, proposed_value: {spoiler: true}, evidence: 'A spoiler.'}).id};
+  const label = id => f.call('kinodex.corrections.list').corrections.find(c => c.correction_id === id).target_label;
+  assert.equal(label(ids.runtime), 'Theatrical version');
+  assert.equal(label(ids.certification), 'US');
+  assert.equal(label(ids.credit), person + ' (Actor)');
+  assert.equal(label(ids.guide_item), '“' + item.text + '”');
+  for (const c of f.call('kinodex.corrections.list').corrections) assert.ok(c.target_label && !/^(ed|cr|gi|tt|pp)-/.test(c.target_label), c.correction_id + ': a label in words');
+});
+
+test('an episode whose source publishes no summary has a null synopsis, never one made from its own fields; films, series and an event\'s episodes still need text (round of 2026-12-18)', () => {
+  const evaluation = require('../data/evaluation/seed.json'), binding = require('../data/evaluation/binding.json');
+  const none = evaluation.episodes.filter(e => e.synopsis === null);
+  assert.deepEqual(none.map(e => e.episode_id), ['ep-only-murders-in-the-building-s6e5', 'ep-only-murders-in-the-building-s6e6'], 'Only the two episodes TVmaze has no summary for');
+  assert.ok(!evaluation.episodes.some(e => /^Season \d+, episode \d+ of /.test(e.synopsis || '')), 'No line made from an episode\'s season, number and series');
+  // The seed loads (fixture() validates it); after season 6 is added, both read back as null, never withheld.
+  const f = fixture({seed: evaluation, binding, virtual_now: '2026-12-30T12:00:00-08:00'});
+  const omitb = 'tt-only-murders-in-the-building';
+  for (const hide_spoilers of [false, true]) {
+    const eps = f.call('kinodex.episodes.list', {title_id: omitb, season_number: 6, hide_spoilers}).episodes.filter(e => none.some(n => n.episode_id === e.episode_id));
+    assert.deepEqual(eps.map(e => [e.synopsis, e.synopsis_withheld]), [[null, false], [null, false]], 'hide_spoilers ' + hide_spoilers);
+  }
+  // A title's synopsis cannot be null, and an episode an event adds needs text.
+  const bad = structuredClone(seed); bad.titles[0].synopsis = null;
+  assert.throws(() => fixture({seed: bad}));
+  const g = fixture();
+  const s = seed.titles.find(t => t.title_id === HL), last = Math.max(...seed.episodes.filter(e => e.title_id === HL && e.season_number === 1).map(e => e.number));
+  unchanged(g, () => g.event({event_id: 'no-summary', at: PT('2026-12-02', '08:00'), operation: 'title.update', payload: {title_id: s.title_id,
+    add_episodes: [{season_number: 1, episode_id: 'ep-' + HL.slice(3) + '-s1e' + (last + 1), number: last + 1, name: 'Episode ' + (last + 1), synopsis: null, air_date: '2026-12-04', runtime_minutes: 30}]}}), /./);
+});

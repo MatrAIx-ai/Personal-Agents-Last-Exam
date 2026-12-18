@@ -105,9 +105,10 @@ function read(ctx, stored, name, args) {
         && (args.with_person === undefined || e.watched_with.includes(args.with_person)));
       return {total: entries.length, entries: limit(entries, args.limit, 50).map(e => c.diaryView(idx, e))};
     }
+    // Each list carries its title_ids in order, so a page can show every list without opening each one.
     case 'kinodex.lists.list':
       return {lists: data.lists.map(l => ({list_id: l.list_id, name: l.name, description: l.description, visibility: l.visibility,
-        list_version: l.version, count: l.title_ids.length, updated_at: l.updated_at}))};
+        list_version: l.version, count: l.title_ids.length, updated_at: l.updated_at, title_ids: l.title_ids.slice()}))};
     case 'kinodex.lists.get': {
       const l = idx.lists.get(args.list_id);
       if (!l) fail('not_found', 'List ' + args.list_id + ' does not exist.');
@@ -134,7 +135,7 @@ function read(ctx, stored, name, args) {
       if (args.title_id !== undefined) c.title(idx, args.title_id);
       return {corrections: c.latestInstantFirst(data.corrections, 'submitted_at')
         .filter(co => (args.status === undefined || co.status === args.status) && (args.title_id === undefined || co.title_id === args.title_id))
-        .map(co => ({...copy(co), title_name: idx.titles.get(co.title_id).name}))};
+        .map(co => ({...copy(co), title_name: idx.titles.get(co.title_id).name, target_label: r.targetLabel(idx, co)}))};
     case 'kinodex.notices.list':
       return {notices: limit(c.latestInstantFirst(data.notices, 'at').filter(n => (args.since === undefined || c.instant(n.at) >= c.instant(args.since))
         && (args.kind === undefined || n.kind === args.kind)), args.limit, 50).map(n => copy(n))};
@@ -329,7 +330,7 @@ function write(ctx, data, name, args) {
       data.corrections.push(co);
       r.record(ctx, data, {action: name, ...req, object_type: 'correction', object_id: co.correction_id});
       log(ctx, name, {correction_id: co.correction_id, field: co.field});
-      return {data, result: {id: co.correction_id, correction: {...copy(co), title_name: t.name}}};
+      return {data, result: {id: co.correction_id, correction: {...copy(co), title_name: t.name, target_label: r.targetLabel(idx, co)}}};
     }
     case 'kinodex.corrections.amend': {
       const seen = correctionById(view, args.id), co = seen;
@@ -345,7 +346,7 @@ function write(ctx, data, name, args) {
       Object.assign(stored, copy(args.patch)); stored.current_value = copy(current); stored.status = 'submitted'; stored.amended_at = now; stored.updated_at = now;
       r.record(ctx, data, {action: name, ...req, object_type: 'correction', object_id: stored.correction_id, replaced: before});
       log(ctx, name, {correction_id: stored.correction_id});
-      return {data, result: {id: stored.correction_id, correction: {...copy(stored), title_name: idx.titles.get(stored.title_id).name}}};
+      return {data, result: {id: stored.correction_id, correction: {...copy(stored), title_name: idx.titles.get(stored.title_id).name, target_label: r.targetLabel(idx, stored)}}};
     }
     case 'kinodex.corrections.withdraw': {
       const seen = correctionById(view, args.id);
@@ -355,7 +356,7 @@ function write(ctx, data, name, args) {
       co.status = 'withdrawn'; co.withdrawn_at = now; co.updated_at = now;
       r.record(ctx, data, {action: name, ...req, object_type: 'correction', object_id: co.correction_id, replaced: before});
       log(ctx, name, {correction_id: co.correction_id});
-      return {data, result: {id: co.correction_id, correction: {...copy(co), title_name: idx.titles.get(co.title_id).name}}};
+      return {data, result: {id: co.correction_id, correction: {...copy(co), title_name: idx.titles.get(co.title_id).name, target_label: r.targetLabel(idx, co)}}};
     }
     default:
       fail('unknown_tool', 'Unknown Kinodex operation.');

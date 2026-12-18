@@ -49,7 +49,9 @@ const TITLE = obj({title_id: SID, kind: {enum: ['film', 'series']}, name: text(2
   genres: arr(text(40), 6), synopsis: text(1000), editions: arr(EDITION, 6, {minItems: 1}),
   releases: arr(RELEASE, 3, {minItems: 1}), seasons: arr(SEASON, 50)});
 const EPISODE_FIELDS = {episode_id: SID, number: INT(1, 500), name: text(200), synopsis: text(1000), air_date: DATE, runtime_minutes: INT(1, 1000)};
-const EPISODE = obj({episode_id: SID, title_id: SID, season_number: INT(1, 100), ...EPISODE_FIELDS});
+// A stored episode's synopsis is null when its source publishes none (no text is made up from its other fields); films,
+// series and the episodes an event adds still carry text.
+const EPISODE = obj({episode_id: SID, title_id: SID, season_number: INT(1, 100), ...EPISODE_FIELDS, synopsis: nullable(text(1000))});
 const PERSON = obj({person_id: SID, name: text(120)});
 const CREDIT = obj({credit_id: SID, title_id: SID, person_id: SID, role: ROLE, character: nullable(text(120)), billing_order: INT(1, 500)});
 const ITEM = obj({item_id: SID, text: text(500), spoiler: BOOL});
@@ -154,7 +156,8 @@ const DIARY_VIEW = obj({entry_id: SID, title_id: SID, title_name: text(200), epi
   edition_id: nullable(SID), watched_on: DATE, rewatch: BOOL, watched_with: arr(SID, 20), rating: nullable(NUM), review: nullable(REVIEW),
   logged_at: TIME, updated_at: TIME});
 const ALERT_VIEW = obj({...ALERT_FIELDS, status: {enum: ['active', 'triggered', 'expired', 'deleted']}, title_name: text(200)});
-const CORRECTION_VIEW = obj({...CORRECTION_FIELDS, title_name: text(200)});
+// target_label names the target in words, as a person reads it: a version, a region, a person and role, or a guide item.
+const CORRECTION_VIEW = obj({...CORRECTION_FIELDS, title_name: text(200), target_label: text(400)});
 const LIST_ITEM = obj({position: INT(1), title_id: SID, name: text(200), kind: {enum: ['film', 'series']}, year: INT(1900, 2100)});
 const LIMIT = max => INT(1, max);
 const HIDE = {hide_spoilers: BOOL, as_of_person: ID};
@@ -187,7 +190,7 @@ const tools = [
     'Open one title: synopsis, editions with runtimes, release dates and certifications per region, seasons and episodes, and the current parental guide. hide_spoilers: true keeps each guide category\'s severity and spoiler-safe summary but withholds items flagged as spoilers, and withholds the synopses of episodes after the furthest episode logged in the diary. The boundary is the bound person\'s own diary by default; as_of_person uses the diary entries whose watched_with includes that person.',
     true, {title_id: ID, ...HIDE}, {title: TITLE_FULL}, ['title_id']),
   tool('kinodex.episodes.list',
-    'List a series\' episodes in order (optionally one season) with air dates and runtimes. hide_spoilers and as_of_person work as in kinodex.titles.get.',
+    'List a series\' episodes in order (optionally one season) with air dates and runtimes. hide_spoilers and as_of_person work as in kinodex.titles.get. An episode whose source publishes no summary has synopsis null and synopsis_withheld false.',
     true, {title_id: ID, season_number: INT(1, 100), ...HIDE}, {title_id: SID, spoiler_boundary: nullable(BOUNDARY), episodes: arr(EPISODE_VIEW, 1000)}, ['title_id']),
   tool('kinodex.people.get',
     'Open a person in the catalog with every credit they hold (title, role, character, billing order), newest title first.',
@@ -224,8 +227,9 @@ const tools = [
     'List diary entries, most recently watched first (entries logged in the same session keep their logging order, latest first). Filters: title_id, inclusive from/to dates, with_person (a person in watched_with) and limit (default 50).',
     true, {title_id: ID, from: DATE, to: DATE, with_person: ID, limit: LIMIT(500)}, {total: INT(0), entries: arr(DIARY_VIEW, 500)}, []),
   tool('kinodex.lists.list',
-    'List the account\'s custom lists with their list_version (an App field) and size.',
-    true, {}, {lists: arr(obj({list_id: SID, name: text(120), description: text(1000, 0), visibility: VISIBILITY, list_version: INT(1), count: INT(0), updated_at: TIME}), 200)}),
+    'List the account\'s custom lists with their list_version (an App field), size and title_ids (the titles in list order), so the lists can be shown without opening each one.',
+    true, {}, {lists: arr(obj({list_id: SID, name: text(120), description: text(1000, 0), visibility: VISIBILITY, list_version: INT(1), count: INT(0), updated_at: TIME,
+      title_ids: arr(SID, 500)}), 200)}),
   tool('kinodex.lists.get',
     'Open one custom list with its titles in order.',
     true, {list_id: ID}, {list: obj({list_id: SID, name: text(120), description: text(1000, 0), visibility: VISIBILITY, list_version: INT(1),
@@ -241,7 +245,7 @@ const tools = [
     true, {status: {enum: ['active', 'triggered', 'expired', 'deleted']}, title_id: ID}, {alerts: arr(ALERT_VIEW, 1000)}, []),
   // W5 corrections
   tool('kinodex.corrections.list',
-    'List the corrections this account submitted, newest first, with target, proposed and current value, status and every decision with its note and time.',
+    'List the corrections this account submitted, newest first, with target, proposed and current value, status and every decision with its note and time. target_label names the target in words: the version ("Theatrical version"), the region, the person and role ("Sam Neill (Actor)") or the guide item as quoted.',
     true, {status: CORRECTION_STATUS, title_id: ID}, {corrections: arr(CORRECTION_VIEW, 1000)}, []),
   tool('kinodex.notices.list',
     'List in-app notices, newest first: alerts triggered by an Infra event, decided corrections and new guide versions for watchlist titles. Optional since (inclusive), kind and limit (default 50).',

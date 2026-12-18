@@ -86,6 +86,19 @@ function targetText(idx, co) {
   if (co.field === 'guide_item') return co.current_value && co.current_value.text ? '“' + co.current_value.text.replace(/\.$/, '') + '”' : 'a guide item';
   return t.region;
 }
+// corrections.list's target_label: the target as the corrections page shows it, so the page need not read each title and
+// its credits. The version ("Theatrical version"), the person and role ("Sam Neill (Actor)"), the guide item as quoted, or
+// the region.
+function targetLabel(idx, co) {
+  const t = co.target;
+  if (co.field === 'runtime') return (idx.editions.get(t.edition_id)?.edition.label || 'Main') + ' version';
+  if (co.field === 'credit') {
+    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id);
+    return person ? person.name + ' (' + cr.role.charAt(0).toUpperCase() + cr.role.slice(1) + ')' : 'a credit';
+  }
+  if (co.field === 'guide_item') return co.current_value && co.current_value.text ? '“' + co.current_value.text + '”' : 'a guide item';
+  return t.region;
+}
 function decisionText(idx, co, note, guideVersion) {
   const what = {approved: 'was approved', declined: 'was declined', needs_info: 'needs more information'}[co.status];
   const text = 'Your ' + FIELD_LABEL[co.field] + ' correction for ' + idx.titles.get(co.title_id).name + ' (' + targetText(idx, co) + ') ' + what + (note ? ': ' + note : '.')
@@ -233,5 +246,5 @@ function applyCorrection(ctx, data, idx, co) {
   return next.version;
 }
 
-module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, DIARY_EDITABLE, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, decisionText, checkThreshold, checkAlreadyTrue,
+module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, DIARY_EDITABLE, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, decisionText, targetLabel, checkThreshold, checkAlreadyTrue,
   TARGET_KEY, sameTarget, isOpen, currentValue, checkProposed, sameValue, applyCorrection};

@@ -33,6 +33,8 @@ const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, T
 // The titles that play the approved scenarios' parts are real (data/real/ marks each with its role); their IDs, names,
 // runtimes and episodes are read from the data, so the steps follow whichever real title plays a part.
 const REAL = [...json('data/real/films.json').films, ...json('data/real/series.json').series], SEED = data('seed.json');
+// The people who have a licensed portrait (the rest show Kinodex's silhouette).
+const PORTRAITS = json('gui/public/img/index.json').people;
 const role = r => {const x = REAL.find(y => y.role === r); return SEED.titles.find(t => t.name === x.name && (t.kind === 'series' || t.year === x.year));};
 const [TL, TH, TS, TW, TP, TC, TQ, TF, TM, TPC] = ['lantern-hill', 'harbor-lights', 'salt-year', 'wrenfield-clock', 'pellmoor-junction', 'copper-sky', 'quiet-harbour',
   'fieldglass', 'marrow-bay', 'pocket-comets'].map(role);
@@ -103,7 +105,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const PLURAL = /\b1 (?:reviews|stars|titles|entries|diary entries|seasons|episodes|lists|alerts|photographs|portraits|pictures|spoilers|items|public reviews|minutes|hours|days|years|services|people|corrections|notices|versions|credits|offers|results|changes|requests)\b/g;
   // The status line never says "Loading…" or "Saving…" once the page has finished (aria-busy false): a step that ends
   // with it stuck there is recorded (audit of 2026-12-16).
-  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: [], stuck_status: []};
+  // The App's own words (the status line, the session, busy, error and Not found pages, the header and footer) never name the
+  // system behind the page or tell a person to find a printed link (round of 2026-12-18). Catalog and review text are left
+  // out: a film synopsis may well say "agent" or "environment". A film's runtime is a running time, so that word is not here.
+  const SYSTEM_WORDS = /\b(?:Host|Core|MCP|tools?|seeds?|fixtures?|synthetic|demo|fictional|invented|stands? in|environment|agents?|access link|printed)\b/gi;
+  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: [], stuck_status: [], system_words: []};
+  report.favicon = [];
   async function readable(page) {
     return page.evaluate(() => document.body.innerText + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
       ['checkbox', 'radio', 'hidden'].includes(x.type) || x.tagName === 'SELECT' ? '' : x.value, x.placeholder, x.getAttribute('title'), x.getAttribute('aria-label'),
@@ -118,6 +125,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // The plural check reads the attributes too: aria-label and title (in readable()) and every picture's alt text.
     const alts = await page.evaluate(() => [...document.querySelectorAll('[alt]')].map(x => x.getAttribute('alt')).join('\n'));
     for (const m of (body + '\n' + alts).match(PLURAL) || []) report.text_scan.plural.push(where + ': ' + m);
+    const own = await page.evaluate(() => [...document.querySelectorAll('#status, [data-access], [data-busy], [data-load-error], [data-not-found], .kx-header, .kx-foot')].map(x => x.innerText).join('\n'));
+    for (const m of own.match(SYSTEM_WORDS) || []) report.text_scan.system_words.push(where + ': ' + m);
     const line = await page.evaluate(() => ({busy: document.querySelector('#app')?.getAttribute('aria-busy'), state: document.querySelector('#status')?.dataset.state || '', text: document.querySelector('#status')?.textContent || ''}));
     if (line.busy === 'false' && ['loading', 'saving'].includes(line.state)) report.text_scan.stuck_status.push(where + ': "' + line.text + '"');
   }
@@ -182,6 +191,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       }
       (page.expected.some(x => x.test(entry.failure || '')) ? report.expected_failures : report.file_errors).push(entry);
     });
+    // The page's icon: every request for it is recorded with its answer (round of 2026-12-18).
+    page.on('response', r => { const u = new URL(r.url()); if (/favicon/.test(u.pathname)) report.favicon.push({run: h.run, path: u.pathname, status: r.status()}); });
     page.on('response', r => { const u = new URL(r.url()); if (r.status() >= 400 && !u.pathname.startsWith('/api/') && !page.expected.some(x => x.test(u.pathname))) report.file_errors.push({run: h.run, url: u.pathname, status: r.status()}); });
     // The Host's reason for any HTTP error, so a failure can be read from the report.
     page.on('response', async r => { if (r.status() >= 400 && new URL(r.url()).pathname.startsWith('/api/')) report.http_errors.push({run: h.run, status: r.status(), error: (await r.json().catch(() => ({}))).error || null}); });
@@ -1204,13 +1215,19 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       }
       return MALFORMED.length + ' addresses: Not found each time, and Diary after each';
     });
-    await step(g, 'Open #/title/%E0%A4%A directly in a new page load, then click "Lists".', 'The session is read first, the page says Not found, and the next click opens Lists.', async () => {
-      const origin = new URL(a.accessUrl).origin;
-      await goto(g, 'about:blank'); await goto(g, origin + '/#/title/%E0%A4%A'); await after(g, 0);
-      const x = await look(g);
-      await nav(g, 'Lists');
-      check('G1 a malformed address opened in a new page load shows Not found, and the next click works', x.view === 'not-found' && x.title === 'Not found · Kinodex' && (await look(g)).view === 'lists');
-      return x.h2 + ', then ' + (await look(g)).h2;
+    await step(g, 'Open each malformed address of the step before directly, in a new page load (' + MALFORMED.length + ' loads); after each, click "Notices".', 'Each time the session is read first and the page says Not found, with no raw error and no page left from before; the next click opens Notices.', async () => {
+      const origin = new URL(a.accessUrl).origin, seen = [];
+      await nav(g, 'Notices');
+      for (const h of MALFORMED) {
+        await goto(g, 'about:blank'); await goto(g, origin + '/' + h); await after(g, 0);
+        const x = await look(g), body = await g.locator('body').innerText();
+        // Notices has no pictures, so the next new page load cancels none (a picture load cancelled by the test's own move would
+        // count as a failed file).
+        await nav(g, 'Notices');
+        check('G1 ' + h + ' opened in a new page load shows Not found with no raw error, and the next click works', x.view === 'not-found' && x.title === 'Not found · Kinodex' && !/URI malformed|URIError|Uncaught/.test(body) && (await look(g)).view === 'notices');
+        seen.push(x.h2);
+      }
+      return MALFORMED.length + ' direct loads: ' + [...new Set(seen)].join(', ') + ' each time, then Notices';
     });
     const EMPTY = ['#/title/', '#/person/', '#/entry/', '#/list/', '#/log/', '#/nonsense', '#/constructor', '#/__proto__', '#/title/' + LH + '/nonsense', '#/title/' + LH + '/credits/x',
       '#/watchlist/nonsense', '#/entry/de-0001/nonsense', '#/list/new/edit', '#/diary/2026/extra', '#/title/bad id'];
@@ -1738,7 +1755,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('G9 a search from the watchlist\'s "Add a title" box ends with "Up to date." over its results, not "Loading…"', x.view === 'titles' && x.h2.includes(WORD(TL)) && x.state === 'fresh' && x.status === 'Up to date.');
       return x.h2 + '; status "' + x.status + '"';
     });
-    await step(g, 'Paste an access link this Host does not know (an older one) into the address bar of this working tab.', 'The page keeps its session and draws Titles; the status line says the link is no longer valid and still says so 4 s later, never "Loading…".', async () => {
+    await step(g, 'Paste an access link this Host does not know (an older one) into the address bar of this working tab.', 'The page keeps its session and draws Titles; the status line says the link no longer opens Kinodex and still says so 4 s later, never "Loading…".', async () => {
       const origin = new URL(a.accessUrl).origin, n = await renders(g);
       // The Host's 403 for that link is the refusal this step provokes: it is expected here only.
       const refusedLink = /^\/session$/;
@@ -1747,7 +1764,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await after(g, n); await g.waitForSelector('#status[data-code=link_refused]');
       const x = await look(g); await g.waitForTimeout(4000); const later = await look(g);
       g.expected.splice(g.expected.indexOf(refusedLink), 1);
-      check('G9 an old access link in a working tab: the page keeps its session and the refusal stays on the line', x.view === 'titles' && /no longer valid/.test(x.status) && later.code === 'link_refused' && later.state === 'error' && !g.url().includes('access='));
+      check('G9 an old access link in a working tab: the page keeps its session and the refusal stays on the line', x.view === 'titles' && /That link no longer opens Kinodex; this page keeps working\./.test(x.status) && later.code === 'link_refused' && later.state === 'error' && !g.url().includes('access='));
       return '"' + x.status + '"; 4 s later "' + later.status + '"';
     });
     for (const [pg, w] of [[g, '1360'], [g390, '390']]) {
@@ -1969,12 +1986,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // "Add to a list" reads the lists before it can offer them (audit of 2026-12-16, addendum): with those reads held, every
     // painted frame from the click until the chooser shows must show that it is loading, never "Up to date.".
     for (const [pg, w] of [[g, '1360'], [g390, '390']]) {
-      await step(pg, 'At ' + w + ' px: hold every read of the lists (kinodex.lists.list and kinodex.lists.get) for 2.5 s, and on ' + TL.name + ' click "Add to a list"; record every painted frame until the lists show; then press Escape.',
+      await step(pg, 'At ' + w + ' px: hold the read of the lists (kinodex.lists.list, one call since the round of 2026-12-18) for 2.5 s, and on ' + TL.name + ' click "Add to a list"; record every painted frame until the lists show; then press Escape.',
         'The dialog opens at once saying "Loading your lists…", with "Loading…" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says "Up to date." again. Escape closes it with the focus back on the button.', async () => {
         await route(pg, '#/title/' + LH);
         await pg.route('**/api/call', async r => {
           let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ }
-          if (['kinodex.lists.list', 'kinodex.lists.get'].includes(b.name)) await new Promise(x => setTimeout(x, 2500));
+          if (b.name === 'kinodex.lists.list') await new Promise(x => setTimeout(x, 2500));
           await r.continue().catch(() => {});
         });
         // The sampler starts in the click's capture phase, before the page's own handler, and reads every frame after it.
@@ -2001,11 +2018,63 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await pg.waitForFunction(() => document.activeElement === document.querySelector('[data-action=add-to-list]'), null, {timeout: 3000}).catch(() => {});
         const focus = await pg.evaluate(() => document.activeElement === document.querySelector('[data-action=add-to-list]'));
         check('G14 at ' + w + ' px "Add to a list" with its reads held: every frame of the wait shows the open dialog saying "Loading your lists…", "Loading…" on the line and the page busy, never "Up to date."',
-          wait.length > 0 && wait.every(f => f.open && f.loadingBox && f.status === 'Loading…' && f.busy === 'true') && !wait.some(f => f.status === 'Up to date.') && wait.at(-1).at >= 4500);
+          wait.length > 0 && wait.every(f => f.open && f.loadingBox && f.status === 'Loading…' && f.busy === 'true') && !wait.some(f => f.status === 'Up to date.') && wait.at(-1).at >= 2200);
         check('G14 at ' + w + ' px then the lists show, the line says "Up to date." again, and Escape gives the focus back to the button', last.chooser && after.status === 'Up to date.' && focus);
         return wait.length + ' frames over ' + (wait.at(-1).at / 1000).toFixed(1) + ' s, each with the dialog open, "Loading your lists…", "Loading…" and the page busy; then the lists; line "' + after.status + '"';
       });
     }
+
+    // ---------- G3: the round of 2026-12-18: no page reads its records one by one, real people without a licensed portrait
+    // show Kinodex's silhouette, and an episode whose source publishes no summary shows none ----------
+    sequence('g3', 'One read per page for lists and corrections, a silhouette for people without a portrait, no synopsis where the source has none (round of 2026-12-18)', null);
+    const reads = async (pg, act_) => {
+      const seen = [], note = r => { const u = new URL(r.url()); if (u.pathname !== '/api/call' || r.headers()['x-kinodex-check']) return; let n = ''; try { n = r.postDataJSON()?.name || ''; } catch { /* not JSON */ } if (n !== 'kinodex.account.get') seen.push(n); };
+      pg.on('request', note); try { await act_(); } finally { pg.off('request', note); }
+      return seen;
+    };
+    await step(g, 'Open Lists; open Corrections; on ' + TL.name + ' click "Add to a list" and press Escape. Count the page\'s own reads each time.',
+      'Lists reads kinodex.lists.list once, Corrections kinodex.corrections.list once, and "Add to a list" kinodex.lists.list once: no list, title or credit list is read one by one. The posters and the correction targets match what the tools return.', async () => {
+      await route(g, '#/titles');
+      const listsReads = await reads(g, () => route(g, '#/lists'));
+      const mcpLists = (await a.agent.call('kinodex.lists.list')).lists;
+      const shown = await g.$$eval('#page a.list-card[data-list-id]', xs => xs.map(x => ({id: x.dataset.listId, posters: [...x.querySelectorAll('[data-poster]')].map(p => p.dataset.poster)})));
+      const corrReads = await reads(g, () => route(g, '#/corrections'));
+      const mcpCorr = (await a.agent.call('kinodex.corrections.list')).corrections;
+      const labels = await g.$$eval('article[data-correction-id]', xs => xs.map(x => ({id: x.dataset.correctionId, text: x.querySelector('p.muted')?.textContent || ''})));
+      await route(g, '#/title/' + LH);
+      const dialogReads = await reads(g, async () => { await g.click('[data-action=add-to-list]'); await g.waitForSelector('dialog[open] .chooser'); });
+      await g.keyboard.press('Escape'); await g.waitForFunction(() => !document.querySelector('dialog[open]'));
+      check('G3 Lists reads lists.list once and no list one by one; each list\'s posters are its first titles from lists.list (' + JSON.stringify(listsReads) + ')',
+        same(listsReads, ['kinodex.lists.list']) && shown.length === mcpLists.length && shown.every(s => same(s.posters, mcpLists.find(l => l.list_id === s.id).title_ids.slice(0, 5))));
+      check('G3 Corrections reads corrections.list once and no title or credit list; each card names its target as target_label does (' + JSON.stringify(corrReads) + ')',
+        same(corrReads, ['kinodex.corrections.list']) && labels.length === mcpCorr.length && labels.every(l => l.text.includes(mcpCorr.find(c => c.correction_id === l.id).target_label)));
+      check('G3 "Add to a list" reads lists.list once and no list one by one (' + JSON.stringify(dialogReads) + ')', same(dialogReads, ['kinodex.lists.list']));
+      return 'Lists: ' + listsReads.join(', ') + ' (' + shown.length + ' lists); Corrections: ' + corrReads.join(', ') + ' (' + labels.length + ' cards, e.g. "' + (mcpCorr[0]?.target_label || '') + '"); Add to a list: ' + dialogReads.join(', ');
+    });
+    const NO_PORTRAIT = SEED.credits.filter(c => c.title_id === LH && c.role === 'actor').sort((x, y) => x.billing_order - y.billing_order).find(c => !PORTRAITS[c.person_id]);
+    await step(g, 'Open ' + TL.name + ', its Full cast & crew, and the page of ' + SEED.people.find(p => p.person_id === NO_PORTRAIT.person_id).name + ', who has no licensed portrait.',
+      'A person with a portrait shows it; one without shows Kinodex\'s neutral silhouette, named for assistive tools by the person\'s name, never initials.', async () => {
+      const faces = async () => g.$$eval('#page .face', xs => xs.map(x => ({photo: x.classList.contains('photo'), silhouette: x.hasAttribute('data-silhouette'), label: x.getAttribute('aria-label') || '', text: x.textContent.trim()})));
+      await route(g, '#/title/' + LH); const top = await faces();
+      await route(g, '#/title/' + LH + '/credits'); const credits = await faces();
+      await route(g, '#/person/' + NO_PORTRAIT.person_id); const person = await faces(), name = SEED.people.find(p => p.person_id === NO_PORTRAIT.person_id).name;
+      const all = [...top, ...credits, ...person];
+      check('G3 every face is a portrait or the silhouette, never initials; a silhouette carries the person\'s name', all.length > 0 && all.every(f => (f.photo || f.silhouette) && f.text === '') && all.filter(f => f.silhouette).every(f => f.label));
+      check('G3 the person page of someone without a portrait shows the silhouette named for them', person.length === 1 && person[0].silhouette && person[0].label === name);
+      return 'Top cast: ' + top.filter(f => f.photo).length + ' portraits, ' + top.filter(f => f.silhouette).length + ' silhouettes; credits: ' + credits.filter(f => f.photo).length + ' portraits, ' + credits.filter(f => f.silhouette).length + ' silhouettes; ' + name + ': silhouette';
+    });
+    const OMITB = SEED.titles.find(t => t.name === 'Only Murders in the Building');
+    await step(g, 'Open ' + OMITB.name + '\'s season 6 episodes and click "Show every synopsis".', 'Episodes 5 and 6, which TVmaze publishes no summary for, show no synopsis line, and the tools return synopsis null for them (never "withheld"); the other episodes show their text.', async () => {
+      await route(g, '#/title/' + OMITB.title_id + '/episodes/6');
+      if (await g.locator('[data-action=show-synopses]').count()) await click(g, '[data-action=show-synopses]');
+      const eps = await g.$$eval('article.ep', xs => xs.map(x => ({id: x.dataset.episodeId, syn: x.querySelector('.syn')?.textContent || null})));
+      const none = ['ep-only-murders-in-the-building-s6e5', 'ep-only-murders-in-the-building-s6e6'];
+      const mcp = [...(await a.agent.call('kinodex.episodes.list', {title_id: OMITB.title_id, season_number: 6})).episodes, ...(await a.agent.call('kinodex.episodes.list', {title_id: OMITB.title_id, season_number: 6, hide_spoilers: true})).episodes];
+      check('G3 an episode with no published summary shows no synopsis line, and the tools return null for it, never withheld', none.every(id => eps.some(e => e.id === id && e.syn === null))
+        && mcp.filter(e => none.includes(e.episode_id)).every(e => e.synopsis === null && e.synopsis_withheld === false) && eps.filter(e => !none.includes(e.id)).every(e => e.syn));
+      if (await g.locator('[data-action=hide-synopses]').count()) await click(g, '[data-action=hide-synopses]');
+      return eps.length + ' episodes in season 6; no synopsis line for ' + none.length + ' of them (S6.E5, S6.E6); tools: synopsis null, withheld false';
+    });
 
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
@@ -2095,7 +2164,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const rlog = [];
     rp.on('response', r => { const u = new URL(r.url()); if (/^\/(api|session)/.test(u.pathname)) rlog.push({t: Date.now(), path: u.pathname, status: r.status()}); });
     await step(rp, 'Open Lists on a Host, then stop the Host and start it again on the same port and state folder (it prints a new access link).',
-      'At the next check (within 3 s) the Host answers 401; the page says its access link is no longer valid, under "Access link needed · Kinodex", with no Try again or Reload.', async () => {
+      'At the next check (within 3 s) the Host answers 401; the page says "Your session has ended. Open Kinodex again from your link.", under "Session ended · Kinodex", with no Try again or Reload and no word of the Host or of a printed link.', async () => {
       await route(rp, '#/lists');
       await rp.evaluate(() => { window.__marker = 'before restart'; });
       const port = Number(new URL(rh.accessUrl).port), oldLink = rh.accessUrl, stateDir = rh.stateDir;
@@ -2105,7 +2174,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const x = await look(rp);
       await rp.setViewportSize(PHONE); const narrow = await look(rp); await rp.setViewportSize(DESKTOP);
       check('R the calm access-link page fits a 390 px screen', !narrow.wide);
-      check('R after a real restart the page shows the calm access-link page with no Try again or Reload', x.title === 'Access link needed · Kinodex' && /access link is no longer valid/.test(x.status)
+      check('R after a real restart the page shows the calm access-link page with no Try again or Reload', x.title === 'Session ended · Kinodex' && x.status === 'Your session has ended. Open Kinodex again from your link.'
+        && !/Host|printed|#access|access link/i.test(await rp.locator('body').innerText())
         && rlog.some(l => l.status === 401) && (await rp.locator('#page button').count()) === 0 && rh.accessUrl !== oldLink && rh.loaded === false);
       return '"' + x.status + '"; the new link differs from the old one; the run kept its state';
     });
@@ -2155,6 +2225,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       report.navigation_aborts.length >= 1 && report.navigation_aborts.every(x => x.url.startsWith('/api/') && ['reload', 'goto'].includes(x.during)));
     check('Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1',
       report.expected_failures.every(x => (x.run === 'browser-kinodex-a' && /ERR_CONNECTION_RESET/.test(x.failure)) || x.run === 'browser-kinodex-restart'));
+    check('Every request for the page\'s icon (' + report.favicon.length + ') is answered 200, and none asks for /favicon.ico', report.favicon.length > 0 && report.favicon.every(x => x.status === 200 && x.path === '/favicon.svg'));
+    check('Across ' + report.text_scan.pages + ' pages: the App\'s own words never name the system behind the page or a printed link', report.text_scan.system_words.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: the status line never stays on "Loading…" or "Saving…" once the page has finished', report.text_scan.stuck_status.length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);

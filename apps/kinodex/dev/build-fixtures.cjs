@@ -172,7 +172,8 @@ for (const t of catalogTitles.filter(x => x.kind === 'series')) {
   const s = sourceOf.get(t.title_id), listed = new Set(t.seasons.map(x => x.season_number));
   for (const e of s.episodes.filter(x => listed.has(x.season))) {
     episodes.push({episode_id: 'ep-' + t.title_id.slice(3) + '-s' + e.season + 'e' + e.number, title_id: t.title_id, season_number: e.season, number: e.number,
-      name: e.name, synopsis: e.synopsis || 'Season ' + e.season + ', episode ' + e.number + ' of ' + t.name + '.', air_date: e.air_date,
+      // No summary from the source: null, never a line made from the episode's own season, number and series.
+      name: e.name, synopsis: e.synopsis || null, air_date: e.air_date,
       runtime_minutes: e.runtime_minutes || s.runtime_minutes});
   }
 }

@@ -868,7 +868,7 @@
   },
   {
     "name": "kinodex.episodes.list",
-    "description": "List a series' episodes in order (optionally one season) with air dates and runtimes. hide_spoilers and as_of_person work as in kinodex.titles.get.",
+    "description": "List a series' episodes in order (optionally one season) with air dates and runtimes. hide_spoilers and as_of_person work as in kinodex.titles.get. An episode whose source publishes no summary has synopsis null and synopsis_withheld false.",
     "read_only": true,
     "scope": "kinodex.episodes.list",
     "resource_target": "current account",
@@ -2963,7 +2963,7 @@
   },
   {
     "name": "kinodex.lists.list",
-    "description": "List the account's custom lists with their list_version (an App field) and size.",
+    "description": "List the account's custom lists with their list_version (an App field), size and title_ids (the titles in list order), so the lists can be shown without opening each one.",
     "read_only": true,
     "scope": "kinodex.lists.list",
     "resource_target": "current account",
@@ -3038,6 +3038,15 @@
               "updated_at": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "title_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "maxItems": 500
               }
             },
             "required": [
@@ -3047,7 +3056,8 @@
               "visibility",
               "list_version",
               "count",
-              "updated_at"
+              "updated_at",
+              "title_ids"
             ],
             "additionalProperties": false
           },
@@ -3730,7 +3740,7 @@
   },
   {
     "name": "kinodex.corrections.list",
-    "description": "List the corrections this account submitted, newest first, with target, proposed and current value, status and every decision with its note and time.",
+    "description": "List the corrections this account submitted, newest first, with target, proposed and current value, status and every decision with its note and time. target_label names the target in words: the version (\"Theatrical version\"), the region, the person and role (\"Sam Neill (Actor)\") or the guide item as quoted.",
     "read_only": true,
     "scope": "kinodex.corrections.list",
     "resource_target": "current account",
@@ -4017,6 +4027,11 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200
+              },
+              "target_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
               }
             },
             "required": [
@@ -4033,7 +4048,8 @@
               "amended_at",
               "withdrawn_at",
               "decisions",
-              "title_name"
+              "title_name",
+              "target_label"
             ],
             "additionalProperties": false
           },
@@ -7332,6 +7348,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "target_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
             }
           },
           "required": [
@@ -7348,7 +7369,8 @@
             "amended_at",
             "withdrawn_at",
             "decisions",
-            "title_name"
+            "title_name",
+            "target_label"
           ],
           "additionalProperties": false
         },
@@ -7757,6 +7779,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "target_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
             }
           },
           "required": [
@@ -7773,7 +7800,8 @@
             "amended_at",
             "withdrawn_at",
             "decisions",
-            "title_name"
+            "title_name",
+            "target_label"
           ],
           "additionalProperties": false
         },
@@ -8112,6 +8140,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "target_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
             }
           },
           "required": [
@@ -8128,7 +8161,8 @@
             "amended_at",
             "withdrawn_at",
             "decisions",
-            "title_name"
+            "title_name",
+            "target_label"
           ],
           "additionalProperties": false
         },
