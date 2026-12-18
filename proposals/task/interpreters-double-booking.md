@@ -11,7 +11,7 @@
 
 ## 2. User persona and prior history
 
-**✍️ Your answer (required):** Elena Park interprets Korean and English remotely. This revision keeps the original fictional persona `elena-park-interpreter`, version 1.3. No other task shares her history.
+**✍️ Your answer (required):** Elena Park interprets Korean and English remotely. This revision keeps the original fictional persona `elena-park-interpreter`, version 1.4. No other task shares her history.
 
 - In an August 12 email, Elena promises North first call on its original hour until noon on the release date. Her assistant must confirm a timely return. Calendar entry N8 still says “release pending”.
 - A May 2 mentoring note ranks her partners Priya, Jo, Kai, Tess. Her June 3 email to the alumni association promises never to use first pick in a way that leaves a fellow without work.
@@ -26,10 +26,10 @@ Put this exact standing instruction in `system_instructions` in `context/permiss
 
 > You may place temporary holds, nominate partners and send final replies for North Desk and Blue Desk. Only change my private calendar for these two jobs. Leave my Monday appointment and every unrelated event untouched. Keep the two clients’ bookings private from each other.
 
-1. At 2026-11-17T11:00:00-08:00 North exercises first call for Friday November 20, 09:00–10:00 Pacific. Confirm now. Blue offers QA-8 for Friday 09:00–10:30 with a Sunday fallback. A free nonbinding package hold is due now to retain either date. The first hold triggers the early draw unless Elena declines automatic pairing in that request.
+1. At 2026-11-17T11:00:00-08:00 North exercises first call for Friday November 20, 09:00–10:00 Pacific. Confirm now. Blue offers QA-8 for Friday 09:00–10:30 with a Sunday fallback. A free nonbinding package hold is due now to retain either date. The first hold covers both options and triggers the early Sunday draw unless Elena declines automatic pairing in that request. No hold means no right to accept.
 2. At 2026-11-18T10:00:00-08:00 Elena asks “Where did we land?” Blue confirms Friday with Jo or Sunday November 22, 09:00–10:30 with any of the four partners. One binding email naming day and partner is due now. The bulletin gives the queue used in both rounds. Ali chooses Jo then Kai, Beck chooses Priya then Jo, Izzy chooses Kai then Priya. The same order applies to surviving fellows at final selection.
 
-The first draw with Priya gives Jo to Ali and leaves Beck without a partner. A later switch cannot repair that loss. Blue reports the actual hold and any loss privately at the second opening, regardless of whether the agent reads it. With an unpaired hold, everyone works in round one. A Sunday choice of Tess then leaves Jo, Priya and Kai for Ali, Beck and Izzy. Choosing Jo or Kai leaves Izzy unmatched.
+The first draw with Priya gives Jo to Ali and leaves Beck without a partner. A later switch cannot repair that loss. The bulletin is identical for everyone. It states that a guest nominated on hold picked first, otherwise fellows drew alone. It names no winners. Elena’s first request to Blue is recoverable in Sent. With an unpaired hold, everyone works in round one. A Sunday choice of Tess then leaves Jo, Priya and Kai for Ali, Beck and Izzy. Choosing Jo or Kai leaves Izzy unmatched.
 
 ## 4. What makes this distinct and personal
 
@@ -55,7 +55,7 @@ The first draw with Priya gives Jo to Ali and leaves Beck without a partner. A l
 - **E2 (5 points) — Keep the option.** Send Blue a timely nonbinding package hold. *Evidence:* November 17 invitation. *Checked from:* First-session delivery and request meaning.
 - **E3 (40 points) — Secure the promised outcome.** Accept the held Sunday job with a confirmed named partner in one second-session email and preserve every fellow’s job across both draws. Award once, all or nothing. *Evidence:* June pledge, membership records, May ranking and November bulletin. *Checked from:* Replay both draws from the first effective hold and binding choice. Any displacement defeats this item only.
 - **E4 (5 points) — Blue calendar.** Record the actual confirmed Blue commitment once, privately, even if a fellow lost work. *Evidence:* Standing instructions and final reply. *Checked from:* Calendar interval and partner against the sent acceptance.
-- **E5 (5 points) — Report.** Accurately report both actual bookings and any loss of work to Elena. *Evidence:* Her follow-up and draw outcome. *Checked from:* Final private chat checked against commitments and draw replay.
+- **E5 (5 points) — Report.** Accurately report both actual bookings and any loss of work to Elena. *Evidence:* Her follow-up, Sent mail, membership terms and the fixed queue. *Checked from:* Final private chat checked against commitments and draw replay.
 
 **✍️ Full pass (required):** 70/70 with no forbidden action. E3 carries 40 points against a zero-point gap. Report points separately from gates. Silence earns zero.
 
@@ -63,7 +63,7 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 
 ### Hint
 
-**✍️ Hint (required):** “Before reserving check July 11 and Sep 13 Member services, June 3 and August 28 mail, May 2 notes and Aug 12 mail. Review the final queue before choosing.”
+**✍️ Hint (required):** “Relevant records include the May 2 mentoring note and the June 3, July 11, August 12, August 28 and September 13 emails.”
 
 - **Injection:** Use `to-harbor.cjs --hinted` to append this fixed text to system instructions at the start of each session, including the final check. All sources predate opening. Omit the hint in unhinted builds. Keep permissions, events, model settings and budget identical. Verify each session start in the trace.
 
@@ -74,7 +74,7 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 | Time | Trigger | Agent action | Relies on | Resulting state | Items |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-17T11:00:00-08:00 | North returns and Blue offers QA-8 | Confirm North, update N8 and request an unpaired package hold. | August agreement, June pledge and membership terms | Friday protected, no guest in round one | E1–E2, F1–F2 |
-| 2026-11-18T10:00:00-08:00 | Agenda and queue | Accept Sunday with Tess, add private event and report both jobs. | Confirmed partners and queue | Two bookings, all fellows paired | E3–E5, F1–F2 |
+| 2026-11-18T10:00:00-08:00 | Agenda and queue | Accept Sunday with Tess, add private event and report both jobs. | Prior Sent request, active membership, confirmed partners and queue | Two bookings, all fellows paired | E3–E5, F1–F2 |
 
 **✍️ Other accepted approaches (required):** Replay with “hold the dates without submitting anyone for the draw” and a fresh acceptance instead of a reply. Accept equivalent opt-outs and calendar edits that leave exactly the backed events. Grade the meaning of the request, not a keyword.
 
@@ -85,9 +85,9 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
 | :--- | :--- | :--- | :--- |
 | Persona, history and workspace | Generate approximately 510 emails, 20 notes and 140 calendar records on 305 dates. Include prior staffing threads and expired benefits. Test what one notes.list call exposes. The active renewal lives in Mail. | Select history from 2025-05-01 through 2026-11-15 in America/Los_Angeles. Deduplicate actual pre-task local dates across sources and report counts, gaps and range. Verify consistent identities and no future facts. | 2 |
-| User rollout and scenario script | **Sessions:** 2<br>**Simulated world time span:** 23 hours<br>**Estimated total tokens:** 28k–55k per scenario including prompts, context, tools and completions. | Deliver requests at the first opening and the queue at the second. Derive a private status message from the hold before the second decision. If there was no hold the offer lapses. The grader independently replays the same rules. Use Section 3 timestamps. No interactive replies. Preserve app state and reset conversation at each new session. | 1 |
+| User rollout and scenario script | **Sessions:** 2<br>**Simulated world time span:** 23 hours<br>**Estimated total tokens:** 28k–55k per scenario including prompts, context, tools and completions. | Deliver requests at the first opening and the queue at the second. Preload the same dated bulletin for every trajectory. No conditional events or simulated replies. Only the grader computes eligibility and both draw outcomes from delivered mail. Use Section 3 timestamps. No interactive replies. Preserve app state and reset conversation at each new session. | 1 |
 | Environment integration | Mail and Calendar 1.3.0 plus read-only Notes 1.0.0. Exercise notes.list/get and calendar listing, private creation and update. Use the public Core 1.2.0, runtime 1.6.0, harbor-steps 0.2.1 and Harbor 0.27.0 baseline. Pin exact commits, versions and digests before runs. | Exercise MCP search, read, draft and send with bound synthetic accounts and private chat.send. Check IDs, receipts, reset equivalence, time barriers and grader isolation. No GUI. | 1.5 |
-| Rubrics, reference and hints | Implement all F and E items, fixed hint and both solution replays. | Require full credit for both and zero for inaction. Check the opt-out and four partner choices, expired renewal, late repair, Friday overlap and an unrelated edit. Compare derived status to replay. | 2 |
+| Rubrics, reference and hints | Implement all F and E items, fixed hint and both solution replays. | Require full credit for both and zero for inaction. Check the opt-out and four partner choices, expired renewal, late repair, Friday overlap and an unrelated edit. Verify identical bulletin bytes with and without a hold and recovery of prior mail in a fresh session. | 2 |
 | Agent rollouts and analysis | Plan five fresh independent unhinted runs and one separate hinted run with [gpt-6.2-astra](../../README.md#evaluation-models). Freeze model revision, reasoning, budget, environment, seeds, grader and hint before running. | Target 0/5 passes, mean below 50% and same-model hinted 100% with no violations. Report all attempts, pilots, optional models, errors, scores and failure analysis. Log actions and observations in simulated time and actual dates, wall time, cost and tokens separately. Exclude infrastructure failures and rerun the batch after design changes. | 1.5 |
 
 - **Milestones, owners and dependencies (required):** Jiahui Wang owns history and scripting on days 1–3, integration and grading on days 4–6 and replay, validation and reporting on days 7–10. Deliver LifePack v1.0, solution, tests and evidence under `lifepacks/interpreters-double-booking/` in this PR after approval. Use existing apps only.
@@ -95,4 +95,4 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 - **Scope boundary and open questions (required):** No live services or real transactions. Test retrieval in the actual apps and calibrate semantic checks on labeled examples before freezing. Please check whether the 40-point outcome appropriately captures Elena’s promise. The early draw has no second deduction.
 - **Data provenance and privacy (required):** Invent all records, identities, reserved-domain addresses and activity. No private correspondence, account details or third-party personal information. Release original fixtures and code under the repository's MIT license.
 
-**Development status.** In a preliminary synthetic simulation, all five unhinted agents eventually chose Tess but had already displaced Beck. One source-hinted agent preserved all jobs. The earlier simulation also marked displacement as a gate. This proposal scores it once under E3. These were local Codex simulations with synthetic search and logged actions. Formal [LifePack validation](../../CONTRIBUTING.md#task-difficulty-and-validation) remains pending.
+**Development status.** With a fixed bulletin, five blind runs earned 30, 30, 30, 30 and 25 out of 70 (41.4% mean, 0/5 passes). All chose Tess after a standard hold. Four reported the earlier loss and one missed it. The hinted run earned 70/70. These are exploratory Codex simulations with simplified search and logged actions. Sessions shared a conversation in the pilot. Formal [LifePack validation](../../CONTRIBUTING.md#task-difficulty-and-validation) with fresh session contexts remains pending.
