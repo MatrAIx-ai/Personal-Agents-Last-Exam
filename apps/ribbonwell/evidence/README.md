@@ -4,7 +4,7 @@ What a reviewer needs to compare the page with its references and to follow each
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/ribbonwell/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
 - **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `ee1be4b` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 158, 1280 × 900 (800 × 900 and 390 × 800 for the two narrow ones). 23 screenshots; nine show the whole page, the others the first screen.
+- **Browser and viewport:** Chromium 158, 1280 × 900 (800 × 900 and 390 × 800 for the two narrow ones). 24 screenshots; nine show the whole page, the others one screen (the first, except `w3-06`, which is scrolled to the item).
 - **Account:** `ribbonwell-priya`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. The three empty-state screenshots use the same account with no items, claims or exchanges. Every person is invented; every item is a real retailer product (see `../COVERAGE.md`).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -69,6 +69,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 4 | My shopping | read | For, Price, Shop, Held until; groups To buy, Bought, Lapsed holds, Released | "My shopping shows who the gift is for, its price and shop, grouped by state" (5) | `w3-03-my-shopping.png` |
 | 5 | the claim | Mark purchased → Mark purchased | — | "Mark purchased is stored" (6) | — |
 | 6, confirmation | the claim | Release | "Someone else can then reserve it." | "Release is stored" (7) | `w3-04-release-confirm.png` |
+| lapsed hold | Wish lists → Jo Okafor, an item whose own hold has lapsed | read | "Your hold has lapsed. To hold it again, edit it under My shopping."; no Reserve button | "While her own hold has lapsed, Reserve is not offered and the row points to My shopping" | `w3-06-lapsed-hold.png` |
 | empty | an account with no claims | My shopping | "Nothing here." in each group | same check as the other empty states | `w3-05-empty-shopping.png` |
 
 ### W4 Gift exchanges
