@@ -24,7 +24,7 @@ const stamp = value => value + ':00' + offsetAt(new Date(value + ':00Z'));
 const localInput = iso => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
   return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute; };
 const PRIORITY = {low: 'nice to have', medium: 'would like', high: 'most wanted'}, STARS = {low: 1, medium: 2, high: 3};
-const CHANGED = {name: 'the name', variant: 'the variant', price_cents: 'the price', store: 'the shop', url: 'the link', removed: 'it was taken off the list'};
+const CHANGED = {name: 'the name', variant: 'the variant', price_cents: 'the price', store: 'the shop', removed: 'it was taken off the list'};
 const KIND = {'item.added': 'New item', 'claim.item_changed': 'Item you claimed changed', 'exchange.invited': 'New exchange', 'exchange.member_changed': 'Exchange members', 'exchange.drawn': 'Names drawn'};
 const EXCHANGE = {open: 'Open to join', closed: 'Joining closed', drawn: 'Names drawn', past: 'Finished', expired: 'Never drawn'};
 const BLOCKER = {too_few_participants: 'at least three people must join', no_valid_draw: 'the exclusions leave no possible draw', already_drawn: 'names were already drawn', expired: 'the exchange date has passed'};
@@ -33,7 +33,7 @@ const SORTS = [['list', 'list order'], ['wanted', 'most wanted'], ['high', 'pric
 const person = id => state.members.get(id) ?? id;
 const exchangeName = id => state.exchanges.find(x => x.exchange_id === id)?.name ?? id;
 
-// Pictures are drawn here, not loaded: line icons as inline SVG, and an avatar per person from their initials in one of eight colours.
+// Pictures are drawn here, not loaded: line icons as inline SVG, and an avatar per person from their initials in one of eight colors.
 const SVG = 'http://www.w3.org/2000/svg';
 const ICONS = {list: ['M8 4h11v16H5V7z', 'M8 4v3H5', 'M9 10h7', 'M9 13h7', 'M9 16h5'], gift: ['M4 10h16v10H4z', 'M3 7h18v3H3z', 'M12 7v13', 'M12 7c-2-4-6-3-5 0', 'M12 7c2-4 6-3 5 0'],
   people: ['M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M2 20c0-4 3-6 6-6s6 2 6 6', 'M14 14c4-1 8 1 8 6'], check: ['M5 4h14v16H5z', 'M8 12l3 3 5-6'],
@@ -82,7 +82,6 @@ const wrong = (f, value) => { const v = value.trim();
   if (v && f.max && v.length > f.max) return f.label.replace(/ \(.*/, '') + ' can be at most ' + f.max + ' characters.';
   if (v && f.whole && !(Number.isInteger(Number(v)) && Number(v) >= f.whole[0] && Number(v) <= f.whole[1])) return f.whole[2];
   if (v && f.money && !(Number(v) >= 0 && Number(v) <= 100000)) return 'Enter the ' + f.money + ' in dollars, for example 24.50.';
-  if (v && f.type === 'url' && !/^https:\/\/\S+$/.test(v)) return 'Enter a link that starts with https://.';
   return null; };
 async function buildForm({heading, note, fields = [], sections = null, submit = 'Save', build, check = null, cancel, done}) {
   const version = (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map(), all = sections ? sections.flatMap(s => s.fields) : fields;
@@ -90,6 +89,10 @@ async function buildForm({heading, note, fields = [], sections = null, submit = 
     const input = f.type === 'select' ? el('select', {name: f.name}, f.options.map(([value, label]) => el('option', {value, selected: value === (f.value ?? '')}, label)))
       : f.type === 'textarea' ? el('textarea', {name: f.name, rows: 3}, f.value ?? '') : el('input', {name: f.name, type: f.type || 'text', value: f.value ?? '', placeholder: f.placeholder || '', ...(f.step ? {step: f.step, min: '0'} : {})});
     inputs.set(f.name, input);
+    // An error about this field goes away as soon as the value is right again; nothing is sent until Save.
+    const recheck = () => { if (input.getAttribute('aria-invalid') !== 'true') return; const problem = wrong(f, input.value);
+      if (!problem) { input.setAttribute('aria-invalid', 'false'); if (error.dataset.field === f.name) { error.textContent = ''; delete error.dataset.field; } } };
+    input.addEventListener('input', recheck); input.addEventListener('change', recheck);
     return el('label', {class: 'field'}, el('span', {}, f.label), input);
   };
   const body = sections ? sections.map((s, n) => el('fieldset', {class: 'rw-step'}, el('legend', {}, el('span', {class: 'rw-step-n', 'aria-hidden': 'true'}, String(n + 1)), s.title), s.note ? el('p', {class: 'muted'}, s.note) : null, el('div', {class: 'fields'}, s.fields.map(field))))
@@ -97,12 +100,13 @@ async function buildForm({heading, note, fields = [], sections = null, submit = 
   const save = el('button', {type: 'submit', class: 'primary'}, submit), back = el('button', {type: 'button', onclick: cancel}, 'Cancel');
   let sent = null;
   return el('form', {novalidate: '', onsubmit: async event => {
-    event.preventDefault(); error.textContent = ''; save.disabled = true;
+    event.preventDefault(); error.textContent = ''; delete error.dataset.field; save.disabled = true;
     try {
       const values = Object.fromEntries([...inputs].map(([name, input]) => [name, input.value]));
       // The form checks what it can before anything is sent: the first field that is wrong is named in plain words.
       for (const f of all) { const problem = wrong(f, values[f.name]); inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem)));
-        if (problem) { error.textContent = problem; inputs.get(f.name).focus(); return; } }
+        if (problem) { error.textContent = problem; error.dataset.field = f.name; inputs.get(f.name).focus(); return; } }
+      delete error.dataset.field;
       const problem = check?.(values); if (problem) { error.textContent = problem; return; }
       const {name, args} = build(values), key = JSON.stringify([name, args]);
       if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID()};
@@ -250,7 +254,11 @@ async function showExchanges() {
     {title: 'Draw exclusions', note: 'Example: partners who already give to each other.', fields: [0, 1, 2].flatMap(n => { const pair = (x.exclusions ?? [])[n] ?? ['', ''], options = [['', '—'], ...group.members.map(m => [m.member_id, m.name])];
       return [{name: 'a' + n, label: n ? 'And these two' : 'These two must not draw each other', type: 'select', value: pair[0], options}, {name: 'b' + n, label: 'with', type: 'select', value: pair[1], options}]; })}];
   const exchangeValues = v => ({name: v.name.trim(), budget_cents: cents(v.budget), join_by: stamp(v.join_by), exchange_date: stamp(v.date), exclusions: [0, 1, 2].filter(n => v['a' + n] && v['b' + n]).map(n => [v['a' + n], v['b' + n]])});
-  const exchangeCheck = v => v.join_by >= v.date ? 'The join-by date must be before the exchange date.' : [0, 1, 2].some(n => Boolean(v['a' + n]) !== Boolean(v['b' + n])) ? 'Each exclusion needs two people.'
+  // A join-by date must still be ahead: one already past would open an exchange nobody can join. An edit that keeps the
+  // stored join-by date (it may have passed while joining is closed) is not refused for it.
+  const minute = iso => Math.floor(Date.parse(iso) / 60000), nowAt = () => minute(state.account.now);
+  const exchangeCheck = (x = null) => v => (!x || minute(stamp(v.join_by)) !== minute(x.join_by)) && minute(stamp(v.join_by)) <= nowAt() ? 'The join-by date must be later than now. It is now ' + when(state.account.now) + '.'
+    : v.join_by >= v.date ? 'The join-by date must be before the exchange date.' : [0, 1, 2].some(n => Boolean(v['a' + n]) !== Boolean(v['b' + n])) ? 'Each exclusion needs two people.'
     : [0, 1, 2].some(n => v['a' + n] && v['a' + n] === v['b' + n]) ? 'An exclusion needs two different people.' : null;
   const creating = state.creating && mine.find(g => g.group_id === state.creating);
   const missing = !creating && (state.asked ? !list.some(x => x.exchange_id === state.asked) : state.creating !== null);
@@ -260,10 +268,11 @@ async function showExchanges() {
       el('span', {class: 'rw-record-text'}, el('strong', {}, x.name), el('span', {class: 'muted'}, EXCHANGE[x.status] + ' · ' + day(x.exchange_date))))),
     has('exchanges.create') && mine.includes(g) ? link('exchanges/new/' + g.group_id, {class: 'rw-new', 'data-action': 'exchanges.create'}, icon('plus', 18), 'New exchange in ' + g.name) : null]));
   if (creating) {
+    state.title = 'Start a gift exchange';
     // Starting an exchange has a page of its own, as a draw does on the reference site.
     return put(detail, banner('rose', icon('gift', 44), creating.name, el('p', {}, 'Start a gift exchange')),
       el('div', {class: 'rw-page-form'}, await buildForm({heading: 'Start a gift exchange', note: 'You organize it. Names are drawn later, once at least three people have joined.', sections: exchangeSteps({}, creating), submit: 'Create exchange',
-        check: exchangeCheck,
+        check: exchangeCheck(),
         build: v => ({name: 'exchanges.create', args: {id: creating.group_id, exchange: exchangeValues(v)}}), cancel: () => go('exchanges'), done: async result => go('exchanges/' + result.id)})));
   }
   if (missing) return notFound('gift', 'Gift exchange not found', 'There is no gift exchange at this address in your groups. It may have been typed wrong.', 'exchanges', 'Go to gift exchanges');
@@ -276,11 +285,13 @@ async function showExchanges() {
     x.exclusions?.length ? line('Must not draw each other', x.exclusions.map(([a, b]) => person(a) + ' and ' + person(b)).join('; ')) : null,
     x.drawn_at ? line('Names drawn', when(x.drawn_at)) : null,
     x.my_giftee ? el('p', {class: 'rw-notice', 'data-giftee': x.my_giftee.member_id}, 'You give to ' + x.my_giftee.name + '. Only you can see this.') : x.drawn_at && !x.joined ? el('p', {}, 'Names were drawn. You are not part of this exchange.') : null,
-    x.is_organizer && before ? el('p', {'data-draw-ready': String(x.draw_ready)}, x.draw_ready ? 'Ready to draw.' : 'Not ready to draw: ' + x.draw_blockers.map(b => BLOCKER[b] ?? b).join('; ') + '.') : null,
+    x.is_organizer && before ? el('p', {id: 'draw-why', 'data-draw-ready': String(x.draw_ready)}, x.draw_ready ? 'Ready to draw.' : 'Not ready to draw: ' + x.draw_blockers.map(b => BLOCKER[b] ?? b).join('; ') + '.') : null,
     buttons(x.status === 'open' && !x.joined && act('Join', 'exchanges.join', () => ({heading: 'Join “' + x.name + '”?', submit: 'Join', build: () => ({name: 'exchanges.join', args: {id: x.exchange_id}})}), true),
       before && x.joined && act('Leave', 'exchanges.leave', () => ({heading: 'Leave “' + x.name + '”?', submit: 'Leave', build: () => ({name: 'exchanges.leave', args: {id: x.exchange_id}})})),
-      x.is_organizer && before && act('Edit exchange', 'exchanges.update', () => ({heading: 'Edit “' + x.name + '”', sections: exchangeSteps(x, group), check: exchangeCheck, build: v => ({name: 'exchanges.update', args: {id: x.exchange_id, patch: exchangeValues(v)}})})),
-      x.is_organizer && before && act('Draw names', 'exchanges.draw', () => ({heading: 'Draw names for “' + x.name + '”?', note: 'A draw cannot be undone. Each person will see only who they give to.', submit: 'Draw', build: () => ({name: 'exchanges.draw', args: {id: x.exchange_id}})})))));
+      x.is_organizer && before && act('Edit exchange', 'exchanges.update', () => ({heading: 'Edit “' + x.name + '”', sections: exchangeSteps(x, group), check: exchangeCheck(x), build: v => ({name: 'exchanges.update', args: {id: x.exchange_id, patch: exchangeValues(v)}})})),
+      // While the page already knows the draw cannot run, the button is off and points to the reason shown above it.
+      x.is_organizer && before && !x.draw_ready && has('exchanges.draw') && el('button', {type: 'button', 'data-action': 'exchanges.draw', disabled: true, 'aria-describedby': 'draw-why', title: 'Not ready to draw: ' + x.draw_blockers.map(b => BLOCKER[b] ?? b).join('; ') + '.'}, 'Draw names'),
+      x.is_organizer && before && x.draw_ready && act('Draw names', 'exchanges.draw', () => ({heading: 'Draw names for “' + x.name + '”?', note: 'A draw cannot be undone. Each person will see only who they give to.', submit: 'Draw', build: () => ({name: 'exchanges.draw', args: {id: x.exchange_id}})})))));
 }
 
 async function showNotifications() {
@@ -291,9 +302,12 @@ async function showNotifications() {
     notifications.length ? [...notifications].reverse().map(n => card(icon('bell'), el('div', {class: 'rw-row-main'}, el('p', {'data-notification-id': n.notification_id}, n.text), el('p', {class: 'muted'}, KIND[n.kind] + ' · ' + when(n.at))))) : el('p', {class: 'empty'}, 'No notifications.'));
 }
 // The address decides the page. An unknown or empty address opens Groups.
+// A part that cannot be decoded (for example a cut-off %-sequence) matches no record, so the page says "not found".
+const BAD = '\u0000';
+const part = text => { try { return decodeURIComponent(text); } catch { return BAD; } };
 function readAddress() {
-  const [view, a, b] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  state.view = VIEWS.some(v => v[0] === view) || view === 'find' ? view : 'home'; state.creating = null; state.asked = null; state.title = null; state.query = view === 'find' ? a ?? '' : '';
+  const [view, a, b] = location.hash.replace(/^#\/?/, '').split('/').map(part);
+  state.view = VIEWS.some(v => v[0] === view) || view === 'find' ? view : 'home'; state.creating = null; state.asked = null; state.title = null; state.query = view === 'find' && a !== BAD ? a ?? '' : '';
   if (state.view === 'lists' && a) state.list = state.asked = a;
   if (state.view === 'exchanges') { if (a === 'new') state.creating = b ?? ''; else if (a) state.exchange = state.asked = a; }
 }
