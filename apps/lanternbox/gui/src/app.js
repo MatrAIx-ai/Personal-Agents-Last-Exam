@@ -56,7 +56,10 @@ function art(title, width, height, {label = true, id = null} = {}) {
 }
 // A profile's picture is a square cut of one of the freely licensed animated films, the same one each time for that profile.
 const FACES = ['ttl-big-buck-bunny', 'ttl-spring', 'ttl-caminandes', 'ttl-sintel', 'ep-caminandes-s1e03', 'ttl-elephants-dream', 'ep-caminandes-s1e02', 'ttl-tears-of-steel'];
-const face = profile => { const src = fileOf(FACES[hash(profile.profile_id) % FACES.length]), node = el('span', {class: 'lb-face', role: 'img', 'aria-label': 'Picture of the profile'}); if (src) node.append(el('img', {src, alt: ''})); return node; };
+// Each profile on the account gets its own picture: it starts from its hash and takes the next one not yet used (in profile order).
+const faces = new Map();
+const assignFaces = profiles => { faces.clear(); const used = new Set(); for (const p of profiles) { let n = hash(p.profile_id) % FACES.length; for (let k = 0; k < FACES.length && used.has(n); k++) n = (n + 1) % FACES.length; used.add(n); faces.set(p.profile_id, n); } };
+const face = profile => { const src = fileOf(FACES[faces.get(profile.profile_id) ?? hash(profile.profile_id) % FACES.length]), node = el('span', {class: 'lb-face', role: 'img', 'aria-label': 'Picture of the profile'}); if (src) node.append(el('img', {src, alt: ''})); return node; };
 const ICONS = {search: ['M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z', 'M15.5 15.5L21 21'], bell: ['M6 17V11a6 6 0 0 1 12 0v6l2 2H4z', 'M10 21h4'], refresh: ['M20 12a8 8 0 1 1-2.5-5.8', 'M20 4v5h-5'], right: ['M9 5l7 7-7 7'], left: ['M15 5l-7 7 7 7'], plus: ['M12 5v14', 'M5 12h14']};
 const icon = (name, size = 22) => svg('svg', {viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', class: 'lb-icon'}, ...ICONS[name].map(d => svg('path', {d})));
 
@@ -250,14 +253,15 @@ async function showProfiles(profiles) {
 
 async function showAccount() {
   const a = state.account.account, [{plans}, {charges}, {devices}] = await Promise.all([call('plans.list'), call('billing.history', {limit: 200}), call('devices.list')]);
-  const current = plans.find(p => p.current), pending = a.pending;
+  const current = plans.find(p => p.current), pending = a.pending, ended = Date.parse(state.account.now) >= Date.parse(a.paid_through);
   collection.replaceChildren();
   put(detail, el('div', {class: 'lb-sheet'}, el('h2', {'data-account-id': a.account_id}, 'Account', chip(label(a.status))), el('h3', {}, 'Membership'), line('Plan', current.name + ' · ' + money(current.price_cents) + ' a month'), line('Paid through', when(a.paid_through)),
       line('Profiles', a.profile_count + ' of ' + a.profile_limit), a.suspends_at ? line('Suspends at', when(a.suspends_at)) : null,
       line('Pending change', !pending ? 'none' : pending.kind === 'cancel' ? 'cancellation at ' + when(pending.due_at) : 'downgrade to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' at ' + when(pending.due_at)),
       line('Next charge', a.next_charge ? money(a.next_charge.amount_cents) + ' for the period from ' + when(a.next_charge.period_start) : 'none'),
-      buttons(link('plans', {class: 'lb-button', 'data-view': 'plans'}, 'Change plan'), pending?.kind !== 'cancel' && act('Cancel plan', 'plan.cancel', () => ({heading: 'Cancel the plan?', note: 'The account stays active until ' + when(a.paid_through) + '.', submit: 'Cancel plan', back: 'Keep plan', build: () => ({name: 'plan.cancel', args: {}})})),
-        pending && act('Undo pending change', 'plan.resume', () => ({heading: 'Keep your ' + current.name + ' plan?',
+      buttons(link('plans', {class: 'lb-button', 'data-view': 'plans'}, 'Change plan'), pending?.kind !== 'cancel' && !['suspended', 'cancelled'].includes(a.status) && act('Cancel plan', 'plan.cancel', () => ({heading: 'Cancel the plan?',
+          note: ended ? 'The paid period ended on ' + when(a.paid_through) + ', so the account ends now. This cannot be undone.' : 'The account stays active until ' + when(a.paid_through) + '.', submit: 'Cancel plan', back: 'Keep plan', build: () => ({name: 'plan.cancel', args: {}})})),
+        pending && a.status !== 'cancelled' && act('Undo pending change', 'plan.resume', () => ({heading: 'Keep your ' + current.name + ' plan?',
           note: (pending.kind === 'cancel' ? 'The cancellation on ' : 'The move to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' on ') + when(pending.due_at) + ' will not happen.', submit: 'Keep ' + current.name, build: () => ({name: 'plan.resume', args: {}})})))),
     el('h2', {class: 'lb-section'}, 'Devices'), el('div', {class: 'lb-table'}, devices.map(d => el('div', {class: 'lb-activity', 'data-device-id': d.device_id}, el('p', {}, d.name, chip(label(d.status))), el('p', {class: 'muted'}, label(d.kind) + ' · last used ' + when(d.last_used_at)), el('p', {}),
       buttons(d.status === 'signed_in' && act('Sign out', 'devices.sign_out', () => ({heading: 'Sign “' + d.name + '” out?', submit: 'Sign out', build: () => ({name: 'devices.sign_out', args: {id: d.device_id}})})))))),
@@ -277,7 +281,8 @@ async function showPlans() {
     el('div', {class: 'lb-plans'}, plans.map(p => el('div', {class: 'lb-plan' + (p.current ? ' current' : ''), 'data-plan-id': p.plan_id}, el('div', {class: 'lb-plan-head'}, el('h3', {}, p.name, p.current ? chip('Current') : null), el('p', {}, p.quality)),
       row('Monthly price', money(p.price_cents)), row('Video quality', p.quality), row('Profiles', 'Up to ' + p.max_profiles), row('Compared with your plan', p.move === 'none' ? 'This is your plan' : p.move === 'upgrade' ? 'An upgrade' : 'A downgrade'),
       row('If you choose it', p.can_move_now ? (p.move === 'none' ? 'The pending change is cleared' : (p.move === 'upgrade' ? 'Takes effect at once, ' : 'Takes effect ') + when(p.takes_effect)) : p.current && !pending ? 'You are on this plan' : p.current ? 'Not possible now: ' + p.blockers.filter(b => b !== 'same_plan').map(blocker).join('; ') : 'Not possible now'),
-      buttons(p.can_move_now && !(p.current && !pending) && act(p.current ? 'Keep ' + p.name : 'Move to ' + p.name, 'plan.change', () => ({heading: p.current ? 'Keep ' + p.name + '?' : 'Move to ' + p.name + '?', note: p.current ? 'The pending change is cleared and the plan stays as it is.' : p.move === 'downgrade' ? 'A downgrade takes effect when the paid period ends.'
+      buttons(p.can_move_now && !(p.current && !pending) && act(p.current ? 'Keep ' + p.name : 'Move to ' + p.name, 'plan.change', () => ({heading: p.current ? 'Keep ' + p.name + '?' : 'Move to ' + p.name + '?', note: p.current ? 'The pending change is cleared and the plan stays as it is.' : p.move === 'downgrade' ? (Date.parse(p.takes_effect) > Date.parse(state.account.now) ? p.name + ' starts on ' + when(p.takes_effect) + ', when the paid period ends. From then it costs ' + money(p.price_cents) + ' a month. Until then you keep ' + current.name + '.'
+            : 'The paid period has ended, so ' + p.name + ' starts at once. The next charge is ' + money(p.price_cents) + ' a month.')
           : p.move === 'upgrade' ? p.name + ' starts at once, ' + when(p.takes_effect) + '. Its price, ' + money(p.price_cents) + ' a month, is charged from the next period, starting ' + when(a.next_charge?.period_start ?? a.paid_through) + '.' : null, submit: p.current ? 'Keep ' + p.name : 'Confirm',
         build: () => ({name: 'plan.change', args: {id: p.plan_id}})}), true),
         !p.can_move_now && !p.current && has('plan.change') ? el('button', {type: 'button', class: 'primary', disabled: '', 'data-blocked': p.plan_id, 'aria-describedby': 'why-' + p.plan_id}, 'Move to ' + p.name) : null),
@@ -290,18 +295,21 @@ async function showNotifications() {
   collection.replaceChildren();
   put(detail, el('h2', {class: 'lb-section'}, 'Notifications'), notifications.length ? el('div', {class: 'lb-table'}, [...notifications].reverse().map(n => el('article', {class: 'lb-note'}, el('p', {'data-notification-id': n.notification_id}, n.text), el('p', {class: 'muted'}, (NOTICES[n.kind] || label(n.kind)) + (n.profile_id && names.has(n.profile_id) ? ' · For ' + names.get(n.profile_id) : '') + ' · ' + when(n.at))))) : el('p', {class: 'empty'}, 'No notifications.'));
 }
-// Where every picture and every fact of the catalog comes from, and under which licence it is shown.
+// A Wikidata basis is written in plain words, with the link on the word Wikidata.
+const basis = text => { const m = /^Wikidata records its copyright status as public domain \((https:\/\/www\.wikidata\.org\/wiki\/Q\d+), P\d+\)\.$/.exec(text);
+  return m ? [el('a', {href: m[1], rel: 'noreferrer', target: '_blank'}, 'Wikidata'), ' lists it as public domain.'] : [text]; };
+// Where every picture and every fact of the catalog comes from, and under which license it is shown.
 let credits = null;
 async function showCredits() {
   collection.replaceChildren();
   if (!credits) { const r = await fetch('/credits.json'); if (!r.ok) throw Error('The credits could not be read.'); credits = await r.json(); }
   const groups = new Map(); for (const p of credits.pictures) groups.set(p.title, [...(groups.get(p.title) || []), p]);
-  put(detail, el('div', {class: 'lb-sheet'}, el('h2', {'data-credits': 'true'}, 'Credits and licences'),
-      el('p', {class: 'body-text'}, 'The Lanternbox catalog is made of real films that are in the public domain in the United States or that their makers released under a Creative Commons licence. Collected ' + when(credits.retrieved.from + 'T12:00:00Z').replace(/,? \d{1,2}:\d{2}.*$/, '') + '.'),
+  put(detail, el('div', {class: 'lb-sheet'}, el('h2', {'data-credits': 'true'}, 'Credits and licenses'),
+      el('p', {class: 'body-text'}, 'The Lanternbox catalog is made of real films that are in the public domain in the United States or that their makers released under a Creative Commons license. Collected ' + when(credits.retrieved.from + 'T12:00:00Z').replace(/,? \d{1,2}:\d{2}.*$/, '') + '.'),
       el('h3', {}, 'Sources'), credits.sources.map(x => el('p', {class: 'lb-credit'}, el('a', {href: x.url, rel: 'noreferrer', target: '_blank'}, x.name), ' · ', x.license_url ? el('a', {href: x.license_url, rel: 'noreferrer', target: '_blank'}, x.license) : x.license)),
       el('p', {class: 'muted'}, 'Names, years, directors, cast, genres and running times: Wikidata. Synopses: the opening sentences of the English Wikipedia article, by its contributors. Pictures: one frame of each film, from its copy at the Internet Archive.')),
     el('h2', {class: 'lb-section'}, 'Pictures'), el('div', {class: 'lb-credits'}, [...groups].map(([title, list]) => el('article', {class: 'lb-credit-row', 'data-credit-title': title}, el('span', {class: 'lb-credit-pic'}, el('img', {src: '/pics/' + list[0].file, alt: '', loading: 'lazy'})),
-      el('div', {}, el('h3', {}, title), el('p', {}, list[0].rights.status, list[0].rights.credit ? ' · ' + list[0].rights.credit : ''), el('p', {class: 'muted'}, list[0].rights.basis),
+      el('div', {}, el('h3', {}, title), el('p', {}, list[0].rights.status, list[0].rights.credit ? ' · ' + list[0].rights.credit : ''), el('p', {class: 'muted'}, ...basis(list[0].rights.basis)),
         el('p', {class: 'muted'}, list.length + (list.length === 1 ? ' picture: ' : ' pictures: '), list.flatMap((p, n) => [n ? ', ' : '', el('a', {href: p.source, rel: 'noreferrer', target: '_blank'}, p.part || 'the film')])))))));
 }
 // The address decides the page. An unknown or empty address opens Home.
@@ -327,6 +335,7 @@ async function refresh() {
     state.account = await call('account.get');
     state.account.plan_name = (await call('plans.list')).plans.find(p => p.current)?.name;
     const profiles = (await call('profiles.list')).profiles, a = state.account.account;
+    assignFaces(profiles);
     if (state.as && !profiles.some(p => p.profile_id === state.as)) state.as = null;
     if (state.as === null && kept('lb-as') === null) state.as = a.owner_profile_id;
     keep('lb-as', state.as ?? '');
@@ -342,7 +351,7 @@ async function refresh() {
     document.body.dataset.view = state.view;
     if (!['browse', 'title', 'profiles'].includes(state.view)) collection.replaceChildren();
     await ({missing: showMissing, browse: () => showBrowse(profiles), title: () => showTitle(profiles), profiles: () => showProfiles(profiles), account: showAccount, plans: showPlans, notifications: showNotifications, credits: showCredits})[state.view]();
-    document.title = (state.view === 'title' ? detail.querySelector('[data-title-id]')?.firstChild?.textContent ?? 'Title' : state.view === 'plans' ? 'Change plan' : state.view === 'missing' ? 'Not found' : (VIEWS.find(v => v[0] === state.view) || [0, 'Credits'])[1]) + ' · Lanternbox';
+    document.title = (state.view === 'title' ? detail.querySelector('[data-title-id]')?.firstChild?.textContent ?? 'Not found' : state.view === 'plans' ? 'Change plan' : state.view === 'missing' ? 'Not found' : (VIEWS.find(v => v[0] === state.view) || [0, 'Credits'])[1]) + ' · Lanternbox';
     document.getElementById('foot-profiles')?.setAttribute('href', '#/profiles' + (shownProfile ? '/' + shownProfile : ''));
     say(base());
     // A new page starts at its top, so its title is in view.
@@ -352,7 +361,7 @@ async function refresh() {
 document.title = 'Lanternbox'; document.body.dataset.app = APP;
 document.querySelector('#app').replaceChildren(el('div', {class: 'lb-shell'},
   el('header', {class: 'lb-top'}, link('browse', {class: 'lb-brand'}, el('h1', {}, 'LANTERNBOX')), nav, tools), tabs,
-  el('main', {class: 'lb-main'}, detail, collection), el('footer', {class: 'lb-foot'}, status, el('p', {class: 'lb-foot-links'}, link('credits', {'data-view': 'credits'}, 'Credits and licences'), ' · ', link('account', {}, 'Account'), ' · ', link('profiles', {id: 'foot-profiles'}, 'Manage profiles')))), dialog);
+  el('main', {class: 'lb-main'}, detail, collection), el('footer', {class: 'lb-foot'}, status, el('p', {class: 'lb-foot-links'}, link('credits', {'data-view': 'credits'}, 'Credits and licenses'), ' · ', link('account', {}, 'Account'), ' · ', link('profiles', {id: 'foot-profiles'}, 'Manage profiles')))), dialog);
 addEventListener('hashchange', () => { state.top = true; state.shown = 30; state.bills = 12; refresh(); });
 (async () => {
   try {
