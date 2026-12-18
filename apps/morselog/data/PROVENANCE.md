@@ -3,7 +3,7 @@
 Every file in `data/` comes from public U.S. government sources or from the approved proposal. Nothing comes
 from Cronometer. The Cronometer captures were used only to choose which foods must be in the catalog: the
 14 diary foods, the recipe ingredients and an "apple" search. Raw downloads are kept outside the repository in
-`/workplace/yunzhewa/pale-contribute/raw/` (git-ignored): `fdc/`, `ods/` and `dga/`. All dates are 2026-12-18
+a local `<raw>/` folder: `fdc/`, `ods/` and `dga/`. All dates are 2026-12-18
 UTC unless stated.
 
 | File | What it is | Built by |
@@ -20,11 +20,11 @@ Rebuild and check, from `apps/morselog/` (Node 18+, no npm packages; `--raw` for
 `pdftotext`):
 
 ```sh
-node tools/build-catalog.cjs --raw /workplace/yunzhewa/pale-contribute/raw/fdc          # build + check
-node tools/build-catalog.cjs --check --raw /workplace/yunzhewa/pale-contribute/raw/fdc  # rebuild in memory, require identical bytes
+node tools/build-catalog.cjs --raw <raw>/fdc          # build + check
+node tools/build-catalog.cjs --check --raw <raw>/fdc  # rebuild in memory, require identical bytes
 node tools/build-catalog.cjs --check                                                    # check the committed files only
-node tools/build-dri.cjs --raw /workplace/yunzhewa/pale-contribute/raw                  # verify the transcription, build + check
-node tools/build-dri.cjs --check [--raw /workplace/yunzhewa/pale-contribute/raw]       # rebuild in memory, require identical bytes
+node tools/build-dri.cjs --raw <raw>                  # verify the transcription, build + check
+node tools/build-dri.cjs --check [--raw <raw>]       # rebuild in memory, require identical bytes
 ```
 
 ## 1. Food catalog: USDA FoodData Central (FDC)

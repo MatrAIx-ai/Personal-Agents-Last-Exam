@@ -14,7 +14,7 @@
 //
 //   node tools/build-dri.cjs [--raw <raw>]          build data/dri.json (verify against <raw> first if given)
 //   node tools/build-dri.cjs --check [--raw <raw>]  rebuild in memory and require the committed bytes
-// <raw> is the folder holding dga/, ods/ and fdc/pages/ (for example /workplace/yunzhewa/pale-contribute/raw).
+// <raw> is the folder holding dga/, ods/ and fdc/pages/ (the contributor's git-ignored download folder, kept outside the repository).
 //
 // Rules: minimums and percent ranges from DGA Tables A1-2 (A1-3 pregnancy, A1-4 lactation); energy from A2-2;
 // protein from the DGA 2025-2030 rule; maximums (ULs) from ODS, unchanged apart from the unit conversions in

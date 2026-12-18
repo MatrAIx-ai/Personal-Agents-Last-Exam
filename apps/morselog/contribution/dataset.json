@@ -78,7 +78,7 @@
     {
       "source_id": "seed-generator",
       "kind": "synthetic",
-      "description": "Deterministic generator for the default and alternative evaluation seeds (tools/generate-seeds.cjs, mulberry32 PRNG), built from real catalog foods. Parameters and seed values are recorded when the seeds are generated.",
+      "description": "Deterministic generator for the default evaluation seed seeds/default.json (tools/generate-seeds.cjs, mulberry32 PRNG, Node built-ins only): one synthetic account, Maya Chen, 2025-01-01 to the clock 2026-11-18T09:00:00-08:00. Every food an entry or recipe pins is a real catalog food (package data), one of her custom foods or one of her recipes; all person records (profile, days, entries, custom foods, recipes, target versions, readings) are generated. Regenerate and check with: node tools/generate-seeds.cjs --seed default --check.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -87,8 +87,21 @@
         "method": "deterministic pseudo-random generation",
         "tool": "tools/generate-seeds.cjs",
         "tool_version": "1.0.0",
-        "seed": null,
-        "parameters": {}
+        "seed": 20261118,
+        "parameters": {
+          "seed_name": "default",
+          "output": "seeds/default.json",
+          "account_id": "acct-maya",
+          "person_id": "person-maya",
+          "time_zone": "America/Los_Angeles",
+          "history_from": "2025-01-01",
+          "virtual_now": "2026-11-18T09:00:00-08:00",
+          "comparison_day": "2026-11-16",
+          "custom_foods": 40,
+          "recipes": 25,
+          "target_versions": 9,
+          "catalog": "data/catalog.json (sha256 8bb1b064a9fccca659505c3033eb255f58f797b2c7f1f2d4c9222f21ec8f0e9f)"
+        }
       }
     }
   ],

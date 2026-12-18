@@ -1,0 +1,1105 @@
+{
+  "schema": "morselog.coverage.v1",
+  "seed": {
+    "file": "seeds/default.json",
+    "bytes": 1700938,
+    "sha256": "3642321503b6a0e6bf7b5c8b26da102860a47c91d020f2c37b417e697d634e1f",
+    "virtual_now": "2026-11-18T09:00:00-08:00",
+    "generator": "tools/generate-seeds.cjs --seed default (mulberry32, seed 20261118)"
+  },
+  "zone": "America/Los_Angeles",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "core": {
+    "loaded": 9474,
+    "app_objects": 9474,
+    "stored_equals_seed": true,
+    "dataset_id": "morselog-default",
+    "bundle_automated_pass": true
+  },
+  "agent_reads": {
+    "tools": [
+      "morselog.diary.range",
+      "morselog.biometrics.list",
+      "morselog.recipes.list",
+      "morselog.foods.search",
+      "morselog.foods.get",
+      "morselog.targets.history",
+      "morselog.diary.get"
+    ],
+    "range_windows": 8,
+    "window_days_max": 92
+  },
+  "cross_checks": [
+    {
+      "name": "diary.range covers every date of the window",
+      "pass": true
+    },
+    {
+      "name": "live entries per date (diary.range)",
+      "pass": true
+    },
+    {
+      "name": "day status per date (diary.range)",
+      "pass": true
+    },
+    {
+      "name": "dates with a note (diary.range)",
+      "pass": true
+    },
+    {
+      "name": "readings by id (biometrics.list)",
+      "pass": true
+    },
+    {
+      "name": "readings by kind (biometrics.list)",
+      "pass": true
+    },
+    {
+      "name": "recipes incl. archived (recipes.list)",
+      "pass": true
+    },
+    {
+      "name": "active recipes (recipes.list, foods.search scope recipes)",
+      "pass": true
+    },
+    {
+      "name": "custom foods: active (foods.search) + archived (foods.get)",
+      "pass": true
+    },
+    {
+      "name": "target versions (targets.history)",
+      "pass": true
+    },
+    {
+      "name": "catalog foods (foods.search scope catalog)",
+      "pass": true
+    },
+    {
+      "name": "Core's env.load_seed `loaded` = App objects = seed records",
+      "pass": true
+    },
+    {
+      "name": "stored snapshot equals the seed",
+      "pass": true
+    },
+    {
+      "name": "comparison day 2026-11-16 (diary.get): 14 entries, capture order",
+      "pass": true
+    }
+  ],
+  "record_kinds": [
+    {
+      "kind": "catalog_foods",
+      "where": "package data (data/catalog.json), not in the seed",
+      "records": 1500,
+      "label": "real",
+      "sources": {
+        "fdc-foundation-2026-10": 359,
+        "fdc-sr-legacy-2018-04": 1141
+      },
+      "dated": "no (FDC release dates 2026-10-29 and 2018-04; collected 2026-12-18)"
+    },
+    {
+      "kind": "profile",
+      "where": "seed",
+      "records": 1,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 1
+      },
+      "dated": "no"
+    },
+    {
+      "kind": "days",
+      "where": "seed",
+      "records": 146,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 146
+      },
+      "dated": "date"
+    },
+    {
+      "kind": "entries",
+      "where": "seed",
+      "records": 8699,
+      "label": "synthetic (each pins a real catalog food, a custom food or a recipe)",
+      "sources": {
+        "seed-generator": 8699
+      },
+      "dated": "date"
+    },
+    {
+      "kind": "custom_foods",
+      "where": "seed",
+      "records": 40,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 40
+      },
+      "dated": "versions[].created_at"
+    },
+    {
+      "kind": "recipes",
+      "where": "seed",
+      "records": 25,
+      "label": "mixed: real FDC ingredients, synthetic composition (labelled synthetic in evidence/data/labels.json, as private records must be)",
+      "sources": {
+        "seed-generator": 25
+      },
+      "dated": "versions[].created_at"
+    },
+    {
+      "kind": "target_versions",
+      "where": "seed",
+      "records": 9,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 9
+      },
+      "dated": "effective_from"
+    },
+    {
+      "kind": "biometrics",
+      "where": "seed",
+      "records": 555,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 555
+      },
+      "dated": "taken_at (local date)"
+    },
+    {
+      "kind": "catalog_corrections",
+      "where": "seed",
+      "records": 0,
+      "label": "-",
+      "sources": {},
+      "dated": "-"
+    },
+    {
+      "kind": "exercise",
+      "where": "seed",
+      "records": 0,
+      "label": "-",
+      "sources": {},
+      "dated": "-"
+    },
+    {
+      "kind": "grants",
+      "where": "seed",
+      "records": 0,
+      "label": "-",
+      "sources": {},
+      "dated": "-"
+    },
+    {
+      "kind": "proposals",
+      "where": "seed",
+      "records": 0,
+      "label": "-",
+      "sources": {},
+      "dated": "-"
+    },
+    {
+      "kind": "notices",
+      "where": "seed",
+      "records": 0,
+      "label": "-",
+      "sources": {},
+      "dated": "-"
+    }
+  ],
+  "per_kind_dates": {
+    "days": {
+      "records": 146,
+      "distinct_dates": 146,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-17"
+    },
+    "entries": {
+      "records": 8699,
+      "distinct_dates": 621,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-18"
+    },
+    "custom_food_versions": {
+      "records": 50,
+      "distinct_dates": 47,
+      "earliest": "2025-01-06",
+      "latest": "2026-11-08"
+    },
+    "recipe_versions": {
+      "records": 32,
+      "distinct_dates": 31,
+      "earliest": "2025-02-16",
+      "latest": "2026-10-26"
+    },
+    "target_versions": {
+      "records": 9,
+      "distinct_dates": 9,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-30"
+    },
+    "biometrics": {
+      "records": 555,
+      "distinct_dates": 420,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-18"
+    }
+  },
+  "global": {
+    "distinct_dates": 654,
+    "earliest": "2025-01-02",
+    "latest": "2026-11-30",
+    "days_in_history": 687,
+    "logged_dates": 621,
+    "unlogged_dates": 66,
+    "unlogged_share_pct": 9.6
+  },
+  "entries": {
+    "total": 8699,
+    "live": 8582,
+    "deleted": 117,
+    "edited": 400,
+    "history_rows": 546,
+    "by_meal": {
+      "breakfast": 2580,
+      "lunch": 2112,
+      "dinner": 2168,
+      "snacks": 1722
+    },
+    "food_refs": {
+      "fdc-sr-legacy-2018-04": 4641,
+      "fdc-foundation-2026-10": 2698,
+      "custom-food": 623,
+      "recipe": 620
+    },
+    "distinct_catalog_foods": 121
+  },
+  "days": {
+    "records": 146,
+    "by_status": {
+      "open": 51,
+      "completed": 90,
+      "reopened": 5
+    },
+    "notes": 62
+  },
+  "custom_foods": {
+    "records": 40,
+    "versions": 50,
+    "by_status": {
+      "archived": 3,
+      "active": 37
+    }
+  },
+  "recipes": {
+    "records": 25,
+    "versions": 32,
+    "by_status": {
+      "active": 24,
+      "archived": 1
+    },
+    "ingredient_rows": 160,
+    "ingredient_refs": {
+      "fdc-sr-legacy-2018-04": 85,
+      "fdc-foundation-2026-10": 73,
+      "custom-food": 2
+    },
+    "distinct_catalog_ingredients": 64
+  },
+  "target_versions": {
+    "records": 9,
+    "by_set_by": {
+      "self": 8,
+      "professional": 1
+    },
+    "after_clock": [
+      "tv-0009 effective 2026-11-30"
+    ]
+  },
+  "biometrics": {
+    "records": 555,
+    "by_kind": {
+      "weight": 306,
+      "blood_pressure": 226,
+      "glucose": 23
+    },
+    "by_source": {
+      "manual": 42,
+      "device": 513
+    },
+    "by_unit": {
+      "kg": 305,
+      "mmHg": 226,
+      "mg/dL": 23,
+      "lb": 1
+    }
+  },
+  "by_month": {
+    "2025-01": {
+      "days": 2,
+      "entries": 496,
+      "custom_food_versions": 4,
+      "recipe_versions": 0,
+      "target_versions": 1,
+      "biometrics": 20,
+      "live_entries": 491,
+      "distinct_dates": 30,
+      "logged_dates": 30,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 162,
+        "fdc-sr-legacy-2018-04": 318,
+        "custom-food": 11,
+        "recipe": 0
+      },
+      "synthetic_records": 523,
+      "mixed_records": 0
+    },
+    "2025-02": {
+      "days": 3,
+      "entries": 404,
+      "custom_food_versions": 3,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 8,
+      "live_entries": 397,
+      "distinct_dates": 27,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 142,
+        "fdc-sr-legacy-2018-04": 232,
+        "custom-food": 21,
+        "recipe": 2
+      },
+      "synthetic_records": 418,
+      "mixed_records": 1
+    },
+    "2025-03": {
+      "days": 4,
+      "entries": 457,
+      "custom_food_versions": 3,
+      "recipe_versions": 3,
+      "target_versions": 1,
+      "biometrics": 10,
+      "live_entries": 453,
+      "distinct_dates": 31,
+      "logged_dates": 30,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 159,
+        "fdc-sr-legacy-2018-04": 258,
+        "custom-food": 23,
+        "recipe": 13
+      },
+      "synthetic_records": 475,
+      "mixed_records": 3
+    },
+    "2025-04": {
+      "days": 1,
+      "entries": 417,
+      "custom_food_versions": 3,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 12,
+      "live_entries": 413,
+      "distinct_dates": 28,
+      "logged_dates": 28,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 140,
+        "fdc-sr-legacy-2018-04": 232,
+        "custom-food": 26,
+        "recipe": 15
+      },
+      "synthetic_records": 433,
+      "mixed_records": 2
+    },
+    "2025-05": {
+      "days": 4,
+      "entries": 428,
+      "custom_food_versions": 4,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 18,
+      "live_entries": 422,
+      "distinct_dates": 30,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 142,
+        "fdc-sr-legacy-2018-04": 233,
+        "custom-food": 24,
+        "recipe": 23
+      },
+      "synthetic_records": 454,
+      "mixed_records": 2
+    },
+    "2025-06": {
+      "days": 4,
+      "entries": 428,
+      "custom_food_versions": 1,
+      "recipe_versions": 2,
+      "target_versions": 1,
+      "biometrics": 10,
+      "live_entries": 420,
+      "distinct_dates": 29,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 138,
+        "fdc-sr-legacy-2018-04": 234,
+        "custom-food": 27,
+        "recipe": 21
+      },
+      "synthetic_records": 444,
+      "mixed_records": 2
+    },
+    "2025-07": {
+      "days": 6,
+      "entries": 403,
+      "custom_food_versions": 2,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 12,
+      "live_entries": 402,
+      "distinct_dates": 29,
+      "logged_dates": 28,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 113,
+        "fdc-sr-legacy-2018-04": 243,
+        "custom-food": 26,
+        "recipe": 20
+      },
+      "synthetic_records": 423,
+      "mixed_records": 2
+    },
+    "2025-08": {
+      "days": 7,
+      "entries": 254,
+      "custom_food_versions": 2,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 7,
+      "live_entries": 251,
+      "distinct_dates": 24,
+      "logged_dates": 23,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 71,
+        "fdc-sr-legacy-2018-04": 133,
+        "custom-food": 25,
+        "recipe": 22
+      },
+      "synthetic_records": 270,
+      "mixed_records": 2
+    },
+    "2025-09": {
+      "days": 5,
+      "entries": 420,
+      "custom_food_versions": 2,
+      "recipe_versions": 3,
+      "target_versions": 1,
+      "biometrics": 24,
+      "live_entries": 414,
+      "distinct_dates": 28,
+      "logged_dates": 28,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 140,
+        "fdc-sr-legacy-2018-04": 221,
+        "custom-food": 29,
+        "recipe": 24
+      },
+      "synthetic_records": 452,
+      "mixed_records": 3
+    },
+    "2025-10": {
+      "days": 10,
+      "entries": 336,
+      "custom_food_versions": 1,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 33,
+      "live_entries": 330,
+      "distinct_dates": 29,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 93,
+        "fdc-sr-legacy-2018-04": 179,
+        "custom-food": 32,
+        "recipe": 26
+      },
+      "synthetic_records": 380,
+      "mixed_records": 2
+    },
+    "2025-11": {
+      "days": 3,
+      "entries": 407,
+      "custom_food_versions": 4,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 40,
+      "live_entries": 400,
+      "distinct_dates": 30,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 110,
+        "fdc-sr-legacy-2018-04": 226,
+        "custom-food": 34,
+        "recipe": 30
+      },
+      "synthetic_records": 454,
+      "mixed_records": 2
+    },
+    "2025-12": {
+      "days": 3,
+      "entries": 363,
+      "custom_food_versions": 3,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 21,
+      "live_entries": 358,
+      "distinct_dates": 27,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 118,
+        "fdc-sr-legacy-2018-04": 177,
+        "custom-food": 34,
+        "recipe": 29
+      },
+      "synthetic_records": 390,
+      "mixed_records": 1
+    },
+    "2026-01": {
+      "days": 3,
+      "entries": 375,
+      "custom_food_versions": 3,
+      "recipe_versions": 2,
+      "target_versions": 1,
+      "biometrics": 34,
+      "live_entries": 365,
+      "distinct_dates": 31,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 103,
+        "fdc-sr-legacy-2018-04": 195,
+        "custom-food": 22,
+        "recipe": 45
+      },
+      "synthetic_records": 416,
+      "mixed_records": 2
+    },
+    "2026-02": {
+      "days": 7,
+      "entries": 356,
+      "custom_food_versions": 3,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 36,
+      "live_entries": 352,
+      "distinct_dates": 28,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 105,
+        "fdc-sr-legacy-2018-04": 186,
+        "custom-food": 25,
+        "recipe": 36
+      },
+      "synthetic_records": 402,
+      "mixed_records": 1
+    },
+    "2026-03": {
+      "days": 6,
+      "entries": 353,
+      "custom_food_versions": 1,
+      "recipe_versions": 2,
+      "target_versions": 1,
+      "biometrics": 33,
+      "live_entries": 347,
+      "distinct_dates": 31,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 118,
+        "fdc-sr-legacy-2018-04": 169,
+        "custom-food": 32,
+        "recipe": 28
+      },
+      "synthetic_records": 394,
+      "mixed_records": 2
+    },
+    "2026-04": {
+      "days": 10,
+      "entries": 345,
+      "custom_food_versions": 1,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 29,
+      "live_entries": 341,
+      "distinct_dates": 29,
+      "logged_dates": 25,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 102,
+        "fdc-sr-legacy-2018-04": 183,
+        "custom-food": 30,
+        "recipe": 26
+      },
+      "synthetic_records": 385,
+      "mixed_records": 0
+    },
+    "2026-05": {
+      "days": 12,
+      "entries": 293,
+      "custom_food_versions": 2,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 22,
+      "live_entries": 289,
+      "distinct_dates": 28,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 78,
+        "fdc-sr-legacy-2018-04": 156,
+        "custom-food": 30,
+        "recipe": 25
+      },
+      "synthetic_records": 329,
+      "mixed_records": 0
+    },
+    "2026-06": {
+      "days": 5,
+      "entries": 331,
+      "custom_food_versions": 1,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 32,
+      "live_entries": 326,
+      "distinct_dates": 28,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 95,
+        "fdc-sr-legacy-2018-04": 148,
+        "custom-food": 34,
+        "recipe": 49
+      },
+      "synthetic_records": 369,
+      "mixed_records": 1
+    },
+    "2026-07": {
+      "days": 9,
+      "entries": 383,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 30,
+      "live_entries": 376,
+      "distinct_dates": 29,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 136,
+        "fdc-sr-legacy-2018-04": 179,
+        "custom-food": 29,
+        "recipe": 32
+      },
+      "synthetic_records": 422,
+      "mixed_records": 0
+    },
+    "2026-08": {
+      "days": 2,
+      "entries": 404,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 26,
+      "live_entries": 399,
+      "distinct_dates": 30,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 125,
+        "fdc-sr-legacy-2018-04": 197,
+        "custom-food": 22,
+        "recipe": 55
+      },
+      "synthetic_records": 432,
+      "mixed_records": 0
+    },
+    "2026-09": {
+      "days": 7,
+      "entries": 342,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 29,
+      "live_entries": 339,
+      "distinct_dates": 28,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 99,
+        "fdc-sr-legacy-2018-04": 172,
+        "custom-food": 28,
+        "recipe": 40
+      },
+      "synthetic_records": 378,
+      "mixed_records": 0
+    },
+    "2026-10": {
+      "days": 19,
+      "entries": 433,
+      "custom_food_versions": 6,
+      "recipe_versions": 4,
+      "target_versions": 1,
+      "biometrics": 43,
+      "live_entries": 430,
+      "distinct_dates": 31,
+      "logged_dates": 31,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 120,
+        "fdc-sr-legacy-2018-04": 227,
+        "custom-food": 43,
+        "recipe": 40
+      },
+      "synthetic_records": 502,
+      "mixed_records": 4
+    },
+    "2026-11": {
+      "days": 14,
+      "entries": 271,
+      "custom_food_versions": 1,
+      "recipe_versions": 0,
+      "target_versions": 2,
+      "biometrics": 26,
+      "live_entries": 267,
+      "distinct_dates": 19,
+      "logged_dates": 18,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 89,
+        "fdc-sr-legacy-2018-04": 143,
+        "custom-food": 16,
+        "recipe": 19
+      },
+      "synthetic_records": 314,
+      "mixed_records": 0
+    },
+    "2026-12": {
+      "days": 0,
+      "entries": 0,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 0,
+      "live_entries": 0,
+      "distinct_dates": 0,
+      "logged_dates": 0,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 0,
+        "fdc-sr-legacy-2018-04": 0,
+        "custom-food": 0,
+        "recipe": 0
+      },
+      "synthetic_records": 0,
+      "mixed_records": 0
+    }
+  },
+  "gaps": {
+    "unlogged_dates": [
+      "2025-01-01",
+      "2025-02-09",
+      "2025-03-02",
+      "2025-04-17",
+      "2025-04-22",
+      "2025-05-24",
+      "2025-05-30",
+      "2025-06-07",
+      "2025-07-03",
+      "2025-07-05",
+      "2025-07-30",
+      "2025-08-05",
+      "2025-08-10..2025-08-11",
+      "2025-08-13",
+      "2025-08-16",
+      "2025-08-20..2025-08-21",
+      "2025-08-31",
+      "2025-09-11",
+      "2025-09-24",
+      "2025-10-05",
+      "2025-10-10..2025-10-11",
+      "2025-10-25",
+      "2025-10-27",
+      "2025-11-06",
+      "2025-12-21..2025-12-22",
+      "2025-12-28..2025-12-30",
+      "2026-01-01..2026-01-02",
+      "2026-01-26",
+      "2026-01-29",
+      "2026-02-03",
+      "2026-02-09",
+      "2026-03-09",
+      "2026-03-13",
+      "2026-03-17",
+      "2026-03-22",
+      "2026-04-01",
+      "2026-04-09",
+      "2026-04-18",
+      "2026-04-20",
+      "2026-04-25",
+      "2026-05-01..2026-05-02",
+      "2026-05-08..2026-05-09",
+      "2026-05-17",
+      "2026-06-13",
+      "2026-06-15",
+      "2026-06-25",
+      "2026-06-27",
+      "2026-07-02",
+      "2026-07-05",
+      "2026-07-07",
+      "2026-07-19",
+      "2026-07-22",
+      "2026-08-15..2026-08-16",
+      "2026-09-07",
+      "2026-09-09",
+      "2026-09-11"
+    ],
+    "after_clock": "2026-11-19..2026-12-31 (43 days after the clock 2026-11-18T09:00:00-08:00, empty by design; only tv-0009 has an effective date there)",
+    "sparse": [
+      "2025-08-09..2025-08-17 Honolulu trip (-10:00), part-logged",
+      "2026-05-16..2026-05-23 Boston trip (-04:00), part-logged",
+      "2025-12-20..2026-01-04 winter holidays, lower logging"
+    ],
+    "clock_day": "2026-11-18 holds breakfast only (logged before 09:00)"
+  },
+  "samples": [
+    {
+      "date": "2026-11-16",
+      "label": "Cronometer comparison day (Mon): the 14 captured foods, in order",
+      "status": "open",
+      "note": "",
+      "entries": 14,
+      "energy_kcal": 1720.5,
+      "sodium_mg": 458,
+      "meals": {
+        "breakfast": [
+          "1 cup Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+          "1 medium (7\" to 7-7/8\" long) Bananas, raw",
+          "1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water",
+          "0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [
+          "150 g Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+          "1 cup Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+          "2 0.5 cup, chopped Broccoli, cooked, boiled, drained, without salt",
+          "1 tablespoon Oil, olive, salad or cooking"
+        ],
+        "dinner": [
+          "150 g Fish, salmon, Atlantic, wild, cooked, dry heat",
+          "1 medium (2\" dia, 5\" long, raw) Sweet potato, cooked, baked in skin, flesh, without salt",
+          "2 cup Spinach, raw"
+        ],
+        "snacks": [
+          "170 g Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
+          "28 g Nuts, almonds",
+          "1 medium (3\" dia) Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"
+        ]
+      }
+    },
+    {
+      "date": "2026-11-18",
+      "label": "Clock day (Wed): breakfast only, logged before 09:00",
+      "status": "open",
+      "note": "",
+      "entries": 3,
+      "energy_kcal": 362.7,
+      "sodium_mg": 106,
+      "meals": {
+        "breakfast": [
+          "1 serving Overnight Oats",
+          "1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water",
+          "0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [],
+        "dinner": [],
+        "snacks": []
+      }
+    },
+    {
+      "date": "2026-10-15",
+      "label": "Cardiology visit: the professional 1,500 mg sodium cap starts",
+      "status": "completed",
+      "note": "Cardiology appointment. Sodium cap 1,500 mg from today. Need to read labels.",
+      "entries": 19,
+      "energy_kcal": 1791.3,
+      "sodium_mg": 959,
+      "meals": {
+        "breakfast": [
+          "2 egg, whole without shell Eggs, Grade A, Large, egg whole",
+          "1 slice Bread, whole-wheat, prepared from recipe, toasted",
+          "1 cup Spinach, raw",
+          "1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water",
+          "0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [
+          "90 g Lettuce, romaine, green, raw",
+          "2 egg, whole without shell Eggs, Grade A, Large, egg whole",
+          "2 5 tomatoes Tomatoes, grape, raw",
+          "60 g Cucumber, with peel, raw",
+          "25 g Cheese, feta, whole milk, crumbled",
+          "65 g Avocado, Hass, peeled, raw",
+          "1 tablespoon Oil, olive, salad or cooking"
+        ],
+        "dinner": [
+          "2 thigh, bone and skin removed Chicken, broilers or fryers, thigh, meat only, cooked, stewed",
+          "1 potato (2-1/2\" dia, sphere) Potatoes, boiled, cooked in skin, flesh, without salt",
+          "200 g Cabbage, bok choy, raw",
+          "2 serving (5 fl oz) Alcoholic Beverage, wine, table, red, Pinot Noir"
+        ],
+        "snacks": [
+          "1 bar Protein Bar (homemade)",
+          "1 medium Apples, raw, fuji, with skin (Includes foods for USDA's Food Distribution Program)",
+          "1 cup (8 fl oz) Beverages, tea, herb, other than chamomile, brewed"
+        ]
+      }
+    },
+    {
+      "date": "2025-11-27",
+      "label": "Thanksgiving",
+      "status": "open",
+      "note": "Thanksgiving at Aunt May's. Not counting the second slice of pie.",
+      "entries": 13,
+      "energy_kcal": 1883.2,
+      "sodium_mg": 2530,
+      "meals": {
+        "breakfast": [
+          "1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water",
+          "1 medium (7\" to 7-7/8\" long) Bananas, raw"
+        ],
+        "lunch": [
+          "1 container Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
+          "1 medium (3\" dia) Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"
+        ],
+        "dinner": [
+          "130 g Turkey, whole, dark meat, cooked, roasted",
+          "1 cup Grandma's Cornbread Stuffing",
+          "0.75 cup Potatoes, mashed, home-prepared, whole milk and butter added",
+          "4 tbsp Gravy, turkey, canned, ready-to-serve",
+          "2 slice (1/2\" thick, approx 8 slices per can) Cranberry sauce, canned, sweetened",
+          "0.5 cup, drained Beans, snap, green, canned, regular pack, drained solids",
+          "1 piece (2-1/2\" x 2\" dia) Sweet potato, cooked, candied, home-prepared",
+          "1 serving (5 fl oz) Alcoholic Beverage, wine, table, red, Pinot Noir"
+        ],
+        "snacks": [
+          "1 slice (1/8 pie) Pumpkin Pie (homemade)"
+        ]
+      }
+    },
+    {
+      "date": "2026-05-20",
+      "label": "Boston trip (sparse logging, -04:00 timestamps)",
+      "status": "open",
+      "note": "Lobster roll by the harbor. Worth it.",
+      "entries": 5,
+      "energy_kcal": 1027.5,
+      "sodium_mg": 1519,
+      "meals": {
+        "breakfast": [
+          "2 egg, whole without shell Eggs, Grade A, Large, egg whole",
+          "2 slice Bread, whole-wheat, prepared from recipe, toasted",
+          "1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water"
+        ],
+        "lunch": [],
+        "dinner": [
+          "1 roll Lobster Roll (restaurant)",
+          "1 can Lager Beer, 12 oz Can"
+        ],
+        "snacks": []
+      }
+    },
+    {
+      "date": "2025-03-12",
+      "label": "An ordinary weekday",
+      "status": "open",
+      "note": "",
+      "entries": 17,
+      "energy_kcal": 1544.2,
+      "sodium_mg": 2121,
+      "meals": {
+        "breakfast": [
+          "1 egg, whole without shell Eggs, Grade A, Large, egg whole",
+          "2 slice Bread, whole-wheat, prepared from recipe, toasted",
+          "50 g Avocado, Hass, peeled, raw",
+          "1 each, 2-7/8\" dia Oranges, raw, navels",
+          "1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water",
+          "0.5 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [
+          "60 g Lettuce, romaine, green, raw",
+          "1 can, drained solids Fish, tuna, light, canned in water, drained solids",
+          "0.5 cup Tomatoes, grape, raw",
+          "75 g Cucumber, with peel, raw",
+          "25 g Cheese, feta, whole milk, crumbled",
+          "1 tablespoon Oil, olive, salad or cooking"
+        ],
+        "dinner": [
+          "2 cup spaghetti not packed Pasta, cooked, unenriched, with added salt",
+          "1 serving, 1/2 cup Sauce, pasta, spaghetti/marinara, ready-to-serve",
+          "2 tbsp Cheese, parmesan, grated"
+        ],
+        "snacks": [
+          "100 g Mandarin, seedless, peeled, raw",
+          "0.5 oz (approx 60 pcs) Candies, semisweet chocolate, made with butter"
+        ]
+      }
+    }
+  ],
+  "catalog": {
+    "file": "data/catalog.json",
+    "bytes": 1002102,
+    "sha256": "8bb1b064a9fccca659505c3033eb255f58f797b2c7f1f2d4c9222f21ec8f0e9f",
+    "foods": 1500,
+    "releases": [
+      {
+        "id": "fdc-foundation-2026-10",
+        "dataset": "Foundation Foods",
+        "published": "2026-10-29",
+        "archive_url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+        "archive_sha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+        "fdc_own_count": 424,
+        "in_archive": 424,
+        "eligible": 360,
+        "in_catalog": 359,
+        "in_catalog_checked": 359
+      },
+      {
+        "id": "fdc-sr-legacy-2018-04",
+        "dataset": "SR Legacy",
+        "published": "2018-04",
+        "archive_url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+        "archive_sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "fdc_own_count": 7793,
+        "in_archive": 7793,
+        "eligible": 6301,
+        "in_catalog": 1141,
+        "in_catalog_checked": 1141
+      }
+    ],
+    "selection": "All eligible Foundation Foods, then the must-include SR Legacy foods (the Cronometer diary foods, recipe ingredients and \"apple\" results), then a stratified SR Legacy sample by FDC food group (largest-remainder quotas in proportion to each group's eligible pool, mulberry32 seed 20261218) up to 1500 foods. Exclusions before the draw: Fast Foods, Restaurant Foods and Baby Foods groups, brand names, \"industrial\" items, negative or missing energy/protein/fat/carbohydrate, duplicate names (Foundation wins). Branded, Survey (FNDDS) and Experimental Foods were not downloaded. Details: data/PROVENANCE.md and data/catalog-manifest.json (tools/build-catalog.cjs).",
+    "exclusions": {
+      "fdc-foundation-2026-10": {
+        "excluded food group": 4,
+        "missing energy, protein, fat or carbohydrate": 50,
+        "negative carbs value": 10,
+        "duplicate name": 1
+      },
+      "fdc-sr-legacy-2018-04": {
+        "brand name": 680,
+        "excluded food group": 766,
+        "industrial item": 46,
+        "duplicate name": 85,
+        "not drawn in the stratified sample": 5075
+      }
+    }
+  },
+  "commands": [
+    "cd apps/morselog",
+    "node tools/generate-seeds.cjs --seed default --check",
+    "node tools/coverage.cjs --check",
+    "node tools/load-seed.cjs --seed seeds/default.json --run demo --state-dir ../../.state --registry ../morselog.registry.json",
+    "node tools/real-data.cjs --check"
+  ]
+}
