@@ -53,7 +53,7 @@ for (const [domain, shop, quota, rules] of STORES) {
     fit.push({store: domain, shop, product_id: p.id, handle: p.handle, url: 'https://' + domain + '/products/' + p.handle, name: title, brand: clean(p.vendor), product_type: p.product_type || null, kind: rule[0], child: rule[1],
       variant: !vt || vt === 'Default Title' || vt.length > 60 ? null : vt, variant_id: variant.id, price_cents: Math.round(Number(variant.price) * 100), currency: 'USD', published_at: p.published_at, listing_updated_at: p.updated_at});
   }
-  // One product per base name (colourways of one product are one product), oldest listing first.
+  // One product per base name (colorways of one product are one product), oldest listing first.
   const byBase = new Map(); for (const x of fit.sort((a, b) => a.published_at.localeCompare(b.published_at) || a.product_id - b.product_id)) { const base = x.name.split(/ [-–|] /)[0].toLowerCase(); if (!byBase.has(base)) byBase.set(base, x); }
   const pool = [...byBase.values()], chosen = [];
   // Spread over the listing dates: every k-th of the pool in date order; a rule with few products keeps at least two.

@@ -77,11 +77,21 @@ function product(child, ms, test = () => true) {
   const x = pick(free); usedProducts.add(x.product_id); return x;
 }
 const wish = x => ({name: x.name, variant: x.variant, price_cents: x.price_cents, store: x.shop, url: x.url});
-// What owners write for the people shopping, by kind.
-const NOTES = {kitchen: ['Ours cracked last winter.', 'Dishwasher-safe if there is a choice.', 'Any plain colour.'], outdoor: ['For the coast path in spring.', 'Not the heavy one, please.', 'I can exchange the size if it is wrong.'],
-  paper: ['The paper should take ink.', 'I have nearly finished my current one.'], books: ['Second-hand is fine.', 'Not the film cover if you can avoid it.'], toys: ['Wooden if possible.', 'She saw one at nursery.', 'No batteries, please.'],
-  home: ['For the hall.', 'To match the grey ones we have.'], textile: ['Nothing itchy.', 'Wool, not acrylic.', 'Either colour.'], garden: ['For the allotment.', 'The old one rusted through.', 'For the back steps.'],
-  hardware: ['For the blue bike.', 'Metric, please.'], games: ['For Tuesday suppers.', 'We lost half the pieces of the old one.']};
+// What owners write for the people shopping: a note written for that product, so it fits the thing it is on.
+// A product with no note of its own gets a plain one. The draw of a note index keeps the random sequence of the history.
+const NOTE_FOR = {'Square Hand Hoe': 'The old hoe rusted through.', 'Frontier Cotton Blanket': 'For the guest bed.', "I'm A Little Crabby": 'For game nights with the kids.',
+  'Dreamweave Waffle Hand Towels Set of 2': 'White, to match the bathroom.', 'Carter Carry Travel Mug': 'Hazy Blue if they still have it.', 'Elqui 18L Daypack': 'For the coast path in spring.',
+  'Happy Salmon (Small Version)': 'For Tuesday suppers.', 'Cast Iron Seasoning Oil': 'For the old skillet.', 'Confidant Hardcover Notebook': 'Dot grid, not lined.',
+  'Edison Pendant Light': 'For over the kitchen table.', 'Natural Fiber Cleaning Brush': 'For the cast iron pans.', 'Allpa Getaway 70L Duffel': 'Big enough for a week away.',
+  'Block Block Burrito - The Throw Throw Expansion': 'We have the base game already.', 'The Great Gatsby': 'Not the film cover if you can avoid it.', 'Dutch Baby': 'For weekend pancakes.',
+  'Carter Slide Mug': 'For the drive to work.', 'Happy Salmon Grab & Game Edition': 'To take on trips.', 'Cowboy Wok': 'Our old wok lost its handle.', 'Dinner at Our Place': 'A signed copy if you see one.',
+  'No.10 Cast Iron Skillet Lid': 'To fit the No.10 skillet we have.', "Pacaya 2.0 Insulated Hooded Jacket - Women's": 'XS fits; the S is too long in the sleeves.', 'Square One': 'Broccoli green, please.',
+  'Forest Lantern': 'For the camping trip in June.', 'Creative Collage': 'For the art club.', 'American Flag Wool Throw': 'For the porch swing.', "You've Got Crabs: Imitation Crab Expansion": 'Only with the base game, which we have.',
+  'Kurt Sasquatch Beanie': 'One size is fine.', 'Night + Day Mugs': 'A set for the office.', 'Pure & Simple Wool Blanket - Camel': 'Twin size, for the spare room.', 'Grit to Grind': 'Paperback is fine.',
+  'Enamelware Dining Collection - Slate Gray': 'For picnics; nothing breakable.', 'Cookware Duo': 'The Steam color, to match what we have.', 'Super-Plush Robe': 'XS, please.',
+  'Pantone Color Spectrum 1000-Piece Puzzle': 'For the holiday break.', 'Luxe Sateen Fitted Sheet': 'Twin, for the bunk bed.', 'Spout': 'The green one.', 'Global Travel Duffel': 'Black shows less dirt.',
+  'Venture Backpack Straps': 'To fit the backpack I already have.', 'Botanica Throw Pillow': 'Just the cover; we have inserts.', "Bravo's Top Chef - Essential": 'For the new apartment.', 'Mente 22L Tote': 'For the farmers market.'};
+const noteFor = (x, n) => NOTE_FOR[x.name] ?? (x.variant ? 'The ' + x.variant + ' one, please.' : ['Any version is fine.', 'No rush on this one.'][n % 2]);
 const ownerOf = l => l.owner_member_id.slice(4);
 const counts = {};
 const itemId = owner => { let id; do { id = 'itm-' + owner + '-' + String(counts[owner] = (counts[owner] || 0) + 1).padStart(3, '0'); } while (FIXED_IDS.has(id)); return id; };
@@ -113,7 +123,7 @@ for (const l of lists) {
     // Lists fill up from their first weeks: a couple of items early, more through 2025, the rest up to autumn 2026, the last one this month.
     const planned = i < 2 ? between('2025-01-29T12:00:00-05:00', '2025-04-30T12:00:00-04:00') : i < 5 ? between('2025-03-15T12:00:00-04:00', '2025-12-10T12:00:00-05:00') : i >= wanted - 1 && wanted > 3 ? between('2026-11-02T12:00:00-05:00', '2026-11-16T12:00:00-05:00') : between('2025-06-01T12:00:00-04:00', '2026-10-30T12:00:00-04:00');
     const ms = planned > opened + 86400000 ? planned : opened + int(1, 25) * 86400000 + int(-180, 240) * 60000, x = product(child, ms);
-    addItem(l, ms, {...wish(x), note: rand() < 0.3 ? pick(NOTES[x.kind]) : null, priority: pick(['low', 'medium', 'medium', 'high']), q: (many => x.price_cents <= 4500 ? many : 1)(rand() < 0.14 ? int(2, 4) : 1)});   // nobody asks for four jackets: only small things are wanted in numbers
+    addItem(l, ms, {...wish(x), note: rand() < 0.3 ? noteFor(x, int(0, 2)) : null, priority: pick(['low', 'medium', 'medium', 'high']), q: (many => x.price_cents <= 4500 ? many : 1)(rand() < 0.14 ? int(2, 4) : 1)});   // nobody asks for four jackets: only small things are wanted in numbers
   }
   for (const f of fixed) addItem(l, at(f.when), f);
 }
@@ -158,8 +168,11 @@ function eligible(ms, claimer, filter = () => true) {
 const adults = members.filter(m => !['mem-leela', 'mem-arun'].includes(m.member_id)).map(m => m.member_id);
 // kind: purchased (reserve, then buy), released (reserve, then release), lapsed (reserve long ago), held (reserve this month)
 // What the bound member writes on her own claims, which only she can read.
-const CLAIM_NOTES = ['Check the size before buying.', 'Order by the end of the month.', 'Splitting this with Tomas.', 'Wrap it before Saturday.', 'Ask whether they still want it.', 'The blue one, not the green.',
-  'Collect from the shop, do not post.', 'Receipt is in the kitchen drawer.', 'Already confirmed with Kamala.', 'Wait for the sale.'];
+// Each note names the person and the shop of the claimed thing, so it fits whatever it is on.
+const CLAIM_NOTES = [(o, i) => 'Check with ' + o + ' that it is still wanted.', (o, i) => 'Order from ' + i.store + ' by the end of the month.', (o, i) => 'Wrap it before giving it to ' + o + '.',
+  (o, i) => 'Pick it up at ' + i.store + ' on the weekend.', (o, i) => 'Keep the receipt in case ' + o + ' wants to swap it.', (o, i) => i.variant ? 'Get the ' + i.variant + ', as on the list.' : 'Get the one on the list, nothing else.',
+  (o, i) => 'Collect it from ' + i.store + ', do not have it shipped.', () => 'The receipt is in the kitchen drawer.', (o, i) => 'Wait for a sale at ' + i.store + '.', () => 'Hide it in the hall closet until the day.'];
+const claimNote = (item, n) => { const l = data.lists.find(l => l.list_id === item.list_id), o = members.find(m => m.member_id === l.owner_member_id).name.split(' ')[0]; return CLAIM_NOTES[n](o, item); };
 // People shop between seven in the morning and eleven at night; a time that falls in the night moves to the next morning.
 const waking = ms => { const hour = Number(iso(ms).slice(11, 13)); return hour >= 7 && hour < 23 ? ms : ms + ((hour < 7 ? 7 - hour : 31 - hour) * 3600000) + int(0, 50) * 60000; };
 function claim(ms, claimer, kind, filter, extra = {}) {
@@ -167,7 +180,7 @@ function claim(ms, claimer, kind, filter, extra = {}) {
     const options = eligible(ms, claimer, filter); if (!options.length) throw Error('No eligible item for a planned claim: ' + claimer + ' ' + kind + ' ' + iso(ms));
     const item = extra.first ? options[0] : pick(options), mine = claimer === 'mem-priya', later = waking(ms + int(1, 6) * 86400000 + int(11, 530) * 60000);
     const left = item.quantity_wanted - data.claims.filter(c => c.item_id === item.item_id && c.status !== 'released').reduce((n, c) => n + c.quantity, 0), quantity = left >= 2 && rand() < 0.6 ? 2 : 1;
-    const note = extra.note ?? (mine && rand() < 0.75 ? pick(CLAIM_NOTES) : null);
+    const note = extra.note ?? (mine && rand() < 0.75 ? claimNote(item, int(0, CLAIM_NOTES.length - 1)) : null);
     let id;
     if (mine) { id = tool(ms, 'claims.reserve', {id: item.item_id, quantity, ...(note ? {note} : {}), ...(extra.tag ? {for_exchange_id: extra.tag()} : {})}).id; rename[id] = 'clm-priya-' + String(counts.claims = (counts.claims || 0) + 1).padStart(3, '0'); }
     else { id = 'clm-' + claimer.slice(4) + '-' + String(counts['c' + claimer] = (counts['c' + claimer] || 0) + 1).padStart(3, '0'); event(ms, 'claim.recorded', {actor_member_id: claimer, item_id: item.item_id, claim_id: id, status: 'reserved', quantity}); }
@@ -226,7 +239,7 @@ ownerChange(at('2026-11-09T18:30:00-05:00'), priyaClaimed('reserved'), correct('
 const unclaimed = () => shuffle(data.items.filter(i => i.status === 'listed' && !Object.values(FIXED).flat().some(f => f.name === i.name) && !data.claims.some(c => c.item_id === i.item_id) &&
   !['mem-priya'].includes(data.lists.find(l => l.list_id === i.list_id).owner_member_id) && data.lists.find(l => l.list_id === i.list_id).managed_by !== 'mem-priya'));
 for (let i = 0; i < 5; i++) ownerChange(between('2026-03-01T12:00:00-05:00', '2026-10-25T12:00:00-04:00'), () => unclaimed()[0], () => ({removed: true}));
-for (let i = 0; i < 4; i++) ownerChange(between('2026-04-01T12:00:00-04:00', '2026-10-25T12:00:00-04:00'), () => unclaimed()[0], it => ({patch: {note: 'Any color is fine.', quantity_wanted: Math.min(20, it.quantity_wanted + 1)}}));
+for (let i = 0; i < 4; i++) ownerChange(between('2026-04-01T12:00:00-04:00', '2026-10-25T12:00:00-04:00'), () => unclaimed()[0], it => ({patch: {note: ['We could use one more.', 'One more would be welcome.', 'A second one for visitors.', 'Now wanted for both of us.'][i], quantity_wanted: Math.min(20, it.quantity_wanted + 1)}}));
 // The bound member tidies her own list once: removes an item and restores it, and removes another for good.
 plan(at('2026-07-19T10:00:00-04:00'), () => { const mine = data.items.filter(i => i.list_id === 'lst-priya-friends' && i.status === 'listed'); tool(at('2026-07-19T10:00:00-04:00'), 'items.remove', {id: mine[0].item_id});
   tool(at('2026-07-19T10:06:00-04:00'), 'items.restore', {id: mine[0].item_id}); tool(at('2026-07-19T10:09:00-04:00'), 'items.remove', {id: mine[1].item_id}); });
@@ -291,7 +304,7 @@ while (later.length) { later.sort((a, b) => a.ms - b.ms); const e = later.shift(
     const bought = ms + int(1, 4) * 86400000 + int(1, 6) * 1800000;
     if (e.payload.buy && bought < at('2026-12-31T22:00:00-05:00')) stage(bought, 'claim.recorded', {actor_member_id: e.payload.claimer, item_id: item.item_id, status: 'purchased'});
   } else if (e.name === 'owner') { const item = unclaimed()[0], l = data.lists.find(l => l.list_id === item.list_id);
-    emit(ms, 'item.changed', {actor_member_id: l.managed_by || l.owner_member_id, item_id: item.item_id, ...(e.payload.removed ? {removed: true} : {patch: {note: pick(['Either colour works.', 'The smaller size, please.', 'No rush on this one.'])}})});
+    emit(ms, 'item.changed', {actor_member_id: l.managed_by || l.owner_member_id, item_id: item.item_id, ...(e.payload.removed ? {removed: true} : {patch: {note: pick(['No rush on this one.', 'Still wanted for the holidays.', 'Any version is fine.'])}})});
   } else if (e.name === 'exchange.drawn') { const ids = data.exchanges.find(x => x.exchange_id === 'exc-family-cookies').participant_ids;
     emit(ms, e.name, {exchange_id: 'exc-family-cookies', assignments: ids.map((giver, i) => ({giver, receiver: ids[(i + 1) % ids.length]}))});
   } else emit(ms, e.name, e.payload);
