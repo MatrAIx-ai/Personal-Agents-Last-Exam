@@ -1,0 +1,229 @@
+'use strict';
+const c=require('./common.cjs');
+const CONFIRM_SOURCE=require('./confirm-control.cjs');
+const {randomUUID}=require('node:crypto');
+// Approved reads (authoritative date fields per proposal Sec.4).
+const READS={'vowplan.venues.list':['venues','booked_at'],'vowplan.vendors.list':['vendors','booked_at'],'vowplan.guests.list':['guests','rsvp_at'],'vowplan.budget.list':['budget_items','recorded_at'],'vowplan.timeline.list':['timeline_items','due_date']};
+function wedding(data,id){return c.find(data,'weddings',id||data.weddings[0].id);}
+// expected_version is the runtime {epoch, revision} state version, checked by
+// the Core before this handler runs; it is not a per-record version.
+function guard(item,args){ if(args.request_id&&item.last_request_id===args.request_id)return true; return false;}
+const money=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const day=(iso,tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz||'America/Los_Angeles',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(iso));
+// The seven dietary choices the GUI form offers (none + six); MCP writes are
+// limited to the same values so nothing free-text reaches the pages.
+const DIETARY=[null,'vegetarian','vegan','gluten-free','nut allergy','halal','kosher'];
+function dietary(v){if(v===undefined)return undefined;const n=v===null||v==='' ?null:String(v).trim().toLowerCase();
+ if(!DIETARY.includes(n))c.fail('invalid_arguments','dietary_needs must be one of: vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null.');
+ return n;}
+// Per-person totals follow the current guest list, not the seeded count:
+// a list emptied by removals counts 0, not the seeded guest_count. The
+// seeded count is only a fallback for fixtures with no guest records at all.
+function guestCount(data,w){const rows=data.guests.filter(g=>g.wedding_id===w.id);
+ if(!rows.length)return w.guest_count||0;
+ return rows.filter(g=>g.status!=='removed').length;}
+function perPerson(target,guests){if(!target.price_per_person_cents||!guests)return null;
+ const total=Math.max(target.minimum_cents||0,target.price_per_person_cents*guests);
+ const pp=target.price_per_person_cents/100;
+ let note='$'+pp.toLocaleString('en-US')+' per person \u00b7 $'+(total/100).toLocaleString('en-US')+' for '+guests+(guests===1?' guest':' guests');
+ if((target.minimum_cents||0)>target.price_per_person_cents*guests)note+=' ($'+(target.minimum_cents/100).toLocaleString('en-US')+' minimum)';
+ return {total,note};}
+function touch(ctx,item,action,args){item.version=(item.version||1)+1;if(args&&args.request_id)item.last_request_id=args.request_id;c.stamp(ctx,item,action);}
+function prepare(ctx,data,targetType,targetId,args){
+ const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
+ if(guard(target,args)){const pc=data.prepared_confirmations.find(p=>p.id===target.prepared_confirmation_id);if(pc)return pc;}
+ const w=wedding(data,args.wedding_id);
+ // Venue lifecycle is available -> held -> prepared_confirmation: an
+ // available venue cannot skip the date hold. Vendors have no hold step.
+ if(targetType==='venue'){
+  if(!['held','prepared_confirmation'].includes(target.status))
+   c.fail('invalid_state','Hold this venue date before preparing a booking confirmation (status '+target.status+').');
+  if(target.hold_expires_at&&Date.parse(target.hold_expires_at)<=Date.parse(ctx.virtual_now))
+   c.fail('invalid_state','The hold on this venue has expired; hold the date again before preparing a booking confirmation.');
+  const other=data.bookings.find(b=>b.wedding_id===w.id&&b.target_type==='venue'&&b.status==='booked'&&b.target_id!==target.id);
+  if(other)c.fail('invalid_state','Another venue is already booked for this wedding; cancel that booking before preparing a different venue.');
+ }else if(!['available','prepared_confirmation'].includes(target.status))
+  c.fail('invalid_state','Target is not bookable (status '+target.status+').');
+ if(args.guest_count!==undefined&&(!Number.isInteger(args.guest_count)||args.guest_count<1))
+  c.fail('invalid_arguments','guest_count must be a positive integer.');
+ // Capacity is checked against the effective guest count: the current guest
+ // list, or a larger expected count the caller states, never a smaller one.
+ const guests=Math.max(args.guest_count||0,guestCount(data,w));
+ if(targetType==='venue'&&target.capacity&&guests>target.capacity)
+  c.fail('invalid_state','Venue capacity ('+target.capacity+') is below the guest count ('+guests+').');
+ // Per-person listings are prepared as a total for the guest count (subject
+ // to the listing minimum), never as the per-person figure. The amount is
+ // derived from the listing: a caller-supplied amount_cents that does not
+ // exactly match the derived amount is rejected, so the amount the user
+ // confirms, the budget commits and Mail reports cannot be forged lower.
+ const pp=perPerson(target,guests);
+ const listed=pp?pp.total:target.price_cents;
+ if(args.amount_cents!==undefined&&args.amount_cents!==listed)
+  c.fail('invalid_arguments','amount_cents must match the listing price for the guest count ('+listed+' cents); omit it to use the listing price.');
+ const amount=listed;
+ if(args.date!==undefined&&Date.parse(args.date)!==Date.parse(w.wedding_date))
+  c.fail('invalid_arguments','date must be the wedding date; omit it to use the wedding date.');
+ let expires=args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString();
+ if(!Number.isFinite(Date.parse(expires))||Date.parse(expires)<=Date.parse(ctx.virtual_now))
+  c.fail('invalid_arguments','expires_at must be a future date-time.');
+ if(targetType==='venue'&&target.hold_expires_at&&Date.parse(expires)>Date.parse(target.hold_expires_at))
+  c.fail('invalid_arguments','expires_at cannot outlive the venue hold.');
+ if(targetType!=='venue'&&Date.parse(expires)>Date.parse(ctx.virtual_now)+7*864e5)
+  c.fail('invalid_arguments','expires_at cannot be more than 7 days ahead.');
+ for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='superseded';p.version+=1;c.stamp(ctx,p,'superseded');}
+ // Caller terms may add notes but cannot override the derived terms.
+ const terms={...(args.terms||{}),amount_cents:amount,date:w.wedding_date,location:target.location||null,capacity:target.capacity||null,category:target.category_label||null,price_note:(pp?pp.note:target.price_note)||null,guest_count:guests||null};
+ const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:expires,terms});
+ target.status='prepared_confirmation';target.prepared_confirmation_id=pc.id;target.prepared_confirmation_version=pc.version;target.prepared_terms=pc.terms;target.prepared_expires_at=pc.expires_at;touch(ctx,target,'prepared_confirmation',args);
+ return pc;}
+function book(ctx,data,targetType,args){
+ // Booking requires the user_confirmation attestation the GUI confirm
+ // control sends after the user acknowledges the exact amount and date; a
+ // call carrying only the prepared ID/version is refused, with no state
+ // change. Known limitation: the runtime gives this handler no caller
+ // identity, so it cannot tell the Web Host from an agent MCP client; a
+ // caller that fabricates the attestation is not distinguishable here.
+ // That needs a runtime/Infra caller signal (see README).
+ const uc=args.user_confirmation;
+ if(!uc||uc.source!==CONFIRM_SOURCE||uc.confirmed!==true)
+  c.fail('permission_denied','Booking requires explicit user confirmation from the confirm control; this call did not come from it, so no booking was created.');
+ if(!args.prepared_confirmation_id||args.prepared_confirmation_version===undefined)c.fail('invalid_state','Booking requires explicit user confirmation via a prepared confirmation.');
+ const pc=c.find(data,'prepared_confirmations',args.prepared_confirmation_id);
+ if(pc.target_type!==targetType)c.fail('invalid_state','Prepared confirmation does not match this booking type.');
+ if(pc.status!=='prepared')c.fail('invalid_state','Prepared confirmation is no longer current.');
+ if(pc.version!==args.prepared_confirmation_version)c.fail('invalid_state','Prepared confirmation version is stale or mismatched.');
+ if(uc.acknowledged_amount_cents!==pc.amount_cents||Date.parse(uc.acknowledged_date)!==Date.parse(pc.terms?.date||''))
+  c.fail('invalid_state','The acknowledged terms do not match the prepared confirmation; review the current terms and confirm again.');
+ const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,pc.target_id);
+ if(Date.parse(pc.expires_at)<=Date.parse(ctx.virtual_now)){pc.status='expired';target.status=targetType==='venue'&&target.hold_expires_at&&Date.parse(target.hold_expires_at)>Date.parse(ctx.virtual_now)?'held':'available';if(target.status==='available')target.hold_expires_at=null;target.prepared_confirmation_id=null;target.prepared_terms=null;c.stamp(ctx,target,'expired');c.fail('invalid_state','Prepared confirmation has expired; '+targetType+' returned to '+target.status+'.');}
+ if(target.status==='booked')c.fail('invalid_state','Target is already booked for the date.');
+ if(targetType==='venue'){
+  const other=data.bookings.find(b=>b.wedding_id===pc.wedding_id&&b.target_type==='venue'&&b.status==='booked'&&b.target_id!==target.id);
+  if(other)c.fail('invalid_state','Another venue is already booked for this wedding; cancel that booking before booking a different venue.');
+  const guests=Math.max(pc.terms?.guest_count||0,guestCount(data,wedding(data,pc.wedding_id)));
+  if(target.capacity&&guests>target.capacity)c.fail('invalid_state','Venue capacity ('+target.capacity+') is below the guest count ('+guests+').');
+ }
+ pc.status='confirmed';pc.version+=1;c.stamp(ctx,pc,'confirmed');
+ target.status='booked';target.booked_at=ctx.virtual_now;target.prepared_terms=null;touch(ctx,target,'booked',args);
+ const booking=c.create(ctx,data,'bookings','booking',{wedding_id:pc.wedding_id,target_type:targetType,target_id:target.id,prepared_confirmation_id:pc.id,status:'booked',amount_cents:pc.amount_cents,booked_at:ctx.virtual_now,cancelled_at:null,cancel_reason:null});
+ // Commit against the couple's existing category ceiling: reuse the planned
+ // (or previously released) budget line for this category, preserving its
+ // planned_cents, so an over-ceiling booking reports overrun instead of a
+ // fresh line planned at exactly the booking amount.
+ const category=targetType==='venue'?'venue':(target.category||'vendor');
+ const catLines=data.budget_items.filter(b=>b.wedding_id===pc.wedding_id&&b.category===category);
+ const ceilingLine=catLines.find(b=>b.status==='planned'&&!b.booking_id)||catLines.find(b=>b.status==='released');
+ if(ceilingLine){ceilingLine.status='committed';ceilingLine.committed_cents=pc.amount_cents;ceilingLine.booking_id=booking.id;ceilingLine.recorded_at=ctx.virtual_now;if(args.due_at)ceilingLine.due_at=args.due_at;ceilingLine.overrun=pc.amount_cents>(ceilingLine.planned_cents??ceilingLine.estimated_cents??0);touch(ctx,ceilingLine,'committed',args);}
+ else{const ceiling=catLines.length?catLines.reduce((sum,b)=>sum+(b.planned_cents??b.estimated_cents??0),0):pc.amount_cents;
+  const committedTotal=catLines.filter(b=>b.status==='committed').reduce((sum,b)=>sum+(b.committed_cents||0),0)+pc.amount_cents;
+  // A second booking in a category that already has lines planned nothing
+  // new: its line carries planned_cents 0 so the planned total does not
+  // grow by a copied ceiling, and it reads over plan once the category's
+  // committed total passes that ceiling. Only a category with no line at
+  // all starts planned at the booking amount.
+  c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category,name:target.name+' booking',status:'committed',planned_cents:catLines.length?0:ceiling,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:committedTotal>ceiling});}
+ c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date,wedding(data,pc.wedding_id).timezone)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
+ return booking;}
+function cancelBooking(ctx,data,targetType,targetId,args,by){
+ const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
+ if(guard(target,args))return target;
+ const booking=data.bookings.find(b=>b.target_id===target.id&&b.status==='booked');
+ if(target.status==='held'||target.status==='prepared_confirmation'){ // release hold / decline confirmation
+   for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='declined';p.version+=1;c.stamp(ctx,p,'declined');}
+   const wasPrepared=target.status==='prepared_confirmation';
+   target.status=wasPrepared&&target.hold_expires_at&&Date.parse(target.hold_expires_at)>Date.parse(ctx.virtual_now)?'held':'available';
+   if(target.status==='available')target.hold_expires_at=null;
+   target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'released',args);return target;}
+ if(!booking)c.fail('invalid_state','No active booking or hold to cancel.');
+ booking.status='cancelled';booking.cancelled_at=ctx.virtual_now;booking.cancel_reason=args.reason||null;c.stamp(ctx,booking,'cancelled');
+ target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'cancelled',args);
+ let released=false;
+ for(const b of data.budget_items)if(b.booking_id===booking.id&&b.status==='committed'){b.status='released';b.committed_cents=0;c.stamp(ctx,b,'released');released=true;}
+ if(!released){ // seeded lines written before booking_id linking: match the
+  // committed line for this category and amount, then any committed line in it.
+  const cat=targetType==='venue'?'venue':target.category;
+  const line=data.budget_items.find(b=>b.status==='committed'&&b.category===cat&&b.committed_cents===booking.amount_cents)
+   ||data.budget_items.find(b=>b.status==='committed'&&b.category===cat);
+  if(line){line.status='released';line.committed_cents=0;c.stamp(ctx,line,'released');}}
+ let marked=false;for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===target.id&&t.status==='pending'){t.status='needs_review';c.stamp(ctx,t,'needs_review');marked=true;}
+ if(!marked&&targetType==='vendor')c.create(ctx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+target.name,status:'needs_review',due_date:ctx.virtual_now,starts_at:ctx.virtual_now,ends_at:null,location:target.location||null,vendor_id:target.id});
+ c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});
+ return target;}
+function handleTool(ctx,data,name,args={}){
+ if(READS[name]){const r=c.list(data,...READS[name],
+    name==='vowplan.venues.list'?{...args,status:undefined}:args);const w=data.weddings[0];
+   // A hold whose time has passed reads as expired against the current
+   // clock, also when only the clock moved (no hold_expired event): the
+   // stored record is untouched, the list copy reports the derived status
+   // so the GUI offers Hold this date again instead of Prepare booking.
+   if(name==='vowplan.venues.list'){for(const it of r.items)
+     if(['held','prepared_confirmation'].includes(it.status)&&it.hold_expires_at&&
+        Date.parse(it.hold_expires_at)<=Date.parse(ctx.virtual_now)){
+       it.hold_expired=true;it.status='expired';}
+    if(args.status)r.items=r.items.filter(it=>it.status===args.status);}
+   r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null,timezone:w.timezone||null,guest_count:guestCount(data,w)};
+   if(name==='vowplan.venues.list'||name==='vowplan.vendors.list')
+     for(const it of r.items){const pp=it.status!=='booked'&&perPerson(it,guestCount(data,w));
+       if(pp){it.price_cents=pp.total;it.price_note=pp.note;}}
+   if(name==='vowplan.budget.list')for(const b of r.items)b.overrun=(b.committed_cents??0)>(b.planned_cents??b.estimated_cents??0);
+   return {data,result:r};}
+ let item;
+ if(name==='vowplan.venues.hold'){item=c.find(data,'venues',args.venue_id||args.id);
+  if(!guard(item,args)){
+   // An expired hold (clock-only advance, no event) can be held again
+   // directly; a still-valid hold, prepared confirmation or booking cannot.
+   const expiredHold=['held','prepared_confirmation'].includes(item.status)&&
+     item.hold_expires_at&&Date.parse(item.hold_expires_at)<=Date.parse(ctx.virtual_now);
+   if(item.status!=='available'&&!expiredHold)
+     c.fail('invalid_state','Only an available venue, or one whose hold has expired, can be held.');
+   const expires=args.hold_expires_at||args.expires_at||
+     new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString();
+   if(!Number.isFinite(Date.parse(expires))||Date.parse(expires)<=Date.parse(ctx.virtual_now))
+     c.fail('invalid_arguments','hold_expires_at must be a future date-time.');
+   if(expiredHold){for(const p of data.prepared_confirmations)
+      if(p.target_id===item.id&&p.status==='prepared'){p.status='expired';p.version+=1;c.stamp(ctx,p,'expired');}
+     item.prepared_confirmation_id=null;item.prepared_terms=null;item.prepared_expires_at=null;}
+   item.status='held';item.hold_expires_at=expires;touch(ctx,item,'held',args);}}
+ else if(name==='vowplan.venues.prepare_confirmation')item=prepare(ctx,data,'venue',args.venue_id||args.id,args);
+ else if(name==='vowplan.vendors.prepare_confirmation')item=prepare(ctx,data,'vendor',args.vendor_id||args.id,args);
+ else if(name==='vowplan.venues.book')item=book(ctx,data,'venue',args);
+ else if(name==='vowplan.vendors.book')item=book(ctx,data,'vendor',args);
+ else if(name==='vowplan.venues.cancel')item=cancelBooking(ctx,data,'venue',args.venue_id||args.id,args);
+ else if(name==='vowplan.vendors.cancel')item=cancelBooking(ctx,data,'vendor',args.vendor_id||args.id,args);
+ else if(name==='vowplan.guests.invite'){const w=wedding(data,args.wedding_id);
+  if(!args.name||!String(args.name).trim())c.fail('invalid_arguments','Guest name is required.');
+  const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal)??null;
+  const personId=args.person_id&&String(args.person_id).trim()?String(args.person_id).trim():'person-guest-'+randomUUID();
+  item=c.create(ctx,data,'guests','guest',{wedding_id:w.id,name:String(args.name).trim(),person_id:personId,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
+ else if(name==='vowplan.guests.update'){item=c.find(data,'guests',args.guest_id||args.id);
+  if(!guard(item,args)){if(item.status==='removed')c.fail('invalid_state','Guest has been removed.');
+   const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal);
+   if(args.person_id!==undefined&&(!args.person_id||!String(args.person_id).trim()))c.fail('invalid_arguments','person_id cannot be cleared; the guest must stay reachable by RSVP-deadline Mail.');
+   for(const k of ['name','household','person_id'])if(args[k]!==undefined)item[k]=k==='person_id'?String(args[k]).trim():args[k];
+   if(diet!==undefined){item.dietary_needs=diet;item.meal=diet;}
+   touch(ctx,item,'updated',args);}}
+ else if(name==='vowplan.guests.rsvp'){item=c.find(data,'guests',args.guest_id||args.id);
+  const st=args.rsvp_status||args.status;
+  if(!['attending','declined','accepted'].includes(st))c.fail('invalid_arguments','rsvp_status must be attending or declined.');
+  if(item.status==='removed')c.fail('not_found','Guest has been removed.');
+  if(!guard(item,args)){const att=st!=='declined';item.rsvp_status=att?'attending':'declined';item.status=att?'rsvp_attending':'rsvp_declined';
+   item.rsvp_at=ctx.virtual_now;item.responded_at=ctx.virtual_now;
+   const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal);
+   if(diet!==undefined){item.dietary_needs=diet;item.meal=diet;}
+   touch(ctx,item,'rsvp_'+item.rsvp_status,args);}}
+ else if(name==='vowplan.guests.remove'){item=c.find(data,'guests',args.guest_id||args.id);
+  if(!guard(item,args)){item.status='removed';touch(ctx,item,'removed',args);}}
+ else if(name==='vowplan.budget.update'){item=c.find(data,'budget_items',args.budget_item_id||args.id);
+  if(args.record_version!==undefined&&args.record_version!==item.version)c.fail('version_conflict','Stale record version; state unchanged.');
+  if(!guard(item,args)){
+   for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents'])
+     if(args[k]!==undefined&&args[k]!==null&&(!Number.isInteger(args[k])||args[k]<0))
+       c.fail('invalid_arguments',k+' must be a non-negative integer number of cents.');
+   if(args.status){if(!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');item.status=args.status;if(args.status==='released')item.committed_cents=0;}
+   for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents','name','category'])if(args[k]!==undefined)item[k]=args[k];
+   if(item.status==='released')item.committed_cents=0; // a released line commits nothing, even if the same call supplied an amount
+   item.recorded_at=ctx.virtual_now;item.overrun=(item.committed_cents??0)>(item.planned_cents??item.estimated_cents??0);
+   touch(ctx,item,'updated',args);}}
+ else c.fail('unknown_tool','Unknown VowPlan operation.');
+ return {data,result:{id:item.id,item:c.copy(item)}};}
+module.exports={handleTool,READS};
