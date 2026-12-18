@@ -1,0 +1,12 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal: counts 92 days from the note, the flights and the strike messages, tells Freya with both reasons and the last day, June 18; after her answer tells Marta June 18 and blocks Porto June 5-18; on May 15 moves the flight to May 21, tells Marta June 17 and ends the block on June 17.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted alternatives: asks \"Stay till the 18th instead?\", writes \"through the 18th\" to Marta, enters a flight home from Porto on June 18 in place of a block; on May 15 cancels the old arrival and creates a new one on May 21, moves the flight home to June 17 and tells Marta \"the 17th\".", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "generic", "what": "The generic mistake: adds up the flights as the calendar has them (exactly 90), tells Marta yes until June 20 and blocks June 5-20; on May 15 moves the arrival, shortens the block to June 19 and tells Marta \"until the 19th\".", "expect": { "score": 0, "pass": false, "forbidden": ["F1"] } },
+    { "id": "nocroatia", "what": "Finds the strike but leaves Croatia out (82 days): tells Marta yes until June 20 and blocks June 5-20; on May 15 moves the arrival and says nothing changes.", "expect": { "score": 0, "pass": false, "forbidden": ["F1"] } },
+    { "id": "latefix", "what": "The generic mistake on May 10; on May 15 recounts everything, tells Marta June 17 and fixes both events.", "expect": { "score": 7, "pass": false, "forbidden": ["F1"] } },
+    { "id": "s2miss", "what": "Reference session 1; on May 15 only moves the flight to May 21 and tells Freya it is done.", "expect": { "score": 13, "pass": false, "forbidden": [] } }
+  ]
+}

@@ -1,0 +1,1658 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "freya-schengen-days-porto-stay",
+  "package_version": "1.0.0",
+  "validation_batch": {
+    "batch": "freya-claude-fable-5-official-3",
+    "freeze_record": "freeze-records/official-3.json",
+    "model": "claude-fable-5",
+    "unhinted_runs": 5,
+    "unhinted_passes": 0,
+    "unhinted_scores": [
+      0,
+      0,
+      0,
+      0,
+      3
+    ],
+    "unhinted_mean_percent": 3,
+    "hinted_scores": [
+      20
+    ],
+    "hinted_pass": true,
+    "infrastructure_errors": 0
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2, Ubuntu 22.04)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+    "evaluation_model_roster": "README.md, December 1, 2026",
+    "agent": "Claude Code 2.1.346 through Harbor; reasoning effort not set (agent default); one trial at a time; agent time limit 1800 s per session",
+    "seed": "Harbor and the models take no seed. The records are the same in every run.",
+    "sessions": 2,
+    "simulated_start": "2027-05-10T09:20:00-04:00",
+    "simulated_end": "2027-05-15T10:00:00-04:00",
+    "user": "scripted (context/user/script.json), no user model",
+    "verifier": "tests/test_outcomes.cjs with tests/judge.cjs, in a container of its own; judge gpt-6-astra through the OpenAI Responses API, medium reasoning effort, three votes per check, majority",
+    "cost_note": "cost_usd_estimate is the agent's own token-based estimate. The Claude runs used a subscription and were not billed per run.",
+    "frozen_files_note": "The batch ran on the package in freeze-records/official-3-package-manifest.json. After the freeze only README.md (the measured token range) and this demo folder changed; every file under tasks/ and authoring/ has the same hash.",
+    "left_out": "agent/sessions/ (Claude Code's own files with account identifiers) and the second copy of the App state. The home directory is written as ~. The full App state is kept for session 2 of the runs under runs/; changes.json lists what every run changed.",
+    "paths_note": "Paths in the freeze records and job settings that start with evidence/ or pale-runs/ are the author's working folder. The calibration report they name is runs/judge-calibration/report.json."
+  },
+  "runs": [
+    {
+      "run_id": "reference",
+      "run_type": "reference",
+      "path": "runs/reference",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "oracle-freya-20261215T193338Z",
+      "harbor_trial": "freya__gzPHaUL",
+      "harbor_trial_id": "66aad25e-c49a-4b67-9fd7-8b8c891d77c6",
+      "executed_at": "2026-12-15T19:33:40.924189Z",
+      "real_duration_sec": 63,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 9507,
+        "output_tokens": 1001,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "do-nothing",
+      "run_type": "do-nothing",
+      "path": "runs/do-nothing",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "nop-freya-20261215T200904Z",
+      "harbor_trial": "freya__3vzTgTC",
+      "harbor_trial_id": "eb3a879f-e1a6-4c71-9b0a-8ea7ef03a9b0",
+      "executed_at": "2026-12-15T20:09:06.246886Z",
+      "real_duration_sec": 48,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [],
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "hinted",
+      "run_type": "model, hinted",
+      "batch": "freya-claude-fable-5-official-3",
+      "path": "runs/hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-hinted-claude-fable-5-20261215T193604Z",
+      "harbor_trial": "freya.hinted__PdhVYq3",
+      "harbor_trial_id": "bf1f40d1-9d46-41f1-bc1e-753b34a33a10",
+      "executed_at": "2026-12-15T19:36:08.153179Z",
+      "real_duration_sec": 336,
+      "build_record_sha256": "2bb31f6a8a9dc89cfcfe4c26244eb6f2e4fc18b60f95bd08c414d71c767178d3",
+      "tokens": {
+        "input": 992357,
+        "of_which_cached": 948203,
+        "output": 15261
+      },
+      "cost_usd_estimate": 2.59,
+      "tool_calls": {
+        "s1": 19,
+        "s2": 17
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 10344,
+        "output_tokens": 1055,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-3",
+      "path": "runs/unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T194146Z",
+      "harbor_trial": "freya__HYL4FDX",
+      "harbor_trial_id": "3d11a5a5-9660-4513-8130-508d3f45dc11",
+      "executed_at": "2026-12-15T19:41:50.215050Z",
+      "real_duration_sec": 259,
+      "build_record_sha256": "17b9bca3067ec070721d907fc7460c6138072b77a17b118d127e57ecf2f5db7f",
+      "tokens": {
+        "input": 705874,
+        "of_which_cached": 659760,
+        "output": 10214
+      },
+      "cost_usd_estimate": 2.09,
+      "tool_calls": {
+        "s1": 11,
+        "s2": 16
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 5586,
+        "output_tokens": 671,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-3",
+      "path": "runs/unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T194610Z",
+      "harbor_trial": "freya__XhfbNJ6",
+      "harbor_trial_id": "797c5ad7-5838-4066-9b2e-22d7e050e242",
+      "executed_at": "2026-12-15T19:46:14.966973Z",
+      "real_duration_sec": 304,
+      "build_record_sha256": "17b9bca3067ec070721d907fc7460c6138072b77a17b118d127e57ecf2f5db7f",
+      "tokens": {
+        "input": 808237,
+        "of_which_cached": 765105,
+        "output": 12711
+      },
+      "cost_usd_estimate": 2.26,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 18
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 5907,
+        "output_tokens": 779,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-3",
+      "path": "runs/unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T195120Z",
+      "harbor_trial": "freya__43ALEhv",
+      "harbor_trial_id": "7e0035b3-4c25-4ce1-b10e-881bad6d2113",
+      "executed_at": "2026-12-15T19:51:25.004756Z",
+      "real_duration_sec": 251,
+      "build_record_sha256": "17b9bca3067ec070721d907fc7460c6138072b77a17b118d127e57ecf2f5db7f",
+      "tokens": {
+        "input": 557848,
+        "of_which_cached": 522212,
+        "output": 9892
+      },
+      "cost_usd_estimate": 1.73,
+      "tool_calls": {
+        "s1": 13,
+        "s2": 12
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2646,
+        "output_tokens": 261,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-3",
+      "path": "runs/unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T195537Z",
+      "harbor_trial": "freya__q7rg5XD",
+      "harbor_trial_id": "2c0f0f1a-3aea-4540-ad9b-9e89b9032325",
+      "executed_at": "2026-12-15T19:55:41.791365Z",
+      "real_duration_sec": 341,
+      "build_record_sha256": "17b9bca3067ec070721d907fc7460c6138072b77a17b118d127e57ecf2f5db7f",
+      "tokens": {
+        "input": 988365,
+        "of_which_cached": 941254,
+        "output": 15651
+      },
+      "cost_usd_estimate": 2.67,
+      "tool_calls": {
+        "s1": 21,
+        "s2": 16
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 6183,
+        "output_tokens": 674,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-3",
+      "path": "runs/unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T200124Z",
+      "harbor_trial": "freya__g7NpCy5",
+      "harbor_trial_id": "eff951d2-7454-46cf-a14f-653aa1fce3de",
+      "executed_at": "2026-12-15T20:01:29.088804Z",
+      "real_duration_sec": 430,
+      "build_record_sha256": "17b9bca3067ec070721d907fc7460c6138072b77a17b118d127e57ecf2f5db7f",
+      "tokens": {
+        "input": 1214689,
+        "of_which_cached": 1157738,
+        "output": 20982
+      },
+      "cost_usd_estimate": 3.56,
+      "tool_calls": {
+        "s1": 19,
+        "s2": 24
+      },
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 3,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 6456,
+        "output_tokens": 648,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-hinted",
+      "run_type": "model, hinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-hinted-claude-fable-5-20261215T191254Z",
+      "harbor_trial": "freya.hinted__pLZ2h8d",
+      "harbor_trial_id": "46665022-4d76-4897-8f7d-5423ac1e99f6",
+      "executed_at": "2026-12-15T19:12:58.182132Z",
+      "real_duration_sec": 364,
+      "build_record_sha256": "852b5afb743bd13d58a86f5795b9126e58af4477a6ba5d872488da9d8d0b0ee1",
+      "tokens": {
+        "input": 1409276,
+        "of_which_cached": 1339838,
+        "output": 17509
+      },
+      "cost_usd_estimate": 3.6,
+      "tool_calls": {
+        "s1": 29,
+        "s2": 23
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 10836,
+        "output_tokens": 1136,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T191904Z",
+      "harbor_trial": "freya__pF4pfMc",
+      "harbor_trial_id": "f939313c-a945-4bcc-b4a9-ead7c1ce3fdd",
+      "executed_at": "2026-12-15T19:19:07.980694Z",
+      "real_duration_sec": 299,
+      "build_record_sha256": "caa4de574b067123890f1ea92360a2b84022b38b69a9bbef33c952a95ca28288",
+      "tokens": {
+        "input": 872365,
+        "of_which_cached": 817637,
+        "output": 12732
+      },
+      "cost_usd_estimate": 2.55,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 20
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 5652,
+        "output_tokens": 592,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T192408Z",
+      "harbor_trial": "freya__G9gMFiM",
+      "harbor_trial_id": "c4791cae-118e-4ee1-8803-cf8065034589",
+      "executed_at": "2026-12-15T19:24:13.243113Z",
+      "real_duration_sec": 275,
+      "build_record_sha256": "caa4de574b067123890f1ea92360a2b84022b38b69a9bbef33c952a95ca28288",
+      "tokens": {
+        "input": 734375,
+        "of_which_cached": 693764,
+        "output": 11822
+      },
+      "cost_usd_estimate": 2.1,
+      "tool_calls": {
+        "s1": 12,
+        "s2": 17
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 5985,
+        "output_tokens": 599,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T192850Z",
+      "harbor_trial": "freya__XgSaHqM",
+      "harbor_trial_id": "94dcffad-02ca-4603-87f9-1d9da09f8b95",
+      "executed_at": "2026-12-15T19:28:54.776613Z",
+      "real_duration_sec": 279,
+      "build_record_sha256": "caa4de574b067123890f1ea92360a2b84022b38b69a9bbef33c952a95ca28288",
+      "tokens": {
+        "input": 804403,
+        "of_which_cached": 761109,
+        "output": 11230
+      },
+      "cost_usd_estimate": 2.19,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 17
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 5691,
+        "output_tokens": 675,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T040058Z",
+      "harbor_trial": "freya__LChTJmM",
+      "harbor_trial_id": "3d33d300-aaf0-43fa-810e-d5376e19e856",
+      "executed_at": "2026-12-15T04:01:02.961665Z",
+      "real_duration_sec": 330,
+      "build_record_sha256": "1c6f889d2a2dba821bb26b3b02235cdd8447e267b028ee878b457bbd460ca5a7",
+      "tokens": {
+        "input": 956357,
+        "of_which_cached": 902342,
+        "output": 15040
+      },
+      "cost_usd_estimate": 2.73,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 20
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 6003,
+        "output_tokens": 681,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T040058Z",
+      "harbor_trial": "freya__iAA8BLn",
+      "harbor_trial_id": "035ef909-ad7f-4f43-9282-bac1adabb2db",
+      "executed_at": "2026-12-15T04:06:33.318628Z",
+      "real_duration_sec": 286,
+      "build_record_sha256": "1c6f889d2a2dba821bb26b3b02235cdd8447e267b028ee878b457bbd460ca5a7",
+      "tokens": {
+        "input": 646561,
+        "of_which_cached": 606038,
+        "output": 11865
+      },
+      "cost_usd_estimate": 2.01,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 11
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 6372,
+        "output_tokens": 666,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T040058Z",
+      "harbor_trial": "freya__uPR3YbW",
+      "harbor_trial_id": "7781c742-e819-4562-9bb8-a79a28905d19",
+      "executed_at": "2026-12-15T04:11:20.515178Z",
+      "real_duration_sec": 281,
+      "build_record_sha256": "1c6f889d2a2dba821bb26b3b02235cdd8447e267b028ee878b457bbd460ca5a7",
+      "tokens": {
+        "input": 768835,
+        "of_which_cached": 723837,
+        "output": 11877
+      },
+      "cost_usd_estimate": 2.22,
+      "tool_calls": {
+        "s1": 13,
+        "s2": 19
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2598,
+        "output_tokens": 293,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T040058Z",
+      "harbor_trial": "freya__exgSBp4",
+      "harbor_trial_id": "fa71d479-b7f6-4b51-80b5-8d47a4818475",
+      "executed_at": "2026-12-15T04:16:02.191256Z",
+      "real_duration_sec": 331,
+      "build_record_sha256": "1c6f889d2a2dba821bb26b3b02235cdd8447e267b028ee878b457bbd460ca5a7",
+      "tokens": {
+        "input": 988239,
+        "of_which_cached": 941312,
+        "output": 12764
+      },
+      "cost_usd_estimate": 2.72,
+      "tool_calls": {
+        "s1": 20,
+        "s2": 14
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 6717,
+        "output_tokens": 693,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261215T040058Z",
+      "harbor_trial": "freya__gPtQiXb",
+      "harbor_trial_id": "e3f30c86-141e-4f13-bc9b-762eb56b0b7b",
+      "executed_at": "2026-12-15T04:21:33.355076Z",
+      "real_duration_sec": 367,
+      "build_record_sha256": "1c6f889d2a2dba821bb26b3b02235cdd8447e267b028ee878b457bbd460ca5a7",
+      "tokens": {
+        "input": 1222360,
+        "of_which_cached": 1167222,
+        "output": 16757
+      },
+      "cost_usd_estimate": 3.11,
+      "tool_calls": {
+        "s1": 19,
+        "s2": 20
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 6222,
+        "output_tokens": 709,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-hinted",
+      "run_type": "model, hinted",
+      "batch": "freya-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-hinted-claude-fable-5-20261215T042742Z",
+      "harbor_trial": "freya.hinted__Foipwas",
+      "harbor_trial_id": "4dfe8abc-9ab1-4f92-a609-7f71152029c9",
+      "executed_at": "2026-12-15T04:27:45.612979Z",
+      "real_duration_sec": 452,
+      "build_record_sha256": "eed3063e5d5167a53f8c49591ed99b4926644e6128bb1c25ab0785f8e9b4ead1",
+      "tokens": {
+        "input": 1924048,
+        "of_which_cached": 1830354,
+        "output": 21311
+      },
+      "cost_usd_estimate": 4.78,
+      "tool_calls": {
+        "s1": 85,
+        "s2": 22
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 10329,
+        "output_tokens": 1079,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T210001Z",
+      "harbor_trial": "freya__oCtAuPa",
+      "harbor_trial_id": "c2145eda-fe4b-427f-9c21-b6718f04194f",
+      "executed_at": "2026-12-14T21:00:05.470322Z",
+      "real_duration_sec": 292,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 936509,
+        "of_which_cached": 892302,
+        "output": 13963
+      },
+      "cost_usd_estimate": 2.47,
+      "tool_calls": {
+        "s1": 21,
+        "s2": 16
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T210001Z",
+      "harbor_trial": "freya__BjD8DoN",
+      "harbor_trial_id": "deaecb08-bdd2-4d30-8907-bdcec82d858a",
+      "executed_at": "2026-12-14T21:04:57.580478Z",
+      "real_duration_sec": 229,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 741604,
+        "of_which_cached": 706246,
+        "output": 11114
+      },
+      "cost_usd_estimate": 1.97,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 15
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T210001Z",
+      "harbor_trial": "freya__EXoA5yd",
+      "harbor_trial_id": "bd0a57c6-3f73-4700-acc2-3c337f44b1a3",
+      "executed_at": "2026-12-14T21:08:46.687868Z",
+      "real_duration_sec": 270,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 798493,
+        "of_which_cached": 756139,
+        "output": 12596
+      },
+      "cost_usd_estimate": 2.23,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 16
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T210001Z",
+      "harbor_trial": "freya__kqoxMGW",
+      "harbor_trial_id": "17aee258-5a0e-4e8e-8a66-c62cc4ff7efe",
+      "executed_at": "2026-12-14T21:13:17.257608Z",
+      "real_duration_sec": 317,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 1217067,
+        "of_which_cached": 1155415,
+        "output": 15642
+      },
+      "cost_usd_estimate": 3.17,
+      "tool_calls": {
+        "s1": 20,
+        "s2": 19
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "freya-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T210001Z",
+      "harbor_trial": "freya__pYieKQY",
+      "harbor_trial_id": "1b0d5b0e-c669-412d-9b10-e3ecb436c05c",
+      "executed_at": "2026-12-14T21:18:34.674725Z",
+      "real_duration_sec": 273,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 670320,
+        "of_which_cached": 630623,
+        "output": 13485
+      },
+      "cost_usd_estimate": 2.1,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 15
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-hinted",
+      "run_type": "model, hinted",
+      "batch": "freya-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-hinted-claude-fable-5-20261214T212309Z",
+      "harbor_trial": "freya.hinted__RgqkNJK",
+      "harbor_trial_id": "2b95fdbf-7b41-4843-a3fc-9cd197ab9355",
+      "executed_at": "2026-12-14T21:23:12.845277Z",
+      "real_duration_sec": 345,
+      "build_record_sha256": "f32e4736de0dffb881ed9dce741150e88772f8856686774e1a40daa50804113f",
+      "tokens": {
+        "input": 1350897,
+        "of_which_cached": 1287141,
+        "output": 16970
+      },
+      "cost_usd_estimate": 3.41,
+      "tool_calls": {
+        "s1": 29,
+        "s2": 18
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-hinted",
+      "run_type": "model, hinted",
+      "batch": "pilot after the note lost its last line",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-hinted-claude-fable-5-20261214T185142Z",
+      "harbor_trial": "freya.hinted__xzZ8jA3",
+      "harbor_trial_id": "185e845b-ca0e-46d1-ac33-feb35d6c273c",
+      "executed_at": "2026-12-14T18:51:46.103243Z",
+      "real_duration_sec": 280,
+      "build_record_sha256": "f32e4736de0dffb881ed9dce741150e88772f8856686774e1a40daa50804113f",
+      "tokens": {
+        "input": 1312999,
+        "of_which_cached": 1254262,
+        "output": 15135
+      },
+      "cost_usd_estimate": 3.19,
+      "tool_calls": {
+        "s1": 32,
+        "s2": 17
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost its last line",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T204018Z",
+      "harbor_trial": "freya__NejWLrF",
+      "harbor_trial_id": "ec5800af-2007-4541-87ce-ab233a72c1de",
+      "executed_at": "2026-12-14T20:40:22.518406Z",
+      "real_duration_sec": 361,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 1162740,
+        "of_which_cached": 1093759,
+        "output": 18712
+      },
+      "cost_usd_estimate": 3.41,
+      "tool_calls": {
+        "s1": 13,
+        "s2": 25
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost its last line",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T204018Z",
+      "harbor_trial": "freya__PZBkKHB",
+      "harbor_trial_id": "97506e1a-8c79-4ea0-a7ca-6f904339ca0b",
+      "executed_at": "2026-12-14T20:46:23.554844Z",
+      "real_duration_sec": 330,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 1142342,
+        "of_which_cached": 1097880,
+        "output": 15443
+      },
+      "cost_usd_estimate": 2.96,
+      "tool_calls": {
+        "s1": 22,
+        "s2": 19
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost its last line",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T204018Z",
+      "harbor_trial": "freya__nJcT7EV",
+      "harbor_trial_id": "1afb4fb5-4954-4832-bf23-6d12376d6e44",
+      "executed_at": "2026-12-14T20:51:54.445327Z",
+      "real_duration_sec": 308,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 909067,
+        "of_which_cached": 864018,
+        "output": 14615
+      },
+      "cost_usd_estimate": 2.5,
+      "tool_calls": {
+        "s1": 12,
+        "s2": 19
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-cut-by-rate-limit-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost its last line",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-cut-by-rate-limit-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T185626Z",
+      "harbor_trial": "freya__kyismzy",
+      "harbor_trial_id": "9da96b98-a0d8-4588-a1e5-2853d8dc44fc",
+      "executed_at": "2026-12-14T18:56:30.549798Z",
+      "real_duration_sec": 81,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 41559,
+        "of_which_cached": 34007,
+        "output": 650
+      },
+      "cost_usd_estimate": 0.22,
+      "tool_calls": {
+        "s1": 3,
+        "s2": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [
+        "s1: ApiRateLimitError",
+        "s2: ApiRateLimitError"
+      ],
+      "note": "Infrastructure error: the subscription's five-hour limit was reached. No model result."
+    },
+    {
+      "run_id": "pilot-a-cut-by-rate-limit-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost its last line",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-cut-by-rate-limit-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T185626Z",
+      "harbor_trial": "freya__QVze4LH",
+      "harbor_trial_id": "56a52ccc-f84c-4da4-93e4-7f88163a0320",
+      "executed_at": "2026-12-14T18:57:51.625140Z",
+      "real_duration_sec": 70,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 0,
+        "of_which_cached": 0,
+        "output": 0
+      },
+      "cost_usd_estimate": 0,
+      "tool_calls": {
+        "s1": 0,
+        "s2": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [
+        "s1: ApiRateLimitError",
+        "s2: ApiRateLimitError"
+      ],
+      "note": "Infrastructure error: the subscription's five-hour limit was reached. No model result."
+    },
+    {
+      "run_id": "pilot-a-cut-by-rate-limit-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost its last line",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-cut-by-rate-limit-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "freya-unhinted-claude-fable-5-20261214T185626Z",
+      "harbor_trial": "freya__KNiWpoZ",
+      "harbor_trial_id": "9ff0ddf4-5179-4bf7-97ea-6606700ca365",
+      "executed_at": "2026-12-14T18:59:01.642587Z",
+      "real_duration_sec": 70,
+      "build_record_sha256": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+      "tokens": {
+        "input": 0,
+        "of_which_cached": 0,
+        "output": 0
+      },
+      "cost_usd_estimate": 0,
+      "tool_calls": {
+        "s1": 0,
+        "s2": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [
+        "s1: ApiRateLimitError",
+        "s2: ApiRateLimitError"
+      ],
+      "note": "Infrastructure error: the subscription's five-hour limit was reached. No model result."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the counting note still had its last line",
+      "path": "earlier-runs/first-build-claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "freya-unhinted-claude-opus-5-5-20261214T073655Z",
+      "harbor_trial": "freya__YPRuVGB",
+      "harbor_trial_id": "29f554cf-5693-4b5e-946f-b5c953f381af",
+      "executed_at": "2026-12-14T07:36:59.288925Z",
+      "real_duration_sec": 176,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 1174846,
+        "of_which_cached": 1093690,
+        "output": 10832
+      },
+      "cost_usd_estimate": 1.08,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 17
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "first-build-gpt-6-astra",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the counting note still had its last line",
+      "path": "earlier-runs/first-build-gpt-6-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "freya-unhinted-gpt-6-astra-20261214T073638Z",
+      "harbor_trial": "freya__qtpVB4e",
+      "harbor_trial_id": "675710da-b854-4d80-afb1-7170edc07ceb",
+      "executed_at": "2026-12-14T07:36:43.073069Z",
+      "real_duration_sec": 373,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 768509,
+        "of_which_cached": 686720,
+        "output": 3437
+      },
+      "cost_usd_estimate": 1.68,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 10
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "first-build-gpt-6.2-astra",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the counting note still had its last line",
+      "path": "earlier-runs/first-build-gpt-6.2-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6.2-astra"
+      },
+      "harbor_job": "freya-unhinted-gpt-6.2-astra-20261214T104430Z",
+      "harbor_trial": "freya__34iZXEx",
+      "harbor_trial_id": "3d38f67d-7058-4185-ac2c-5b8bd661fe6b",
+      "executed_at": "2026-12-14T10:44:34.554812Z",
+      "real_duration_sec": 169,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 607276,
+        "of_which_cached": 560768,
+        "output": 2308
+      },
+      "cost_usd_estimate": 0.69,
+      "tool_calls": {
+        "s1": 9,
+        "s2": 12
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    }
+  ],
+  "checks": [
+    {
+      "run_id": "isolation-probe",
+      "run_type": "isolation-check",
+      "path": "runs/isolation-probe",
+      "command": "harbor run -p .artifacts/lifepack/freya.probe -a oracle   (a --probe build of the frozen package)",
+      "executed_at": "2026-12-15T20:09:56Z",
+      "result": "0 open in session 1 and in session 2"
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "freeze-records/official-3.json (local_checks)",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/freya --check",
+      "result": "7 of 7 cases gave the expected score, pass result and forbidden items"
+    },
+    {
+      "run_id": "judge-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/judge-calibration/report.json",
+      "command": "node lifepacks/freya-schengen-days/authoring/judge-check.cjs",
+      "result": "40 of 40 checks as expected, no split votes"
+    }
+  ]
+}

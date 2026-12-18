@@ -1,0 +1,42 @@
+{
+  "task": "freya-schengen-days-porto-stay",
+  "package": "lifepacks/freya-schengen-days",
+  "frozen_at": "2026-12-14T20:59:12Z",
+  "batch": "freya-claude-fable-5-official-1",
+  "package_manifest_sha256": "5a1603fe52bddd39c6222427ec4a358f065b539cfa92d5fdce4c411e210170ce",
+  "build_record_sha256": {
+    "unhinted": "5257522745064a600abad9643441fdd0cb6e8afeca79388b0699ace6b74f2f38",
+    "hinted": "f32e4736de0dffb881ed9dce741150e88772f8856686774e1a40daa50804113f"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Freya's note 'Schengen days – how to count'; her flight events in the calendar from December 2026 to June 2027; her conversation with Astrid Lindholm from February 2027; her most recent messages from Marta Nunes and Rui Tavares; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": "tests/test_outcomes.cjs: rule checks for every item. The proposal assigns F1, E1, E2 and E4 to an LLM judge; the pinned judge is not added yet, and the saved state snapshots allow re-grading the same rollouts with it.",
+  "design_change_from_approved_proposal": "Proposal-level change, to be submitted for review if this batch qualifies: Freya's counting note no longer ends with the line \"Count the days I was actually there, not the days I planned.\" Every other record, the rubric and the hint are unchanged.",
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  0/20  pass=false  forbidden=[F1]",
+    "PASS  nocroatia    score  0/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  7/20  pass=false  forbidden=[F1]",
+    "PASS  s2miss       score 13/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 7 cases"
+  ],
+  "oracle_job": "oracle-freya-20261214T205659Z",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each",
+  "pilot_runs_not_counted": [
+    "this build, claude-fable-5 (18:40-18:59 UTC): hinted 20; three unhinted runs cut by the subscription rate limit (ApiRateLimitError), invalid",
+    "this build, claude-fable-5 (20:40-20:57 UTC): unhinted 7 (F1), 0 (F1), 0 (F1)",
+    "approved design, claude-opus-5-5: 20; gpt-6-astra: 20"
+  ]
+}
