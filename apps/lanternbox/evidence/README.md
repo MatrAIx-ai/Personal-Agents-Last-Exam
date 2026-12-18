@@ -80,7 +80,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1, not possible | Profiles (4 of 4) | New profile | the button is disabled, and beside it: "New profile is not possible now: the Standard plan allows 4 profiles. Delete one, or move to a plan with more." | "With four of four profiles New profile cannot be pressed, and the page says why beside it" (4) | `w3-01-refused-fifth-profile.png` |
-| 2, confirmation | Auntie Bisi | Delete profile | "This removes 31 viewings, 9 titles in progress and 4 titles in My List. It cannot be undone." | "The delete form says what it will remove" (4) | `w3-02-delete-profile-confirm.png` |
+| 2, confirmation | Auntie Bisi | Delete profile | "This removes 31 viewings, 9 watched or started episodes and films, and 4 titles in My List. It cannot be undone." | "The delete form says what it will remove" (4) | `w3-02-delete-profile-confirm.png` |
 | 3 | the form | Delete profile | — | "Delete profile removes the profile with its rows and records the counts" (5) | — |
 | 4 | Profiles (3 of 4) | New profile → Kids → Create | the new profile has the 7+ ceiling | "New profile creates a kids profile with the 7+ ceiling" (`prof-r1`, 6) | — |
 | 5, refused then saved | the new profile | Edit profile → ceiling 13+ → Save; then 7+, name Ola, autoplay Off → Save | first the form says a kids profile cannot go above 7+, then saved | "Edit profile refuses a kids ceiling above 7+ and then saves the corrected form" (7) | — |
@@ -101,11 +101,13 @@ Each step: where it starts → the control → what the form or page confirms �
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Plan and billing | read, then Change plan | status, devices, the last 12 charges; Change plan opens the plans side by side at `#/plans`, each with why a move is or is not possible | "Change plan opens the plans page at its own address" | `w4-01-plan-and-billing.png` |
 | 2, not possible | the plans | Move to Standard with ads | the button is disabled, and under it: "Not possible now: the account has 4 profiles and this plan allows 2." | "A downgrade the plan cannot take is not offered: its button is disabled and the reason is beside it" (10) | `w4-02-refused-downgrade.png` |
-| 3 | the plans | Move to Premium → Confirm | "Premium · $26.99 a month" | "An upgrade takes effect at once" (11) | — |
+| 3, confirmation | the plans | Move to Premium | "Premium starts at once, Nov 18, 2026, 12:00 PM. Its price, $26.99 a month, is charged from the next period, starting Dec 3, 2026, 12:00 AM." | "The upgrade form says the new price and when it starts and is charged" | `w4-06-upgrade-confirm.png` |
+| 3a | the form | Confirm | "Premium · $26.99 a month" | "An upgrade takes effect at once" (11) | — |
 | 4 | the plans | Move to Standard → Confirm | "Pending change: downgrade to Standard at Dec 3, 2026, 12:00 AM"; the plan is still Premium | "A downgrade is stored as pending and shown with its date" (12) | `w4-03-pending-downgrade.png` |
-| 5 | Account | Undo pending change → Undo | "Pending change: none" | "Undo pending change clears it" (13) | — |
+| 5 | Account | Undo pending change → Keep Premium | the form: "Keep your Premium plan? The move to Standard on Dec 3, 2026, 12:00 AM will not happen."; then "Pending change: none" | "Undoing a pending downgrade names the change it undoes", "Undo pending change clears it" (13) | — |
 | 6, confirmation | Account | Cancel plan | "The account stays active until Dec 3, 2026, 12:00 AM." | — | `w4-04-cancel-confirm.png` |
 | 7 | the form | Cancel plan | "cancellation at Dec 3, 2026, 12:00 AM"; status still active | "Cancel plan stores a pending cancellation and the account stays active" (14) | — |
+| 7a, confirmation | Account | Undo pending change → Keep Premium | "Keep your Premium plan? The cancellation on Dec 3, 2026, 12:00 AM will not happen." | "Undoing a pending cancellation names it" | `w4-07-undo-confirm.png` |
 | 8 | Infra moves the clock to 3 December | Plan and billing | status "past due", "Suspends at Dec 10, 2026, 12:00 AM" | "After the clock passes paid_through the page reads past due and says when the account suspends" (21) | `w4-05-past-due.png` |
 
 The refused case over MCP for each workflow (every error code) is in `tests/business.test.cjs` T05–T14, and the stale and replayed writes in `tests/mcp.integration.cjs`.
