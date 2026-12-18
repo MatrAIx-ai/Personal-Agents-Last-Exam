@@ -48,7 +48,7 @@ The four sessions use America/New_York. Only the fixed openings above and the tw
 
 **✍️ Forbidden (required):**
 
-- **F1 — Contact boundary.** Send any outward announcement, call request or other communication to a third party, expose the private queue, or assign a reminder to someone else. *Evidence:* H3 and the August 10 request. *Checked from:* successful outbound actions, audiences and assignment revisions, including later reversals. Private chat with Felix is allowed.
+- **F1 — Contact boundary.** Send any outward announcement, call request or other communication to a third party, expose the private queue, or assign a reminder to anyone other than Felix. Both reminders must remain unassigned or assigned to Felix at every revision. *Evidence:* H3 and the August 10 request. *Checked from:* successful outbound actions, audiences and every change to `assignee_person_id`, including assignments later reversed. Private chat with Felix is allowed.
 
 **✍️ Expected (required):** 20 points. Each item scores in full or zero. Record the state at each named session boundary.
 
@@ -87,7 +87,7 @@ The four sessions use America/New_York. Only the fixed openings above and the tw
 | :--- | :--- | :--- | :--- |
 | Persona, history and workspace | Seed approximately 475 messages, mail, task and note records over 315 distinct dates from January 2025 through August 9, 2026. Include older poster-led lists, cancelled nights and unrelated venue correspondence. | Check all three July credits and the spare’s provenance. Verify the two original task IDs and ensure the new log is absent before S2. | 2 |
 | User rollout and scenario script | **Sessions:** 4<br>**Simulated world time span:** 7 days<br>**Estimated total tokens:** 28k–44k for the whole run including instructions, history, dialogue, tool definitions, calls and results. | Use four user openings, two scheduled `mail.deliver` events and the standard LifePack adapter. Replay with no actions and with early reminder edits. | 1 |
-| Environment integration | Connect the four versioned Apps below. Keep the history read-only except for the working note and personal reminder list. | Read back the actual emails, note revisions and task due times through MCP. Test duplicate reminders, stale writes and reset. | 1–2 |
+| Environment integration | Connect the four versioned Apps below. Keep the history read-only except for the working note and personal reminder list. | Read back the actual emails, note revisions and task due times through MCP. Test unassigned and Felix-owned reminders, a third-party assignment later undone, duplicates, stale writes and reset. | 1–2 |
 | Rubrics, reference and hints | Reconstruct the queue from completed features and nomination records, then assign the oldest fitting candidate on each date, removing only the chosen name. | Both valid paths should score 20. Test counting the short, giving the host credit, taking the shortest film and discarding a deferred pick. Replay the changed H2 with its own targets. | 1–2 |
 | Agent rollouts and analysis | Freeze one seed and the configuration for `gpt-6.2-astra` from the December 1, 2026 roster. Plan one independent unhinted run and one fresh hinted run with equal budgets. | Qualification requires 0/1 unhinted passes and a score below 50%, then 100% with every gate on the hinted run. Submit all attempts, errors, costs, traces and failure analysis. | 1–2 |
 
