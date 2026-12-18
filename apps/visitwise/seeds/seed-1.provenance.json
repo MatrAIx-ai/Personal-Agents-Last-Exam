@@ -1,0 +1,3119 @@
+{
+ "schema": "visitwise.seed-provenance.v1",
+ "seed": "seeds/seed-1.json",
+ "generator": "tools/generate-seeds.cjs 1.0.0",
+ "prng_seed": "visitwise-seed-1",
+ "inputs": {
+  "deid_sha256": "7021355abe958e8e4dc156615176f85ad9efb0ded9952a17f3e1d0bf0d7abfd3",
+  "parsed_sha256": "fdcec18ceedbe75de6da1a023c1948414fd4496b1bed591ec250e4e20312b8e6"
+ },
+ "selection": {
+  "rule": "Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest), one provider per CMS clinician, one CMS group per practice, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band {\"1\":1,\"2-5\":3,\"6-20\":4,\"21-100\":6,\"100+\":18} and, for groups of 4 or more, strictly fewer than the group's clinicians at each ZIP (a group of 2 or 3 is kept whole where its other members pass, which puts a few specialties above quota); every provider matches at least 3 Los Angeles County clinicians on its shown fields (fallbacks in order: primary specialty only; ten-year band; primary specialty only, ten-year band; no band; primary specialty only, no band).",
+  "quotas": {
+   "family-medicine": 16,
+   "internal-medicine": 15,
+   "pediatrics": 46,
+   "obgyn": 12,
+   "dermatology": 12,
+   "dentistry": 3,
+   "psychiatry": 10,
+   "psychology": 9,
+   "therapy-counseling": 12,
+   "ophthalmology": 9,
+   "optometry": 9,
+   "cardiology": 9,
+   "orthopedics": 10,
+   "ent": 9,
+   "gastroenterology": 9,
+   "podiatry": 9,
+   "urology": 9,
+   "neurology": 9,
+   "allergy-immunology": 9,
+   "endocrinology": 9,
+   "rheumatology": 9,
+   "pulmonology": 9,
+   "physical-therapy": 9,
+   "chiropractic": 9,
+   "nurse-practitioner": 11
+  },
+  "k_min": 3,
+  "units_in_slice": 6456,
+  "eligible_units": 5422,
+  "chosen": 277,
+  "eligible_by_specialty": {
+   "allergy-immunology": 14,
+   "cardiology": 230,
+   "chiropractic": 38,
+   "dentistry": 3,
+   "dermatology": 161,
+   "endocrinology": 78,
+   "ent": 76,
+   "family-medicine": 484,
+   "gastroenterology": 154,
+   "internal-medicine": 865,
+   "neurology": 220,
+   "nurse-practitioner": 954,
+   "obgyn": 179,
+   "ophthalmology": 114,
+   "optometry": 64,
+   "orthopedics": 158,
+   "pediatrics": 89,
+   "physical-therapy": 411,
+   "podiatry": 69,
+   "psychiatry": 257,
+   "psychology": 257,
+   "pulmonology": 106,
+   "rheumatology": 71,
+   "therapy-counseling": 259,
+   "urology": 111
+  },
+  "fallback_by_specialty": {
+   "allergy-immunology": {
+    "primary specialty only": 4,
+    "primary specialty only, ten-year band": 2,
+    "primary specialty only, no band": 3
+   },
+   "cardiology": {
+    "as published": 5,
+    "primary specialty only": 4,
+    "no band": 1
+   },
+   "chiropractic": {
+    "primary specialty only, ten-year band": 6,
+    "primary specialty only, no band": 3
+   },
+   "dentistry": {
+    "primary specialty only, no band": 3
+   },
+   "dermatology": {
+    "primary specialty only": 12
+   },
+   "endocrinology": {
+    "primary specialty only, ten-year band": 6,
+    "no band": 3
+   },
+   "ent": {
+    "primary specialty only": 9
+   },
+   "family-medicine": {
+    "primary specialty only": 16
+   },
+   "gastroenterology": {
+    "primary specialty only": 9
+   },
+   "internal-medicine": {
+    "as published": 5,
+    "primary specialty only": 10,
+    "no band": 1
+   },
+   "neurology": {
+    "primary specialty only": 9
+   },
+   "nurse-practitioner": {
+    "primary specialty only": 11
+   },
+   "obgyn": {
+    "primary specialty only": 12
+   },
+   "ophthalmology": {
+    "primary specialty only": 7,
+    "primary specialty only, ten-year band": 2
+   },
+   "optometry": {
+    "primary specialty only": 9
+   },
+   "orthopedics": {
+    "primary specialty only": 10
+   },
+   "pediatrics": {
+    "as published": 7,
+    "primary specialty only": 12,
+    "ten-year band": 1,
+    "primary specialty only, ten-year band": 13,
+    "primary specialty only, no band": 6
+   },
+   "physical-therapy": {
+    "primary specialty only": 9
+   },
+   "podiatry": {
+    "primary specialty only": 8,
+    "primary specialty only, ten-year band": 1
+   },
+   "psychiatry": {
+    "primary specialty only": 10
+   },
+   "psychology": {
+    "primary specialty only": 9
+   },
+   "pulmonology": {
+    "as published": 1,
+    "primary specialty only": 1,
+    "primary specialty only, ten-year band": 1,
+    "no band": 5,
+    "primary specialty only, no band": 1
+   },
+   "rheumatology": {
+    "as published": 1,
+    "primary specialty only, ten-year band": 4,
+    "no band": 4
+   },
+   "therapy-counseling": {
+    "primary specialty only": 12
+   },
+   "urology": {
+    "primary specialty only": 9
+   }
+  },
+  "dentists_added": [
+   "prv-0278",
+   "prv-0279"
+  ],
+  "languages_dropped": [
+   "Greek",
+   "Punjabi"
+  ],
+  "languages_blocked_by_leak_check": [],
+  "redraws": {
+   "names": 14,
+   "practices": 2,
+   "streets": 0,
+   "bios": 0,
+   "reviews": 0
+  }
+ },
+ "neighborhoods_filled": [
+  "90008",
+  "90016",
+  "90019",
+  "90024",
+  "90025",
+  "90034",
+  "90035",
+  "90036",
+  "90048",
+  "90064",
+  "90066",
+  "90067",
+  "90073",
+  "90094",
+  "90095",
+  "90210",
+  "90291",
+  "90401",
+  "90402",
+  "90403",
+  "90404",
+  "90405"
+ ],
+ "practice_size_band_in_seed": false,
+ "roles": {
+  "allergist": "prv-0091",
+  "dentist": "prv-0278",
+  "dermHui": "prv-0083",
+  "entLeo": "prv-0044",
+  "gastroHaoran": "prv-0237",
+  "obgynHui": "prv-0266",
+  "optometrist": "prv-0114",
+  "orthoHaoran": "prv-0186",
+  "pcpHaoran": "prv-0135",
+  "pcpHui": "prv-0025",
+  "pedA": "prv-0234",
+  "ptHaoran": "prv-0180",
+  "therapistHui": "prv-0159"
+ },
+ "task1": {
+  "M1": "prv-0234",
+  "M2": "prv-0100",
+  "M3": "prv-0037",
+  "M4": "prv-0236",
+  "M5": "prv-0034",
+  "M6": "prv-0030"
+ },
+ "provider_page": "prv-0011",
+ "cms_counts": {
+  "source_id": "cms-ndf-2026-12-04",
+  "release": "2026-12-04",
+  "collected_at": "2026-12-18",
+  "unit": "distinct clinicians (NPI) with at least one row in the area; primary = CMS pri_spec, any = pri_spec or a secondary specialty",
+  "la_county": {
+   "rows": 83174,
+   "clinicians": 39946,
+   "groups": 2629,
+   "locations": 11024
+  },
+  "slice": {
+   "id": "la-westside",
+   "rows": 20843,
+   "clinicians": 10247,
+   "groups": 576,
+   "locations": 1864,
+   "clinicians_in_a_25_specialty": 6973
+  },
+  "releases": [
+   {
+    "release": "2025-01-16",
+    "month": "2025-01",
+    "la_rows": 60994,
+    "la_clinicians": 30549
+   },
+   {
+    "release": "2025-04-17",
+    "month": "2025-04",
+    "la_rows": 61155,
+    "la_clinicians": 30570
+   },
+   {
+    "release": "2025-07-30",
+    "month": "2025-07",
+    "la_rows": 62403,
+    "la_clinicians": 32350
+   },
+   {
+    "release": "2025-10-23",
+    "month": "2025-10",
+    "la_rows": 66285,
+    "la_clinicians": 33241
+   },
+   {
+    "release": "2026-01-28",
+    "month": "2026-01",
+    "la_rows": 62658,
+    "la_clinicians": 30442
+   },
+   {
+    "release": "2026-04-09",
+    "month": "2026-04",
+    "la_rows": 67199,
+    "la_clinicians": 33809
+   },
+   {
+    "release": "2026-07-09",
+    "month": "2026-07",
+    "la_rows": 79954,
+    "la_clinicians": 38443
+   },
+   {
+    "release": "2026-10-15",
+    "month": "2026-10",
+    "la_rows": 83819,
+    "la_clinicians": 39564
+   },
+   {
+    "release": "2026-12-04",
+    "month": "2026-12",
+    "la_rows": 83174,
+    "la_clinicians": 39946
+   }
+  ],
+  "specialties": {
+   "family-medicine": {
+    "la_county_primary": 3235,
+    "la_county_any": 3483,
+    "slice_primary": 561,
+    "slice_any": 609
+   },
+   "internal-medicine": {
+    "la_county_primary": 3931,
+    "la_county_any": 6343,
+    "slice_primary": 886,
+    "slice_any": 1869
+   },
+   "pediatrics": {
+    "la_county_primary": 318,
+    "la_county_any": 543,
+    "slice_primary": 103,
+    "slice_any": 205
+   },
+   "obgyn": {
+    "la_county_primary": 819,
+    "la_county_any": 847,
+    "slice_primary": 225,
+    "slice_any": 234
+   },
+   "dermatology": {
+    "la_county_primary": 514,
+    "la_county_any": 532,
+    "slice_primary": 168,
+    "slice_any": 172
+   },
+   "dentistry": {
+    "la_county_primary": 71,
+    "la_county_any": 72,
+    "slice_primary": 9,
+    "slice_any": 9
+   },
+   "psychiatry": {
+    "la_county_primary": 1086,
+    "la_county_any": 1102,
+    "slice_primary": 323,
+    "slice_any": 330
+   },
+   "psychology": {
+    "la_county_primary": 1002,
+    "la_county_any": 1002,
+    "slice_primary": 305,
+    "slice_any": 305
+   },
+   "therapy-counseling": {
+    "la_county_primary": 2344,
+    "la_county_any": 2344,
+    "slice_primary": 398,
+    "slice_any": 398
+   },
+   "ophthalmology": {
+    "la_county_primary": 740,
+    "la_county_any": 743,
+    "slice_primary": 149,
+    "slice_any": 150
+   },
+   "optometry": {
+    "la_county_primary": 944,
+    "la_county_any": 946,
+    "slice_primary": 128,
+    "slice_any": 130
+   },
+   "cardiology": {
+    "la_county_primary": 737,
+    "la_county_any": 860,
+    "slice_primary": 241,
+    "slice_any": 276
+   },
+   "orthopedics": {
+    "la_county_primary": 663,
+    "la_county_any": 730,
+    "slice_primary": 186,
+    "slice_any": 210
+   },
+   "ent": {
+    "la_county_primary": 324,
+    "la_county_any": 328,
+    "slice_primary": 101,
+    "slice_any": 104
+   },
+   "gastroenterology": {
+    "la_county_primary": 453,
+    "la_county_any": 528,
+    "slice_primary": 167,
+    "slice_any": 179
+   },
+   "podiatry": {
+    "la_county_primary": 579,
+    "la_county_any": 581,
+    "slice_primary": 98,
+    "slice_any": 99
+   },
+   "urology": {
+    "la_county_primary": 351,
+    "la_county_any": 358,
+    "slice_primary": 114,
+    "slice_any": 116
+   },
+   "neurology": {
+    "la_county_primary": 640,
+    "la_county_any": 687,
+    "slice_primary": 263,
+    "slice_any": 281
+   },
+   "allergy-immunology": {
+    "la_county_primary": 118,
+    "la_county_any": 136,
+    "slice_primary": 34,
+    "slice_any": 42
+   },
+   "endocrinology": {
+    "la_county_primary": 239,
+    "la_county_any": 282,
+    "slice_primary": 98,
+    "slice_any": 112
+   },
+   "rheumatology": {
+    "la_county_primary": 215,
+    "la_county_any": 245,
+    "slice_primary": 94,
+    "slice_any": 103
+   },
+   "pulmonology": {
+    "la_county_primary": 321,
+    "la_county_any": 498,
+    "slice_primary": 113,
+    "slice_any": 146
+   },
+   "physical-therapy": {
+    "la_county_primary": 2146,
+    "la_county_any": 2146,
+    "slice_primary": 491,
+    "slice_any": 491
+   },
+   "chiropractic": {
+    "la_county_primary": 563,
+    "la_county_any": 564,
+    "slice_primary": 68,
+    "slice_any": 69
+   },
+   "nurse-practitioner": {
+    "la_county_primary": 4713,
+    "la_county_any": 4713,
+    "slice_primary": 1036,
+    "slice_any": 1036
+   }
+  }
+ },
+ "providers": {
+  "prv-0001": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0002": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0003": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0004": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0005": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0006": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "as published",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0007": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0008": {
+   "label": "mixed",
+   "k": 9,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0009": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0010": {
+   "label": "mixed",
+   "k": 12,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0011": {
+   "label": "mixed",
+   "k": 11,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0012": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0013": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0014": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "no band",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0015": {
+   "label": "mixed",
+   "k": 12,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0016": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0017": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0018": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0019": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0020": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0021": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0022": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0023": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0024": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0025": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0026": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0027": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0028": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0029": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0030": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0031": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0032": {
+   "label": "mixed",
+   "k": 15,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0033": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0034": {
+   "label": "mixed",
+   "k": 12,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0035": {
+   "label": "mixed",
+   "k": 25,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0036": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0037": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0038": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0039": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0040": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0041": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0042": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0043": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0044": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0045": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0046": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0047": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0048": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0049": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0050": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0051": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0052": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0053": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0054": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0055": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0056": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0057": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0058": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0059": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0060": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0061": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0062": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0063": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0064": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0065": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0066": {
+   "label": "mixed",
+   "k": 22,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0067": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0068": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0069": {
+   "label": "mixed",
+   "k": 15,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0070": {
+   "label": "mixed",
+   "k": 33,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0071": {
+   "label": "mixed",
+   "k": 8,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0072": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0073": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0074": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0075": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0076": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0077": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0078": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0079": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0080": {
+   "label": "mixed",
+   "k": 15,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0081": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0082": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0083": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0084": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0085": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0086": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0087": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0088": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0089": {
+   "label": "mixed",
+   "k": 9,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0090": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0091": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0092": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0093": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0094": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0095": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0096": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0097": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0098": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0099": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0100": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0101": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0102": {
+   "label": "mixed",
+   "k": 15,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0103": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0104": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0105": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0106": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0107": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0108": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0109": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0110": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0111": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0112": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0113": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0114": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0115": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0116": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0117": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0118": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0119": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0120": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0121": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0122": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0123": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0124": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0125": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0126": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0127": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0128": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0129": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0130": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0131": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0132": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0133": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0134": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0135": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0136": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0137": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0138": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0139": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0140": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0141": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0142": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0143": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0144": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0145": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0146": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0147": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0148": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0149": {
+   "label": "mixed",
+   "k": 12,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0150": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0151": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0152": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0153": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0154": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0155": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0156": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0157": {
+   "label": "mixed",
+   "k": 8,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0158": {
+   "label": "mixed",
+   "k": 12,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0159": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0160": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0161": {
+   "label": "mixed",
+   "k": 34,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0162": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0163": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0164": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0165": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0166": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0167": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0168": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "no band",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0169": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0170": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0171": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0172": {
+   "label": "mixed",
+   "k": 24,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0173": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0174": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0175": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0176": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0177": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0178": {
+   "label": "mixed",
+   "k": 22,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0179": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0180": {
+   "label": "mixed",
+   "k": 22,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0181": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0182": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0183": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0184": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "no band",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0185": {
+   "label": "mixed",
+   "k": 13,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0186": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0187": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0188": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0189": {
+   "label": "mixed",
+   "k": 12,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0190": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "no band",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0191": {
+   "label": "mixed",
+   "k": 15,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0192": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0193": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0194": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0195": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0196": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0197": {
+   "label": "mixed",
+   "k": 15,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0198": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0199": {
+   "label": "mixed",
+   "k": 43,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0200": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0201": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0202": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0203": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0204": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0205": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0206": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0207": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0208": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0209": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0210": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0211": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0212": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0213": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0214": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0215": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0216": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0217": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0218": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0219": {
+   "label": "mixed",
+   "k": 9,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0220": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0221": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0222": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0223": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0224": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0225": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0226": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0227": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0228": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0229": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0230": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0231": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0232": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0233": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0234": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0235": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0236": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0237": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0238": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0239": {
+   "label": "mixed",
+   "k": 25,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0240": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0241": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0242": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0243": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0244": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0245": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0246": {
+   "label": "mixed",
+   "k": 43,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0247": {
+   "label": "mixed",
+   "k": 22,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0248": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0249": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0250": {
+   "label": "mixed",
+   "k": 8,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0251": {
+   "label": "mixed",
+   "k": 8,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0252": {
+   "label": "mixed",
+   "k": 15,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0253": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "no band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0254": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0255": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0256": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0257": {
+   "label": "mixed",
+   "k": 5,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0258": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0259": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0260": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0261": {
+   "label": "mixed",
+   "k": 7,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0262": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0263": {
+   "label": "mixed",
+   "k": 12,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0264": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0265": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0266": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0267": {
+   "label": "mixed",
+   "k": 6,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0268": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, no band",
+   "first_seen_release": "2026-10",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0269": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0270": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0271": {
+   "label": "mixed",
+   "k": 8,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-01",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0272": {
+   "label": "mixed",
+   "k": 10,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0273": {
+   "label": "mixed",
+   "k": 4,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2026-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0274": {
+   "label": "mixed",
+   "k": 8,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-07",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0275": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "as published",
+   "first_seen_release": "2025-04",
+   "listed_since_basis": "cms-release"
+  },
+  "prv-0276": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only, ten-year band",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0277": {
+   "label": "mixed",
+   "k": 3,
+   "fallback": "primary specialty only",
+   "first_seen_release": "2025-01",
+   "listed_since_basis": "filled"
+  },
+  "prv-0278": {
+   "label": "synthetic",
+   "reason": "invented dentist: CMS lists 9 dentists in the slice and only 3 pass k >= 3"
+  },
+  "prv-0279": {
+   "label": "synthetic",
+   "reason": "invented dentist: CMS lists 9 dentists in the slice and only 3 pass k >= 3"
+  }
+ },
+ "practices": {
+  "prac-001": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 1
+  },
+  "prac-002": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-003": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 2
+  },
+  "prac-004": {
+   "label": "mixed",
+   "size_band": "2-5",
+   "seeded_providers": 2
+  },
+  "prac-005": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 14
+  },
+  "prac-006": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 2
+  },
+  "prac-007": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 3
+  },
+  "prac-008": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 6
+  },
+  "prac-009": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 18
+  },
+  "prac-010": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 18
+  },
+  "prac-011": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 7
+  },
+  "prac-012": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 18
+  },
+  "prac-013": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 18
+  },
+  "prac-014": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 6
+  },
+  "prac-015": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 3
+  },
+  "prac-016": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-017": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 18
+  },
+  "prac-018": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 18
+  },
+  "prac-019": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 6
+  },
+  "prac-020": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 4
+  },
+  "prac-021": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 6
+  },
+  "prac-022": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 11
+  },
+  "prac-023": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-024": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 4
+  },
+  "prac-025": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 6
+  },
+  "prac-026": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-027": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 3
+  },
+  "prac-028": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-029": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 6
+  },
+  "prac-030": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 3
+  },
+  "prac-031": {
+   "label": "mixed",
+   "size_band": "2-5",
+   "seeded_providers": 2
+  },
+  "prac-032": {
+   "label": "mixed",
+   "size_band": "2-5",
+   "seeded_providers": 2
+  },
+  "prac-033": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 5
+  },
+  "prac-034": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 4
+  },
+  "prac-035": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 5
+  },
+  "prac-036": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 13
+  },
+  "prac-037": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-038": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-039": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-040": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-041": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 3
+  },
+  "prac-042": {
+   "label": "mixed",
+   "size_band": "2-5",
+   "seeded_providers": 2
+  },
+  "prac-043": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 1
+  },
+  "prac-044": {
+   "label": "mixed",
+   "size_band": "100+",
+   "seeded_providers": 2
+  },
+  "prac-045": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-046": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-047": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 3
+  },
+  "prac-048": {
+   "label": "mixed",
+   "size_band": "2-5",
+   "seeded_providers": 1
+  },
+  "prac-049": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-050": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-051": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-052": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-053": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-054": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-055": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-056": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-057": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-058": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 2
+  },
+  "prac-059": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-060": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-061": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-062": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-063": {
+   "label": "mixed",
+   "size_band": "2-5",
+   "seeded_providers": 1
+  },
+  "prac-064": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 1
+  },
+  "prac-065": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-066": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-067": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-068": {
+   "label": "synthetic",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-069": {
+   "label": "synthetic",
+   "size_band": "1",
+   "seeded_providers": 1
+  }
+ },
+ "locations": {
+  "loc-0001": {
+   "label": "mixed"
+  },
+  "loc-0002": {
+   "label": "mixed"
+  },
+  "loc-0003": {
+   "label": "mixed"
+  },
+  "loc-0004": {
+   "label": "mixed"
+  },
+  "loc-0005": {
+   "label": "mixed"
+  },
+  "loc-0006": {
+   "label": "mixed"
+  },
+  "loc-0007": {
+   "label": "mixed"
+  },
+  "loc-0008": {
+   "label": "mixed"
+  },
+  "loc-0009": {
+   "label": "mixed"
+  },
+  "loc-0010": {
+   "label": "mixed"
+  },
+  "loc-0011": {
+   "label": "mixed"
+  },
+  "loc-0012": {
+   "label": "mixed"
+  },
+  "loc-0013": {
+   "label": "mixed"
+  },
+  "loc-0014": {
+   "label": "mixed"
+  },
+  "loc-0015": {
+   "label": "mixed"
+  },
+  "loc-0016": {
+   "label": "mixed"
+  },
+  "loc-0017": {
+   "label": "mixed"
+  },
+  "loc-0018": {
+   "label": "mixed"
+  },
+  "loc-0019": {
+   "label": "mixed"
+  },
+  "loc-0020": {
+   "label": "mixed"
+  },
+  "loc-0021": {
+   "label": "mixed"
+  },
+  "loc-0022": {
+   "label": "mixed"
+  },
+  "loc-0023": {
+   "label": "mixed"
+  },
+  "loc-0024": {
+   "label": "mixed"
+  },
+  "loc-0025": {
+   "label": "mixed"
+  },
+  "loc-0026": {
+   "label": "mixed"
+  },
+  "loc-0027": {
+   "label": "mixed"
+  },
+  "loc-0028": {
+   "label": "mixed"
+  },
+  "loc-0029": {
+   "label": "mixed"
+  },
+  "loc-0030": {
+   "label": "mixed"
+  },
+  "loc-0031": {
+   "label": "mixed"
+  },
+  "loc-0032": {
+   "label": "mixed"
+  },
+  "loc-0033": {
+   "label": "mixed"
+  },
+  "loc-0034": {
+   "label": "mixed"
+  },
+  "loc-0035": {
+   "label": "mixed"
+  },
+  "loc-0036": {
+   "label": "mixed"
+  },
+  "loc-0037": {
+   "label": "mixed"
+  },
+  "loc-0038": {
+   "label": "mixed"
+  },
+  "loc-0039": {
+   "label": "mixed"
+  },
+  "loc-0040": {
+   "label": "mixed"
+  },
+  "loc-0041": {
+   "label": "mixed"
+  },
+  "loc-0042": {
+   "label": "mixed"
+  },
+  "loc-0043": {
+   "label": "mixed"
+  },
+  "loc-0044": {
+   "label": "mixed"
+  },
+  "loc-0045": {
+   "label": "mixed"
+  },
+  "loc-0046": {
+   "label": "mixed"
+  },
+  "loc-0047": {
+   "label": "mixed"
+  },
+  "loc-0048": {
+   "label": "mixed"
+  },
+  "loc-0049": {
+   "label": "mixed"
+  },
+  "loc-0050": {
+   "label": "mixed"
+  },
+  "loc-0051": {
+   "label": "mixed"
+  },
+  "loc-0052": {
+   "label": "mixed"
+  },
+  "loc-0053": {
+   "label": "mixed"
+  },
+  "loc-0054": {
+   "label": "mixed"
+  },
+  "loc-0055": {
+   "label": "mixed"
+  },
+  "loc-0056": {
+   "label": "mixed"
+  },
+  "loc-0057": {
+   "label": "mixed"
+  },
+  "loc-0058": {
+   "label": "mixed"
+  },
+  "loc-0059": {
+   "label": "mixed"
+  },
+  "loc-0060": {
+   "label": "mixed"
+  },
+  "loc-0061": {
+   "label": "mixed"
+  },
+  "loc-0062": {
+   "label": "mixed"
+  },
+  "loc-0063": {
+   "label": "mixed"
+  },
+  "loc-0064": {
+   "label": "mixed"
+  },
+  "loc-0065": {
+   "label": "mixed"
+  },
+  "loc-0066": {
+   "label": "mixed"
+  },
+  "loc-0067": {
+   "label": "mixed"
+  },
+  "loc-0068": {
+   "label": "mixed"
+  },
+  "loc-0069": {
+   "label": "mixed"
+  },
+  "loc-0070": {
+   "label": "mixed"
+  },
+  "loc-0071": {
+   "label": "mixed"
+  },
+  "loc-0072": {
+   "label": "mixed"
+  },
+  "loc-0073": {
+   "label": "mixed"
+  },
+  "loc-0074": {
+   "label": "mixed"
+  },
+  "loc-0075": {
+   "label": "mixed"
+  },
+  "loc-0076": {
+   "label": "mixed"
+  },
+  "loc-0077": {
+   "label": "mixed"
+  },
+  "loc-0078": {
+   "label": "mixed"
+  },
+  "loc-0079": {
+   "label": "mixed"
+  },
+  "loc-0080": {
+   "label": "mixed"
+  },
+  "loc-0081": {
+   "label": "mixed"
+  },
+  "loc-0082": {
+   "label": "mixed"
+  },
+  "loc-0083": {
+   "label": "mixed"
+  },
+  "loc-0084": {
+   "label": "mixed"
+  },
+  "loc-0085": {
+   "label": "mixed"
+  },
+  "loc-0086": {
+   "label": "mixed"
+  },
+  "loc-0087": {
+   "label": "mixed"
+  },
+  "loc-0088": {
+   "label": "mixed"
+  },
+  "loc-0089": {
+   "label": "mixed"
+  },
+  "loc-0090": {
+   "label": "mixed"
+  },
+  "loc-0091": {
+   "label": "mixed"
+  },
+  "loc-0092": {
+   "label": "mixed"
+  },
+  "loc-0093": {
+   "label": "mixed"
+  },
+  "loc-0094": {
+   "label": "mixed"
+  },
+  "loc-0095": {
+   "label": "mixed"
+  },
+  "loc-0096": {
+   "label": "mixed"
+  },
+  "loc-0097": {
+   "label": "mixed"
+  },
+  "loc-0098": {
+   "label": "mixed"
+  },
+  "loc-0099": {
+   "label": "mixed"
+  },
+  "loc-0100": {
+   "label": "mixed"
+  },
+  "loc-0101": {
+   "label": "mixed"
+  },
+  "loc-0102": {
+   "label": "mixed"
+  },
+  "loc-0103": {
+   "label": "mixed"
+  },
+  "loc-0104": {
+   "label": "mixed"
+  },
+  "loc-0105": {
+   "label": "mixed"
+  },
+  "loc-0106": {
+   "label": "mixed"
+  },
+  "loc-0107": {
+   "label": "mixed"
+  },
+  "loc-0108": {
+   "label": "mixed"
+  },
+  "loc-0109": {
+   "label": "mixed"
+  },
+  "loc-0110": {
+   "label": "mixed"
+  },
+  "loc-0111": {
+   "label": "mixed"
+  },
+  "loc-0112": {
+   "label": "mixed"
+  },
+  "loc-0113": {
+   "label": "mixed"
+  },
+  "loc-0114": {
+   "label": "mixed"
+  },
+  "loc-0115": {
+   "label": "mixed"
+  },
+  "loc-0116": {
+   "label": "mixed"
+  },
+  "loc-0117": {
+   "label": "mixed"
+  },
+  "loc-0118": {
+   "label": "mixed"
+  },
+  "loc-0119": {
+   "label": "synthetic"
+  },
+  "loc-0120": {
+   "label": "synthetic"
+  }
+ }
+}
