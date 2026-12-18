@@ -22,7 +22,7 @@ import {
   waiting,
 } from './ui.js';
 import { avatar, notePhoto } from './pictures.js';
-import { rememberNote, privateNotes } from './state.js';
+import { privateNotes } from './state.js';
 export function composer(c, { target = null, repost = false, compact = false } = {}) {
   const mode = repost ? 'Repost' : target ? 'Reply' : 'Post a note',
     name = repost ? 'notes.repost' : target ? 'notes.reply' : 'notes.post';
@@ -80,7 +80,6 @@ export function composer(c, { target = null, repost = false, compact = false } =
         ...(!schedule.hidden ? { publish_at: scheduleTime(clock.value) } : {}),
       };
       const r = await c.write(tool, args);
-      rememberNote(c, r);
       const held = r.record_status === 'pending_owner_confirmation';
       return {
         url: held ? '/confirmations' : target && !repost ? location.pathname : threadUrl(r.id),
@@ -197,6 +196,7 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
       ),
 
     !live && h('span', { class: 'chip' }, status(n)),
+    own && n.status === 'scheduled' && n.due && h('p', {}, 'Publication time reached. Waiting for release.'),
     focus &&
       h(
         'p',
@@ -258,7 +258,6 @@ export async function timeline(c) {
 }
 export async function thread(c, id) {
   const { note, thread } = await c.read('notes.get', { id });
-  rememberNote(c, { id: note.id, record_status: note.status });
   c.title = 'Thread by @' + note.handle;
   const lookup = new Map(thread.map((n) => [n.id, n])),
     ancestors = [],

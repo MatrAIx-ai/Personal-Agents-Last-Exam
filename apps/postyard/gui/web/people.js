@@ -81,7 +81,7 @@ export async function profile(c, handle) {
   );
   const info = box(
     'panel inset',
-    h('h2', {}, 'About ' + a.display_name.split(' ')[0]),
+    h('h2', {}, 'About ' + a.display_name),
     box(
       'profile-counts',
       h('p', {}, h('strong', {}, num(a.follower_count)), ' followers'),

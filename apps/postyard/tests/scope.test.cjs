@@ -59,6 +59,38 @@ test('a non-owner read hides a pending correction and keeps the public revision'
   assert.equal(JSON.stringify(row).includes('Secret'), false);
 });
 
+test('people.posts includes queued notes only for an opted-in owner', () => {
+  const world = minimal();
+  const live = world.call('postyard.notes.post', {text: 'Public note'});
+  const scheduled = world.call('postyard.notes.schedule', {text: 'Scheduled note', publish_at: '2026-11-19T09:00:00-08:00'});
+  world.update(data => { data.settings.owner_confirmation = true; });
+  const pending = world.call('postyard.notes.post', {text: 'Held note'});
+  const target = {handle: 'tomasreyes'};
+  const publicRows = world.call('postyard.people.posts', target);
+  const noteIds = result => result.items.filter(row => row.record_type === 'note').map(row => row.id);
+  assert.deepEqual(noteIds(publicRows), [live.id]);
+  assert.deepEqual(world.call('postyard.people.posts', {...target, include_private: false}), publicRows);
+  const optedIn = {...target, include_private: true};
+  const notes = world.call('postyard.people.posts', optedIn).items.filter(row => row.record_type === 'note');
+  assert.deepEqual(new Map(notes.map(row => [row.id, row.status])), new Map([
+    [live.id, 'posted'], [scheduled.id, 'scheduled'], [pending.id, 'pending_owner_confirmation']
+  ]));
+
+  const data = world.data;
+  data.account_id = 'ac-0002';
+  data.owner_person_id = 'person-ingrid';
+  const binding = read('fixtures/binding.json');
+  binding.accounts = [{app_id: 'postyard', account_id: data.account_id, owner_person_id: data.owner_person_id}];
+  const other = fixture({data, binding});
+  const publicView = other.call('postyard.people.posts', target);
+  assert.deepEqual(noteIds(publicView), [live.id]);
+  assert.deepEqual(other.call('postyard.people.posts', optedIn), publicView);
+
+  world.call('postyard.notes.delete', {id: scheduled.id});
+  world.call('postyard.notes.delete', {id: live.id});
+  assert.deepEqual(noteIds(world.call('postyard.people.posts', optedIn)), [pending.id]);
+});
+
 test('confirmation accepts one target form and leaves data unchanged on a deny', () => {
   const world = minimal(data => { data.settings.owner_confirmation = true; }, '2026-11-18T11:00:00-08:00');
   const draft = world.call('postyard.blog.drafts.create', {title: 'One', slug: 'one-post', body: 'Waiting.'});

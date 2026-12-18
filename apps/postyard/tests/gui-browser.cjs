@@ -146,6 +146,7 @@ async function publishing({
   snapshot,
   ready,
   denied,
+  infra,
 }) {
   const importedTitle = 'Announcing Rust 1.100.1';
   await link(importedTitle, page.locator('.feed')).click();
@@ -360,6 +361,7 @@ async function publishing({
   assert.equal((await read('notes.get', { id: note.id })).note.status, 'deleted');
   await visit('/@idrisb');
   await heading('Idris Bell').waitFor();
+  await heading('About Idris Bell').waitFor();
   await shot('profile');
   const account = async () => (await read('people.get', { handle: 'idrisb' })).account;
   const before = (await account()).follower_count;
@@ -426,6 +428,23 @@ async function publishing({
   await visit('/dashboard?status=bogus');
   assert.equal(await page.locator('main .tabs [aria-current="page"]').textContent(), 'All');
   assert.match(await page.locator('.dash-row').first().innerText(), /Updated /);
+  const queued = 'A scheduled checkpoint from another client.';
+  const schedule = await write('notes.schedule', { text: queued, publish_at: '2026-12-01T09:00:00-08:00' });
+  await visit('/dashboard');
+  await link(queued).waitFor();
+  await visit('/notes');
+  await link(queued).click();
+  await ready();
+  const due = page.getByText('Publication time reached. Waiting for release.', { exact: true });
+  assert.equal(await due.count(), 0);
+  const advanced = await infra.call('env.advance_time', {
+    expected_version: schedule.version,
+    request_id: 'advance-past-note',
+    virtual_now: '2026-12-01T10:00:00-08:00',
+  });
+  assert.equal(advanced.status, 'committed');
+  await page.reload();
+  await due.waitFor();
   await visit('/missing/page');
   await heading('Page not found').waitFor();
   assert.equal(await button('Try again').count(), 0);
@@ -479,6 +498,8 @@ async function embargo({
   snapshot,
   denied,
   ready,
+  write,
+  host,
 }) {
   await visit('/new');
   await label('Title').fill('Before the release bell');
@@ -511,6 +532,17 @@ async function embargo({
   assert.equal((await snapshot()).accounts[0].pending_profile.bio, 'Field notes from the release desk.');
   await heading('Profile revision 2').waitFor();
   await shot('held-profile');
+  const externalText = 'A note held for confirmation from another client.';
+  await write('notes.post', { text: externalText });
+  const second = await page.context().browser().newPage();
+  try {
+    const url = new URL(host.accessUrl);
+    url.pathname = '/confirmations';
+    await second.goto(url.href);
+    await second.getByText(externalText, { exact: true }).waitFor();
+  } finally {
+    await second.close();
+  }
   assert.deepEqual(denied, []);
 }
 

@@ -884,7 +884,9 @@ function peoplePosts(data, ctx, args) {
   const account = resolveAccount(data, args);
   const posts = data.posts.filter(post => post.account_id === account.account_id && post.status === 'published')
     .map(post => ({...viewPost(data, ctx, post, 'public'), record_type: 'post', sort_at: post.published_at}));
-  const notes = data.notes.filter(note => note.account_id === account.account_id && note.status === 'posted')
+  const includePrivate = args.include_private === true && account.account_id === data.account_id;
+  const notes = data.notes.filter(note => note.account_id === account.account_id &&
+    (note.status === 'posted' || (includePrivate && ['scheduled', 'pending_owner_confirmation'].includes(note.status))))
     .map(note => ({...viewNote(data, ctx, note), record_type: 'note', sort_at: note.published_at || note.created_at}));
   const rows = [...posts, ...notes].sort((a, b) => instant(b.sort_at, 'invalid_seed') - instant(a.sort_at, 'invalid_seed'));
   return page(rows, args);

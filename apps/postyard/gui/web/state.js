@@ -77,27 +77,14 @@ export async function state() {
   };
   return c;
 }
-// Keep navigation references for private notes. Read their current status from the Host.
 export function references(c, name, value) {
   const key = 'postyard:' + sessionKey + ':' + c.version.epoch + ':' + c.me.account_id + ':' + name;
   if (value !== undefined) sessionStorage.setItem(key, JSON.stringify(value));
   return JSON.parse(sessionStorage.getItem(key) || 'null');
 }
-export function rememberNote(c, result) {
-  if (['pending_owner_confirmation', 'scheduled'].includes(result.record_status)) {
-    references(c, 'note-ids', [...new Set([...(references(c, 'note-ids') || []), result.id])]);
-  }
-}
 export async function privateNotes(c) {
-  const rows = await Promise.all(
-    (references(c, 'note-ids') || []).map((id) =>
-      c
-        .read('notes.get', { id })
-        .then((r) => r.note)
-        .catch((e) => {
-          if (e.code !== 'not_found') throw e;
-        }),
-    ),
+  const rows = await c.all('people.posts', { account_id: c.me.account_id, include_private: true });
+  return rows.filter(
+    (n) => n.record_type === 'note' && ['pending_owner_confirmation', 'scheduled'].includes(n.status),
   );
-  return rows.filter((n) => n && ['pending_owner_confirmation', 'scheduled'].includes(n.status));
 }
