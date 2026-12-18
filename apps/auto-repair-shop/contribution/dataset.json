@@ -1,0 +1,58 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "auto-repair-shop-minimal",
+  "version": "1.0.0",
+  "description": "Synthetic default seed for one fictional repair and collision shop and one customer account: policy record, service types, the price list in force with its catalog of 70 standard items, a four-week drop-off calendar, three vehicles with six released repair orders dated from February 2025, one ready order with a balance, one open order awaiting authorization and one booked appointment. Not a benchmark task and not derived from any real shop, insurer, vehicle or customer record. The level of its prices follows two published consumer price indexes (data/evaluation/anchor/).",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Written by the package's own generator from hand-authored fictional shop, policy, catalog, vehicle and visit definitions. Repair orders, estimates, coverage, invoices, ledger entries, notices and receipts are produced by running the App's own event and tool handlers in time order; no scraping, copied price list or real record. Line amounts are computed from the shop's own invented price list, cast back over time with the price indexes of the second source.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "dev/generate-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "bls-cpi-motor-vehicle",
+      "kind": "collected",
+      "description": "Real, published data used as the price anchor: CUUR0000SETD, Motor vehicle maintenance and repair in U.S. city average, all urban consumers, not seasonally adjusted; CUUR0000SETC, Motor vehicle parts and equipment in U.S. city average, all urban consumers, not seasonally adjusted. Kept as retrieved in data/evaluation/anchor/. No App record is taken from it: it sets how the shop's invented prices move between its price lists, with 2026-10 as the reference month.",
+      "uri": "https://data.bls.gov/timeseries/CUUR0000SETD",
+      "license": "Public domain (U.S. Bureau of Labor Statistics); cited as the source",
+      "usage": "permitted",
+      "collection": {
+        "method": "One HTTP GET per series of the Bureau's public data API, version 2, without a registration key. Each response body is stored as received, byte for byte.",
+        "collected_at": "2026-11-30T17:55:57-05:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Timestamps carry the shop's UTC offset on their date; record IDs are stable across regenerations.",
+    "Line amounts are priced from the price list in force on the day of each estimate (dev/prices.cjs)."
+  ],
+  "expected_counts": {
+    "records": 421,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

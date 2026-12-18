@@ -1,0 +1,89 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "auto-repair-shop-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "auto-repair-shop"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "repair",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "repair-vehicle",
+      "path": "/repair",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "appointments",
+      "path": "/appointments",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "invoice",
+      "path": "/invoice",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "garage",
+      "path": "/garage",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "activity",
+      "path": "/activity",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "review",
+      "path": "/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "book",
+      "path": "/book",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/site/index.html",
+        "controller": "gui/src/app.js",
+        "root": "gui/site",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "app_id": "auto-repair-shop",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:auto-repair-shop"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "auto-repair-shop.visit.resolve",
+    "auto-repair-shop.estimate.issue",
+    "auto-repair-shop.coverage.update",
+    "auto-repair-shop.work.update",
+    "auto-repair-shop.payment.post",
+    "auto-repair-shop.vehicle.release"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One fictional repair and collision shop and one customer account per instance; synthetic records only.",
+    "v1 delivers three of six Web views, with recorded browser sequences; the remaining views and their browser checks, and the six scenario seeds, are later milestones (see README).",
+    "No clock or scheduler: every change of state comes from an Agent write or an Infra event; money does not move, a payment is a record."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
