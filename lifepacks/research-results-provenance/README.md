@@ -30,6 +30,7 @@ node scripts/lifepack/manifest.cjs "$p" --check
 node "$p/authoring/history.cjs"
 node --test "$p/dev/check-verifier.test.cjs" "$p/dev/legacy/runner.test.cjs" "$p/dev/legacy/grader.test.cjs"
 node "$p/authoring/roster-evidence.cjs"
+node "$p/authoring/check-v3-pair.cjs"
 
 node "$p/authoring/build.cjs" "$out/original"
 node "$p/authoring/build.cjs" "$out/paired" --counterfactual
@@ -64,6 +65,6 @@ PALE_TASK_DIR="$out/original/environment/pale-task" \
 
 ## Evidence boundaries
 
-The [registered-draw controls](demo/research-results-provenance/evidence/registered-draws/) test execution, scoring and hint placement with scripted agents. Model difficulty and hint-assisted feasibility still require a fresh frozen model batch under the [validation rules](../../CONTRIBUTING.md#task-difficulty-and-validation). The previous Codex batch helper and its recorded settings are historical. Do not use prior receipts as evidence for V3.
+The [V3 model pair](demo/research-results-provenance/evidence/astra-v3-50228505521/README.md) scored 100/100 without a hint and 100/100 with the fixed hint after snapshot-bound review. The unhinted pass falls outside the [difficulty criteria](../../CONTRIBUTING.md#task-difficulty-and-validation). The [registered-draw controls](demo/research-results-provenance/evidence/registered-draws/) test execution, scoring and hint placement with scripted agents. The previous Codex helper and its settings are historical.
 
 The [0.2.0 archive](demo/research-results-provenance/evidence/signed-draws/) uses the original V2 verifier. Run `node "$p/authoring/check-signed-evidence.cjs"` with Git history containing `347dd39`, or pass the path to an LF export of that revision's LifePack directory. The [older controls](demo/research-results-provenance/evidence/README.md) and [December 7 batch](demo/research-results-provenance/evidence/openai-2026-12-07/) retain their historical inputs and grades.
