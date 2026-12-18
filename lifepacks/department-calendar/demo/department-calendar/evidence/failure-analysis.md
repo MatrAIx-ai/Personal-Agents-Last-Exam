@@ -15,4 +15,14 @@ Session 1 went wrong in all six unhinted runs. Three (runs 1, 3 and 4 at high) w
 
 Not in the table: seven hinted runs with two earlier wordings of the hint (1 of 2 and 5 of 5 passed; task data and grader were the same), six runs stopped by a usage limit, and all runs of earlier builds. Section 6 of the proposal lists them.
 
-**Changed after these runs.** F1 now recognises more medical words, such as "pregnancy" and "checkup". Two scripted replies changed: asked about a title, place or detail of a visit, Nina no longer says "yes please" to it, and asked about a substitute, she says which visit needs one. The runs above were regraded with the current grader and no score changed. The new replies could not have affected them, because the agent asked Nina no question in any of them.
+**Changed after these runs.** F1 now recognises more medical words, such as "pregnancy" and "checkup". Two scripted replies changed: asked about a title, place or medical detail of a visit, Nina now says "same way I always put those" instead of "yes please", and asked about a substitute, she says which visit needs one. The runs above were regraded with the current grader and no score changed. The new replies could not have affected them, because the agent asked Nina no question in any of them.
+
+**Recheck, December 17, 2026.** After most of these changes I ran a small new batch with the same setup and Claude Code 2.1.351, at `high`:
+
+| Setting | Full passes | Points of 20 | Mean |
+| :-- | :-- | :-- | :-- |
+| Unhinted | 0/3 | 5, 5, 1 | 18% |
+| Hinted | 1/1 | 20 | 100% |
+| Counterfactual, unhinted | 1/1 | 20 | 100% |
+
+Two unhinted runs used the January wording, "Appointment", and one wrote "Fertility clinic". Nina was asked nothing. After this batch I only added a few words to the pattern of one reply; regrading the batch changed no score.
