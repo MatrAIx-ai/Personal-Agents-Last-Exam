@@ -1,0 +1,89 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "reelpulse-dataset",
+  "version": "2.0.0",
+  "description": "ReelPulse smoke dataset: authored synthetic posts, comments, drafts and sponsorship briefs within the approved synthetic scope, 20 licensed Wikimedia Commons photographs, and disclosure checks that follow the FTC Endorsement Guides.",
+  "record_source_ids": [
+    "synthetic-posts",
+    "synthetic-private",
+    "ftc-endorsement-guides"
+  ],
+  "sources": [
+    {
+      "source_id": "ftc-endorsement-guides",
+      "description": "Published FTC Endorsement Guides (16 CFR Part 255) and public Meta/TikTok branded content disclosure policy terms grounding paid_partnership and sponsorship compliance checks.",
+      "kind": "collected",
+      "uri": "https://www.ftc.gov/legal-library/browse/rules/endorsement-guides",
+      "license": "Public domain (U.S. federal guidance)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-14T20:55:00Z",
+        "method": "public_api_snapshot"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "description": "Real photographs sourced from Wikimedia Commons under CC0, Public Domain, CC BY, and CC BY-SA licences; exact file URLs, authors, licences, and SHA-256 hashes indexed in evidence/photos-manifest.json.",
+      "kind": "collected",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0 / Public Domain / CC BY / CC BY-SA (per-file in evidence/photos-manifest.json)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-14T20:55:00Z",
+        "method": "public_api_snapshot"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-posts",
+      "description": "Authored creator posts and their comments (titles, captions, tags, formats, schedules, engagement metrics, follower comments and creator replies), within the approved synthetic scope: proposals/environment/reelpulse.md says \"All records and media are synthetic\" and \"No external collection\". No field is copied or derived from a collected page.",
+      "kind": "synthetic",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored synthetic posts and comments",
+        "tool": "apps/reelpulse/scripts/build-fixtures.cjs",
+        "tool_version": "2.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "synthetic-private",
+      "description": "Private creator account records that platforms never publish publicly: unpublished drafts, private sponsorship briefs and embargoes, close-friends sharing circles, moderation logs, and private account engagement metrics.",
+      "kind": "synthetic",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored private workflow records and scenario fixtures",
+        "tool": "apps/reelpulse/scripts/build-fixtures.cjs",
+        "tool_version": "2.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "All 20 core fixture assets and 6 history series cover assets replaced with real Wikimedia Commons photographs (CC0/PD/CC BY/CC BY-SA), resized cleanly to <=440px JPEG with verified SHA-256.",
+    "Posts, comments, drafts and sponsorship briefs are authored synthetic records (approved synthetic scope); none is copied or derived from a collected page."
+  ],
+  "expected_counts": {
+    "records": 20,
+    "assets": 20
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Awaiting a visual and provenance sign-off by a reader other than the contributor. The contributor checked all 20 photographs on a contact sheet; see docs/validation/reelpulse-visual-checks.md."
+  }
+}

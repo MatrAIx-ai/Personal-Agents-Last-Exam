@@ -1,0 +1,117 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "reelpulse-history",
+  "version": "2.0.0",
+  "description": "ReelPulse 2025-2026 evaluation dataset: authored synthetic posts, comments, drafts and sponsorship briefs within the approved synthetic scope (\"All records and media are synthetic\", \"No external collection\"), 27 licensed Wikimedia Commons photographs (20 fixture assets and 7 history covers, under the 1 MiB bundle cap), and disclosure checks that follow the FTC Endorsement Guides. History posts without their own photograph show their series cover in the GUI instead of bundling more images.",
+  "record_source_ids": [
+    "synthetic-posts",
+    "synthetic-private",
+    "ftc-endorsement-guides"
+  ],
+  "sources": [
+    {
+      "source_id": "ftc-endorsement-guides",
+      "description": "Published FTC Endorsement Guides (16 CFR Part 255) and public Meta/TikTok branded content disclosure policy terms grounding paid_partnership and sponsorship compliance checks.",
+      "kind": "collected",
+      "uri": "https://www.ftc.gov/legal-library/browse/rules/endorsement-guides",
+      "license": "Public domain (U.S. federal guidance)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-14T20:55:00Z",
+        "method": "public_api_snapshot"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "description": "Real photographs sourced from Wikimedia Commons under CC0, Public Domain, CC BY, and CC BY-SA licences; exact file URLs, authors, licences, and SHA-256 hashes indexed in evidence/photos-manifest.json.",
+      "kind": "collected",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0 / Public Domain / CC BY / CC BY-SA (per-file in evidence/photos-manifest.json)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-14T20:55:00Z",
+        "method": "public_api_snapshot"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-posts",
+      "description": "Authored creator posts and their comments for 2025-01..2026-12 (titles, captions, tags, schedules, engagement metrics, follower comments, creator replies), within the approved synthetic scope: proposals/environment/reelpulse.md says \"All records and media are synthetic\" and \"No external collection\". No field is copied or derived from a collected page.",
+      "kind": "synthetic",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored synthetic posts and comments from the series plan",
+        "tool": "apps/reelpulse/scripts/build-history.cjs",
+        "tool_version": "1.0.0",
+        "seed": 238,
+        "parameters": {
+          "plan": "apps/reelpulse/scripts/history-posts.json",
+          "fixture": "apps/reelpulse/fixtures/minimal.json"
+        }
+      }
+    },
+    {
+      "source_id": "synthetic-private",
+      "kind": "synthetic",
+      "description": "Private creator account records (2025-01..2026-12): unpublished drafts, private sponsorship briefs and embargoes, close-friends circles, private engagement metrics, and moderation history.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored private creator records and seeded schedule/engagement metrics",
+        "tool": "apps/reelpulse/scripts/build-history.cjs",
+        "tool_version": "1.0.0",
+        "seed": 238,
+        "parameters": {
+          "window_start": "2025-01-01",
+          "window_end": "2026-12-31",
+          "timezone": "America/Los_Angeles",
+          "clock": "2026-11-19T18:00:00Z",
+          "plan": "apps/reelpulse/scripts/history-posts.json",
+          "fixture": "apps/reelpulse/fixtures/minimal.json",
+          "cadence": "two planned posts a month, each in its series posting slot (weekday and hour in the account time zone) on a drawn day",
+          "comments": "hand-written per post; times drawn after publication, any minute",
+          "counts": {
+            "planned_slots": 49,
+            "skipped": 2,
+            "drafts": 1,
+            "scheduled": 2,
+            "sponsored": 6,
+            "comments": 182,
+            "creator_replies": 43,
+            "hidden_spam": 21,
+            "pinned": 2
+          },
+          "load_clock": {
+            "default_virtual_now": "2026-11-19T18:00:00Z",
+            "minimum_virtual_now": "2026-11-19T18:00:00Z",
+            "rule": "validateSeed rejects (invalid_seed) a virtual_now earlier than any stored past fact (post created/updated/published, revision, moderation, comment, sponsor updated_at). Schedules and sponsor embargoes are plans and may point forward."
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "All 20 evaluation fixture posts and their 20 real Wikimedia Commons JPEG photographs are included unchanged alongside 7 history cover photographs (27 bundled Wikimedia Commons photographs in all).",
+    "History posts follow a two-a-month series plan (scripts/history-posts.json); all text is authored, none is copied or derived from a collected page."
+  ],
+  "expected_counts": {
+    "records": 67,
+    "assets": 27
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Awaiting a visual and provenance sign-off by a reader other than the contributor; see docs/validation/reelpulse-visual-checks.md."
+  }
+}
