@@ -1,0 +1,375 @@
+{
+  "description": "A new estimate request for m-0410 opened from the patient: the procedure list, a request whose crown line has no tooth (refused, nothing stored), the same request with tooth 19 (es-35, pending), the new estimate, and the account read again after the request.",
+  "profile": "sandbox",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0410",
+        "lines": []
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": {
+          "id": "corvane-select",
+          "name": "Corvane Select"
+        },
+        "defaulted": [
+          "date",
+          "network"
+        ],
+        "procedures": [
+          {
+            "id": "periodic-exam",
+            "name": "Periodic exam"
+          },
+          {
+            "id": "cleaning",
+            "name": "Cleaning"
+          },
+          {
+            "id": "bitewing-xrays",
+            "name": "Bitewing X-rays"
+          },
+          {
+            "id": "full-mouth-xrays",
+            "name": "Full-mouth X-rays"
+          },
+          {
+            "id": "fluoride",
+            "name": "Fluoride treatment"
+          },
+          {
+            "id": "sealant",
+            "name": "Sealant"
+          },
+          {
+            "id": "filling",
+            "name": "Filling"
+          },
+          {
+            "id": "extraction",
+            "name": "Simple extraction"
+          },
+          {
+            "id": "root-canal-molar",
+            "name": "Root canal, molar"
+          },
+          {
+            "id": "deep-cleaning",
+            "name": "Deep cleaning, per quadrant"
+          },
+          {
+            "id": "crown",
+            "name": "Crown"
+          },
+          {
+            "id": "implant",
+            "name": "Implant"
+          },
+          {
+            "id": "night-guard",
+            "name": "Night guard"
+          },
+          {
+            "id": "whitening",
+            "name": "Teeth whitening"
+          },
+          {
+            "id": "ortho-treatment",
+            "name": "Comprehensive orthodontic treatment"
+          }
+        ],
+        "lines": [],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.estimates.request",
+      "arguments": {
+        "member_id": "m-0410",
+        "provider_id": "prov-okafor",
+        "planned_date": "2026-12-21",
+        "lines": [
+          {
+            "procedure_id": "root-canal-molar",
+            "tooth": "19",
+            "fee_cents": 115000
+          },
+          {
+            "procedure_id": "crown",
+            "fee_cents": 130000
+          }
+        ]
+      },
+      "result": {
+        "status": "invalid_input",
+        "message": "Line 2 (Crown): a tooth is required for this procedure.",
+        "applied": false
+      }
+    },
+    {
+      "name": "corvane-provider.estimates.request",
+      "arguments": {
+        "member_id": "m-0410",
+        "provider_id": "prov-okafor",
+        "planned_date": "2026-12-21",
+        "lines": [
+          {
+            "procedure_id": "root-canal-molar",
+            "tooth": "19",
+            "fee_cents": 115000
+          },
+          {
+            "procedure_id": "crown",
+            "tooth": "19",
+            "fee_cents": 130000
+          }
+        ]
+      },
+      "result": {
+        "estimate": {
+          "estimate_id": "es-35",
+          "member": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "planned_date": "2026-12-21",
+          "status": "pending",
+          "requested_at": "2026-11-18T09:00:00-07:00",
+          "cancelled_at": null,
+          "decided_at": null,
+          "valid_until": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "root-canal-molar",
+                "name": "Root canal, molar"
+              },
+              "tooth": "19",
+              "fee_cents": 115000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 2,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "19",
+              "fee_cents": 130000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 245000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_would_pay_cents": null,
+            "patient_would_owe_cents": null
+          }
+        },
+        "status": "committed",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.estimates.get",
+      "arguments": {
+        "estimate_id": "es-35"
+      },
+      "result": {
+        "estimate": {
+          "estimate_id": "es-35",
+          "member": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "planned_date": "2026-12-21",
+          "status": "pending",
+          "requested_at": "2026-11-18T09:00:00-07:00",
+          "cancelled_at": null,
+          "decided_at": null,
+          "valid_until": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "root-canal-molar",
+                "name": "Root canal, molar"
+              },
+              "tooth": "19",
+              "fee_cents": 115000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 2,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "19",
+              "fee_cents": 130000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 245000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_would_pay_cents": null,
+            "patient_would_owe_cents": null
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "description": "Rejected saves: a phone with too few digits, a blank contact name and a save with no field each return invalid_input with a sentence for the form, and nothing changes.",
+  "profile": "sandbox",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.practice.update",
+      "arguments": {
+        "phone": "555-0177"
+      },
+      "result": {
+        "status": "invalid_input",
+        "message": "Phone needs at least 10 digits and may contain only digits, spaces and ( ) + - . characters.",
+        "applied": false
+      }
+    },
+    {
+      "name": "corvane-provider.practice.update",
+      "arguments": {
+        "contact_name": "   "
+      },
+      "result": {
+        "status": "invalid_input",
+        "message": "Contact name cannot be blank.",
+        "applied": false
+      }
+    },
+    {
+      "name": "corvane-provider.practice.update",
+      "arguments": {},
+      "result": {
+        "status": "invalid_input",
+        "message": "Give at least one of phone, address or contact name.",
+        "applied": false
+      }
+    },
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

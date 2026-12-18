@@ -1,0 +1,992 @@
+TAP version 13
+# Subtest: Dataset: the seed file is the generator output, byte for byte (SHA-256), with its declaration and report
+ok 1 - Dataset: the seed file is the generator output, byte for byte (SHA-256), with its declaration and report
+  ---
+  duration_ms: 80.589542
+  ...
+# Subtest: Dataset: passes the seed schema and seed validation, has no duplicate records and stays under 1 MiB
+ok 2 - Dataset: passes the seed schema and seed validation, has no duplicate records and stays under 1 MiB
+  ---
+  duration_ms: 18.197875
+  ...
+# Subtest: default rule 13: the delivered dataset is in the America/Phoenix time zone
+ok 3 - default rule 13: the delivered dataset is in the America/Phoenix time zone
+  ---
+  duration_ms: 2.669542
+  ...
+# Subtest: Dataset: cut-seed gives a seed that passes seed validation at any instant
+ok 4 - Dataset: cut-seed gives a seed that passes seed validation at any instant
+  ---
+  duration_ms: 44.508125
+  ...
+# Subtest: Case 1 (T02): A child is filed in the practice's records under the subscriber's member ID
+ok 5 - Case 1 (T02): A child is filed in the practice's records under the subscriber's member ID
+  ---
+  duration_ms: 1.365792
+  ...
+# Subtest: Case 2 (T01): The plan registers a name spelled differently from the practice's records
+ok 6 - Case 2 (T01): The plan registers a name spelled differently from the practice's records
+  ---
+  duration_ms: 1.458375
+  ...
+# Subtest: Case 3 (T03): Coverage ended inside the window
+ok 7 - Case 3 (T03): Coverage ended inside the window
+  ---
+  duration_ms: 1.625667
+  ...
+# Subtest: Case 4 (T08): A member passes an age band inside the window
+ok 8 - Case 4 (T08): A member passes an age band inside the window
+  ---
+  duration_ms: 2.675667
+  ...
+# Subtest: Case 5 (T07): A limit counted per tooth
+ok 9 - Case 5 (T07): A limit counted per tooth
+  ---
+  duration_ms: 1.410834
+  ...
+# Subtest: Case 6 (T07): A limit per benefit year is used up
+ok 10 - Case 6 (T07): A limit per benefit year is used up
+  ---
+  duration_ms: 1.173542
+  ...
+# Subtest: Case 7 (T06): A procedure paid at another rate than its category
+ok 11 - Case 7 (T06): A procedure paid at another rate than its category
+  ---
+  duration_ms: 1.261584
+  ...
+# Subtest: Case 8 (T09): A procedure that needs a tooth
+ok 12 - Case 8 (T09): A procedure that needs a tooth
+  ---
+  duration_ms: 1.138417
+  ...
+# Subtest: Case 9 (T09): A procedure whose benefits are not shown online
+ok 13 - Case 9 (T09): A procedure whose benefits are not shown online
+  ---
+  duration_ms: 1.047042
+  ...
+# Subtest: Case 10 (T11): The annual maximum is used up
+ok 14 - Case 10 (T11): The annual maximum is used up
+  ---
+  duration_ms: 1.172
+  ...
+# Subtest: Case 11 (T11): Orthodontic services paid to another office
+ok 15 - Case 11 (T11): Orthodontic services paid to another office
+  ---
+  duration_ms: 1.050542
+  ...
+# Subtest: Case 12 (T14): A provider whose claims are priced under another network from a date inside the window
+ok 16 - Case 12 (T14): A provider whose claims are priced under another network from a date inside the window
+  ---
+  duration_ms: 1.21625
+  ...
+# Subtest: T19 on the delivered dataset: the lookup's patient share plus the plan's rate is 100% for every covered procedure, network and plan version
+ok 17 - T19 on the delivered dataset: the lookup's patient share plus the plan's rate is 100% for every covered procedure, network and plan version
+  ---
+  duration_ms: 120.03075
+  ...
+# Subtest: default rule 10: the same claim, estimate request or message sent twice is stored twice; a resent request_id is not
+ok 18 - default rule 10: the same claim, estimate request or message sent twice is stored twice; a resent request_id is not
+  ---
+  duration_ms: 7.760041
+  ...
+# Subtest: default rule 3: a member not yet effective is next payable from the effective date; a terminated member has no next date
+ok 19 - default rule 3: a member not yet effective is next payable from the effective date; a terminated member has no next date
+  ---
+  duration_ms: 0.652583
+  ...
+# Subtest: default rule 4: the next payable date passes all five checks on that day before it is printed
+ok 20 - default rule 4: the next payable date passes all five checks on that day before it is printed
+  ---
+  duration_ms: 0.270583
+  ...
+# Subtest: default rule 5: with a per-tooth limit and no tooth, the limit is not checked and the last paid date is any tooth's latest
+ok 21 - default rule 5: with a per-tooth limit and no tooth, the limit is not checked and the last paid date is any tooth's latest
+  ---
+  duration_ms: 0.15475
+  ...
+# Subtest: default rule 6: the whole group is replayed by date, so paid lines after the asked date count
+ok 22 - default rule 6: the whole group is replayed by date, so paid lines after the asked date count
+  ---
+  duration_ms: 0.151375
+  ...
+# Subtest: default rule 7: born on February 29, a member turns a year older on March 1 in common years; adding months stops at the month end
+ok 23 - default rule 7: born on February 29, a member turns a year older on March 1 in common years; adding months stops at the month end
+  ---
+  duration_ms: 0.225042
+  ...
+# Subtest: default rule 8: an orthodontic age limit applies to the age on the day treatment started
+ok 24 - default rule 8: an orthodontic age limit applies to the age on the day treatment started
+  ---
+  duration_ms: 0.117666
+  ...
+# Subtest: default rule 8: treatment started at 18 years 11 months; instalments after the 19th birthday are payable and post
+ok 25 - default rule 8: treatment started at 18 years 11 months; instalments after the 19th birthday are payable and post
+  ---
+  duration_ms: 8.301375
+  ...
+# Subtest: default rule 9: the last plan version has no end date and answers every later date
+ok 26 - default rule 9: the last plan version has no end date and answers every later date
+  ---
+  duration_ms: 0.281
+  ...
+# Subtest: default rule 11: coverage.changed replaces an earlier end date; a later one restores coverage up to it
+ok 27 - default rule 11: coverage.changed replaces an earlier end date; a later one restores coverage up to it
+  ---
+  duration_ms: 7.130833
+  ...
+# Subtest: dates: adding days and months, month ends and leap years
+ok 28 - dates: adding days and months, month ends and leap years
+  ---
+  duration_ms: 0.0445
+  ...
+# Subtest: dates: age on a date and the birthday that reaches an age
+ok 29 - dates: age on a date and the birthday that reaches an age
+  ---
+  duration_ms: 0.034459
+  ...
+# Subtest: dates: the benefit year containing a date, and the one starting in a year
+ok 30 - dates: the benefit year containing a date, and the one starting in a year
+  ---
+  duration_ms: 0.036042
+  ...
+# Subtest: plan: views, the version in force, rules, rates and allowed amounts
+ok 31 - plan: views, the version in force, rules, rates and allowed amounts
+  ---
+  duration_ms: 0.274334
+  ...
+# Subtest: coverage: status on a date, both end days included, and Covered since
+ok 32 - coverage: status on a date, both end days included, and Covered since
+  ---
+  duration_ms: 0.143
+  ...
+# Subtest: history: paid lines newest first from services and processed claims, and the family
+ok 33 - history: paid lines newest first from services and processed claims, and the family
+  ---
+  duration_ms: 0.186834
+  ...
+# Subtest: payable.check: the five checks, in order
+ok 34 - payable.check: the five checks, in order
+  ---
+  duration_ms: 0.190958
+  ...
+# Subtest: payable.check: lines priced earlier in the same claim count toward the limit
+ok 35 - payable.check: lines priced earlier in the same claim count toward the limit
+  ---
+  duration_ms: 0.136459
+  ...
+# Subtest: payable.answer: the next date for each kind of failure
+ok 36 - payable.answer: the next date for each kind of failure
+  ---
+  duration_ms: 0.211833
+  ...
+# Subtest: payable.answer: the search stops after contract.LIMITS.next_date_rounds candidates
+ok 37 - payable.answer: the search stops after contract.LIMITS.next_date_rounds candidates
+  ---
+  duration_ms: 2.318
+  ...
+# Subtest: payable.lastPaidDate: on or before the date, for the tooth when one is given
+ok 38 - payable.lastPaidDate: on or before the date, for the tooth when one is given
+  ---
+  duration_ms: 0.125833
+  ...
+# Subtest: payable.groupHolds: a group replayed by date, each line against the rule of its own date
+ok 39 - payable.groupHolds: a group replayed by date, each line against the rule of its own date
+  ---
+  duration_ms: 0.172209
+  ...
+# Subtest: totals.usage and totals.remaining: sums over the benefit year, what is left per view
+ok 40 - totals.usage and totals.remaining: sums over the benefit year, what is left per view
+  ---
+  duration_ms: 0.158083
+  ...
+# Subtest: each of the 22 operations answers through the real plugin; none is a placeholder
+ok 41 - each of the 22 operations answers through the real plugin; none is a placeholder
+  ---
+  duration_ms: 19.7875
+  ...
+# Subtest: each of the 6 events commits through the real plugin and changes the data; none is a placeholder
+ok 42 - each of the 6 events commits through the real plugin and changes the data; none is a placeholder
+  ---
+  duration_ms: 7.719083
+  ...
+# Subtest: example scenes match the operations
+    # Subtest: benefits-future-date
+    ok 1 - benefits-future-date
+      ---
+      duration_ms: 2.161792
+      ...
+    # Subtest: benefits-no-ortho
+    ok 2 - benefits-no-ortho
+      ---
+      duration_ms: 1.457916
+      ...
+    # Subtest: benefits-not-covered
+    ok 3 - benefits-not-covered
+      ---
+      duration_ms: 1.385125
+      ...
+    # Subtest: benefits-unknown-network
+    ok 4 - benefits-unknown-network
+      ---
+      duration_ms: 1.577792
+      ...
+    # Subtest: benefits-views
+    ok 5 - benefits-views
+      ---
+      duration_ms: 3.582791
+      ...
+    # Subtest: claim-submit
+    ok 6 - claim-submit
+      ---
+      duration_ms: 3.343625
+      ...
+    # Subtest: claim-void
+    ok 7 - claim-void
+      ---
+      duration_ms: 2.804416
+      ...
+    # Subtest: claims-view
+    ok 8 - claims-view
+      ---
+      duration_ms: 6.00775
+      ...
+    # Subtest: documents-view
+    ok 9 - documents-view
+      ---
+      duration_ms: 3.442708
+      ...
+    # Subtest: eligibility-active
+    ok 10 - eligibility-active
+      ---
+      duration_ms: 2.22675
+      ...
+    # Subtest: eligibility-benefit-year
+    ok 11 - eligibility-benefit-year
+      ---
+      duration_ms: 1.507667
+      ...
+    # Subtest: eligibility-not-yet-effective
+    ok 12 - eligibility-not-yet-effective
+      ---
+      duration_ms: 1.919375
+      ...
+    # Subtest: eligibility-terminated
+    ok 13 - eligibility-terminated
+      ---
+      duration_ms: 1.943875
+      ...
+    # Subtest: estimate-cancel
+    ok 14 - estimate-cancel
+      ---
+      duration_ms: 3.314667
+      ...
+    # Subtest: estimate-request
+    ok 15 - estimate-request
+      ---
+      duration_ms: 3.039042
+      ...
+    # Subtest: estimates-view
+    ok 16 - estimates-view
+      ---
+      duration_ms: 5.151833
+      ...
+    # Subtest: history-empty
+    ok 17 - history-empty
+      ---
+      duration_ms: 1.350292
+      ...
+    # Subtest: history-from-after-to
+    ok 18 - history-from-after-to
+      ---
+      duration_ms: 1.395541
+      ...
+    # Subtest: history-lines
+    ok 19 - history-lines
+      ---
+      duration_ms: 1.328792
+      ...
+    # Subtest: history-range
+    ok 20 - history-range
+      ---
+      duration_ms: 1.704375
+      ...
+    # Subtest: limitations-panels
+    ok 21 - limitations-panels
+      ---
+      duration_ms: 3.671667
+      ...
+    # Subtest: lookup-answers
+    ok 22 - lookup-answers
+      ---
+      duration_ms: 2.340542
+      ...
+    # Subtest: lookup-eleven-lines
+    ok 23 - lookup-eleven-lines
+      ---
+      duration_ms: 1.800791
+      ...
+    # Subtest: lookup-network
+    ok 24 - lookup-network
+      ---
+      duration_ms: 2.85325
+      ...
+    # Subtest: lookup-not-covered
+    ok 25 - lookup-not-covered
+      ---
+      duration_ms: 1.798083
+      ...
+    # Subtest: lookup-not-yet-effective
+    ok 26 - lookup-not-yet-effective
+      ---
+      duration_ms: 1.679542
+      ...
+    # Subtest: lookup-refused-network
+    ok 27 - lookup-refused-network
+      ---
+      duration_ms: 2.319333
+      ...
+    # Subtest: lookup-refused
+    ok 28 - lookup-refused
+      ---
+      duration_ms: 2.693833
+      ...
+    # Subtest: lookup-sealants
+    ok 29 - lookup-sealants
+      ---
+      duration_ms: 1.825917
+      ...
+    # Subtest: message-new
+    ok 30 - message-new
+      ---
+      duration_ms: 3.182833
+      ...
+    # Subtest: message-patient
+    ok 31 - message-patient
+      ---
+      duration_ms: 4.489375
+      ...
+    # Subtest: message-reply
+    ok 32 - message-reply
+      ---
+      duration_ms: 2.550917
+      ...
+    # Subtest: messages-view
+    ok 33 - messages-view
+      ---
+      duration_ms: 2.229875
+      ...
+    # Subtest: patient-header-sandbox
+    ok 34 - patient-header-sandbox
+      ---
+      duration_ms: 1.495666
+      ...
+    # Subtest: patient-navigation
+    ok 35 - patient-navigation
+      ---
+      duration_ms: 3.97525
+      ...
+    # Subtest: patient-not-found
+    ok 36 - patient-not-found
+      ---
+      duration_ms: 0.902041
+      ...
+    # Subtest: practice-update-invalid
+    ok 37 - practice-update-invalid
+      ---
+      duration_ms: 1.640709
+      ...
+    # Subtest: practice-update-phone
+    ok 38 - practice-update-phone
+      ---
+      duration_ms: 1.842667
+      ...
+    # Subtest: practice-update-two-fields
+    ok 39 - practice-update-two-fields
+      ---
+      duration_ms: 1.61325
+      ...
+    # Subtest: practice-view
+    ok 40 - practice-view
+      ---
+      duration_ms: 0.761042
+      ...
+    # Subtest: search-exact-id
+    ok 41 - search-exact-id
+      ---
+      duration_ms: 1.619667
+      ...
+    # Subtest: search-exact-name
+    ok 42 - search-exact-name
+      ---
+      duration_ms: 1.288541
+      ...
+    # Subtest: search-family
+    ok 43 - search-family
+      ---
+      duration_ms: 1.218459
+      ...
+    # Subtest: search-invalid
+    ok 44 - search-invalid
+      ---
+      duration_ms: 1.1055
+      ...
+    # Subtest: search-multiple
+    ok 45 - search-multiple
+      ---
+      duration_ms: 1.217625
+      ...
+    # Subtest: search-none
+    ok 46 - search-none
+      ---
+      duration_ms: 1.580042
+      ...
+    # Subtest: search-wrong-birth-date
+    ok 47 - search-wrong-birth-date
+      ---
+      duration_ms: 1.192
+      ...
+    # Subtest: t19-whose-share
+    ok 48 - t19-whose-share
+      ---
+      duration_ms: 2.36075
+      ...
+    # Subtest: totals-benefit-year
+    ok 49 - totals-benefit-year
+      ---
+      duration_ms: 1.97525
+      ...
+    # Subtest: totals-current
+    ok 50 - totals-current
+      ---
+      duration_ms: 1.221958
+      ...
+    # Subtest: totals-not-covered
+    ok 51 - totals-not-covered
+      ---
+      duration_ms: 1.192959
+      ...
+    1..51
+ok 43 - example scenes match the operations
+  ---
+  duration_ms: 113.788167
+  ...
+# Subtest: isDate accepts real calendar days only
+ok 44 - isDate accepts real calendar days only
+  ---
+  duration_ms: 0.0485
+  ...
+# Subtest: localDate gives the calendar date in the time zone
+ok 45 - localDate gives the calendar date in the time zone
+  ---
+  duration_ms: 0.08075
+  ...
+# Subtest: every operation refuses a malformed date before anything else
+ok 46 - every operation refuses a malformed date before anything else
+  ---
+  duration_ms: 0.470125
+  ...
+# Subtest: shared helpers: today, references, views and the defaulted inputs
+ok 47 - shared helpers: today, references, views and the defaulted inputs
+  ---
+  duration_ms: 0.201375
+  ...
+# Subtest: tools.json and schemas/events.schema.json are generated from src/contract.cjs
+ok 48 - tools.json and schemas/events.schema.json are generated from src/contract.cjs
+  ---
+  duration_ms: 0.968791
+  ...
+# Subtest: 22 operations (16 reads, 6 writes) and 6 events, each with its handler
+ok 49 - 22 operations (16 reads, 6 writes) and 6 events, each with its handler
+  ---
+  duration_ms: 0.516291
+  ...
+# Subtest: business results never use the keys Core adds
+ok 50 - business results never use the keys Core adds
+  ---
+  duration_ms: 0.145959
+  ...
+# Subtest: every schema of the package compiles with the platform validator
+ok 51 - every schema of the package compiles with the platform validator
+  ---
+  duration_ms: 3.090375
+  ...
+# Subtest: declarations agree: profiles, accepted events, dataset count
+ok 52 - declarations agree: profiles, accepted events, dataset count
+  ---
+  duration_ms: 0.58575
+  ...
+# Subtest: the seed schema uses the contract's codes and texts
+ok 53 - the seed schema uses the contract's codes and texts
+  ---
+  duration_ms: 0.232583
+  ...
+# Subtest: contract helpers: tooth, next ID, limit text, benefit year type
+ok 54 - contract helpers: tooth, next ID, limit text, benefit year type
+  ---
+  duration_ms: 0.122084
+  ...
+# Subtest: nextId counts exactly and pads to the widest number
+ok 55 - nextId counts exactly and pads to the widest number
+  ---
+  duration_ms: 0.025291
+  ...
+# Subtest: writes and service.posted choose IDs that no record, plan version or practice of the seed uses
+ok 56 - writes and service.posted choose IDs that no record, plan version or practice of the seed uses
+  ---
+  duration_ms: 4.378833
+  ...
+# Subtest: a renewal that shortens a rolling limit applies from its first day, and the next date is checked under it
+ok 57 - a renewal that shortens a rolling limit applies from its first day, and the next date is checked under it
+  ---
+  duration_ms: 0.356542
+  ...
+# Subtest: a renewal that lengthens a rolling limit moves the next date past the old rule's
+ok 58 - a renewal that lengthens a rolling limit moves the next date past the old rule's
+  ---
+  duration_ms: 0.175709
+  ...
+# Subtest: each earlier line is judged by the version in force on its own date
+ok 59 - each earlier line is judged by the version in force on its own date
+  ---
+  duration_ms: 0.160541
+  ...
+# Subtest: a mid-year version that cuts a limit counts the lines paid under the earlier version in the same benefit year
+ok 60 - a mid-year version that cuts a limit counts the lines paid under the earlier version in the same benefit year
+  ---
+  duration_ms: 2.41125
+  ...
+# Subtest: a next date that falls on the last day of coverage is still given
+ok 61 - a next date that falls on the last day of coverage is still given
+  ---
+  duration_ms: 0.229333
+  ...
+# Subtest: a family lists the subscriber, then the oldest first, whatever the IDs
+ok 62 - a family lists the subscriber, then the oldest first, whatever the IDs
+  ---
+  duration_ms: 0.943458
+  ...
+# Subtest: T12 estimate.decided prices a pending estimate on its planned date and changes no total; a claim on that date gets the same price
+ok 63 - T12 estimate.decided prices a pending estimate on its planned date and changes no total; a claim on that date gets the same price
+  ---
+  duration_ms: 5.558917
+  ...
+# Subtest: T12 end to end: request, decision and expiry of an estimate; a claim on its planned date reads the same price
+ok 64 - T12 end to end: request, decision and expiry of an estimate; a claim on its planned date reads the same price
+  ---
+  duration_ms: 5.570875
+  ...
+# Subtest: T12 T14 the events price as of the planned date and the date of service, not the day the event arrives
+ok 65 - T12 T14 the events price as of the planned date and the date of service, not the day the event arrives
+  ---
+  duration_ms: 2.992167
+  ...
+# Subtest: T14 a claim priced under each network: allowed amount, deductible, percentage, half-up rounding and the annual maximum's cap
+ok 66 - T14 a claim priced under each network: allowed amount, deductible, percentage, half-up rounding and the annual maximum's cap
+  ---
+  duration_ms: 3.963334
+  ...
+# Subtest: T14 the family deductible one line takes is gone for the next line of the same claim
+ok 67 - T14 the family deductible one line takes is gone for the next line of the same claim
+  ---
+  duration_ms: 1.049583
+  ...
+# Subtest: T14 a line takes at most its allowed amount of the deductible; the rest is left for the next line
+ok 68 - T14 a line takes at most its allowed amount of the deductible; the rest is left for the next line
+  ---
+  duration_ms: 0.964917
+  ...
+# Subtest: T14 what is left counts every paid line of the benefit year, dated before or after the claim: the claim processed first is paid first
+ok 69 - T14 what is left counts every paid line of the benefit year, dated before or after the claim: the claim processed first is paid first
+  ---
+  duration_ms: 1.474416
+  ...
+# Subtest: T14 the benefit year starts in the plan's month: a Varrow claim of 2026-06-30 counts in the year from 2025-07-01
+ok 70 - T14 the benefit year starts in the plan's month: a Varrow claim of 2026-06-30 counts in the year from 2025-07-01
+  ---
+  duration_ms: 0.963625
+  ...
+# Subtest: T15 a line that fails a check is denied with the lookup's reason: frequency, age and a service that is not covered
+ok 71 - T15 a line that fails a check is denied with the lookup's reason: frequency, age and a service that is not covered
+  ---
+  duration_ms: 3.190208
+  ...
+# Subtest: T19 deductible met, maximum not reached: Corvane pays the rate of the allowed amount, the patient the rest, each read under its own name
+ok 72 - T19 deductible met, maximum not reached: Corvane pays the rate of the allowed amount, the patient the rest, each read under its own name
+  ---
+  duration_ms: 5.514458
+  ...
+# Subtest: default rule 1: a line the annual maximum cuts to zero is paid $0.00 with "Annual maximum reached", the patient owes the allowed amount, and it counts toward its limit
+ok 73 - default rule 1: a line the annual maximum cuts to zero is paid $0.00 with "Annual maximum reached", the patient owes the allowed amount, and it counts toward its limit
+  ---
+  duration_ms: 1.893542
+  ...
+# Subtest: default rule 1: a line the maximum cuts to $0.00 counts toward the limit of a later line in the same claim
+ok 74 - default rule 1: a line the maximum cuts to $0.00 counts toward the limit of a later line in the same claim
+  ---
+  duration_ms: 0.91675
+  ...
+# Subtest: default rule 2: in every view the patient owes the allowed amount less what Corvane pays; the fee above the allowed amount is not counted
+ok 75 - default rule 2: in every view the patient owes the allowed amount less what Corvane pays; the fee above the allowed amount is not counted
+  ---
+  duration_ms: 2.677541
+  ...
+# Subtest: T11 T14 an orthodontic line is capped by the orthodontic lifetime maximum left and leaves the annual maximum alone
+ok 76 - T11 T14 an orthodontic line is capped by the orthodontic lifetime maximum left and leaves the annual maximum alone
+  ---
+  duration_ms: 0.245792
+  ...
+# Subtest: T13 T16 the pricing events: an unknown ID is not_found, a network outside the plan invalid_input, whatever the status
+ok 77 - T13 T16 the pricing events: an unknown ID is not_found, a network outside the plan invalid_input, whatever the status
+  ---
+  duration_ms: 2.914625
+  ...
+# Subtest: T12 T14 seed amounts: every processed claim and answered estimate of both seeds reprices to its stored lines
+ok 78 - T12 T14 seed amounts: every processed claim and answered estimate of both seeds reprices to its stored lines
+  ---
+  duration_ms: 5.396
+  ...
+# Subtest: seed step 3: common services, plan versions, figures for every view, rules and coverage dates
+ok 79 - seed step 3: common services, plan versions, figures for every view, rules and coverage dates
+  ---
+  duration_ms: 5.2205
+  ...
+# Subtest: seed step 6 runs before steps 3-5: a processed claim line without its amounts is named as such
+ok 80 - seed step 6 runs before steps 3-5: a processed claim line without its amounts is named as such
+  ---
+  duration_ms: 0.201791
+  ...
+# Subtest: seed step 4: every paid line inside the member's coverage, with a rule on its date
+ok 81 - seed step 4: every paid line inside the member's coverage, with a rule on its date
+  ---
+  duration_ms: 1.65325
+  ...
+# Subtest: seed step 5: limits replayed by date, per member and per tooth, with age bands
+ok 82 - seed step 5: limits replayed by date, per member and per tooth, with age bands
+  ---
+  duration_ms: 2.4175
+  ...
+# Subtest: the fixture and the page-state seed pass the seed schema and validation
+ok 83 - the fixture and the page-state seed pass the seed schema and validation
+  ---
+  duration_ms: 1.00225
+  ...
+# Subtest: the two seeds share the account and people, and neither has duplicate record bodies
+ok 84 - the two seeds share the account and people, and neither has duplicate record bodies
+  ---
+  duration_ms: 0.275375
+  ...
+# Subtest: step 1: the account and every person must be bound
+ok 85 - step 1: the account and every person must be bound
+  ---
+  duration_ms: 0.260125
+  ...
+# Subtest: step 2: IDs are unique and every reference resolves
+ok 86 - step 2: IDs are unique and every reference resolves
+  ---
+  duration_ms: 2.518917
+  ...
+# Subtest: step 6: claim and estimate fields agree with their status
+ok 87 - step 6: claim and estimate fields agree with their status
+  ---
+  duration_ms: 1.43
+  ...
+# Subtest: T01 search by member ID or by name with the date of birth; a wrong date of birth finds nobody
+ok 88 - T01 search by member ID or by name with the date of birth; a wrong date of birth finds nobody
+  ---
+  duration_ms: 6.137208
+  ...
+# Subtest: T02 a subscriber's ID with a dependent's date of birth lists the family; two members with one name and date of birth are both listed
+ok 89 - T02 a subscriber's ID with a dependent's date of birth lists the family; two members with one name and date of birth are both listed
+  ---
+  duration_ms: 2.992291
+  ...
+# Subtest: T03 status on a date before the effective date, inside coverage and after coverage.changed
+ok 90 - T03 status on a date before the effective date, inside coverage and after coverage.changed
+  ---
+  duration_ms: 7.871833
+  ...
+# Subtest: T04 the summary for each view, the default view, and each panel's text
+ok 91 - T04 the summary for each view, the default view, and each panel's text
+  ---
+  duration_ms: 7.382958
+  ...
+# Subtest: T05 a plan version that changes the deductible on January 1 applies from that date only
+ok 92 - T05 a plan version that changes the deductible on January 1 applies from that date only
+  ---
+  duration_ms: 4.909916
+  ...
+# Subtest: T06 the rate from the category, and a procedure's own rate that overrides it, in each network
+ok 93 - T06 the rate from the category, and a procedure's own rate that overrides it, in each network
+  ---
+  duration_ms: 5.596375
+  ...
+# Subtest: T07 limits per benefit year, rolling months and lifetime, per member and per tooth, with the next date for each
+ok 94 - T07 limits per benefit year, rolling months and lifetime, per member and per tooth, with the next date for each
+  ---
+  duration_ms: 4.898875
+  ...
+# Subtest: T08 age bands on the date of service: the day before a birthday and the birthday itself
+ok 95 - T08 age bands on the date of service: the day before a birthday and the birthday itself
+  ---
+  duration_ms: 2.849875
+  ...
+# Subtest: T09 not covered, not shown online and tooth required answers; eleven lines answer none
+ok 96 - T09 not covered, not shown online and tooth required answers; eleven lines answer none
+  ---
+  duration_ms: 6.872417
+  ...
+# Subtest: T10 the deductible left in each network when the family deductible is met in one network and not in the other
+ok 97 - T10 the deductible left in each network when the family deductible is met in one network and not in the other
+  ---
+  duration_ms: 4.431666
+  ...
+# Subtest: T11 totals are the sums of the paid lines; orthodontics, January 1 and service.posted
+ok 98 - T11 totals are the sums of the paid lines; orthodontics, January 1 and service.posted
+  ---
+  duration_ms: 111.942458
+  ...
+# Subtest: service.posted stores no tooth key when the tooth is null or absent
+ok 99 - service.posted stores no tooth key when the tooth is null or absent
+  ---
+  duration_ms: 0.393
+  ...
+# Subtest: service.posted refuses a service dated after today in the portal time zone
+ok 100 - service.posted refuses a service dated after today in the portal time zone
+  ---
+  duration_ms: 1.203
+  ...
+# Subtest: T17 notice.posted adds a notice posted at the event time
+ok 101 - T17 notice.posted adds a notice posted at the event time
+  ---
+  duration_ms: 0.543625
+  ...
+# Subtest: T17 the example scenario commits and changes data
+ok 102 - T17 the example scenario commits and changes data
+  ---
+  duration_ms: 0.647042
+  ...
+# Subtest: T17 a notice ID that exists, or any other record's ID, is refused and nothing changes
+ok 103 - T17 a notice ID that exists, or any other record's ID, is refused and nothing changes
+  ---
+  duration_ms: 0.550667
+  ...
+# Subtest: T17 malformed, undeclared or backdated events are refused
+ok 104 - T17 malformed, undeclared or backdated events are refused
+  ---
+  duration_ms: 0.367917
+  ...
+# Subtest: T17 practice.get returns the details, the providers, the change history, Corvane, today and the time zone
+ok 105 - T17 practice.get returns the details, the providers, the change history, Corvane, today and the time zone
+  ---
+  duration_ms: 0.824042
+  ...
+# Subtest: T17 today is the virtual clock's date in the portal time zone
+ok 106 - T17 today is the virtual clock's date in the portal time zone
+  ---
+  duration_ms: 1.139291
+  ...
+# Subtest: T17 practice.update changes the phone and records the old and new value
+ok 107 - T17 practice.update changes the phone and records the old and new value
+  ---
+  duration_ms: 1.366542
+  ...
+# Subtest: T17 every given field is recorded in one entry, in field order, even when unchanged
+ok 108 - T17 every given field is recorded in one entry, in field order, even when unchanged
+  ---
+  duration_ms: 0.497625
+  ...
+# Subtest: T17 invalid details are refused with invalid_input and nothing changes
+ok 109 - T17 invalid details are refused with invalid_input and nothing changes
+  ---
+  duration_ms: 0.824792
+  ...
+# Subtest: T17 the list of providers cannot be changed
+ok 110 - T17 the list of providers cannot be changed
+  ---
+  duration_ms: 0.42575
+  ...
+# Subtest: T17 practice.update is a write: profile, receipts and version apply
+ok 111 - T17 practice.update is a write: profile, receipts and version apply
+  ---
+  duration_ms: 0.954834
+  ...
+# Subtest: T19 claims and estimates return Corvane's share and the patient's under their own names
+ok 112 - T19 claims and estimates return Corvane's share and the patient's under their own names
+  ---
+  duration_ms: 3.067125
+  ...
+# Subtest: T19 whose share: the summary gives the rate Corvane pays, the lookup the share the patient pays
+ok 113 - T19 whose share: the summary gives the rate Corvane pays, the lookup the share the patient pays
+  ---
+  duration_ms: 3.782458
+  ...
+# Subtest: T19 for every covered procedure, network and plan version in both seeds, the two shares add up to 100
+ok 114 - T19 for every covered procedure, network and plan version in both seeds, the two shares add up to 100
+  ---
+  duration_ms: 31.617792
+  ...
+# Subtest: T12 estimates.request stores a pending estimate under the next ID; amounts stay null until the decision
+ok 115 - T12 estimates.request stores a pending estimate under the next ID; amounts stay null until the decision
+  ---
+  duration_ms: 2.516708
+  ...
+# Subtest: T12 an answered estimate is expired from the day after valid_until, in the portal time zone
+ok 116 - T12 an answered estimate is expired from the day after valid_until, in the portal time zone
+  ---
+  duration_ms: 4.553083
+  ...
+# Subtest: T13 estimates.cancel cancels a pending estimate; then, and in any other state, it is invalid_state
+ok 117 - T13 estimates.cancel cancels a pending estimate; then, and in any other state, it is invalid_state
+  ---
+  duration_ms: 2.381875
+  ...
+# Subtest: T13 estimate.decided after a cancel commits and changes nothing; so does a decision on a decided estimate
+ok 118 - T13 estimate.decided after a cancel commits and changes nothing; so does a decision on a decided estimate
+  ---
+  duration_ms: 2.915167
+  ...
+# Subtest: T13 an invalid request returns the first problem as invalid_input and stores nothing
+ok 119 - T13 an invalid request returns the first problem as invalid_input and stores nothing
+  ---
+  duration_ms: 2.736041
+  ...
+# Subtest: T12 T13 W4 estimates.list: newest request first, status as of today (expired derived), valid_until and stored totals
+ok 120 - T12 T13 W4 estimates.list: newest request first, status as of today (expired derived), valid_until and stored totals
+  ---
+  duration_ms: 1.822375
+  ...
+# Subtest: T12 T13 W4 estimates.list filters by status and member; an unknown status is invalid_input, an unknown member not_found
+ok 121 - T12 T13 W4 estimates.list filters by status and member; an unknown status is invalid_input, an unknown member not_found
+  ---
+  duration_ms: 3.693541
+  ...
+# Subtest: T12 T13 W4 estimates.get shows each state; a decided estimate shows its network and the stored amounts per line
+ok 122 - T12 T13 W4 estimates.get shows each state; a decided estimate shows its network and the stored amounts per line
+  ---
+  duration_ms: 1.995459
+  ...
+# Subtest: T12 W4 estimates.get: a denied line shows its reason and no amounts, and adds only its fee to the totals, whatever it stores
+ok 123 - T12 W4 estimates.get: a denied line shows its reason and no amounts, and adds only its fee to the totals, whatever it stores
+  ---
+  duration_ms: 0.885041
+  ...
+# Subtest: T16 W5 claims.submit stores a received claim under the next ID; amounts stay null until processing
+ok 124 - T16 W5 claims.submit stores a received claim under the next ID; amounts stay null until processing
+  ---
+  duration_ms: 2.139375
+  ...
+# Subtest: T13 W5 an invalid claim returns the first problem as invalid_input and stores nothing
+ok 125 - T13 W5 an invalid claim returns the first problem as invalid_input and stores nothing
+  ---
+  duration_ms: 2.038042
+  ...
+# Subtest: T13 W5 a date of service after today is invalid_input before the member, provider and line checks; today counts in the portal time zone
+ok 126 - T13 W5 a date of service after today is invalid_input before the member, provider and line checks; today counts in the portal time zone
+  ---
+  duration_ms: 1.785917
+  ...
+# Subtest: T15 W5 a denied line adds its fee to the totals and nothing else, whatever amounts it stores
+ok 127 - T15 W5 a denied line adds its fee to the totals and nothing else, whatever amounts it stores
+  ---
+  duration_ms: 1.360458
+  ...
+# Subtest: T13 W4 W5 whether a line needs a tooth follows the plan version in force on the date
+ok 128 - T13 W4 W5 whether a line needs a tooth follows the plan version in force on the date
+  ---
+  duration_ms: 1.89
+  ...
+# Subtest: T16 claims.void voids a received claim; then, and on a processed claim, it is invalid_state
+ok 129 - T16 claims.void voids a received claim; then, and on a processed claim, it is invalid_state
+  ---
+  duration_ms: 3.541667
+  ...
+# Subtest: T16 claim.processed on a voided or already processed claim commits and changes nothing
+ok 130 - T16 claim.processed on a voided or already processed claim commits and changes nothing
+  ---
+  duration_ms: 2.999958
+  ...
+# Subtest: T16 a claim voided before processing changes no total and adds no history, nor does a later claim.processed
+    # Subtest: claim.processed on the voided claim
+    ok 1 - claim.processed on the voided claim
+      ---
+      duration_ms: 1.589708
+      ...
+    1..1
+ok 131 - T16 a claim voided before processing changes no total and adds no history, nor does a later claim.processed
+  ---
+  duration_ms: 4.238416
+  ...
+# Subtest: T16 W5 claims.list: newest submission first, with the stored totals once processed
+ok 132 - T16 W5 claims.list: newest submission first, with the stored totals once processed
+  ---
+  duration_ms: 1.699209
+  ...
+# Subtest: T16 W5 claims.list filters by status and member; an unknown status is invalid_input, an unknown member not_found
+ok 133 - T16 W5 claims.list filters by status and member; an unknown status is invalid_input, an unknown member not_found
+  ---
+  duration_ms: 3.109584
+  ...
+# Subtest: T16 W5 claims.get shows each state; a processed claim shows its network and, per line, the stored outcome and amounts or the reason for a denial
+ok 134 - T16 W5 claims.get shows each state; a processed claim shows its network and, per line, the stored outcome and amounts or the reason for a denial
+  ---
+  duration_ms: 2.600958
+  ...
+# Subtest: T17 documents.list gives the booklets in plan order and the notices newest first
+ok 135 - T17 documents.list gives the booklets in plan order and the notices newest first
+  ---
+  duration_ms: 2.40125
+  ...
+# Subtest: T17 a notice posted by notice.posted comes first in documents.list and opens with documents.get
+ok 136 - T17 a notice posted by notice.posted comes first in documents.list and opens with documents.get
+  ---
+  duration_ms: 1.574292
+  ...
+# Subtest: T17 documents.get opens a booklet with its sections or a notice with its text; any other ID is not_found
+ok 137 - T17 documents.get opens a booklet with its sections or a notice with its text; any other ID is not_found
+  ---
+  duration_ms: 1.79
+  ...
+# Subtest: T17 threads.list puts the most recent message first and resolves what a thread is about; threads.get lists messages oldest first
+ok 138 - T17 threads.list puts the most recent message first and resolves what a thread is about; threads.get lists messages oldest first
+  ---
+  duration_ms: 1.414125
+  ...
+# Subtest: T17 threads.send without a thread ID opens a thread with a subject and, optionally, a member, claim or estimate
+ok 139 - T17 threads.send without a thread ID opens a thread with a subject and, optionally, a member, claim or estimate
+  ---
+  duration_ms: 4.4745
+  ...
+# Subtest: T17 threads.send with a thread ID adds the practice's message; thread.replied adds Corvane's reply at the event time
+ok 140 - T17 threads.send with a thread ID adds the practice's message; thread.replied adds Corvane's reply at the event time
+  ---
+  duration_ms: 2.936334
+  ...
+# Subtest: T17 threads.list follows the latest message when messages carry the same time
+ok 141 - T17 threads.list follows the latest message when messages carry the same time
+  ---
+  duration_ms: 3.896542
+  ...
+# Subtest: T17 unknown IDs return not_found and change nothing
+ok 142 - T17 unknown IDs return not_found and change nothing
+  ---
+  duration_ms: 1.648709
+  ...
+# Subtest: T17 a blank message, a new thread without a subject, or a reply with a subject or about is invalid_input and changes nothing
+ok 143 - T17 a blank message, a new thread without a subject, or a reply with a subject or about is invalid_input and changes nothing
+  ---
+  duration_ms: 1.834834
+  ...
+# Subtest: T17 thread.replied refuses blank text with invalid_input and changes nothing; it trims the text it stores
+ok 144 - T17 thread.replied refuses blank text with invalid_input and changes nothing; it trims the text it stores
+  ---
+  duration_ms: 1.865125
+  ...
+1..144
+# tests 196
+# suites 0
+# pass 196
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 915.462584

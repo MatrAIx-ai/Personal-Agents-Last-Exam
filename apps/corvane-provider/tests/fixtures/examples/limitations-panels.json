@@ -1,0 +1,330 @@
+{
+  "description": "Limitations and exclusions of Daniel Peña (m-0410): the header from eligibility.get, then the five panels of his plan version, each read when it is opened.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0410"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "covered_since": "2025-01-01",
+        "terminated_on": null,
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.benefits.panel",
+      "arguments": {
+        "member_id": "m-0410",
+        "panel": "waiting_periods"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "plan_version": {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01"
+        },
+        "panel": {
+          "id": "waiting_periods",
+          "title": "Waiting periods",
+          "text": "Crowns are covered after 12 months of continuous coverage, counted from the first day of the member's coverage. Other services have no waiting period. This plan does not waive waiting periods for prior coverage."
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.benefits.panel",
+      "arguments": {
+        "member_id": "m-0410",
+        "panel": "deductible"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "plan_version": {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01"
+        },
+        "panel": {
+          "id": "deductible",
+          "title": "How the deductible applies",
+          "text": "The deductible applies to basic, major, endodontic, periodontic and oral surgery services and to night guards. It does not apply to diagnostic and preventive services or to orthodontics. Each member pays the individual deductible once per benefit year; once the family has paid the family deductible, no member of the family pays more deductible that year. Deductible paid for care in any network counts toward the deductible of every network."
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.benefits.panel",
+      "arguments": {
+        "member_id": "m-0410",
+        "panel": "missing_tooth"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "plan_version": {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01"
+        },
+        "panel": {
+          "id": "missing_tooth",
+          "title": "Missing tooth clause",
+          "text": "A bridge, implant or denture that replaces a tooth missing before the member's coverage started is not covered."
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.benefits.panel",
+      "arguments": {
+        "member_id": "m-0410",
+        "panel": "coordination"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "plan_version": {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01"
+        },
+        "panel": {
+          "id": "coordination",
+          "title": "Coordination of benefits",
+          "text": "When a member is covered by two dental plans, the plan that covers the member as an employee pays first. For a child covered by both parents, the plan of the parent whose birthday falls earlier in the year pays first. The second plan pays what remains of its own benefit, up to the patient's share."
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.benefits.panel",
+      "arguments": {
+        "member_id": "m-0410",
+        "panel": "alternate_benefits"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "plan_version": {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01"
+        },
+        "panel": {
+          "id": "alternate_benefits",
+          "title": "Alternate benefits",
+          "text": "When more than one treatment can restore a tooth, the plan pays for the least costly treatment that meets accepted standards. The patient pays the difference for a more costly treatment chosen with the dentist."
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

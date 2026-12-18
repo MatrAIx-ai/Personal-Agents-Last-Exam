@@ -1,0 +1,19 @@
+PASS    schema and seed validation (validateSeed)
+PASS    steps 4 and 5 through the engine: paid lines inside coverage with a rule, every group of paid lines holds: 907 groups of paid lines hold
+PASS    re-pricing of processed claims and answered estimates: 440 claims and estimates priced again by the engine give the stored amounts
+PASS    size under 1 MiB: 571362 bytes
+PASS    no two records alike once their IDs are removed
+PASS    dates inside the window (coverage may start the day after it); instants at or before the clock, in the portal time zone; no claim submitted before its date of service
+PASS    decision instants are unique and follow submission: 451 decisions
+PASS    no paid line outside the member's coverage
+PASS    claims and estimates priced under their provider's network on the date of service
+PASS    no message or notice names a network; no booklet names a provider
+PASS    every denial reason occurs on a claim line: Coverage not in effect 5, Not a covered service 5, Outside age limit 1, Waiting period 2, Limit reached 8
+PASS    no two threads share a subject and what they are about: 41 threads
+PASS    records for the test points at the clock: coverage not yet started (T03), 5 pending estimates (T13), received and voided claims (T16), a thread awaiting a reply (T17): 2 members not yet effective, 13 members whose coverage ended, 6 pending estimates, 6 received claims, 7 voided claims, 3 threads awaiting a reply
+PASS    T10: a family deductible met in one network and not in the other, on the clock date: 27 members, first m-1004, m-1005, m-1006
+PASS    the practice's details agree with their change history
+PASS    the 12 cases: members and the records their assertions name: 12 cases
+PASS    data/dataset.json: valid declaration; counts and hash match the seed: 1583 records
+PASS    data/coverage.md matches a report of the seed
+PASS    determinism: a fresh build gives the same bytes: sha256 c772fe3ead2181ceea7fd2bc77ee522f472061cd66042d37e4d0ce710f3efa3f on Node 18.20.8

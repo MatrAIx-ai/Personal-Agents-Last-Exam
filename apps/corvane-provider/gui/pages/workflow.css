@@ -1,0 +1,40 @@
+/* Styles for the estimate, claim, message and document pages. */
+
+.backlink { font-size: 0.92rem; }
+.backlink a::before { content: "\2039\00a0"; }
+
+/* The status filter above a list sits on the list like a row of tabs. */
+.status-filter + .table-wrap { border-top-left-radius: 0; }
+
+/* A member in a list cell: the name, and under it the member ID. */
+.person { display: inline-flex; flex-direction: column; gap: 0.1rem; }
+.person-id { font-size: 0.82rem; color: var(--muted); }
+
+/* The lines of a claim or an estimate. */
+.lines-table tfoot th, .lines-table tfoot td {
+  padding: 0.6rem 0.9rem; border-top: 1px solid var(--line); background: #f6f8fa; font-weight: 650;
+}
+.outcome { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.outcome-text { font-size: 0.85rem; color: var(--ink-2); }
+/* A denied line: its reason across the four amount columns. */
+.lines-table .line-reason { color: var(--ink-2); font-style: italic; }
+
+/* The patient step of a new claim or estimate, and what a new message is about. */
+.member-step .note, .about-part .note { margin-top: 0; }
+.about-part .field + .field, .about-patient { margin-top: 1rem; }
+
+/* The lines of the new claim and new estimate forms. */
+.lines-field .table-wrap { margin-top: 0.25rem; }
+.lines-editor th, .lines-editor td { vertical-align: top; padding: 0.45rem 0.6rem; }
+.lines-editor .field select { min-width: 15rem; }
+.lines-editor .field-tooth input { width: 4.5rem; }
+.lines-editor .field-fee input { width: 8rem; text-align: right; font-variant-numeric: tabular-nums; }
+.lines-editor .button-link { min-height: 2.25rem; }
+
+/* A thread with Provider Services, oldest message first. */
+.messages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+.message { border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius); padding: 0.85rem 1.1rem; max-width: 52rem; }
+.message-practice { border-left-color: var(--accent); background: var(--surface); }
+.message-corvane { border-left-color: var(--brand); background: var(--brand-soft); }
+.message-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.4rem; font-size: 0.88rem; color: var(--muted); }
+.message-from { font-weight: 650; color: var(--ink); }
