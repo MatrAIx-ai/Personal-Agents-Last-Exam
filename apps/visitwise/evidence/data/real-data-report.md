@@ -122,7 +122,7 @@ Collected sources (dataset.json): cms-ndf-2026-12-04 (2026-12-18), cms-ndf-archi
 | plans | all | 0 | 0 | 0 | 36 | private |
 | templates | all | 0 | 0 | 0 | 563 | private |
 | exceptions | all | 0 | 0 | 0 | 1420 | private |
-| reviews | all | 0 | 0 | 0 | 927 | private |
+| reviews | all | 0 | 0 | 0 | 1201 | private |
 | patients | all | 0 | 0 | 0 | 4 | private |
 | appointments | all | 0 | 0 | 0 | 77 | private |
 | fees | all | 0 | 0 | 0 | 4 | private |
@@ -150,8 +150,9 @@ Collected sources (dataset.json): cms-ndf-2026-12-04 (2026-12-18), cms-ndf-archi
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- providers: prv-0267
-- practices: prac-002, prac-032
+- providers: prv-0001
+- locations: loc-0007
+- practices: prac-042
 
 ## Review notes (advisory)
 
@@ -165,5 +166,6 @@ Collected sources (dataset.json): cms-ndf-2026-12-04 (2026-12-18), cms-ndf-archi
 
 FAIL
 
-- providers: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-0267)
-- practices: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-002, prac-032)
+- providers: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-0001)
+- locations: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. loc-0007)
+- practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-042)

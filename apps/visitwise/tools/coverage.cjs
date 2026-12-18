@@ -176,7 +176,7 @@ async function countAgent(seed, seedName, seedText) {
       for (const pr of seed.practices) {
         const got = await call('visitwise.practices.get', {practice_id: pr.id});
         practices.push({id: got.practice.id, locations: got.locations.map(l => l.id), policy_versions: got.policy_versions.length,
-          intake_questions: got.intake_questions.length, providers: got.providers.map(x => x.id)});
+          intake_questions: got.intake_questions.length, providers: got.providers.map(x => x.id), size_band: got.practice.size_band ?? null});
       }
       // Search: every specialty in the default search (home ZIP, the next 7 days), and the layout states.
       const search = {};
@@ -224,6 +224,7 @@ function crossCheck(seed, s, a) {
     seed.practices.map(p => [p.policy_versions.length, p.intake_questions.length]));
   add('providers per practice (practices.get)', a.practices.map(p => p.providers.slice().sort()),
     seed.practices.map(pr => seed.providers.filter(p => p.practice_id === pr.id).map(p => p.id).sort()));
+  add('practice size band (practices.get)', a.practices.map(p => p.size_band), seed.practices.map(p => p.size_band ?? null));
   add('carriers and plans (plans.list)', [ids(a.plans.carriers), ids(a.plans.plans)], [ids(seed.carriers), ids(seed.plans)]);
   add('household people and coverages (household.get)', a.household.patients.map(p => [p.id, p.coverages.map(c => c.id)]),
     seed.household.patients.map(p => [p.id, p.coverages.map(c => c.id)]));
@@ -292,6 +293,7 @@ function report(seedFile, text, seed, side, s, a, checks) {
     household_by_month: s.household,
     provider_presence_by_month: s.presence,
     specialties,
+    against_plan: realData.planCounts(seed),
     reidentification: {k_min: side.selection.k_min, rule: side.selection.rule, fallback_by_specialty: fb, dentists_added: side.selection.dentists_added},
     plan_state: ps,
     cms: c,
@@ -328,6 +330,11 @@ function report(seedFile, text, seed, side, s, a, checks) {
   L.push('');
   L.push('Cross-checks (Agent view against the seed file):', '');
   for (const x of checks) L.push('- ' + (x.pass ? 'pass' : '**FAIL**') + ': ' + x.name);
+  L.push('');
+  L.push('## Counts against the approved plan', '');
+  L.push('The approved proposal (`proposals/environment/visitwise.md`, "Synthetic data and assets") gives these counts per seed.', '');
+  row(['Item', 'Plan', 'Seed-1', 'Why']); row([':---', ':---', ':---', ':---']);
+  for (const r of json.against_plan) row([r.item, r.plan, r.seed, r.reason]);
   L.push('');
   L.push('## Headline', '');
   const k = Object.fromEntries(s.kinds.map(x => [x.kind, x]));

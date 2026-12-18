@@ -7,14 +7,14 @@ Written by `tools/coverage.cjs` (do not edit by hand). Every Agent-visible numbe
 | Item | Value |
 | :--- | :--- |
 | Seed file | `apps/visitwise/seeds/seed-1.json` (scheduled events: `seeds/seed-1.events.json`, 5) |
-| Bytes / SHA-256 | 1,276,283 / `2b8279c8d8853bbb0764036aabf7d46da04196a0640a4d99f65fa87e058a5b18` |
+| Bytes / SHA-256 | 1,363,091 / `f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26` |
 | Generator | `tools/generate-seeds.cjs --seed 1 (mulberry32, seed visitwise-seed-1)` |
 | Clock (`virtual_now`) | 2026-11-18T09:00:00-08:00 |
 | Time zone (all local dates) | America/Los_Angeles |
 | Report window | 2025-01-01 to 2026-12-31 (730 days) |
-| Core `env.load_seed` `loaded` | 3,682 objects = 3,682 seed records; stored snapshot equals the seed: true |
+| Core `env.load_seed` `loaded` | 3,956 objects = 3,956 seed records; stored snapshot equals the seed: true |
 | Provenance bundle | `visitwise-seed-1` (contribution/dataset.json re-scoped to the seed), Core automated check: pass |
-| Agent reads | `specialties.list` 1, `plans.list` 1, `household.get` 1, `appointments.list` 4, `notices.list` 1, `providers.get` 279, `reviews.list` 329, `practices.get` 69, `search` 56 (registry `visitwise.registry.json`) |
+| Agent reads | `specialties.list` 1, `plans.list` 1, `household.get` 1, `appointments.list` 4, `notices.list` 1, `providers.get` 279, `reviews.list` 379, `practices.get` 69, `search` 56 (registry `visitwise.registry.json`) |
 
 Cross-checks (Agent view against the seed file):
 
@@ -33,6 +33,7 @@ Cross-checks (Agent view against the seed file):
 - pass: locations by id (practices.get)
 - pass: policy versions and intake questions per practice (practices.get)
 - pass: providers per practice (practices.get)
+- pass: practice size band (practices.get)
 - pass: carriers and plans (plans.list)
 - pass: household people and coverages (household.get)
 - pass: saved providers (household.get)
@@ -47,13 +48,27 @@ Cross-checks (Agent view against the seed file):
 - pass: proposal search example: pediatrics, 90034, 5 miles, cobaltcare-ppo-silver, Mandarin, Sat 2026-11-21 (search)
 - pass: results page: pediatrics near 90034 with the household plan gives 25 to 45 (search)
 
+## Counts against the approved plan
+
+The approved proposal (`proposals/environment/visitwise.md`, "Synthetic data and assets") gives these counts per seed.
+
+| Item | Plan | Seed-1 | Why |
+| :--- | :--- | :--- | :--- |
+| Providers | about 140 | 279 (277 CMS-derived, 2 invented) | The search needs at least 5 providers in every one of the 25 specialty filters (most specialties take 9, so the plan, language and availability filters have providers left to narrow) and 39 pediatricians so the 90034 results page with the household plan shows 25 to 45. |
+| Practices | 55 | 69 | Under the revised real-data scope each provider is one real CMS clinician in one real CMS group, and k >= 3 with the roster rule (a group of 4 or more is never shown in full at a ZIP; providers per practice capped by size band) keeps few providers per group, so they spread over more real groups and addresses. |
+| Locations | 65 | 120 | Each is a real address of its CMS group (ZIP and mailing city kept, street moved), at most 2 per provider and 5 per practice; more groups bring more addresses. |
+| Carriers and plans | 12 and 36 | 12 and 36 | As planned. |
+| Dated verified reviews | about 1,200 | 1,201 | As planned. |
+| Household appointments | 60 to 80 | 77 | As planned. |
+| Seed size | under the 2 MiB cap (about 1.5 MiB) | 1,363,091 bytes (1.30 MiB) | Cap met. |
+
 ## Headline
 
 - 279 providers (277 CMS-derived, 2 invented dentists) in 69 practices at 120 locations, across 28 ZIPs of the `la-westside` slice; every one of the 25 specialties has at least 5 providers by primary specialty and 5 in the default search.
 - 563 weekly-hours templates and 1,420 closures or extra hours; 12 carriers and 36 plans, 1,895 provider-plan acceptance rows.
-- 927 detailed reviews (from 2025-01-07 to 2026-11-18); review summaries total 33,728 all-time ratings.
+- 1,201 detailed reviews (from 2025-01-05 to 2026-11-18); review summaries total 33,728 all-time ratings.
 - The household (4 people): 77 visits (62 completed, 4 cancelled by patient, 2 cancelled by practice, 2 rescheduled, 2 no show, 5 booked), 4 fees, 171 notices.
-- Distinct local dates over all dated fields (deduplicated): 886, from 2015-01-05 to 2027-01-01; 630 of the 730 days of the window.
+- Distinct local dates over all dated fields (deduplicated): 919, from 2015-01-05 to 2027-01-01; 663 of the 730 days of the window.
 
 ## Record kinds: real, mixed, filled and synthetic
 
@@ -68,16 +83,16 @@ Labels are those of `evidence/data/labels.json` (`tools/real-data.cjs`; format a
 | `plans` (published by Zocdoc) | 36 | 0 | 0 | 0 | 36 | `seed-generator` 36 | - |
 | `templates` (published by Zocdoc) | 563 | 0 | 0 | 0 | 563 | `seed-generator` 563 | - |
 | `exceptions` (published by Zocdoc) | 1,420 | 0 | 0 | 0 | 1,420 | `seed-generator` 1,420 | `date` |
-| `reviews` (published by Zocdoc) | 927 | 0 | 0 | 0 | 927 | `seed-generator` 927 | `submitted_at` |
+| `reviews` (published by Zocdoc) | 1,201 | 0 | 0 | 0 | 1,201 | `seed-generator` 1,201 | `submitted_at` |
 | `patients` | 4 | 0 | 0 | 0 | 4 | `seed-generator` 4 | - |
 | `appointments` | 77 | 0 | 0 | 0 | 77 | `seed-generator` 77 | `start` |
 | `fees` | 4 | 0 | 0 | 0 | 4 | `seed-generator` 4 | `created_at` |
 | `notices` | 171 | 0 | 0 | 0 | 171 | `seed-generator` 171 | `created_at` |
 | `holds` | 0 | 0 | 0 | 0 | 0 |  | - |
 | `slot_overrides` | 0 | 0 | 0 | 0 | 0 |  | - |
-| **All records** | 3,682 | 0 | 462 | 0 | 3,220 |  |  |
+| **All records** | 3,956 | 0 | 462 | 0 | 3,494 |  |  |
 
-The total equals Core's `loaded` (3,682). Real-derived share: 12.5% of all records; 98.7% of the directory kinds (providers, practices, locations).
+The total equals Core's `loaded` (3,956). Real-derived share: 11.7% of all records; 98.7% of the directory kinds (providers, practices, locations).
 
 ## By month (local dates, America/Los_Angeles)
 
@@ -86,32 +101,32 @@ One date field per source. Columns: providers listed (`listed_since`), plan acce
 | Month | Listed | Plan from | Coverage from | Policy from | Hours from | Closures | Reviews | Visits | Fees | Notices | Distinct dates |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | before 2025 | 200 | 1,200 | 0 | 69 | 387 | 0 | 0 | 0 | 0 | 0 | 255 |
-| 2025-01 | 1 | 7 | 4 | 0 | 1 | 15 | 27 | 2 | 0 | 5 | 20 |
-| 2025-02 | 4 | 26 | 0 | 0 | 8 | 11 | 29 | 3 | 0 | 3 | 22 |
-| 2025-03 | 2 | 20 | 0 | 3 | 3 | 10 | 25 | 3 | 0 | 11 | 25 |
-| 2025-04 | 4 | 33 | 0 | 0 | 8 | 9 | 29 | 7 | 0 | 17 | 28 |
-| 2025-05 | 4 | 22 | 0 | 0 | 6 | 20 | 29 | 4 | 0 | 5 | 26 |
-| 2025-06 | 6 | 39 | 0 | 8 | 19 | 9 | 27 | 3 | 0 | 7 | 24 |
-| 2025-07 | 6 | 42 | 0 | 0 | 12 | 24 | 25 | 1 | 0 | 3 | 26 |
-| 2025-08 | 3 | 23 | 0 | 0 | 5 | 15 | 41 | 2 | 0 | 4 | 29 |
-| 2025-09 | 5 | 42 | 0 | 3 | 17 | 24 | 39 | 4 | 0 | 8 | 30 |
-| 2025-10 | 5 | 51 | 0 | 0 | 10 | 8 | 34 | 5 | 0 | 13 | 28 |
-| 2025-11 | 2 | 16 | 0 | 0 | 2 | 39 | 41 | 1 | 0 | 2 | 26 |
-| 2025-12 | 2 | 24 | 0 | 0 | 2 | 33 | 26 | 3 | 0 | 7 | 23 |
-| 2026-01 | 4 | 36 | 1 | 3 | 15 | 23 | 39 | 2 | 0 | 5 | 26 |
-| 2026-02 | 5 | 48 | 0 | 0 | 12 | 7 | 36 | 4 | 1 | 13 | 27 |
-| 2026-03 | 4 | 43 | 0 | 0 | 14 | 6 | 46 | 4 | 0 | 7 | 29 |
-| 2026-04 | 3 | 41 | 0 | 0 | 5 | 18 | 41 | 2 | 0 | 5 | 26 |
-| 2026-05 | 5 | 39 | 0 | 0 | 7 | 18 | 60 | 4 | 1 | 7 | 29 |
-| 2026-06 | 1 | 16 | 0 | 0 | 12 | 10 | 37 | 4 | 0 | 7 | 24 |
-| 2026-07 | 4 | 36 | 0 | 2 | 6 | 29 | 45 | 2 | 1 | 7 | 28 |
-| 2026-08 | 3 | 25 | 0 | 4 | 5 | 20 | 67 | 3 | 0 | 7 | 28 |
-| 2026-09 | 4 | 40 | 0 | 4 | 5 | 30 | 63 | 2 | 0 | 6 | 29 |
-| 2026-10 | 2 | 26 | 0 | 0 | 2 | 13 | 63 | 6 | 1 | 15 | 28 |
-| 2026-11 | 0 | 0 | 0 | 0 | 0 | 348 | 58 | 3 | 0 | 7 | 26 |
+| 2025-01 | 1 | 7 | 4 | 0 | 1 | 15 | 35 | 2 | 0 | 5 | 23 |
+| 2025-02 | 4 | 26 | 0 | 0 | 8 | 11 | 36 | 3 | 0 | 3 | 23 |
+| 2025-03 | 2 | 20 | 0 | 3 | 3 | 10 | 38 | 3 | 0 | 11 | 27 |
+| 2025-04 | 4 | 33 | 0 | 0 | 8 | 9 | 39 | 7 | 0 | 17 | 29 |
+| 2025-05 | 4 | 22 | 0 | 0 | 6 | 20 | 38 | 4 | 0 | 5 | 27 |
+| 2025-06 | 6 | 39 | 0 | 8 | 19 | 9 | 36 | 3 | 0 | 7 | 26 |
+| 2025-07 | 6 | 42 | 0 | 0 | 12 | 24 | 36 | 1 | 0 | 3 | 27 |
+| 2025-08 | 3 | 23 | 0 | 0 | 5 | 15 | 47 | 2 | 0 | 4 | 29 |
+| 2025-09 | 5 | 42 | 0 | 3 | 17 | 24 | 44 | 4 | 0 | 8 | 30 |
+| 2025-10 | 5 | 51 | 0 | 0 | 10 | 8 | 43 | 5 | 0 | 13 | 29 |
+| 2025-11 | 2 | 16 | 0 | 0 | 2 | 39 | 53 | 1 | 0 | 2 | 26 |
+| 2025-12 | 2 | 24 | 0 | 0 | 2 | 33 | 35 | 3 | 0 | 7 | 26 |
+| 2026-01 | 4 | 36 | 1 | 3 | 15 | 23 | 54 | 2 | 0 | 5 | 30 |
+| 2026-02 | 5 | 48 | 0 | 0 | 12 | 7 | 49 | 4 | 1 | 13 | 28 |
+| 2026-03 | 4 | 43 | 0 | 0 | 14 | 6 | 62 | 4 | 0 | 7 | 30 |
+| 2026-04 | 3 | 41 | 0 | 0 | 5 | 18 | 52 | 2 | 0 | 5 | 29 |
+| 2026-05 | 5 | 39 | 0 | 0 | 7 | 18 | 72 | 4 | 1 | 7 | 29 |
+| 2026-06 | 1 | 16 | 0 | 0 | 12 | 10 | 48 | 4 | 0 | 7 | 25 |
+| 2026-07 | 4 | 36 | 0 | 2 | 6 | 29 | 53 | 2 | 1 | 7 | 30 |
+| 2026-08 | 3 | 25 | 0 | 4 | 5 | 20 | 94 | 3 | 0 | 7 | 30 |
+| 2026-09 | 4 | 40 | 0 | 4 | 5 | 30 | 80 | 2 | 0 | 6 | 29 |
+| 2026-10 | 2 | 26 | 0 | 0 | 2 | 13 | 83 | 6 | 1 | 15 | 31 |
+| 2026-11 | 0 | 0 | 0 | 0 | 0 | 348 | 74 | 3 | 0 | 7 | 27 |
 | 2026-12 | 0 | 0 | 0 | 0 | 0 | 447 | 0 | 3 | 0 | 0 | 23 |
 | after 2026 | 0 | 0 | 0 | 0 | 0 | 234 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | 279 | 1,895 | 5 | 96 | 563 | 1,420 | 927 | 77 | 4 | 171 | 886 (dedup.) |
+| **Total** | 279 | 1,895 | 5 | 96 | 563 | 1,420 | 1,201 | 77 | 4 | 171 | 919 (dedup.) |
 
 ## Dates per field
 
@@ -123,11 +138,11 @@ One date field per source. Columns: providers listed (`listed_since`), plan acce
 | `practices.policy_versions[].from` | 96 | 27 | 12 | 2023-01-01 | 2026-09-01 |
 | `templates.from` | 563 | 176 | 102 | 2024-07-01 | 2026-10-15 |
 | `exceptions.date` | 1,420 | 1,186 | 251 | 2025-01-01 | 2027-01-01 |
-| `reviews.submitted_at` | 927 | 927 | 485 | 2025-01-07 | 2026-11-18 |
+| `reviews.submitted_at` | 1,201 | 1,201 | 555 | 2025-01-05 | 2026-11-18 |
 | `appointments.start` | 77 | 77 | 72 | 2025-01-14 | 2026-12-19 |
 | `fees.created_at` | 4 | 4 | 4 | 2026-02-25 | 2026-10-06 |
 | `notices.created_at` | 171 | 171 | 144 | 2025-01-13 | 2026-11-17 |
-| **All (deduplicated)** |  |  | 886 | 2015-01-05 | 2027-01-01 |
+| **All (deduplicated)** |  |  | 919 | 2015-01-05 | 2027-01-01 |
 
 ## The household by month
 

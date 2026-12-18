@@ -1358,8 +1358,8 @@ function reviewText(ctx, p, overall, wait, rng) {
     else if (rng.chance(0.14)) text = rng.pick(T.SHORT_REVIEWS[overall]);
     else {
       const parts = [expand(rng.pick(T.REVIEW_OPEN[overall]), rng)];
-      // Talk therapy has no tests, results or X-rays to explain.
-      const talk = p.primary === 'therapy-counseling';
+      // Talk therapy and physical therapy have no tests, results or X-rays to explain.
+      const talk = p.primary === 'therapy-counseling' || p.primary === 'physical-therapy';
       const fit = b => !talk || !/test|results|X-ray/i.test(b);
       const good = T.REVIEW_BODY.good.filter(fit), mixed = T.REVIEW_BODY.mixed.filter(fit), bad = T.REVIEW_BODY.bad.filter(fit);
       // A three-star review always names something that went less well; one or two stars, something that went wrong.
@@ -1525,7 +1525,7 @@ function generate(pkg, raw, scanners) {
   let reviews = [];
   for (const p of providers) {
     const recent = daysBetween(p.listed_since, TODAY);
-    let n = showcase === p ? 24 : recent < 120 ? rRng.int(0, 1) : rRng.weighted([[0, 8], [1, 14], [2, 18], [3, 17], [4, 14], [5, 10], [6, 6], [rRng.int(7, 9), 8], [rRng.int(10, 13), 3]]);
+    let n = showcase === p ? 24 : recent < 120 ? rRng.int(0, 1) : rRng.weighted([[0, 5], [1, 9], [2, 13], [3, 15], [4, 15], [5, 13], [6, 10], [rRng.int(7, 9), 13], [rRng.int(10, 13), 7]]);
     if (p.role || p.mandarin) n = Math.max(n, 3);
     const list = reviewsFor(ctx, p, n);
     reviews.push(...list);

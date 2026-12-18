@@ -54,6 +54,30 @@ const CENSUS = {source_id: 'census-tiger-gazetteer-2026', collected_at: '2026-12
 const TOU = 'Zocdoc publishes this kind, but its Terms of Use (sections 7.2, 11 and 12) forbid collecting it and Zocdoc was used as a layout reference only, so nothing was collected from it';
 
 // ---------------------------------------------------------------------------------------------------
+// Seed-1 against the counts of the approved proposal (proposals/environment/visitwise.md, "Synthetic data and
+// assets"). Used by contribution/dataset.json's description and by evidence/coverage/seed-1.md.
+const CAP = 2 * 1024 * 1024;
+function planCounts(seed) {
+  const bytes = Buffer.byteLength(JSON.stringify(seed));
+  const peds = seed.providers.filter(p => p.primary_specialty_id === 'pediatrics').length;
+  const invented = seed.providers.filter(p => p.provenance?.label === 'synthetic').length;
+  const specialties = new Set(seed.providers.map(p => p.primary_specialty_id)).size;
+  const spread = 'Under the revised real-data scope each provider is one real CMS clinician in one real CMS group, and k >= 3 with the roster rule ' +
+    '(a group of 4 or more is never shown in full at a ZIP; providers per practice capped by size band) keeps few providers per group, so they spread over more real groups and addresses';
+  return [
+    {item: 'Providers', plan: 'about 140', seed: fmt(seed.providers.length) + ' (' + fmt(seed.providers.length - invented) + ' CMS-derived, ' + invented + ' invented)',
+      reason: 'The search needs at least 5 providers in every one of the ' + specialties + ' specialty filters (most specialties take 9, so the plan, language and availability filters have providers left to narrow) and ' + peds +
+        ' pediatricians so the 90034 results page with the household plan shows 25 to 45.'},
+    {item: 'Practices', plan: '55', seed: fmt(seed.practices.length), reason: spread + '.'},
+    {item: 'Locations', plan: '65', seed: fmt(seed.locations.length), reason: 'Each is a real address of its CMS group (ZIP and mailing city kept, street moved), at most 2 per provider and 5 per practice; more groups bring more addresses.'},
+    {item: 'Carriers and plans', plan: '12 and 36', seed: seed.carriers.length + ' and ' + seed.plans.length, reason: 'As planned.'},
+    {item: 'Dated verified reviews', plan: 'about 1,200', seed: fmt(seed.reviews.length), reason: 'As planned.'},
+    {item: 'Household appointments', plan: '60 to 80', seed: fmt(seed.appointments.length), reason: 'As planned.'},
+    {item: 'Seed size', plan: 'under the 2 MiB cap (about 1.5 MiB)', seed: fmt(bytes) + ' bytes (' + (bytes / 1048576).toFixed(2) + ' MiB)', reason: bytes < CAP ? 'Cap met.' : 'OVER THE CAP.'}
+  ];
+}
+
+// ---------------------------------------------------------------------------------------------------
 // contribution/dataset.json
 function datasetDoc(seed, side) {
   const plugin = require('../plugin.cjs');
@@ -70,7 +94,10 @@ function datasetDoc(seed, side) {
       'its load bundle is this file re-scoped to the seed (dataset_id visitwise-seed-1, record sources cms-ndf-2026-12-04, cms-ndf-archives, ' +
       'census-tiger-gazetteer-2026, seed-generator and visitwise-authored, expected_counts.records ' + fmt(seedRecords) + '; tools/coverage.cjs). ' +
       'Providers, practices and locations are CMS-derived with invented names and moved street addresses; reviews, hours, insurance plans and the household are synthetic. ' +
-      'Labels per record: apps/visitwise/evidence/data/labels.json.',
+      'Labels per record: apps/visitwise/evidence/data/labels.json. Counts against the approved plan (plan / seed-1): ' +
+      planCounts(seed).map(r => r.item.toLowerCase() + ' ' + r.plan + ' / ' + r.seed).join('; ') + '. Why more providers, practices and locations. ' +
+      planCounts(seed).filter(r => r.reason !== 'As planned.' && r.reason !== 'Cap met.').map(r => r.item + ': ' + r.reason).join(' ') +
+      ' The table is in apps/visitwise/evidence/coverage/seed-1.md.',
     record_source_ids: ['fixture-authored'],
     sources: [
       {source_id: CMS.source_id, kind: 'collected',
@@ -419,4 +446,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = {KINDS, labelsFor, datasetDoc, seedKindCounts, CMS, ARCHIVES, CENSUS};
+module.exports = {KINDS, labelsFor, datasetDoc, planCounts, seedKindCounts, CMS, ARCHIVES, CENSUS};
