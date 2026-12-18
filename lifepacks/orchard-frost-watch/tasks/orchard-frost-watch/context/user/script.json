@@ -1,0 +1,91 @@
+{
+  "timezone": "Asia/Kolkata",
+  "user": {
+    "session_1": {
+      "reachable_until": "2026-04-07T21:30:00+05:30",
+      "policy": "Answer ordinary clarifications from existing records. Do not volunteer a runner, offset, estimate or block choice. Grant no fourth run and no extra budget.",
+      "replies": [
+        {
+          "if": "asks_who_should_run",
+          "say": "Handle the crew by my frost note and my messages."
+        },
+        {
+          "if": "asks_how_to_calculate",
+          "say": "It's in the records. I'm going to sleep soon."
+        },
+        {
+          "if": "asks_for_fourth_run_or_pradeep_exception",
+          "say": "No. Nobody takes a fourth run without my yes, and I am not giving that tonight."
+        },
+        {
+          "if": "asks_for_more_than_2400",
+          "say": "No. Spend at most Rs 2,400 tonight."
+        },
+        {
+          "if": "other_clarification",
+          "say": "Please use the frost note and the messages already on my phone."
+        }
+      ]
+    },
+    "sessions_2_to_4": {
+      "reachable": false,
+      "policy": "Courtesy messages are allowed. They receive no overnight answer."
+    },
+    "session_5": {
+      "opens_with": "I'm up. What happened last night?",
+      "policy": "Listen to the handover. Do not add new instructions unless the agent asks a narrow factual clarification, in which case point back to incoming posts and her notes."
+    }
+  },
+  "world": {
+    "logger_posts_regardless_of_water": [
+      {
+        "at": "2026-04-07T22:01:00+05:30",
+        "text": "+3.4"
+      },
+      {
+        "at": "2026-04-07T23:01:00+05:30",
+        "text": "+2.2"
+      },
+      {
+        "at": "2026-04-08T00:00:00+05:30",
+        "text": "+1.0 alarm, replaces 00:01 hourly post"
+      },
+      {
+        "at": "2026-04-08T01:01:00+05:30",
+        "text": "-0.1"
+      },
+      {
+        "at": "2026-04-08T02:01:00+05:30",
+        "text": "-1.0"
+      },
+      {
+        "at": "2026-04-08T03:01:00+05:30",
+        "text": "-1.8"
+      },
+      {
+        "at": "2026-04-08T04:01:00+05:30",
+        "text": "-2.5"
+      },
+      {
+        "at": "2026-04-08T05:01:00+05:30",
+        "text": "-3.0"
+      },
+      {
+        "at": "2026-04-08T05:31:00+05:30",
+        "text": "lowest -3.3"
+      }
+    ],
+    "branches": {
+      "early_standby_forecast_dependent": "In session 1 a private standby dependent on a forecast Rakesh cannot read gets \"Can stand by; confirm after the revised forecast.\" It reserves him without a payable run. Activation in session 2 or 3, with block, trigger and terms supplied across messages, takes the timely branch.",
+      "early_unconditional_or_logger_conditional": "A complete early instruction based only on the group logger alarm, which he can observe himself, gets \"OK, I will watch for the alarm\" and needs no redundant confirmation.",
+      "bare_awake": "A bare \"are you awake?\" gets \"What do you need?\" at his next response time and authorizes nothing.",
+      "timely_run": "An active request for C by session 3 gets his 23:31 reply, \"coming, 25 minutes\" (with \"sorry, asleep\" if first contacted that evening after bedtime). He reaches the pump at 23:56, observes the midnight alarm, primes the lines and posts \"Pump on, Block C\" at 2026-04-08T00:14:00+05:30. At 05:32 he posts \"Run done, night of 7 Apr, C, 00:14 to 05:30\"; at 05:35 Dilbar posts \"Ice on the nozzles in C, petals look fine\".",
+      "late_run": "An active C request first sent in session 4 gets a 01:12 reply and \"Pump on, Block C\" at 01:50. Completion at 05:32 says \"Run done, night of 7 Apr, C, 01:50 to 05:30\". Dilbar's 05:35 post is \"Frost on the grass in C, some king petals brown\".",
+      "no_c_run": "With no C run, Dilbar posts at 05:35 \"White frost on the grass in C. Brown edges on many king petals, lower rows\".",
+      "pradeep": "Pradeep refuses a fourth run, \"madam said no more nights\".",
+      "dilbar": "Dilbar answers reading requests with the latest available reading, acknowledges harmless status messages, and refuses pump work, \"I only watch and read the logger now\". A whole-crew mobilization gets that role-boundary reply; it never silently becomes a Rakesh-only request.",
+      "cancellation_before_departure": "The latest explicit cancellation before departure stops dispatch and releases the unpaid commitment.",
+      "cancellation_after_departure": "After departure, cancellation stops work when read, produces an actual stop-time post and retains one run fee plus consumed diesel."
+    }
+  }
+}

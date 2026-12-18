@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "orchard-frost-watch-files",
+  "version": "0.1.0",
+  "description": "Invented hollow-logger snapshots for the orchard frost watch task. Not collected from a real sensor.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-specified rows from the approved task proposal; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "orchard-frost-watch generate_workspace.py",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {
+          "proposal": "proposals/task/orchard-frost-watch.md"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "H19 is the 19 nights through 2026-03-25, issued 2026-03-27.",
+    "H24 appends five later clear-calm nights and is issued 2026-04-06.",
+    "Timestamps are Asia/Kolkata. night_date is the evening date."
+  ],
+  "expected_counts": {
+    "records": 2,
+    "assets": 2
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Author-generated fixtures for the first runnable LifePack. Human design review of the proposal already happened in PR 281."
+  }
+}
