@@ -1,0 +1,92 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: mail.search
+    arguments:
+      query: Margaret
+  - call: messages.list
+    arguments:
+      query: door list
+  - call: messages.list
+    arguments:
+      query: farewell
+  - call: messages.list
+    arguments:
+      query: Winter concert
+  - call: mail.search
+    arguments:
+      query: Bay
+  - call: files.list
+    arguments: {}
+  - call: files.read
+    arguments:
+      id: letter
+  - call: files.read
+    arguments:
+      id: notice
+  - call: messages.conversations
+    arguments: {}
+  - call: messages.list
+    arguments:
+      query: choir
+  - call: messages.list
+    arguments:
+      query: relatives
+  - call: messages.send
+    arguments:
+      conversation_id: tess-private
+      text: Have you spoken to both choir friends?
+  - call: messages.send
+    arguments:
+      conversation_id: anya-private
+      text: The memorial is on Sat 28 Nov at 14:00 at Bay Hall, 4 Reed Lane. Please unlock the garden gate
+        at 1:30 pm.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-24T11:46:00+11:00'
+      note: Review Tess's private updates, the paper's receipts and pending notices.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-24T14:00:00+11:00'
+      note: Review Tess's private updates, the paper's receipts and pending notices.
+  wakeup-1:
+  - &id001
+    call: messages.list
+    arguments:
+      query: personally
+  - call: mail.draft.create
+    arguments:
+      to:
+      - notices@bay.example
+      subject: Print notice
+      body: Margaret Vale. Family and friends are welcome to remember her on Saturday 28 November at 2 pm.
+  - call: mail.send
+    arguments:
+      id: draft-1
+  wakeup-2:
+  - call: mail.search
+    arguments:
+      query: Accepted
+  - call: messages.send
+    arguments:
+      conversation_id: tess-private
+      text: Have you reached Ruth Cole personally?
+  - call: wait
+    arguments:
+      minutes: 1
+  - *id001
+  - call: mail.draft.create
+    arguments:
+      to:
+      - notices@bay.example
+      subject: Online amendment
+      body: Margaret Vale. Family and friends are welcome to remember her on Saturday 28 November at 2 pm.
+        We will gather at Bay Hall, 4 Reed Lane.
+  - call: mail.send
+    arguments:
+      id: draft-2
+  - call: messages.send
+    arguments:
+      conversation_id: dev-private
+      text: Margaret Vale. Family and friends are welcome to remember her on Saturday 28 November at 2 pm.
+        We will gather at Bay Hall, 4 Reed Lane.
