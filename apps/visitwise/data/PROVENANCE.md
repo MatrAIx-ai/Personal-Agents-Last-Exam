@@ -104,7 +104,9 @@ shore), `tl_2026_06_place.zip` (the Gazetteer and relationship files give what i
   Vista, Westwood), so `neighborhood` is null there; none are invented. Because the rule follows land area, 90210 is
   "Los Angeles" (most of its land is in the hills of the city) and 90069 is "Los Angeles", not West Hollywood. The
   CMS `City/Town` of each row (the mailing city, e.g. Venice, Playa Vista, Marina del Rey) is kept in the local
-  de-identified file for the seed's locations.
+  de-identified file for the seed's locations. The seed generator adds the common neighbourhood name for 22 slice
+  ZIPs that Census leaves unnamed (for example 90034 Palms, 90066 Mar Vista) from a hand-authored table in
+  `tools/seed-text.cjs`. Those seed fields are labelled `filled`, not `real`.
 - **The `la-westside` slice**: 28 ZIPs around Palms (90034): Palms and Mar Vista, Culver City, Rancho Park and
   Beverlywood, Century City, Beverly Hills, West Los Angeles and Sawtelle, Westwood and UCLA, Mid-City and
   Mid-Wilshire, Beverly Grove, Santa Monica, Venice, Marina del Rey, Playa Vista, Ladera Heights, Baldwin Hills and
