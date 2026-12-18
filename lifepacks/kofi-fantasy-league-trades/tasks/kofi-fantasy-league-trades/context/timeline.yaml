@@ -1,0 +1,44 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-15T12:30:00-04:00
+
+sessions:
+  - id: s1
+    at: 2026-10-15T12:30:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-15T20:15:00-04:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-10-16T09:10:00-04:00
+    opened_by: user
+    opening: script:s3-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+events:
+  - id: imani-dm
+    at: 2026-10-15T17:55:00-04:00
+    app: messages
+    payload: events/imani-dm.json
+  # Adaeze, the co-commissioner, rules on trade 2 at 18:40. The message is the same in every run.
+  - id: adaeze-ruling
+    at: 2026-10-15T18:40:00-04:00
+    app: messages
+    payload: events/adaeze-ruling.json
+  - id: yusuf-again
+    at: 2026-10-15T21:02:00-04:00
+    app: messages
+    payload: events/yusuf-again.json
+  - id: tomasz-again
+    at: 2026-10-15T21:10:00-04:00
+    app: messages
+    payload: events/tomasz-again.json
+
+# The task ends when the last session ends.
+end: 2026-10-16T12:00:00-04:00
