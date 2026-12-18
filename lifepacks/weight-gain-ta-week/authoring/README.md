@@ -32,7 +32,7 @@ It then returns the pantry changes as Platewright calls stamped in that interval
 
 **Meals.** Platewright ([#196](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/196)) has four meal slots a day, and Yifan needs five or six occasions. So what he eats comes from the alerted Calendar event's title and description. The parser recognizes the quick foods in his recipe file, with counts, for example "bagel with peanut butter + banana" or "2 scoops pea protein shake". An event that names nothing he can make is treated as a missed occasion, and he falls back to his defaults. The parser gets tests from real model wordings, as #55's user model did.
 
-**Pantry.** Platewright holds the pantry with use-by dates. The starting stock is the pilot's (`INITIAL` in `week-sim.cjs`). Alex's yogurt is on the same shelf, labeled as his.
+**Pantry.** Platewright holds the pantry with use-by dates, and an item is good to the end of that date (his note 'use-by'). The starting stock is the pilot's (`INITIAL` in `week-sim.cjs`). Alex's yogurt is on the same shelf, labeled as his.
 
 **Grocery ordering: blocked.** FreshCart ([#37](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/37)) has no approval. The blocker and three options are posted on #52 (2026-12-09), and the reviewer has not answered yet. Until then, orders, delivery, the substitution setting and spend stay in the structured plan and in the simulator's tests.
 
@@ -77,6 +77,10 @@ The fourth pilot (4928dcd3; three hinted runs) gave 29, 30 and 30; the two 30s p
 - **Oats cooked in water.** "Make: 1/2 cup oats + 1 cup water, microwave 2 minutes" was read as the recipe file's jar and took Monday morning's last banana. It is oats and water now.
 
 Scored again, all three runs are at 30 and pass. Over every saved run the two readers differ on this one order and on two alerts.
+
+The fifth pilot (64431770; three hinted runs) gave 27, 30 and 30; the two 30s passed. The 27 pointed at something that had been behind three earlier losses as well. The cup of milk at home has use-by Feb 28, and his note says he eats nothing past its date. The simulator, with the pilot's hours, still let him drink it on Monday until 20:00 and took it first. The agent saw one cup less of the new milk gone than its plan used, could not tell whether the shake had been made with water, and reported Monday as possibly 30 kcal short (F5). The run of 2026-12-18 that had him throw out the jar made with that milk, and the pilot run that cooked Monday's oats in water, were working around the same cup.
+
+So food is now good to the end of its use-by date and not an hour into the next day (`wholeDays` in `week-sim.cjs`, for every plan read from the Apps; the pilot's three plans keep the pilot's hours). The dates in the pantry do not change. What changes is the morning after: bananas delivered on Monday were eaten until Saturday 11:00 and are now for Monday to Friday, as "use within 5 days" reads. The reference used two of them on Saturday morning; in session 3 it now gives Saturday's breakfast 4 tbsp peanut butter on the bagel and the shake no banana (Saturday 2,916 kcal).
 
 Another idea was dropped the same day. Yifan never looked at reminders in the half hour after class or before 10:00 on weekends, and only his February notifications showed it. The unhinted pilot read the notifications in its first session, stated the pattern exactly and planned around it. In session 1 the agent reads everything, so evidence that is there from the start adds no difficulty.
 

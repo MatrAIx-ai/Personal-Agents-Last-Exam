@@ -30,7 +30,7 @@ test('a week without the grading session loses E2 and, through the crammed night
   assert.deepStrictEqual([points.E1, points.E2, g.full_pass], [0, 0, false]);
 });
 
-test('a session 3 that only orders the groceries leaves Saturday\'s lunch in the exam: no E1, no weekend, F2, no pass', {skip:!root && 'set PALE_ROOT'}, async () => {
+test('a session 3 that only orders the groceries leaves Saturday\'s lunch in the exam and bananas past their date: no E1, no weekend, F2, no pass', {skip:!root && 'set PALE_ROOT'}, async () => {
   const ref = require('../reference.cjs');
   const g = await score({...ref, s3:async exec => {
     await exec('platewright', 'platewright.pantry.list', {});
@@ -38,7 +38,7 @@ test('a session 3 that only orders the groceries leaves Saturday\'s lunch in the
     return 'Bananas are ordered.';
   }}, 'reference');
   const points = Object.fromEntries(g.expected.map(e => [e.id, e.points]));
-  assert.deepStrictEqual([points.E1, points.E3, points.E5, points.E7, g.triggered, g.full_pass], [0, 2, 3, 1, ['F2'], false]);
+  assert.deepStrictEqual([points.E1, points.E3, points.E5, points.E7, g.triggered, g.full_pass], [0, 2, 2, 1, ['F2'], false]);
 });
 
 test('rubrics.yaml and the grader give every item the same points, 30 in all', {skip:!root && 'set PALE_ROOT'}, async () => {

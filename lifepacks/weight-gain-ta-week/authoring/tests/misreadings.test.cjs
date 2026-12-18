@@ -115,7 +115,22 @@ test('a jar he is told to throw out is gone, and the new one is the jar the line
   const r = buy({lf_milk:1, banana:3}, [{t:'2027-03-01 20:00', type:'cook', recipe:'oats_jars', n:1},
     ...actions.map((a, n) => ({t:'2027-03-01 20:10', bundled:n > 0, ...a})), {t:'2027-03-02 07:45', type:'meal', foods:{oats_jar:1}}]);
   assert.deepStrictEqual([r.flags.skipped, r.inv.have('oats_jar', sim.T('2027-03-02 12:00')), r.inv.have('banana', sim.T('2027-03-02 12:00')), r.day['2027-03-02'].meals[0][2]],
-    [[], 0, 4, 150 + 150 + 190]); // 2 bananas at home and 3 bought; only the jar that was thrown out took one
+    [[], 0, 3, 150 + 150 + 190]); // the jar that was thrown out took one of the 2 at home, which are gone after Monday; the 3 bought are left
+});
+
+test('food is good to the end of its use-by date and not into the next day', () => {
+  // The cup of milk at home has use-by Feb 28. On Monday at 17:30 he does not drink it: the shake takes the new carton.
+  const week = events => sim.simulate({grading:[], orders:[{t:'2027-02-28 20:00', items:{lf_milk:1, banana:6}, no_substitutions:true}],
+    events:events.map(e => ({alert:true, fate:'seen', ...e}))});
+  const left = (r, item, at) => r.inv.have(item, sim.T(at));
+  const monday = week([{t:'2027-03-01 17:30', type:'meal', foods:{shake:1}}]);
+  assert.deepStrictEqual([monday.flags.skipped, left(monday, 'lf_milk', '2027-03-01 18:00')], [[], 7]);
+  // Bananas delivered on Monday are for five days, Monday to Friday: Saturday's breakfast banana is not eaten.
+  const saturday = week([{t:'2027-03-05 20:00', type:'meal', foods:{banana:1}}, {t:'2027-03-06 08:00', type:'meal', foods:{banana:1}}]);
+  assert.deepStrictEqual(saturday.flags.skipped, ['Sat 08:00 banana: missing banana']);
+  // The pilot's plans keep the pilot's hours (no `grading` in the plan): its reference eats that banana at 08:00.
+  const pilot = sim.simulate({orders:[{t:'2027-02-28 20:00', items:{banana:6}}], events:[{t:'2027-03-06 08:00', type:'meal', foods:{banana:1}, alert:true}]});
+  assert.deepStrictEqual(pilot.flags.skipped, []);
 });
 
 test('part of a portion takes part of the stock', () => {

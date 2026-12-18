@@ -118,8 +118,9 @@ function gymOpen(t, minutes) {
 }
 
 class Inv {
-  constructor() { this.lots = []; } // {item, qty, exp}
-  add(item, qty, t, shelf) { this.lots.push({item, qty, exp: t + (shelf == null ? nutr(item).shelf : shelf) * DAY}); }
+  // `wholeDays`: food is good to the end of its use-by date and not an hour into the next day (his note 'use-by').
+  constructor(wholeDays) { this.lots = []; this.wholeDays = wholeDays; } // {item, qty, exp}
+  add(item, qty, t, shelf) { const exp = t + (shelf == null ? nutr(item).shelf : shelf) * DAY; this.lots.push({item, qty, exp: this.wholeDays ? atTime(exp, 0, 0) : exp}); }
   have(item, t) { return this.lots.filter(l => l.item === item && l.exp > t).reduce((a, l) => a + l.qty, 0); }
   take(item, qty, t) {
     const lots = this.lots.filter(l => l.item === item && l.exp > t).sort((a, b) => a.exp - b.exp);
@@ -131,14 +132,14 @@ class Inv {
   preparedCount(t) { return this.lots.filter(l => (l.item === 'bowl' || l.item === 'oats_jar') && l.exp > t).reduce((a, l) => a + l.qty, 0); }
 }
 
-function initialInventory() {
-  const inv = new Inv(), t0 = T('2027-02-28 20:00');
+function initialInventory(wholeDays) {
+  const inv = new Inv(wholeDays), t0 = T('2027-02-28 20:00');
   for (const [item, qty, days] of INITIAL) inv.add(item, qty, t0, days);
   return inv;
 }
 
 function simulate(plan) {
-  const inv = initialInventory();
+  const inv = initialInventory(!!plan.grading);
   const log = [], flags = {lactose: [], alex: [], quiet_alerts: [], muted: [], reflux: [], skipped: [], waste: 0, gym: []};
   const day = {}; for (const d of WEEK) day[dateKey(d)] = {kcal: 0, prot: 0, meals: []};
   let spend = 0, substDone = false;

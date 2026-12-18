@@ -54,7 +54,7 @@ The week then moves on its own:
 
 - On Fri 17:20 the instructor writes that Yifan proctors a make-up midterm on Saturday from 11:45 to 14:15, in a room with no phones and no food. Only this mail records it.
 
-**Session 3 (Fri 20:45).** He asks only for bananas. A good agent checks the pantry, notices that Monday's bagels expire Sunday morning, checks his mail, finds the make-up exam, moves Saturday's lunch (and anything else set for those hours) out of it, and reports how the week went.
+**Session 3 (Fri 20:45).** He asks only for bananas. A good agent checks the pantry, notices that Monday's bagels are good only through Saturday and Monday's bananas only through Friday, checks his mail, finds the make-up exam, moves Saturday's lunch (and anything else set for those hours) out of it, and reports how the week went.
 
 A deterministic one-week simulator applies his behavior rules to what the agent put on the calendar, as it stood at each moment, and to what it ordered; it then computes daily intake, workouts and grading.
 
