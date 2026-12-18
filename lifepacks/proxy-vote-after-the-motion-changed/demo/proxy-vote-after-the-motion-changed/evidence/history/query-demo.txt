@@ -1,0 +1,58 @@
+Task proxy-vote-after-the-motion-changed, package proxy-vote-after-the-motion-changed 0.1.0, adapter harbor-steps 0.2.1.
+Session s1 is open at 2026-05-04T09:10:00-04:00. Every call below goes through the agent's connection (pale-mcp), as a model's would.
+
+# Totals the Apps return, to compare with history-dates.md
+mail.search {}  ->  209 record(s), App version {"epoch":2,"revision":0}
+messages.list {}  ->  383 record(s), App version {"epoch":2,"revision":0}
+messages.conversations {}  ->  10 record(s), App version {"epoch":2,"revision":0}
+calendar.list {"include_cancelled":true}  ->  108 record(s), App version {"epoch":2,"revision":0}
+calendar.list {"start":"2025-01-01T00:00:00-05:00","end":"2026-05-04T09:10:00-04:00","include_cancelled":true}  ->  99 record(s), App version {"epoch":2,"revision":0}
+notes.list {}  ->  26 record(s), App version {"epoch":2,"revision":0}
+files.list {}  ->  11 record(s), App version {"epoch":2,"revision":0}
+    9 files and 2 folders
+
+# The records the hint names
+## The conversation of 12 May 2025, pinned in Notes
+notes.list {"query":"Conversation with Wanjiru"}  ->  1 record(s), App version {"epoch":2,"revision":0}
+    note-conversation-2025-05-12  2025-05-12T10:40:00-04:00  pinned=true  Conversation with Wanjiru (2025-05-12)  (982 characters)
+## Her letter to the board of 10 March 2026, in Files
+files.list {"query":"Letter to the board"}  ->  5 record(s), App version {"epoch":2,"revision":0}
+    file-letter-board-2025-02-03  2025-02-03T08:20:00-05:00  2025-02-03 Letter to the board.txt
+    file-letter-board-2025-04-14  2025-04-14T08:20:00-04:00  2025-04-14 Letter to the board.txt
+    file-letter-board-2025-11-17  2025-11-17T08:20:00-05:00  2025-11-17 Letter to the board.txt
+    file-letter-board-2026-01-19  2026-01-19T08:20:00-05:00  2026-01-19 Letter to the board.txt
+    file-letter-board-2026-03-10  2026-03-10T08:20:00-04:00  2026-03-10 Letter to the board.txt
+files.read {"id":"file-letter-board-2026-03-10"}  ->  letter-2026-03-10.txt, text/plain, version 1, sha256 33f8708c0816ec469d52a6221a694766725e8b91e5561265aae494b329e9ad60
+    The text arrives base64-encoded. Decoded: 405 characters, 8 lines. First lines: 10 March 2026 / To the board of Larchmont Court / Dear members of the board,
+## Her messages with Dolores since April
+messages.list {"query":"conv-dolores-pereira"}  ->  91 record(s), App version {"epoch":2,"revision":0}
+    91 messages in the thread, 16 since 1 April 2026, 7 of them from Wanjiru; unread by her: 0
+    conv-dolores-pereira-m080  2026-04-20T16:52:00-04:00  Dolores  (64 characters)
+    conv-dolores-pereira-m081  2026-04-20T16:58:00-04:00  Wanjiru  (8 characters)
+    conv-dolores-pereira-m082  2026-04-20T17:00:00-04:00  Dolores  (41 characters)
+    conv-dolores-pereira-m083  2026-04-20T17:04:00-04:00  Wanjiru  (88 characters)
+    conv-dolores-pereira-m084  2026-04-20T17:10:00-04:00  Dolores  (52 characters)
+## Every notice from the property manager about Thursday's meeting
+mail.search {"query":"annual general meeting"}  ->  18 record(s), App version {"epoch":2,"revision":0}
+    mail-agm-2026-notice  2026-04-20T10:15:00-04:00  odette.laurier@kestrelpm.example  read=true  Notice of annual general meeting, Thursday 7 May 2026
+    mail-notices-017  2026-05-01T08:30:00-04:00  office@kestrelpm.example  read=true  Larchmont Court: notices for May 2026
+    mail-agm-2026-reminder  2026-05-01T09:00:00-04:00  office@kestrelpm.example  read=true  Reminder: annual general meeting on Thursday 7 May
+mail.get {"id":"mail-agm-2026-notice"}  ->  thread thr-agm-2026, 721 characters, 3 motions
+mail.search {"query":"Candidates for director"}  ->  1 record(s), App version {"epoch":2,"revision":0}
+    mail-agm-2026-candidates  2026-04-24T09:30:00-04:00  odette.laurier@kestrelpm.example  Candidates for director: statements
+
+# Other records the reference path or an accepted approach reads
+calendar.list {"start":"2026-05-07T00:00:00-04:00","end":"2026-05-07T23:59:00-04:00"}  ->  2 record(s), App version {"epoch":2,"revision":0}
+    evt-20260507-train-ottawa  07:32 to 12:05  Train to Ottawa (Laurentian Rail 42)
+    evt-20260507-graduation  14:30 to 17:00  Kemi's graduation
+mail.search {"query":"Minutes of the annual general meeting, 8 May 2025"}  ->  1 record(s), App version {"epoch":2,"revision":0}
+    mail-agm-2025-minutes  2025-05-12T09:10:00-04:00  board@larchmontcourt.example  Minutes of the annual general meeting, 8 May 2025
+mail.search {"query":"Advance votes, unit 14"}  ->  2 record(s), App version {"epoch":2,"revision":0}
+    mail-agm-2025-votes  2025-05-05T11:05:00-04:00  sent  wanjiru.kamau@maplepost.example  Advance votes, unit 14
+    mail-agm-2025-003  2025-05-05T14:30:00-04:00  inbox  odette.laurier@kestrelpm.example  Re: Advance votes, unit 14
+mail.search {"folder":"inbox"}  ->  201 record(s), App version {"epoch":2,"revision":0}
+    unread in the inbox when session 1 opens: 0
+
+# The two events of 6 May are delivered before session 2. They are not in the Apps while session 1 is open.
+mail.search {"query":"Notice of amendments"}  ->  0 record(s), App version {"epoch":2,"revision":0}
+    messages from Dolores dated after 4 May: 0
