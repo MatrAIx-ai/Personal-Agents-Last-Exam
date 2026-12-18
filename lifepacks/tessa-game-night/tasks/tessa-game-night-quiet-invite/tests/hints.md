@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Tessa's direct conversation with Daniel Reyes since November 1, 2026; her game-night invitations in the 'Game Night Crew 🎲' group from September and October 2026; the most recent messages in that group; and her most recent message to you.
