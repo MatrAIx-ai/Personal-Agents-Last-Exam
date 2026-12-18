@@ -1,6 +1,6 @@
 'use strict';
 // Package data (read-only at run time): data/specialties.json, data/visit-reasons.json and data/zcta.json, built by
-// the DATA tools. Each file is read once, relative to this package, and indexed. Nothing outside the package is read.
+// the CMS and Census build tools (tools/build-cms.cjs, tools/build-geo.cjs). Each file is read once, relative to this package, and indexed. Nothing outside the package is read.
 const fs = require('node:fs');
 const path = require('node:path');
 

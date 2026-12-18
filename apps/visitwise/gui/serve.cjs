@@ -13,7 +13,7 @@
 // 3. Prints the Host's access link. Open it once; Ctrl-C stops the Host.
 // --seed seed-1 (the default) loads seeds/seed-1.json; --seed minimal loads fixtures/minimal.json. The run must be
 // new: the default is a fresh run in a new directory under the system's temporary folder. A run that already holds
-// a loaded seed is left as it is, and the script stops without starting the Host.
+// a loaded seed is left as it is: the script stops the Host it started and exits without loading anything.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

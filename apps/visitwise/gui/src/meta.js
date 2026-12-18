@@ -3,7 +3,7 @@
 export {LATER} from './dom.js';
 
 export const BRAND = 'Visitwise';
-// The base map of each metro slice (gui/src/geo/<slice>.js, drawn from Census TIGER/Line by the DATA build).
+// The base map of each metro slice (gui/src/geo/<slice>.js, drawn from Census TIGER/Line by tools/build-geo.cjs).
 export const SLICE_FOR_METRO = {default: 'la-westside'};
 
 export const VISIT_TYPES = [['in_person', 'In-person visit'], ['video', 'Video visit']];

@@ -13,7 +13,7 @@ Adapted from Morselog's tests/browser/support/wording-audit.py; only the names a
    td, button and so on) end a run of text, so words on two separate lines never join into one phrase.
 2. GUI text. Every string literal of the GUI's .js and .css files (comments and regular expressions are skipped;
    the fixed parts of a template literal count), and the text and the same attributes of its .html and .svg files.
-   gui/src/geo/ (DATA's Census geometry: place and road names) is not GUI wording and is skipped.
+   gui/src/geo/ (the Census geometry build: place and road names) is not GUI wording and is skipped.
 3. Rule 1, shared phrases: a GUI string fails when it shares a run of 4 or more consecutive words with the
    reference text. Words are compared in lower case, apostrophes dropped and "&" read as "and".
 4. Rule 2, distinctive names: a GUI string fails when it contains one of the reference site's product names,

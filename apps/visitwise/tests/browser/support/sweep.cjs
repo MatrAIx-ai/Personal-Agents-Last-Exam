@@ -138,8 +138,8 @@ function outcome(before, after, calls, x) {
   return out.join('; ');
 }
 
-// Click where the control can be hit. Playwright clicks the centre of the bounding box; a map pin's box also holds its
-// stem, which can sit under a neighbouring pin. When the centre is covered, click a point of the control that is on
+// Click where the control can be hit. Playwright clicks the center of the bounding box; a map pin's box also holds its
+// stem, which can sit under a neighboring pin. When the center is covered, click a point of the control that is on
 // top, as a person would; a control with no such point fails.
 async function clickVisible(p, loc, opts) {
   try {
@@ -156,7 +156,7 @@ async function clickVisible(p, loc, opts) {
     });
     if (!pt) throw new Error('no point of the control is on top: another element covers all of it');
     await p.mouse.click(pt.x, pt.y);
-    return 'click (on its uncovered part; its centre is under another control)';
+    return 'click (on its uncovered part; its center is under another control)';
   }
   await loc.click(opts);
   return 'click';
@@ -265,7 +265,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
       return record(x, depth, 'none (disabled)', name, 'disabled' + (x.why || x.title ? ': “' + (x.why || x.title) + '”' : ''), null, true);
     }
     // Prepare a control whose effect needs a prior state.
-    if (/^Re-centre$/.test(name)) { await p.getByRole('button', {name: 'Zoom in'}).first().click(); await idle(p); }
+    if (/^Re-center$/.test(name)) { await p.getByRole('button', {name: 'Zoom in'}).first().click(); await idle(p); }
     // Bring the control into view before the first fingerprint, so a scroll in the result is the page's own response
     // (an in-page link, a pin that scrolls to its row), not Playwright scrolling to reach the control.
     await loc.scrollIntoViewIfNeeded({timeout: ACTION_TIMEOUT}).catch(() => {});

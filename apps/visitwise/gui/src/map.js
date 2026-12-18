@@ -273,7 +273,7 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
       const L = geo.layers;
       const bb = geo.bbox ? [...project([geo.bbox[0], geo.bbox[3]]), ...project([geo.bbox[2], geo.bbox[1]])] : null;
       if (bb) base.append(s('rect', {class: 'map-landbg', x: bb[0], y: bb[1], width: bb[2] - bb[0], height: bb[3] - bb[1]}));
-      // Draw order from DATA's slice: water background, land, water features, ZIP areas (outlines; areas outside the
+      // Draw order from the metro slice: water background, land, water features, ZIP areas (outlines; areas outside the
       // slice are shaded), roads, then place labels. Each layer is one path per style (the shapes don't overlap), which
       // keeps the map to a few elements whatever the slice holds.
       const merged = (items, close, styleOf) => {

@@ -1461,8 +1461,13 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
   const e0 = errorsMark();
   const seq = new Sequence('refusals', 'Search and availability refusals: what the page shows and the App’s reply; nothing is written');
   const version = async () => (await host.snapshot()).version;
-  // The page's words, one line per block: "This page could not be loaded / … / Try again / Home".
+  // The page's words, one line per block: its heading / why / the ways on.
   const shown = async () => (await page.getByRole('main').innerText()).split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' / ').slice(0, 260);
+  // The router names the kind of page on body[data-route]; a refusal page keeps the App's code in data-code.
+  const marks = async () => [await page.evaluate(() => document.body.dataset.route),
+    await page.getByRole('main').locator('[data-code]').first().getAttribute('data-code')];
+  // A refusal page offers ways on, never a Try again that would ask the App the same again.
+  const noRetry = async () => assert.equal(await page.getByRole('button', {name: 'Try again'}).count(), 0, 'no Try again');
   const refusal = r => r.status + ': “' + r.message + '”, applied ' + r.applied;
   const zip = H.home_zip, to15 = addDays(TODAY, 14);
 
@@ -1474,10 +1479,14 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
   assert.deepEqual([c.args.plan_id, c.result.status], ['no-such-plan', 'not_found'], JSON.stringify(c.result).slice(0, 300));
   assert.equal(await page.getByRole('region', {name: 'Providers'}).getByRole('article').count(), 0, 'no result rows');
   assert.equal(await page.getByRole('heading', {level: 1}).count(), 1);
+  assert.match(await page.getByRole('heading', {level: 1}).innerText(), /couldn.t find that plan/i);
+  assert.deepEqual(await marks(), ['refused', 'not_found']);
+  await noRetry();
+  assert.equal(await page.getByRole('main').getByRole('link', {name: 'Search without a plan'}).count(), 1, 'a way on without the plan');
   let agent = await call('search', {specialty_id: 'pediatrics', zip, plan_id: 'no-such-plan'});
   assert.deepEqual([agent.status, agent.applied], ['not_found', false]);
   assert.equal(vtext(await version()), vtext(v0), 'nothing written');
-  await seq.step(page, 'unknown-plan', 'Direct visit to /search?specialty=pediatrics&zip=' + zip + '&plan=no-such-plan (no plan has that id): the page shows “' + await shown() + '”', {since: m, all: true,
+  await seq.step(page, 'unknown-plan', 'Direct visit to /search?specialty=pediatrics&zip=' + zip + '&plan=no-such-plan (no plan has that id): a refusal page (data-code not_found, no Try again) shows “' + await shown() + '”', {since: m, all: true,
     readback: 'search (Agent) {plan_id: "no-such-plan"}: ' + refusal(agent) + '; run version still ' + vtext(v0)});
 
   // 2. search: a range of 15 days, from an address.
@@ -1487,11 +1496,14 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
   c = lastCall(page, m, 'search');
   assert.deepEqual([c.args.date_from, c.args.date_to, c.result.status], [TODAY, to15, 'invalid_date_range'], JSON.stringify(c.result).slice(0, 300));
   assert.equal(await page.getByRole('region', {name: 'Providers'}).getByRole('article').count(), 0, 'no result rows');
+  assert.deepEqual(await marks(), ['refused', 'invalid_date_range']);
+  await noRetry();
+  assert.equal(await page.getByRole('main').getByRole('link', {name: 'Search the two weeks from today'}).count(), 1, 'a way on with a range the App searches');
   agent = await call('search', {specialty_id: 'pediatrics', zip, date_from: TODAY, date_to: to15});
   assert.deepEqual([agent.status, agent.applied], ['invalid_date_range', false]);
   const fourteen = await ok('search', {specialty_id: 'pediatrics', zip, date_from: TODAY, date_to: addDays(TODAY, 13)});
   assert.equal(vtext(await version()), vtext(v0), 'nothing written');
-  await seq.step(page, 'search-15-days', 'Direct visit to a results address from ' + TODAY + ' to ' + to15 + ' (15 days): the page shows “' + await shown() + '”', {since: m, all: true,
+  await seq.step(page, 'search-15-days', 'Direct visit to a results address from ' + TODAY + ' to ' + to15 + ' (15 days): a refusal page (data-code invalid_date_range, no Try again) shows “' + await shown() + '”', {since: m, all: true,
     readback: 'search (Agent) ' + TODAY + '..' + to15 + ': ' + refusal(agent) + '; ' + TODAY + '..' + addDays(TODAY, 13) + ' (14 days): ok, ' + fourteen.total + ' providers; run version still ' + vtext(v0)});
 
   // 3. an unknown clinician: the page reads providers.get (not_found) and asks for no availability; the App's own
@@ -1502,11 +1514,13 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
   c = lastCall(page, m, 'providers.get');
   assert.equal(c.result.status, 'not_found');
   assert.equal(callsSince(page, m).filter(x => x.name === 'visitwise.providers.availability').length, 0, 'the page asks for no availability of an unknown clinician');
-  assert.match(await page.getByRole('heading', {level: 1}).innerText(), /couldn.t find/i);
+  assert.match(await page.getByRole('heading', {level: 1}).innerText(), /couldn.t find that clinician/i);
+  assert.deepEqual(await marks(), ['not-found', 'not_found']);
+  await noRetry();
   agent = await call('providers.availability', {provider_id: 'prv-does-not-exist'});
   assert.deepEqual([agent.status, agent.applied], ['not_found', false]);
   assert.equal(vtext(await version()), vtext(v0), 'nothing written');
-  await seq.step(page, 'unknown-provider', 'Direct visit to /doctor/prv-does-not-exist: the page shows “' + await shown() + '” and asks for no availability', {since: m, all: true,
+  await seq.step(page, 'unknown-provider', 'Direct visit to /doctor/prv-does-not-exist: a not-found page (data-code not_found, no Try again) shows “' + await shown() + '” and asks for no availability', {since: m, all: true,
     readback: 'providers.availability (Agent) {provider_id: "prv-does-not-exist"}: ' + refusal(agent) + '; run version still ' + vtext(v0)});
 
   // 4. availability over 15 days: the profile always asks for 14, even when its address says more, so only MCP can
