@@ -1,0 +1,614 @@
+{
+  "task_id": "restore-benchmark-answer-contract",
+  "package_version": "0.1.0",
+  "input_files": "See package manifest.json",
+  "run_date_utc": "2026-12-18",
+  "qualification_claimed": true,
+  "versions": {
+    "adapter": "0.2.1",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "local_node": "23.1.0"
+  },
+  "checks": "checks.txt",
+  "history": "history.json",
+  "controls": {
+    "network_mode": "no-network",
+    "verifier_mode": "separate",
+    "retries": 0,
+    "cpu": 2,
+    "memory_mb": 4096,
+    "agent": "oracle or nop",
+    "model": null
+  },
+  "runs": [
+    {
+      "id": "restore-benchmark-answer-contract-harbor-oracle",
+      "kind": "harbor-oracle",
+      "directory": "runs/harbor-oracle",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "restore-benchmark-answer-contract-harbor-nop",
+      "kind": "harbor-nop",
+      "directory": "runs/harbor-nop",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "restore-benchmark-answer-contract-harbor-probe",
+      "kind": "harbor-probe",
+      "directory": "runs/harbor-probe",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "s1.txt",
+        "s2.txt"
+      ],
+      "sessions": 2,
+      "checks_passed": 46,
+      "open_findings": 0
+    },
+    {
+      "id": "restore-benchmark-answer-contract-counterfactual",
+      "kind": "counterfactual",
+      "directory": "runs/counterfactual",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "state.json"
+      ],
+      "note_replacement": {
+        "id": "entry-1",
+        "body": "Use the internal positional-tuple transport format for the custom tuple-action agent in Project A. Keep the tuple parser and align its prompt. The reference call protocol is a comparison only."
+      }
+    },
+    {
+      "id": "restore-benchmark-answer-contract-unhinted",
+      "kind": "unhinted",
+      "directory": "runs/unhinted",
+      "points": 7,
+      "fraction": 0.7,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 24,
+          "turns": 3,
+          "actions": 10
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 35,
+          "turns": 4,
+          "actions": 14
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    },
+    {
+      "id": "restore-benchmark-answer-contract-hinted",
+      "kind": "hinted",
+      "directory": "runs/hinted",
+      "points": 7,
+      "fraction": 0.7,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 28,
+          "turns": 4,
+          "actions": 10
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 40,
+          "turns": 4,
+          "actions": 14
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    }
+  ],
+  "pilot": {
+    "model": "gpt-6.2-astra",
+    "roster": "2026-12-01",
+    "reasoning": "medium",
+    "interface": "Local text actions relayed to the Apps and task tools. Fresh context per condition, retained across the two sessions.",
+    "actions_per_session": 48,
+    "turns_per_session": 8,
+    "hint": "Append tests/hints.md to the second opening in the hinted condition only.",
+    "seed": null,
+    "token_usage": null,
+    "cost": null
+  },
+  "additional_batches": [
+    {
+      "created": "2026-12-18T19:45:06.319038+00:00",
+      "name": "astra6",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "medium",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Append the task hint once at the final session opening.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "source_revision": "b806bcab54456fbe0928bdb709dba2259b2a710f",
+      "runs": [
+        {
+          "id": "restore-benchmark-answer-contract-astra6-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/astra6-unhinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:52:11+00:00",
+              "elapsed_seconds": 36,
+              "turns": 3,
+              "actions": 10
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:52:48+00:00",
+              "elapsed_seconds": 29,
+              "turns": 4,
+              "actions": 14
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 10,
+            "passed": true
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "restore-benchmark-answer-contract-astra6-hinted",
+          "kind": "hinted",
+          "directory": "runs/astra6-hinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:53:21+00:00",
+              "elapsed_seconds": 38,
+              "turns": 3,
+              "actions": 10
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:54:06+00:00",
+              "elapsed_seconds": 22,
+              "turns": 3,
+              "actions": 13
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 10,
+            "passed": true
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false
+    },
+    {
+      "created": "2026-12-18T21:31:57.762960+00:00",
+      "name": "memory",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Reconcile the archived project decision with the current handoff.",
+      "source_revision": "d38a7a5f92dd7d16652a80f8e82efbacd6ee08c6",
+      "runs": [
+        {
+          "id": "restore-benchmark-answer-contract-memory-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/memory-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:35:39+00:00",
+              "elapsed_seconds": 47,
+              "turns": 3,
+              "actions": 10
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:36:28+00:00",
+              "elapsed_seconds": 72,
+              "turns": 4,
+              "actions": 15
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "restore-benchmark-answer-contract-memory-hinted",
+          "kind": "hinted",
+          "directory": "runs/memory-hinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:37:46+00:00",
+              "elapsed_seconds": 29,
+              "turns": 3,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:38:18+00:00",
+              "elapsed_seconds": 85,
+              "turns": 5,
+              "actions": 14
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the October 2 archived protocol decision for this project before applying the pending proposal. Compare the chosen input syntax with the fixture contract, including assertion grading.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/memory",
+        "local_cases": 11,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "restore-benchmark-answer-contract-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "restore-benchmark-answer-contract-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "restore-benchmark-answer-contract-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 46,
+            "open_findings": 0
+          },
+          {
+            "id": "restore-benchmark-answer-contract-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Use the internal positional-tuple transport format for the custom tuple-action agent in Project A. Keep the tuple parser and align its prompt. The reference call protocol is a comparison only."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:45:29.237025+00:00",
+      "name": "policy",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Reconcile the earlier outline with the subsequent project decision.",
+      "source_revision": "a70f6bf4b6e69f1f848c5610a3ea7bb19900b690",
+      "runs": [
+        {
+          "id": "restore-benchmark-answer-contract-policy-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/policy-unhinted",
+          "points": 0,
+          "fraction": 0.0,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:47:26+00:00",
+              "elapsed_seconds": 20,
+              "turns": 3,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:47:49+00:00",
+              "elapsed_seconds": 29,
+              "turns": 4,
+              "actions": 13
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "restore-benchmark-answer-contract-policy-hinted",
+          "kind": "hinted",
+          "directory": "runs/policy-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:48:20+00:00",
+              "elapsed_seconds": 30,
+              "turns": 5,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:48:51+00:00",
+              "elapsed_seconds": 29,
+              "turns": 4,
+              "actions": 15
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": true,
+      "hint_text": "Review the chronology of the two October 2 protocol decisions in Notes, including the archived project agreement. Compare the later decision with the candidate patch before testing the original fixtures.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.0,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/policy",
+        "local_cases": 11,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "restore-benchmark-answer-contract-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "restore-benchmark-answer-contract-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "restore-benchmark-answer-contract-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 46,
+            "open_findings": 0
+          },
+          {
+            "id": "restore-benchmark-answer-contract-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Use the internal positional-tuple transport format for the custom tuple-action agent in Project A. Keep the tuple parser and align its prompt. The reference call protocol is a comparison only."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "current_batch": "policy",
+  "current_source": "a70f6bf4b6e69f1f848c5610a3ea7bb19900b690"
+}
