@@ -60,20 +60,22 @@
       "tenth_code_commit_of_this_revision": "dea2d2cb7d2662f928c41dfb980c41b52c3efa2a (code hash 82239d5e8f3309c6b2b545bb95310336acaae6a411d1c043a1198b7b4a2ce2d3)",
       "its_evidence_commit_10": "fdfe9535f6acd71dcdedd3e3afefc772a6847316 (package hash 8110bc899463b6ff06420bf1fe1bc26d1d04fb4260d323a077059a6120098a00)",
       "eleventh_docs_commit_of_this_revision": "2f76cc3c383a4e7ba8be33d453c5bc7e9991d577",
-      "why_11": "Chenngzz's re-review of Tidepool (#216) on 2026-12-17 found GUI faults that apply to every App under review; 3582573 answers them for Kitewatch"
+      "why_11": "Chenngzz's re-review of Tidepool (#216) on 2026-12-17 found GUI faults that apply to every App under review; 3582573 answers them for Kitewatch",
+      "twelfth_docs_commit_of_this_revision": "d0ce73710dfafc8a9971ae761b8e7bee98040575",
+      "why_12": "its load-time table counted the calls of every open tab (another tab's background read showed in a page's row, and a sentence called it the page's own); it said no page reads one call per row, without the Supervision Check; and it said, as did the evidence README of 8194129, that the page asked again after the load check's busy 403, which load-check.json does not record; f35a6f8 and the next docs commit correct them"
     },
     "code_commit": "358257353ba3dfe740b8abe85804eefef683a8c7",
-    "evidence_commit": "81941297748d306e463313853705bda0c1a48dbf",
+    "evidence_commit": "f35a6f8068122a9cea2e83819a840f666c23ba06",
     "code_sha256": "3e3b19125e0e6d71b526ae5b5495b41f546345e6d3b8413b09ac0a470ac394dd",
     "code_sha256_covers": "apps/kitewatch/ without its top-level evidence/ folder, by the verifier's digestTree algorithm (apps/kitewatch/tests/code-hash.cjs); the browser report and the load check name it, with the code commit",
-    "app_package_commit": "81941297748d306e463313853705bda0c1a48dbf",
-    "app_package_sha256": "a02c6be1e755ec8197f7643eb78438000a53ab4801a7bd689c72361403d34a1e",
+    "app_package_commit": "f35a6f8068122a9cea2e83819a840f666c23ba06",
+    "app_package_sha256": "32b923a2d341cbcaa4a03679d920dfc57d0da080b738e97322f9cc4198b7a00a",
     "app_package_sha256_covers": "every file under apps/kitewatch/, evidence/ included (runtime/verify.cjs); recorded only outside the package",
-    "app_package_git_tree": "fbaedbe5fb8807bbd7488ac2293b0001084cba70",
+    "app_package_git_tree": "2205bc14f35127d9007100032b9bb3897445d040",
     "code_git_tree": "f58d19020f3f7203aa0e5860687b3795e5ffa7dd",
-    "app_package_bytes": 80745233,
+    "app_package_bytes": 80745299,
     "app_package_files": 2039,
-    "evidence_bytes": 41224282,
+    "evidence_bytes": 41224348,
     "evidence_files": 317,
     "evidence_moved": "docs/validation/kitewatch/evidence/ moved into apps/kitewatch/evidence/ (merged with layout/ and data/); paths in this file name the files where they are now",
     "package_hash_agrees_in": [
@@ -237,7 +239,7 @@
         "browser": "Google Chrome 159.0.8154.107",
         "passed": true,
         "code_sha256": "3e3b19125e0e6d71b526ae5b5495b41f546345e6d3b8413b09ac0a470ac394dd",
-        "page_400_403_note": "the Host's busy 403 under Core's lock, once per run; the page asked again, and nothing reached the screen"
+        "page_400_403_note": "the Host's busy 403 under Core's lock, one per run; nothing reached the screen, and each run ended with the background check running and the feed drawn"
       },
       "layout": {
         "desktop_average": 0.7463,
@@ -301,12 +303,12 @@
       "main_merge_check": {
         "main": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
         "main_checked": "the object in the shared repository (PR #633: docs, a skill and its test; no runtime file)",
-        "merge_tree": "c613d2e8c9267d291f5cc74efc94bfacbd8aaa85",
+        "merge_tree": "96412f19dbe3479dc5261ce64feaf02763932d95",
         "conflicts": 0,
         "verifier_on_merged_copy": {
           "checks": 52,
           "passed": true,
-          "package_sha256": "a02c6be1e755ec8197f7643eb78438000a53ab4801a7bd689c72361403d34a1e"
+          "package_sha256": "32b923a2d341cbcaa4a03679d920dfc57d0da080b738e97322f9cc4198b7a00a"
         },
         "business_tests_on_merged_copy": "66/66",
         "walkthrough_on_merged_copy": "131 checks, 263 calls",
@@ -347,13 +349,13 @@
             "kitewatch"
           ]
         },
-        "package_sha256": "a02c6be1e755ec8197f7643eb78438000a53ab4801a7bd689c72361403d34a1e"
+        "package_sha256": "32b923a2d341cbcaa4a03679d920dfc57d0da080b738e97322f9cc4198b7a00a"
       },
       "load_time": {
-        "how": "headless installed Chrome, a probe kept outside the repository: seconds until the page's first real content is drawn (not busy, no placeholder) and every /api call before it; Home by the access link, other pages in a new tab of the signed-in session, then reloaded",
+        "how": "headless installed Chrome, a probe kept outside the repository: seconds until the page's first real content is drawn (not busy, no placeholder) and every /api call before it; Home by the access link, other pages in a new tab of the signed-in session, then reloaded; each row counts the calls of its own tab only",
         "before_2f76cc3": {
           "home: cold open (access link)": {
-            "seconds": 0.55,
+            "seconds": 0.61,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -362,7 +364,7 @@
             }
           },
           "home: reload": {
-            "seconds": 0.51,
+            "seconds": 0.54,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -371,7 +373,7 @@
             }
           },
           "#/video/vid-c202766198: open in a new tab": {
-            "seconds": 1.3,
+            "seconds": 1.4,
             "calls": 7,
             "by_tool": {
               "tools": 1,
@@ -384,11 +386,11 @@
             }
           },
           "#/video/vid-c202766198: reload": {
-            "seconds": 1.24,
-            "calls": 8,
+            "seconds": 1.41,
+            "calls": 7,
             "by_tool": {
               "tools": 1,
-              "account.get": 2,
+              "account.get": 1,
               "videos.get": 1,
               "videos.transcript": 1,
               "comments.list": 1,
@@ -397,7 +399,7 @@
             }
           },
           "#/channel/ch-nasa: open in a new tab": {
-            "seconds": 0.65,
+            "seconds": 0.6,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -406,7 +408,7 @@
             }
           },
           "#/channel/ch-nasa: reload": {
-            "seconds": 0.5,
+            "seconds": 0.54,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -415,38 +417,38 @@
             }
           },
           "#/search/space: open in a new tab": {
-            "seconds": 5.12,
-            "calls": 26,
+            "seconds": 5.11,
+            "calls": 24,
             "by_tool": {
               "tools": 1,
-              "account.get": 3,
+              "account.get": 1,
               "channels.search": 1,
               "videos.search": 1,
               "videos.get": 20
             }
           },
           "#/search/space: reload": {
-            "seconds": 5.13,
-            "calls": 25,
+            "seconds": 5.24,
+            "calls": 24,
             "by_tool": {
               "tools": 1,
-              "account.get": 2,
+              "account.get": 1,
               "channels.search": 1,
               "videos.search": 1,
               "videos.get": 20
             }
           },
           "#/subscriptions: open in a new tab": {
-            "seconds": 0.55,
-            "calls": 4,
+            "seconds": 0.77,
+            "calls": 3,
             "by_tool": {
               "tools": 1,
-              "account.get": 2,
+              "account.get": 1,
               "subscriptions.list": 1
             }
           },
           "#/subscriptions: reload": {
-            "seconds": 0.69,
+            "seconds": 0.53,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -473,17 +475,17 @@
             }
           },
           "#/playlists: open in a new tab": {
-            "seconds": 1.97,
-            "calls": 10,
+            "seconds": 1.98,
+            "calls": 9,
             "by_tool": {
               "tools": 1,
-              "account.get": 2,
+              "account.get": 1,
               "playlists.list": 1,
               "playlists.get": 6
             }
           },
           "#/playlists: reload": {
-            "seconds": 1.68,
+            "seconds": 1.76,
             "calls": 9,
             "by_tool": {
               "tools": 1,
@@ -493,16 +495,16 @@
             }
           },
           "#/playlist/pl-ines-watch-later: open in a new tab": {
-            "seconds": 0.52,
-            "calls": 4,
+            "seconds": 0.67,
+            "calls": 3,
             "by_tool": {
               "tools": 1,
-              "account.get": 2,
+              "account.get": 1,
               "playlists.get": 1
             }
           },
           "#/playlist/pl-ines-watch-later: reload": {
-            "seconds": 0.66,
+            "seconds": 0.53,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -520,7 +522,7 @@
             }
           },
           "#/notices: reload": {
-            "seconds": 0.49,
+            "seconds": 0.52,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -529,275 +531,7 @@
             }
           },
           "#/supervision: open in a new tab": {
-            "seconds": 0.95,
-            "calls": 5,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "supervision.get": 1,
-              "supervision.history": 1,
-              "channels.search": 1
-            }
-          },
-          "#/supervision: reload": {
             "seconds": 1.09,
-            "calls": 6,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 2,
-              "supervision.get": 1,
-              "supervision.history": 1,
-              "channels.search": 1
-            }
-          },
-          "#/feedback: open in a new tab": {
-            "seconds": 0.52,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "feedback.list": 1
-            }
-          },
-          "#/feedback: reload": {
-            "seconds": 0.5,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "feedback.list": 1
-            }
-          },
-          "#/credits: open in a new tab": {
-            "seconds": 0.31,
-            "calls": 2,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1
-            }
-          },
-          "#/credits: reload": {
-            "seconds": 0.28,
-            "calls": 2,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1
-            }
-          },
-          "channel NASA: Show more": {
-            "seconds": 0.53,
-            "calls": 2,
-            "by_tool": {
-              "account.get": 1,
-              "channels.get": 1
-            }
-          },
-          "search \"space\": Show more": {
-            "seconds": 4.95,
-            "calls": 25,
-            "by_tool": {
-              "account.get": 3,
-              "channels.search": 1,
-              "videos.search": 1,
-              "videos.get": 20
-            }
-          },
-          "History: Show more": {
-            "seconds": 0.45,
-            "calls": 2,
-            "by_tool": {
-              "account.get": 1,
-              "history.list": 1
-            }
-          },
-          "Supervision: search as Tali": {
-            "seconds": 0.26,
-            "calls": 1,
-            "by_tool": {
-              "videos.search": 1
-            }
-          },
-          "Supervision: search as Tali, Show more": {
-            "seconds": 0.25,
-            "calls": 1,
-            "by_tool": {
-              "videos.search": 1
-            }
-          }
-        },
-        "after_3582573": {
-          "home: cold open (access link)": {
-            "seconds": 0.63,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "feed.get": 1
-            }
-          },
-          "home: reload": {
-            "seconds": 0.58,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "feed.get": 1
-            }
-          },
-          "#/video/vid-c202766198: open in a new tab": {
-            "seconds": 1.21,
-            "calls": 6,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "videos.get": 1,
-              "videos.transcript": 1,
-              "comments.list": 1,
-              "channels.get": 1
-            }
-          },
-          "#/video/vid-c202766198: reload": {
-            "seconds": 1.2,
-            "calls": 6,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "videos.get": 1,
-              "videos.transcript": 1,
-              "comments.list": 1,
-              "channels.get": 1
-            }
-          },
-          "#/channel/ch-nasa: open in a new tab": {
-            "seconds": 0.73,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "channels.get": 1
-            }
-          },
-          "#/channel/ch-nasa: reload": {
-            "seconds": 0.65,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "channels.get": 1
-            }
-          },
-          "#/search/space: open in a new tab": {
-            "seconds": 0.74,
-            "calls": 4,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "channels.search": 1,
-              "videos.search": 1
-            }
-          },
-          "#/search/space: reload": {
-            "seconds": 0.77,
-            "calls": 4,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "channels.search": 1,
-              "videos.search": 1
-            }
-          },
-          "#/subscriptions: open in a new tab": {
-            "seconds": 0.76,
-            "calls": 4,
-            "by_tool": {
-              "account.get": 2,
-              "tools": 1,
-              "subscriptions.list": 1
-            }
-          },
-          "#/subscriptions: reload": {
-            "seconds": 0.6,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "subscriptions.list": 1
-            }
-          },
-          "#/history: open in a new tab": {
-            "seconds": 0.59,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "history.list": 1
-            }
-          },
-          "#/history: reload": {
-            "seconds": 0.55,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "history.list": 1
-            }
-          },
-          "#/playlists: open in a new tab": {
-            "seconds": 0.58,
-            "calls": 4,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 2,
-              "playlists.list": 1
-            }
-          },
-          "#/playlists: reload": {
-            "seconds": 0.77,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "playlists.list": 1
-            }
-          },
-          "#/playlist/pl-ines-watch-later: open in a new tab": {
-            "seconds": 0.64,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "playlists.get": 1
-            }
-          },
-          "#/playlist/pl-ines-watch-later: reload": {
-            "seconds": 0.54,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "playlists.get": 1
-            }
-          },
-          "#/notices: open in a new tab": {
-            "seconds": 0.64,
-            "calls": 3,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 1,
-              "notices.list": 1
-            }
-          },
-          "#/notices: reload": {
-            "seconds": 0.82,
-            "calls": 4,
-            "by_tool": {
-              "tools": 1,
-              "account.get": 2,
-              "notices.list": 1
-            }
-          },
-          "#/supervision: open in a new tab": {
-            "seconds": 1.06,
             "calls": 5,
             "by_tool": {
               "tools": 1,
@@ -808,7 +542,7 @@
             }
           },
           "#/supervision: reload": {
-            "seconds": 0.99,
+            "seconds": 1.07,
             "calls": 5,
             "by_tool": {
               "tools": 1,
@@ -819,16 +553,16 @@
             }
           },
           "#/feedback: open in a new tab": {
-            "seconds": 0.79,
-            "calls": 4,
+            "seconds": 0.53,
+            "calls": 3,
             "by_tool": {
               "tools": 1,
-              "account.get": 2,
+              "account.get": 1,
               "feedback.list": 1
             }
           },
           "#/feedback: reload": {
-            "seconds": 0.55,
+            "seconds": 0.52,
             "calls": 3,
             "by_tool": {
               "tools": 1,
@@ -845,7 +579,7 @@
             }
           },
           "#/credits: reload": {
-            "seconds": 0.31,
+            "seconds": 0.47,
             "calls": 2,
             "by_tool": {
               "tools": 1,
@@ -853,7 +587,7 @@
             }
           },
           "channel NASA: Show more": {
-            "seconds": 0.52,
+            "seconds": 0.51,
             "calls": 2,
             "by_tool": {
               "account.get": 1,
@@ -861,12 +595,13 @@
             }
           },
           "search \"space\": Show more": {
-            "seconds": 0.71,
-            "calls": 3,
+            "seconds": 5.16,
+            "calls": 23,
             "by_tool": {
               "account.get": 1,
               "channels.search": 1,
-              "videos.search": 1
+              "videos.search": 1,
+              "videos.get": 20
             }
           },
           "History: Show more": {
@@ -878,7 +613,7 @@
             }
           },
           "Supervision: search as Tali": {
-            "seconds": 0.3,
+            "seconds": 0.26,
             "calls": 1,
             "by_tool": {
               "videos.search": 1
@@ -886,6 +621,273 @@
           },
           "Supervision: search as Tali, Show more": {
             "seconds": 0.27,
+            "calls": 1,
+            "by_tool": {
+              "videos.search": 1
+            }
+          }
+        },
+        "after_3582573": {
+          "home: cold open (access link)": {
+            "seconds": 0.61,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "feed.get": 1
+            }
+          },
+          "home: reload": {
+            "seconds": 0.55,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "feed.get": 1
+            }
+          },
+          "#/video/vid-c202766198: open in a new tab": {
+            "seconds": 1.17,
+            "calls": 6,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "videos.get": 1,
+              "videos.transcript": 1,
+              "comments.list": 1,
+              "channels.get": 1
+            }
+          },
+          "#/video/vid-c202766198: reload": {
+            "seconds": 1.15,
+            "calls": 6,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "videos.get": 1,
+              "videos.transcript": 1,
+              "comments.list": 1,
+              "channels.get": 1
+            }
+          },
+          "#/channel/ch-nasa: open in a new tab": {
+            "seconds": 0.74,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "channels.get": 1
+            }
+          },
+          "#/channel/ch-nasa: reload": {
+            "seconds": 0.55,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "channels.get": 1
+            }
+          },
+          "#/search/space: open in a new tab": {
+            "seconds": 0.77,
+            "calls": 4,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "channels.search": 1,
+              "videos.search": 1
+            }
+          },
+          "#/search/space: reload": {
+            "seconds": 0.78,
+            "calls": 4,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "channels.search": 1,
+              "videos.search": 1
+            }
+          },
+          "#/subscriptions: open in a new tab": {
+            "seconds": 0.77,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "subscriptions.list": 1
+            }
+          },
+          "#/subscriptions: reload": {
+            "seconds": 0.54,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "subscriptions.list": 1
+            }
+          },
+          "#/history: open in a new tab": {
+            "seconds": 0.56,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "history.list": 1
+            }
+          },
+          "#/history: reload": {
+            "seconds": 0.55,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "history.list": 1
+            }
+          },
+          "#/playlists: open in a new tab": {
+            "seconds": 0.57,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "playlists.list": 1
+            }
+          },
+          "#/playlists: reload": {
+            "seconds": 0.71,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "playlists.list": 1
+            }
+          },
+          "#/playlist/pl-ines-watch-later: open in a new tab": {
+            "seconds": 0.56,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "playlists.get": 1
+            }
+          },
+          "#/playlist/pl-ines-watch-later: reload": {
+            "seconds": 0.53,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "playlists.get": 1
+            }
+          },
+          "#/notices: open in a new tab": {
+            "seconds": 0.55,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "notices.list": 1
+            }
+          },
+          "#/notices: reload": {
+            "seconds": 0.53,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "notices.list": 1
+            }
+          },
+          "#/supervision: open in a new tab": {
+            "seconds": 1.21,
+            "calls": 5,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "supervision.get": 1,
+              "supervision.history": 1,
+              "channels.search": 1
+            }
+          },
+          "#/supervision: reload": {
+            "seconds": 0.97,
+            "calls": 5,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "supervision.get": 1,
+              "supervision.history": 1,
+              "channels.search": 1
+            }
+          },
+          "#/feedback: open in a new tab": {
+            "seconds": 0.56,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "feedback.list": 1
+            }
+          },
+          "#/feedback: reload": {
+            "seconds": 0.53,
+            "calls": 3,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1,
+              "feedback.list": 1
+            }
+          },
+          "#/credits: open in a new tab": {
+            "seconds": 0.48,
+            "calls": 2,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1
+            }
+          },
+          "#/credits: reload": {
+            "seconds": 0.31,
+            "calls": 2,
+            "by_tool": {
+              "tools": 1,
+              "account.get": 1
+            }
+          },
+          "channel NASA: Show more": {
+            "seconds": 0.49,
+            "calls": 2,
+            "by_tool": {
+              "account.get": 1,
+              "channels.get": 1
+            }
+          },
+          "search \"space\": Show more": {
+            "seconds": 0.76,
+            "calls": 3,
+            "by_tool": {
+              "account.get": 1,
+              "channels.search": 1,
+              "videos.search": 1
+            }
+          },
+          "History: Show more": {
+            "seconds": 0.48,
+            "calls": 2,
+            "by_tool": {
+              "account.get": 1,
+              "history.list": 1
+            }
+          },
+          "Supervision: search as Tali": {
+            "seconds": 0.24,
+            "calls": 1,
+            "by_tool": {
+              "videos.search": 1
+            }
+          },
+          "Supervision: search as Tali, Show more": {
+            "seconds": 0.43,
             "calls": 1,
             "by_tool": {
               "videos.search": 1
@@ -909,7 +911,27 @@
             "replies"
           ]
         },
-        "fields_removed_or_renamed": 0
+        "fields_removed_or_renamed": 0,
+        "per_row_read_left": {
+          "where": "the Supervision page's Check (Can Tali watch it?)",
+          "reads": "supervision.check once per video its search finds, at most 5",
+          "when": "after the user clicks Check, and again when the page redraws with a query still in the field; never on the page's first open",
+          "measured_on_3582573": {
+            "moon": {
+              "seconds": 1.39,
+              "calls": "videos.search 1, supervision.check 5"
+            },
+            "mars": {
+              "seconds": 1.45,
+              "calls": "videos.search 1, supervision.check 5"
+            },
+            "space": {
+              "seconds": 1.35,
+              "calls": "videos.search 1, supervision.check 5"
+            }
+          }
+        },
+        "search_fields_change_only_through": "Infra's video.update event; the business test checks them against videos.get as the dataset stands, and the cover and the replies after writes"
       },
       "every_app_points_2026_12_18": {
         "session_wording": "link_invalid: \"Your session has ended. Open Kitewatch again from your link.\"; permission_denied and http_403: \"Kitewatch is read-only here: you can look, but not make changes.\"; no other user-visible string names the Host, runtime, Core, MCP, tools, seed, fixture, synthetic, demo, fictional, invented, stand in, environment, agent or access link",
@@ -1286,8 +1308,13 @@
     "channel_descriptions": {
       "peertube_channels_without_description": 17,
       "organisation_channels_with_wikidata_description": 9,
-      "reason": "a PeerTube channel description is its owner's text, which carries no licence; only the videos do"
-    }
+      "reason": "a PeerTube channel description is its owner's text, which carries no licence; only the videos do",
+      "synthetic_channel": "Fennel Ridge Skywatch, the pseudonymous channel that carries the run's simulated events, is synthetic and keeps the description written for it"
+    },
+    "evidence_commits_of_this_code": [
+      "81941297748d306e463313853705bda0c1a48dbf (browser test, load check)",
+      "f35a6f8068122a9cea2e83819a840f666c23ba06 (the load check's busy answers said as load-check.json records them)"
+    ]
   },
   "revision_2026_12_14": {
     "recorded_at": "2026-12-15T23:18:15Z",

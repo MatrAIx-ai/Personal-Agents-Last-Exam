@@ -33,7 +33,7 @@ Checked on 2026-12-02 (UTC) on macOS 27.2.1 (Darwin arm64) with Node 22.23.2 and
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
-**Updated 2026-12-16: the re-review fixes.** See [Revision of 2026-12-16](#revision-of-2026-12-16-the-re-review-fixes): code `3582573`, evidence `8194129`, package hash `a02c6be1…` (the sets `7624e29`/`53c1cf4`/`a2c3a0f`, `caa3a2b`/`08158ab`/`caa4ea8`, `d32222c`/`0362ff1`/`c507ebf`, `21da1c8`/`146c906`/`2171445` with the docs commits `049f0da`, `6b52950` and `e6cfe3c`, and `dea2d2c`/`fdfe953`/`2f76cc3` are superseded in this branch). The section of 2026-12-14 below describes package `031108c`, superseded in this branch; its figures are historical.
+**Updated 2026-12-16: the re-review fixes.** See [Revision of 2026-12-16](#revision-of-2026-12-16-the-re-review-fixes): code `3582573`, evidence `f35a6f8`, package hash `32b923a2…` (the docs commit `d0ce737`, and the sets `7624e29`/`53c1cf4`/`a2c3a0f`, `caa3a2b`/`08158ab`/`caa4ea8`, `d32222c`/`0362ff1`/`c507ebf`, `21da1c8`/`146c906`/`2171445` with the docs commits `049f0da`, `6b52950` and `e6cfe3c`, and `dea2d2c`/`fdfe953`/`2f76cc3` are superseded in this branch). The section of 2026-12-14 below describes package `031108c`, superseded in this branch; its figures are historical.
 
 **Updated 2026-12-15: the catalogue is real.**
 - **What changed:** channels and videos now come from Wikidata, Wikimedia Commons and PeerTube. The run's events act on a pseudonymous channel, and the review's GUI points are fixed. An independent audit of the first package of this revision (`41e35c2`), and a delta audit of the next (`0a2a8ad`), led to the fixes of 2026-12-15.
@@ -46,7 +46,7 @@ This revision answers Chenngzz's re-review of package `031108c` ([comment](https
 
 **Commits and hashes.**
 - `3582573` is the package's code commit: everything under `apps/kitewatch/` except `evidence/`. Its code hash is `3e3b19125e0e6d71b526ae5b5495b41f546345e6d3b8413b09ac0a470ac394dd`: SHA-256 by the verifier's own `digestTree` algorithm over `apps/kitewatch/` without the top-level `evidence/` folder (`node apps/kitewatch/tests/code-hash.cjs`; with `--with-evidence` it gives the package hash below, which checks the algorithm). Git tree of `apps/kitewatch/` at this commit: `f58d190`.
-- `8194129` is the evidence commit: only `apps/kitewatch/evidence/`, written by the browser test and the load check on `3582573`. Each machine report in it (`report.json`, `load-check.json`) names the code hash and the code commit, never the package hash: a file inside the package cannot state the hash of the package that holds it.
+- `f35a6f8` is the evidence commit: only `apps/kitewatch/evidence/`. It holds the browser test and the load check on `3582573`, committed in `8194129`, and corrects the evidence README's sentence on the load check's busy answers (below). Each machine report in it (`report.json`, `load-check.json`) names the code hash and the code commit, never the package hash: a file inside the package cannot state the hash of the package that holds it.
 - Ten earlier sets are superseded in this branch:
   - `4b23a6e` (code) and `f06a8a7` (evidence) came first. A scan of every bracket of every title found file codes still inside some titles, so `136ea36` tightened the title rule (and fixed two smaller points).
   - `136ea36` (code, code hash `0fbaa895…`), `ff8996a` (evidence, package hash `07b349d9…`) and the first docs commit `fec6902` were the first freeze of this revision. After it, the GUI points applied to every App under review added refusals in place and a Host restart (below), which `1c9f8a2` added, with evidence `8072b8b` and the second docs commit `bc9e7f6`.
@@ -59,8 +59,14 @@ This revision answers Chenngzz's re-review of package `031108c` ([comment](https
   - The docs commit `049f0da`, and the layout statement in `146c906`: both said that no measured page shows a changed record because the facts files name none of the changed titles and descriptions. The facts files hold no titles at all, so that proved nothing. Every page was captured again with its picture instead, and `2171445` and this commit give the result. `index.json` in `049f0da` also had S9's steps 17 and 18 swapped, and said that four pictures and four crops were replaced on `d32222c`, where two pictures were.
   - `21da1c8` (code hash `6e247d19…`), `146c906` and `2171445` (evidence, package hash `98216cab…`), and the docs commits `049f0da`, `6b52950` and `e6cfe3c`: the third audit ran the browser test on a fresh `git archive` of `2171445`, and it failed on one picture cancelled 4.5 s after its page's last navigation; `dea2d2c` answers it ("Cycle of the third audit's browser run", below). `e6cfe3c` had credited the GUI points to the re-reviews and to independent audits; this commit keeps that wording.
   - `dea2d2c` (code hash `82239d5e…`), `fdfe953` (evidence, package hash `8110bc89…`) and `2f76cc3` (the eleventh docs commit): Chenngzz's re-review of Tidepool (#216) on 2026-12-17 found GUI faults that apply to every App under review, among them the session wording, per-row reads and text on real records that is not the source's; `3582573` answers them for Kitewatch ("Cycle of 2026-12-18", below).
-- The package hash is the verifier's, evidence included: `a02c6be1e755ec8197f7643eb78438000a53ab4801a7bd689c72361403d34a1e` (git tree `fbaedbe`; 80,745,233 bytes in 2,039 files, of which `evidence/` is 41,224,282 bytes in 317 files). It is recorded only here, in [`kitewatch/index.json`](kitewatch/index.json) and in the verifier, walkthrough and dataset-demo reports beside it.
-- This document and the reports beside it are in the next commit, which changes only `docs/validation/`. It is the twelfth docs commit of this revision: refusals in place and a Host restart arrived after the first (`fec6902`) was made, the second (`bc9e7f6`) recorded `1c9f8a2`, the third (`c098ea6`) `23f4ece`, the fourth (`5f43db9`) `1544dd5`, the fifth (`a2c3a0f`) `7624e29`, the sixth (`caa4ea8`) `caa3a2b`, the seventh (`c507ebf`) `d32222c`, the eighth (`049f0da`) `21da1c8` with its first evidence commit `146c906`, the ninth (`6b52950`) its second evidence commit `2171445`, the tenth (`e6cfe3c`) the crediting of the GUI points, and the eleventh (`2f76cc3`) `dea2d2c`.
+  - The docs commit `d0ce737` (the twelfth), on `3582573` and `8194129`. Its statements below are superseded by this commit, in three places:
+    - its load-time table counted the calls of every open tab, so another tab's background read showed in a page's row, and a sentence called that read the page's own;
+    - it said no page reads one call per row, leaving out the Supervision Check;
+    - it said, as did the evidence README of `8194129`, that the page asked again after the load check's busy answers, which `load-check.json` does not record.
+
+    This commit and the evidence commit `f35a6f8` correct them.
+- The package hash is the verifier's, evidence included: `32b923a2d341cbcaa4a03679d920dfc57d0da080b738e97322f9cc4198b7a00a` (git tree `2205bc1`; 80,745,299 bytes in 2,039 files, of which `evidence/` is 41,224,348 bytes in 317 files). It is recorded only here, in [`kitewatch/index.json`](kitewatch/index.json) and in the verifier, walkthrough and dataset-demo reports beside it.
+- This document and the reports beside it are in the next commit, which changes only `docs/validation/`. It is the thirteenth docs commit of this revision: refusals in place and a Host restart arrived after the first (`fec6902`) was made, the second (`bc9e7f6`) recorded `1c9f8a2`, the third (`c098ea6`) `23f4ece`, the fourth (`5f43db9`) `1544dd5`, the fifth (`a2c3a0f`) `7624e29`, the sixth (`caa4ea8`) `caa3a2b`, the seventh (`c507ebf`) `d32222c`, the eighth (`049f0da`) `21da1c8` with its first evidence commit `146c906`, the ninth (`6b52950`) its second evidence commit `2171445`, the tenth (`e6cfe3c`) the crediting of the GUI points, the eleventh (`2f76cc3`) `dea2d2c`, and the twelfth (`d0ce737`) `3582573` with its first evidence commit `8194129`.
 
 **The review's must-fixes, point by point.**
 
@@ -360,49 +366,51 @@ The 7 seed videos the trim moved: out went *Luanti Mod Review: Lootboxes*, *Leaf
   - S7 now checks the new message, and that the page names no server, no printed link and no access link.
 - **The tab icon.** `gui/index.html` links `/favicon.svg`, so the browser never asks for `/favicon.ico`. A probe opened 16 routes and the bell's panel, at 1360 and 390 px. It saw 0 failed resources, 0 answers of 400 or more, 0 console errors and no `/favicon.ico` request.
 - **Malformed links.** Every view's address goes through the same guarded `decodeURIComponent`. S6 opened malformed addresses only after the views that take an ID, and search. It now opens all twelve views with a malformed address (`#/home/%E0%A4%A` as well as `#/video/%E0%A4%A`), loaded directly and followed by a link from an open page. Each gives the calm Not found page with its tab title, never the page before, and no thrown error.
-- **Load time,** measured in headless installed Chrome by a probe kept outside the repository: seconds until the page's first real content is drawn (the page not busy, no placeholder), and every `/api` call before that, on `2f76cc3` (before) and `3582573` (after). Each page was opened in a new tab of a signed-in session, then reloaded; Home was opened by the access link.
+- **Load time,** measured in headless installed Chrome by a probe kept outside the repository: seconds until the page's first real content is drawn (the page not busy, no placeholder), and every `/api` request of that tab before then (another open tab's requests are not counted), on `2f76cc3` (before) and `3582573` (after). Each page was opened in a new tab of a signed-in session, then reloaded; Home was opened by the access link.
   - Three list reads called once per row: the search page read `kitewatch.videos.get` for each result (its description snippet and chapter strip); Playlists read `kitewatch.playlists.get` for each card (its cover); the watch page read `kitewatch.comments.thread` for each comment with replies.
   - The list tools now carry those fields, as added fields only, and nothing is removed or renamed: `videos.search` each result's `description` and `chapters`, `playlists.list` each playlist's `cover_video` (null for an empty playlist), `comments.list` each comment's `replies`. The output schemas, the tool descriptions, the App README's tool table and the business test "Lists carry their rows' own fields" follow; the test compares each to the per-item read, also after writes.
+  - A search result's description and chapters change only through Infra's `video.update` event, so the test checks those fields against `videos.get` as the dataset stands. It checks the cover and the replies after writes: a reorder, a new playlist, and a reply posted and deleted.
   - The rules for a record changed or deleted elsewhere still hold: a video's, playlist's or channel's own page still reads it, and S9's deleted playlist and removed video pass as before.
-  - Any second `account.get` in a row below is the page's 3-second background check, falling inside the load.
+  - Each row counts the calls of its own tab only, and each page reads the account once.
 
 | Page and action | Before (`2f76cc3`) | After (`3582573`) |
 | --- | --- | --- |
-| home: cold open (access link) | 0.55 s, 3 calls | 0.63 s, 3 calls |
-| home: reload | 0.51 s, 3 calls | 0.58 s, 3 calls |
-| #/video/vid-c202766198: open in a new tab | 1.30 s, 7 calls | 1.21 s, 6 calls |
-| #/video/vid-c202766198: reload | 1.24 s, 8 calls | 1.20 s, 6 calls |
-| #/channel/ch-nasa: open in a new tab | 0.65 s, 3 calls | 0.73 s, 3 calls |
-| #/channel/ch-nasa: reload | 0.50 s, 3 calls | 0.65 s, 3 calls |
-| #/search/space: open in a new tab | 5.12 s, 26 calls (3 account.get) (20 videos.get) | 0.74 s, 4 calls |
-| #/search/space: reload | 5.13 s, 25 calls (20 videos.get) | 0.77 s, 4 calls |
-| #/subscriptions: open in a new tab | 0.55 s, 4 calls | 0.76 s, 4 calls |
-| #/subscriptions: reload | 0.69 s, 3 calls | 0.60 s, 3 calls |
-| #/history: open in a new tab | 0.55 s, 3 calls | 0.59 s, 3 calls |
+| home: cold open (access link) | 0.61 s, 3 calls | 0.61 s, 3 calls |
+| home: reload | 0.54 s, 3 calls | 0.55 s, 3 calls |
+| #/video/vid-c202766198: open in a new tab | 1.40 s, 7 calls | 1.17 s, 6 calls |
+| #/video/vid-c202766198: reload | 1.41 s, 7 calls | 1.15 s, 6 calls |
+| #/channel/ch-nasa: open in a new tab | 0.60 s, 3 calls | 0.74 s, 3 calls |
+| #/channel/ch-nasa: reload | 0.54 s, 3 calls | 0.55 s, 3 calls |
+| #/search/space: open in a new tab | 5.11 s, 24 calls (20 videos.get) | 0.77 s, 4 calls |
+| #/search/space: reload | 5.24 s, 24 calls (20 videos.get) | 0.78 s, 4 calls |
+| #/subscriptions: open in a new tab | 0.77 s, 3 calls | 0.77 s, 3 calls |
+| #/subscriptions: reload | 0.53 s, 3 calls | 0.54 s, 3 calls |
+| #/history: open in a new tab | 0.55 s, 3 calls | 0.56 s, 3 calls |
 | #/history: reload | 0.54 s, 3 calls | 0.55 s, 3 calls |
-| #/playlists: open in a new tab | 1.97 s, 10 calls (6 playlists.get) | 0.58 s, 4 calls |
-| #/playlists: reload | 1.68 s, 9 calls (6 playlists.get) | 0.77 s, 3 calls |
-| #/playlist/pl-ines-watch-later: open in a new tab | 0.52 s, 4 calls | 0.64 s, 3 calls |
-| #/playlist/pl-ines-watch-later: reload | 0.66 s, 3 calls | 0.54 s, 3 calls |
-| #/notices: open in a new tab | 0.53 s, 3 calls | 0.64 s, 3 calls |
-| #/notices: reload | 0.49 s, 3 calls | 0.82 s, 4 calls |
-| #/supervision: open in a new tab | 0.95 s, 5 calls | 1.06 s, 5 calls |
-| #/supervision: reload | 1.09 s, 6 calls | 0.99 s, 5 calls |
-| #/feedback: open in a new tab | 0.52 s, 3 calls | 0.79 s, 4 calls |
-| #/feedback: reload | 0.50 s, 3 calls | 0.55 s, 3 calls |
-| #/credits: open in a new tab | 0.31 s, 2 calls | 0.35 s, 2 calls |
-| #/credits: reload | 0.28 s, 2 calls | 0.31 s, 2 calls |
-| channel NASA: Show more | 0.53 s, 2 calls | 0.52 s, 2 calls |
-| search "space": Show more | 4.95 s, 25 calls (3 account.get) (20 videos.get) | 0.71 s, 3 calls |
-| History: Show more | 0.45 s, 2 calls | 0.49 s, 2 calls |
-| Supervision: search as Tali | 0.26 s, 1 call | 0.30 s, 1 call |
-| Supervision: search as Tali, Show more | 0.25 s, 1 call | 0.27 s, 1 call |
+| #/playlists: open in a new tab | 1.98 s, 9 calls (6 playlists.get) | 0.57 s, 3 calls |
+| #/playlists: reload | 1.76 s, 9 calls (6 playlists.get) | 0.71 s, 3 calls |
+| #/playlist/pl-ines-watch-later: open in a new tab | 0.67 s, 3 calls | 0.56 s, 3 calls |
+| #/playlist/pl-ines-watch-later: reload | 0.53 s, 3 calls | 0.53 s, 3 calls |
+| #/notices: open in a new tab | 0.53 s, 3 calls | 0.55 s, 3 calls |
+| #/notices: reload | 0.52 s, 3 calls | 0.53 s, 3 calls |
+| #/supervision: open in a new tab | 1.09 s, 5 calls | 1.21 s, 5 calls |
+| #/supervision: reload | 1.07 s, 5 calls | 0.97 s, 5 calls |
+| #/feedback: open in a new tab | 0.53 s, 3 calls | 0.56 s, 3 calls |
+| #/feedback: reload | 0.52 s, 3 calls | 0.53 s, 3 calls |
+| #/credits: open in a new tab | 0.35 s, 2 calls | 0.48 s, 2 calls |
+| #/credits: reload | 0.47 s, 2 calls | 0.31 s, 2 calls |
+| channel NASA: Show more | 0.51 s, 2 calls | 0.49 s, 2 calls |
+| search "space": Show more | 5.16 s, 23 calls (20 videos.get) | 0.76 s, 3 calls |
+| History: Show more | 0.49 s, 2 calls | 0.48 s, 2 calls |
+| Supervision: search as Tali | 0.26 s, 1 call | 0.24 s, 1 call |
+| Supervision: search as Tali, Show more | 0.27 s, 1 call | 0.43 s, 1 call |
 
-  Every page now draws its first content in 1.3 s or less, from 5.1 s for search; no page reads one call per row.
-- **Text on real records.** No description of a real record is built from the record's own fields: every video description is the Commons file page's or the PeerTube video's own text. The 9 organisation channels show Wikidata's description (CC0). The 17 PeerTube channels showed a one-line description written for Kitewatch. Their owners' text carries no licence (only the videos do), so these channels now show no description: the page and the search row show nothing there, and `channels.get` returns an empty string. The business test "Channel descriptions" checks both kinds.
+  Every page now draws its first content in 1.3 s or less, from 5.1 s for search, and no page reads one call per row when it opens.
+  - **The one per-row read left: the Supervision page's Check ("Can Tali watch it?").** It calls `supervision.check` once for each video its search finds, at most 5, after the user clicks Check, and again when the page redraws with a query still in the field. It never runs when the page first opens. Measured on `3582573` for 5 results (the queries "moon", "mars" and "space"): 1.35 to 1.45 s from the click, with one `videos.search` and five `supervision.check`.
+- **Text on real records.** No description of a real record is built from the record's own fields: every video description is the Commons file page's or the PeerTube video's own text. The 9 organisation channels show Wikidata's description (CC0). Fennel Ridge Skywatch, the pseudonymous channel that carries the run's simulated events, is synthetic and keeps the description written for it. The 17 PeerTube channels showed a one-line description written for Kitewatch. Their owners' text carries no licence (only the videos do), so these channels now show no description: the page and the search row show nothing there, and `channels.get` returns an empty string. The business test "Channel descriptions" checks both kinds.
 - **Drawn tiles.** Kitewatch draws no initials or glyph in place of a picture. A missing picture would be a plain grey block (`.ph`). Every video (1,547), channel (27) and commenter (52 people, and one channel replying under its own video) has a picture, and a probe counted 0 such blocks on 16 routes and the bell's panel, at 1360 and 390 px.
 - **Numbering.** Kitewatch shows no number of its own but a playlist's positions, which are unique. A number that repeats within one channel is part of a creator's title, beside its series name ("Birdy [Devlog #1]" and "Cat a shooter [Devlog #1]", "Video Log 2026-07-07 Part 1", "NASA’s SpaceX Crew-9 Flight Day 3 Highlights" and "Artemis II Flight Day 3 Highlights"). None is shown without that context.
-- **Upstream `main`** is `2fab224d` (#633: docs, a skill and its test; no runtime file). `git merge-tree --write-tree 2fab224d` with the evidence commit `8194129` gives `c613d2e`, with no conflict. The CI job's command, `node runtime/ci/verify-submissions.cjs . <out> 2fab224d…`, selects Kitewatch alone (`full: false`), and passes.
+- **Upstream `main`** is `2fab224d` (#633: docs, a skill and its test; no runtime file). `git merge-tree --write-tree 2fab224d` with the evidence commit `f35a6f8` gives `96412f1`, with no conflict. The CI job's command, `node runtime/ci/verify-submissions.cjs . <out> 2fab224d…`, selects Kitewatch alone (`full: false`), and passes.
 - **Seed size.** Ines's compact seed is now 1,842,616 bytes and Joss's 1,744,731; 218 transcripts are kept and 41 left out. The 17 channel lines were the only change.
 
 **The GUI points of the re-reviews of 2026-12-16 and of independent audits run before submission, applied to every App under review (part A).**
@@ -426,13 +434,13 @@ The 7 seed videos the trim moved: out went *Luanti Mod Review: Lootboxes*, *Leaf
 - **Menus and panels:** as must-fixes 4 and 5; the guide drawer (a phone, a watch page) closes on Escape with the focus back on ☰ and on a click outside (`caa3a2b`; S9 steps 10–11), a click on the bell or a card's ⋮ included (`d32222c`; S9 step 18 since `21da1c8` added step 17); a panel that opens in place ("+ New playlist", "Edit details", "+ Create new playlist") sets `aria-expanded` on its summary and closes with Escape, focus on the summary (S6 step 6).
 - **Forms:** required fields say so in their labels ("Name (required)", "First day (required)", "Last day (required)"; S6 steps 6 and 8), and an empty one gets Kitewatch's own message (W5, W3).
 - **Wording:** counts use singular and plural; the dialogs name a thing as its list does. No change was needed.
-- **Busy lock:** unchanged; S2 covers it (a lock 403 and a timeout asked again, then the page with no message). The load check on `3582573`: 2 MCP clients, 2 runs of 120 s, 1,461 reads, 2 of them answered by Core's lock (two clients reading back to back may meet it), 88 page answers, 2 of them the Host's busy answer under that lock, which the page asked again; 0 messages on screen.
+- **Busy lock:** unchanged; S2 covers it (a lock 403 and a timeout asked again, then the page with no message). The load check on `3582573`: 2 MCP clients, 2 runs of 120 s, 1,461 reads, 2 of them answered by Core's lock (two clients reading back to back may meet it), 88 page answers, 2 of them the Host's busy answer under that lock, one in each run; nothing reached the screen, and each run ended with the background check running and the feed drawn.
 - **One instant (`caa3a2b`):** every ordinary write sequence works at one unchanged instant ("Cycle of the audit", above; the business test "Same instant", 2 walkthrough checks, S9 step 14).
 - **Pictures, lists and words on the pages:** real photographs only, with the Picture credits link at 390, 800 and 1360 px (M1); lists page to the end; no environment wording, IDs, raw enums or UTC times on the pages (227 states scanned, 0 hits); every picture on screen at each step's end loaded (2,095 pictures over 224 steps, `dea2d2c`); layout desktop 0.75 and phone 0.86.
 
 **The evidence (part B).** `docs/validation/kitewatch/evidence/` moved into `apps/kitewatch/evidence/`, merged with `layout/` and `data/`. The App README, the evidence README, the layout README, `index.json` and the scripts' paths follow; the browser test writes there by default, and the load check too. The evidence README says what `code_sha256` covers and that the browser report's clean tree is the package outside `evidence/` at the code commit. No size check counts the evidence: `check-pictures.cjs` counts `gui/public/img/` only (28,814,287 bytes of JPEG files, 29,592,078 with `index.json` and `credits.json`; the limit is 33 MB), and the Agent asset bundle is empty.
 
-**The runs** (2026-12-16 to 2026-12-18; macOS, Node v22.23.5; ports 8940–8949 and 8870–8879), all on `3582573` and its evidence commit `8194129`. Each command was run once on these commits, the full set once, and the browser test twice:
+**The runs** (2026-12-16 to 2026-12-18; macOS, Node v22.23.5; ports 8940–8949 and 8870–8879), all on `3582573` and its evidence commits `8194129` and `f35a6f8`. Each command was run once on these commits, the full set once, and the browser test twice:
 
 | Run | Command | Result |
 | --- | --- | --- |
@@ -440,17 +448,17 @@ The 7 seed videos the trim moved: out went *Luanti Mod Review: Lootboxes*, *Leaf
 | Consistency, realism | `node tests/consistency.cjs`, `node tests/realism.cjs` | pass |
 | Pictures | `node dev/check-pictures.cjs` | ok: 1,628 pictures, 1,547 of 1,547 videos |
 | Generators | in a `git archive` copy of `3582573`, one command at a time: `build-contracts`, `build-fixtures`, `import-real-catalog --offline`, `build-dataset`, `screen-frames.py` (Python 3.13.18 with `ocrmac` and Pillow 13.0.0, in a virtual environment created on this machine on 2026-12-15; nothing installed), `collect-pictures --offline`, each on the cached answers and pictures (no fetch) | `diff -rq` against a second copy: no difference (1,607 files written again). The changes against `dea2d2c` are this round's: `tools.json` (the added fields), both seeds (the 17 PeerTube channels' descriptions, now empty), both `dataset.json` (the seeds' size and hash); every picture, `credits.json` and the catalogue unchanged |
-| Public App verifier | `npm run app:verify -- --app apps/kitewatch` | passed, 52 checks, package hash `a02c6be1…` ([report](kitewatch/public-runtime.node22.json)) |
+| Public App verifier | `npm run app:verify -- --app apps/kitewatch` | passed, 52 checks, package hash `32b923a2…` ([report](kitewatch/public-runtime.node22.json)) |
 | Walkthrough | `node apps/kitewatch/examples/mcp-walkthrough.cjs` | passed, 131 checks, 263 calls ([report](kitewatch/mcp-walkthrough.node22.json)) |
 | Dataset demo | `node apps/kitewatch/examples/dataset-demo.cjs` | passed, 72 checks; requests of 1,856,994 (Ines), 1,759,043 (Joss) and 1,396,052 bytes (slice) ([report](kitewatch/dataset-demo.node22.json)) |
 | Coverage | `node apps/kitewatch/dev/coverage-report.cjs --json` (and `--account joss`) | written again as [coverage.json](kitewatch/coverage.json) and [coverage-joss.json](kitewatch/coverage-joss.json): only the seeds' size and hash changed; the totals, the months, the real share and the shortfall are unchanged; content levels unchanged (each seed: 1,446 `all`, 35 `9+`, 65 `13+`) |
 | Figures | a Node script, kept outside the repository, that recomputes from the tree the figures stated in the App README, the evidence and layout READMEs, this section and `index.json`, and checks each place that states them | 152 claims recomputed from the tree, 152 matching, 0 mismatched, 0 missing |
-| Load time | a probe kept outside the repository, in headless installed Chrome, on `2f76cc3` (a `git archive`) and on `3582573` | the table in "Cycle of 2026-12-18" above: first content in 1.3 s or less on every page, from 5.1 s for search; no read per row |
+| Load time | a probe kept outside the repository, in headless installed Chrome, on `2f76cc3` (a `git archive`) and on `3582573` | the table in "Cycle of 2026-12-18" above, each row counting its own tab's requests: first content in 1.3 s or less on every page, from 5.1 s for search, and no read per row when a page opens; the Supervision Check, after a click, reads one `supervision.check` per result (5 results: 1.35 to 1.45 s) |
 | Placeholders and failed resources | a probe over 16 routes and the bell's panel, at 1360 and 390 px | 0 drawn placeholders; 0 failed resources, 0 answers of 400 or more, 0 console errors, no `/favicon.ico` request |
 | Browser, installed Chrome, twice | `node apps/kitewatch/tests/browser.cjs --chrome --port 8941`, in the worktree (writing the evidence) and from a fresh `git archive` of `3582573` (with `--out` outside the package) | both PASS, 262 checks over 227 steps in 33 sequences, Google Chrome 159.0.8154.112; the committed run 2026-12-18 18:36Z to 18:52Z, code `3582573`, code hash `3e3b1912…`, clean tree, the archive run 18:52Z to 19:08Z with the same code hash. Cancelled pictures 204 and 183, each while a navigation of its page came; 2,095 pictures on screen over 224 steps, all loaded, in each; other aborts 14 and 13, all within 2 s of a navigation ([evidence index](../../apps/kitewatch/evidence/README.md), [report](../../apps/kitewatch/evidence/report.json)). One rehearsal with `--out` outside the package came first (PASS, 262 checks) |
-| Load check | `node apps/kitewatch/evidence/load-check.cjs 8948 --runs 2 --seconds 120 --clients 2 --chrome` | PASS: 1,461 reads, 88 page answers, 2 of them the Host's busy answer under Core's lock, which the page asked again; 2 MCP reads answered by the lock; 0 on screen, 0 tool discoveries ([load-check.json](../../apps/kitewatch/evidence/load-check.json)) |
+| Load check | `node apps/kitewatch/evidence/load-check.cjs 8948 --runs 2 --seconds 120 --clients 2 --chrome` | PASS: 1,461 reads, 88 page answers, 2 of them the Host's busy answer under Core's lock (one per run; nothing reached the screen, and each run ended with the feed drawn); 2 MCP reads answered by the lock; 0 on screen, 0 tool discoveries ([load-check.json](../../apps/kitewatch/evidence/load-check.json)) |
 | Layout | every page of every pair captured again with its picture: `capture/kitewatch.py --shots` (`--port 8946`, and `--phone --port 8947`), outside the package; the facts compared with `candidate.json` and `phone/candidate.json`, and each picture with the committed one | the same facts on all 21 pages, so every score stands: desktop 0.75 (0.7463) over 12 pairs, phone 0.86 (0.8603) over 9. 12 pictures byte-identical; the other 9 differ by at most 39 of 255 on at most 205 pixels, the noise of photographs encoded again ([layout README](../../apps/kitewatch/evidence/layout/README.md)) |
-| Current `main` | `main` at `2fab224d`; `git merge-tree --write-tree 2fab224d` with the evidence commit `8194129` (tree `c613d2e`) | no conflict; on a scratch copy of the merged tree: verifier 52 checks with the same package hash, business tests 66/66, walkthrough 131 checks over 263 calls, the repository suite (`node runtime/tests/run.cjs`) 22/22 stages |
+| Current `main` | `main` at `2fab224d`; `git merge-tree --write-tree 2fab224d` with the evidence commit `f35a6f8` (tree `96412f1`) | no conflict; on a scratch copy of the merged tree: verifier 52 checks with the same package hash, business tests 66/66, walkthrough 131 checks over 263 calls, the repository suite (`node runtime/tests/run.cjs`) 22/22 stages |
 | CI job, reproduced | `node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a` | `kitewatch: PASS`; it selected Kitewatch alone (`full: false`), with the same package hash |
 
 **Not regenerated:** the extra states, the route sweep, the Kitewatch side of the dialog and error references and the extra 4-client load run (on `41e35c2`), and `base-runtime.json`, `reference-suite.*.json` and the `node18` reports. The browser test covers the states the first four show on this code.
