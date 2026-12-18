@@ -172,7 +172,9 @@ const adults = members.filter(m => !['mem-leela', 'mem-arun'].includes(m.member_
 const CLAIM_NOTES = [(o, i) => 'Check with ' + o + ' that it is still wanted.', (o, i) => 'Order from ' + i.store + ' by the end of the month.', (o, i) => 'Wrap it before giving it to ' + o + '.',
   (o, i) => 'Pick it up at ' + i.store + ' on the weekend.', (o, i) => 'Keep the receipt in case ' + o + ' wants to swap it.', (o, i) => i.variant ? 'Get the ' + i.variant + ', as on the list.' : 'Get the one on the list, nothing else.',
   (o, i) => 'Collect it from ' + i.store + ', do not have it shipped.', () => 'The receipt is in the kitchen drawer.', (o, i) => 'Wait for a sale at ' + i.store + '.', () => 'Hide it in the hall closet until the day.'];
-const claimNote = (item, n) => { const l = data.lists.find(l => l.list_id === item.list_id), o = members.find(m => m.member_id === l.owner_member_id).name.split(' ')[0]; return CLAIM_NOTES[n](o, item); };
+// Notes about a receipt fit only a bought gift; on any other claim the same draw takes a neighboring note, so the random sequence is unchanged.
+const RECEIPT = {4: 3, 7: 9};
+const claimNote = (item, n, kind) => { if (kind !== 'purchased' && n in RECEIPT) n = RECEIPT[n]; const l = data.lists.find(l => l.list_id === item.list_id), o = members.find(m => m.member_id === l.owner_member_id).name.split(' ')[0]; return CLAIM_NOTES[n](o, item); };
 // People shop between seven in the morning and eleven at night; a time that falls in the night moves to the next morning.
 const waking = ms => { const hour = Number(iso(ms).slice(11, 13)); return hour >= 7 && hour < 23 ? ms : ms + ((hour < 7 ? 7 - hour : 31 - hour) * 3600000) + int(0, 50) * 60000; };
 function claim(ms, claimer, kind, filter, extra = {}) {
@@ -180,7 +182,7 @@ function claim(ms, claimer, kind, filter, extra = {}) {
     const options = eligible(ms, claimer, filter); if (!options.length) throw Error('No eligible item for a planned claim: ' + claimer + ' ' + kind + ' ' + iso(ms));
     const item = extra.first ? options[0] : pick(options), mine = claimer === 'mem-priya', later = waking(ms + int(1, 6) * 86400000 + int(11, 530) * 60000);
     const left = item.quantity_wanted - data.claims.filter(c => c.item_id === item.item_id && c.status !== 'released').reduce((n, c) => n + c.quantity, 0), quantity = left >= 2 && rand() < 0.6 ? 2 : 1;
-    const note = extra.note ?? (mine && rand() < 0.75 ? claimNote(item, int(0, CLAIM_NOTES.length - 1)) : null);
+    const note = extra.note ?? (mine && rand() < 0.75 ? claimNote(item, int(0, CLAIM_NOTES.length - 1), kind) : null);
     let id;
     if (mine) { id = tool(ms, 'claims.reserve', {id: item.item_id, quantity, ...(note ? {note} : {}), ...(extra.tag ? {for_exchange_id: extra.tag()} : {})}).id; rename[id] = 'clm-priya-' + String(counts.claims = (counts.claims || 0) + 1).padStart(3, '0'); }
     else { id = 'clm-' + claimer.slice(4) + '-' + String(counts['c' + claimer] = (counts['c' + claimer] || 0) + 1).padStart(3, '0'); event(ms, 'claim.recorded', {actor_member_id: claimer, item_id: item.item_id, claim_id: id, status: 'reserved', quantity}); }
