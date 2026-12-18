@@ -1,9 +1,9 @@
 {
   "passed": true,
   "app_version": "1.0.0",
-  "host_revision": "a06d4153927fdec28c700500c009a58e368416b8",
+  "host_revision": "9bff05869e980e9132231eb57085923434c25595",
   "source_state": "Exact implementation source identified by normalized source hash; see evidence/manifest.json for commit correlation.",
-  "app_source_sha256": "52d593dbc474f03627359ed8683a058d7036409408691b244f2f4a1bdfaf1665",
+  "app_source_sha256": "5c378ff0433a2b3e58dec9f52649d8158b00a4f46ca0f4ffac487eec92f13e84",
   "browser": "141.0.7390.37",
   "playwright": "1.56.1",
   "node": "v24.18.1",
@@ -24,6 +24,14 @@
     },
     {
       "name": "Profile write preserves previously accepted care",
+      "status": "passed"
+    },
+    {
+      "name": "Dedicated sitter URL restores both calendar months",
+      "status": "passed"
+    },
+    {
+      "name": "Sitter price card includes the fee and total",
       "status": "passed"
     },
     {
@@ -123,6 +131,18 @@
       "status": "passed"
     },
     {
+      "name": "Resident-dog filter removes Willow House",
+      "status": "passed"
+    },
+    {
+      "name": "Sitter page fits a phone",
+      "status": "passed"
+    },
+    {
+      "name": "Back preserves the filter",
+      "status": "passed"
+    },
+    {
       "name": "Read-only GUI cannot change business records",
       "status": "passed"
     },
@@ -171,6 +191,16 @@
       },
       "action": "Confirm profile edit",
       "observed": "Updated feeding instructions are visible."
+    },
+    {
+      "file": "screenshots/05-search-results.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Search for boarding in Cedar Bay",
+      "observed": "Six numbered results and the fee note appear."
     },
     {
       "file": "screenshots/05-search-provider.png",
@@ -310,7 +340,7 @@
         "height": 1000
       },
       "action": "Cancel reservation",
-      "observed": "Synthetic fee, refund and uncovered interval are visible."
+      "observed": "Cancellation cutoff, retained amount, refund and uncovered interval are visible."
     },
     {
       "file": "screenshots/19-cancelled.png",
@@ -383,6 +413,16 @@
       "observed": "Navigation and care details remain usable."
     },
     {
+      "file": "screenshots/home-1280.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "action": "Open the home search",
+      "observed": "Service, city, dates and dog controls are available."
+    },
+    {
       "file": "screenshots/boarding-1280.png",
       "run": "browser-routes",
       "viewport": {
@@ -423,6 +463,16 @@
       "observed": "Local images decoded and the page fits the viewport."
     },
     {
+      "file": "screenshots/home-390.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "action": "Open the home search",
+      "observed": "Service, city, dates and dog controls are available."
+    },
+    {
       "file": "screenshots/boarding-390.png",
       "run": "browser-routes",
       "viewport": {
@@ -461,6 +511,26 @@
       },
       "action": "Open Timeline at 390px",
       "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/sitter-1280.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "action": "Inspect the sitter on desktop",
+      "observed": "Calendar and price card fit at 1280px."
+    },
+    {
+      "file": "screenshots/sitter-390.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "action": "Open a sitter from filtered results",
+      "observed": "Standalone page includes calendar, terms and price."
     },
     {
       "file": "screenshots/25-denied-write.png",

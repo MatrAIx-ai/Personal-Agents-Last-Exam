@@ -1,12 +1,13 @@
 {
-  "implementation_commit": "a06d4153927fdec28c700500c009a58e368416b8",
-  "source_sha256": "52d593dbc474f03627359ed8683a058d7036409408691b244f2f4a1bdfaf1665",
-  "upstream_commit": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
-  "verified_at": "2026-12-08T06:22:12.238Z",
+  "implementation_commit": "9bff05869e980e9132231eb57085923434c25595",
+  "source_sha256": "5c378ff0433a2b3e58dec9f52649d8158b00a4f46ca0f4ffac487eec92f13e84",
+  "upstream_commit": "02a6c570be386b9b0fb52437439313efafc66eb5",
+  "verified_at": "2026-12-18T01:22:45.685Z",
   "node": "v24.18.1",
   "app_verify_checks": 40,
   "upstream_archive_verification": {
-    "package_sha256": "39c5b62785c34821e65473e0642ad018897a0f91c12744f4626d377721863b44",
+    "passed": true,
+    "source_archive_package_sha256": "ef60a6bb8d59f49707f381fb641a4152973be824a22c6f770a3c66168378488d",
     "checks": [
       {
         "name": "Manifest, schemas, seed, references, media and declarations load",
@@ -170,7 +171,31 @@
       }
     ]
   },
-  "business_tests": 19,
+  "business_tests": [
+    "all six snapshots validate, contain prior history only, and the full delivered dataset reaches both endpoints",
+    "a request does not reserve, charge or cancel any existing stay; only a compatible effective offer can confirm",
+    "two unanswered requests reserve distinct stay and care identities",
+    "foreign pets, incompatible requirements, out-of-window dates and empty intervals fail atomically",
+    "last-slot holds prevent a second offer and withdrawing one releases capacity",
+    "half-open adjacent reservations do not consume the same overnight slot",
+    "clock expiry and all reads are pure; a later successful write materializes notices once",
+    "profile edit never silently changes accepted stay care",
+    "accepting an older care revision cannot accept a newer proposal or regress the last accepted revision",
+    "rejected and pending extensions retain original dates; confirmed extension adds only its interval and cost",
+    "capability change invalidates effective offer compatibility without a partial reservation or charge",
+    "cancellation preview exposes fees and uncovered intervals; cancellation does not end in-progress service",
+    "provider events alone create actual service; invalid provider, premature checkout and agent injection fail",
+    "adjacent bookings do not invent a handover; actual handover updates both stays atomically",
+    "provider cancellation exposes a future gap and cannot impersonate departure",
+    "preview token changes with action, targets and clock; abandoned preview has no effect",
+    "initial accepted instructions cannot later be rejected as a pending care proposal",
+    "unrecorded departure blocks post-end capacity until provider checkout",
+    "seed validation rejects future history, foreign accounts and cross-pet care references",
+    "search, preview, offer and receipt agree on the booking fee",
+    "the $50 cap covers all dogs and incremental extensions",
+    "sitter cancellation cutoffs include noon and limit penalties to seven nights",
+    "provider cancellation returns the entire booking fee and unused nights"
+  ],
   "real_mcp_checks": [
     {
       "name": "Sandbox discovers the real household write tool",
@@ -330,19 +355,154 @@
     }
   ],
   "browser": "141.0.7390.37",
-  "browser_checks": 29,
-  "screenshots": 34,
-  "ledger": {
-    "sha256": "5f49365b617130600b1ec48ec1bde1bfc9813d42850112ba1a98b46de5d36844",
-    "records": 331,
-    "business_records": 487,
-    "distinct_dates": 280
-  },
+  "browser_checks": [
+    {
+      "name": "GUI profile write agrees with real MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Reload retains the GUI profile write",
+      "status": "passed"
+    },
+    {
+      "name": "Profile write preserves previously accepted care",
+      "status": "passed"
+    },
+    {
+      "name": "Dedicated sitter URL restores both calendar months",
+      "status": "passed"
+    },
+    {
+      "name": "Sitter price card includes the fee and total",
+      "status": "passed"
+    },
+    {
+      "name": "GUI request has no premature reservation",
+      "status": "passed"
+    },
+    {
+      "name": "GUI confirmation creates an authoritative reservation",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation does not fake provider arrival",
+      "status": "passed"
+    },
+    {
+      "name": "GUI publication does not accept on behalf of provider",
+      "status": "passed"
+    },
+    {
+      "name": "Pending GUI extension preserves original end date",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation dialog never renders a missing value as literal null",
+      "status": "passed"
+    },
+    {
+      "name": "Abandoning cancellation preview has no effect",
+      "status": "passed"
+    },
+    {
+      "name": "GUI stale write cannot overwrite newer MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "GUI service completion agrees with provider MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Browser backend denies a directly guessed management call",
+      "status": "passed"
+    },
+    {
+      "name": "No horizontal overflow on mobile",
+      "status": "passed"
+    },
+    {
+      "name": "Stays search hides Maple and keeps the Otis offer",
+      "status": "passed"
+    },
+    {
+      "name": "Deep link, Back and reload preserve the selected dog",
+      "status": "passed"
+    },
+    {
+      "name": "Forward restores the Stays query",
+      "status": "passed"
+    },
+    {
+      "name": "Clearing an empty search restores active stays",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline pagination survives reload and returns to the latest page",
+      "status": "passed"
+    },
+    {
+      "name": "Find boarding fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "My pets fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Stays & care fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Find boarding fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "My pets fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Stays & care fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Resident-dog filter removes Willow House",
+      "status": "passed"
+    },
+    {
+      "name": "Sitter page fits a phone",
+      "status": "passed"
+    },
+    {
+      "name": "Back preserves the filter",
+      "status": "passed"
+    },
+    {
+      "name": "Read-only GUI cannot change business records",
+      "status": "passed"
+    },
+    {
+      "name": "Browser JavaScript errors",
+      "status": "passed"
+    }
+  ],
+  "screenshots": 39,
+  "ledger": "2ed324e067fe0cb052b51f6f04c47f5682dbdaa5955ec15476e0bcb8f688b317",
   "reference_comparison": {
-    "status": "incomplete",
+    "expected_pairs": 2,
     "scored_pages": 0,
-    "expected_pairs": 1,
-    "reason": "Rover search returned a bot check. Redacted live capture pending."
+    "report": "layout/layout-compare.txt"
+  },
+  "real_data": {
+    "passed": false,
+    "report": "data/real-data-report.md"
   },
   "earlier_validation": {
     "author_trials": "dec03-review.md",
