@@ -1,10 +1,10 @@
 # dads-phonebook
 
-Save a contact under the word a father can still say. Task package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter.
+Save a contact under the word a father can still say. Task package for [PR #621](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/621) in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter.
 
 Anselm's contacts show on his father's phone. Since a stroke his father finds people only by words he says himself, so people he may need are saved under his word first: "Heat", and "Blue" for the nurse.
 
-**Status: working build, not submitted.** There is no proposal PR yet, so `proposal_url` in `manifest.json` is a placeholder. The official Harbor model batch has not been run.
+**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/dads-phonebook/evidence/failure-analysis.md).
 
 | Task | What it is |
 | :-- | :-- |
