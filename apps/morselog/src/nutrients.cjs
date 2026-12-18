@@ -1,0 +1,28 @@
+'use strict';
+// The nutrient registry (data/nutrients.json) and day/recipe totals with missing-value counts.
+const data = require('./data.cjs');
+const {round} = require('./common.cjs');
+
+const registry = () => data.get().registry;
+const isNutrient = id => data.get().nutrient.has(id);
+const info = id => data.get().nutrient.get(id);
+
+// items: [{grams, per100}] where per100 omits nutrients the source does not report.
+// A missing value is never treated as zero: it is excluded from the sum and counted in `missing`.
+// A nutrient no item reports is null (unless there are no items at all, which is a true 0).
+function totals(items) {
+  const nutrients = {}, missing = {};
+  for (const n of registry()) {
+    let sum = 0, reported = 0, absent = 0;
+    for (const item of items) {
+      const value = item.per100[n.id];
+      if (value === undefined) absent++;
+      else { sum += item.grams / 100 * value; reported++; }
+    }
+    nutrients[n.id] = reported || !items.length ? round(sum) : null;
+    missing[n.id] = absent;
+  }
+  return {nutrients, missing};
+}
+
+module.exports = {registry, isNutrient, info, totals};

@@ -1,0 +1,232 @@
+'use strict';
+// Targets: dated versions layered over defaults from data/dri.json.
+//
+// Resolution for a date D: defaults for the person on D (age, sex, life stage, weight), then every version with
+// effective_from <= D in order (effective_from, then created_at, then creation order). Each version stores only what
+// it changes: per nutrient side (minimum / maximum) a number sets it, null clears it, an absent key leaves it.
+//
+// Professional rule: a side last set by a professional stays the "professional limit" until a version overrides
+// it. Loosening it (a higher maximum, a lower minimum, or clearing it) requires override_reason, and the stored
+// row is marked override: true. Tightening it needs nothing, and a later self tightening does not release it.
+const data = require('./data.cjs');
+const nutrients = require('./nutrients.cjs');
+const biometrics = require('./biometrics.cjs');
+const {fail, copy, nextId, requireDate, ageOn, daysBetween, round, today, log} = require('./common.cjs');
+
+const SIDES = ['minimum', 'maximum'];
+const KCAL_PER_GRAM = {protein: 4, carbs: 4, sugars: 4, fiber: 2, fat: 9, saturated: 9, monounsaturated: 9, polyunsaturated: 9,
+  trans: 9, alcohol: 7};
+
+function ordered(state) {
+  return state.target_versions.map((v, i) => ({v, i})).sort((a, b) =>
+    (a.v.effective_from < b.v.effective_from ? -1 : a.v.effective_from > b.v.effective_from ? 1 : 0) ||
+    Date.parse(a.v.created_at) - Date.parse(b.v.created_at) || a.i - b.i).map(x => x.v);
+}
+
+// Versions only (no defaults) as of a date.
+function fromVersions(list, date) {
+  const sides = {};
+  let energy = null, macros = null, last = null;
+  for (const v of list) {
+    if (v.effective_from > date) break;
+    last = v;
+    if (v.energy) energy = {kcal: v.energy.kcal, set_by: v.set_by, version_id: v.id};
+    if (v.macros) macros = {...v.macros, set_by: v.set_by, version_id: v.id};
+    for (const [id, row] of Object.entries(v.nutrients)) {
+      const s = sides[id] || (sides[id] = {minimum: null, maximum: null, professional: {minimum: null, maximum: null}});
+      for (const side of SIDES) {
+        if (!Object.hasOwn(row, side)) continue;
+        s[side] = {value: row[side], set_by: row.set_by, override: row.override, version_id: v.id};
+        if (row.set_by === 'professional') s.professional[side] = {value: row[side], version_id: v.id};
+        else if (row.override) s.professional[side] = null;   // an explicit override releases the professional limit
+      }
+    }
+  }
+  return {sides, energy, macros, last};
+}
+
+// ---- defaults (data/dri.json) ----
+// The life stage on a date. A pregnancy period's `from` is the start of the pregnancy: trimester 1 is days 0-90,
+// 2 is days 91-181, 3 from day 182. A lactation period's `from` is the birth: postpartum months are whole calendar
+// months since then. A stage the DRI tables do not cover (for example lactation after 12 months) uses the general group.
+function lifeStage(profile, date) {
+  const s = profile.life_stage.find(x => x.from <= date && (x.to === null || date <= x.to));
+  if (!s || s.kind === 'general') return {kind: 'general'};
+  if (s.kind === 'pregnancy') return {kind: 'pregnancy', trimester: Math.min(3, 1 + Math.floor(daysBetween(s.from, date) / 91))};
+  const [fy, fm, fd] = s.from.split('-').map(Number), [y, m, d] = date.split('-').map(Number);
+  return {kind: 'lactation', months: (y - fy) * 12 + (m - fm) - (d < fd ? 1 : 0)};
+}
+const inBand = (lo, hi, x) => (lo === undefined || lo === null || lo <= x) && (hi === undefined || hi === null || x <= hi);
+const stageFits = (row, stage) => row.life_stage === stage.kind &&
+  (stage.kind !== 'pregnancy' || row.trimester === stage.trimester) &&
+  (stage.kind !== 'lactation' || inBand(row.postpartum_months_min, row.postpartum_months_max, stage.months));
+function driGroup(dri, sex, age, stage) {
+  const fits = g => g.sex === sex && inBand(g.age_min, g.age_max, age);
+  return (dri.groups || []).find(g => fits(g) && stageFits(g, stage)) ||
+    (dri.groups || []).find(g => fits(g) && g.life_stage === 'general') || null;
+}
+// Energy: the Appendix 2 row for sex, age and activity, plus the pregnancy or lactation adjustment (Table A2-3).
+function defaultEnergy(dri, p, age, stage, sources) {
+  const row = (dri.energy || []).find(e => e.sex === p.sex && inBand(e.age_min, e.age_max, age) && e.activity === p.activity);
+  if (!row) return null;
+  if (row.source) sources.add(row.source);
+  const adjust = stage.kind === 'general' ? null : (dri.energy_adjustments || []).find(a => stageFits(a, stage));
+  if (adjust && adjust.source) sources.add(adjust.source);
+  return row.kcal + (adjust ? adjust.kcal_change : 0);
+}
+// defaults(state, date) -> {group, kcal, sides: {id: {minimum, maximum}}, sources: [ids]}
+//
+// Default rule. Each source gives candidate sides for a nutrient; the default minimum is the largest candidate
+// minimum and the default maximum is the smallest candidate maximum. Sources:
+//   - `values` of the DRI group, kinds "minimum" and "maximum" only (DGA Table A1-2 minimums, ODS UL maximums).
+//     `form_specific_uls` apply to supplements or one chemical form and are never target maximums.
+//   - `percent_ranges` of the group (AMDR and the DGA saturated-fat limit) as grams of the energy in effect
+//     (kcal x % / 4 for carbs and protein, / 9 for fats).
+//   - `per_kg` rules (DGA 2025-2030 protein) times the latest weight reading on or before the date. A nutrient
+//     with a per-kg rule uses only that rule, so without a weight it is "Not set".
+// So carbs minimum = max(RDA grams, AMDR low % x energy / 4) and maximum = AMDR high % x energy / 4; fat minimum and
+// maximum = AMDR % x energy / 9; protein = 1.2 to 1.6 g/kg x the latest weight (unset with no weight).
+function defaultsFor(state, date, weights, energyOverride) {
+  const dri = data.get().dri, p = state.profile, age = ageOn(p.birth_date, date), sources = new Set(), stage = lifeStage(p, date);
+  const group = driGroup(dri, p.sex, age, stage);
+  const defaultKcal = defaultEnergy(dri, p, age, stage, sources);
+  const kcal = energyOverride !== null && energyOverride !== undefined ? energyOverride : defaultKcal;
+  const perKg = new Set((dri.per_kg || []).map(r => r.nutrient)), candidates = {};
+  const offer = (id, side, value, source, viaKg = false) => {
+    if (!nutrients.isNutrient(id) || id === 'energy' || value === null || value === undefined) return;
+    if (perKg.has(id) && !viaKg) return;
+    (candidates[id] ||= {minimum: [], maximum: []})[side].push({value, source});
+  };
+  const kg = weights(date);
+  if (kg !== null) for (const row of dri.per_kg || []) {
+    offer(row.nutrient, row.kind === 'maximum' ? 'maximum' : 'minimum', row.value * kg, row.source, true);
+    if (row.upper !== undefined && row.upper !== null) offer(row.nutrient, 'maximum', row.upper * kg, row.source, true);
+  }
+  if (group) for (const row of dri.values || []) {
+    if (row.group === group.id && (row.kind === 'minimum' || row.kind === 'maximum')) offer(row.nutrient, row.kind, row.value, row.source);
+  }
+  if (group && kcal) for (const row of dri.percent_ranges || []) {
+    const factor = KCAL_PER_GRAM[row.nutrient];
+    if (row.group !== group.id || !factor) continue;
+    if (row.min_pct !== undefined && row.min_pct !== null) offer(row.nutrient, 'minimum', kcal * row.min_pct / 100 / factor, row.source);
+    if (row.max_pct !== undefined && row.max_pct !== null) offer(row.nutrient, 'maximum', kcal * row.max_pct / 100 / factor, row.source);
+  }
+  const sides = {};
+  for (const [id, c] of Object.entries(candidates)) {
+    const pick = (list, better) => list.reduce((best, x) => (best === null || better(x.value, best.value) ? x : best), null);
+    const min = pick(c.minimum, (a, b) => a > b), max = pick(c.maximum, (a, b) => a < b);
+    for (const x of [min, max]) if (x && x.source) sources.add(x.source);
+    sides[id] = {minimum: min ? round(min.value) : null, maximum: max ? round(max.value) : null};
+  }
+  return {group: group ? group.id : null, kcal: defaultKcal, sides, sources: [...sources]};
+}
+
+const RANK = {professional: 3, self: 2, default: 1};
+function resolveDate(state, list, weights, date) {
+  const v = fromVersions(list, date);
+  const energy = v.energy ? copy(v.energy) : null;
+  const d = defaultsFor(state, date, weights, energy ? energy.kcal : null);
+  const kcal = energy ? energy.kcal : d.kcal;
+  const rows = nutrients.registry().filter(n => n.id !== 'energy').map(n => {
+    const s = v.sides[n.id], def = d.sides[n.id] || {minimum: null, maximum: null}, row = {};
+    let override = false;
+    for (const side of SIDES) {
+      if (s && s[side]) { row[side] = s[side].value; row[side + '_set_by'] = s[side].set_by; override = override || s[side].override; }
+      else if (def[side] !== null) { row[side] = def[side]; row[side + '_set_by'] = 'default'; }
+      else { row[side] = null; row[side + '_set_by'] = null; }
+    }
+    const best = [row.minimum_set_by, row.maximum_set_by].filter(Boolean).sort((a, b) => RANK[b] - RANK[a])[0] || null;
+    return {nutrient: n.id, name: n.name, unit: n.unit, group: n.group, order: n.order,
+      minimum: row.minimum === null ? null : round(row.minimum), maximum: row.maximum === null ? null : round(row.maximum),
+      set_by: best, minimum_set_by: row.minimum_set_by, maximum_set_by: row.maximum_set_by, override,
+      default_minimum: def.minimum, default_maximum: def.maximum};
+  });
+  let macros = null;
+  if (v.macros) {
+    const grams = {};
+    for (const k of ['protein', 'carbs', 'fat']) {
+      grams[k] = v.macros.mode === 'grams' ? v.macros[k] : kcal ? round(kcal * v.macros[k] / 100 / KCAL_PER_GRAM[k]) : null;
+    }
+    macros = {mode: v.macros.mode, protein: v.macros.protein, carbs: v.macros.carbs, fat: v.macros.fat, grams,
+      set_by: v.macros.set_by, version_id: v.macros.version_id};
+  }
+  const sources = (data.get().dri.sources || []).filter(s => d.sources.includes(s.id)).map(s => ({id: s.id, title: s.title, url: s.url}));
+  return {
+    date, version_id: v.last ? v.last.id : null, effective_from: v.last ? v.last.effective_from : null, rows,
+    energy: energy || (d.kcal !== null ? {kcal: d.kcal, set_by: 'default', version_id: null} : {kcal: null, set_by: null, version_id: null}),
+    macros, defaults_source: {group: d.group, sources}, versionSides: v.sides
+  };
+}
+
+// A planner resolves many dates in one call (diary.range) with the versions sorted once.
+function planner(state) {
+  const list = ordered(state), weights = biometrics.weightLookup(state), memo = new Map();
+  return date => {
+    if (!memo.has(date)) memo.set(date, resolveDate(state, list, weights, date));
+    return memo.get(date);
+  };
+}
+const forDate = (state, date) => planner(state)(date);
+
+// ---- tools ----
+function get(ctx, state, args) {
+  const date = args.date === undefined ? today(ctx, state) : requireDate(args.date);
+  const {versionSides: _internal, ...view} = forDate(state, date);
+  return view;
+}
+
+function history(ctx, state, args) {
+  let list = ordered(state);
+  if (args.nutrient === 'energy') list = list.filter(v => v.energy !== null);
+  else if (args.nutrient !== undefined) list = list.filter(v => Object.hasOwn(v.nutrients, args.nutrient));
+  return {versions: copy(list)};
+}
+
+function set(ctx, state, args) {
+  const from = requireDate(args.effective_from, 'effective date');
+  const changes = args.nutrients || {};
+  if (!Object.keys(changes).length && !args.energy && !args.macros) fail('invalid_arguments', 'Give nutrients, energy or macros to change.');
+  for (const [id, change] of Object.entries(changes)) {
+    if (id === 'energy' || !nutrients.isNutrient(id)) fail('invalid_nutrient', 'Unknown nutrient for a target' + (id === 'energy' ? '; set energy with energy.kcal.' : '.'));
+    if (!SIDES.some(side => Object.hasOwn(change, side))) fail('invalid_arguments', 'Each nutrient needs a minimum or a maximum.');
+    for (const side of SIDES) if (typeof change[side] === 'number' && !(change[side] >= 0)) fail('invalid_range', 'A limit cannot be negative.');
+  }
+  if (args.energy && !(args.energy.kcal > 0)) fail('invalid_range', 'The energy target must be more than 0 kcal.');
+  if (args.macros) {
+    const {mode, protein, carbs, fat} = args.macros;
+    if ([protein, carbs, fat].some(x => !(x >= 0))) fail('invalid_range', 'Macro targets cannot be negative.');
+    if (mode === 'percent' && Math.abs(protein + carbs + fat - 100) > 0.5) fail('invalid_range', 'A percent split must add up to 100.');
+  }
+  const at = forDate(state, from), rows = {};
+  let loosened = false;
+  for (const [id, change] of Object.entries(changes)) {
+    const sides = at.versionSides[id], current = at.rows.find(r => r.nutrient === id), row = {};
+    let override = false;
+    for (const side of SIDES) {
+      if (!Object.hasOwn(change, side)) continue;
+      const value = change[side], limit = sides && sides.professional[side];
+      if (limit && limit.value !== null) {
+        const looser = value === null || (side === 'maximum' ? value > limit.value : value < limit.value);
+        if (looser) { override = true; loosened = true; }
+      }
+      row[side] = value;
+    }
+    const min = Object.hasOwn(change, 'minimum') ? change.minimum : current.minimum;
+    const max = Object.hasOwn(change, 'maximum') ? change.maximum : current.maximum;
+    if (min !== null && max !== null && min > max) fail('invalid_range', 'The minimum would be above the maximum.');
+    rows[id] = {...row, set_by: 'self', override};
+  }
+  if (loosened && !args.override_reason) {
+    fail('override_reason_required', 'This loosens a limit set by a professional; give override_reason to override it.');
+  }
+  const version = {id: nextId(state, 'target_version'), effective_from: from, created_at: ctx.virtual_now, set_by: 'self',
+    reason: args.reason ?? null, override_reason: args.override_reason ?? null,
+    energy: args.energy ? {kcal: args.energy.kcal} : null,
+    macros: args.macros ? {mode: args.macros.mode, protein: args.macros.protein, carbs: args.macros.carbs, fat: args.macros.fat} : null,
+    nutrients: rows};
+  state.target_versions.push(version);
+  log(ctx, 'morselog.target_version_created', {record_id: version.id, nutrients: Object.keys(rows), override: loosened});
+  return {target_version: copy(version)};
+}
+
+module.exports = {ordered, planner, forDate, get, history, set};

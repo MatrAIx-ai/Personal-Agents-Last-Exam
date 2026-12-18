@@ -1,0 +1,11 @@
+'use strict';
+// Business tests for Morselog, one module per workflow. Run with `npm test` (node --test tests/business.test.cjs).
+// The package data (data/*.json, built by the DATA tools) is used as shipped.
+
+require('./workflows/model.cjs');        // seed validation, record hooks, contracts, package data, invariance, diagnostics
+require('./workflows/diary.cjs');        // 1. log, convert, pin versions, edit/delete, copy, notes, completed days, totals
+require('./workflows/foods.cjs');        // 2. search, custom foods (version chain, archive), recipes
+require('./workflows/targets.cjs');      // 3. dated targets, defaults, professional limits
+require('./workflows/biometrics.cjs');   // 4. readings, units, plausibility
+require('./workflows/events.cjs');       // 5. device import and catalog corrections
+require('./workflows/perf.cjs');         // size per 1,000 entries and read speed on a large account

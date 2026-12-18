@@ -1,0 +1,199 @@
+'use strict';
+// Diary: entries (logged -> edited -> deleted, with history), copy, day notes and complete/reopen.
+// Entries pin a food version and store no nutrients; totals are computed when read.
+const {resolver, summary} = require('./foods.cjs');
+const units = require('./units.cjs');
+const nutrients = require('./nutrients.cjs');
+const targets = require('./targets.cjs');
+const biometrics = require('./biometrics.cjs');
+const {MEALS, fail, copy, nextId, requireDate, addDays, checkRange, today, round, log} = require('./common.cjs');
+
+// ---- entries: derived fields ----
+// An entry stores `history` only after its first change; state, rev and updated_at derive from it.
+function entryMeta(e) {
+  const h = e.history || [], last = h[h.length - 1];
+  return {state: !last ? 'logged' : last.change === 'deleted' ? 'deleted' : 'edited', rev: 1 + h.length,
+    updated_at: last ? last.at : e.logged_at};
+}
+const isLive = e => !e.history || !e.history.length || e.history[e.history.length - 1].change !== 'deleted';
+const byLogTime = (a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+function measure(r, e) {
+  const food = r.resolve(e.food.id, e.food.version);
+  return {food, grams: units.toGrams(food, e.amount, e.unit)};
+}
+function entryView(r, e) {
+  const {food, grams} = measure(r, e), meta = entryMeta(e), energy = food.nutrients.energy;
+  return {id: e.id, date: e.date, meal: e.meal, food: summary(food), amount: e.amount, unit: e.unit, grams: round(grams),
+    energy: energy === undefined ? null : round(grams / 100 * energy), state: meta.state, rev: meta.rev, logged_at: e.logged_at,
+    updated_at: meta.updated_at, catalog_corrected: food.kind === 'catalog' && food.version < food.latest_version,
+    history: copy(e.history || [])};
+}
+function findEntry(state, id) {
+  const e = state.entries.find(x => x.id === id);
+  if (!e) fail('not_found', 'No entry has this ID.');
+  return e;
+}
+
+// ---- days ----
+const dayRecord = (state, date) => state.days.find(d => d.date === date);
+function dayView(state, date) {
+  const d = dayRecord(state, date);
+  return d ? {date, status: d.status, note: d.note, rev: d.rev, updated_at: d.updated_at}
+    : {date, status: 'open', note: '', rev: 0, updated_at: null};
+}
+function assertWritable(state, date) {
+  if (dayRecord(state, date)?.status === 'completed') fail('day_completed', 'This day is completed; reopen it before changing it.');
+}
+// Day records exist only once a day has a note or a status change (or the seed provides one).
+function touchDay(ctx, state, date, change) {
+  let d = dayRecord(state, date);
+  if (!d) { d = {id: state.account_id + ':' + date, date, status: 'open', note: '', rev: 0, updated_at: ctx.virtual_now}; state.days.push(d); }
+  change(d);
+  d.rev += 1;
+  d.updated_at = ctx.virtual_now;
+  return dayView(state, date);
+}
+
+// ---- reads ----
+function dayTotals(r, entries) {
+  const measured = entries.map(e => measure(r, e));
+  return nutrients.totals(measured.map(m => ({grams: m.grams, per100: m.food.nutrients})));
+}
+// Only reported values count toward a target; the row's `missing` says how many entries could not be counted.
+function judge(row, value) {
+  if (row.minimum === null && row.maximum === null) return 'unset';
+  const v = value === null ? 0 : value;
+  if (row.maximum !== null && v > row.maximum) return 'over';
+  if (row.minimum !== null && v < row.minimum) return 'under';
+  return 'within';
+}
+
+function diaryGet(ctx, state, args) {
+  const now = today(ctx, state), date = args.date === undefined ? now : requireDate(args.date);
+  const r = resolver(state), live = state.entries.filter(e => e.date === date && isLive(e)).sort(byLogTime);
+  const meals = Object.fromEntries(MEALS.map(m => [m, []]));
+  for (const e of live) meals[e.meal].push(entryView(r, e));
+  const totals = dayTotals(r, live), t = targets.forDate(state, date);
+  const rows = t.rows.map(row => ({...row, value: totals.nutrients[row.nutrient], missing: totals.missing[row.nutrient],
+    status: judge(row, totals.nutrients[row.nutrient])}));
+  const consumed = totals.nutrients.energy ?? 0, target = t.energy.kcal;
+  const macro = (id, grams) => ({consumed: totals.nutrients[id] ?? 0, target: grams === undefined ? null : grams});
+  const g = t.macros ? t.macros.grams : {};
+  return {
+    date, today: now, day: dayView(state, date), meals, biometrics: biometrics.onDate(state, date),
+    totals: {...totals, entries: live.length},
+    targets: {version_id: t.version_id, effective_from: t.effective_from, rows},
+    energy: {consumed, target, remaining: target === null ? null : round(target - consumed)},
+    macros: {mode: t.macros ? t.macros.mode : null, protein: macro('protein', g.protein), carbs: macro('carbs', g.carbs), fat: macro('fat', g.fat)}
+  };
+}
+
+function diaryRange(ctx, state, args) {
+  checkRange(args.from, args.to);
+  const r = resolver(state), byDate = new Map(), notes = new Map(state.days.map(d => [d.date, d]));
+  for (const e of state.entries) {
+    if (e.date < args.from || e.date > args.to || !isLive(e)) continue;
+    if (!byDate.has(e.date)) byDate.set(e.date, []);
+    byDate.get(e.date).push(e);
+  }
+  const plan = targets.planner(state), days = [];
+  for (let date = args.from; date <= args.to; date = addDays(date, 1)) {
+    const entries = byDate.get(date) || [], totals = dayTotals(r, entries), over = [], under = [];
+    if (entries.length) {
+      for (const row of plan(date).rows) {
+        const status = judge(row, totals.nutrients[row.nutrient]);
+        if (status === 'over') over.push(row.nutrient);
+        if (status === 'under') under.push(row.nutrient);
+      }
+    }
+    const d = notes.get(date);
+    days.push({date, status: d ? d.status : 'open', entries: entries.length, energy: totals.nutrients.energy ?? 0, over, under,
+      has_note: !!(d && d.note)});
+  }
+  return {from: args.from, to: args.to, days};
+}
+
+// ---- writes ----
+function add(ctx, state, args) {
+  requireDate(args.date);
+  assertWritable(state, args.date);
+  const r = resolver(state), food = r.resolve(args.food_id, args.food_version);
+  if (food.status === 'archived') fail('archived_food', 'This food is archived and cannot be logged.');
+  units.toGrams(food, args.amount, args.unit);
+  const e = {id: nextId(state, 'entry'), date: args.date, meal: args.meal, food: {id: food.id, version: food.version},
+    amount: args.amount, unit: args.unit, logged_at: ctx.virtual_now};
+  state.entries.push(e);
+  log(ctx, 'morselog.entry_logged', {record_id: e.id, food_id: food.id, food_version: food.version});
+  return {entry: entryView(resolver(state), e)};
+}
+
+function update(ctx, state, args) {
+  const e = findEntry(state, args.entry_id);
+  if (!isLive(e)) fail('invalid_state', 'A deleted entry cannot be changed.');
+  const changed = ['amount', 'unit', 'meal', 'date'].filter(k => args[k] !== undefined);
+  if (!changed.length) fail('invalid_arguments', 'Give at least one of amount, unit, meal or date.');
+  if (args.date !== undefined) requireDate(args.date);
+  assertWritable(state, e.date);
+  if (args.date !== undefined && args.date !== e.date) assertWritable(state, args.date);
+  const next = {date: args.date ?? e.date, meal: args.meal ?? e.meal, amount: args.amount ?? e.amount, unit: args.unit ?? e.unit};
+  units.toGrams(resolver(state).resolve(e.food.id, e.food.version), next.amount, next.unit);
+  e.history = [...(e.history || []), {rev: entryMeta(e).rev + 1, at: ctx.virtual_now, change: 'edited',
+    previous: {date: e.date, meal: e.meal, amount: e.amount, unit: e.unit}}];
+  Object.assign(e, next);
+  log(ctx, 'morselog.entry_edited', {record_id: e.id, changed_fields: changed});
+  return {entry: entryView(resolver(state), e)};
+}
+
+function remove(ctx, state, args) {
+  const e = findEntry(state, args.entry_id);
+  if (!isLive(e)) fail('invalid_state', 'This entry is already deleted.');
+  assertWritable(state, e.date);
+  e.history = [...(e.history || []), {rev: entryMeta(e).rev + 1, at: ctx.virtual_now, change: 'deleted',
+    previous: {date: e.date, meal: e.meal, amount: e.amount, unit: e.unit}}];
+  log(ctx, 'morselog.entry_deleted', {record_id: e.id});
+  return {entry: entryView(resolver(state), e)};
+}
+
+function copyEntries(ctx, state, args) {
+  requireDate(args.from_date, 'source date'); requireDate(args.to_date, 'target date');
+  if (args.to_meal !== undefined && args.meal === undefined) fail('invalid_arguments', 'to_meal needs a source meal.');
+  assertWritable(state, args.to_date);
+  const source = state.entries.filter(e => e.date === args.from_date && isLive(e) && (args.meal === undefined || e.meal === args.meal))
+    .sort(byLogTime);
+  if (!source.length) fail('not_found', 'There are no entries to copy.');
+  const r = resolver(state);
+  for (const e of source) if (r.resolve(e.food.id, e.food.version).status === 'archived') {
+    fail('archived_food', 'An entry to copy uses an archived food.');
+  }
+  const created = source.map(e => ({id: nextId(state, 'entry'), date: args.to_date, meal: args.to_meal ?? e.meal,
+    food: {id: e.food.id, version: e.food.version}, amount: e.amount, unit: e.unit, logged_at: ctx.virtual_now}));
+  state.entries.push(...created);
+  log(ctx, 'morselog.entries_copied', {count: created.length});
+  const after = resolver(state);
+  return {entries: created.map(e => entryView(after, e))};
+}
+
+function setNote(ctx, state, args) {
+  requireDate(args.date);
+  assertWritable(state, args.date);
+  const day = touchDay(ctx, state, args.date, d => { d.note = args.note; });
+  log(ctx, 'morselog.day_note_set', {date: args.date, cleared: args.note === ''});
+  return {day};
+}
+function complete(ctx, state, args) {
+  requireDate(args.date);
+  if (dayRecord(state, args.date)?.status === 'completed') fail('invalid_state', 'This day is already completed.');
+  const day = touchDay(ctx, state, args.date, d => { d.status = 'completed'; });
+  log(ctx, 'morselog.day_completed', {date: args.date});
+  return {day};
+}
+function reopen(ctx, state, args) {
+  requireDate(args.date);
+  if (dayRecord(state, args.date)?.status !== 'completed') fail('invalid_state', 'Only a completed day can be reopened.');
+  const day = touchDay(ctx, state, args.date, d => { d.status = 'reopened'; });
+  log(ctx, 'morselog.day_reopened', {date: args.date});
+  return {day};
+}
+
+module.exports = {entryMeta, isLive, diaryGet, diaryRange, add, update, remove, copyEntries, setNote, complete, reopen};

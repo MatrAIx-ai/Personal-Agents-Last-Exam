@@ -1,0 +1,213 @@
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "morselog.biometrics.imported"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "const": "device"
+            },
+            "device_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "readings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "reading_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "weight",
+                      "blood_pressure",
+                      "glucose"
+                    ]
+                  },
+                  "taken_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "unit": {
+                    "enum": [
+                      "kg",
+                      "lb",
+                      "mmHg",
+                      "mg/dL",
+                      "mmol/L"
+                    ]
+                  },
+                  "weight": {
+                    "type": "number"
+                  },
+                  "systolic": {
+                    "type": "number"
+                  },
+                  "diastolic": {
+                    "type": "number"
+                  },
+                  "pulse": {
+                    "type": "number"
+                  },
+                  "glucose": {
+                    "type": "number"
+                  },
+                  "context": {
+                    "enum": [
+                      "fasting",
+                      "before_meal",
+                      "after_meal"
+                    ]
+                  }
+                },
+                "required": [
+                  "reading_id",
+                  "kind",
+                  "taken_at"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 500
+            }
+          },
+          "required": [
+            "source",
+            "device_label",
+            "readings"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "morselog.catalog.corrected"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "food_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "nutrient": {
+              "enum": [
+                "energy",
+                "alcohol",
+                "caffeine",
+                "water",
+                "carbs",
+                "fiber",
+                "sugars",
+                "fat",
+                "saturated",
+                "monounsaturated",
+                "polyunsaturated",
+                "trans",
+                "cholesterol",
+                "protein",
+                "vitamin_a",
+                "vitamin_c",
+                "vitamin_d",
+                "vitamin_e",
+                "vitamin_k",
+                "thiamin",
+                "riboflavin",
+                "niacin",
+                "vitamin_b6",
+                "folate",
+                "vitamin_b12",
+                "calcium",
+                "copper",
+                "iron",
+                "magnesium",
+                "phosphorus",
+                "potassium",
+                "selenium",
+                "sodium",
+                "zinc"
+              ]
+            },
+            "corrected": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                "per": {
+                  "const": "100 g"
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "per"
+              ],
+              "additionalProperties": false
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "food_id",
+            "nutrient",
+            "corrected",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

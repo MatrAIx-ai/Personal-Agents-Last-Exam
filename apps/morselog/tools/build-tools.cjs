@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+'use strict';
+// Build-time generator (never loaded at run time). It writes tools.json and the App-owned schemas
+// (seed, state, events) from one set of shared sub-schemas, so record and view shapes cannot drift.
+//
+//   node tools/build-tools.cjs           write the generated files
+//   node tools/build-tools.cjs --check   fail if a committed file differs from what this script generates
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+const APP = manifest.app_id;
+
+// The nutrient registry ids (build spec §2.1). tests/business.test.cjs asserts that data/nutrients.json matches.
+const NUTRIENTS = ['energy', 'alcohol', 'caffeine', 'water', 'carbs', 'fiber', 'sugars', 'fat', 'saturated',
+  'monounsaturated', 'polyunsaturated', 'trans', 'cholesterol', 'protein', 'vitamin_a', 'vitamin_c', 'vitamin_d',
+  'vitamin_e', 'vitamin_k', 'thiamin', 'riboflavin', 'niacin', 'vitamin_b6', 'folate', 'vitamin_b12', 'calcium',
+  'copper', 'iron', 'magnesium', 'phosphorus', 'potassium', 'selenium', 'sodium', 'zinc'];
+// Energy has its own target (energy.kcal); every other nutrient can carry a minimum and a maximum.
+const TARGET_NUTRIENTS = NUTRIENTS.filter(n => n !== 'energy');
+const REQUIRED_NUTRIENTS = ['energy', 'protein', 'fat', 'carbs'];
+const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'];
+const MASS_UNITS = ['g', 'kg', 'oz', 'lb'];
+const READING_UNITS = ['kg', 'lb', 'mmHg', 'mg/dL', 'mmol/L'];
+const GLUCOSE_CONTEXTS = ['fasting', 'before_meal', 'after_meal'];
+
+// ---- primitives -------------------------------------------------------------------------------
+const ID = '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$';
+const id = {type: 'string', pattern: ID};
+const date = {type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$'};
+const instant = {type: 'string', format: 'date-time'};
+const num = {type: 'number'};
+const nonneg = {type: 'number', minimum: 0};
+const bool = {type: 'boolean'};
+const int = (minimum = 0) => ({type: 'integer', minimum});
+const str = (minLength, maxLength) => ({type: 'string', minLength, maxLength});
+const nullable = schema => ({anyOf: [schema, {type: 'null'}]});
+const oneOfValues = (...values) => ({enum: values});
+const obj = (properties, required = Object.keys(properties)) =>
+  ({type: 'object', properties, required, additionalProperties: false});
+const arr = (items, maxItems, minItems) => ({type: 'array', items, ...(minItems ? {minItems} : {}), maxItems});
+const map = (keys, value, required = []) => obj(Object.fromEntries(keys.map(k => [k, value])), required);
+const openMap = (value, description) => ({type: 'object', description, additionalProperties: value});
+const omit = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+
+const category = {type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'};
+const unit = str(1, 120);
+const meal = oneOfValues(...MEALS);
+const nutrientId = oneOfValues(...NUTRIENTS);
+const foodRef = obj({id, version: int(1)});
+const portion = obj({label: unit, grams: nonneg});
+const versionStamp = obj({epoch: int(1), revision: int(0)});
+
+// ---- stored records (seed) ---------------------------------------------------------------------
+const profile = obj({
+  person_id: id,
+  display_name: str(1, 200),
+  sex: oneOfValues('female', 'male'),
+  birth_date: date,
+  height_cm: {type: 'number', minimum: 50, maximum: 272},
+  activity: oneOfValues('sedentary', 'moderately_active', 'active'),
+  life_stage: arr(obj({kind: oneOfValues('general', 'pregnancy', 'lactation'), from: date, to: nullable(date)}), 20),
+  time_zone: str(1, 64),
+  units: obj({mass: oneOfValues('g', 'oz'), glucose: oneOfValues('mg/dL', 'mmol/L')})
+});
+const day = obj({id, date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(1), updated_at: instant});
+const entryEdit = obj({rev: int(2), at: instant, change: oneOfValues('edited', 'deleted'),
+  previous: obj({date, meal, amount: num, unit})});
+// Compact on purpose (2 MiB load cap): state, rev and updated_at derive from `history`, which is omitted until the first edit.
+const entry = obj({id, date, meal, food: foodRef, amount: num, unit, logged_at: instant, history: arr(entryEdit, 200)},
+  ['id', 'date', 'meal', 'food', 'amount', 'unit', 'logged_at']);
+const customVersion = obj({version: int(1), name: str(1, 200), category,
+  nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS), portions: arr(portion, 50, 1), serving: portion, created_at: instant});
+const customFood = obj({id, status: oneOfValues('active', 'archived'), versions: arr(customVersion, 200, 1)});
+const ingredient = obj({food: foodRef, amount: num, unit});
+const recipeVersion = obj({version: int(1), name: str(1, 200), servings: nonneg, ingredients: arr(ingredient, 100, 1), created_at: instant});
+const recipe = obj({id, status: oneOfValues('active', 'archived'), versions: arr(recipeVersion, 200, 1)});
+const targetLimit = obj({minimum: nullable(nonneg), maximum: nullable(nonneg), set_by: oneOfValues('self', 'professional'), override: bool},
+  ['set_by', 'override']);
+const macros = obj({mode: oneOfValues('grams', 'percent'), protein: nonneg, carbs: nonneg, fat: nonneg});
+const targetVersion = obj({id, effective_from: date, created_at: instant, set_by: oneOfValues('self', 'professional'),
+  reason: nullable(str(1, 500)), override_reason: nullable(str(1, 500)), energy: nullable(obj({kcal: nonneg})),
+  macros: nullable(macros), nutrients: map(TARGET_NUTRIENTS, targetLimit)});
+// The same record in tool outputs, with an open-keyed nutrient map (keys are checked on input and in seeds).
+const targetVersionOut = {...targetVersion, properties: {...targetVersion.properties,
+  nutrients: openMap(targetLimit, 'Nutrient id -> the limits this version sets. A number sets a side, null clears it, an absent side is unchanged.')}};
+const readingValues = obj({weight: num, systolic: num, diastolic: num, pulse: num, glucose: num}, []);
+const biometric = obj({id, kind: oneOfValues('weight', 'blood_pressure', 'glucose'), taken_at: instant, values: readingValues,
+  unit: oneOfValues(...READING_UNITS), context: nullable(oneOfValues(...GLUCOSE_CONTEXTS)), source: oneOfValues('manual', 'device'),
+  device_label: nullable(str(1, 120)), rev: int(1)});
+const correction = obj({id, food_id: id, from_version: int(1), to_version: int(2), nutrient: nutrientId, value: nonneg,
+  unit: str(1, 20), per: {const: '100 g'}, note: str(0, 500), at: instant});
+// M2/M3 records: the arrays exist now so seeds keep one shape; their item shapes are fixed when those milestones land.
+const later = {type: 'object', properties: {id}, required: ['id']};
+const counters = {type: 'object', properties: Object.fromEntries(['entry', 'custom_food', 'recipe', 'target_version', 'biometric',
+  'catalog_correction'].map(k => [k, int(0)])), required: ['entry', 'custom_food', 'recipe', 'target_version', 'biometric',
+  'catalog_correction'], additionalProperties: int(0)};
+
+const seed = {
+  ...obj({
+    account_id: id, owner_person_id: id, profile,
+    days: arr(day, 5000), entries: arr(entry, 20000), custom_foods: arr(customFood, 1000), recipes: arr(recipe, 1000),
+    target_versions: arr(targetVersion, 500), biometrics: arr(biometric, 10000), catalog_corrections: arr(correction, 1000),
+    exercise: arr(later, 5000), grants: arr(later, 500), proposals: arr(later, 500), notices: arr(later, 2000), counters
+  }),
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'urn:pale:morselog:seed:1'
+};
+
+// ---- events -------------------------------------------------------------------------------------
+const eventReading = obj({reading_id: id, kind: oneOfValues('weight', 'blood_pressure', 'glucose'), taken_at: instant,
+  unit: oneOfValues(...READING_UNITS), weight: num, systolic: num, diastolic: num, pulse: num, glucose: num,
+  context: oneOfValues(...GLUCOSE_CONTEXTS)}, ['reading_id', 'kind', 'taken_at']);
+const event = (operation, payload) => obj({event_id: id, at: instant, operation: {const: operation}, payload});
+const events = {oneOf: [
+  event(APP + '.biometrics.imported', obj({source: {const: 'device'}, device_label: str(1, 120), readings: arr(eventReading, 500, 1)})),
+  event(APP + '.catalog.corrected', obj({food_id: id, nutrient: nutrientId,
+    corrected: obj({value: nonneg, unit: str(1, 20), per: {const: '100 g'}}), note: str(0, 500)}))
+]};
+
+// ---- state (Core-owned envelope around App data) ------------------------------------------------
+const state = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: {
+    schema: {const: 'pale.app-state.v1'}, schema_version: {const: 1}, package_version: {const: manifest.version},
+    core_api_version: {const: manifest.core_api_version}, app_id: {const: APP},
+    run_id: {type: 'string', pattern: '^[-a-zA-Z0-9_]{1,80}$'}, epoch: int(1), revision: int(0), profile: {type: 'string'},
+    next_id: int(1), virtual_now: instant,
+    binding: {}, policies: {}, initial_data: {$ref: 'seed.schema.json'}, data: {$ref: 'seed.schema.json'}, receipts: {type: 'object'},
+    audit: {type: 'array', items: {type: 'object'}}, resources: {$ref: 'resources.schema.json'},
+    initial_resources: {$ref: 'resources.schema.json'}, initial_virtual_now: instant
+  },
+  required: ['schema', 'schema_version', 'package_version', 'core_api_version', 'app_id', 'run_id', 'epoch', 'revision', 'profile',
+    'next_id', 'virtual_now', 'binding', 'policies', 'initial_data', 'data', 'receipts', 'audit', 'resources', 'initial_resources'],
+  additionalProperties: false
+};
+// Binding and policies use the public shapes (as in apps/contacts/schemas/state.schema.json).
+state.properties.binding = obj({
+  people: {type: 'array', items: obj({person_id: {type: 'string'}, name: {type: 'string'}}, ['person_id'])},
+  accounts: {type: 'array', items: obj({app_id: {type: 'string'}, account_id: {type: 'string'}, owner_person_id: {type: 'string'}})},
+  objects: {type: 'object', additionalProperties: {type: 'array', items: {type: 'string'}}}
+});
+state.properties.policies = {type: 'object', additionalProperties: obj({
+  allow: {type: 'array', items: {type: 'string'}, uniqueItems: true},
+  constraints: {type: 'object', additionalProperties: obj({ids: {type: 'array', items: {type: 'string'}},
+    fields: {type: 'array', items: {type: 'string'}}}, [])}
+})};
+
+// ---- views returned by tools --------------------------------------------------------------------
+// Output maps keyed by nutrient id are open-keyed with typed values to keep tool definitions small; the App
+// always returns registry ids (every id for totals, only reported ids for per-100 g values).
+const nutrientValues = openMap(nullable(num), 'Every nutrient id -> amount in its registry unit; null = no counted food reports it.');
+const missingCounts = openMap(int(0), 'Every nutrient id -> number of foods/entries that do not report it.');
+const per100 = openMap(num, 'Nutrient id -> amount per 100 g. An absent id is not reported by the source (never 0).');
+const serving = obj({label: unit, grams: nonneg, amount: nonneg, unit});
+const foodSummary = obj({id, version: int(1), latest_version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'),
+  name: str(1, 300), category: nullable(category), status: oneOfValues('active', 'archived')});
+const entryView = obj({id, date, meal, food: foodSummary, amount: num, unit, grams: num, energy: nullable(num),
+  state: oneOfValues('logged', 'edited', 'deleted'), rev: int(1), logged_at: instant, updated_at: instant,
+  catalog_corrected: bool, history: arr(entryEdit, 200)});
+const dayView = obj({date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(0),
+  updated_at: nullable(instant)});
+const readingView = obj({id, kind: oneOfValues('weight', 'blood_pressure', 'glucose'), taken_at: instant, date,
+  unit: oneOfValues(...READING_UNITS), values: readingValues, context: nullable(oneOfValues(...GLUCOSE_CONTEXTS)),
+  source: oneOfValues('manual', 'device'), device_label: nullable(str(1, 120)), rev: int(1),
+  preferred: obj({unit: oneOfValues(...READING_UNITS), values: readingValues})});
+const setBy = nullable(oneOfValues('default', 'self', 'professional'));
+const targetRowProps = {nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), group: str(1, 40), order: int(0),
+  minimum: nullable(num), maximum: nullable(num), set_by: setBy, minimum_set_by: setBy, maximum_set_by: setBy, override: bool,
+  default_minimum: nullable(num), default_maximum: nullable(num)};
+const targetRow = obj(targetRowProps);
+const diaryRow = obj({...targetRowProps, value: nullable(num), missing: int(0),
+  status: oneOfValues('under', 'within', 'over', 'unset')});
+const energyTarget = obj({kcal: nullable(num), set_by: setBy, version_id: nullable(id)});
+const macroTarget = nullable(obj({mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num,
+  grams: obj({protein: nullable(num), carbs: nullable(num), fat: nullable(num)}), set_by: oneOfValues('self', 'professional'),
+  version_id: id}));
+const macroProgress = obj({consumed: num, target: nullable(num)});
+const foodView = obj({...foodSummary.properties, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
+  portions: arr(portion, 100), serving, units: arr(unit, 110),
+  versions: arr(obj({version: int(1), name: str(1, 300), created_at: nullable(instant), note: nullable(str(0, 500))}), 200),
+  source: nullable(obj({dataset: str(1, 100), release: id, fdc_id: int(1)})),
+  corrections: arr(obj(omit(correction.properties, 'id', 'food_id')), 1000)});
+const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), name: str(1, 300),
+  category: nullable(category), serving, energy_per_serving: num, energy_per_100g: num});
+const ingredientView = obj({food: foodSummary, amount: num, unit, grams: num, energy: nullable(num)});
+const recipeRow = obj({id, version: int(1), name: str(1, 200), status: oneOfValues('active', 'archived'), servings: num,
+  ingredient_count: int(1), serving, energy_per_serving: nullable(num), created_at: instant, updated_at: instant});
+const recipeView = obj({id, version: int(1), latest_version: int(1), status: oneOfValues('active', 'archived'),
+  name: str(1, 200), servings: num, created_at: instant, ingredients: arr(ingredientView, 100), total_grams: num, serving,
+  per_serving: nutrientValues, missing: missingCounts,
+  versions: arr(obj({version: int(1), name: str(1, 200), servings: num, created_at: instant}), 200)});
+
+// ---- tools ----------------------------------------------------------------------------------------
+const writeInput = {request_id: id, expected_version: versionStamp};
+function output(readOnly, props) {
+  const base = {status: {const: readOnly ? 'ok' : 'committed'}, app_id: {const: APP}, version: versionStamp};
+  const schema = obj({...base, ...props});
+  if (!readOnly) schema.properties.duplicate = {const: true}; // present only on a retried request_id (Core receipt)
+  return schema;
+}
+const tools = [];
+function tool(name, readOnly, description, input, out, requiredInput) {
+  const props = readOnly ? input : {...input, ...writeInput};
+  const required = [...(requiredInput || []), ...(readOnly ? [] : ['request_id', 'expected_version'])];
+  tools.push({name: APP + '.' + name, description, read_only: readOnly, scope: APP + '.' + name,
+    resource_target: 'current account', inputSchema: obj(props, required), outputSchema: output(readOnly, out)});
+}
+const filter = obj({nutrient: nutrientId, op: oneOfValues('lt', 'lte', 'gt', 'gte'), value: num, per: oneOfValues('serving', '100g')});
+const readingInput = {weight: num, systolic: num, diastolic: num, pulse: num, glucose: num, context: oneOfValues(...GLUCOSE_CONTEXTS)};
+const limitInput = {type: 'object', properties: {minimum: nullable(num), maximum: nullable(num)}, required: [], additionalProperties: false};
+
+tool('diary.get', true,
+  'Read one diary day (default: today in the profile time zone): live entries by meal, biometric readings, nutrient totals with the number of entries missing each nutrient, and every target judged by the target version in effect on that date.',
+  {date}, {date, today: date, day: dayView,
+    meals: obj(Object.fromEntries(MEALS.map(m => [m, arr(entryView, 2000)]))), biometrics: arr(readingView, 500),
+    totals: obj({nutrients: nutrientValues, missing: missingCounts, entries: int(0)}),
+    targets: obj({version_id: nullable(id), effective_from: nullable(date), rows: arr(diaryRow, NUTRIENTS.length)}),
+    energy: obj({consumed: num, target: nullable(num), remaining: nullable(num)}),
+    macros: obj({mode: nullable(oneOfValues('grams', 'percent')), protein: macroProgress, carbs: macroProgress, fat: macroProgress})});
+tool('diary.range', true,
+  'Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, and whether a note exists.',
+  {from: date, to: date}, {from: date, to: date, days: arr(obj({date, status: oneOfValues('open', 'completed', 'reopened'),
+    entries: int(0), energy: num, over: arr(nutrientId, NUTRIENTS.length), under: arr(nutrientId, NUTRIENTS.length), has_note: bool}), 92)},
+  ['from', 'to']);
+tool('foods.search', true,
+  'Search loggable foods by name tokens (case-insensitive) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. Ranked by match quality, then name.',
+  {query: str(0, 200), scope: oneOfValues('all', 'catalog', 'custom', 'recipes'), filters: arr(filter, 10),
+    limit: {type: 'integer', minimum: 1, maximum: 50}},
+  {items: arr(searchItem, 50), total: int(0)}, []);
+tool('foods.get', true,
+  'Read one food version (default: latest) of a catalog food (fdc-*), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list.',
+  {food_id: id, version: int(1)}, {food: foodView}, ['food_id']);
+tool('recipes.list', true, 'List recipes (read-only in v1) with servings and energy per serving. Archived recipes are listed only when requested.',
+  {include_archived: bool}, {recipes: arr(recipeRow, 1000)}, []);
+tool('recipes.get', true, 'Read one recipe version (default: latest) with named ingredients, gram weights and computed nutrition per serving.',
+  {recipe_id: id, version: int(1)}, {recipe: recipeView}, ['recipe_id']);
+tool('targets.get', true,
+  'Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit.',
+  {date}, {date, version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, NUTRIENTS.length),
+    energy: energyTarget, macros: macroTarget,
+    defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 20)})});
+tool('targets.history', true, 'List every target version in effect order (effective_from, then creation), optionally only versions that set one nutrient.',
+  {nutrient: nutrientId}, {versions: arr(targetVersionOut, 500)}, []);
+tool('biometrics.list', true, 'List weight, blood pressure and glucose readings whose local date is from `from` to `to` (inclusive, at most 92 days), oldest first, with values in the original and the preferred unit.',
+  {from: date, to: date, kind: oneOfValues('weight', 'blood_pressure', 'glucose')}, {from: date, to: date, readings: arr(readingView, 10000)},
+  ['from', 'to']);
+
+tool('entries.add', false,
+  'Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version.',
+  {date, meal, food_id: id, food_version: int(1), amount: num, unit}, {entry: entryView}, ['date', 'meal', 'food_id', 'amount', 'unit']);
+tool('entries.update', false, 'Change the amount, unit, meal or date of a live entry. Each change is kept in the entry history.',
+  {entry_id: id, amount: num, unit, meal, date}, {entry: entryView}, ['entry_id']);
+tool('entries.delete', false, 'Delete an entry. It keeps its history with state `deleted` and no longer counts in totals.',
+  {entry_id: id}, {entry: entryView}, ['entry_id']);
+tool('entries.copy', false,
+  'Copy the live entries of a whole day, or of one meal (to `to_meal`, default the same meal), to another date. Copies keep the food versions of the originals.',
+  {from_date: date, meal, to_date: date, to_meal: meal}, {entries: arr(entryView, 2000)}, ['from_date', 'to_date']);
+tool('days.set_note', false, 'Set the note of a day (an empty string clears it).', {date, note: str(0, 2000)}, {day: dayView}, ['date', 'note']);
+tool('days.complete', false, 'Mark a day complete. A completed day refuses entry and note writes until it is reopened.', {date}, {day: dayView}, ['date']);
+tool('days.reopen', false, 'Reopen a completed day.', {date}, {day: dayView}, ['date']);
+tool('foods.create_custom', false,
+  'Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case.',
+  {name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS)},
+  {food: foodView}, ['name', 'category', 'serving', 'nutrients']);
+tool('foods.update_custom', false,
+  'Create the next version of an active custom food. Given nutrients replace the old ones and are per the (new) serving; otherwise the per-100 g values are kept. Earlier versions stay unchanged.',
+  {food_id: id, name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS)},
+  {food: foodView}, ['food_id']);
+tool('foods.archive_custom', false, 'Archive a custom food. It can no longer be logged, copied or used as an ingredient; logged entries keep it.',
+  {food_id: id}, {food: foodView}, ['food_id']);
+tool('targets.set', false,
+  'Create a target version (always recorded as set_by self) effective from a date. Nutrient limits: a number sets, null clears, an absent side is unchanged. Loosening a limit a professional set requires override_reason.',
+  {effective_from: date, nutrients: {type: 'object', additionalProperties: limitInput}, energy: obj({kcal: num}), macros: obj({
+    mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num}), reason: str(1, 500), override_reason: str(1, 500)},
+  {target_version: targetVersionOut}, ['effective_from']);
+tool('biometrics.add', false,
+  'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg) or glucose (glucose and context; mg/dL or mmol/L). Implausible values are refused; the original unit is kept.',
+  {kind: oneOfValues('weight', 'blood_pressure', 'glucose'), taken_at: instant, unit: oneOfValues(...READING_UNITS), ...readingInput},
+  {reading: readingView}, ['kind', 'taken_at', 'unit']);
+tool('biometrics.update', false, 'Change the time, unit, values or context of a reading. A new unit needs its value too.',
+  {reading_id: id, taken_at: instant, unit: oneOfValues(...READING_UNITS), ...readingInput}, {reading: readingView}, ['reading_id']);
+tool('biometrics.delete', false, 'Delete a reading. The removed reading is returned.', {reading_id: id}, {reading: readingView}, ['reading_id']);
+
+// ---- write or check -------------------------------------------------------------------------------
+const files = {
+  'tools.json': tools,
+  'schemas/seed.schema.json': seed,
+  'schemas/events.schema.json': events,
+  'schemas/state.schema.json': state
+};
+function main(check) {
+  const drift = [];
+  for (const [file, value] of Object.entries(files)) {
+    const target = path.join(root, file), text = JSON.stringify(value, null, 2) + '\n';
+    if (check) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== text) drift.push(file); }
+    else fs.writeFileSync(target, text);
+  }
+  if (drift.length) { console.error('Generated file drift: ' + drift.join(', ') + '. Run node tools/build-tools.cjs.'); process.exitCode = 1; }
+  else console.log((check ? 'Checked ' : 'Wrote ') + Object.keys(files).join(', ') + ' (' + tools.length + ' tools).');
+}
+module.exports = {NUTRIENTS, TARGET_NUTRIENTS, MEALS, MASS_UNITS, files};
+if (require.main === module) main(process.argv.includes('--check'));
