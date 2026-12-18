@@ -8,8 +8,8 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-list.png](01-list.png) | Rail: Foods, Custom Recipes: every recipe, last changed first; create and import are disabled with the reason | `morselog.foods.search` |  | ok (read), version 2.20 | recipes.list: 24 recipes, newest Lentil Soup, Chicken Stir-Fry, Overnight Oats |
+| 1 | [01-list.png](01-list.png) | Rail: Foods, Custom Recipes: every recipe, last changed first; CREATE RECIPE is disabled “Coming in a later version”, IMPORT RECIPE “Not offered in Morselog” | `morselog.foods.search` |  | ok (read), version 2.20 | recipes.list: 24 recipes, newest Lentil Soup, Chicken Stir-Fry, Overnight Oats |
 | 2 | [02-sorted-name.png](02-sorted-name.png) | Choose “Name, A to Z” | `morselog.foods.search` |  | ok (read), version 2.20 | foods.search recipes sort name: first Baked Oatmeal |
-| 3 | [03-detail.png](03-detail.png) | Search “soup”, open Lentil Soup: ingredients and nutrition per serving; Edit recipe is disabled | `morselog.foods.search` |  | ok (read), version 2.20 | recipes.get rcp-0015: 5 ingredients, 8 servings |
+| 3 | [03-detail.png](03-detail.png) | Search “soup”, open Lentil Soup: ingredients and nutrition per serving; Edit recipe is disabled “Coming in a later version” | `morselog.foods.search` |  | ok (read), version 2.20 | recipes.get rcp-0015: 5 ingredients, 8 servings |
 |  |  |  | `morselog.recipes.get` | recipe rcp-0015 v3 | ok (read), version 2.20 |  |
-| 4 | [04-logged.png](04-logged.png) | Log this recipe: 1 serving to Dinner today | `morselog.entries.add` | entry ent-008695 rev 1 | committed, version 2.21, request_id ml-web-cb25fb7f-80b9-48ef-b811-460bd6bd11e4 | diary.get: ent-008695 recipe rcp-0015 dinner |
+| 4 | [04-logged.png](04-logged.png) | Log this recipe: 1 serving to Dinner today | `morselog.entries.add` | entry ent-008695 rev 1 | committed, version 2.21, request_id ml-web-c9867556-fd9b-40eb-a4fe-6511db5f5f7c | diary.get: ent-008695 recipe rcp-0015 dinner |

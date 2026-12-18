@@ -8,6 +8,6 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-completed.png](01-completed.png) | Mark day complete on the day card | `morselog.days.complete` | day 2026-11-18 rev 4 | committed, version 2.11, request_id ml-web-cf300f26-bd93-42d7-bfce-8dc59d154df4 | diary.get 2026-11-18: status completed |
-| 2 | [02-refused.png](02-refused.png) | Try to add a banana: the App refuses with day_completed, shown in the dialog | `morselog.entries.add` | food fdc-173944 | day_completed, request_id ml-web-e61db78d-a927-455e-9fe5-6ced4e049100, nothing applied | diary.get: entry count unchanged (24) |
-| 3 | [03-reopened.png](03-reopened.png) | Reopen day from the banner | `morselog.days.reopen` | day 2026-11-18 rev 5 | committed, version 2.12, request_id ml-web-fbeadf2d-f9a5-4f12-a5bf-7beb1c42cbdc | diary.get 2026-11-18: status reopened |
+| 1 | [01-completed.png](01-completed.png) | Mark day complete on the day card | `morselog.days.complete` | day 2026-11-18 rev 4 | committed, version 2.11, request_id ml-web-ed07bdae-dd51-482a-ba01-165fc39ed418 | diary.get 2026-11-18: status completed |
+| 2 | [02-refused.png](02-refused.png) | Try to add a banana: the App refuses with day_completed, shown in the dialog | `morselog.entries.add` | food fdc-173944 | day_completed, request_id ml-web-5ff785cd-3865-4fef-bf13-d657daf2b4dd, nothing applied | diary.get: entry count unchanged (24) |
+| 3 | [03-reopened.png](03-reopened.png) | Reopen day from the banner | `morselog.days.reopen` | day 2026-11-18 rev 5 | committed, version 2.12, request_id ml-web-252518c9-5b70-40a0-b837-99d233e615b5 | diary.get 2026-11-18: status reopened |

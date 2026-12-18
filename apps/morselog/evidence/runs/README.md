@@ -1,13 +1,13 @@
 # Validation runs
 
 `verify-node22.json` and `verify-node18.json` are the `app:verify` reports for App commit
-`c2d95b91565a1e2adc04349e622621c7b1749374` (43/43 checks each, package sha256 `2ab55acc24037d5e…`). The package hash
+`105e0fab6faadc82f8d1cade53f228d1bc0ce058` (43/43 checks each, package sha256 `48f439d23a09fd83…`). The package hash
 covers `apps/morselog/`, so it changes once evidence files are added; the code it was computed over is identical.
 
 How they and the CI-equivalent results in [`../README.md`](../README.md) were made, from a clean clone:
 
 ```sh
-git clone <this repository> cand && cd cand && git checkout c2d95b91565a1e2adc04349e622621c7b1749374
+git clone <this repository> cand && cd cand && git checkout 105e0fab6faadc82f8d1cade53f228d1bc0ce058
 BASE=2fab224d1a6fe66cf64ad4e5c1882ff47be5335a        # upstream/main, the branch's merge base
 
 # public-runtime (22): selection, submissions, full suite

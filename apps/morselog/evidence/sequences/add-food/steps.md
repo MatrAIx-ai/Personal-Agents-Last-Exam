@@ -14,6 +14,7 @@ returned afterwards.
 |  |  |  | `morselog.foods.search` |  | ok (read), version 2.0 |  |
 | 4 | [04-nutrient-filter.png](04-nutrient-filter.png) | Nutrient filter: Total Sugars at most 5 g per 100 g, Apply | `morselog.foods.search` |  | ok (read), version 2.0 | foods.search with the filter: 0 matches |
 |  |  |  | `morselog.foods.search` |  | ok (read), version 2.0 |  |
-| 5 | [05-chosen.png](05-chosen.png) | Search “apples raw with skin”, choose it; 1.5 × cup, quartered or chopped, Snacks; the preview updates | `morselog.foods.search` |  | ok (read), version 2.0 |  |
-|  |  |  | `morselog.foods.get` | food fdc-171688 v1 | ok (read), version 2.0 |  |
-| 6 | [06-added.png](06-added.png) | ADD TO DIARY: the entry shows in Snacks | `morselog.entries.add` | entry ent-008676 rev 1 | committed, version 2.1, request_id ml-web-f2fcfdfd-a6ad-46f7-afee-de0be4e9e868 | diary.get: ent-008676 snacks 1.5 cup, quartered or chopped rev 1 |
+| 5 | [05-empty-amount.png](05-empty-amount.png) | Clear the amount and ADD TO DIARY: “Enter an amount greater than 0 and no more than 10,000.”, and nothing is sent | `—` |  |  |  |
+| 6 | [06-zero-amount.png](06-zero-amount.png) | Amount 0 and ADD TO DIARY: the App refuses it (invalid_amount), with the same message | `morselog.entries.add` | food fdc-171688 | invalid_amount, request_id ml-web-9cabd473-f81e-41a7-a2c9-c407885c5bbe, nothing applied |  |
+| 7 | [07-chosen.png](07-chosen.png) | Search “apples raw with skin”, choose it; 150 g, Lunch; the preview updates | `—` |  |  |  |
+| 8 | [08-added.png](08-added.png) | ADD TO DIARY: 150 g logged to Lunch on Nov 16; the entry shows in Lunch and the Lunch line counts it | `morselog.entries.add` | entry ent-008676 rev 1 | committed, version 2.1, request_id ml-web-bc26dccf-e7e7-4edf-a456-f10b347f2de4 | diary.get 2026-11-16: ent-008676 lunch 150 g, logged, rev 1, 78 kcal |

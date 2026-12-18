@@ -8,9 +8,9 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-edit-amount.png](01-edit-amount.png) | Click the entry; change the amount to 2 | `morselog.foods.get` | food fdc-171688 v1 | ok (read), version 2.1 |  |
-| 2 | [02-saved-amount.png](02-saved-amount.png) | SAVE | `morselog.entries.update` | entry ent-008676 rev 2 | committed, version 2.2, request_id ml-web-bcf501cd-8694-4f52-9e23-52e8199a144e | diary.get: amount 2, rev 2 |
-| 3 | [03-moved-meal.png](03-moved-meal.png) | Change the meal to Lunch and SAVE | `morselog.entries.update` | entry ent-008676 rev 3 | committed, version 2.3, request_id ml-web-875b9d86-ad41-4ca3-be6e-f10bd8bc6c9c | diary.get: meal lunch, rev 3 |
-| 4 | [04-moved-day.png](04-moved-day.png) | Change the date to Nov 16 and SAVE; the entry is now on Nov 16 | `morselog.entries.update` | entry ent-008676 rev 4 | committed, version 2.4, request_id ml-web-1b39e440-5fef-4c6c-a949-68063d9a4e0a | diary.get 2026-11-16 has ent-008676 |
-| 5 | [05-confirm-delete.png](05-confirm-delete.png) | SAVE with no change (nothing sent), then DELETE asks first | `morselog.foods.get` | food fdc-171688 v1 | ok (read), version 2.4 |  |
-| 6 | [06-deleted.png](06-deleted.png) | Delete | `morselog.entries.delete` | entry ent-008676 rev 5 | committed, version 2.5, request_id ml-web-ef747d63-b1f0-4f49-922a-ef27b4bdcbd3 | diary.get 2026-11-16 no longer lists ent-008676 (deleted) |
+| 1 | [01-edit-amount.png](01-edit-amount.png) | Click the entry; change the amount to 200 g | `morselog.foods.get` | food fdc-171688 v1 | ok (read), version 2.1 |  |
+| 2 | [02-saved-amount.png](02-saved-amount.png) | SAVE | `morselog.entries.update` | entry ent-008676 rev 2 | committed, version 2.2, request_id ml-web-b576f655-6244-4c97-99bf-65504066142d | diary.get: amount 200 g, rev 2 |
+| 3 | [03-moved-meal.png](03-moved-meal.png) | Change the meal to Snacks and SAVE | `morselog.entries.update` | entry ent-008676 rev 3 | committed, version 2.3, request_id ml-web-758188d2-4037-4410-a80f-8824043752e7 | diary.get: meal snacks, rev 3 |
+| 4 | [04-moved-day.png](04-moved-day.png) | Change the date to Nov 18 (today) and SAVE; the entry is now on Nov 18 | `morselog.entries.update` | entry ent-008676 rev 4 | committed, version 2.4, request_id ml-web-7a5251ca-4a50-49e7-a07c-a573759a4782 | diary.get 2026-11-18 has ent-008676 |
+| 5 | [05-confirm-delete.png](05-confirm-delete.png) | SAVE with the amount empty, then with no change: each is refused in the form and nothing is sent; then DELETE asks first | `morselog.foods.get` | food fdc-171688 v1 | ok (read), version 2.4 |  |
+| 6 | [06-deleted.png](06-deleted.png) | Delete | `morselog.entries.delete` | entry ent-008676 rev 5 | committed, version 2.5, request_id ml-web-b3a70b5e-df78-4274-ba97-95c58dae5aac | diary.get 2026-11-18 no longer lists ent-008676 (deleted) |
