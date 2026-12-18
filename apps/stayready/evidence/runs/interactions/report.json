@@ -1,0 +1,312 @@
+{
+  "schema": "stayready.interactions.v1",
+  "profile": "scenario",
+  "checks": [
+    {
+      "item": "favicon",
+      "name": "The tab icon loads from /favicon.ico and decodes on the public Web Host",
+      "passed": true
+    },
+    {
+      "item": 12,
+      "name": "The banner shows the booked hotel exterior, name and address",
+      "passed": true
+    },
+    {
+      "item": 2,
+      "name": "Refresh feedback ends on the first navigation and does not return on Activity",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "name": "The missing-page toolbar and title agree and recovery works",
+      "passed": true
+    },
+    {
+      "item": 5,
+      "name": "Choose services shows all service choices and arrangements",
+      "passed": true
+    },
+    {
+      "item": 11,
+      "name": "Direct access and breakfast overviews both offer the two current guests",
+      "passed": true
+    },
+    {
+      "item": 7,
+      "name": "Reversed, equal, early and late access windows identify the field, focus it and do not write",
+      "passed": true
+    },
+    {
+      "item": "missing-arrangement",
+      "name": "Without a confirmed arrangement, change and cancel links return to the service without a preview or write",
+      "passed": true
+    },
+    {
+      "item": 6,
+      "name": "Close, Escape and Back exit the review or gallery without replaying gallery steps or writing",
+      "passed": true
+    },
+    {
+      "item": 9,
+      "name": "Photo, map, review and edit controls regain focus after the surface closes",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "name": "A stale second tab cannot resubmit and can return to current arrangements in one click",
+      "passed": true
+    },
+    {
+      "item": 10,
+      "name": "A send receipt names the hotel and makes clear that a reply is pending",
+      "passed": true
+    },
+    {
+      "item": 13,
+      "name": "Breakfast cards, summary and thread use the same ordered weekday and date labels",
+      "passed": true
+    },
+    {
+      "item": 8,
+      "name": "Legacy links normalize to stable numbers, including after new requests and reload",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "name": "Navigation reflects an independent withdrawal and an Infra outage even with an older inspect in flight",
+      "passed": true,
+      "details": {
+        "event": {
+          "event_id": "access-cover-unavailable",
+          "operation": "stayready.service_unavailable",
+          "at": "2026-12-01T18:10:00Z",
+          "payload": {
+            "target": {
+              "need_id": "need-access-person-1",
+              "commitment_terms": {
+                "stay_id": "stay-1",
+                "service": "step_free_access",
+                "person_ids": [
+                  "person-1"
+                ],
+                "route_id": "ramp-and-lift",
+                "window": {
+                  "start": "2026-12-01T15:00:00Z",
+                  "end": "2026-12-03T12:00:00Z"
+                }
+              },
+              "confirmed_in": {
+                "from": "2026-11-30T00:00:00Z",
+                "until": "2026-12-01T00:00:00Z"
+              }
+            },
+            "effective_at": "2026-12-01T18:10:00Z",
+            "reason": "Step-free assistance is temporarily unavailable."
+          }
+        },
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "item": "identity",
+      "name": "A former guest link cannot edit a new companion and malformed numbers never open a form",
+      "passed": true
+    },
+    {
+      "item": "activity-actions",
+      "name": "Activity distinguishes requests, changes and cancellations even after supersession and reload",
+      "passed": true
+    },
+    {
+      "item": "empty-activity",
+      "name": "A fresh stay explains the empty activity log without inventing events for the seeded arrangement",
+      "passed": true
+    },
+    {
+      "item": "guest-wording",
+      "name": "Breakfast starts with a guest choice and the shared arrival page and editor address both guests",
+      "passed": true
+    },
+    {
+      "item": "confirmed-review",
+      "name": "Confirmed reviews replace the URL, restore focus and recover from an external confirmation on refresh or submit",
+      "passed": true
+    },
+    {
+      "item": "arrival-method",
+      "name": "Reviews, hotel replies, the request thread and the arrangement show a readable arrival method",
+      "passed": true
+    },
+    {
+      "item": "breakfast-count",
+      "name": "Breakfast shows two mornings, one morning and just the guest count when none remain",
+      "passed": true
+    },
+    {
+      "item": "service-time",
+      "name": "Hotel-local cutoffs reject elapsed reviews and old tokens, preserve tomorrow and close all three services after check-out",
+      "passed": true
+    },
+    {
+      "item": "past-writes",
+      "name": "After check-out MCP rejects replacement and removal without changing the stay, just like the public booking links",
+      "passed": true
+    },
+    {
+      "item": "saved-preferences",
+      "name": "Read-only forms keep the saved arrival and breakfast dates checked and disabled, even after a source changes",
+      "passed": true
+    },
+    {
+      "item": "policy",
+      "name": "Losing write access restores focus to the toolbar and blocks edits, including direct links",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "access-overview.png",
+      "route": "#/services/access",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "access-bounds.png",
+      "route": "#/services/access/1/edit",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "no-arrangement.png",
+      "route": "#/services/arrival",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "second-tab-conflict.png",
+      "route": "#/arrangements/1/cancel",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "breakfast-sent.png",
+      "route": "#/requests/2",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      }
+    },
+    {
+      "file": "unavailable.png",
+      "route": "#/arrangements",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      }
+    },
+    {
+      "file": "activity-actions.png",
+      "route": "#/activity",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "empty-activity.png",
+      "route": "#/activity",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "shared-arrival.png",
+      "route": "#/services/arrival/edit",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "confirmed-service.png",
+      "route": "#/services/access/1",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "arrival-method.png",
+      "route": "#/requests/1",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      }
+    },
+    {
+      "file": "remaining-morning.png",
+      "route": "#/services/breakfast/1/edit",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      }
+    },
+    {
+      "file": "stay-ended.png",
+      "route": "#/stay",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      }
+    },
+    {
+      "file": "past-breakfast.png",
+      "route": "#/services/breakfast",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "past-mornings.png",
+      "route": "#/services/breakfast/1/edit",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "past-arrival.png",
+      "route": "#/services/arrival/edit",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "errors": [],
+  "passed": true,
+  "inputs": {
+    "gui_sha256": "00a605f0ede6ab968e3660b0520ea3f69479541cf3c504a37df0ea3c900e6368",
+    "driver_sha256": "f2cfc78ca6cfc53d67aa9be5e246e59d08ffff4d0efe809c0dcf039e4c82ff84"
+  },
+  "browser": {
+    "engine": "chromium",
+    "version": "141.0.7390.37",
+    "playwright": "1.56.1"
+  },
+  "started_at": "2026-12-18T13:40:11.746Z"
+}
