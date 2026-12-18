@@ -1,0 +1,176 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "northlake-portal-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "northlake-portal"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "messages",
+      "path": "/messages",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "new-message",
+      "path": "/messages/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "conversation",
+      "path": "/messages/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "visits",
+      "path": "/visits",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "visit",
+      "path": "/visits/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "schedule",
+      "path": "/schedule",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "providers",
+      "path": "/providers",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "provider",
+      "path": "/providers/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "waitlist",
+      "path": "/waitlist",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "care-team",
+      "path": "/care-team",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "billing",
+      "path": "/billing",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "billing-account",
+      "path": "/billing/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "claim",
+      "path": "/billing/claims/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "pay",
+      "path": "/billing/pay",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "statement",
+      "path": "/billing/statements/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "results",
+      "path": "/results",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "result",
+      "path": "/results/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "medications",
+      "path": "/medications",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "health-summary",
+      "path": "/health-summary",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "letters",
+      "path": "/letters",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "letter",
+      "path": "/letters/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "insurance",
+      "path": "/insurance",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "profile",
+      "path": "/profile",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
