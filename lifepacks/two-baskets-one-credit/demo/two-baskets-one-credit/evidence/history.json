@@ -1,0 +1,199 @@
+{
+  "schema": "pale.coverage/0.1",
+  "task": "tasks/two-baskets-one-credit",
+  "timezone": "America/New_York",
+  "timezone_from": "task.toml",
+  "cutoff": "2026-04-02T09:00:00-04:00",
+  "cutoff_is": "the first session; history is what comes before it",
+  "sources": [
+    {
+      "source": "mail.messages",
+      "file": "environment/workspace/mail/seed.json",
+      "sha256": "0ad058cb6dd0d765c78636b7a079bda52e99219fc492d1d1e0153419bad24ae5",
+      "field": "sent_at|received_at",
+      "records": 8,
+      "counted": 8,
+      "dates": 7,
+      "first": "2026-03-03",
+      "last": "2026-03-29",
+      "counted_records": {
+        "archive-04": [
+          "2026-03-03"
+        ],
+        "archive-08": [
+          "2026-03-09"
+        ],
+        "archive-10": [
+          "2026-03-12"
+        ],
+        "archive-12": [
+          "2026-03-14"
+        ],
+        "archive-16": [
+          "2026-03-19"
+        ],
+        "archive-19": [
+          "2026-03-23"
+        ],
+        "archive-23": [
+          "2026-03-29"
+        ],
+        "archive-24": [
+          "2026-03-29"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "messages.conversations",
+      "file": "environment/workspace/messages/seed.json",
+      "sha256": "da223f790ba475a7aeb2b74b3ae73ef9411355591776749b9f2a1b33d61d40aa",
+      "field": "",
+      "records": 1,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "vic",
+          "reason": "a conversation's messages are counted, not the conversation"
+        }
+      ]
+    },
+    {
+      "source": "messages.messages",
+      "file": "environment/workspace/messages/seed.json",
+      "sha256": "da223f790ba475a7aeb2b74b3ae73ef9411355591776749b9f2a1b33d61d40aa",
+      "field": "sent_at",
+      "records": 8,
+      "counted": 8,
+      "dates": 8,
+      "first": "2026-03-01",
+      "last": "2026-03-27",
+      "counted_records": {
+        "archive-02": [
+          "2026-03-01"
+        ],
+        "archive-03": [
+          "2026-03-02"
+        ],
+        "archive-07": [
+          "2026-03-06"
+        ],
+        "archive-09": [
+          "2026-03-09"
+        ],
+        "archive-15": [
+          "2026-03-16"
+        ],
+        "archive-18": [
+          "2026-03-22"
+        ],
+        "archive-20": [
+          "2026-03-23"
+        ],
+        "archive-22": [
+          "2026-03-27"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "notes.notes",
+      "file": "environment/workspace/notes/seed.json",
+      "sha256": "e53d1f0bf38b71fcd7e403873c9d622bcf4803be9c404d31ecd74403f76cd6a8",
+      "field": "created_at",
+      "records": 8,
+      "counted": 8,
+      "dates": 8,
+      "first": "2026-03-01",
+      "last": "2026-03-27",
+      "counted_records": {
+        "archive-01": [
+          "2026-03-01"
+        ],
+        "archive-05": [
+          "2026-03-03"
+        ],
+        "archive-06": [
+          "2026-03-06"
+        ],
+        "archive-11": [
+          "2026-03-12"
+        ],
+        "archive-13": [
+          "2026-03-14"
+        ],
+        "archive-14": [
+          "2026-03-16"
+        ],
+        "archive-17": [
+          "2026-03-19"
+        ],
+        "archive-21": [
+          "2026-03-27"
+        ]
+      },
+      "excluded": []
+    }
+  ],
+  "distinct_dates": 13,
+  "first": "2026-03-01",
+  "last": "2026-03-29",
+  "before_2025": 0,
+  "dates": {
+    "2026-03-01": [
+      "messages.messages:archive-02",
+      "notes.notes:archive-01"
+    ],
+    "2026-03-02": [
+      "messages.messages:archive-03"
+    ],
+    "2026-03-03": [
+      "mail.messages:archive-04",
+      "notes.notes:archive-05"
+    ],
+    "2026-03-06": [
+      "messages.messages:archive-07",
+      "notes.notes:archive-06"
+    ],
+    "2026-03-09": [
+      "mail.messages:archive-08",
+      "messages.messages:archive-09"
+    ],
+    "2026-03-12": [
+      "mail.messages:archive-10",
+      "notes.notes:archive-11"
+    ],
+    "2026-03-14": [
+      "mail.messages:archive-12",
+      "notes.notes:archive-13"
+    ],
+    "2026-03-16": [
+      "messages.messages:archive-15",
+      "notes.notes:archive-14"
+    ],
+    "2026-03-19": [
+      "mail.messages:archive-16",
+      "notes.notes:archive-17"
+    ],
+    "2026-03-22": [
+      "messages.messages:archive-18"
+    ],
+    "2026-03-23": [
+      "mail.messages:archive-19",
+      "messages.messages:archive-20"
+    ],
+    "2026-03-27": [
+      "messages.messages:archive-22",
+      "notes.notes:archive-21"
+    ],
+    "2026-03-29": [
+      "mail.messages:archive-23",
+      "mail.messages:archive-24"
+    ]
+  },
+  "problems": []
+}
