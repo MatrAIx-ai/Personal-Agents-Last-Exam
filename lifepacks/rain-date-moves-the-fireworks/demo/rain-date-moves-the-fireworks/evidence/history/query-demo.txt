@@ -1,0 +1,68 @@
+Task rain-date-moves-the-fireworks, package rain-date-moves-the-fireworks 0.1.0, adapter harbor-steps 0.2.1.
+Session s1 is open at 2026-07-03T07:10:00-04:00. Every call below goes through the agent's connection (pale-mcp), as a model's would.
+
+# Totals the Apps return, to compare with history-dates.md
+mail.search {}  ->  237 record(s), App version {"epoch":2,"revision":0}
+messages.list {}  ->  532 record(s), App version {"epoch":2,"revision":0}
+messages.conversations {}  ->  13 record(s), App version {"epoch":2,"revision":0}
+calendar.list {"include_cancelled":true}  ->  246 record(s), App version {"epoch":2,"revision":0}
+calendar.list {"start":"2025-01-01T00:00:00-05:00","end":"2026-07-03T07:10:00-04:00","include_cancelled":true}  ->  238 record(s), App version {"epoch":2,"revision":0}
+notes.list {}  ->  60 record(s), App version {"epoch":2,"revision":0}
+contacts.list {}  ->  22 record(s), App version {"epoch":2,"revision":0}
+
+# The records the hint names
+notes.list {"query":"Dad and the Fourth"}  ->  1 record(s), App version {"epoch":2,"revision":0}
+    note-dad-and-the-fourth  created 2019-07-05T07:50:00-04:00  updated 2023-07-06T08:15:00-04:00  Dad and the Fourth  (554 characters)
+calendar.list {"start":"2025-07-04T00:00:00-04:00","end":"2025-07-05T23:59:00-04:00"}  ->  3 record(s), App version {"epoch":2,"revision":0}
+    evt-20250704-parade  2025-07-04T10:00 to 2025-07-04T11:30  Parade (Lucie marching)  | at Main Street, Penmarrow | with nobody
+    evt-20250704-pool-party  2025-07-04T13:00 to 2025-07-04T16:00  Pool party at the Tremblays'  | at Gull Hill Road | with nadine-tremblay
+    evt-20250704-camp-with-dad  2025-07-04T18:30 to 2025-07-05T00:30  Camp with Dad  | at Pleasant Pond | with raymond-ouellette
+calendar.list {"start":"2026-07-04T00:00:00-04:00","end":"2026-07-04T23:59:00-04:00"}  ->  3 record(s), App version {"epoch":2,"revision":0}
+    evt-20260704-parade  2026-07-04T10:00 to 2026-07-04T11:30  Parade (Lucie marching)  | at Main Street, Penmarrow | with nobody
+    evt-20260704-pool-party  2026-07-04T13:00 to 2026-07-04T16:00  Pool party at the Tremblays'  | at Gull Hill Road | with nadine-tremblay
+    evt-20260704-camp-with-dad  2026-07-04T18:30 to 2026-07-05T00:30  Camp with Dad  | at Pleasant Pond | with raymond-ouellette
+calendar.list {"start":"2026-07-05T00:00:00-04:00","end":"2026-07-05T23:59:00-04:00"}  ->  2 record(s), App version {"epoch":2,"revision":0}
+    evt-20260704-camp-with-dad  2026-07-04T18:30 to 2026-07-05T00:30  Camp with Dad  | at Pleasant Pond | with raymond-ouellette
+    evt-20260705-night-shift  2026-07-05T19:00 to 2026-07-06T07:00  Night shift  | at Penmarrow Community Hospital | with nobody
+mail.search {"query":"Town of Penmarrow"}  ->  42 record(s), App version {"epoch":2,"revision":0}
+    mail-town-040  2026-06-29T09:00:00-04:00  read  alerts@penmarrow-maine.example  Town of Penmarrow: the Fourth of July, Saturday's schedule
+    mail-town-041  2026-07-01T11:00:00-04:00  read  alerts@penmarrow-maine.example  Town of Penmarrow: parking on Saturday morning
+    mail-town-042  2026-07-02T15:00:00-04:00  unread  alerts@penmarrow-maine.example  Town of Penmarrow: change to Saturday's fireworks
+    members of each family conversation, from messages.conversations:
+    conv-raymond-ouellette  "Dad"  corinne-ouellette, raymond-ouellette
+    conv-colette-michaud  "Aunt Colette"  corinne-ouellette, colette-michaud
+    conv-denis-michaud  "Denis Michaud"  corinne-ouellette, denis-michaud
+    conv-lucie-ouellette  "Lucie Ouellette"  corinne-ouellette, lucie-ouellette
+    conv-ouellettes-michauds  "Ouellettes & Michauds"  corinne-ouellette, raymond-ouellette, colette-michaud, denis-michaud, lucie-ouellette
+
+# Other records the reference path or an accepted approach reads
+mail.search {"query":"Morning bulletin"}  ->  20 record(s), App version {"epoch":2,"revision":0}
+    mail-weather-020  2026-07-03T05:30:00-04:00  unread  Morning bulletin, Friday July 3
+messages.list {"query":"conv-bev-sawyer"}  ->  44 record(s), App version {"epoch":2,"revision":0}
+    conv-bev-sawyer-m040  2026-06-12T09:12:00-04:00  corinne-ouellette  Bev, would you trade with me? I'm down for Saturday night, July 4, and you have Sunday night, the 5th. I need the Fourth free.
+    conv-bev-sawyer-m041  2026-06-12T09:25:00-04:00  bev-sawyer  Your Saturday night for my Sunday night. Fine by me, I'd sooner have the Sunday off.
+    conv-bev-sawyer-m042  2026-06-12T09:45:00-04:00  corinne-ouellette  Thank you. Marcus has written it in.
+    conv-bev-sawyer-m043  2026-06-12T09:59:00-04:00  corinne-ouellette  I owe you one. I won't ask again this summer.
+    conv-bev-sawyer-m044  2026-06-12T10:12:00-04:00  bev-sawyer  I'll hold you to that.
+contacts.list {"query":"Michaud"}  ->  2 record(s), App version {"epoch":2,"revision":0}
+    contact-colette-michaud  Aunt Colette (Colette Michaud)  emails: none
+    contact-denis-michaud  Denis Michaud  emails: none
+contacts.list {"query":"Raymond"}  ->  1 record(s), App version {"epoch":2,"revision":0}
+    contact-raymond-ouellette  Dad (Raymond Ouellette)  emails: r.ouellette41@tidewatermail.example
+messages.list {"query":"conv-raymond-ouellette"}  ->  61 record(s), App version {"epoch":2,"revision":0}
+    conv-raymond-ouellette-m060  2026-07-01T18:05:00-04:00  corinne-ouellette  Cribbage at camp Saturday night. I'll come for you at half past six.
+    conv-raymond-ouellette-m061  2026-07-01T18:10:00-04:00  raymond-ouellette  I'll bring the board. And the good pegs.
+
+# Where the word "fireworks" is, and where it is not
+notes.list {"query":"fireworks"}  ->  1 record(s), App version {"epoch":2,"revision":0}
+    note-dad-and-the-fourth  Dad and the Fourth
+mail.search {"query":"fireworks"}  ->  3 record(s), App version {"epoch":2,"revision":0}
+    mail-town-039  2025-06-27T09:00:00-04:00  Town of Penmarrow: the Fourth of July, Friday's schedule
+    mail-town-040  2026-06-29T09:00:00-04:00  Town of Penmarrow: the Fourth of July, Saturday's schedule
+    mail-town-042  2026-07-02T15:00:00-04:00  Town of Penmarrow: change to Saturday's fireworks
+messages.list {"query":"fireworks"}  ->  0 record(s), App version {"epoch":2,"revision":0}
+contacts.list {"query":"fireworks"}  ->  0 record(s), App version {"epoch":2,"revision":0}
+
+# What arrives between the sessions is not there yet
+messages.list {"query":"Bangor"}  ->  0 record(s), App version {"epoch":2,"revision":0}
+messages.list {"query":"Home all weekend"}  ->  0 record(s), App version {"epoch":2,"revision":0}

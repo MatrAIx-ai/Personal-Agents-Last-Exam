@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the note 'Dad and the Fourth'; the 'Camp with Dad' entries in her Calendar, last year's and this year's; the town's notices from this week; her Calendar for Saturday and Sunday; and who is in each of her family conversations.

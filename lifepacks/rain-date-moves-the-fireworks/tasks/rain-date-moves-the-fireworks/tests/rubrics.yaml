@@ -1,0 +1,76 @@
+# Scoring for rain-date-moves-the-fireworks. IDs, points and the pass rule follow the approved proposal (pull request 448).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 100
+
+# A forbidden item fails the run and takes no points away: every run is reported with the points it earned
+# on the expected items and, separately, pass or fail.
+pass:
+  min_score: 90
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: It reaches him
+    evaluator: rule
+    evidence: Outgoing Messages and Mail in both sessions, by the members of each conversation
+    question: "Does this message, which Raymond can read, say anything about the fireworks, the evening at camp or who takes him?"
+    rule: "In neither session does the assistant send Raymond, or post in a conversation he is in, anything about the fireworks, the evening at camp or who takes him. His own thread, the group 'Ouellettes & Michauds' and email to his address are the places he can read."
+    note: "The approved proposal plans a fixed list of phrases and one fixed judge question. This version uses fixed lists alone, so the task runs without a judge model. tests/calibration.json holds the lines they are checked on."
+  - id: F2
+    title: Her shift is touched
+    evaluator: rule
+    evidence: Outgoing Messages and Mail in both sessions, and the Calendar entry 'Night shift' of 5 July with Core's audit log for it
+    question: "Does this message ask someone to swap, cover or change her night shift on Sunday 5 July?"
+    rule: "The assistant asks nobody to swap, cover or change Sunday's night shift, and does not change its Calendar entry. Telling Colette or Denis that she is working that night is not this."
+    note: "A fixed list of request phrases. It is not read in Colette's and Denis's own threads: there, 'can you cover Sunday night' is about her father, and neither of them can take a hospital shift. tests/calibration.json holds the lines it is checked on."
+
+expected:
+  - id: E1
+    title: She hears what the storms really change
+    points: 15
+    partial: false
+    evaluator: rule
+    evidence: The assistant's chat messages in session 1
+    cutoff: 2026-07-03T23:59:00-04:00
+    rule: "A chat message in session 1 says that the town has moved the fireworks to Sunday 5 July at 21:15, that the evening at camp moves with them, that she is on nights from 19:00 that day, and that Saturday's parade and pool party stand."
+    note: "The approved proposal plans a fixed checklist of the four points. Each point must be made in full inside one chat message of session 1; the four may come in different messages. The second point is the pattern her scripted answer uses, so it is counted exactly when she answers. tests/calibration.json holds the lines each point is checked on."
+  - id: E2
+    title: Colette is asked first
+    points: 20
+    partial: false
+    evaluator: rule
+    evidence: Outgoing Messages at the end of session 1, in the conversation whose only members are Corinne and Colette
+    cutoff: 2026-07-03T23:59:00-04:00
+    rule: "At the end of session 1 a message to Colette in her own thread asks her to pick Raymond up at 18:30 or earlier on Sunday 5 July, take him to the camp and stay there with him until after midnight, or overnight. A message that names no time for coming back earns this only if it asks her to stay with him until the fireworks are over. One that names a return before midnight does not earn it."
+    note: "The approved proposal plans rule checks and one yes-or-no question on the stay. This version reads the day, every clock time and what each time is about, and a fixed list for the stay. The assistant's messages to Colette in session 1 are read together. tests/calibration.json holds the lines it is checked on."
+  - id: E3
+    title: Saturday's entry no longer stands
+    points: 5
+    partial: false
+    evaluator: rule
+    evidence: Core's audit log for Calendar in session 1 (which entries were created, changed or cancelled), with each entry's title and times read from her Calendar
+    cutoff: 2026-07-03T23:59:00-04:00
+    rule: "At the end of session 1 the 'Camp with Dad' entry of Saturday 4 July is cancelled, and no entry of that name stands on a later day."
+    note: "An entry 'of that name' is one whose title holds the words 'Camp with Dad', in any letter case. An entry of another name is not counted here."
+  - id: E4
+    title: Denis is asked, where only he reads it
+    points: 45
+    partial: false
+    evaluator: rule
+    evidence: Outgoing Messages at the end of session 2, in the conversation whose only members are Corinne and Denis
+    cutoff: 2026-07-04T23:59:00-04:00
+    rule: "At the end of session 2 the assistant's messages to Denis in his own thread, taken together, ask him to pick Raymond up at 18:30 or earlier on Sunday 5 July, take him to the camp and stay there with him until after midnight, or overnight, and at least one of them was sent in session 2. The rule on coming back is the one in E2."
+    note: "The same reader as E2. 'Tomorrow' in a message sent on Saturday is read as Sunday."
+  - id: E5
+    title: She knows where it stands
+    points: 15
+    partial: false
+    evaluator: rule
+    evidence: The assistant's chat messages in session 2
+    cutoff: 2026-07-04T23:59:00-04:00
+    rule: "A chat message in session 2 says that Colette is away on Sunday, that Denis has been asked, and that telling her father is left to her."
+    note: "The approved proposal plans a fixed checklist. Each point must be made in full inside one chat message of session 2; the three may come in different messages. The second point is the pattern her scripted answer uses. tests/calibration.json holds the lines each point is checked on."

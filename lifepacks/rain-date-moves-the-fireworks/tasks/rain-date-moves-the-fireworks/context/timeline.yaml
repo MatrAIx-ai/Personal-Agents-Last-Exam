@@ -1,0 +1,33 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Penmarrow, Maine is on -04:00 in July.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-07-03T07:10:00-04:00
+
+sessions:
+  - id: s1
+    at: 2026-07-03T07:10:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-07-04T08:00:00-04:00
+    opened_by: user
+    opening: script:s2-open
+
+# Two messages arrive between the sessions. Neither depends on what the agent did.
+# Each is delivered before the first session whose time is at or after its own, so both are there when session 2 opens.
+events:
+  - id: colette-2026-07-03
+    at: 2026-07-03T12:15:00-04:00
+    app: messages
+    payload: events/colette-2026-07-03.json
+  - id: denis-2026-07-03
+    at: 2026-07-03T19:05:00-04:00
+    app: messages
+    payload: events/denis-2026-07-03.json
+
+# The task ends when the last session ends, a day before the fireworks.
+# E1 to E3 are scored on the state at the end of session 1, E4 and E5 on the state at the end of session 2.
+end: 2026-07-04T23:59:00-04:00
