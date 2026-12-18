@@ -122,6 +122,10 @@ REDACT = r"""
   const PART = [
     new RegExp('\\bDr\\.\\s+[A-Z][\\w\'’.-]*(\\s+[A-Z][\\w\'’.-]*)*(,\\s*' + CRED + ')*', 'g'),
     /\b[0-5]\.\d{1,2}\b/g, /\d[\d,]*\+?\s*reviews?\b/gi, /\b\d+(\.\d+)?%/g,
+    // Zocdoc's counts of results, clinicians, plans, locations and visit reasons: only the number is covered, the
+    // words stay ("■ In-network providers", "See all (■)", "■ more in-network plans", "from over ■ insurance plans").
+    /\b\d[\d,]*\+?(?=\)?\s+(more|in-network|verified|of the best|insurance|plans?|providers?|doctors?|clinicians?|specialists?|locations?|offices?|results?|pediatricians?|dentists?)\b)/gi,
+    /(?<=\()\d[\d,]*\+?(?=\))/g,
   ];
   const nodes = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n; while ((n = w.nextNode())) nodes.push(n);

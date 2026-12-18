@@ -164,8 +164,4 @@ Collected sources (dataset.json): cms-ndf-2026-12-04 (2026-12-18), cms-ndf-archi
 
 ## Evidence checks
 
-FAIL
-
-- providers: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-0001)
-- locations: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. loc-0007)
-- practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-042)
+PASS

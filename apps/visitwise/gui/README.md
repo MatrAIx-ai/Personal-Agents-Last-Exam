@@ -56,7 +56,8 @@ id>}`. `/open?app_id=visitwise&route_id=…&object_id=…` opens any route id of
 `vw-appointments` with an id opens that appointment, and without one opens the list; `vw-book` with a hold id opens
 that hold's booking page. `/appointments?object_id=<id>`
 works too. Both replace the address with the canonical path. A link that names another App or an unknown route
-shows "Page not found".
+shows "Page not found". The header still reads the household on that page, so the account menu shows the holder's
+first name and the clock the simulated time.
 
 ## How writes and errors behave
 
@@ -111,7 +112,11 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
   background, land, water features, ZCTAs (shaded outside the slice), roads (freeways wider), then place labels.
   They pan by dragging and zoom with + and −. The first view takes the map box's own shape and leaves room for the
   pins, so every pin is on it. Pins at one address fan out side by side in list order, with a stem to a dot at the
-  address, so each number stays readable.
+  address, so each number stays readable. For assistive technology a map is a group named for what it shows ("Map of
+  the 10 providers on this page"), holding a list of pin buttons ("1. Dr. …") in list order; the drawing itself is
+  hidden. That order never changes: the pin of a hovered row, or a hovered or focused pin, is lifted by an
+  `aria-hidden` copy in a top layer that takes no pointer events, so the page, screen-reader and Tab order stay the
+  list order.
 - **Profile backdrop.** As on the reference site, the profile sheet sits over one fixed, full-window picture of a
   results page, `public/backdrop-results.svg`, under a scrim. It is drawn for Visitwise: our header with an empty
   search bar, the filter chips, rows with portraits and mint day grids, and a map with pins. Data are drawn as

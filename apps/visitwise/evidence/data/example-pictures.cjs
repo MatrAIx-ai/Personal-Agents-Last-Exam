@@ -7,13 +7,14 @@
 //   node apps/visitwise/evidence/data/example-pictures.cjs [--raw <raw dir>] --work <dir outside the repository> <record id>...
 //
 // It regenerates seed 1 in memory with tools/generate-seeds.cjs and stops unless the result equals seeds/seed-1.json
-// byte for byte, so each picture shows the committed seed. For each record (a provider prv-… or a practice prac-…)
-// it finds the CMS rows behind it: the de-identified rows of providers.deid.jsonl that the generator chose, and, by
-// their row and group keys, the rows of cms/parsed.jsonl. It writes two files to <work>:
+// byte for byte, so each picture shows the committed seed. For each record (a provider prv-…, a practice prac-… or a
+// location loc-…) it finds the CMS rows behind it: the de-identified rows of providers.deid.jsonl that the generator
+// chose, and, by their row, group and location keys, the rows of cms/parsed.jsonl. It writes two files to <work>:
 //   <id>.html  the CMS side. It holds only the facts Visitwise keeps (specialty, credential, gender, graduation band,
-//              telehealth, ZIP and city, group size as a band). Each identifying field (name, NPI, PAC and enrollment
-//              IDs, medical school, group or facility name, street, phone) is a black box labelled "redacted": its
-//              value is never written, so the picture cannot show it. A field CMS leaves blank reads "blank".
+//              telehealth, state, ZIP and city, group size as a band). Each identifying field (name, NPI, PAC and
+//              enrollment IDs, medical school, group or facility name, street, suite, phone) is a black box labelled
+//              "redacted": its value is never written, so the picture cannot show it. A field CMS leaves blank reads
+//              "blank".
 //   <id>.json  the Visitwise page and sections to shoot (fit: shot at the width of its text, not of its column),
 //              and the caption: which facts match.
 // Step 2, example-pictures.py, shoots the Visitwise side on a seed-1 Host and the finished picture.
@@ -42,16 +43,17 @@ const table = (title, rows) => `<table><caption>${esc(title)}</caption>${rows.ma
   `<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</table>`;
 const yesNo = b => (b === true ? 'yes' : b === false ? 'no' : 'blank');
 
-async function parsedRows(file, rowKeys, groupKeys) {
-  const providers = new Map(), practices = new Map();
+async function parsedRows(file, rowKeys, groupKeys, locKeys) {
+  const providers = new Map(), practices = new Map(), locations = new Map();
   const rl = readline.createInterface({input: fs.createReadStream(file, 'utf8'), crlfDelay: Infinity});
   for await (const line of rl) {
     if (!line) continue;
     const rec = JSON.parse(line);
     if (rec.kind === 'providers' && rowKeys.has(rec.fields.row_key)) providers.set(rec.fields.row_key, rec);
     else if (rec.kind === 'practices' && groupKeys.has(rec.fields.group_key)) practices.set(rec.fields.group_key, rec);
+    else if (rec.kind === 'locations' && locKeys.has(rec.fields.location_key)) locations.set(rec.fields.location_key, rec);
   }
-  return {providers, practices};
+  return {providers, practices, locations};
 }
 
 function page({id, title, source, left, path: route, caption}) {
@@ -75,7 +77,7 @@ td{padding:5px 8px;border-top:1px solid #e3e8e9}
 <div class="cols"><section class="left"><h2>CMS source</h2><p class="src">${esc(source)}</p>${left}</section>
 <section class="right"><h2>Visitwise, seed 1</h2><p class="src">${esc(route)} on a seed-1 Host</p><div id="shots"></div></section></div>
 <p class="foot">Black boxes are fields withheld from this picture: name, NPI, PAC and enrollment IDs, medical school, group or
-facility name, street and phone. Their values were never written into it. The graduation year is shown as its five-year
+facility name, street, suite and phone. Their values were never written into it. The graduation year is shown as its five-year
 band and the group size as its band, as Visitwise shows them.</p>
 </div></body></html>
 `;
@@ -87,7 +89,7 @@ async function main() {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--raw') rawArg = argv[++i];
     else if (argv[i] === '--work') work = argv[++i];
-    else if (/^(prv|prac)-[\w-]+$/.test(argv[i])) ids.push(argv[i]);
+    else if (/^(prv|prac|loc)-[\w-]+$/.test(argv[i])) ids.push(argv[i]);
     else usage('unknown argument ' + argv[i]);
   }
   if (!work || !ids.length) usage();
@@ -107,7 +109,7 @@ async function main() {
 
   // The CMS rows each record needs.
   const plan = [];
-  const rowKeys = new Set(), groupKeys = new Set();
+  const rowKeys = new Set(), groupKeys = new Set(), locKeys = new Set();
   for (const id of ids) {
     if (id.startsWith('prv-')) {
       const p = cat.providers.find(x => x.id === id);
@@ -116,6 +118,19 @@ async function main() {
       for (const r of p.unit.option.locs) rowKeys.add(r.row_key);
       if (p.unit.group) groupKeys.add(p.unit.group);
       plan.push({id, kind: 'provider', p});
+    } else if (id.startsWith('loc-')) {
+      const l = cat.locations.find(x => x.id === id);
+      if (!l) usage('no location ' + id + ' in seed 1');
+      if (l.synthetic) usage(id + ' is invented: it has no CMS address');
+      // The generator keys a location by its practice's group and the CMS location key, in its practice's order.
+      const pr = l.practice, lk = pr.locKeys[cat.locations.filter(x => x.practice === pr).indexOf(l)];
+      const members = cat.providers.filter(x => x.location_ids.includes(id));
+      const rows = members.map(x => x.unit.option.locs.find(r => (x.unit.group || 'solo:' + x.unit.clinician) + '|' + r.location_key === lk));
+      if (!members.length || rows.some(r => !r)) usage('no CMS row behind ' + id);
+      for (const r of rows) rowKeys.add(r.row_key);
+      locKeys.add(rows[0].location_key);
+      if (pr.group) groupKeys.add(pr.group);
+      plan.push({id, kind: 'location', l, pr, members, rows, key: rows[0].location_key});
     } else {
       const pr = cat.practices.find(x => x.id === id);
       if (!pr) usage('no practice ' + id + ' in seed 1');
@@ -125,7 +140,7 @@ async function main() {
       plan.push({id, kind: 'practice', pr});
     }
   }
-  const parsed = await parsedRows(raw.parsedFile, rowKeys, groupKeys);
+  const parsed = await parsedRows(raw.parsedFile, rowKeys, groupKeys, locKeys);
   const need = (map, k, what) => { const v = map.get(k); if (!v) { console.error('no ' + what + ' in cms/parsed.jsonl for a chosen row'); process.exit(1); } return v.fields; };
   const release = 'CMS National Downloadable File, ' + G.CMS_SOURCE.replace(/^cms-ndf-/, 'release ') +
     ' (cms/parsed.jsonl and visitwise-work/providers.deid.jsonl, local and not committed)';
@@ -167,6 +182,34 @@ async function main() {
       title = id + ', a provider: the CMS row behind it and its Visitwise profile';
       route = '/doctor/' + id;
       shots = [{sel: '.profile-head'}, {sel: '#highlights .highlights'}, {sel: '#about .psec-meta', fit: true}, {sel: '#locations .loc-info', fit: true}];
+      item.matches = m; item.differs = d;
+    } else if (item.kind === 'location') {
+      const {id, pr, members, rows, key} = item, s = seedLoc.get(id), pracSeed = seedPrac.get(s.practice_id);
+      const f = need(parsed.locations, key, 'address row');
+      const g = pr.group ? need(parsed.practices, pr.group, 'group row') : null;
+      const cms = rows.map(r => need(parsed.providers, r.row_key, 'clinician row'));
+      left += table('Address', [['Street', hidden(f.address_line_1)], ['Suite', hidden(f.address_line_2)], ['City', shown(f.city)],
+        ['State', shown(f.state)], ['ZIP', shown(f.zip)], ['Phone', hidden(f.phones)]]);
+      left += table('Group at this address', g ? [['Group or facility name', hidden(g.practice_name)], ['Group PAC ID', hidden(g.org_pac_id)],
+        ['Group size (band)', esc(dash(G.sizeBand(g.group_size)))]] : [['Group', 'none: one clinician who bills alone'], ['Group size (band)', '1']]);
+      cms.forEach((c, i) => { left += table('Clinician at this address in Visitwise ' + (i + 1) + ' of ' + cms.length, [['Name', hidden(c.full_name)],
+        ['NPI', hidden(c.npi)], ['Primary specialty', shown(c.pri_spec)], ['Credential', shown(c.credential)]]); });
+      const m = [], d = [];
+      const check = (ok, yes, no) => (ok ? m : d).push(ok ? yes : no);
+      check(f.state === s.state, 'state ' + s.state, 'state');
+      check(f.zip === s.zip, 'ZIP ' + s.zip, 'ZIP');
+      const cityOk = String(f.city).toLowerCase() === String(s.city).toLowerCase();
+      (cityOk ? m : d).push(cityOk ? 'city ' + s.city : 'city (Visitwise shows the ZIP\'s mailing city, ' + s.city + ')');
+      check(!g || (f.group_keys || []).includes(pr.group), 'the group billing at this address (' + s.practice_id + ')', 'group');
+      check(G.sizeBand(g ? g.group_size : 1) === pracSeed.size_band, 'its size band ' + dash(pracSeed.size_band), 'size band');
+      const specOk = members.every((x, i) => cms[i].location_key === key && cms[i].primary_specialty_id === seedProv.get(x.id).primary_specialty_id);
+      check(specOk, 'the ' + (members.length > 1 ? members.length + ' clinicians\' specialties' : 'clinician\'s specialty') + ' (' +
+        [...new Set(members.map(x => specLabel.get(seedProv.get(x.id).primary_specialty_id)))].join(', ') + ')', 'clinicians\' specialties');
+      caption = 'Matches: ' + m.join(', ') + '.' + (d.length ? ' Differs: ' + d.join(', ') + '.' : '') +
+        ' Visitwise\'s street, suite, phone and map point are invented.';
+      title = id + ', a location: the CMS address behind it and its office in Visitwise';
+      route = '/doctor/' + members[0].id + '?loc=' + id;
+      shots = [{sel: '.profile-head'}, {sel: '#locations .loc-grid'}];
       item.matches = m; item.differs = d;
     } else {
       const {pr, id} = item, s = seedPrac.get(id);

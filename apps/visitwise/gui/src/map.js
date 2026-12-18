@@ -95,9 +95,14 @@ function fanOut(pins) {
 
 // createMap({slice, pins:[{id, lat, lng, index, label}], cls, onPinEnter, onPinLeave, onPinClick, controls, fit})
 export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnter, onPinLeave, onPinClick, controls = true, label = 'Map of results', span = 0.06} = {}) {
-  const svg = s('svg', {class: 'map-svg', role: 'img', 'aria-label': label, preserveAspectRatio: 'xMidYMid slice', viewBox: '0 0 100 100'});
-  const base = s('g', {class: 'map-base'}), labels = s('g', {class: 'map-labels'}), pinLayer = s('g', {class: 'map-pins'});
-  svg.append(s('rect', {class: 'map-sea', x: -1e6, y: -1e6, width: 2e6, height: 2e6}), base, labels, pinLayer);
+  // The map is a named group, not an image: the children of an image are presentational, and the pins are buttons. The
+  // drawing (sea, shapes, roads, place names) is hidden from assistive technology; the pins are a list of buttons, one
+  // list item each, in list order. That order never changes: a hot pin (its row hovered, or the pin hovered or focused)
+  // is lifted above its neighbours by a copy in the top layer, hidden from assistive technology and from the pointer.
+  const svg = s('svg', {class: 'map-svg', role: 'group', 'aria-label': label, preserveAspectRatio: 'xMidYMid slice', viewBox: '0 0 100 100'});
+  const base = s('g', {class: 'map-base', 'aria-hidden': 'true'}), labels = s('g', {class: 'map-labels', 'aria-hidden': 'true'}),
+    pinLayer = s('g', {class: 'map-pins', role: 'list'}), hotLayer = s('g', {class: 'map-hot', 'aria-hidden': 'true'});
+  svg.append(s('rect', {class: 'map-sea', 'aria-hidden': 'true', x: -1e6, y: -1e6, width: 2e6, height: 2e6}), base, labels, pinLayer, hotLayer);
   const note = h('div', {class: 'map-note', hidden: true}, 'Base map unavailable; pins are placed by coordinates.');
   const box = h('div', {class: 'map ' + cls}, svg, note);
   let view = null, home = null, width = 1, unit = 1;
@@ -135,7 +140,7 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
     const rect = svg.getBoundingClientRect();
     const px = Math.max(rect.width, 1), py = Math.max(rect.height, 1);
     unit = Math.min(view.w / px, view.h / py);   // preserveAspectRatio slice: the smaller ratio is the drawn scale
-    for (const p of pinLayer.children) {
+    for (const p of pinLayer.querySelectorAll('.pin')) {
       const t = p.getAttribute('transform').replace(/\s*scale\([^)]*\)/, '');
       p.setAttribute('transform', t + ' scale(' + unit.toFixed(4) + ')');
     }
@@ -145,6 +150,18 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
     }
     for (const t of labels.querySelectorAll('[data-rank]')) t.classList.toggle('is-minor', Number(t.dataset.rank) > (view.h > 90 ? 2 : view.h > 45 ? 3 : 9));
     base.setAttribute('stroke-width', unit.toFixed(4));
+    liftHot();
+  }
+  // The top layer: a copy of each hot pin, drawn as the pin is (same place, scale and focus ring). The copy keeps only
+  // its drawing: no role, name, tab stop, id or data attribute of the pin, and no pointer events.
+  function liftHot() {
+    hotLayer.replaceChildren(...[...pinLayer.querySelectorAll('.pin.is-hot')].map(p => {
+      const c = p.cloneNode(true);
+      for (const a of [...c.attributes]) if (a.name !== 'transform') c.removeAttribute(a.name);
+      for (const d of c.querySelectorAll('[id], [tabindex], [role], [aria-label]')) for (const a of ['id', 'tabindex', 'role', 'aria-label']) d.removeAttribute(a);
+      c.setAttribute('class', 'pin-copy' + (p.matches(':focus-visible') ? ' is-focus' : ''));
+      return c;
+    }));
   }
   function zoom(factor) {
     const cx = view.x + view.w / 2, cy = view.y + view.h / 2;
@@ -157,13 +174,15 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
   // Pins, numbered as the result list numbers its rows.
   for (const pin of placed) {
     const node = pinNode(pin, unit, fans.has(pin) ? fans.get(pin) : null);
-    node.addEventListener('mouseenter', () => { node.classList.add('is-hot'); if (onPinEnter) onPinEnter(pin.id); });
-    node.addEventListener('mouseleave', () => { node.classList.remove('is-hot'); if (onPinLeave) onPinLeave(pin.id); });
-    node.addEventListener('focus', () => { node.classList.add('is-hot'); if (onPinEnter) onPinEnter(pin.id); });
-    node.addEventListener('blur', () => { node.classList.remove('is-hot'); if (onPinLeave) onPinLeave(pin.id); });
+    node.addEventListener('mouseenter', () => { node.classList.add('is-hot'); liftHot(); if (onPinEnter) onPinEnter(pin.id); });
+    node.addEventListener('mouseleave', () => { node.classList.toggle('is-hot', node === document.activeElement); liftHot(); if (onPinLeave) onPinLeave(pin.id); });
+    node.addEventListener('focus', () => { node.classList.add('is-hot'); liftHot(); if (onPinEnter) onPinEnter(pin.id); });
+    node.addEventListener('blur', () => { node.classList.remove('is-hot'); liftHot(); if (onPinLeave) onPinLeave(pin.id); });
     node.addEventListener('click', ev => { ev.stopPropagation(); if (onPinClick) onPinClick(pin.id); });
     node.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && onPinClick) { ev.preventDefault(); onPinClick(pin.id); } });
-    pinLayer.append(node);
+    const item = s('g', {role: 'listitem'});
+    item.append(node);
+    pinLayer.append(item);
   }
 
   // Drag to pan.
@@ -195,7 +214,7 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
 
   const api = {
     el: box,
-    highlight(id, on) { for (const p of pinLayer.querySelectorAll('.pin')) if (p.dataset.pin === id) { p.classList.toggle('is-hot', on); if (on) pinLayer.append(p); } },
+    highlight(id, on) { for (const p of pinLayer.querySelectorAll('.pin')) if (p.dataset.pin === id) p.classList.toggle('is-hot', on || p === document.activeElement); liftHot(); },
     zoomIn: () => zoom(1 / 1.5), zoomOut: () => zoom(1.5), recentre,
     ready: null
   };

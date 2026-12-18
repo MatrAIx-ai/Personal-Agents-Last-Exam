@@ -5,12 +5,14 @@ Five Visitwise pages were measured against five saved Zocdoc pages with the `gui
 pass** (round 1: 0.89). The provider pair went from 0.51 to 0.74 after the profile's backdrop was rebuilt the way
 the reference builds its own (below).
 
-The measurements were taken on `seeds/seed-1.json`, loaded with the TESTS helper
-`tests/browser/support/host.cjs --seed seed-1`, in Chromium at 1920 × 1080. The profile measured is `prv-0011`; the
-results and specialty pages are for pediatrics near the household's ZIP, 90034. Each page is in its natural state:
-nothing was typed or filtered to stage a comparison. DATA rebuilt seed 1 between the two runs (for example, the ENT
-label became "ENT specialist"), so `prv-0011` is a different clinician in the second run: a family doctor in round
-1, a pediatrician now. Neither profile is a special case.
+The measurements were taken on the final `seeds/seed-1.json` (sha256
+`f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`, 1,363,091 bytes), loaded with the TESTS helper
+`tests/browser/support/host.cjs --seed seed-1` on fresh state, in Chromium at 1920 × 1080. The profile measured is
+`prv-0011`; the results and specialty pages are for pediatrics near the household's ZIP, 90034. Each page is in its
+natural state: nothing was typed or filtered to stage a comparison. DATA rebuilt seed 1 between round 1 and now (for
+example, the ENT label became "ENT specialist"), so `prv-0011` is a different clinician now: a family doctor in
+round 1, a pediatrician now. Neither profile is a special case. The final seed only renumbered the reviews, so the
+scores and pictures are the same as on the seed before it; the provider picture differs by a few bytes.
 
 The pass rule of the approving review is by eye: set beside Zocdoc's, each page reads as the same page at a glance,
 with Visitwise's own brand, words, pictures and data. The last column gives that verdict and the differences that
@@ -139,7 +141,7 @@ signed-out private window (Chrome's incognito mode), by pasting its URL. No sear
 page cannot fetch anything, the same way `layout_facts.py` rendered it for the facts. That means Chromium at 1920 ×
 1080, a 1,200 ms settle and the first 2,400 px of the full page. Before the picture is taken, the script covers the
 page's Content with flat grey boxes, in place. It keeps the boxes the size and position of what they cover. It saves
-the pictures as JPEG at quality 80 (108 KB to 246 KB each). Flat boxes were used rather than blur, because a blur can
+the pictures as JPEG at quality 80 (168 KB to 245 KB each). Flat boxes were used rather than blur, because a blur can
 leave large text readable.
 
 **What is covered, and why.** The pictures are covered for two reasons:
@@ -154,6 +156,9 @@ Covered on every page:
 - review text, and reviewers' names and dates;
 - every rating number and star row, review counts, and the "N% of patients" figures;
 - the availability count in each day cell;
+- Zocdoc's own counts: the in-network results count, the clinician counts of the specialty-city hero and heading,
+  the insurance plan counts, the "See all" counts on the carrier tiles and carousels, the extra carriers of each row,
+  and the profile's extra locations and visit reasons. Only the number is covered; the words around it stay;
 - practice and office names, street addresses, city lines and distances;
 - phone numbers (none fell inside the pictures);
 - the education and bio text, and areas of expertise;
@@ -199,11 +204,12 @@ was measured from, and the `shot` path of each redacted picture.
 - `shots-app/`: the Visitwise pictures of the last run, as `layout_facts.py` took them (the first 2,400 px at
   1,920 px wide).
 - `layout-compare.txt`: the comparison, with every fact row per pair.
-- `report/`: the side-by-side report page and the copies of both sides' pictures it shows. `layout_report.py` always
-  copies each picture into `report/shots/` under a hashed name and cannot link to `shots-ref/` and `shots-app/`
-  instead. So each picture is in the checkout twice, byte-identical, and git stores it once.
-- `measure.sh`: measures a running Host. It rewrites `candidate.json`, `shots-app/`, `layout-compare.txt` and
-  `report/`.
+- `report/index.html`: the side-by-side report page. It shows the pictures in `shots-ref/` and `shots-app/` by
+  relative links (`../shots-ref/<pair>.jpg`, `../shots-app/<file>`), so each picture is in the checkout once.
+  `layout_report.py` always copies the pictures into `report/shots/`; `measure.sh` then points the page at the
+  originals, matched byte for byte, and deletes the copies.
+- `measure.sh`: measures a running Host. It rewrites `candidate.json`, `shots-app/` (dropping pictures that
+  `candidate.json` no longer names), `layout-compare.txt` and `report/index.html`.
 - `redact-ref-shots.py`: draws `shots-ref/` from the archives, offline.
 - `wording-audit.py`, `rendered-text.py`, `wording-audit.txt`: the wording check (see [`../../gui/README.md`](../../gui/README.md#wording)).
 

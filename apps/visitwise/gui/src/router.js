@@ -218,7 +218,8 @@ export async function render({keepScroll = false} = {}) {
       result = missingPage(route, params, e);
       if (!result) throw e;
     }
-    if (!household && route) await ctx.household().catch(() => null);   // the header always shows the account and clock
+    // The header always shows the account and clock, on a not-found page too.
+    if (!household) await ctx.household().catch(() => null);
   } catch (e) {
     if (my !== seq) return null;
     setFrame('app', null);
