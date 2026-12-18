@@ -9,7 +9,7 @@ Chenngzz's re-review of Tidepool ([#216](https://github.com/MatrAIx-ai/Personal-
 - **The browser test, twice**, in installed Google Chrome 159.0.8154.112: 262 checks over 227 steps in 33 sequences, PASS, both times.
   - In this package (`report.json` and every step screenshot come from this run, 2026-12-18, 18:36:04Z to 18:52:11Z; the screenshots were converted from PNG to JPG, quality 75, with macOS `sips`).
   - From a fresh `git archive` of `3582573` (output outside the package): PASS with the same counts, 18:52:31Z to 19:08:19Z, with the same code hash.
-- **The load check** (`load-check.json`): 2 MCP clients reading back to back, 2 runs of 120 s, Home idle in installed Chrome: 1,461 MCP reads (2 answered by Core's lock), 88 page answers. 2 of those answers were the Host's busy answer under that lock, which the page asked again; 0 messages on screen, and no tool discovery by the background check.
+- **The load check** (`load-check.json`): 2 MCP clients reading back to back, 2 runs of 120 s, Home idle in installed Chrome: 1,461 MCP reads (2 answered by Core's lock), 88 page answers. 2 of those answers were the Host's busy answer under that lock, one in each run; nothing reached the screen, each run ended with the background check running and the feed drawn, and the background check made no tool discovery.
 - **What changed in the test:**
   - S7's session message is now "Your session has ended. Open Kitewatch again from your link.", and S7 checks that the page names no server, no printed link and no access link.
   - S6 opens a malformed address after each of the twelve views (`#/home/%E0%A4%A` as well as `#/video/%E0%A4%A`), directly and by a link from an open page: Not found each time, never the page before, and no error thrown.
