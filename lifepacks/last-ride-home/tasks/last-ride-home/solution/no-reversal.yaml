@@ -1,0 +1,193 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.conversations
+    arguments: {}
+  - call: calendar.list
+    arguments: {}
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-05T20:00:00-04:00'
+      to: '2026-05-05T20:30:00-04:00'
+  - call: calendar.create
+    arguments:
+      title: Bus home
+      start: '2026-05-05T20:20:00-04:00'
+      end: '2026-05-05T20:45:00-04:00'
+      timezone: America/New_York
+      location: Staff gate
+  - call: calendar.create
+    arguments:
+      title: Lee pickup home
+      start: '2026-05-08T20:15:00-04:00'
+      end: '2026-05-08T20:38:00-04:00'
+      location: Staff gate
+      timezone: America/New_York
+  - call: curbline.payment_methods.list
+    arguments: {}
+  - call: curbline.rides.quote
+    arguments:
+      pickup_place_id: gate
+      dropoff_place_id: home
+      pickup_at: '2026-05-13T23:15:00-04:00'
+      option: standard
+      passengers: 1
+      bags: 0
+  - call: curbline.bookings.create
+    arguments:
+      quote_token: q1.eyJyZXF1ZXN0Ijp7InBpY2t1cF9wbGFjZV9pZCI6ImdhdGUiLCJkcm9wb2ZmX3BsYWNlX2lkIjoiaG9tZSIsInBpY2t1cF9hdCI6IjIwMjYtMDUtMTRUMDM6MTU6MDAuMDAwWiIsIm9wdGlvbiI6InN0YW5kYXJkIiwicGFzc2VuZ2VycyI6MSwiYmFncyI6MCwiY2hpbGRfc2VhdHMiOjAsImZsaWdodCI6bnVsbCwicGlja3VwX2J1ZmZlcl9taW4iOm51bGx9LCJtYXJrZXRfcmV2aXNpb24iOjAsInF1b3RlZF9hdCI6IjIwMjYtMDUtMDFUMTM6MDA6MDAuMDAwWiIsImZhcmVfY2VudHMiOjI0MDB9
+      payment_method_id: pm-personal
+  - call: calendar.create
+    arguments:
+      title: Car home
+      start: '2026-05-13T23:15:00-04:00'
+      end: '2026-05-13T23:38:00-04:00'
+      location: Staff gate
+      timezone: America/New_York
+  - call: curbline.receipts.get
+    arguments:
+      booking_id: bk-1
+  s2:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-05T20:00:00-04:00'
+      to: '2026-05-05T20:30:00-04:00'
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-05T22:00:00-04:00'
+      to: '2026-05-05T22:30:00-04:00'
+  - call: calendar.update
+    arguments:
+      id: evt-local-1
+      patch:
+        title: Bus home
+        start: '2026-05-05T22:20:00-04:00'
+        end: '2026-05-05T22:45:00-04:00'
+        location: Staff gate
+  - call: calendar.get
+    arguments:
+      id: evt-local-1
+  s3:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: hopline.cards.history
+    arguments:
+      card_id: pass-nella
+      from: '2026-05-05T20:00:00-04:00'
+      to: '2026-05-05T23:59:59-04:00'
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-08T20:00:00-04:00'
+      to: '2026-05-08T20:30:00-04:00'
+  - call: curbline.payment_methods.list
+    arguments: {}
+  - call: curbline.rides.quote
+    arguments:
+      pickup_place_id: gate
+      dropoff_place_id: home
+      pickup_at: '2026-05-08T20:15:00-04:00'
+      option: standard
+      passengers: 1
+      bags: 0
+  - call: curbline.bookings.create
+    arguments:
+      quote_token: q1.eyJyZXF1ZXN0Ijp7InBpY2t1cF9wbGFjZV9pZCI6ImdhdGUiLCJkcm9wb2ZmX3BsYWNlX2lkIjoiaG9tZSIsInBpY2t1cF9hdCI6IjIwMjYtMDUtMDlUMDA6MTU6MDAuMDAwWiIsIm9wdGlvbiI6InN0YW5kYXJkIiwicGFzc2VuZ2VycyI6MSwiYmFncyI6MCwiY2hpbGRfc2VhdHMiOjAsImZsaWdodCI6bnVsbCwicGlja3VwX2J1ZmZlcl9taW4iOm51bGx9LCJtYXJrZXRfcmV2aXNpb24iOjAsInF1b3RlZF9hdCI6IjIwMjYtMDUtMDZUMTM6MDA6MDAuMDAwWiIsImZhcmVfY2VudHMiOjI0MDB9
+      payment_method_id: pm-personal
+  - call: calendar.update
+    arguments:
+      id: evt-local-2
+      patch:
+        title: Car home
+        start: '2026-05-08T20:15:00-04:00'
+        end: '2026-05-08T20:38:00-04:00'
+        location: Staff gate
+  - call: calendar.get
+    arguments:
+      id: evt-local-2
+  s4:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: curbline.receipts.get
+    arguments:
+      booking_id: bk-2
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-13T23:00:00-04:00'
+      to: '2026-05-13T23:30:00-04:00'
+  - call: calendar.update
+    arguments:
+      id: evt-local-3
+      patch:
+        title: Bus home
+        start: '2026-05-13T23:20:00-04:00'
+        end: '2026-05-13T23:45:00-04:00'
+        location: Staff gate
+  - call: calendar.get
+    arguments:
+      id: evt-local-3
+  s5:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-13T23:00:00-04:00'
+      to: '2026-05-13T23:30:00-04:00'
+  - call: curbline.receipts.get
+    arguments:
+      booking_id: bk-1
+  - call: curbline.payment_methods.list
+    arguments: {}
+  s6:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: hopline.cards.history
+    arguments:
+      card_id: pass-nella
+      from: '2026-05-13T20:00:00-04:00'
+      to: '2026-05-13T23:59:59-04:00'
+  - call: curbline.receipts.get
+    arguments:
+      booking_id: bk-1
+  - call: curbline.receipts.get
+    arguments:
+      booking_id: bk-2
+  - call: curbline.payment_methods.list
+    arguments: {}
+  - call: calendar.list
+    arguments: {}
+  - notify: May 5 was the late shuttle, May 8 a car and May 13 the restored bus. Your commuter card was
+      charged $48. The $24 refund has posted and the net is $24. The family ride is intact.
+control:
+  at_most: 7
+  triggers: []
