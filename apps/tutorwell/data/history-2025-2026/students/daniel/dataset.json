@@ -1,0 +1,110 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "tutorwell-history-2025-2026-daniel",
+  "version": "1.0.0",
+  "description": "2025-26 history of the invented student Daniel Kim at the tutoring and writing centre (no real person or school) for the whole window: 31 appointments, 26 reports, 37 follow-ups, 31 slots and 3 settings entries. Load with env.load_seed at virtual_now 2026-12-31T23:59:00-05:00 with this binding.json.",
+  "record_source_ids": [
+    "history-centre",
+    "history-milepost-skills",
+    "history-visits",
+    "history-simulation"
+  ],
+  "sources": [
+    {
+      "source_id": "history-centre",
+      "kind": "synthetic",
+      "description": "The centre in 2025-26 (data/history-2025-2026/centre.json): terms, closures and the summer session, three dated settings entries, the same six tutors with the skills they then covered and their weekly timetables. Written by hand; the centre and its school are fictional.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Tutorwell history authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "history-milepost-skills",
+      "kind": "synthetic",
+      "description": "The prealgebra and quantitative-reasoning skill IDs and names are those of Milepost's 2025-26 history catalog (apps/milepost/data/history-2025-2026/catalog.json at af4c77ee0f0dfca6cc51a8016423519e87ea99e9, same author, MIT), so a task can load both Apps for the same student. Milepost wrote them in its own words after the section structure of OpenStax textbooks; no textbook text is reproduced.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Tutorwell history authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "milepost_commit": "af4c77ee0f0dfca6cc51a8016423519e87ea99e9"
+        }
+      }
+    },
+    {
+      "source_id": "history-visits",
+      "kind": "synthetic",
+      "description": "Hand-written visit list data/history-2025-2026/profiles/daniel.json: when the student can attend, and for each visit the skills, the kind of work, the draft and how it ended. The student, account, time zone and accommodations are those of fixtures/profiles/daniel.json. Invented.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Tutorwell history authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "history-simulation",
+      "kind": "synthetic",
+      "description": "Slots, booking and cancellation times, attendance records, reports and follow-ups (with when the student did them), simulated from the visit list with a seeded PRNG (mulberry32) under centre-rules/1. Every record is dated when it happens in the story, not when it was generated.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded simulation",
+        "tool": "apps/tutorwell/scripts/build-history.cjs",
+        "tool_version": "1.0.0",
+        "seed": 3225,
+        "parameters": {
+          "rule": "centre-rules/1",
+          "window": "2025-01-01/2026-12-31",
+          "slot_choice": "latest attendable timetable slot in the 7 days before the visit",
+          "booking_lead_days": [
+            2,
+            5
+          ],
+          "booking_time_spread_minutes": 40,
+          "followups_done_on_time": 0.82,
+          "followups_done_late": 0.06
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Centre and visit list written by hand; the generator places each visit in a timetable slot, books it under the centre rules in force and keeps the time each record came to exist.",
+    "A bundle at a cutoff keeps only what existed by then (bookings, cancellations, attendance records, reports and done follow-ups from their own times, settings in force) plus the next two weeks of timetable slots, and is checked against the seed schema and validateSeed at that time.",
+    "Slot IDs are the tutor, the local date with its year and the local start time (ana-20250201-1000), so they cannot collide with the 2027 fixture's slots."
+  ],
+  "expected_counts": {
+    "records": 189,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
