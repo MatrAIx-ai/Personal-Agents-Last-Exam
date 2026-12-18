@@ -266,7 +266,7 @@ test('poll.list marks polls past closes_at as status=open + voting_expired=true 
   assert.throws(() => app.call('questshelf.poll.vote', {
     poll_id: 'poll-friday-coop',
     selected_game_ids: ['game-split-fiction'],
-  }), /closing time has passed/);
+  }), /Voting on this poll has ended/);
   assert.throws(() => app.applyEvent({
     event_id: 'ev-late-alex',
     at: '2026-11-20T22:10:00-08:00',

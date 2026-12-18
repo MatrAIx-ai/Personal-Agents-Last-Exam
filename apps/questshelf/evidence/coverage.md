@@ -5,7 +5,7 @@
 ## Scope & Provenance
 
 - **Dataset file:** `datasets/eval-2025-2026/seed.json`
-- **SHA-256:** `42645729b5b4c0b8fc91b1bc5fa1db9d15aed5e784b10fc981754fd8b96da36a`
+- **SHA-256:** `c40ae0d33a6585dd3ba5de27a7ff6a598c4d42d9bad7e267d391ee4e4123b85f`
 - **Provenance:** Majority-real (78.7% real by record count; 75.8% real by dated events): 259 real Steam Store games + 1 mixed (Amnesia: The Bunker with Example 1 visual-inspection tags intentionally withheld; real Steam tags kept in steam-tags-horror-fp.json) + 522 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)

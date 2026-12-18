@@ -279,7 +279,7 @@ async function startQuestShelf() {
   }
 
   // Persistent chrome
-  const statusEl = el('p', { role: 'status', 'aria-live': 'polite', id: 'status' }, 'Connecting to QuestShelf…');
+  const statusEl = el('p', { role: 'status', 'aria-live': 'polite', id: 'status', tabindex: '-1' }, 'Connecting to QuestShelf…');
   const searchInput = el('input', {
     type: 'search',
     class: 'top-search',
@@ -360,7 +360,27 @@ async function startQuestShelf() {
     dlg.showModal();
   }
 
+  // A poll is open for voting only while its status is open and its closing time has not passed.
+  function pollPhase(p) {
+    if (p.status !== 'open') return 'closed';
+    return p.voting_expired ? 'ended' : 'open';
+  }
+  function pollPill(p, openText = 'Open') {
+    const phase = pollPhase(p);
+    const text = phase === 'open' ? openText : phase === 'ended' ? 'Voting ended' : 'Closed';
+    return el('span', { class: phase === 'open' ? 'pill pill-playing' : 'pill' }, text);
+  }
+
+  // After a successful save the page is re-drawn, so the button that opened the dialog is gone.
+  // Focus its re-drawn twin (same label), or the status line, instead of leaving focus on <body>.
+  function restoreFocus(openerLabel) {
+    const twin = openerLabel ? [...mainEl.querySelectorAll('button, a')].find(b => b.textContent.trim() === openerLabel) : null;
+    (twin || statusEl).focus();
+  }
+
   function openModal({ operation, title, submitLabel, buildFields, onSubmit }) {
+    const opener = document.activeElement;
+    const openerLabel = opener && opener !== document.body ? opener.textContent.trim() : '';
     dialog.dataset.operation = operation;
     formTitle.textContent = title;
     submitBtn.textContent = submitLabel;
@@ -386,6 +406,7 @@ async function startQuestShelf() {
         }
         await onSubmit(values, openedVersion, pendingWrite.request_id);
         dialog.close();
+        restoreFocus(openerLabel);
       } catch (err) {
         formErrorEl.textContent = err.message || String(err);
         formErrorEl.dataset.code = err.code || 'request_failed';
@@ -474,7 +495,7 @@ async function startQuestShelf() {
     document.title = 'QuestShelf · Video Game Collection & Play Tracker';
     const totalLogs = shelves.reduce((n, s) => n + (s.play_history ? s.play_history.length : 1), 0);
     const ratedCount = shelves.filter(s => s.rating != null).length;
-    const playedCount = shelves.filter(s => s.status === 'playing' || s.status === 'completed').length;
+    const playedCount = shelves.filter(s => s.status === 'playing' || s.status === 'completed' || s.status === 'dropped').length;
 
     const heroActions = el(
       'div',
@@ -518,7 +539,7 @@ async function startQuestShelf() {
     const coverGrid = el('div', { class: 'cover-grid', id: 'cover-grid' });
     for (const g of featured) coverGrid.append(buildCoverCard(g, coverJobs));
 
-    const openPolls = polls.filter(p => p.status === 'open');
+    const openPolls = polls.filter(p => pollPhase(p) === 'open');
     const openPoll = openPolls[0] || null;
     let pollSummaryText = 'Compare friend libraries and vote on co-op candidates.';
     if (openPoll) {
@@ -769,7 +790,7 @@ async function startQuestShelf() {
         const vc = p.votes.filter(v => v.selected_game_ids.includes(g.id)).length;
         feedRows.push({
           author: 'Game-Night Poll · ' + p.title,
-          badge: el('span', { class: p.status === 'open' ? 'pill pill-playing' : 'pill' }, p.status === 'open' ? 'Open poll' : 'Closed poll'),
+          badge: pollPill(p, 'Open poll'),
           dateText: humanDate(p.created_at),
           body: g.title + ' was nominated with ' + plural(vc, 'vote') + ' alongside ' + p.invited_friend_ids.map(personName).join(', ') + '.',
           meta: p.max_session_minutes ? 'Session cap: ' + p.max_session_minutes + ' min' : 'Co-op nomination',
@@ -945,7 +966,7 @@ async function startQuestShelf() {
             'aria-pressed': String(activePoll?.poll_id === p.poll_id),
             onclick: () => navigate(pUrl),
           },
-          el('div', { class: 'pill-row' }, el('span', { class: p.status === 'open' ? 'pill pill-playing' : 'pill' }, p.status === 'open' ? 'Open' : 'Closed'), el('small', {}, humanDate(p.created_at))),
+          el('div', { class: 'pill-row' }, pollPill(p), el('small', {}, humanDate(p.created_at))),
           el('strong', {}, p.title),
           el('small', {}, pollMeta)
         )
@@ -966,7 +987,10 @@ async function startQuestShelf() {
       );
     } else if (activePoll) {
       const pollActions = el('div', { class: 'hero-actions' });
-      if (activePoll.status === 'open') {
+      if (pollPhase(activePoll) === 'ended') {
+        pollActions.append(el('span', { class: 'pill' }, 'Voting ended'));
+        if (hasTool(TOOLS.pollClose)) pollActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openClosePollDialog(activePoll) }, 'Close poll'));
+      } else if (activePoll.status === 'open') {
         if (hasTool(TOOLS.pollVote)) pollActions.append(el('button', { type: 'button', class: 'btn btn-pink btn-sm', onclick: () => openVoteDialog(activePoll) }, 'Cast vote'));
         if (hasTool(TOOLS.pollUpdate)) pollActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPollDialog(activePoll) }, 'Edit poll'));
         if (hasTool(TOOLS.pollClose)) pollActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openClosePollDialog(activePoll) }, 'Close poll'));
@@ -1013,7 +1037,7 @@ async function startQuestShelf() {
           'section',
           { class: 'panel-card', 'data-active-poll-id': activePoll.poll_id },
           el('div', { class: 'section-bar' }, el('h2', {}, activePoll.title), pollActions),
-          el('div', { class: 'pill-row' }, el('span', { class: activePoll.status === 'open' ? 'pill pill-playing' : 'pill' }, activePoll.status === 'open' ? 'Open' : 'Closed'), activePoll.max_session_minutes ? el('span', { class: 'pill' }, 'Max ' + activePoll.max_session_minutes + ' min') : null, winnerNames.length ? el('span', { class: 'pill pill-completed' }, 'Winner: ' + winnerNames.join(' & ')) : null),
+          el('div', { class: 'pill-row' }, pollPill(activePoll), activePoll.max_session_minutes ? el('span', { class: 'pill' }, 'Max ' + activePoll.max_session_minutes + ' min') : null, winnerNames.length ? el('span', { class: 'pill pill-completed' }, 'Winner: ' + winnerNames.join(' & ')) : null),
           el('p', {}, el('strong', {}, 'Invited: '), activePoll.invited_friend_ids.map(personName).join(', ') || 'None'),
           el('p', {}, el('strong', {}, 'Deadline: '), activePoll.closes_at ? humanDateTime(activePoll.closes_at) : 'No deadline'),
           el('h3', {}, 'Candidate Co-Op Games'),

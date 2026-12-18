@@ -385,7 +385,7 @@ function handleTool(ctx, data, name, args) {
     const poll = findPoll(data, args.poll_id);
     if (poll.status !== 'open') fail('invalid_state', 'Cannot vote on a closed poll.');
     if (poll.closes_at && Date.parse(ctx.virtual_now) > Date.parse(poll.closes_at)) {
-      fail('invalid_state', 'Poll closing time has passed; call questshelf.poll.close to finalize.');
+      fail('invalid_state', 'Voting on this poll has ended.');
     }
     for (const gid of args.selected_game_ids) {
       if (!poll.candidate_game_ids.includes(gid)) fail('invalid_arguments', 'Game is not a candidate in this poll: ' + gid);
