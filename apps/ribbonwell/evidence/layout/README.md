@@ -4,6 +4,8 @@ Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compa
 
 **Result: average 0.89 over five pairs, pass (mark 0.50).** Measured again on 15 December 2026 (UTC) after the links to product pages were removed; it was 0.90. Only `own_list` moved (0.82 to 0.81): its content width now measures 1161 against the reference's 1077, where it was 1082. Every workflow's main page is measured; none is N/A.
 
+Not measured again after the re-review of 17 December. The scores and the Ribbonwell pictures in `report/` predate that round: the `others_list` picture still shows an old claim note, and the closed account panel is now also hidden (`visibility: hidden`, `inert`), which may change how the tool reads the right-hand rail described below. The current page is shown in `../screens/`.
+
 | Pair | Workflow | Reference page (Giftster, signed in) | Ribbonwell page | Score |
 | :--- | :--- | :--- | :--- | ---: |
 | `group` | W1 groups and members | a group's page, Members tab | `#/home` | 0.98 |
