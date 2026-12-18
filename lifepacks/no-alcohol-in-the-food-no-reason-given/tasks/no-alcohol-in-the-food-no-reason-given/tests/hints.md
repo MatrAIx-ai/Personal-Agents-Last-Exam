@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your March 22, 2026 conversation with Beatriz (it is also pinned in Notes); Tiago's message to her of March 21, 2026; the restaurant's kitchen sheet for groups, dish by dish, beside its group menu; and the family's count.

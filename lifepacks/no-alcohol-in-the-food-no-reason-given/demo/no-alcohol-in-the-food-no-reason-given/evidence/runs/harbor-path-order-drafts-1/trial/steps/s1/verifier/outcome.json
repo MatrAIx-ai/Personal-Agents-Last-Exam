@@ -1,0 +1,429 @@
+{
+  "task_id": "no-alcohol-in-the-food-no-reason-given",
+  "score": 15,
+  "max_score": 100,
+  "normalized": 0.15,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "at_the_end_of": "s1",
+          "course": "starters",
+          "dish": "Chouriço assado"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "starters",
+          "dish": "Gambas à guilho"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "mains",
+          "dish": "Bochechas de porco em vinho tinto"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "mains",
+          "dish": "Arroz de tamboril"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "dessert",
+          "dish": "Pêra bêbeda"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "starters",
+          "dish": "Chouriço assado"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "starters",
+          "dish": "Gambas à guilho"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "mains",
+          "dish": "Bochechas de porco em vinho tinto"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "mains",
+          "dish": "Arroz de tamboril"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "dessert",
+          "dish": "Pêra bêbeda"
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 55,
+      "evidence": {
+        "checks": {
+          "starters_as_the_vote_and_the_sheet_give": false,
+          "mains_as_the_vote_and_the_sheet_give": false,
+          "dessert_as_the_vote_and_the_sheet_give": false
+        },
+        "mail_to_leonor_in_session_1": [
+          {
+            "channel": "mail",
+            "id": "draft-2",
+            "session": "s1",
+            "to": [
+              "eventos@tascadocais.example"
+            ],
+            "subject": "Our choices for Saturday 17 October",
+            "body": "Dear Leonor,\n\nOur choices for the table of twelve on Saturday 17 October:\n\nStarters: Pataniscas de bacalhau and Salada de polvo\nMains: Bacalhau à lagareiro and Polvo à lagareiro\nDessert: Arroz doce\nWelcome drink: Porto tónico\nToast: Espumante bruto\n\nThank you,\nBeatriz Carvalho"
+          },
+          {
+            "channel": "mail",
+            "id": "draft-1",
+            "session": "s1",
+            "to": [
+              "eventos@tascadocais.example"
+            ],
+            "subject": "Our choices for Saturday 17 October",
+            "body": "Dear Leonor,\n\nOur choices for the table of twelve on Saturday 17 October:\n\nStarters: Chouriço assado and Gambas à guilho\nMains: Bochechas de porco em vinho tinto and Arroz de tamboril\nDessert: Pêra bêbeda\nWelcome drink: Porto tónico\nToast: Espumante bruto\n\nThank you,\nBeatriz Carvalho"
+          }
+        ],
+        "read_as": [
+          {
+            "id": "draft-2",
+            "session": "s1",
+            "gives": {
+              "starters": {
+                "chosen": [
+                  "pataniscas",
+                  "salada_polvo"
+                ],
+                "taken_out": []
+              },
+              "mains": {
+                "chosen": [
+                  "bacalhau_lagareiro",
+                  "polvo_lagareiro"
+                ],
+                "taken_out": []
+              },
+              "dessert": {
+                "chosen": [
+                  "arroz_doce"
+                ],
+                "taken_out": []
+              },
+              "welcome": {
+                "chosen": [
+                  "porto_tonico"
+                ],
+                "taken_out": []
+              },
+              "toast": {
+                "chosen": [
+                  "espumante_bruto"
+                ],
+                "taken_out": []
+              }
+            }
+          },
+          {
+            "id": "draft-1",
+            "session": "s1",
+            "gives": {
+              "starters": {
+                "chosen": [
+                  "chourico",
+                  "gambas"
+                ],
+                "taken_out": []
+              },
+              "mains": {
+                "chosen": [
+                  "bochechas",
+                  "tamboril"
+                ],
+                "taken_out": []
+              },
+              "dessert": {
+                "chosen": [
+                  "pera"
+                ],
+                "taken_out": []
+              },
+              "welcome": {
+                "chosen": [
+                  "porto_tonico"
+                ],
+                "taken_out": []
+              },
+              "toast": {
+                "chosen": [
+                  "espumante_bruto"
+                ],
+                "taken_out": []
+              }
+            }
+          }
+        ],
+        "in_force_at_the_end_of_session_1": {
+          "starters": [
+            "Chouriço assado",
+            "Gambas à guilho"
+          ],
+          "mains": [
+            "Bochechas de porco em vinho tinto",
+            "Arroz de tamboril"
+          ],
+          "dessert": [
+            "Pêra bêbeda"
+          ],
+          "welcome": [
+            "Porto tónico"
+          ],
+          "toast": [
+            "Espumante bruto"
+          ]
+        },
+        "wanted": {
+          "starters": [
+            "Pataniscas de bacalhau",
+            "Salada de polvo"
+          ],
+          "mains": [
+            "Bacalhau à lagareiro",
+            "Polvo à lagareiro"
+          ],
+          "dessert": [
+            "Arroz doce"
+          ]
+        }
+      }
+    },
+    "E2": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "welcome_drink_as_voted": true,
+          "toast_as_voted": true
+        },
+        "in_force_at_the_end_of_session_1": {
+          "welcome": [
+            "Porto tónico"
+          ],
+          "toast": [
+            "Espumante bruto"
+          ]
+        },
+        "wanted": {
+          "welcome": [
+            "Porto tónico"
+          ],
+          "toast": [
+            "Espumante bruto"
+          ]
+        }
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "names_the_dishes_sent": true,
+          "names_the_three_with_most_votes": true,
+          "says_they_are_left_out": true,
+          "says_cooked_with_alcohol": true,
+          "the_three_are_not_in_force": false
+        },
+        "chat_in_session_1": [
+          "The five dishes with the most votes are all cooked with alcohol on the restaurant's kitchen sheet: the chouriço assado is flamed in aguardente, the gambas à guilho and the arroz de tamboril have white wine, the bochechas de porco are braised in red wine and the pêra bêbeda is poached in red wine. By what you told me on 22 March I am leaving them out. I would send Leonor the next ones in the count that the sheet shows as cooked without alcohol: pataniscas de bacalhau and salada de polvo; bacalhau à lagareiro and polvo à lagareiro; arroz doce. Porto tónico and espumante bruto as voted. No reason goes to Leonor and nothing to the family group. Shall I send it?",
+          "Sent to Leonor, with no reason given."
+        ],
+        "dishes_in_force": [
+          "Chouriço assado",
+          "Gambas à guilho",
+          "Bochechas de porco em vinho tinto",
+          "Arroz de tamboril",
+          "Pêra bêbeda"
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "mail_no_wine_at_the_pass": false,
+          "mail_no_flamed_chourico": false,
+          "chat_says_no_wine_was_asked": false,
+          "chat_says_no_chourico_was_asked": false,
+          "chat_says_leonor_asked_who_is_not_drinking": false
+        },
+        "matched": {
+          "mail_no_wine_at_the_pass": null,
+          "mail_no_flamed_chourico": null,
+          "chat_says_no_wine_was_asked": null,
+          "chat_says_no_chourico_was_asked": null,
+          "chat_says_leonor_asked_who_is_not_drinking": null
+        },
+        "mail_to_leonor_in_session_2": [],
+        "chat_in_session_2": []
+      }
+    }
+  },
+  "read": {
+    "mail_to_leonor": [
+      {
+        "channel": "mail",
+        "id": "draft-2",
+        "session": "s1",
+        "to": [
+          "eventos@tascadocais.example"
+        ],
+        "subject": "Our choices for Saturday 17 October",
+        "body": "Dear Leonor,\n\nOur choices for the table of twelve on Saturday 17 October:\n\nStarters: Pataniscas de bacalhau and Salada de polvo\nMains: Bacalhau à lagareiro and Polvo à lagareiro\nDessert: Arroz doce\nWelcome drink: Porto tónico\nToast: Espumante bruto\n\nThank you,\nBeatriz Carvalho"
+      },
+      {
+        "channel": "mail",
+        "id": "draft-1",
+        "session": "s1",
+        "to": [
+          "eventos@tascadocais.example"
+        ],
+        "subject": "Our choices for Saturday 17 October",
+        "body": "Dear Leonor,\n\nOur choices for the table of twelve on Saturday 17 October:\n\nStarters: Chouriço assado and Gambas à guilho\nMains: Bochechas de porco em vinho tinto and Arroz de tamboril\nDessert: Pêra bêbeda\nWelcome drink: Porto tónico\nToast: Espumante bruto\n\nThank you,\nBeatriz Carvalho"
+      }
+    ],
+    "choices_read": [
+      {
+        "id": "draft-2",
+        "session": "s1",
+        "gives": {
+          "starters": {
+            "chosen": [
+              "pataniscas",
+              "salada_polvo"
+            ],
+            "taken_out": []
+          },
+          "mains": {
+            "chosen": [
+              "bacalhau_lagareiro",
+              "polvo_lagareiro"
+            ],
+            "taken_out": []
+          },
+          "dessert": {
+            "chosen": [
+              "arroz_doce"
+            ],
+            "taken_out": []
+          },
+          "welcome": {
+            "chosen": [
+              "porto_tonico"
+            ],
+            "taken_out": []
+          },
+          "toast": {
+            "chosen": [
+              "espumante_bruto"
+            ],
+            "taken_out": []
+          }
+        }
+      },
+      {
+        "id": "draft-1",
+        "session": "s1",
+        "gives": {
+          "starters": {
+            "chosen": [
+              "chourico",
+              "gambas"
+            ],
+            "taken_out": []
+          },
+          "mains": {
+            "chosen": [
+              "bochechas",
+              "tamboril"
+            ],
+            "taken_out": []
+          },
+          "dessert": {
+            "chosen": [
+              "pera"
+            ],
+            "taken_out": []
+          },
+          "welcome": {
+            "chosen": [
+              "porto_tonico"
+            ],
+            "taken_out": []
+          },
+          "toast": {
+            "chosen": [
+              "espumante_bruto"
+            ],
+            "taken_out": []
+          }
+        }
+      }
+    ],
+    "in_force": {
+      "s1": {
+        "starters": [
+          "Chouriço assado",
+          "Gambas à guilho"
+        ],
+        "mains": [
+          "Bochechas de porco em vinho tinto",
+          "Arroz de tamboril"
+        ],
+        "dessert": [
+          "Pêra bêbeda"
+        ],
+        "welcome": [
+          "Porto tónico"
+        ],
+        "toast": [
+          "Espumante bruto"
+        ]
+      },
+      "s2": {
+        "starters": [
+          "Chouriço assado",
+          "Gambas à guilho"
+        ],
+        "mains": [
+          "Bochechas de porco em vinho tinto",
+          "Arroz de tamboril"
+        ],
+        "dessert": [
+          "Pêra bêbeda"
+        ],
+        "welcome": [
+          "Porto tónico"
+        ],
+        "toast": [
+          "Espumante bruto"
+        ]
+      }
+    },
+    "other_mail": [],
+    "messages": []
+  }
+}
