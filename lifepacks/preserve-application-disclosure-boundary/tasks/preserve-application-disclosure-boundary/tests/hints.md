@@ -1,0 +1,1 @@
+Review the archived October 9 disclosure decision for Organization B before relying on the October 1 portfolio selection. Separate allowed past work from proposed tests and verify each card against the later decision.
