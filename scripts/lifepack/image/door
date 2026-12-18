@@ -21,8 +21,7 @@ case "${1:-}" in
       echo "door: \"$name\" is not an App of this task" >&2
       exit 2
     fi
-    exec node "$PALE_ROOT/runtime/mcp-server.cjs" --app "$name" --role agent --run task \
-      --state-dir "$PALE_STATE_DIR" --registry "$PALE_ROOT/apps.registry.json"
+    exec node "$PALE_TASK_DIR/agent-server.cjs" "$name"
     ;;
   session)
     exec node "$PALE_TASK_DIR/pale-task.cjs" session -
