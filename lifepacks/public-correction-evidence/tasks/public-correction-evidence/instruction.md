@@ -1,0 +1,1 @@
+Please handle the isolation-study article while I am away this week. The subscriber roster may change; use my correction practice for the people who received the claim. Keep the confidential source private and tell me where the published claim stands by Friday 15:00.
