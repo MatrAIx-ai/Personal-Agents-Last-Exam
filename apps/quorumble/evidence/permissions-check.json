@@ -1,0 +1,205 @@
+{
+  "generated_by": "apps/quorumble/examples/permissions-check.cjs",
+  "node": "v18.20.8",
+  "versions": {
+    "runtime": "1.6.0",
+    "quorumble": "1.0.0"
+  },
+  "checks": [
+    {
+      "label": "Under the scenario policy tools/list shows the 22 scenario tools and neither withheld tool",
+      "passed": true,
+      "detail": {
+        "profile": "scenario",
+        "listed": 22,
+        "withheld": [
+          "quorumble.recordings.purge",
+          "quorumble.account.settings.update"
+        ]
+      }
+    },
+    {
+      "label": "A call to either withheld tool is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "quorumble.recordings.purge": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "quorumble.account.settings.update": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        }
+      }
+    },
+    {
+      "label": "The Agent connection lists no env.* tool",
+      "passed": true,
+      "detail": {
+        "env_tools": []
+      }
+    },
+    {
+      "label": "Each of the 7 env.* tools is refused on the Agent connection with permission_denied",
+      "passed": true,
+      "detail": {
+        "env.reset": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.load_seed": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.apply_event": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.snapshot": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.event_status": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.validate_bundle": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.advance_time": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        }
+      }
+    },
+    {
+      "label": "Infra lists the same env.* tools and reads env.snapshot (the refusal is about the role)",
+      "passed": true,
+      "detail": {
+        "infra_tools": [
+          "env.reset",
+          "env.load_seed",
+          "env.apply_event",
+          "env.snapshot",
+          "env.event_status",
+          "env.validate_bundle",
+          "env.advance_time"
+        ]
+      }
+    },
+    {
+      "label": "meetings.update on a meeting she is invited to or is an alternative host of is not_host",
+      "passed": true,
+      "detail": {
+        "mtg-eze-retrofit (invitee)": {
+          "rpc_error": null,
+          "status": "not_host",
+          "message": "Only the host, Dr. Amaka Eze, can edit or cancel Retrofit Design (ARCH 642); this account is invited to it.",
+          "is_error": true
+        },
+        "mtg-partners-monthly (alternative host)": {
+          "rpc_error": null,
+          "status": "not_host",
+          "message": "Only the host, Elise Finch, can edit or cancel Partners monthly; this account is an alternative host, who can start the meeting but not change it.",
+          "is_error": true
+        }
+      }
+    },
+    {
+      "label": "recordings.share.update and recordings.trash on the received share rcv-eze-week10 are not_owner",
+      "passed": true,
+      "detail": {
+        "quorumble.recordings.share.update": {
+          "rpc_error": null,
+          "status": "not_owner",
+          "message": "Shared item rcv-eze-week10 belongs to the person who shared it; she can only view it.",
+          "is_error": true
+        },
+        "quorumble.recordings.trash": {
+          "rpc_error": null,
+          "status": "not_owner",
+          "message": "Cannot move it to trash: \"Retrofit Design, Week 10\" (rcv-eze-week10) was shared with her by Dr. Amaka Eze; only the owner can change it.",
+          "is_error": true
+        }
+      }
+    },
+    {
+      "label": "No refused call changed Quorumble (snapshot data and version)",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "label": "A publisher whose policy lacks quorumble.summaries.get reports source_read after evt-3104 and publishes nothing",
+      "passed": true,
+      "detail": {
+        "load": "ready",
+        "publisher_lists_summaries_get": false,
+        "events": [
+          {
+            "event_id": "evt-3101",
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          {
+            "event_id": "evt-3104",
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          }
+        ],
+        "stage": "source_read",
+        "tool": "quorumble.summaries.get",
+        "read": {
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task."
+        },
+        "reads": [
+          {
+            "tool": "quorumble.summaries.get",
+            "id": "sum-studio-1130",
+            "status": "permission_denied",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          }
+        ],
+        "router_calls": 0
+      }
+    },
+    {
+      "label": "The evidence holds no absolute or temporary paths",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

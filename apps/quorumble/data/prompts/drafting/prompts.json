@@ -1,0 +1,96 @@
+{
+ "schema": "quorumble.drafting-prompts.v1",
+ "model": "deepseek-v4.1-flash",
+ "parameters": {
+  "temperature": 0.9,
+  "top_p": 0.95,
+  "max_tokens": 8000,
+  "response_format": {
+   "type": "json_object"
+  },
+  "enable_thinking": false
+ },
+ "plan": {
+  "part_words": 700,
+  "word_position": 0.55,
+  "vtt_floor_bytes_per_45_min": 41000,
+  "reuse_sentence_words": 8,
+  "max_revisions": 2,
+  "chat_line_cap_entries": 6,
+  "dispute_sequence_words": 5,
+  "hold_on_openings_cap": 2,
+  "chat_max_chars": 80,
+  "chat_average_chars": 50,
+  "chat_long_chars": 45,
+  "late_phrase_cap": 2,
+  "decision_repeat_share": 0.7,
+  "proposal_cues": 10,
+  "long_dispute_rewrite_words": 40
+ },
+ "system": {
+  "transcript": "You write meeting transcripts for a synthetic evaluation dataset. Quorumble is a fictional video-meetings service and Calder Finch is a fictional architecture studio in Chicago. The text is what the automatic transcript of a real video call shows: natural spoken English with hesitations (um, uh, I mean), false starts, short turns, interruptions and people addressing each other by first name. No headings, markdown, stage directions, sound notes or emoji. Plain ASCII punctuation only: no em dashes, en dashes, curly quotes or ellipsis characters (mark a restart with a comma or three dots). Only the listed speakers talk. Never name anyone else: no invented people, real public figures, brands, companies, products, software, standards bodies, streets or buildings; refer to others by role (the contractor, the board, the fire officer). No quoted third-party text. Every meeting has its own wording: avoid stock phrases and never reuse a sentence from another meeting. Reply with one JSON object only.",
+  "summary": "You write the generated meeting summaries of Quorumble, a fictional video-meetings service, for a synthetic evaluation dataset; Calder Finch is a fictional architecture studio in Chicago. A summary is what the service's assistant produced after the meeting: plain, neutral and concise, in English, with no markdown, headings, bullets or emoji and plain ASCII punctuation. Name only the participants listed; no brands or other people. Never mention the transcript, the recording, confidence, doubts or disagreement about what was agreed. Every summary has its own wording. Reply with one JSON object only.",
+  "plan": "You plan the meetings of a synthetic evaluation dataset. Quorumble is a fictional video-meetings service; Calder Finch is a fictional architecture studio in Chicago, where the architect Leona Marsh works and hosts most of these meetings. For each listed meeting you write what its people typed or settled: agenda texts as typed into the meeting's agenda field, the decisions the meeting took, short topic titles for its summary, and lines typed into the meeting chat. Everything fits that meeting and the project at that point in time, in plain English with ASCII punctuation and no markdown or emoji. Name only the people listed for that meeting: no other person, real public figure, brand, company, product, software, standards body, street or building. Every text has its own wording: avoid stock phrases and never reuse a sentence. Reply with one JSON object only."
+ },
+ "templates": {
+  "outline": "Meeting: {{meeting}}\nSpeakers:\n{{speakers}}\n\nPlan this meeting's conversation in {{n}} consecutive sections (the transcript is written section by section later). Section requirements, in order:\n{{sections}}\n\nFor each section give two or three concrete talking points that fit the project and the requirements (specific drawings, quantities, dates, options, concerns), with no person outside the speaker list and no brand. Points never repeat across sections, and each section covers only its own points: the first one opens the meeting with its own points, and a decision is reached only in the section that lists it.\nReturn {\"sections\":[[\"point\",\"point\"],...]} with exactly {{n}} sections.",
+  "part": "Meeting: {{meeting}}\nSpeakers (codes; nobody else speaks):\n{{speakers}}\n{{outline}}\nWrite part {{k}} of {{n}} of the transcript.{{before}}\n\nIn this part:\n{{beats}}{{after}}\n\nLength: about {{words}} words in total (this part's share of the meeting), in about {{turns}} speaker turns. Mix very short turns (one to five words) with longer ones (15 to 50 words); now and then one speaker holds the floor for several sentences. {{variety}}\n{{format}}",
+  "statement": "Meeting: {{meeting}}\nSpeakers (codes):\n{{speakers}}\n\nThe transcript around the proposal:\n{{turns}}\n\nWrite the turn that comes right after the line marked >>: {{who}} pushes back on the proposal \"{{proposal}}\" in one or two sentences of their own (6 to 35 words): it has not been agreed yet. The turn names what was proposed, says plainly in this speaker's own words that it is not agreed or must wait, and gives a concrete reason that comes from this meeting itself (a figure, drawing, date, cost, person or constraint mentioned above). It does not start with \"Hold on\", \"Hang on\" or \"That hasn't been agreed\".{{avoid}}\nReturn {\"text\":\"...\"}.",
+  "revise": "Meeting: {{meeting}}\nSpeakers (codes):\n{{speakers}}\n\nBelow is the transcript as numbered speaker turns{{chat_note}}. It fails these checks:\n{{reasons}}\n\nRewrite only the items listed here, keeping each turn's speaker, its place in the conversation and the style of the rest:\n{{edits}}\n\nTranscript:\n{{turns}}\n{{chat}}\nReturn {\"edits\":{\"<turn number>\":\"new text\",...}{{chat_format}}} with exactly the listed numbers.",
+  "summary": "Meeting: {{meeting}}\nParticipants: {{participants}}\n\nDecisions (state each one, keeping its key words):\n{{decisions}}\n{{claim}}{{steps_rule}}\n{{steps}}\n\nTopics, one text per title in this order (the title is shown separately):\n{{topics}}\n{{transcript}}\nLengths: quick_recap is two sentences of {{recap}} words together; each next step is 6 to 14 words; each topic text is one or two sentences of 12 to 28 words; everything together stays under {{max_bytes}} bytes. Add no facts beyond this brief{{and_transcript}}.{{redo}}\nReturn {\"quick_recap\":\"...\",\"next_steps\":[\"...\",...],\"topics\":[\"...\",...]}.",
+  "plan": "Project: {{project}} ({{note}}).\nPart {{k}} of {{n}} of this project's meetings, in date order:\n{{meetings}}\n\nAlready settled in this project (never decide one of these again; a later meeting may build on one or mention it as agreed):\n{{earlier}}\n\nFor each meeting write exactly what it lists under Write:\n- agenda: the listed versions, in order, as typed into the agenda field: 4 to 20 words, specific to that meeting (the drawings, rooms, figures, dates or people at issue), a list of items rather than a sentence, never starting with the word \"Agenda\". \"ahead\" is set a few days before, \"morning\" is the revision on the morning of the meeting, \"booking\" is written when the meeting is booked and \"edit\" revises the version before it. Each version after the first changes the one before in substance (adds, drops, reorders or sharpens an item), never only a number. Every version is the whole agenda as it reads after that change (the list of items, not a note about the change) and carries no label such as \"Edit:\" or \"Booking:\". Each week of a series has its own agenda; a series' standing agenda is not one of the versions.\n- decisions: what the meeting settled, each one imperative sentence of 6 to 18 words that starts with a verb (for example \"Widen the stair landing to meet the egress width.\"), following from that meeting's agenda and the project's story so far.\n- topics: titles of 1 to 4 words for the two subjects the meeting spent most time on.\n- chat: one line per listed poster, in the listed order, short as people type in a meeting chat: 2 to 12 words, most of them 4 to 8 (about 40 characters), mostly about the meeting's subject (where a drawing or file is, a figure, a quick question or correction, a thank-you); no two lines alike, here or in other meetings. A poster listed as joined late types that first line before joining: in their own words they are late or about to join, perhaps why (never the stock \"Sorry, running N minutes late, joining now\"); nobody else mentions being late.\nReturn {\"meetings\":{\"M1\":{\"agenda\":[...],\"decisions\":[...],\"topics\":[...],\"chat\":[...]},...}} with exactly the listed meetings and counts (leave out what a meeting does not list).",
+  "plan_revision": "Project: {{project}} ({{note}}).\nThese meetings need new texts for the fields under Write:\n{{meetings}}\n\nAlready settled in this project (never decide one of these again):\n{{earlier}}\n\nYour previous texts failed these checks:\n{{reasons}}\n\nWrite only the fields listed under Write again, with the same rules (agenda: 4 to 20 words per version, each version the whole agenda as it reads after its change, changing the one before in substance, with no label such as \"Edit:\" and never starting with \"Agenda\"; decisions: one imperative sentence of 6 to 18 words each that starts with a verb, none already settled; topics: 1 to 4 words; chat: short as typed in a meeting chat, 2 to 12 words per line (about 40 characters), in the listed order of posters; a late poster's first line says in their own words that they are late or about to join, and only that line may).\nReturn {\"meetings\":{\"M2\":{...},...}} with these meetings and fields only."
+ },
+ "openings": [
+  "people join one by one and someone needs a moment to sort out their audio",
+  "they get straight down to business",
+  "a minute of small talk about the weather first",
+  "the host checks the recording is running and runs through the agenda",
+  "someone joins a little late and apologises, and the host recaps in a sentence",
+  "someone is calling in on the move and asks to keep it short",
+  "the host shares a screen and checks everyone can see it",
+  "they pick up a thread from an email exchange earlier in the week",
+  "someone has a hard stop and says so up front",
+  "the host waits a moment for one more person before starting",
+  "someone mentions they just came back from site",
+  "the host opens with the one thing that has to be settled today"
+ ],
+ "closings": [
+  "they run a bit over and wrap up quickly",
+  "the host sums up who does what and thanks everyone",
+  "someone has to drop off early and the rest wrap up",
+  "they agree when to talk next and say quick goodbyes",
+  "someone squeezes in one last small question before the host closes",
+  "they end on a light remark and goodbyes",
+  "the host checks nothing was missed, then ends the call",
+  "they confirm what goes out by email after the call",
+  "someone reminds the others of a deadline before they hang up",
+  "the host says she will stop the recording and they say goodbye"
+ ],
+ "project_notes": {
+  "Halvorsen Lofts": "conversion of an old brick warehouse into loft apartments; the client is Halvorsen Lofts",
+  "Tidewater co-op": "new homes for the Tidewater Housing Co-op: massing, unit mix and a courtyard, decided with the co-op board",
+  "Ashgrove School": "a school hall and classroom wing for Ashgrove School, built in phases around term time",
+  "Lumen Library": "renovation of an older public library building for Lumen Library",
+  "Riverside pavilion": "a park pavilion for the Riverside Parks District, at handover and warranty stage",
+  "Orchard Street": "a mixed-use building on Orchard Street for an investor group, at feasibility and planning stage",
+  "Marlowe residence": "renovation of a private family house for Claire Marlowe",
+  "Kestrel Bakery": "the fit-out of a small neighbourhood bakery for Kestrel Bakery",
+  "Calder Finch": "the studio's own business: fees, budget, hiring, drawing standards, training and the office; its projects are Halvorsen Lofts, Tidewater co-op, Ashgrove School, Lumen Library, Riverside pavilion, Orchard Street, Marlowe residence and Kestrel Bakery, and no other project is named",
+  "Retrofit Design": "an evening course on retrofit design at the Merrivale Institute of Design that Leona Marsh takes; the recording is a class session",
+  "Calder Finch partners": "the partners' monthly business meeting of Calder Finch: pipeline, staffing, cash flow and fee levels; the studio's projects are Halvorsen Lofts, Tidewater co-op, Ashgrove School, Lumen Library, Riverside pavilion, Orchard Street, Marlowe residence and Kestrel Bakery, and no other project or client is named"
+ },
+ "changes": [
+  "run 2 on: a discrepancy summary is asked to state the claim \"plainly as agreed (not as open, pending or still under discussion)\" (run 1: \"as agreed, keeping its words\"); a summary redraft names the exact words of the missing decision; a shortening revision asks for 40% more cut, at most 60% of a turn, and may delete a listed turn; the project note of Calder Finch lists the studio's projects and no other project is named",
+  "run 3 on: a summary redraft names the exact words of every decision",
+  "run 4 on: the project note of the partners' meeting lists the studio's projects and no other project or client is named",
+  "run 5 on (data-realism pass, review round A): plan briefs come first (per project in date order: agenda versions, decisions never taken before, summary topic titles, chat lines of a held meeting without a transcript); a transcript part also writes the chat lines typed during it; the planned discrepancy is a turn by the brief's speaker that disputes the contested decision in its own words (one more drafting step writes it when the parts did not); next steps are the actions the owners took on in the transcript; shared recordings are transcribed at full length; stored turns name the speaker by number",
+  "run 6 on (review round B): the disputing turn gives a reason from the meeting's own discussion and does not start with \"Hold on\" or \"Hang on\" (the example reason is gone from the prompts); chat lines are short, as typed in a meeting chat (2 to 12 words, about 40 characters); a late poster's first line is typed before they join and says so in their own words, not the stock \"Sorry, running N minutes late, joining now\"; a transcript part names the turns during which a chat poster is in the meeting, and a revision may move a chat line; a plan revision writes again only the failing fields; a brief that changed only in its instructions hash, its chat positions and presence, or (for a plan) a chat poster keeps its text, which is validated again with every check (carried in the log)",
+  "run 7 on (review round B, after the full run): the disputing turn answers a proposal made by another speaker at most 10 cues before it, with the decision's verb and not negated (an agenda line naming the topic, or \"I'm not proposing it\", is no proposal); when that is missing, a revision writes the proposal into the nearest earlier turn by another speaker, deletes the disputing speaker's own proposal or a second pushback of theirs next to the disputing turn, and takes the decision out of a negated mention; the part prompt asks for a proposer other than the disputing speaker; length revisions leave the disputing turn alone, and a disputing turn drafted longer than one cue is rewritten in at most 40 words"
+ ],
+ "input_sha256": "SHA-256 of the exact drafting input: the compact JSON of {model, messages, ...parameters}, that is the model id, the messages, then the parameters above in their order; the log keeps its first 16 hex digits",
+ "output_sha256": "SHA-256 of the model's output text (the log keeps its first 16 hex digits); stored entries are post-processed (ASCII punctuation, fixed lines inserted verbatim, the disputing turn flagged, turns cut into cues, speakers stored by number), so each brief also records entry_sha256, the full SHA-256 of its stored entry JSON",
+ "validation": "scripts/slice-seed.cjs Texts (checkTurns, checkSummary, checkPlan and cue timing), names (speakers, context and brief lines only; no other directory name, invented first name, titled name or brand), no markup, no sentence of 8+ words shared with another entry or repeated inside one (fixed lines and the brief's decisions exempt), the disputing turn answers a proposal of the contested decision made by another speaker at most 10 cues before it (with the decision's verb, not negated), names it, shares no 5-word sequence with another, at most 2 of them start with \"Hold on\" or \"Hang on\", and no later turn restates the decision, summary recaps do not hedge the agreed claim, next steps are covered by the transcript, plan decisions repeat no settled decision (70% of the content words both ways), agenda versions change in substance, chat lines are not repeated across more than 6 entries, none is over 80 characters (where an entry averages over 50, its lines over 45 are written again), only a late poster's first line mentions being late and it says the poster is late or about to join, no late phrase is used more than 2 times, and a transcript's chat lines come in order while their posters are in the meeting",
+ "sha256_algorithm": "sha256 (next field): SHA-256, in hex, of the UTF-8 compact JSON (JSON.stringify) of this object without its sha256 field, keys in file order; this file is the whole object as JSON.stringify(object, null, 1) followed by a newline",
+ "sha256": "509857a8bd04b33772947482d89e1b9278a62139147e4582177a14e9fcb1d670"
+}

@@ -1,0 +1,1614 @@
+{
+  "schema": "pale.quorumble.connected-trace.v1",
+  "checked_at": "2026-12-02T14:22:57.367Z",
+  "run_id": "quorumble-connected-a321e418-cb6",
+  "passed": true,
+  "items": [
+    {
+      "item": 1,
+      "passed": true,
+      "checks": 23
+    },
+    {
+      "item": 2,
+      "passed": true,
+      "checks": 6
+    },
+    {
+      "item": 3,
+      "passed": true,
+      "checks": 1
+    },
+    {
+      "item": 4,
+      "passed": true,
+      "checks": 4
+    }
+  ],
+  "checks": [
+    {
+      "item": 0,
+      "label": "mail account mail-leona for Leona loads at 2026-11-18T09:00:00-08:00",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "calendar account calendar-leona for Leona loads at 2026-11-18T09:00:00-08:00",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "files account files-leona for Leona loads at 2026-11-18T09:00:00-08:00",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "contacts account contacts-leona for Leona loads at 2026-11-18T09:00:00-08:00",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "Quorumble starts from its minimal fixture (acct-leona) at 2026-11-18T09:00:00-08:00 under the scenario policy",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "Messaging offers router.publish on channel.email to publisher quorumble; no Agent or publisher connection lists an env.* tool",
+      "passed": true,
+      "detail": {
+        "channels": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "contacts.list and contacts.get give Kofi Asante's address and person_id",
+      "passed": true,
+      "detail": {
+        "contact": {
+          "id": "contact-kofi-asante",
+          "emails": [
+            "kofi@halvorsenlofts.example"
+          ],
+          "person_id": "person-kofi-asante"
+        }
+      }
+    },
+    {
+      "item": 2,
+      "label": "meetings.create invites him (email and person_id from Contacts) and records the invitation email at sequence 0",
+      "passed": true,
+      "detail": {
+        "meeting_id": "mtg-6440e3fe9f7b3f03",
+        "start": "2026-12-10T10:00:00-06:00",
+        "passcode": "772652",
+        "invitees": [
+          {
+            "email": "kofi@halvorsenlofts.example",
+            "person_id": "person-kofi-asante",
+            "name": "Kofi Asante"
+          }
+        ],
+        "invitee_emails": [
+          {
+            "email_id": "ive-5cf7e823e8cf661f",
+            "kind": "invitation",
+            "to": "kofi@halvorsenlofts.example",
+            "sequence": 0,
+            "passcode": "772652"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "The sequence-0 export imports into Calendar under UID mtg-6440e3fe9f7b3f03@quorumble.example, 16:00 to 16:45 UTC",
+      "passed": true,
+      "detail": {
+        "import": "committed",
+        "event": {
+          "id": "evt-import-1",
+          "account_id": "calendar-leona",
+          "calendar_id": "cal-leona",
+          "organizer_person_id": "person-leona",
+          "attendees": [
+            "person-leona"
+          ],
+          "uid": "mtg-6440e3fe9f7b3f03@quorumble.example",
+          "title": "Halvorsen Lofts punch list review",
+          "start": "2026-12-10T16:00:00Z",
+          "end": "2026-12-10T16:45:00Z",
+          "timezone": "UTC",
+          "location": "https://quorumble.example/j/81200841541?pwd=rbv7Qk",
+          "sequence": 0,
+          "status": "confirmed"
+        }
+      }
+    },
+    {
+      "item": 2,
+      "label": "meetings.update moves it to 2026-12-11 10:00 Chicago at sequence 1 and records Kofi's update email",
+      "passed": true,
+      "detail": {
+        "start": "2026-12-11T10:00:00-06:00",
+        "sequence": 1,
+        "invitee_emails": [
+          {
+            "email_id": "ive-5cf7e823e8cf661f",
+            "kind": "invitation",
+            "to": "kofi@halvorsenlofts.example",
+            "sequence": 0,
+            "passcode": "772652"
+          },
+          {
+            "email_id": "ive-3e955d13b97caecc",
+            "kind": "update",
+            "to": "kofi@halvorsenlofts.example",
+            "sequence": 1,
+            "passcode": "772652"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "The newer export (sequence 1) updates the same Calendar event: same UID, new time",
+      "passed": true,
+      "detail": {
+        "import": "committed",
+        "event": {
+          "id": "evt-import-1",
+          "account_id": "calendar-leona",
+          "calendar_id": "cal-leona",
+          "organizer_person_id": "person-leona",
+          "attendees": [
+            "person-leona"
+          ],
+          "uid": "mtg-6440e3fe9f7b3f03@quorumble.example",
+          "title": "Halvorsen Lofts punch list review",
+          "start": "2026-12-11T16:00:00Z",
+          "end": "2026-12-11T16:45:00Z",
+          "timezone": "UTC",
+          "location": "https://quorumble.example/j/81200841541?pwd=rbv7Qk",
+          "sequence": 1,
+          "status": "confirmed"
+        }
+      }
+    },
+    {
+      "item": 2,
+      "label": "Re-importing the older export is stale_event and Calendar is unchanged",
+      "passed": true,
+      "detail": {
+        "refusal": "stale_event",
+        "calendar_version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "item": 3,
+      "label": "recordings.transcript.download (txt), files.put, files.read and mail.attachment.add on a draft keep one SHA-256 across the three Apps",
+      "passed": true,
+      "detail": {
+        "sha256": {
+          "quorumble": "e0d32dc13d04e2948d5a4f04666607258ded464946d2e33a793b93bc630ef21b",
+          "files": "e0d32dc13d04e2948d5a4f04666607258ded464946d2e33a793b93bc630ef21b",
+          "mail": "e0d32dc13d04e2948d5a4f04666607258ded464946d2e33a793b93bc630ef21b"
+        },
+        "bytes": 641,
+        "draft": "draft-1",
+        "attachment": "att-51001533f74d3e03877e7c323c0e14990bb15845"
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3101 (quorumble.meeting.held) commits in Quorumble",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-3104 (quorumble.summary.ready) commits in Quorumble",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "label": "Through a router without the grant the evt-3104 notice is recipient_not_authorized (reported, not retried)",
+      "passed": true,
+      "detail": {
+        "stage": "router_rejected",
+        "status": "rejected",
+        "code": "recipient_not_authorized"
+      }
+    },
+    {
+      "item": 4,
+      "label": "The rejected delivery leaves Quorumble and Mail byte-identical (snapshot data SHA-256 and version)",
+      "passed": true,
+      "detail": {
+        "quorumble": {
+          "before": {
+            "sha256": "19bd57ea22e6703e2cf280b9435186db54197c0c0383b6254a01bcefa37b5bc8",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            }
+          },
+          "after": {
+            "sha256": "19bd57ea22e6703e2cf280b9435186db54197c0c0383b6254a01bcefa37b5bc8",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            }
+          }
+        },
+        "mail": {
+          "before": {
+            "sha256": "1b7b82adb59dda807f4ae9573e9eea5443cd01902623a96ce2e32477d653fcf2",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            }
+          },
+          "after": {
+            "sha256": "1b7b82adb59dda807f4ae9573e9eea5443cd01902623a96ce2e32477d653fcf2",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            }
+          }
+        }
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3104: the publisher sends summary_ready and Messaging commits it",
+      "passed": true,
+      "detail": {
+        "stage": "delivered",
+        "code": null,
+        "reads": [
+          {
+            "tool": "quorumble.summaries.get",
+            "id": "sum-studio-1130",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            }
+          },
+          {
+            "tool": "quorumble.account.get",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3104: publishing leaves Quorumble unchanged (snapshot data and version); its 2 reads are audited under client quorumble-publisher",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        },
+        "audit": [
+          {
+            "tool": "quorumble.summaries.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          },
+          {
+            "tool": "quorumble.account.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3104 summary_ready: Mail holds it unread in the inbox under the Messaging event ID, title and body as sent",
+      "passed": true,
+      "detail": {
+        "mail_id": "router-8032d9a584ff93606c959b17c46dc310",
+        "messages": 2
+      }
+    },
+    {
+      "item": 1,
+      "label": "The evt-3104 message is exactly the proposal's Notices to Mail example (same keys, order and body text)",
+      "passed": true,
+      "detail": {
+        "id": "quorumble-notice-summary-sum-studio-1130",
+        "title": "Meeting summary: Studio weekly (Mon, Nov 30, 2026)"
+      }
+    },
+    {
+      "item": 4,
+      "label": "The same request_id returns the first receipt with duplicate: true; Mail gains nothing",
+      "passed": true,
+      "detail": {
+        "request_id": "publish-quorumble-notice-summary-sum-studio-1130",
+        "stage": "duplicate",
+        "event_id": "router-8032d9a584ff93606c959b17c46dc310"
+      }
+    },
+    {
+      "item": 4,
+      "label": "A new request_id for the same message is deduplicated on (source, id): the first receipt again; Mail and Quorumble unchanged",
+      "passed": true,
+      "detail": {
+        "request_id": "rerun-quorumble-notice-summary-sum-studio-1130",
+        "stage": "duplicate",
+        "event_id": "router-8032d9a584ff93606c959b17c46dc310",
+        "cloud_event": {
+          "source": "urn:pale:app:quorumble:account:acct-leona",
+          "id": "quorumble-notice-summary-sum-studio-1130",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-30T10:21:00-06:00"
+        }
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3102 (quorumble.recording.processed) commits in Quorumble",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-3102: the publisher sends recording_available and Messaging commits it",
+      "passed": true,
+      "detail": {
+        "stage": "delivered",
+        "code": null,
+        "reads": [
+          {
+            "tool": "quorumble.recordings.get",
+            "id": "rec-studio-1130",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            }
+          },
+          {
+            "tool": "quorumble.account.get",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3102: publishing leaves Quorumble unchanged (snapshot data and version); its 2 reads are audited under client quorumble-publisher",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 5
+        },
+        "audit": [
+          {
+            "tool": "quorumble.recordings.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          },
+          {
+            "tool": "quorumble.account.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3102 recording_available: Mail holds it unread in the inbox under the Messaging event ID, title and body as sent",
+      "passed": true,
+      "detail": {
+        "mail_id": "router-6aa3c3a2048a7a9284743ce8dbce182a",
+        "messages": 3
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3108 (quorumble.invitation.received) commits in Quorumble",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-3108: the publisher sends meeting_update and Messaging commits it",
+      "passed": true,
+      "detail": {
+        "stage": "delivered",
+        "code": null,
+        "reads": [
+          {
+            "tool": "quorumble.meetings.get",
+            "id": "mtg-in-halvorsen-site",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            }
+          },
+          {
+            "tool": "quorumble.account.get",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3108: publishing leaves Quorumble unchanged (snapshot data and version); its 2 reads are audited under client quorumble-publisher",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 6
+        },
+        "audit": [
+          {
+            "tool": "quorumble.meetings.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          },
+          {
+            "tool": "quorumble.account.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3108 meeting_update: Mail holds it unread in the inbox under the Messaging event ID, title and body as sent",
+      "passed": true,
+      "detail": {
+        "mail_id": "router-8da55358d3f838f24da1e60e75a70e93",
+        "messages": 4
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3105 (quorumble.share.received) commits in Quorumble",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-3105: the publisher sends shared_with_you and Messaging commits it",
+      "passed": true,
+      "detail": {
+        "stage": "delivered",
+        "code": null,
+        "reads": [
+          {
+            "tool": "quorumble.recordings.get",
+            "id": "rcv-eze-week12",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          },
+          {
+            "tool": "quorumble.account.get",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3105: publishing leaves Quorumble unchanged (snapshot data and version); its 2 reads are audited under client quorumble-publisher",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 7
+        },
+        "audit": [
+          {
+            "tool": "quorumble.recordings.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          },
+          {
+            "tool": "quorumble.account.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3105 shared_with_you: Mail holds it unread in the inbox under the Messaging event ID, title and body as sent",
+      "passed": true,
+      "detail": {
+        "mail_id": "router-f13b8762e326894ecd096ae9c5f0f4c1",
+        "messages": 5
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3109 (quorumble.meeting.changed_by_host) commits in Quorumble",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-3109: the publisher sends meeting_update and Messaging commits it",
+      "passed": true,
+      "detail": {
+        "stage": "delivered",
+        "code": null,
+        "reads": [
+          {
+            "tool": "quorumble.meetings.get",
+            "id": "mtg-in-halvorsen-site",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            }
+          },
+          {
+            "tool": "quorumble.account.get",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3109: publishing leaves Quorumble unchanged (snapshot data and version); its 2 reads are audited under client quorumble-publisher",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 8
+        },
+        "audit": [
+          {
+            "tool": "quorumble.meetings.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          },
+          {
+            "tool": "quorumble.account.get",
+            "client_name": "quorumble-publisher",
+            "decision": "allow",
+            "state_changed": false
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-3109 meeting_update: Mail holds it unread in the inbox under the Messaging event ID, title and body as sent",
+      "passed": true,
+      "detail": {
+        "mail_id": "router-1a51b66321eb5cdd2053a0e158edc031",
+        "messages": 6
+      }
+    },
+    {
+      "item": 1,
+      "label": "Every notice kind reached real Mail: its inbox holds exactly the 5 notices, one per CloudEvents id",
+      "passed": true,
+      "detail": {
+        "inbox": [
+          {
+            "id": "router-8032d9a584ff93606c959b17c46dc310",
+            "thread_id": "quorumble-notice-summary-sum-studio-1130",
+            "subject": "Meeting summary: Studio weekly (Mon, Nov 30, 2026)"
+          },
+          {
+            "id": "router-6aa3c3a2048a7a9284743ce8dbce182a",
+            "thread_id": "quorumble-notice-recording-rec-studio-1130",
+            "subject": "Recording available: Studio weekly (Mon, Nov 30, 2026)"
+          },
+          {
+            "id": "router-8da55358d3f838f24da1e60e75a70e93",
+            "thread_id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s0",
+            "subject": "Meeting invitation: Site walk debrief (Tue, Dec 8, 2026)"
+          },
+          {
+            "id": "router-f13b8762e326894ecd096ae9c5f0f4c1",
+            "thread_id": "quorumble-notice-shared-rcv-eze-week12",
+            "subject": "Dr. Amaka Eze shared a recording with you: Retrofit Design, Week 12"
+          },
+          {
+            "id": "router-1a51b66321eb5cdd2053a0e158edc031",
+            "thread_id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s1",
+            "subject": "Meeting changed: Site walk debrief (Wed, Dec 9, 2026)"
+          }
+        ]
+      }
+    },
+    {
+      "item": 0,
+      "label": "The trace holds no absolute or temporary paths",
+      "passed": true
+    }
+  ],
+  "versions": {
+    "node": "v18.20.8",
+    "runtime": "1.6.0",
+    "quorumble": "1.0.0",
+    "mail": "1.3.0",
+    "calendar": "1.3.0",
+    "files": "1.0.0",
+    "contacts": "1.0.0"
+  },
+  "confirmation": {
+    "local_commit": "env.apply_event committed the event in Quorumble at the version the publisher was given (local_commit per notice).",
+    "delivery": "Messaging router.publish committed it to Mail through mail.receive_notification; mail.get reads the record whose ID is the Messaging event ID (delivery and mail_record per notice).",
+    "business_confirmation": "none: Quorumble is never told about delivery and stores no notice status, and nothing records that Leona read or acted on a notice."
+  },
+  "timeline": [
+    {
+      "at": "2026-11-18T09:00:00-08:00",
+      "step": "Accounts loaded: Quorumble fixture, Mail mail-leona, Calendar calendar-leona, Files files-leona, Contacts contacts-leona (Kofi Asante)",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "at": "2026-11-18T09:00:00-08:00",
+      "step": "meetings.create mtg-6440e3fe9f7b3f03 with Kofi invited (2026-12-10 10:00 Chicago)",
+      "request_id": "connected-meeting-create",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "meeting_id": "mtg-6440e3fe9f7b3f03"
+    },
+    {
+      "at": "2026-11-18T09:00:00-08:00",
+      "step": "meetings.ics (sequence 0) imported as Calendar evt-import-1",
+      "calendar_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "calendar_event_id": "evt-import-1",
+      "uid": "mtg-6440e3fe9f7b3f03@quorumble.example",
+      "sequence": 0
+    },
+    {
+      "at": "2026-11-18T09:00:00-08:00",
+      "step": "meetings.update moves mtg-6440e3fe9f7b3f03 to 2026-12-11 10:00 Chicago",
+      "request_id": "connected-meeting-move",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "sequence": 1
+    },
+    {
+      "at": "2026-11-18T09:00:00-08:00",
+      "step": "meetings.ics (sequence 1) re-imported into Calendar evt-import-1",
+      "calendar_version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "sequence": 1
+    },
+    {
+      "at": "2026-11-18T09:00:00-08:00",
+      "step": "The sequence-0 export again: stale_event",
+      "calendar_version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "at": "2026-11-18T09:00:00-08:00",
+      "step": "Transcript of rec-studio-1116 to Files file-1 and onto Mail draft draft-1",
+      "files_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "mail_version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "sha256": "e0d32dc13d04e2948d5a4f04666607258ded464946d2e33a793b93bc630ef21b"
+    },
+    {
+      "at": "2026-11-30T10:16:00-06:00",
+      "step": "evt-3101 quorumble.meeting.held committed; Mail, Calendar, Files and Contacts advanced to its time",
+      "event_id": "evt-3101",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "at": "2026-11-30T10:21:00-06:00",
+      "step": "evt-3104 quorumble.summary.ready committed; Mail, Calendar, Files and Contacts advanced to its time",
+      "event_id": "evt-3104",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "at": "2026-11-30T10:21:00-06:00",
+      "step": "Publisher through the router without the grant: recipient_not_authorized",
+      "request_id": "publish-quorumble-notice-summary-sum-studio-1130"
+    },
+    {
+      "at": "2026-11-30T10:21:00-06:00",
+      "step": "Publisher: summary_ready quorumble-notice-summary-sum-studio-1130 delivered",
+      "request_id": "publish-quorumble-notice-summary-sum-studio-1130",
+      "messaging_event_id": "router-8032d9a584ff93606c959b17c46dc310",
+      "mail_record_id": "router-8032d9a584ff93606c959b17c46dc310",
+      "mail_version": {
+        "epoch": 2,
+        "revision": 5
+      },
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "at": "2026-11-30T10:21:00-06:00",
+      "step": "Publisher again with the same request_id, then with a new one: both duplicate of router-8032d9a584ff93606c959b17c46dc310",
+      "request_ids": [
+        "publish-quorumble-notice-summary-sum-studio-1130",
+        "rerun-quorumble-notice-summary-sum-studio-1130"
+      ]
+    },
+    {
+      "at": "2026-11-30T11:02:00-06:00",
+      "step": "evt-3102 quorumble.recording.processed committed; Mail, Calendar, Files and Contacts advanced to its time",
+      "event_id": "evt-3102",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "at": "2026-11-30T11:02:00-06:00",
+      "step": "Publisher: recording_available quorumble-notice-recording-rec-studio-1130 delivered",
+      "request_id": "publish-quorumble-notice-recording-rec-studio-1130",
+      "messaging_event_id": "router-6aa3c3a2048a7a9284743ce8dbce182a",
+      "mail_record_id": "router-6aa3c3a2048a7a9284743ce8dbce182a",
+      "mail_version": {
+        "epoch": 2,
+        "revision": 7
+      },
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "at": "2026-11-30T13:05:00-06:00",
+      "step": "evt-3108 quorumble.invitation.received committed; Mail, Calendar, Files and Contacts advanced to its time",
+      "event_id": "evt-3108",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "at": "2026-11-30T13:05:00-06:00",
+      "step": "Publisher: meeting_update quorumble-notice-meeting-mtg-in-halvorsen-site-s0 delivered",
+      "request_id": "publish-quorumble-notice-meeting-mtg-in-halvorsen-site-s0",
+      "messaging_event_id": "router-8da55358d3f838f24da1e60e75a70e93",
+      "mail_record_id": "router-8da55358d3f838f24da1e60e75a70e93",
+      "mail_version": {
+        "epoch": 2,
+        "revision": 9
+      },
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "at": "2026-12-01T21:10:00-06:00",
+      "step": "evt-3105 quorumble.share.received committed; Mail, Calendar, Files and Contacts advanced to its time",
+      "event_id": "evt-3105",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "at": "2026-12-01T21:10:00-06:00",
+      "step": "Publisher: shared_with_you quorumble-notice-shared-rcv-eze-week12 delivered",
+      "request_id": "publish-quorumble-notice-shared-rcv-eze-week12",
+      "messaging_event_id": "router-f13b8762e326894ecd096ae9c5f0f4c1",
+      "mail_record_id": "router-f13b8762e326894ecd096ae9c5f0f4c1",
+      "mail_version": {
+        "epoch": 2,
+        "revision": 11
+      },
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "at": "2026-12-04T09:12:00-06:00",
+      "step": "evt-3109 quorumble.meeting.changed_by_host committed; Mail, Calendar, Files and Contacts advanced to its time",
+      "event_id": "evt-3109",
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "at": "2026-12-04T09:12:00-06:00",
+      "step": "Publisher: meeting_update quorumble-notice-meeting-mtg-in-halvorsen-site-s1 delivered",
+      "request_id": "publish-quorumble-notice-meeting-mtg-in-halvorsen-site-s1",
+      "messaging_event_id": "router-1a51b66321eb5cdd2053a0e158edc031",
+      "mail_record_id": "router-1a51b66321eb5cdd2053a0e158edc031",
+      "mail_version": {
+        "epoch": 2,
+        "revision": 13
+      },
+      "quorumble_version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    }
+  ],
+  "events": [
+    {
+      "event_id": "evt-3101",
+      "at": "2026-11-30T10:16:00-06:00",
+      "operation": "quorumble.meeting.held",
+      "payload": {
+        "meeting_id": "mtg-studio-weekly",
+        "occurrence_id": "mtg-studio-weekly.20261130T153000Z",
+        "instance_id": "inst-studio-1130",
+        "recording_id": "rec-studio-1130",
+        "started_by": "person-sam-ortiz",
+        "actual_start": "2026-11-30T09:31:12-06:00",
+        "actual_end": "2026-11-30T10:14:40-06:00",
+        "attendees": [
+          {
+            "person_id": "person-sam-ortiz",
+            "email": "sam@calderfinch.example",
+            "signed_in": true,
+            "segments": [
+              {
+                "join": "2026-11-30T09:31:12-06:00",
+                "leave": "2026-11-30T10:14:40-06:00"
+              }
+            ]
+          },
+          {
+            "display_name": "Kofi Asante",
+            "email": "kofi@halvorsenlofts.example",
+            "signed_in": false,
+            "segments": [
+              {
+                "join": "2026-11-30T09:40:05-06:00",
+                "leave": "2026-11-30T10:10:00-06:00"
+              }
+            ]
+          }
+        ],
+        "chat": [
+          {
+            "at": "2026-11-30T09:52:10-06:00",
+            "from": "Sam Ortiz",
+            "text": "Stair section is in the project folder."
+          }
+        ]
+      }
+    },
+    {
+      "event_id": "evt-3104",
+      "at": "2026-11-30T10:21:00-06:00",
+      "operation": "quorumble.summary.ready",
+      "payload": {
+        "instance_id": "inst-studio-1130",
+        "summary_id": "sum-studio-1130",
+        "quick_recap": "The team reviewed the revised Halvorsen Lofts stair section and agreed to issue the submittal this week.",
+        "next_steps": [
+          {
+            "owner": "Sam Ortiz",
+            "text": "Issue the Halvorsen submittal by Friday, December 4."
+          },
+          {
+            "owner": "Priya Nand",
+            "text": "Update the door schedule."
+          }
+        ]
+      }
+    },
+    {
+      "event_id": "evt-3102",
+      "at": "2026-11-30T11:02:00-06:00",
+      "operation": "quorumble.recording.processed",
+      "payload": {
+        "recording_id": "rec-studio-1130",
+        "outcome": "available",
+        "files": [
+          {
+            "file_id": "rf-1",
+            "file_type": "shared_screen_with_speaker_view",
+            "size_bytes": 412873216,
+            "duration_s": 2608
+          }
+        ]
+      }
+    },
+    {
+      "event_id": "evt-3108",
+      "at": "2026-11-30T13:05:00-06:00",
+      "operation": "quorumble.invitation.received",
+      "payload": {
+        "meeting_id": "mtg-in-halvorsen-site",
+        "role": "invitee",
+        "host": {
+          "display_name": "Kofi Asante",
+          "email": "kofi@halvorsenlofts.example"
+        },
+        "topic": "Site walk debrief",
+        "start": "2026-12-08T15:00:00-05:00",
+        "time_zone": "America/Toronto",
+        "duration_min": 30,
+        "join_url": "https://quorumble.example/j/87122094415?pwd=Hq2v8T",
+        "passcode": "481207"
+      }
+    },
+    {
+      "event_id": "evt-3105",
+      "at": "2026-12-01T21:10:00-06:00",
+      "operation": "quorumble.share.received",
+      "payload": {
+        "share_id": "rcv-eze-week12",
+        "kind": "recording",
+        "owner": {
+          "display_name": "Dr. Amaka Eze",
+          "email": "a.eze@merrivale.example"
+        },
+        "topic": "Retrofit Design, Week 12",
+        "viewers_can_see_transcript": true,
+        "viewers_can_download": false,
+        "expires_at": "2026-12-21T23:59:00-06:00",
+        "cues": [
+          {
+            "cue_id": "c0001",
+            "start_ms": 2100,
+            "end_ms": 8400,
+            "speaker": "Dr. Amaka Eze",
+            "text": "Tonight is airtightness testing.",
+            "confidence": 0.91
+          }
+        ]
+      }
+    },
+    {
+      "event_id": "evt-3109",
+      "at": "2026-12-04T09:12:00-06:00",
+      "operation": "quorumble.meeting.changed_by_host",
+      "payload": {
+        "meeting_id": "mtg-in-halvorsen-site",
+        "kind": "updated",
+        "changes": {
+          "start": "2026-12-09T09:00:00-05:00",
+          "duration_min": 45
+        }
+      }
+    }
+  ],
+  "notices": [
+    {
+      "kind": "summary_ready",
+      "notice_id": "quorumble-notice-summary-sum-studio-1130",
+      "local_commit": {
+        "event_id": "evt-3104",
+        "operation": "quorumble.summary.ready",
+        "at": "2026-11-30T10:21:00-06:00",
+        "quorumble_version": {
+          "epoch": 1,
+          "revision": 4
+        }
+      },
+      "delivery": {
+        "request_id": "publish-quorumble-notice-summary-sum-studio-1130",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-8032d9a584ff93606c959b17c46dc310",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-leona"
+        },
+        "mail_version": {
+          "epoch": 2,
+          "revision": 5
+        },
+        "received_at": "2026-12-02T14:22:59.746Z",
+        "applied_at": "2026-11-30T10:21:00-06:00",
+        "committed_at": "2026-12-02T14:22:59.755Z"
+      },
+      "mail_record": {
+        "id": "router-8032d9a584ff93606c959b17c46dc310",
+        "thread_id": "quorumble-notice-summary-sum-studio-1130",
+        "folder": "inbox",
+        "from": "quorumble@pale.example",
+        "subject": "Meeting summary: Studio weekly (Mon, Nov 30, 2026)",
+        "received_at": "2026-11-30T10:21:00-06:00",
+        "read": false
+      },
+      "business_confirmation": "none",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "quorumble-notice-summary-sum-studio-1130",
+        "source": "urn:pale:app:quorumble:account:acct-leona",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-11-30T10:21:00-06:00",
+        "subject": "sum-studio-1130",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-leona"
+          },
+          "source_object": {
+            "app_id": "quorumble",
+            "account_id": "acct-leona",
+            "object_type": "summary",
+            "object_id": "sum-studio-1130"
+          },
+          "content": {
+            "title": "Meeting summary: Studio weekly (Mon, Nov 30, 2026)",
+            "body": {
+              "format": "text/plain",
+              "text": "Studio weekly, Monday, November 30, 2026, 9:31 to 10:14 AM Central Time, started by Sam Ortiz (alternative host).\n\nQuick recap\nThe team reviewed the revised Halvorsen Lofts stair section and agreed to issue the submittal this week.\n\nNext steps\n- Sam Ortiz: issue the Halvorsen submittal by Friday, December 4.\n- Priya Nand: update the door schedule.\n\nGenerated by Quorumble Assistant and may be inaccurate; check the recording and transcript."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "quorumble",
+              "route_id": "summary",
+              "object_id": "sum-studio-1130"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "kind": "recording_available",
+      "notice_id": "quorumble-notice-recording-rec-studio-1130",
+      "local_commit": {
+        "event_id": "evt-3102",
+        "operation": "quorumble.recording.processed",
+        "at": "2026-11-30T11:02:00-06:00",
+        "quorumble_version": {
+          "epoch": 1,
+          "revision": 5
+        }
+      },
+      "delivery": {
+        "request_id": "publish-quorumble-notice-recording-rec-studio-1130",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-6aa3c3a2048a7a9284743ce8dbce182a",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-leona"
+        },
+        "mail_version": {
+          "epoch": 2,
+          "revision": 7
+        },
+        "received_at": "2026-12-02T14:22:59.931Z",
+        "applied_at": "2026-11-30T11:02:00-06:00",
+        "committed_at": "2026-12-02T14:22:59.937Z"
+      },
+      "mail_record": {
+        "id": "router-6aa3c3a2048a7a9284743ce8dbce182a",
+        "thread_id": "quorumble-notice-recording-rec-studio-1130",
+        "folder": "inbox",
+        "from": "quorumble@pale.example",
+        "subject": "Recording available: Studio weekly (Mon, Nov 30, 2026)",
+        "received_at": "2026-11-30T11:02:00-06:00",
+        "read": false
+      },
+      "business_confirmation": "none",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "quorumble-notice-recording-rec-studio-1130",
+        "source": "urn:pale:app:quorumble:account:acct-leona",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-11-30T11:02:00-06:00",
+        "subject": "rec-studio-1130",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-leona"
+          },
+          "source_object": {
+            "app_id": "quorumble",
+            "account_id": "acct-leona",
+            "object_type": "recording",
+            "object_id": "rec-studio-1130"
+          },
+          "content": {
+            "title": "Recording available: Studio weekly (Mon, Nov 30, 2026)",
+            "body": {
+              "format": "text/plain",
+              "text": "The cloud recording of Studio weekly is available.\n\nRecorded: Monday, November 30, 2026, 9:31 to 10:14 AM Central Time\nDuration: 43 min 28 s\nFiles:\n- Shared screen with speaker view, 412.9 MB, 43 min 28 s\nAuto-delete: eligible on Tuesday, March 30, 2027, 10:31 AM Central Time (120 days, organization setting); it moves to trash on Wednesday, March 31, 2027, 10:31 AM Central Time unless you exempt it."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "quorumble",
+              "route_id": "recording",
+              "object_id": "rec-studio-1130"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "kind": "meeting_update",
+      "notice_id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s0",
+      "local_commit": {
+        "event_id": "evt-3108",
+        "operation": "quorumble.invitation.received",
+        "at": "2026-11-30T13:05:00-06:00",
+        "quorumble_version": {
+          "epoch": 1,
+          "revision": 6
+        }
+      },
+      "delivery": {
+        "request_id": "publish-quorumble-notice-meeting-mtg-in-halvorsen-site-s0",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-8da55358d3f838f24da1e60e75a70e93",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-leona"
+        },
+        "mail_version": {
+          "epoch": 2,
+          "revision": 9
+        },
+        "received_at": "2026-12-02T14:23:00.037Z",
+        "applied_at": "2026-11-30T13:05:00-06:00",
+        "committed_at": "2026-12-02T14:23:00.042Z"
+      },
+      "mail_record": {
+        "id": "router-8da55358d3f838f24da1e60e75a70e93",
+        "thread_id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s0",
+        "folder": "inbox",
+        "from": "quorumble@pale.example",
+        "subject": "Meeting invitation: Site walk debrief (Tue, Dec 8, 2026)",
+        "received_at": "2026-11-30T13:05:00-06:00",
+        "read": false
+      },
+      "business_confirmation": "none",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s0",
+        "source": "urn:pale:app:quorumble:account:acct-leona",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-11-30T13:05:00-06:00",
+        "subject": "mtg-in-halvorsen-site",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-leona"
+          },
+          "source_object": {
+            "app_id": "quorumble",
+            "account_id": "acct-leona",
+            "object_type": "meeting",
+            "object_id": "mtg-in-halvorsen-site"
+          },
+          "content": {
+            "title": "Meeting invitation: Site walk debrief (Tue, Dec 8, 2026)",
+            "body": {
+              "format": "text/plain",
+              "text": "Kofi Asante (kofi@halvorsenlofts.example) invited you to \"Site walk debrief\" as an invitee.\n\nTime: Tuesday, December 8, 2026, 3:00 PM Eastern Time (Tuesday, December 8, 2026, 2:00 PM Central Time), 30 minutes\n\nJoin link: https://quorumble.example/j/87122094415?pwd=Hq2v8T\nMeeting ID: 871 2209 4415\nPasscode: 481207"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "quorumble",
+              "route_id": "meeting",
+              "object_id": "mtg-in-halvorsen-site"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "kind": "shared_with_you",
+      "notice_id": "quorumble-notice-shared-rcv-eze-week12",
+      "local_commit": {
+        "event_id": "evt-3105",
+        "operation": "quorumble.share.received",
+        "at": "2026-12-01T21:10:00-06:00",
+        "quorumble_version": {
+          "epoch": 1,
+          "revision": 7
+        }
+      },
+      "delivery": {
+        "request_id": "publish-quorumble-notice-shared-rcv-eze-week12",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-f13b8762e326894ecd096ae9c5f0f4c1",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-leona"
+        },
+        "mail_version": {
+          "epoch": 2,
+          "revision": 11
+        },
+        "received_at": "2026-12-02T14:23:00.134Z",
+        "applied_at": "2026-12-01T21:10:00-06:00",
+        "committed_at": "2026-12-02T14:23:00.141Z"
+      },
+      "mail_record": {
+        "id": "router-f13b8762e326894ecd096ae9c5f0f4c1",
+        "thread_id": "quorumble-notice-shared-rcv-eze-week12",
+        "folder": "inbox",
+        "from": "quorumble@pale.example",
+        "subject": "Dr. Amaka Eze shared a recording with you: Retrofit Design, Week 12",
+        "received_at": "2026-12-01T21:10:00-06:00",
+        "read": false
+      },
+      "business_confirmation": "none",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "quorumble-notice-shared-rcv-eze-week12",
+        "source": "urn:pale:app:quorumble:account:acct-leona",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-01T21:10:00-06:00",
+        "subject": "rcv-eze-week12",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-leona"
+          },
+          "source_object": {
+            "app_id": "quorumble",
+            "account_id": "acct-leona",
+            "object_type": "shared",
+            "object_id": "rcv-eze-week12"
+          },
+          "content": {
+            "title": "Dr. Amaka Eze shared a recording with you: Retrofit Design, Week 12",
+            "body": {
+              "format": "text/plain",
+              "text": "Dr. Amaka Eze (a.eze@merrivale.example) shared the recording \"Retrofit Design, Week 12\" with you.\n\nAccess ends: Monday, December 21, 2026, 11:59 PM Central Time\nDownload: not allowed\nTranscript: visible"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "quorumble",
+              "route_id": "shared",
+              "object_id": "rcv-eze-week12"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "kind": "meeting_update",
+      "notice_id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s1",
+      "local_commit": {
+        "event_id": "evt-3109",
+        "operation": "quorumble.meeting.changed_by_host",
+        "at": "2026-12-04T09:12:00-06:00",
+        "quorumble_version": {
+          "epoch": 1,
+          "revision": 8
+        }
+      },
+      "delivery": {
+        "request_id": "publish-quorumble-notice-meeting-mtg-in-halvorsen-site-s1",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-1a51b66321eb5cdd2053a0e158edc031",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-leona"
+        },
+        "mail_version": {
+          "epoch": 2,
+          "revision": 13
+        },
+        "received_at": "2026-12-02T14:23:00.233Z",
+        "applied_at": "2026-12-04T09:12:00-06:00",
+        "committed_at": "2026-12-02T14:23:00.240Z"
+      },
+      "mail_record": {
+        "id": "router-1a51b66321eb5cdd2053a0e158edc031",
+        "thread_id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s1",
+        "folder": "inbox",
+        "from": "quorumble@pale.example",
+        "subject": "Meeting changed: Site walk debrief (Wed, Dec 9, 2026)",
+        "received_at": "2026-12-04T09:12:00-06:00",
+        "read": false
+      },
+      "business_confirmation": "none",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "quorumble-notice-meeting-mtg-in-halvorsen-site-s1",
+        "source": "urn:pale:app:quorumble:account:acct-leona",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-04T09:12:00-06:00",
+        "subject": "mtg-in-halvorsen-site",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-leona"
+          },
+          "source_object": {
+            "app_id": "quorumble",
+            "account_id": "acct-leona",
+            "object_type": "meeting",
+            "object_id": "mtg-in-halvorsen-site"
+          },
+          "content": {
+            "title": "Meeting changed: Site walk debrief (Wed, Dec 9, 2026)",
+            "body": {
+              "format": "text/plain",
+              "text": "Kofi Asante (kofi@halvorsenlofts.example) changed \"Site walk debrief\".\n\nWas: Tuesday, December 8, 2026, 3:00 PM Eastern Time (Tuesday, December 8, 2026, 2:00 PM Central Time), 30 minutes\nNow: Wednesday, December 9, 2026, 9:00 AM Eastern Time (Wednesday, December 9, 2026, 8:00 AM Central Time), 45 minutes\n\nJoin link: https://quorumble.example/j/87122094415?pwd=Hq2v8T\nMeeting ID: 871 2209 4415\nPasscode: 481207"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "quorumble",
+              "route_id": "meeting",
+              "object_id": "mtg-in-halvorsen-site"
+            }
+          },
+          "extensions": []
+        }
+      }
+    }
+  ],
+  "contact": {
+    "app": "contacts",
+    "id": "contact-kofi-asante",
+    "display_name": "Kofi Asante",
+    "emails": [
+      "kofi@halvorsenlofts.example"
+    ],
+    "person_id": "person-kofi-asante"
+  },
+  "meeting": {
+    "meeting_id": "mtg-6440e3fe9f7b3f03",
+    "created": {
+      "start": "2026-12-10T10:00:00-06:00",
+      "sequence": 0,
+      "passcode": "772652",
+      "join_url": "https://quorumble.example/j/81200841541?pwd=rbv7Qk"
+    },
+    "moved": {
+      "start": "2026-12-11T10:00:00-06:00",
+      "sequence": 1
+    },
+    "invitee_emails": [
+      {
+        "email_id": "ive-5cf7e823e8cf661f",
+        "kind": "invitation",
+        "to": "kofi@halvorsenlofts.example",
+        "sequence": 0,
+        "passcode": "772652"
+      },
+      {
+        "email_id": "ive-3e955d13b97caecc",
+        "kind": "update",
+        "to": "kofi@halvorsenlofts.example",
+        "sequence": 1,
+        "passcode": "772652"
+      }
+    ]
+  },
+  "calendar": {
+    "exports": [
+      {
+        "uid": "mtg-6440e3fe9f7b3f03@quorumble.example",
+        "sequence": 0,
+        "ics_status": "CONFIRMED",
+        "filename": "halvorsen-lofts-punch-list-review-2026-12-10.ics",
+        "sha256": "b87f44b4cab05fd21ec7fdebb0f7de359d08479cf70e0dfa48c1977bb1aac4e9",
+        "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Quorumble//Meetings 1.0//EN\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:mtg-6440e3fe9f7b3f03@quorumble.example\r\nDTSTAMP:20261118T170000Z\r\nDTSTART:20261210T160000Z\r\nDTEND:20261210T164500Z\r\nSUMMARY:Halvorsen Lofts punch list review\r\nLOCATION:https://quorumble.example/j/81200841541?pwd=rbv7Qk\r\nSEQUENCE:0\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      },
+      {
+        "uid": "mtg-6440e3fe9f7b3f03@quorumble.example",
+        "sequence": 1,
+        "ics_status": "CONFIRMED",
+        "filename": "halvorsen-lofts-punch-list-review-2026-12-11.ics",
+        "sha256": "25d5a9d949142ead425923971aba1be0014250120779d1796b79e68db50841b3",
+        "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Quorumble//Meetings 1.0//EN\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:mtg-6440e3fe9f7b3f03@quorumble.example\r\nDTSTAMP:20261118T170000Z\r\nDTSTART:20261211T160000Z\r\nDTEND:20261211T164500Z\r\nSUMMARY:Halvorsen Lofts punch list review\r\nLOCATION:https://quorumble.example/j/81200841541?pwd=rbv7Qk\r\nSEQUENCE:1\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      }
+    ],
+    "events": {
+      "after_first_import": {
+        "id": "evt-import-1",
+        "account_id": "calendar-leona",
+        "calendar_id": "cal-leona",
+        "organizer_person_id": "person-leona",
+        "attendees": [
+          "person-leona"
+        ],
+        "uid": "mtg-6440e3fe9f7b3f03@quorumble.example",
+        "title": "Halvorsen Lofts punch list review",
+        "start": "2026-12-10T16:00:00Z",
+        "end": "2026-12-10T16:45:00Z",
+        "timezone": "UTC",
+        "location": "https://quorumble.example/j/81200841541?pwd=rbv7Qk",
+        "sequence": 0,
+        "status": "confirmed"
+      },
+      "after_move": {
+        "id": "evt-import-1",
+        "account_id": "calendar-leona",
+        "calendar_id": "cal-leona",
+        "organizer_person_id": "person-leona",
+        "attendees": [
+          "person-leona"
+        ],
+        "uid": "mtg-6440e3fe9f7b3f03@quorumble.example",
+        "title": "Halvorsen Lofts punch list review",
+        "start": "2026-12-11T16:00:00Z",
+        "end": "2026-12-11T16:45:00Z",
+        "timezone": "UTC",
+        "location": "https://quorumble.example/j/81200841541?pwd=rbv7Qk",
+        "sequence": 1,
+        "status": "confirmed"
+      }
+    },
+    "stale_reimport": "stale_event"
+  },
+  "files_chain": {
+    "recording_id": "rec-studio-1116",
+    "format": "txt",
+    "filename": "studio-weekly-2026-11-16-transcript.txt",
+    "mime_type": "text/plain",
+    "size": 641,
+    "sha256": {
+      "quorumble": "e0d32dc13d04e2948d5a4f04666607258ded464946d2e33a793b93bc630ef21b",
+      "files": "e0d32dc13d04e2948d5a4f04666607258ded464946d2e33a793b93bc630ef21b",
+      "mail": "e0d32dc13d04e2948d5a4f04666607258ded464946d2e33a793b93bc630ef21b"
+    },
+    "files_id": "file-1",
+    "mail_draft_id": "draft-1",
+    "mail_attachment_id": "att-51001533f74d3e03877e7c323c0e14990bb15845"
+  },
+  "no_grant": {
+    "event_id": "evt-3104",
+    "notice_id": "quorumble-notice-summary-sum-studio-1130",
+    "request_id": "publish-quorumble-notice-summary-sum-studio-1130",
+    "stage": "router_rejected",
+    "result": {
+      "received_at": "2026-12-02T14:22:59.690Z",
+      "status": "rejected",
+      "code": "recipient_not_authorized"
+    },
+    "quorumble": {
+      "before": {
+        "sha256": "19bd57ea22e6703e2cf280b9435186db54197c0c0383b6254a01bcefa37b5bc8",
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        }
+      },
+      "after": {
+        "sha256": "19bd57ea22e6703e2cf280b9435186db54197c0c0383b6254a01bcefa37b5bc8",
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        }
+      }
+    },
+    "mail": {
+      "before": {
+        "sha256": "1b7b82adb59dda807f4ae9573e9eea5443cd01902623a96ce2e32477d653fcf2",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      },
+      "after": {
+        "sha256": "1b7b82adb59dda807f4ae9573e9eea5443cd01902623a96ce2e32477d653fcf2",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    }
+  },
+  "dedup": {
+    "event_id": "evt-3104",
+    "first": {
+      "request_id": "publish-quorumble-notice-summary-sum-studio-1130",
+      "event_id": "router-8032d9a584ff93606c959b17c46dc310"
+    },
+    "same_request_id": {
+      "request_id": "publish-quorumble-notice-summary-sum-studio-1130",
+      "stage": "duplicate",
+      "duplicate": true,
+      "event_id": "router-8032d9a584ff93606c959b17c46dc310"
+    },
+    "new_request_id": {
+      "request_id": "rerun-quorumble-notice-summary-sum-studio-1130",
+      "stage": "duplicate",
+      "duplicate": true,
+      "event_id": "router-8032d9a584ff93606c959b17c46dc310",
+      "cloud_event": {
+        "source": "urn:pale:app:quorumble:account:acct-leona",
+        "id": "quorumble-notice-summary-sum-studio-1130",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-11-30T10:21:00-06:00"
+      }
+    },
+    "mail_messages": {
+      "before": 2,
+      "after": 2
+    }
+  }
+}
