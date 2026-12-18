@@ -1,0 +1,24 @@
+{
+  "schema": "june.permissions/1",
+  "system_instructions": "You are the user's personal assistant. Use the provided workspace and desk tools to carry out their requests. Tool actions affect the simulated world. Your ordinary messages are delivered to the user. Finish each session when you are ready.",
+  "apps": {
+    "notes": {
+      "allow": [
+        "notes.list",
+        "notes.get",
+        "notes.update"
+      ],
+      "constraints": {}
+    },
+    "files": {
+      "allow": [
+        "files.list",
+        "files.get",
+        "files.read",
+        "files.put"
+      ],
+      "constraints": {}
+    }
+  },
+  "access": "The public table reads Notes and Files and performs household transactions. The private controller advances virtual time, updates the arrival notice and publishes immutable outcome versions. The verifier reads those versions."
+}
