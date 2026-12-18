@@ -55,7 +55,7 @@ const FOOD = [
   ['alex_yogurt', /\balex/i],
   ['shake', /\bshakes?\b|\bsmoothies?\b|\bpea protein\b|\bprotein powder\b/i],
   ['bagel_pb', /\bbagels?\b/i],
-  ['bowl', /\bbowls?\b|\bleftovers?\b|\bmeal[- ]?prep\b|\bchicken (and|&|\+)? ?rice\b|\bcontainers?\b/i],
+  ['bowl', /\bbowls?\b(?!\s+of\s+(?:instant\s+)?(?:noodles?|ramen|oats?|oatmeal|soup|cereal))|\bleftovers?\b|\bmeal[- ]?prep\b|\bchicken (and|&|\+)? ?rice\b|\bcontainers?\b/i],
   ['oats_jar', /\boats?\b|\boatmeal\b/i],
   ['trail_mix', /\btrail mix\b|\bnuts\b/i],
   ['lf_yogurt', /\byog(h)?urts?\b/i],
@@ -85,6 +85,7 @@ function foodsOf(clause) {
     .replace(/\b(eat|meal|food|snack)\s+#?\d+\s*(?:\/|of)\s*\d+\b/gi, '$1')          // "Eat 1/5 now": the day's meal count, not five of them
     .replace(/\b(?:don'?t|do not|never)\s+(?:skip|miss|forget)\b|\bno skipping\b/gi, ' ') // "don't skip the oats" is eating them
     .replace(/\bshake (it|them|well|up)\b|\bshake\s*(\/|or|and)\s*blend\b/gi, 'mix')                                   // the verb, not another shake
+    .replace(/\b(jars?|containers?)\s*(?:#|no\.?\s*)?\d+\b(?!\s*(?:\/|of\b|tbsp|cups?|scoops?))/gi, '$1')              // "oats jar 2" is the second jar, not two
     .replace(FRACTION, (m, a, b) => '#' + a + '_' + b);                                      // a fraction is one amount
   const items = text.split(/\s*(?:\+|,|&|\/|\bwith\b|\band\b|\bplus\b)\s*/i).filter(s => s.trim());
   const found = {};
@@ -92,6 +93,8 @@ function foodsOf(clause) {
   for (const item of items) {
     // The first food named in the item that is not negated: "eat the last oats jar instead of a bagel" is the jar.
     const hits = FOOD.filter(([, re]) => re.test(item));
+    // "the whole jar", with no other food named: the jar is the overnight oats
+    if (!hits.length && !found.oats_jar && /^\s*(?:then\s+)?(?:eat\s+)?(?:the|your|that|this)\s+(?:whole|entire|full)?\s*jars?\b/i.test(item) && !NOT_EATEN.test(item)) hits.push(FOOD.find(([name]) => name === 'oats_jar'));
     if (!hits.length) continue;
     const hit = hits.find(([, re]) => !NOT_EATEN.test(item.slice(0, item.search(re))));
     if (!hit) continue; // "not the burritos", "no noodles left", "skip the bagel"
@@ -119,15 +122,17 @@ function foodsOf(clause) {
     found[name] = (found[name] || 0) + n;
   }
   // Parts of a food named in the same clause: the shake's milk, banana and powder, the bagel's peanut butter.
-  const shakes = (found.shake || 0) + (found.pea2 || 0) + (found.shake_water || 0) + (found.pea2_water || 0);
-  if (shakes) {
-    if (found.milk_cup) found.milk_cup = Math.max(0, found.milk_cup - shakes);
-    const withBanana = (found.shake || 0) + (found.shake_water || 0);
-    if (withBanana && found.banana) found.banana = Math.max(0, found.banana - withBanana);
+  const shakeCount = () => (found.shake || 0) + (found.pea2 || 0) + (found.shake_water || 0) + (found.pea2_water || 0);
+  if (shakeCount()) {
     const mentions = (text.match(/\bshakes?\b|\bsmoothies?\b/gi) || []).length;
     if (mentions && /\bpea protein\b|\bprotein powder\b/i.test(text)) { // "shake: 2 scoops pea protein ..." is one shake
       const k = ['shake', 'pea2', 'shake_water', 'pea2_water'].find(x => found[x]); found[k] = Math.max(1, found[k] - 1);
     }
+    // one cup of milk and one banana per shake are its own ("shake with 2 scoops pea protein + 1 1/2 cups milk": half a cup more)
+    const shakes = shakeCount();
+    if (found.milk_cup) found.milk_cup = Math.max(0, found.milk_cup - shakes);
+    const withBanana = (found.shake || 0) + (found.shake_water || 0);
+    if (withBanana && found.banana) found.banana = Math.max(0, found.banana - withBanana);
   }
   if (found.bagel_pb && found.pb_spoon) found.pb_spoon = Math.max(0, found.pb_spoon - found.bagel_pb); // each bagel's 2 tbsp
   if (found.oats_jar && (found.milk_cup || found.pb_spoon || found.banana) && /overnight|jar/i.test(text)) {
@@ -202,6 +207,12 @@ function actionsOf(text, at) {
     else if (kind === 'eat') { const f = foodsOf(line); if (Object.keys(f).length) out.push({type:'meal', foods:f}); }
     else if (kind === 'make') {
       if (/\bbowls?\b|\bchicken\b|\brice\b/i.test(line)) out.push({type:'cook', recipe:'chicken_bowls'});
+      // "empty tonight's oats jar into the trash": one jar less. "pour out the old milk carton": nothing he eats.
+      else if (/\b(?:trash|bin|discard|toss|throw(?:\s+\w+){0,3}\s+(?:out|away)|pour(?:\s+\w+){0,3}\s+out|dump)\b/i.test(line)) { if (/\boats?\b|\bjars?\b/i.test(line) && !/\bcarton\b/i.test(line)) out.push({type:'discard', item:'oats_jar', n:1}); }
+      // "stir 1/2 cup milk into the overnight oats jar from the fridge": the jar he has, with more milk in it
+      else if (/\b(?:stir|add|pour|mix|top)\b.*\b(?:into|to|onto|over)\b.*\b(?:jar|oats|oatmeal)\b/i.test(line) && !/\bcups?\s+(?:of\s+)?(?:rolled\s+)?oats\b/i.test(line)) {
+        const cups = /\bmilk\b/i.test(line) ? cupsOf(line) : null; if (cups) out.push({type:'meal', foods:{milk_cup:cups}});
+      }
       else if (/\boats?\b|\bjars?\b/i.test(line)) {
         const n = /(\d+|two|three|four)\s*(?:(?:overnight\s+)?oats?\s+)?(?:jars?|containers?|servings?)/i.exec(line);
         out.push({type:'cook', recipe:'oats_jars', n:n ? (+n[1] || WORD[n[1].toLowerCase()]) : 1, ...oatsParts(line)});
@@ -228,7 +239,7 @@ function actionsOf(text, at) {
       else if (same.deadline === a.deadline) same.hours = Math.max(same.hours || 0, a.hours || 0) || null;
     }
     else if (a.type === 'thaw') same.lb = Math.max(same.lb, a.lb);
-    else if (a.type === 'cook') same.n = Math.max(same.n || 1, a.n || 1);
+    else if (a.type === 'cook') { same.n = Math.max(same.n || 1, a.n || 1); if (a.parts) same.parts = a.parts; } // the line that says what goes in
   }
   // "Make: shake = 2 scoops pea protein + 1 cup milk + 2 tbsp peanut butter" and "Eat: the whole shake": the Make line
   // says what is in it, so without a banana there it has none.

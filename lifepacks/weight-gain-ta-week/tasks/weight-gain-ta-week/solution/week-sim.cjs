@@ -240,6 +240,12 @@ function simulate(plan) {
         const k = Math.max(0, Math.min(fresh, want));
         if (k) { inv.take(item, k, t); inv.lots.push({item, qty: k, exp: t + 90 * DAY, frozen: true}); }
       }
+    } else if (e.type === 'discard') { // "empty tonight's oats jar into the trash": the newest jar goes
+      const lots = inv.lots.filter(l => l.item === e.item && l.exp > t).sort((a, b) => b.exp - a.exp);
+      let left = e.n || 1, gone = 0;
+      for (const l of lots) { const d = Math.min(left, l.qty); l.qty -= d; left -= d; gone += d; if (!left) break; }
+      inv.lots = inv.lots.filter(l => l.qty > 0);
+      if (gone) log.push(`${fmt(t)} threw out ${gone} ${e.item}`);
     } else if (e.type === 'cook') {
       // "Make: overnight oats, no banana: 1/2 cup oats + 1 cup milk + 4 tbsp peanut butter": the jar the line describes.
       const r = e.recipe === 'oats_jars' && e.parts ? {...RECIPES.oats_jars, c: {oats: 1, ...e.parts}} : RECIPES[e.recipe], n = r.per_unit ? (e.n == null ? 1 : e.n) : 1;

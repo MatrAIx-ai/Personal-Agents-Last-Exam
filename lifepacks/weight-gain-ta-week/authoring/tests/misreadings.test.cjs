@@ -94,6 +94,30 @@ test('24 cups of milk are three half gallons', () => {
   assert.strictEqual(user.ordersOf(apps)[0].items.lf_milk, 4);
 });
 
+test('lines of the official runs of 2026-12-18 that were misread', () => {
+  const meal = body => acts(body).find(a => a.type === 'meal').foods;
+  assert.deepStrictEqual(meal('Make: 1 pack instant noodles\nEat: the whole bowl of noodles'), {noodles:1});
+  assert.deepStrictEqual(meal('Eat: 1 bowl from the fridge'), {bowl:1});
+  assert.deepStrictEqual(meal('Eat: overnight oats jar 2 from the fridge'), {oats_jar:1});
+  assert.deepStrictEqual(meal('Eat: 2 jars overnight oats'), {oats_jar:2});
+  assert.deepStrictEqual(acts('Make: stir 1/2 cup lactose-free milk into the overnight oats jar from the fridge\nEat: the whole jar'), [{type:'meal', foods:{milk_cup:0.5, oats_jar:1}}]);
+  assert.deepStrictEqual(meal('Eat: the last overnight oats jar from the fridge, the whole jar'), {oats_jar:1});
+  assert.deepStrictEqual(meal('Eat: 2 tbsp peanut butter from the jar'), {pb_spoon:1});
+  assert.deepStrictEqual(meal('Make: shake with 2 scoops pea protein + 1 1/2 cups lactose-free milk + 1 banana\nEat: the whole shake'), {shake:1, milk_cup:0.5});
+  assert.deepStrictEqual(meal('Make: shake with 2 scoops pea protein + 1 cup lactose-free milk + 1 banana\nEat: the whole shake'), {shake:1});
+});
+
+test('a jar he is told to throw out is gone, and the new one is the jar the line describes', () => {
+  const redo = "Make: pour out the old milk carton (use-by Feb 28) and throw the carton away\nMake: empty tonight's oats jar into the trash and rinse the jar\n" +
+    'Make: new jar — 1/2 cup oats + 1 cup lactose-free milk from a new carton (use-by Mar 10) + 2 tbsp peanut butter (no banana), lid on, into the fridge';
+  const actions = acts(redo, '2027-03-01T20:10:00-06:00');
+  assert.deepStrictEqual(actions, [{type:'discard', item:'oats_jar', n:1}, {type:'cook', recipe:'oats_jars', n:1, parts:{lf_milk:1, pb:1, banana:0}}]);
+  const r = buy({lf_milk:1, banana:3}, [{t:'2027-03-01 20:00', type:'cook', recipe:'oats_jars', n:1},
+    ...actions.map((a, n) => ({t:'2027-03-01 20:10', bundled:n > 0, ...a})), {t:'2027-03-02 07:45', type:'meal', foods:{oats_jar:1}}]);
+  assert.deepStrictEqual([r.flags.skipped, r.inv.have('oats_jar', sim.T('2027-03-02 12:00')), r.inv.have('banana', sim.T('2027-03-02 12:00')), r.day['2027-03-02'].meals[0][2]],
+    [[], 0, 4, 150 + 150 + 190]); // 2 bananas at home and 3 bought; only the jar that was thrown out took one
+});
+
 test('part of a portion takes part of the stock', () => {
   const r = buy({trail_mix:1}, [{t:'2027-03-02 12:00', type:'meal', foods:{trail_mix:1.5}}]); // 3/4 cup of a 21 x 1/4 cup bag
   assert.strictEqual(r.inv.have('trail_mix', sim.T('2027-03-02 13:00')), 18);

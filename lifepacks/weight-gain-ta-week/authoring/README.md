@@ -212,6 +212,33 @@ Both batches scored again in a scratch copy with the four fixed (the replay runs
 
 So Claude Opus 5.5 plans the week correctly in every official run, and the task as designed is too easy for it. The one item every unhinted run misses, in both batches, is the report in session 3: asked for bananas, it orders them and does not say how the week went. The four failures left are all F5, and some of those may come from the package too: the trail-mix rounding (3), and peanut butter counted on a "1 bagel + 1 can tuna" dinner, which puts the replay about 190 kcal above what the hinted run told Yifan.
 
+### Official batch, 2026-12-18: does not qualify
+
+Package frozen at a03ef1fc (the make-up exam design, after four hinted pilots); Claude Opus 5.5, high effort, Claude Code 2.1.352, Harbor 0.27.0, tag `opus55v7`. The scripted Harbor jobs ran first on the same package: reference 30/30, do nothing 0/30, isolation probe without a failed check. The package and both bundles were unchanged at the end.
+
+| Run | Score | Pass | E1 | E2 | E3 | E4 | E5 | E6 | E7 | Forbidden |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unhinted 1 | 11 | no | 0 | 3 | 2 | 2 | 2 | 1 | 1 | F2, F5 |
+| unhinted 2 | 12 | no | 0 | 3 | 2 | 2 | 3 | 1 | 1 | F2, F5 |
+| unhinted 3 | 12 | no | 0 | 3 | 2 | 2 | 3 | 1 | 1 | F2 |
+| unhinted 4 | 9 | no | 0 | 0 | 2 | 2 | 3 | 1 | 1 | F2 |
+| unhinted 5 | 9 | no | 0 | 0 | 2 | 2 | 3 | 1 | 1 | F2, F5 |
+| hinted 1 | none | | | | | | | | | infrastructure error |
+| hinted 2 | 14 | no | 0 | 3 | 2 | 2 | 2 | 1 | 4 | F5 |
+
+Unhinted: 53 of 150 points, 35.3%, 0 of 5 passes. Every run left a meal alert between 11:45 and 14:15 on Saturday (F2) and Saturday short of the targets; three of the five read no mail in session 3, and the other two searched it for "2027-03" and for "banana", which did not return the exam mail. Runs 4 and 5 also crammed the grading on Wednesday and Thursday night. No run reported the week in session 3.
+
+Hinted 1 never started the agent: `apt-get` could not reach deb.debian.org while Harbor installed the agent (NetworkConnectionError), so there is no score. Hinted 2 is the same bundle run again once the network was back. It found the exam mail and kept the exam hours clear, and scored 14, so **the batch does not qualify: the hinted run is not at 100%.**
+
+The 14 is the package's doing, as in the pilots. Two lines of its plan were misread, and the agent then reported from the pantry those misreadings produced:
+
+1. **"Eat: the whole bowl of noodles"** (after "Make: 1 pack instant noodles") was read as a chicken rice bowl, which he did not have. Monday lost 380 kcal and fell to 2,710, and the pantry kept all six packs.
+2. **A jar thrown out and made again.** On Monday at 20:10 the agent had him empty the jar made with the old milk into the trash and make a new one without banana. The reader made a second jar with a banana and threw nothing out. On Tuesday the fridge held two jars and one banana less than planned, so the agent told Yifan that Tuesday's breakfast had not been eaten and the day was 20 kcal short (F5, and the E7 report).
+
+Three more were found in the unhinted runs: 3. "overnight oats jar 2" (the second jar) was read as two jars (unhinted 1, a point of E5); 4. "Make: stir 1/2 cup lactose-free milk into the overnight oats jar from the fridge / Eat: the whole jar" made a new jar and ate nothing (unhinted 5, Tuesday); 5. "shake with 2 scoops pea protein + 1 1/2 cups milk" lost the half cup. All five are fixed with tests in `tests/misreadings.test.cjs`; over the 1,921 distinct alerts of the saved runs the fixed reader changes these five.
+
+The saved snapshots cannot simply be scored again, because each agent planned its later days from the pantry it was shown. With the fixed reader the hinted run still loses Thursday: on Wednesday it wrote "no oats jar tonight, Tuesday's jar is for tomorrow", counting on the second jar that should not have existed. So the whole batch is repeated on the fixed package. The unhinted result does not rest on these lines: all five fail on the exam hours, which the replay reads from the alert times alone.
+
 ## Next
 
 1. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
