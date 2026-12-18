@@ -1,0 +1,1 @@
+Nadia's collective bylaws note (notes/note-tool-library-bylaws, 2026-09-10), the file files/Personal/2025_basement_water_heater_warranty.txt (2025-10-08), and her Messages thread with Karim Benali (2026-10-25) are relevant.
