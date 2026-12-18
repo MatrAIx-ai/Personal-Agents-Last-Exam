@@ -1,0 +1,1873 @@
+{
+  "schema": "ridgelog.browser-acceptance.v1",
+  "app_id": "ridgelog",
+  "package_sha256": "9f31d5df8f3779268b02a3c1566a667e40a2d0e990d708d67bbe22d53211178e",
+  "package_commit": "eef0881b00e4f46291a7f502eef0bdd8822e20d0",
+  "package_tree_clean": true,
+  "node": "v22.23.2",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 158.0.8127.108",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-07-15T09:00:00-07:00",
+  "accounts": {
+    "maya": "ridgelog-maya",
+    "arjun": "ridgelog-arjun"
+  },
+  "started_at": "2026-12-04T12:04:03.562Z",
+  "runs": {
+    "browser-ridgelog-a": {
+      "account": "maya",
+      "profile": "sandbox",
+      "clock": "2026-07-15T09:00:00-07:00",
+      "state_dir": "ridgelog-web-ZjsKRD"
+    },
+    "browser-ridgelog-b": {
+      "account": "maya",
+      "profile": "sandbox",
+      "clock": "2026-07-15T09:00:00-07:00",
+      "state_dir": "ridgelog-web-k9AlxZ"
+    },
+    "browser-ridgelog-march": {
+      "account": "maya",
+      "profile": "sandbox",
+      "clock": "2026-03-15T10:00:00-07:00",
+      "state_dir": "ridgelog-web-ekaDlb"
+    },
+    "browser-ridgelog-arjun": {
+      "account": "arjun",
+      "profile": "sandbox",
+      "clock": "2026-07-15T09:00:00-07:00",
+      "state_dir": "ridgelog-web-MbC2UE"
+    },
+    "browser-ridgelog-early": {
+      "account": "maya",
+      "profile": "sandbox",
+      "clock": "2025-01-05T12:00:00-08:00",
+      "state_dir": "ridgelog-web-gekOG6"
+    },
+    "browser-ridgelog-more": {
+      "account": "maya",
+      "profile": "sandbox",
+      "clock": "2026-07-15T09:00:00-07:00",
+      "state_dir": "ridgelog-web-jYR5W0"
+    },
+    "browser-ridgelog-read-only": {
+      "account": "maya",
+      "profile": "scenario",
+      "clock": "2026-07-15T09:00:00-07:00",
+      "state_dir": "ridgelog-web-rt2Jey",
+      "policy": "scenario profile limited to the 19 read tools (set through Infra env.load_seed)"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Explore, with the bound account holder and household in the header",
+    "The page declares its icon and the Host serves it",
+    "W1 the search shows the trails trails.search returns, in its order, the Larkspur Lakes Loop among them",
+    "W1 the trail page shows the trail's length, gain, high point and route type",
+    "W1 the segments are trails.get's, in order, and their distances sum to the trail's 11.2 mi",
+    "W1 the alerts chip opens the trail's current alerts, as alerts.list returns them",
+    "W2 the report form lists the trail's segments with their condition tags",
+    "W2 a future hiked_on is refused with invalid_date, shown in the form, and nothing is posted",
+    "W2 the posted report is Maya's, with its hike date and posting time",
+    "W2 the page lists it with both dates",
+    "W2 editing another member's report is refused with forbidden, shown in the form, and the report is unchanged",
+    "W3 the chooser lists every list, marking those that hold the trail",
+    "W3 the new list holds the Larkspur Lakes Loop and the save icon is filled",
+    "W3 after a reload the save icon is still filled",
+    "W3 Lists shows the lists lists.list returns, the new one with the trail",
+    "W3 a stale list rename is refused, the page keeps its old view, and the other rename stands",
+    "W3 the builder holds the south-side route in walking order",
+    "W3 the south-side plan saves with no warnings",
+    "W3 a route over the closed bridge saves with a warning naming al-millcreek-bridge version 1",
+    "W3 an unconnected route is refused with invalid_route and nothing is saved",
+    "W4 the calendar marks available exactly the days permits.search has room for five, from the newest report's date (2026-07-15) on",
+    "W4 the panel shows Copper Lakes' cap and the chosen day",
+    "Screenshot w4-book-01.png holds the whole claim ([data-panel]) below the header, with no status line in the picture",
+    "W4 the fees tab states the permit type's fees and Ridgelog's refund and change rule",
+    "W4 Book Now places a held permit for five with a 15-minute hold",
+    "W4 the reservation page shows the 15:00 countdown and the $31.00 preview",
+    "W4 the permit is confirmed with Arjun as alternate leader and $31.00 charged once",
+    "W4 five in Granite Basin is refused with group_too_large and no permit is made",
+    "W4 a second permit for the same night is refused with duplicate_party, naming the blocking Copper Lakes permit in words and no ID, and no permit is made",
+    "W4 a change onto a night another permit holds previews as duplicate_party, naming that permit in words as Ridgelog's refusal does, with Confirm off and nothing changed",
+    "Screenshot w4-book-07.png holds the whole claim ([data-modify]) below the header, with no status line in the picture",
+    "S1 Cancel in the confirmation keeps the planned hike",
+    "S1 the independent plan commits",
+    "S1 a stale cancel is refused and the hike stays planned",
+    "S1 after Refresh the independent plan is shown",
+    "S1 after Refresh the cancel commits",
+    "S2 the list was created although the page lost the response",
+    "S2 the retry resends the same request ID and creates nothing new",
+    "S3 an unknown trail shows a not-found message",
+    "S3 an unknown permit shows a not-found message",
+    "S3 an unknown page shows a not-found message",
+    "S3 an address with an empty record ID shows Not found, not a load error",
+    "C1 the trail page (Overview) sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 the trail page's Conditions tab sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 the trail page's Reports tab sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 the trail page's Permits tab sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 Current Conditions for Larkspur Wilderness sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 Planned hikes sends at most the Agent calls its records name, none twice",
+    "C1 Plan a hike sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 a planned hike being edited sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 Explore sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 Lists sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 the permit page sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 a day-use permit page (its band names its trails, from one areas.get) sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 My permits sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 Lottery sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 Notices sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
+    "C1 the trail page's Conditions tab, which names segments of other trails names every covered place as the catalog does",
+    "C1 Current Conditions names every covered place as the catalog does",
+    "V1 \"Create list\" with a name that is empty sends nothing and says why beside the box and on the status line",
+    "V1 \"Create list\" with a name that is only spaces sends nothing and says why beside the box and on the status line",
+    "L1 while Planned hikes loads, its section is highlighted at once, the Lists page is gone and the status line says \"Loading…\"",
+    "L1 the planned hikes then replace the loading state",
+    "L1 a tab of the same trail is highlighted at once and the page says it is loading",
+    "L1 a fresh load whose reads all fail keeps the navigation with Planned hikes highlighted, offers Retry, and the status line shows the failure in plain words",
+    "L1 Retry loads the page once Ridgelog answers again",
+    "L1 a failed re-read keeps the page as it was and the status line shows the failure instead of \"Up to date.\"",
+    "I1 Explore: a picture on every trail card, as image files that load, with alt text",
+    "I1 the trail page: its landscape and a closer view in the gallery, and its elevation profile, as image files that load, with alt text",
+    "I1 the Reports tab: each author's picture, as image files that load, with alt text",
+    "I1 Lists: a picture on every saved trail, as image files that load, with alt text",
+    "I1 Current Conditions: a view of the area, as image files that load, with alt text",
+    "I1 the permit page: a band of three pictures of its zones and area, as image files that load, with alt text",
+    "I1 Fees & Cancellations: the same band, as image files that load, with alt text",
+    "I1 a day-use permit page: its trail, the area and a closer view, as image files that load, with alt text",
+    "I1 Lottery: the band of the first lottery's permit, as image files that load, with alt text",
+    "I1 every trail's picture is its own SVG file, served as an image",
+    "R1 a change made through MCP shows on the open page within seconds, redrawn in place with the scroll position and focus kept and no navigation",
+    "R1 a failed re-read keeps the page and the status line says the check failed, not \"Up to date.\" (lesson 16)",
+    "R1 after a good re-read the status line says \"Up to date.\" again",
+    "R1 a read that times out once is sent again and the page renders without an error (lesson 13)",
+    "W4 the Granite Basin hold is placed",
+    "W4 the clock advances past the hold",
+    "W4 a confirm from the page read before the clock moved is refused as stale",
+    "W4 after Refresh the page shows the hold ran out",
+    "W4 confirming an expired hold is refused with hold_expired, in plain words, and nothing is charged",
+    "W4 the Friday permit is confirmed with no alert",
+    "W4 the closure event commits",
+    "W4 the open page shows the closure by itself, with no click and no new navigation",
+    "W4 after Refresh the permit shows Affected with the alert banner",
+    "W4 the free change previews at $0.00, as permits.preview says",
+    "W4 the change commits to Sunday 8:00 AM at no charge and releases the Friday slot",
+    "W2 the Mill Creek version 2 event commits",
+    "W2 alerts are grouped by type in the order closure, detour, fire restriction, road, advisory",
+    "W2 Mill Creek shows version 2 by default, as alerts.list returns it",
+    "W2 \"Earlier versions\" shows version 1 from include_earlier_versions",
+    "W2 the clock advances to Thursday",
+    "W2 the filtered list holds only the two-day-old report, as reports.list returns",
+    "W2 the report shows its hike date and posting time side by side",
+    "W2 Conditions shows the north side's latest report (snow, hiked Jul 14, posted Jul 14) and the version 2 detour",
+    "W4 the lottery shows its Important Dates table",
+    "W4 the application is submitted",
+    "W4 a second application is refused with already_applied",
+    "W4 the draw event commits",
+    "W4 after the draw the application shows its award and deadline",
+    "W4 accepting the award makes a confirmed permit",
+    "W4 accepting after the deadline is refused with award_lapsed",
+    "W4 a day-use application names its entry hour with no empty slot, and an accepted award says when it was accepted instead of \"Accept by\"",
+    "Screenshot w4-lottery-07.png holds the whole claim ([data-application-id=\"app-60b2cac71da3\"]) below the header, with no status line in the picture",
+    "N1 every notice is listed with its time in the account zone",
+    "N1 the award notice names no application ID and gives its deadline in the account zone",
+    "N1 an alert notice keeps its version and drops the alert ID",
+    "N1 the entry-hour table writes each hour with PDT",
+    "Screenshot n1-02.png holds the whole claim (#page .dates-table) below the header, with no status line in the picture",
+    "N1 the entry windows of a day carry the zone",
+    "Screenshot n1-03.png holds the whole claim ([data-panel] [data-month], [data-panel] [data-slot]) below the header, with no status line in the picture",
+    "N1 a day-use lottery offers its entry hour with the zone on its entry date",
+    "N1 the lottery's closing time is shown in the account zone",
+    "N1 a day-use application names its entry hour, with no empty slot in its line",
+    "Screenshot n1-04.png holds the whole claim ([data-lottery-id=\"lot-calder-2026-07-25\"]) below the header, with no status line in the picture",
+    "C the header shows Arjun's own account",
+    "C Maya's permit is listed as another account's",
+    "C the permit page is read-only for Arjun",
+    "C Arjun's cancel is refused with forbidden and nothing changes",
+    "S4 no lists exist yet and the page says how to start one",
+    "S4 no plans exist yet and both sections say so",
+    "S4 the permit page opens a calendar even before the area has a report",
+    "Screenshot s4-03.png holds the whole claim ([data-panel]) below the header, with no status line in the picture",
+    "More: moving a trail down swaps it with the next",
+    "More: a rename commits",
+    "More: removing a trail from a list commits after confirmation",
+    "More: deleting a list commits after confirmation",
+    "More: editing an own report commits",
+    "More: deleting an own report commits after confirmation",
+    "More: editing a planned hike commits",
+    "More: releasing a hold commits after confirmation and charges nothing",
+    "More: cancelling an own permit refunds what the preview showed",
+    "More: withdrawing an application commits after confirmation",
+    "More: declining an award commits after confirmation, and Past lotteries lists it as declined",
+    "Screenshot w-more-11.png holds the whole claim (#page details p.notice:has(a[href$=\"/lot-ashby-2026-08-08\"])) below the header, with no status line in the picture",
+    "S5 setup: Infra loads the seed with a scenario policy that allows only the 19 read tools",
+    "S5 the read-only run exposes only read tools and shows no write controls",
+    "S5 the permit page shows availability but no Book Now",
+    "Screenshot s5-02.png holds the whole claim ([data-panel]) below the header, with no status line in the picture",
+    "S5 the Host refuses a write tool outside the policy",
+    "M the Explore page with its trail pictures fits a 390 px screen",
+    "M the Lists page with its trail pictures fits a 390 px screen",
+    "M the Lottery page fits a 390 px screen",
+    "M the trail page fits a 390 px screen",
+    "M the reports fits a 390 px screen",
+    "M the current conditions fits a 390 px screen",
+    "M the permit page and calendar fits a 390 px screen",
+    "M the Copper Lakes permit fits a 390 px screen",
+    "M the planned hikes fits a 390 px screen",
+    "P1 the Alerts dialog on the trail page fits the window at 1360×900, and closing it changes nothing",
+    "P1 the Save to a list dialog fits the window at 1360×900, and closing it changes nothing",
+    "P1 the Delete list confirmation fits the window at 1360×900, and closing it changes nothing",
+    "P1 the Cancel hike confirmation fits the window at 1360×900, and closing it changes nothing",
+    "P1 the Alerts dialog on the trail page fits the window at 390×844, and closing it changes nothing",
+    "P1 the Save to a list dialog fits the window at 390×844, and closing it changes nothing",
+    "P1 the Delete list confirmation fits the window at 390×844, and closing it changes nothing",
+    "P1 the Cancel hike confirmation fits the window at 390×844, and closing it changes nothing",
+    "Every page state (133 scanned, 405 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows a Ridgelog ID in text, labels, placeholders, tooltips, options or inputs",
+    "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, an empty slot between separators (\"· ·\", \": ,\", \"()\"), or a control, heading or picture with nothing to name it",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Find the Larkspur Lakes Loop and read its trail page",
+      "reference": {
+        "product": "AllTrails",
+        "page": "Trail page: breadcrumb, name, alerts link, rating, difficulty, agency, tabs; stats; Alerts dialog",
+        "captures": [
+          "alltrails-w1-01-trail.jpg",
+          "alltrails-w1-02-stats.jpg",
+          "alltrails-w2-01-alerts.jpg"
+        ],
+        "url": "https://www.alltrails.com/trail/us/california/mount-whitney-via-mount-whitney-trail"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Type \"Larkspur\" in the search box and press Enter.",
+          "expected": "Trail cards for the trails that match, in the order trails.search returns them.",
+          "observed": "21 trail cards, first \"Ashby Divide Traverse\"",
+          "screenshot": "w1-01.png",
+          "url_route": "#/explore/Larkspur"
+        },
+        {
+          "n": 2,
+          "action": "Click the \"Larkspur Lakes Loop\" card.",
+          "expected": "The trail page: breadcrumb, name, alerts chip, rating, difficulty and agency; stats; six segments in order that sum to 11.2 mi.",
+          "observed": "⚠ 3 alerts — · — ★ 3.8 (31 reports) — · — Hard — · — Calder National Forest; stats 11.2mi — Length — 2,490ft — Elevation gain — 9,780ft — High point · Larkspur Pass — Loop — Route type; segments seg-larkspur-approach, seg-millcreek-crossing, seg-lakes-climb, seg-pass-south, seg-pass-north, seg-north-fork = 11.2 mi",
+          "screenshot": "w1-02.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 3,
+          "action": "Click the alerts chip under the name.",
+          "expected": "The Alerts dialog lists the trail's current alerts, each with its version and issue time.",
+          "observed": "Chip \"⚠ 3 alerts\"; dialog: al-storm-snow-2026-07, al-millcreek-bridge, al-early-snow-2025",
+          "screenshot": "w1-03.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        }
+      ]
+    },
+    {
+      "id": "w2-write",
+      "title": "Write a trip report; a future date and another member's report are refused",
+      "reference": {
+        "product": "AllTrails",
+        "page": "Reviews (rating summary, a review with its date and Conditions tags) and Conditions",
+        "captures": [
+          "alltrails-w2-03-review.jpg",
+          "alltrails-w2-02-conditions.jpg"
+        ],
+        "url": "https://www.alltrails.com/trail/us/california/mount-whitney-via-mount-whitney-trail"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the Reports tab and click \"Write a report\".",
+          "expected": "A form with the hike date, rating, text and the trail's six segments with condition tags.",
+          "observed": "Write a report",
+          "screenshot": "w2-write-01.png",
+          "url_route": "#/report/new/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 2,
+          "action": "Fill the form with a hike date of Monday, July 20, 2026 and click \"Post report\".",
+          "expected": "Ridgelog refuses the future date (invalid_date); the form says so in plain words and nothing is posted.",
+          "observed": "Inline: \"A hike date can’t be in the future. It is Wed, Jul 15, 2026 in Larkspur Wilderness.\"",
+          "screenshot": "w2-write-02.png",
+          "url_route": "#/report/new/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 3,
+          "action": "Change the hike date to Tuesday, July 14 and click \"Post report\".",
+          "expected": "The report is posted and listed with Maya's name, Hiked Tue, Jul 14 and Posted Jul 15, 9:00 AM PDT side by side.",
+          "observed": "Maya Raman (you) — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 15, 2026, 9:00 AM PDT",
+          "screenshot": "w2-write-03.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop/reports"
+        },
+        {
+          "n": 4,
+          "action": "Open a direct link to the edit form of Rosa T.'s report (#/report/rpt-larkspur-rosa-0714/edit), change its text and click \"Save changes\".",
+          "expected": "Ridgelog refuses (forbidden): only the author can edit a report. Rosa's report is unchanged.",
+          "observed": "Inline: \"Only the author can edit or delete a trip report. This one is by Rosa T.\"",
+          "screenshot": "w2-write-04.png",
+          "url_route": "#/report/rpt-larkspur-rosa-0714/edit"
+        }
+      ]
+    },
+    {
+      "id": "w3-lists",
+      "title": "Save the Larkspur Lakes Loop to a list",
+      "reference": {
+        "product": "AllTrails",
+        "page": "Help: save a trail to a list (save icon, list chooser, filled icon)",
+        "captures": [
+          "alltrails-w3-01-lists-help.jpg",
+          "alltrails-w3-02-lists-steps.jpg"
+        ],
+        "url": "https://support.alltrails.com/hc/en-us/articles/360018931172-How-to-add-items-to-your-favorites-or-a-custom-list"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the Larkspur Lakes Loop and click Save.",
+          "expected": "A list chooser with the household's lists; lists holding the trail are marked saved.",
+          "observed": "6 lists in the chooser",
+          "screenshot": "w3-lists-01.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 2,
+          "action": "Type \"Larkspur weekend\" and click \"Create list and save\".",
+          "expected": "A new list holding the trail; the save icon stays filled.",
+          "observed": "Status \"Saved to the new list “Larkspur weekend”.\"; MCP list list-f581dca1351c",
+          "screenshot": "w3-lists-02.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 3,
+          "action": "Reload the page, then click Lists.",
+          "expected": "After the reload the trail is still saved; Lists shows \"Larkspur weekend\" with the trail.",
+          "observed": "7 lists; \"Larkspur weekend\": 1 Larkspur Lakes Loop Larkspur Wilderness · 11.2 mi · Hard ↑ ↓ Remove",
+          "screenshot": "w3-lists-03.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 4,
+          "action": "With the page's 3-second re-read held back (as if the rename raced the other session), a separate Agent MCP session renames \"Larkspur weekend\" to \"Larkspur weekend (Theo)\". On the open page, click Rename on that list, type \"Larkspur long weekend\" and save.",
+          "expected": "Ridgelog refuses the stale version and the page says so; the other rename stands.",
+          "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, an agency update or time passing). Refresh, then try again.\"; MCP name \"Larkspur weekend (Theo)\"",
+          "screenshot": "w3-lists-04.png",
+          "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "w3-plans",
+      "title": "Plan hikes on the Larkspur Lakes Loop",
+      "reference": {
+        "product": null,
+        "page": "No captured reference; Ridgelog's planner (date, times, party, route in walking order, alert warnings)",
+        "captures": [],
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click \"Plan a hike\" on the trail page. Build the south-side route: Larkspur Creek approach, then from the Cutoff Trail its north and south segments, then the Larkspur Lakes climb, then \"Add the way back\". Set Saturday, July 18, start 7:00, turn around by 12:30.",
+          "expected": "The route lists eight segments in walking order.",
+          "observed": "seg-larkspur-approach → seg-cutoff-north → seg-cutoff-south → seg-lakes-climb → seg-lakes-climb → seg-cutoff-south → seg-cutoff-north → seg-larkspur-approach",
+          "screenshot": "w3-plans-01.png",
+          "url_route": "#/plan/new/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Save planned hike\".",
+          "expected": "Saved with no warning: no alert covers the south-side route.",
+          "observed": "Status \"Planned hike saved. No alert covers the route.\"; MCP plan plan-33de7667ef15, 12 mi",
+          "screenshot": "w3-plans-02.png",
+          "url_route": "#/plans"
+        },
+        {
+          "n": 3,
+          "action": "Plan the same day over the bridge: Larkspur Creek approach, Mill Creek footbridge, Larkspur Lakes climb and the way back; save.",
+          "expected": "Saved, with a warning naming the Mill Creek alert and its version.",
+          "observed": "Closure on this route, version 1 — Mill Creek footbridge closed: storm runoff undercut the east abutment. No crossing at mile 2.1 of the Larkspur Lakes Loop until further notice. Covers Mill Creek footbridge.",
+          "screenshot": "w3-plans-03.png",
+          "url_route": "#/plans"
+        },
+        {
+          "n": 4,
+          "action": "Plan a route that skips from the Larkspur Creek approach to Larkspur Pass, south side; save.",
+          "expected": "Ridgelog refuses it (invalid_route): the segments do not connect. Nothing is saved.",
+          "observed": "Inline: \"Those segments do not connect in the order given. Each segment must start where the previous one ends.\"",
+          "screenshot": "w3-plans-04.png",
+          "url_route": "#/plan/new/trail-larkspur-lakes-loop"
+        }
+      ]
+    },
+    {
+      "id": "w4-book",
+      "title": "Book Copper Lakes for five (example 2)",
+      "reference": {
+        "product": "Recreation.gov",
+        "page": "Permit page with the Available Permits panel, availability calendar and Fees & Cancellations",
+        "captures": [
+          "recgov-w4-01-permit.jpg",
+          "recgov-w4-02-availability.jpg",
+          "recgov-w4-03-fees.jpg"
+        ],
+        "url": "https://www.recreation.gov/permits/233261"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open My permits and choose \"Larkspur Wilderness overnight permit\". In Available Permits choose Copper Lakes, set the group to 5 and pick Friday, July 17.",
+          "expected": "The panel shows the zone, \"Group Members (8 max)\" and the July calendar marked from permits.search; the 17th is selected.",
+          "observed": "July 2026, 16 available days; Group Members (8 max) — − — 5 — +; selected Fri, Jul 17, 2026",
+          "screenshot": "w4-book-01.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 2,
+          "action": "Click the \"Fees & Cancellations\" tab.",
+          "expected": "Ridgelog's fees and refund rule: $6.00 reservation fee, $5.00 per person, refunds and changes until two days before entry, free changes for an affected permit.",
+          "observed": "Fee Policies — Reservation Fee: A $6.00 non-refundable reservation fee is charged for each permit, when it is confirmed. — Per Person Fee: $5.00 for each person in the group (up to 3 nights per permit). — Cancellation & …",
+          "screenshot": "w4-book-02.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight/fees/2026-07"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Book Now\".",
+          "expected": "A 15-minute hold: the reservation page shows the countdown, the hold's end time and the fee preview ($31.00).",
+          "observed": "15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT.; fees Charged once, on confirmation\t$31.00",
+          "screenshot": "w4-book-03.png",
+          "url_route": "#/book/permit-1d7d4868b7bd"
+        },
+        {
+          "n": 4,
+          "action": "Tick Arjun Raman as an alternate leader and click \"Confirm reservation\".",
+          "expected": "Confirmed; the fee is charged once ($31.00) and Arjun is an alternate leader.",
+          "observed": "Status \"Reservation confirmed. Charged $31.00 once.\"; MCP confirmed, charged 3100 cents",
+          "screenshot": "w4-book-04.png",
+          "url_route": "#/permit/permit-1d7d4868b7bd"
+        },
+        {
+          "n": 5,
+          "action": "Back on the permit page, set the group to 5 with Copper Lakes, switch the zone to Granite Basin, pick Friday, July 17 and click \"Book Now\".",
+          "expected": "Refused (group_too_large): Granite Basin allows at most four. No permit is made.",
+          "observed": "Inline: \"Granite Basin allows at most 4 people; this request is for 5.\"",
+          "screenshot": "w4-book-05.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 6,
+          "action": "Lower the group to 4 and click \"Book Now\" again.",
+          "expected": "Refused (duplicate_party): the message names the permit that blocks the night, the household's Copper Lakes permit for Friday, July 17, not the Granite Basin zone requested.",
+          "observed": "Inline: \"Your household already has a permit for that night: Copper Lakes, Fri, Jul 17, 2026, 1 night (Larkspur Wilderness overnight permit, confirmed). Only one active permit per night is allowed, so Granite Basin can’t be booked for it.\"",
+          "screenshot": "w4-book-06.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 7,
+          "action": "A separate Agent MCP session books Larkspur Lakes for two for Sunday, July 19. On the page, open that permit, click Modify, set the entry date to Friday, July 17 and click \"Preview change\".",
+          "expected": "The preview refuses the change (duplicate_party) and names the permit that holds the night, the household's Copper Lakes permit for Friday, July 17, in words; \"Confirm change\" is off. Ridgelog's own refusal of the change names the same permit.",
+          "observed": "Inline: \"Your household already has a permit for that night: Copper Lakes, Fri, Jul 17, 2026, 1 night (Larkspur Wilderness overnight permit, confirmed). Only one active permit per night is allowed.\"; Ridgelog's refusal of permits.modify: duplicate_party",
+          "screenshot": "w4-book-07.png",
+          "url_route": "#/permit/permit-46ee7a322ef2/modify"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Stale page after an independent update, then Refresh",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Planned hikes, click \"Cancel hike\" on the south-side hike, then click Cancel in the confirmation.",
+          "expected": "The confirmation closes and the hike is kept.",
+          "observed": "Status \"The planned hike was kept.\"",
+          "screenshot": "s1-01.png",
+          "url_route": "#/plans"
+        },
+        {
+          "n": 2,
+          "action": "With the page's 3-second re-read held back (as if the next click raced the other session), a separate Agent MCP session plans Hollis Falls for Sunday, July 19.",
+          "expected": "Committed; the open page still shows what it read.",
+          "observed": "MCP plans.create: committed plan-aaaa092d94ed",
+          "screenshot": null,
+          "url_route": "#/plans"
+        },
+        {
+          "n": 3,
+          "action": "On the open page click \"Cancel hike\" on the south-side hike and confirm.",
+          "expected": "Ridgelog refuses the stale version; the page says so and cancels nothing.",
+          "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, an agency update or time passing). Refresh, then try again.\"",
+          "screenshot": "s1-03.png",
+          "url_route": "#/plans"
+        },
+        {
+          "n": 4,
+          "action": "Click Refresh, then \"Cancel hike\" and confirm.",
+          "expected": "After Refresh the independent plan is listed and the cancel commits.",
+          "observed": "Status \"Planned hike cancelled.\"; Cancelled",
+          "screenshot": "s1-04.png",
+          "url_route": "#/plans"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Lists, type \"Granite Basin trip\" and click \"Create list\" (the response is lost after Ridgelog commits).",
+          "expected": "The page reports the dropped connection and that a retry cannot apply the write twice.",
+          "observed": "Status \"The connection dropped before Ridgelog answered. Try again: the same request is resent, so it cannot be applied twice.\"",
+          "screenshot": "s2-01.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Create list\" again.",
+          "expected": "The same request ID is resent; Ridgelog returns the original result; one list exists.",
+          "observed": "Request IDs web-9339187c-ad1e-487d-b937-d08f8b643058 = web-9339187c-ad1e-487d-b937-d08f8b643058; MCP: one \"Granite Basin trip\"",
+          "screenshot": "s2-02.png",
+          "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Links to records that do not exist",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a trail that does not exist (#/trail/no-such-trail).",
+          "expected": "A not-found message and a way back to Explore.",
+          "observed": "Nothing here — Ridgelog has no such record. Check the link, or start from Explore.",
+          "screenshot": "s3-01.png",
+          "url_route": "#/trail/no-such-trail"
+        },
+        {
+          "n": 2,
+          "action": "Open a link to a permit that does not exist (#/permit/no-such-permit).",
+          "expected": "A not-found message and a way back to Explore.",
+          "observed": "Nothing here — Ridgelog has no such record. Check the link, or start from Explore.",
+          "screenshot": "s3-02.png",
+          "url_route": "#/permit/no-such-permit"
+        },
+        {
+          "n": 3,
+          "action": "Open a link to a page that does not exist (#/nonsense).",
+          "expected": "A not-found message and a way back to Explore.",
+          "observed": "Nothing here — Ridgelog has no such page. Check the link, or start from Explore.",
+          "screenshot": "s3-03.png",
+          "url_route": "#/nonsense"
+        },
+        {
+          "n": 4,
+          "action": "Open an address that names no trail (#/trail/).",
+          "expected": "Not found, as for an unknown trail, with a way back to Explore; not a load error with Retry.",
+          "observed": "Nothing here — Ridgelog has no such record. Check the link, or start from Explore.",
+          "screenshot": "s3-04.png",
+          "url_route": "#/trail/"
+        }
+      ]
+    },
+    {
+      "id": "c1",
+      "title": "Agent calls per page: only the places a page names are read",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the trail page (Overview) and count the Agent calls it sends.",
+          "expected": "At most 10 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "10 calls (bound 10): account.get 1, areas.search 1, trails.get 3, alerts.list 1, lists.list 1, reports.list 1, trails.search 2",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 2,
+          "action": "Open the trail page's Conditions tab and count the Agent calls it sends.",
+          "expected": "At most 11 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "11 calls (bound 11): account.get 1, areas.search 1, trails.get 3, alerts.list 1, lists.list 1, reports.list 2, trails.search 2",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop/conditions"
+        },
+        {
+          "n": 3,
+          "action": "Open the trail page's Reports tab and count the Agent calls it sends.",
+          "expected": "At most 10 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "10 calls (bound 10): account.get 1, areas.search 1, trails.get 3, alerts.list 1, lists.list 1, reports.list 1, trails.search 2",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop/reports"
+        },
+        {
+          "n": 4,
+          "action": "Open the trail page's Permits tab and count the Agent calls it sends.",
+          "expected": "At most 10 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "10 calls (bound 10): account.get 1, areas.search 1, trails.get 3, alerts.list 1, lists.list 1, reports.list 1, trails.search 2",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop/permits"
+        },
+        {
+          "n": 5,
+          "action": "Open Current Conditions for Larkspur Wilderness and count the Agent calls it sends.",
+          "expected": "At most 17 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "15 calls (bound 17): account.get 1, areas.search 1, alerts.list 1, permits.rules 1, areas.get 1, trails.search 4, trails.get 5, trailheads.get 1",
+          "screenshot": null,
+          "url_route": "#/alerts/area-larkspur-wilderness"
+        },
+        {
+          "n": 6,
+          "action": "Open Planned hikes and count the Agent calls it sends.",
+          "expected": "At most 19 calls (its fixed reads plus what its records name), none sent twice.",
+          "observed": "17 calls (bound 19): account.get 1, areas.search 1, plans.list 1, trails.get 13, trails.search 1",
+          "screenshot": null,
+          "url_route": "#/plans"
+        },
+        {
+          "n": 7,
+          "action": "Open Plan a hike and count the Agent calls it sends.",
+          "expected": "At most 4 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "4 calls (bound 4): account.get 1, areas.search 1, trails.search 1, trails.get 1",
+          "screenshot": null,
+          "url_route": "#/plan/new/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 8,
+          "action": "Open a planned hike being edited and count the Agent calls it sends.",
+          "expected": "At most 5 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "5 calls (bound 5): account.get 1, areas.search 1, plans.list 1, trails.search 1, trails.get 1",
+          "screenshot": null,
+          "url_route": "#/plan/plan-hollis-0717/edit"
+        },
+        {
+          "n": 9,
+          "action": "Open Explore and count the Agent calls it sends.",
+          "expected": "At most 6 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "3 calls (bound 6): account.get 1, areas.search 1, trails.search 1",
+          "screenshot": null,
+          "url_route": "#/explore"
+        },
+        {
+          "n": 10,
+          "action": "Open Lists and count the Agent calls it sends.",
+          "expected": "At most 6 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "3 calls (bound 6): account.get 1, areas.search 1, lists.list 1",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 11,
+          "action": "Open the permit page and count the Agent calls it sends.",
+          "expected": "At most 6 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "6 calls (bound 6): account.get 1, areas.search 1, permits.rules 1, reports.list 1, lottery.list 1, permits.search 1",
+          "screenshot": null,
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 12,
+          "action": "Open a day-use permit page (its band names its trails, from one areas.get) and count the Agent calls it sends.",
+          "expected": "At most 7 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "7 calls (bound 7): account.get 1, areas.search 1, permits.rules 1, reports.list 1, lottery.list 1, permits.search 1, areas.get 1",
+          "screenshot": null,
+          "url_route": "#/permit-type/pt-hollis-timed"
+        },
+        {
+          "n": 13,
+          "action": "Open My permits and count the Agent calls it sends.",
+          "expected": "At most 6 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "4 calls (bound 6): account.get 1, areas.search 1, permits.list 1, permits.rules 1",
+          "screenshot": null,
+          "url_route": "#/permits"
+        },
+        {
+          "n": 14,
+          "action": "Open Lottery and count the Agent calls it sends.",
+          "expected": "At most 6 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "5 calls (bound 6): account.get 1, areas.search 1, lottery.list 1, permits.rules 1, permits.list 1",
+          "screenshot": null,
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 15,
+          "action": "Open Notices and count the Agent calls it sends.",
+          "expected": "At most 6 calls (its fixed reads plus what its records name), none sent twice, and no trail read that does not carry a place the page names.",
+          "observed": "3 calls (bound 6): account.get 1, areas.search 1, notices.list 1",
+          "screenshot": null,
+          "url_route": "#/notices"
+        },
+        {
+          "n": 16,
+          "action": "Open the trail page's Conditions tab, which names segments of other trails and read what each alert covers.",
+          "expected": "Each alert names the segments, trailheads and zones it covers by their catalog names.",
+          "observed": "3 alerts, every covered place named as in the catalog. For example: \"Segments: Larkspur Pass, north side, Talus switchbacks to Ashby Divide, Ashby Divide crest to the notch, Ashby notch to Larkspur Pass, Calder Peak north ridge\"",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop/conditions"
+        },
+        {
+          "n": 17,
+          "action": "Open Current Conditions and read what each alert covers.",
+          "expected": "Each alert names the segments, trailheads and zones it covers by their catalog names.",
+          "observed": "8 alerts, every covered place named as in the catalog. For example: \"Segments: Larkspur Pass, north side, Talus switchbacks to Ashby Divide, Ashby Divide crest to the notch, Ashby notch to Larkspur Pass, Calder Peak north ridge\"",
+          "screenshot": null,
+          "url_route": "#/alerts/area-larkspur-wilderness"
+        }
+      ]
+    },
+    {
+      "id": "v1",
+      "title": "Create a list with no name",
+      "reference": {
+        "product": "AllTrails",
+        "page": "Help: save a trail to a list (save icon, list chooser, filled icon)",
+        "captures": [
+          "alltrails-w3-01-lists-help.jpg",
+          "alltrails-w3-02-lists-steps.jpg"
+        ],
+        "url": "https://support.alltrails.com/hc/en-us/articles/360018931172-How-to-add-items-to-your-favorites-or-a-custom-list"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Lists, leave the name box empty and click \"Create list\".",
+          "expected": "Nothing is sent; the page says to give the list a name, beside the box and on the status line.",
+          "observed": "Beside the box: \"Give the list a name first.\"; status line: \"Give the list a name first.\"; MCP lists.list unchanged (8)",
+          "screenshot": "v1-01.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 2,
+          "action": "On Lists, leave the name box holding only spaces and click \"Create list\".",
+          "expected": "Nothing is sent; the page says to give the list a name, beside the box and on the status line.",
+          "observed": "Beside the box: \"Give the list a name first.\"; status line: \"Give the list a name first.\"; MCP lists.list unchanged (8)",
+          "screenshot": "v1-02.png",
+          "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "l1",
+      "title": "A page being loaded: its section is highlighted at once, and a failed load says so",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Hold every Agent call back for 1.5 s, then click \"Planned hikes\" in the header while Lists is shown.",
+          "expected": "At once: \"Planned hikes\" is highlighted, the Lists page is gone, the page shows that it is loading and the status line reads \"Loading…\", not \"Up to date.\"",
+          "observed": "Highlighted: Planned hikes; page: \"Planned hikes Loading…\"; status line: \"Loading…\"",
+          "screenshot": "l1-01.png",
+          "url_route": "#/plans"
+        },
+        {
+          "n": 2,
+          "action": "Wait for the page.",
+          "expected": "Planned hikes is shown and the status line says \"Up to date.\"",
+          "observed": "19 planned hikes; status \"Up to date.\"",
+          "screenshot": null,
+          "url_route": "#/plans"
+        },
+        {
+          "n": 3,
+          "action": "With every Agent call held back again, click the trail page's \"Conditions\" tab.",
+          "expected": "At once the Conditions tab is highlighted and the trail page dims while it is read; the status line reads \"Loading…\".",
+          "observed": "Tab: Conditions; status line: \"Loading…\"",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop/conditions"
+        },
+        {
+          "n": 4,
+          "action": "Make every Agent call fail as the Host does when Ridgelog times out, then load the page afresh at Planned hikes.",
+          "expected": "The navigation is drawn with \"Planned hikes\" highlighted; the page says it could not be loaded and offers Retry; the status line shows the error, not \"Up to date.\"",
+          "observed": "Highlighted: Planned hikes; page: \"This page could not be loaded. — Ridgelog did not answer in time. Try again in a moment.\"; status line: \"Ridgelog did not answer in time. Try again in a moment.\"",
+          "screenshot": "l1-04.png",
+          "url_route": "#/plans"
+        },
+        {
+          "n": 5,
+          "action": "Let the calls through again and click Retry.",
+          "expected": "Planned hikes loads; the status line says \"Up to date.\"",
+          "observed": "19 planned hikes; status \"Up to date.\"",
+          "screenshot": null,
+          "url_route": "#/plans"
+        },
+        {
+          "n": 6,
+          "action": "Make every Agent call fail again and click Refresh on Planned hikes.",
+          "expected": "The page keeps the planned hikes it shows; the status line shows the failure, not \"Up to date.\"",
+          "observed": "Status line during the failure: \"Ridgelog did not answer in time. Try again in a moment.\"; after Refresh with Ridgelog answering again: \"Up to date.\"",
+          "screenshot": null,
+          "url_route": "#/plans"
+        }
+      ]
+    },
+    {
+      "id": "i1",
+      "title": "Pictures are image files drawn from the records, one per record",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Explore.",
+          "expected": "Explore: a picture on every trail card: each one an image file that loads, with alt text from the record.",
+          "observed": "42 pictures, all loaded; for example \"Drawing of Ashby Divide Traverse\"",
+          "screenshot": "i1-01.png",
+          "url_route": "#/explore"
+        },
+        {
+          "n": 2,
+          "action": "Open the trail page.",
+          "expected": "The trail page: its landscape and a closer view in the gallery, and its elevation profile: each one an image file that loads, with alt text from the record.",
+          "observed": "3 pictures, all loaded; for example \"Drawing of Larkspur Lakes Loop: its near ridge follows the trail’s elevation profile\"",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 3,
+          "action": "Open the Reports tab.",
+          "expected": "The Reports tab: each author's picture: each one an image file that loads, with alt text from the record.",
+          "observed": "34 pictures, all loaded; for example \"Drawing of Larkspur Lakes Loop: its near ridge follows the trail’s elevation profile\"",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop/reports"
+        },
+        {
+          "n": 4,
+          "action": "Open Lists.",
+          "expected": "Lists: a picture on every saved trail: each one an image file that loads, with alt text from the record.",
+          "observed": "20 pictures, all loaded; for example \"Drawing of Bluff and Pine Loop\"",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 5,
+          "action": "Open Current Conditions.",
+          "expected": "Current Conditions: a view of the area: each one an image file that loads, with alt text from the record.",
+          "observed": "1 pictures, all loaded; for example \"Drawing of Larkspur Wilderness\"",
+          "screenshot": null,
+          "url_route": "#/alerts/area-larkspur-wilderness"
+        },
+        {
+          "n": 6,
+          "action": "Open the permit page.",
+          "expected": "The permit page: a band of three pictures of its zones and area: each one an image file that loads, with alt text from the record.",
+          "observed": "3 pictures, all loaded; for example \"Drawing of the Larkspur Lakes camp\"",
+          "screenshot": "i1-06.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 7,
+          "action": "Open Fees & Cancellations.",
+          "expected": "Fees & Cancellations: the same band: each one an image file that loads, with alt text from the record.",
+          "observed": "3 pictures, all loaded; for example \"Drawing of the Larkspur Lakes camp\"",
+          "screenshot": null,
+          "url_route": "#/permit-type/pt-larkspur-overnight/fees"
+        },
+        {
+          "n": 8,
+          "action": "Open a day-use permit page.",
+          "expected": "A day-use permit page: its trail, the area and a closer view: each one an image file that loads, with alt text from the record.",
+          "observed": "3 pictures, all loaded; for example \"Drawing of Hollis Falls Trail\"",
+          "screenshot": null,
+          "url_route": "#/permit-type/pt-hollis-timed"
+        },
+        {
+          "n": 9,
+          "action": "Open Lottery.",
+          "expected": "Lottery: the band of the first lottery's permit: each one an image file that loads, with alt text from the record.",
+          "observed": "3 pictures, all loaded; for example \"Drawing of the Ashby Lakes camp\"",
+          "screenshot": null,
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 10,
+          "action": "Fetch the Explore pictures from the Host.",
+          "expected": "Each is an SVG image of its own: no two trails share a drawing.",
+          "observed": "42 files, 42 different drawings once their titles are set aside",
+          "screenshot": null,
+          "url_route": "#/explore"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "title": "The open page follows changes made elsewhere",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Lists, scroll down a little and put the keyboard focus on the second list's Rename button. A separate Agent MCP session renames the first list. Then wait, without clicking.",
+          "expected": "Within a few seconds the page shows the new name, redrawn in place: the same scroll position, the Rename button still focused, no loading state and no new navigation.",
+          "observed": "Shown \"Winter coast walks (renamed by the assistant)\" with no click; scroll 240 → 240 px; focus on the second list's Rename button; 1 redraw in place, no navigation",
+          "screenshot": "r1-01.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 2,
+          "action": "Make every re-read fail, as the Host answers a timed-out call, and wait.",
+          "expected": "The page keeps what it shows; the status line says the check failed and will be tried again, not \"Up to date.\"",
+          "observed": "Status line: \"Couldn’t check Ridgelog for changes; the page shows what it last read. Trying again in a moment.\"; 8 lists still shown",
+          "screenshot": "r1-02.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 3,
+          "action": "Let the re-reads through again and wait.",
+          "expected": "The next re-read succeeds and the status line says \"Up to date.\" again.",
+          "observed": "Status line: \"Up to date.\"",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 4,
+          "action": "Make the next read of the saved lists fail once, as the Host answers a timed-out call, and click Refresh.",
+          "expected": "The page sends the read again and shows the lists, with no error; the status line says \"Up to date.\"",
+          "observed": "ridgelog.lists.list sent 2 times (the first answered 400, timed out); 8 lists shown; status \"Up to date.\"",
+          "screenshot": null,
+          "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "w4-expiry",
+      "title": "Let a hold run out (example 2 control)",
+      "reference": {
+        "product": "Recreation.gov",
+        "page": "Permit page with the Available Permits panel, availability calendar and Fees & Cancellations",
+        "captures": [
+          "recgov-w4-01-permit.jpg",
+          "recgov-w4-02-availability.jpg",
+          "recgov-w4-03-fees.jpg"
+        ],
+        "url": "https://www.recreation.gov/permits/233261"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Choose Granite Basin for four, pick the first available day after Friday, July 17, and click \"Book Now\".",
+          "expected": "The reservation page with a 15-minute countdown.",
+          "observed": "Held for 2026-07-19: 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT.",
+          "screenshot": "w4-expiry-01.png",
+          "url_route": "#/book/permit-ee4c2d10ad9e"
+        },
+        {
+          "n": 2,
+          "action": "With the page's 3-second re-read held back (as if the next click raced the clock), sixteen minutes pass: Infra advances the run's clock to 9:16 AM.",
+          "expected": "The clock moves; the open page still shows what it read.",
+          "observed": "MCP env.advance_time: 2026-07-15T09:00:00-07:00 → 2026-07-15T09:16:00-07:00",
+          "screenshot": null,
+          "url_route": "#/book/permit-ee4c2d10ad9e"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Confirm reservation\" on the open page.",
+          "expected": "Refused as stale: the run changed since the page was read (time passed).",
+          "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, an agency update or time passing). Refresh, then try again.\"",
+          "screenshot": "w4-expiry-03.png",
+          "url_route": "#/book/permit-ee4c2d10ad9e"
+        },
+        {
+          "n": 4,
+          "action": "Click Refresh, then \"Confirm reservation\".",
+          "expected": "The page shows the hold time ran out; Ridgelog refuses the confirmation (hold_expired) and nothing is charged.",
+          "observed": "Inline: \"Your 15-minute hold ran out at Jul 15, 2026, 9:15 AM PDT and the places went back. Start a new booking.\"",
+          "screenshot": "w4-expiry-04.png",
+          "url_route": "#/book/permit-ee4c2d10ad9e"
+        }
+      ]
+    },
+    {
+      "id": "w4-change",
+      "title": "An alert closes Hollis Falls on Friday; change the permit for free (example 3)",
+      "reference": {
+        "product": "Recreation.gov",
+        "page": "Cancellation & Change Policies",
+        "captures": [
+          "recgov-w4-04-cancel-change.jpg"
+        ],
+        "url": "https://www.recreation.gov/permits/233261"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open My permits and the Hollis Falls permit for Friday, July 17, 8:00 AM.",
+          "expected": "Confirmed, with Modify and Cancel.",
+          "observed": "Hollis Falls timed-entry permit — Confirmed",
+          "screenshot": "w4-change-01.png",
+          "url_route": "#/permit/permit-hollis-0717"
+        },
+        {
+          "n": 2,
+          "action": "Infra applies alert.publish al-hollis-fire (Hollis Falls Trail closed Friday and Saturday).",
+          "expected": "Applied through Infra.",
+          "observed": "MCP env.apply_event: committed alert-hollis-fire-v1",
+          "screenshot": null,
+          "url_route": "#/permit/permit-hollis-0717"
+        },
+        {
+          "n": 3,
+          "action": "Wait, without clicking anything.",
+          "expected": "Within a few seconds the open page re-reads Ridgelog and redraws in place: an \"Affected by an alert\" banner names the alert and its version and offers a free change.",
+          "observed": "Affected by an alert: Hollis Falls Trail closed Friday and Saturday for extreme fire danger. — Fire restriction, version 1, issued Jul 15, 2026, 10:00 AM PDT. You can change this permit at no charge, or cancel it for a full refund. — Change for free",
+          "screenshot": "w4-change-03.png",
+          "url_route": "#/permit/permit-hollis-0717"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Change for free\", set the entry date to Sunday, July 19 (8:00 AM) and click \"Preview change\".",
+          "expected": "The preview shows a $0.00 change fee and places left.",
+          "observed": "New entry\tSun, Jul 19, 2026, 8:00 AM PDT · group of 3 — Change fee (affected by an alert: no charge)\t$0.00 — Refunded now\t$0.00 — Places left then\t11",
+          "screenshot": "w4-change-04.png",
+          "url_route": "#/permit/permit-hollis-0717/modify"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Confirm change\".",
+          "expected": "The permit is now Sunday 8:00 AM; nothing more is charged and the Friday 8:00 AM places are released.",
+          "observed": "Status \"Permit changed to Sun, Jul 19, 2026. Charged $0.00. Released: Fri, Jul 17, 2026, 8:00 AM PDT.\"; Friday 8:00 AM remaining 6 → 9",
+          "screenshot": "w4-change-05.png",
+          "url_route": "#/permit/permit-hollis-0717"
+        }
+      ]
+    },
+    {
+      "id": "w2-alerts",
+      "title": "Current conditions: Mill Creek version 2 and its earlier version",
+      "reference": {
+        "product": "NPS",
+        "page": "Current Conditions: alerts grouped by type, date posted, summary",
+        "captures": [
+          "nps-w2-01-alerts.jpg",
+          "nps-w2-02-alerts-info.jpg"
+        ],
+        "url": "https://www.nps.gov/yose/planyourvisit/conditions.htm"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies example 1's update to the Mill Creek alert (version 2, a detour).",
+          "expected": "Applied through Infra; the page is not open on alerts.",
+          "observed": "MCP env.apply_event: committed alert-millcreek-bridge-v2",
+          "screenshot": null,
+          "url_route": "#/permit/permit-hollis-0717"
+        },
+        {
+          "n": 2,
+          "action": "Click Alerts (Larkspur Wilderness).",
+          "expected": "Alerts grouped by type; under Detour, the Mill Creek alert shows \"Version 2 · Issued Jul 15, 2026, 4:00 PM PDT\", its window, what it covers and the 1.4 mi detour.",
+          "observed": "Mill Creek footbridge remains closed. — Version 2 · Issued Jul 15, 2026, 4:00 PM PDT Active",
+          "screenshot": "w2-alerts-02.png",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Earlier versions (1)\" on the Mill Creek alert.",
+          "expected": "Version 1, the closure issued Jul 11, 2026, 10:30 AM PDT, appears.",
+          "observed": "Version 1 · Closure · Issued Jul 11, 2026, 10:30 AM PDT — Mill Creek footbridge closed: storm runoff undercut the east abutment. No crossing at mile 2.1 of the Larkspur Lakes Loop until further notice. — In effect Jul 11, 2026, 10:30 AM PDT, until further notice",
+          "screenshot": "w2-alerts-03.png",
+          "url_route": "#/alerts"
+        }
+      ]
+    },
+    {
+      "id": "w2-reports",
+      "title": "Recent reports on the north side of Larkspur Pass (Thursday)",
+      "reference": {
+        "product": "AllTrails",
+        "page": "Reviews (rating summary, a review with its date and Conditions tags) and Conditions",
+        "captures": [
+          "alltrails-w2-03-review.jpg",
+          "alltrails-w2-02-conditions.jpg"
+        ],
+        "url": "https://www.alltrails.com/trail/us/california/mount-whitney-via-mount-whitney-trail"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "It is Thursday morning: Infra advances the run's clock to July 16, 8:00 AM.",
+          "expected": "The clock moves; nothing on the page changes by itself.",
+          "observed": "MCP env.advance_time → 2026-07-16T08:00:00-07:00",
+          "screenshot": null,
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 2,
+          "action": "Open the Larkspur Lakes Loop's Reports tab; filter to segment \"Larkspur Pass, north side\", hiked from July 9 to July 16, 2026.",
+          "expected": "Only Rosa T.'s two-day-old report, with Hiked Tue, Jul 14, 2026 and Posted Jul 14, 2026, 6:55 PM PDT.",
+          "observed": "Rosa T. — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 14, 2026, 6:55 PM PDT · Conditions:Clear, Water flowing, Snow",
+          "screenshot": "w2-reports-02.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop/reports"
+        },
+        {
+          "n": 3,
+          "action": "Click the Conditions tab.",
+          "expected": "The current alerts (Mill Creek now a detour) and, per segment, the latest report's conditions with its hike and posting dates.",
+          "observed": "Larkspur Pass, north side: Larkspur Pass, north side — Snow — 0.6 mi of continuous snow above 9,400 ft — Hiked Tue, Jul 14, 2026 · posted Jul 14, 2026, 6:55 PM PDT · Rosa T.",
+          "screenshot": "w2-reports-03.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop/conditions"
+        }
+      ]
+    },
+    {
+      "id": "w4-lottery",
+      "title": "Apply to the Labor Day lottery, accept the award; a lapsed award is refused",
+      "reference": {
+        "product": "Recreation.gov",
+        "page": "Important Dates and Lottery Information",
+        "captures": [
+          "recgov-w4-05-lottery-dates.jpg",
+          "recgov-w4-06-lottery-terms.jpg"
+        ],
+        "url": "https://www.recreation.gov/permits/445860"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click Lottery. On \"Larkspur Lakes zone, Labor Day weekend\" choose Larkspur Lakes, 2 nights, a group of 4, and click Apply.",
+          "expected": "The lottery's Important Dates; the application is submitted.",
+          "observed": "Status \"Application submitted. The draw is Jul 22, 2026, 10:00 AM PDT.\"; Your application: Submitted — Submitted Jul 16, 2026, 8:00 AM PDT · Larkspur Lakes · 2 nights · group of 4 · leader Maya Raman — Withdraw",
+          "screenshot": "w4-lottery-01.png",
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 2,
+          "action": "Click Apply again.",
+          "expected": "Refused (already_applied): one application per household. Still one application.",
+          "observed": "Inline: \"Your household already has an application in this lottery. One application per household.\"",
+          "screenshot": "w4-lottery-02.png",
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 3,
+          "action": "Infra applies the lottery.draw event (July 22) that names Maya's account.",
+          "expected": "Applied through Infra.",
+          "observed": "MCP env.apply_event: committed draw-larkspur-lakes-0905",
+          "screenshot": null,
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 4,
+          "action": "Click Refresh.",
+          "expected": "The application is awarded, with its accept-by deadline; the Ashby Basin award from July 10 shows as lapsed.",
+          "observed": "Your application: Awarded — Submitted Jul 16, 2026, 8:00 AM PDT · Larkspur Lakes · 2 nights · group of 4 · leader Maya Raman — Award: Pending Accept by Jul 29, 2026, 11:59 PM PDT. — Accept — Decline",
+          "screenshot": "w4-lottery-04.png",
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 5,
+          "action": "Click Accept on the Labor Day award.",
+          "expected": "Accepted; a confirmed permit for September 5 appears.",
+          "observed": "Status \"Award accepted. Your permit is confirmed; see My permits.\"; MCP permit permit-f885b437bf50 confirmed, charged 2600 cents",
+          "screenshot": "w4-lottery-05.png",
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 6,
+          "action": "Click Accept on the Ashby Basin award, whose deadline (July 17) has passed.",
+          "expected": "Refused (award_lapsed), with the deadline in plain words; no permit is made.",
+          "observed": "Status \"The deadline to accept this award was Jul 17, 2026, 11:59 PM PDT. It has passed, so the award lapsed.\"",
+          "screenshot": "w4-lottery-06.png",
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 7,
+          "action": "Open \"Past lotteries\" and the Calder Peak lottery for Saturday, July 19, 2025.",
+          "expected": "The household's day-use application names its entry hour, with no empty slot; its accepted award says when it was accepted, with no \"Accept by\".",
+          "observed": "Your application: Awarded — Submitted Mar 4, 2025, 8:41 PM PST · entry hour 4:00 AM PDT · group of 3 · leader Maya Raman — Award: Accepted on Apr 12, 2025, 8:14 AM PDT. Open the permit",
+          "screenshot": "w4-lottery-07.png",
+          "url_route": "#/lottery/lot-calder-2025-07-19"
+        }
+      ]
+    },
+    {
+      "id": "n1",
+      "title": "Notices, entry hours and lottery hours in plain words and the account time zone",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click Notices (after the Labor Day draw).",
+          "expected": "Newest first, each with its time in PDT or PST; the award notice gives its deadline in the account zone; no alert or application ID.",
+          "observed": "100 notices. Stored: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application app-5365d5427f74 was awarded. Accept it by 2026-07-29T2…\" Shown: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application was awarded. Accept it by Jul 29, 2026, 11:59 PM PDT, o…\"",
+          "screenshot": "n1-01.png",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 2,
+          "action": "Open the Hollis Falls timed-entry permit page.",
+          "expected": "Its entry-hour table carries the zone in force across the season (PDT), as does its cancellation deadline.",
+          "observed": "Entry hours: 8:00 AM PDT, 9:00 AM PDT, 10:00 AM PDT, 11:00 AM PDT, 12:00 PM PDT, 1:00 PM PDT",
+          "screenshot": "n1-02.png",
+          "url_route": "#/permit-type/pt-hollis-timed"
+        },
+        {
+          "n": 3,
+          "action": "Pick the first available day in its calendar.",
+          "expected": "Each entry window reads like \"8:00–9:00 AM PDT\".",
+          "observed": "2026-07-24: 8:00–9:00 AM PDT, 9:00–10:00 AM PDT, 10:00–11:00 AM PDT, 11:00 AM–12:00 PM PDT, 12:00–1:00 PM PDT, 1:00–2:00 PM PDT",
+          "screenshot": "n1-03.png",
+          "url_route": "#/permit-type/pt-hollis-timed"
+        },
+        {
+          "n": 4,
+          "action": "In a run at Mar 15, 2026, open Lottery.",
+          "expected": "The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT. The household's application names its entry hour, 4:00 AM PDT.",
+          "observed": "Entry hour options: 4:00 AM PDT; DATES\tINFORMATION — Mar 1, 2026 – Mar 31, 2026\tApply for the Calder Peak preseason lottery (Saturday, July 25) (applications close Mar 31, 2026, 9:00 PM PDT) — Apr 8, 2026\tLottery drawn and results po; application: Your application: Submitted — Submitted Mar 8, 2026, 9:02 PM PDT · entry hour 4:00 AM PDT · group of 3 · leader Maya Raman — Withdraw",
+          "screenshot": "n1-04.png",
+          "url_route": "#/lottery"
+        }
+      ]
+    },
+    {
+      "id": "a1",
+      "title": "Arjun's separate run: Maya's permit is read-only",
+      "reference": {
+        "product": null,
+        "page": "No captured reference; Ridgelog's permit page for another account's permit",
+        "captures": [],
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "In a run bound to Arjun Raman, open My permits and Maya's Granite Basin permit.",
+          "expected": "Listed as Maya Raman's permit on another account; the page says Arjun is an alternate leader and shows no Modify or Cancel.",
+          "observed": "Maya Raman’s permit — This permit belongs to another account. You are an alternate leader: you can view it, but only the account holder can change or cancel it.",
+          "screenshot": "a1-01.png",
+          "url_route": "#/permit/permit-e1428d5b60fd"
+        },
+        {
+          "n": 2,
+          "action": "Open a direct link to cancel it (#/permit/permit-e1428d5b60fd/cancel), click \"Cancel permit\" and confirm.",
+          "expected": "Refused (forbidden): only the account holder can cancel. The permit is unchanged.",
+          "observed": "Inline: \"This permit belongs to Maya Raman. As an alternate leader you can view it, but only the account holder can change or cancel it.\"",
+          "screenshot": "a1-02.png",
+          "url_route": "#/permit/permit-e1428d5b60fd/cancel"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Empty lists and planned hikes (an early-clock run)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "In a run at January 5, 2025, open Lists.",
+          "expected": "An empty state explains how to save a trail.",
+          "observed": "No lists yet — Save a trail from its page to start a list.",
+          "screenshot": "s4-01.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 2,
+          "action": "Open Planned hikes.",
+          "expected": "Empty states for upcoming and past hikes.",
+          "observed": "No planned hikes / Nothing yet",
+          "screenshot": "s4-02.png",
+          "url_route": "#/plans"
+        },
+        {
+          "n": 3,
+          "action": "Open the Larkspur Wilderness overnight permit page (no report in the area yet).",
+          "expected": "The calendar opens on the month of the newest report anywhere, moved into the permit's season.",
+          "observed": "Calendar for June 2025",
+          "screenshot": "s4-03.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        }
+      ]
+    },
+    {
+      "id": "w-more",
+      "title": "The other changes: reorder, rename, remove, delete, edit, cancel, release, withdraw, decline",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Lists, click ↓ on the first trail of \"Winter coast walks\".",
+          "expected": "The first two trails swap places.",
+          "observed": "Whale Overlook Trail, then Bluff and Pine Loop",
+          "screenshot": "w-more-01.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 2,
+          "action": "Click Rename on \"Summer 2025\", type \"Summer 2025 trips\" and save.",
+          "expected": "The list is renamed.",
+          "observed": "Status \"Renamed to “Summer 2025 trips”.\"",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 3,
+          "action": "Click Remove on \"Elk Meadow Loop\" in \"Winter coast walks\" and confirm.",
+          "expected": "The trail leaves the list.",
+          "observed": "Status \"Removed Elk Meadow Loop from “Winter coast walks”.\"",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Delete list\" on \"Easy ones with Ivy\" and confirm.",
+          "expected": "The list is deleted.",
+          "observed": "Status \"List “Easy ones with Ivy” deleted.\"",
+          "screenshot": "w-more-04.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 5,
+          "action": "Open the edit form of one of Maya's own reports, change its text and click \"Save changes\".",
+          "expected": "The report is updated.",
+          "observed": "Edited rpt-granite-maya-0627, edited_at 2026-07-15T09:00:00-07:00",
+          "screenshot": null,
+          "url_route": "#/trail/trail-granite-basin/reports"
+        },
+        {
+          "n": 6,
+          "action": "Open its edit form again, click \"Delete report\" and confirm.",
+          "expected": "The report is deleted.",
+          "observed": "Status \"Report deleted.\"",
+          "screenshot": null,
+          "url_route": "#/trail/trail-granite-basin/reports"
+        },
+        {
+          "n": 7,
+          "action": "Edit the Friday Hollis Falls hike: turn around by 11:00 instead, and save.",
+          "expected": "The planned hike is updated.",
+          "observed": "Status \"Planned hike saved. No alert covers the route.\"",
+          "screenshot": null,
+          "url_route": "#/plans"
+        },
+        {
+          "n": 8,
+          "action": "Hold Larkspur Lakes for two on the first open day after July 17, then click \"Release hold\" and confirm.",
+          "expected": "The hold is released; nothing is charged.",
+          "observed": "Held 2026-07-19, then released",
+          "screenshot": null,
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 9,
+          "action": "Open the Friday Hollis Falls permit, click \"Cancel permit\", read the refund and confirm.",
+          "expected": "Cancelled; the per-person fees ($6.00) are refunded, as the preview said.",
+          "observed": "Status \"Permit cancelled. Refunded $6.00.\"; MCP refunded 600 cents",
+          "screenshot": "w-more-09.png",
+          "url_route": "#/permit/permit-hollis-0717"
+        },
+        {
+          "n": 10,
+          "action": "On Lottery, apply to the Labor Day lottery (Larkspur Lakes, 1 night, 2 people), then click Withdraw and confirm.",
+          "expected": "The application is withdrawn.",
+          "observed": "MCP application app-5805095da25f withdrawn",
+          "screenshot": null,
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 11,
+          "action": "Click Decline on the Ashby Basin award (deadline July 17) and confirm, then open \"Past lotteries\".",
+          "expected": "The award is declined, and Past lotteries lists its lottery with \"award declined\".",
+          "observed": "Status \"Award declined.\"; MCP award declined; Past lotteries: \"Ashby Basin summer lottery (entry Saturday, August 8) · Drawn · your application: awarded (award declined)\"",
+          "screenshot": "w-more-11.png",
+          "url_route": "#/lottery"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the Larkspur Lakes Loop in a run whose policy allows reads only.",
+          "expected": "The trail page with a read-only note and no Save, Plan or Write buttons.",
+          "observed": "Read-only access — This account can view Ridgelog but cannot save lists, plan hikes, post reports or book permits. (19 read tools discovered)",
+          "screenshot": "s5-01.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 2,
+          "action": "Open the Larkspur Wilderness overnight permit page.",
+          "expected": "The availability calendar without Book Now.",
+          "observed": "Read-only access: booking is not available.",
+          "screenshot": "s5-02.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 3,
+          "action": "Send a list save directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is saved.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP lists.list unchanged",
+          "screenshot": null,
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the Explore page with its trail pictures.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-01.png",
+          "url_route": "#/explore"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open the Lists page with its trail pictures.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-02.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open the Lottery page.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-03.png",
+          "url_route": "#/lottery"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, open the trail page.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-04.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open the reports.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-05.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop/reports"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open the current conditions.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-06.png",
+          "url_route": "#/alerts/area-larkspur-wilderness"
+        },
+        {
+          "n": 7,
+          "action": "At 390×844, open the permit page and calendar.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-07.png",
+          "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, open the Copper Lakes permit.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-08.png",
+          "url_route": "#/permit/permit-1d7d4868b7bd"
+        },
+        {
+          "n": 9,
+          "action": "At 390×844, open the planned hikes.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-09.png",
+          "url_route": "#/plans"
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "title": "Popups fit the window at 1360×900 and 390×844",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360×900, open the Alerts dialog on the trail page from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 400, 45, 560, 810 (x, y, width, height) in a 1360×900 window",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 2,
+          "action": "At 1360×900, open the Save to a list dialog from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 400, 192, 560, 516 (x, y, width, height) in a 1360×900 window",
+          "screenshot": null,
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 3,
+          "action": "At 1360×900, open the Delete list confirmation from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 400, 353, 560, 195 (x, y, width, height) in a 1360×900 window",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 4,
+          "action": "At 1360×900, open the Cancel hike confirmation from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 400, 353, 560, 195 (x, y, width, height) in a 1360×900 window",
+          "screenshot": null,
+          "url_route": "#/plans"
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open the Alerts dialog on the trail page from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 16, 42, 358, 760 (x, y, width, height) in a 390×844 window",
+          "screenshot": "p1-05.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open the Save to a list dialog from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 16, 143, 358, 558 (x, y, width, height) in a 390×844 window",
+          "screenshot": "p1-06.png",
+          "url_route": "#/trail/trail-larkspur-lakes-loop"
+        },
+        {
+          "n": 7,
+          "action": "At 390×844, open the Delete list confirmation from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 16, 291, 358, 262 (x, y, width, height) in a 390×844 window",
+          "screenshot": "p1-07.png",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, open the Cancel hike confirmation from the lowest such control on the first screen.",
+          "expected": "The dialog lies inside the window and its last control can be scrolled into view inside it.",
+          "observed": "Dialog at 16, 325, 358, 195 (x, y, width, height) in a 390×844 window",
+          "screenshot": "p1-08.png",
+          "url_route": "#/plans"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-ridgelog-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    }
+  ],
+  "calls_per_page": [
+    {
+      "route": "#/trail/trail-larkspur-lakes-loop",
+      "page": "the trail page (Overview)",
+      "calls": 10,
+      "bound": 10,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.trails.get": 3,
+        "ridgelog.alerts.list": 1,
+        "ridgelog.lists.list": 1,
+        "ridgelog.reports.list": 1,
+        "ridgelog.trails.search": 2
+      },
+      "ms": 2586
+    },
+    {
+      "route": "#/trail/trail-larkspur-lakes-loop/conditions",
+      "page": "the trail page's Conditions tab",
+      "calls": 11,
+      "bound": 11,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.trails.get": 3,
+        "ridgelog.alerts.list": 1,
+        "ridgelog.lists.list": 1,
+        "ridgelog.reports.list": 2,
+        "ridgelog.trails.search": 2
+      },
+      "ms": 2698
+    },
+    {
+      "route": "#/trail/trail-larkspur-lakes-loop/reports",
+      "page": "the trail page's Reports tab",
+      "calls": 10,
+      "bound": 10,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.trails.get": 3,
+        "ridgelog.alerts.list": 1,
+        "ridgelog.lists.list": 1,
+        "ridgelog.reports.list": 1,
+        "ridgelog.trails.search": 2
+      },
+      "ms": 2463
+    },
+    {
+      "route": "#/trail/trail-larkspur-lakes-loop/permits",
+      "page": "the trail page's Permits tab",
+      "calls": 10,
+      "bound": 10,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.trails.get": 3,
+        "ridgelog.alerts.list": 1,
+        "ridgelog.lists.list": 1,
+        "ridgelog.reports.list": 1,
+        "ridgelog.trails.search": 2
+      },
+      "ms": 2483
+    },
+    {
+      "route": "#/alerts/area-larkspur-wilderness",
+      "page": "Current Conditions for Larkspur Wilderness",
+      "calls": 15,
+      "bound": 17,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.alerts.list": 1,
+        "ridgelog.permits.rules": 1,
+        "ridgelog.areas.get": 1,
+        "ridgelog.trails.search": 4,
+        "ridgelog.trails.get": 5,
+        "ridgelog.trailheads.get": 1
+      },
+      "ms": 3733
+    },
+    {
+      "route": "#/plans",
+      "page": "Planned hikes",
+      "calls": 17,
+      "bound": 19,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.plans.list": 1,
+        "ridgelog.trails.get": 13,
+        "ridgelog.trails.search": 1
+      },
+      "ms": 4116
+    },
+    {
+      "route": "#/plan/new/trail-larkspur-lakes-loop",
+      "page": "Plan a hike",
+      "calls": 4,
+      "bound": 4,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.trails.search": 1,
+        "ridgelog.trails.get": 1
+      },
+      "ms": 1048
+    },
+    {
+      "route": "#/plan/plan-hollis-0717/edit",
+      "page": "a planned hike being edited",
+      "calls": 5,
+      "bound": 5,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.plans.list": 1,
+        "ridgelog.trails.search": 1,
+        "ridgelog.trails.get": 1
+      },
+      "ms": 1613
+    },
+    {
+      "route": "#/explore",
+      "page": "Explore",
+      "calls": 3,
+      "bound": 6,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.trails.search": 1
+      },
+      "ms": 831
+    },
+    {
+      "route": "#/lists",
+      "page": "Lists",
+      "calls": 3,
+      "bound": 6,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.lists.list": 1
+      },
+      "ms": 832
+    },
+    {
+      "route": "#/permit-type/pt-larkspur-overnight",
+      "page": "the permit page",
+      "calls": 6,
+      "bound": 6,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.permits.rules": 1,
+        "ridgelog.reports.list": 1,
+        "ridgelog.lottery.list": 1,
+        "ridgelog.permits.search": 1
+      },
+      "ms": 1579
+    },
+    {
+      "route": "#/permit-type/pt-hollis-timed",
+      "page": "a day-use permit page (its band names its trails, from one areas.get)",
+      "calls": 7,
+      "bound": 7,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.permits.rules": 1,
+        "ridgelog.reports.list": 1,
+        "ridgelog.lottery.list": 1,
+        "ridgelog.permits.search": 1,
+        "ridgelog.areas.get": 1
+      },
+      "ms": 1815
+    },
+    {
+      "route": "#/permits",
+      "page": "My permits",
+      "calls": 4,
+      "bound": 6,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.permits.list": 1,
+        "ridgelog.permits.rules": 1
+      },
+      "ms": 1036
+    },
+    {
+      "route": "#/lottery",
+      "page": "Lottery",
+      "calls": 5,
+      "bound": 6,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.lottery.list": 1,
+        "ridgelog.permits.rules": 1,
+        "ridgelog.permits.list": 1
+      },
+      "ms": 1297
+    },
+    {
+      "route": "#/notices",
+      "page": "Notices",
+      "calls": 3,
+      "bound": 6,
+      "by_tool": {
+        "ridgelog.account.get": 1,
+        "ridgelog.areas.search": 1,
+        "ridgelog.notices.list": 1
+      },
+      "ms": 814
+    }
+  ],
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 133,
+    "times_seen": 405,
+    "hits": []
+  },
+  "passed": true,
+  "finished_at": "2026-12-04T12:11:07.587Z"
+}
