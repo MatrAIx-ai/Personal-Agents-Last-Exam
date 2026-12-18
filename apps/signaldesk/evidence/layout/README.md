@@ -1,11 +1,11 @@
 # Google Fi layout comparison
 
-The PALE layout tool reports **0.63 across two pairs** against the default 0.50 pass mark. Both use the public [Fi plans page](https://fi.google.com/about/plans/) and SignalDesk `/catalog`. December 6 reference captures and December 8 local review build based on `10e8144`, Chrome 158.0.8127.37, PALE facts v9 and Web Host at `a53babc`.
+The PALE layout tool reports **0.52 across two pairs** against the default 0.50 pass mark. Both use the public [Fi plans page](https://fi.google.com/about/plans/) and SignalDesk `/catalog`. December 6 reference captures and December 17 implementation cd351cd303b04f5c3bb493baf70913803ed29f77, Chrome 158.0.8127.109 and PALE facts v9.
 
 | View | Score | Visual review |
 | --- | --- | --- |
-| Desktop | 0.76 | Both show a light hero with a round photograph, a group-size selector, centred prices and selection above the feature list. Three household plans can be ordered. The fourth metered tariff is in the price archive. |
-| Phone | 0.50 | The plans and comparison stack. The detector finds a card on the local page and no matching card on Fi, even though the reference visibly contains cards. The local navigation uses two rows of direct links. |
+| Desktop | 0.52 | Both show a hero photograph, a group-size selector and plan cards. The detector measures three columns against four and shorter cards for the local subscriber flow. Three household plans can be ordered. The fourth metered tariff is in the price archive. |
+| Phone | 0.51 | Plan cards stack below the hero. The local menu collapses into a single toggle. The signed-in header and hero proportions differ from the public reference. |
 | `/passes` | N/A | Google Fi does not sell a corresponding travel pass. The two simulated offers follow the same visual design. The T-Mobile guide is a workflow reference only. |
 | `/`, `/plan`, `/statement` | N/A | No authorised subscriber captures. Public documentation is excluded from measurement. |
 
