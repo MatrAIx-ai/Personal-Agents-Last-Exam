@@ -2166,6 +2166,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(rp, 'Open Lists on a Host, then stop the Host and start it again on the same port and state folder (it prints a new access link).',
       'At the next check (within 3 s) the Host answers 401; the page says "Your session has ended. Open Kinodex again from your link.", under "Session ended · Kinodex", with no Try again or Reload and no word of the Host or of a printed link.', async () => {
       await route(rp, '#/lists');
+      // Lists draws after one read, so its posters may still be on their way: let them finish, so that stopping the Host
+      // cuts no picture download (the test stops a Host, not a picture; a cut download would be a file error).
+      await settledImages(rp);
       await rp.evaluate(() => { window.__marker = 'before restart'; });
       const port = Number(new URL(rh.accessUrl).port), oldLink = rh.accessUrl, stateDir = rh.stateDir;
       await rh.close(); hosts.splice(hosts.indexOf(rh), 1);
