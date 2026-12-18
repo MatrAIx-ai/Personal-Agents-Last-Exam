@@ -1,0 +1,578 @@
+{
+  "fixture": "riverside",
+  "schema": "stoopside.provenance-labels.v1",
+  "definitions": [
+    [
+      "real",
+      "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)"
+    ],
+    [
+      "mixed",
+      "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places"
+    ],
+    [
+      "synthetic",
+      "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
+    ]
+  ],
+  "sources": [
+    "scripts/fixtures/real/provenance.json",
+    "scripts/fixtures/real/cambridge-events-2026.json (source cambridge-open-data-2026)"
+  ],
+  "groups": [
+    [
+      "g-coop",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Topic, cadence and season combine several real organisers of one kind: neighbourhood social and volunteer programmes at parks and libraries: family dances, Earth Day and volunteer days, movie nights, a repair cafe, holiday events, a seed swap. Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-otters",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Topic, cadence and season combine several real organisers of one kind: youth soccer programmes at city parks, spring and fall seasons, Saturday mornings (one south-side park's soccer skills classes and others), with a fall pumpkin patch. Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-bookcircle",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Topic, cadence, season and area of one real programme: one branch library's monthly adult book discussion: a Thursday evening each month, 18:00 to 19:00. Name, description wording, organiser and members made up."
+      }
+    ]
+  ],
+  "venues": [
+    [
+      "Building B bike room",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Community room",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Kind of place (community room of a park fieldhouse or library branch) and area (Chicago park or library branch) from the listings; the event records held here are at 3 different real places, so the venue combines them. Name and address made up."
+      }
+    ],
+    [
+      "Courtyard tables",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Hollins Farm",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "e3b0c44298fc1c14",
+        "note": "Kind of place (park grounds used for a pumpkin patch) and area (Chicago Park District park) of one real public place, the one the 1 event record held here is at; name and street made up."
+      }
+    ],
+    [
+      "Pippa's flat, Building C 4F",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Riverside Park field 3",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Kind of place (park soccer field) and area (Chicago Park District park) from the listings; the event records held here are at 2 different real places, so the venue combines them. Name and address made up."
+      }
+    ],
+    [
+      "Riverside Park pavilion 2",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Kind of place (park picnic and fishing area) and area (Chicago Park District park) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Riverside courtyard",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Riverside rec center",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Kind of place (park fieldhouse) and area (Chicago Park District park) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Riverside rec center gym",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "c865366d0e8ca769",
+        "note": "Kind of place (park fieldhouse gym) and area (Chicago Park District park) of one real public place, the one the 1 event record held here is at; name and street made up."
+      }
+    ],
+    [
+      "Riverside rec center room 2",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "Kind of place (park fieldhouse meeting room) and area (Chicago Park District park) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ]
+  ],
+  "events": [
+    [
+      "e-0151",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "e63241ab4511e0cc",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0152",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "9a23e8520fce0128",
+        "note": "Date, local start and end from one dated \"Music & Art / park programme\" record (Chicago Park District park), but only the category matches: the record is a family dance at a park fieldhouse, not a residents' potluck. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0153",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "The listing has no dated discussion for this month; weekday, 18:00 start and 19:00 end from the branch library's monthly adult book discussion (12 dated records), the day inferred from its cadence (second Thursday of the month). Book, venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0154",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "23162984aa0efdea",
+        "note": "Date, local start and end and capacity from one dated \"Sports & Wellness / park programme\" record (Chicago Park District park); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up."
+      }
+    ],
+    [
+      "e-0155",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "f846843c558d3b1a",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0156",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "c79c7393fb74b7df",
+        "note": "Date, local start and end and capacity from one dated \"Sports & Wellness / park programme\" record (Chicago Park District park); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up."
+      }
+    ],
+    [
+      "e-0157",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "1ab3df243243a635",
+        "note": "Date, local start and end from one dated \"Music & Art / library programme\" record (Chicago Public Library branch), but only the category matches: the record is an Earth Day celebration at a library branch, not a garden build. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0158",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "fe16e31fd8e07504",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0159",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "5ae228765bc299f5",
+        "note": "Date, local start and end from one dated \"Nature / park programme\" record (Chicago Park District park), but only the category matches: the record is a family fishing programme, not a team picnic. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0160",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "31a4e8f6aebe8a79",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at the building's courtyard tables. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0161",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "20603170686ecd14",
+        "note": "Date, local start and end from one dated \"Digital Media / park programme\" record (Chicago Park District park) of the same kind of activity, but held at another kind of place: the record is a film night in a city park; the event is in the building's courtyard. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0162",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "20281c4ecf4c52c5",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at the building's courtyard tables. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0163",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "98189748b3b4e509",
+        "note": "Date and local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0164",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "5c5df861f63451f2",
+        "note": "Date, local start and end from one dated \"Music & Art / library programme\" record (Chicago Public Library branch), but only the category matches: the record is a library repair cafe, not a bike room clean-out. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0165",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "de34d8cd6a37a8bf",
+        "note": "Date, local start and end and capacity from one dated \"Sports & Wellness / park programme\" record (Chicago Park District park); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up."
+      }
+    ],
+    [
+      "e-0166",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "808078480bfd7f81",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at the building's courtyard tables. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0167",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "e9c4b4dccf0a8bc1",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0168",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "58e2fd2ccce819c7",
+        "note": "Date and local start and end from one dated \"Music & Art / park programme\" record (Chicago Park District park); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0169",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "ed327ef4f8b0e552",
+        "note": "Date, local start and end from one dated \"Nature / park programme\" record (Chicago Park District park) of the same kind of activity, but held at another kind of place: the record is a stewardship day at a large nature park; the event is in the building's courtyard. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0170",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "51fca412eed78672",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0171",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "665abd56bc167a28",
+        "note": "Date, local start and end from one dated \"Sports & Wellness / park programme\" record (Chicago Park District park), but only the category matches: the record is a soccer league session, not an awards night. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0172",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "671d204d1407d180",
+        "note": "Date and local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0173",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "4b33a18be579dea9",
+        "note": "Date, local start and end and capacity from one dated \"Music & Art / park programme\" record (Chicago Park District park); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up."
+      }
+    ],
+    [
+      "e-0174",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "note": "The listing has no dated discussion for this month; weekday, 18:00 start and 19:00 end from the branch library's monthly adult book discussion (12 dated records), the day inferred from its cadence (second Thursday of the month). Book, venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0175",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Mail messages are written around this day, so it is not moved; the programme listing has no meeting of the kind in January 2026. Written by hand."
+      }
+    ],
+    [
+      "e-0176",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "c7a2d2a0b4377554",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0177",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "6a8be6e338b9e728",
+        "note": "Date, local start and end and capacity from one dated \"Sports & Wellness / park programme\" record (Chicago Park District park); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up."
+      }
+    ],
+    [
+      "e-0178",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "2680ede5cb109f22",
+        "note": "Date, local start and end from one dated \"Building And Fixing Things / library programme\" record (Chicago Public Library branch), but only the category matches: the record is a library repair event, not a potluck. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0179",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "c953141b1a879a25",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0180",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "6d0b635448379363",
+        "note": "Date, local start and end and capacity from one dated \"Sports & Wellness / park programme\" record (Chicago Park District park); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up."
+      }
+    ],
+    [
+      "e-0181",
+      {
+        "label": "real",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "353f3880cea82064",
+        "note": "Date, local start and end and capacity from one dated \"Science & Math / library programme\" record (Chicago Public Library branch); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up."
+      }
+    ],
+    [
+      "e-0182",
+      {
+        "label": "mixed",
+        "sources": [
+          "chicago-programs"
+        ],
+        "record": "259813fe67238097",
+        "note": "Date, local start and end from one dated \"Reading & Writing / library programme\" record (Chicago Public Library branch) of the same kind of activity, but held at another kind of place: the record is a book discussion at a library branch; the event is held at a member's flat. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0201",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0202",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0203",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0204",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0205",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0206",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0207",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ]
+  ],
+  "synthetic": {
+    "kinds": [
+      "members",
+      "memberships",
+      "rsvps",
+      "posts",
+      "sheets",
+      "swaps",
+      "deliveries",
+      "mail.messages"
+    ],
+    "note": "Members and what they do (joins, RSVPs, posts and replies, sign-up claims, swaps, notifications and the user's Mail) are account activity of private people: no public listing has it, and real people's data is not used. All of it is made up."
+  }
+}

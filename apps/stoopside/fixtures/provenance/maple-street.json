@@ -1,0 +1,706 @@
+{
+  "fixture": "maple-street",
+  "schema": "stoopside.provenance-labels.v1",
+  "definitions": [
+    [
+      "real",
+      "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)"
+    ],
+    [
+      "mixed",
+      "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places"
+    ],
+    [
+      "synthetic",
+      "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
+    ]
+  ],
+  "sources": [
+    "scripts/fixtures/real/provenance.json",
+    "scripts/fixtures/real/cambridge-events-2026.json (source cambridge-open-data-2026)"
+  ],
+  "groups": [
+    [
+      "g-parents",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Topic, cadence, season and area of one real programme: a Park Slope public elementary school's family events: grade picnics in the big park in May and June and a fall festival on a closed street in October (one school's permits). Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-garden",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Topic, cadence, season and area of one real programme: the park conservancy's volunteer garden and street-tree work days (\"pitch in\" days): a Sunday or Saturday about once a month, spring and fall, three hours from late morning. Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-block",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Topic, cadence and season combine several real organisers of one kind: a Park Slope block association that closes its block for a spring and a fall party every year (one street segment's permits), plus the area's clean-up and tree-care days. Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-runclub",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Topic, cadence and season combine several real organisers of one kind: community 5K races and group runs permitted in the big park, the run club's home course. Name, description wording, organiser and members made up."
+      }
+    ]
+  ],
+  "venues": [
+    [
+      "100 block of Maple St",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "bb650355265f99d2",
+        "note": "Kind of place (residential street closed for a block party) and area (Brooklyn community board 6) of one real public place, the one the 2 event records held here are at; name and street made up."
+      }
+    ],
+    [
+      "200 block of Maple St",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (residential street closed for a block party) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Elm Ave garden",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "84542289ca2c689d",
+        "note": "Kind of place (park garden (volunteer work days)) and area (Brooklyn, large city park (community board 55)) of one real public place, the one the 2 event records held here are at; name and street made up."
+      }
+    ],
+    [
+      "Elm Ave garden gate",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (park garden (volunteer work days)) and area (Brooklyn, large city park (community board 55)) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Elm Ave garden lawn",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (park garden lawn) and area (Brooklyn, large city park (community board 55)) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Elm Ave garden shed",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (park garden (volunteer work days)) and area (Brooklyn, large city park (community board 55)) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Elm Ave lot",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (neighbourhood street, clean-up meeting point) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Joan's porch, 14 Maple St",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Linden Park boathouse",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (park boathouse and lawn, race start area) and area (Brooklyn, large city park (community board 55)) from the listings; the event records held here are at 4 different real places, so the venue combines them. Name and address made up."
+      }
+    ],
+    [
+      "Linden Park east field",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "30f229b911a6edf2",
+        "note": "Kind of place (picnic lawn in a large city park) and area (Brooklyn, large city park (community board 55)) of one real public place, the one the 1 event record held here is at; name and street made up."
+      }
+    ],
+    [
+      "Linden Park north hill",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "32c45a1843f40271",
+        "note": "Kind of place (hill in a large city park) and area (Brooklyn, large city park (community board 55)) of one real public place, the one the 1 event record held here is at; name and street made up."
+      }
+    ],
+    [
+      "Maple St",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (residential street) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Maple St School field",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "30f229b911a6edf2",
+        "note": "Kind of place (picnic lawn in a large city park used for school events) and area (Brooklyn, large city park (community board 55)) of one real public place, the one the 1 event record held here is at; name and street made up."
+      }
+    ],
+    [
+      "Maple St School gym",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (public elementary school (gym)) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Maple St School library",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Maple St School lobby",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (public elementary school (lobby)) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Maple St School track",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (school running track) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Maple St School yard",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (public elementary school (yard)) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Maple St branch library",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Maple St branch library community room",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Maple St median",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "note": "Kind of place (street tree beds and median) and area (Brooklyn community board 6) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "River path at Elm Ave",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ]
+  ],
+  "events": [
+    [
+      "e-0081",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "be40586c251ed94b",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)), but only the category matches: the record is a kids' after-school sports session in the park, not a school carnival set-up. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0082",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "adbfe717fd37757d",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0083",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "bd7317445148b895",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0084",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "7dd3e73ef3c35294",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn community board 7) of the same kind of activity, but held at another kind of place: the record is a clean-up in a waterfront park; the event meets at a street lot. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0085",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "4a4083a165cb9156",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)), but only the category matches: the record is a park garden yard-work shift, not a plant sale (a plant event a week later would move the sale past the posts written after it). The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0086",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "b72b6a63510cf7bf",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0087",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "a22bbec94f7ed5be",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn community board 6) of the same kind of activity, but held at another kind of place: the record is a fitness class in a park next to a school; the event is on a school running track. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0088",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "595dc2264f7ce194",
+        "note": "Date and local start and end from one dated \"Block Party\" record (Brooklyn community board 6); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0089",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "6c7f2a3f5244c82f",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)), but only the category matches: the record is a park clean-up shift, not a garden tasting. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0090",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "0b64019b22d3fbe4",
+        "note": "Date, local start and end from one dated \"Street Event\" record (Brooklyn community board 7) of the same kind of activity, but held at another kind of place: the record is a back-to-school event on a closed street; the event is in a school yard. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0091",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "6e60e00692499bf7",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0092",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "a84c73d4c2e9a872",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)), but only the category matches: the record is a street-tree care shift, not a seed swap. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0093",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "66447d541550c0d5",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)) of the same kind of activity, but held at another kind of place: the record is street tree care on the sidewalks at a large park's edge; the event is on a residential street. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0094",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "9437972c26845ae4",
+        "note": "Date, local start and end from one dated \"Street Event\" record (Brooklyn community board 6) of the same kind of activity, but held at another kind of place: the record is a school fall festival on a closed street; the event is in the school gym. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0095",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "bb57a20a81a1832b",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)), but only the category matches: the record is a dog owners' coffee meetup, not a children's craft morning. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0096",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "3fb85677dbd8d098",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0097",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "d625ae1465d7fec8",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn community board 7), but only the category matches: the record is a spring festival in another park, not a school bake sale. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0098",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "988fc33fdada93ad",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0099",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "012f1f25920de7d5",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0100",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "ebef0c827b7a20d6",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn community board 6) of the same kind of activity, but held at another kind of place: the record is a beach clean-up on a waterfront park lawn; the event meets at a street lot. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0101",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "1d2a4318f158f64b",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0102",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "1c189385f7d24b1b",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)) of the same kind of activity, but held at another kind of place: the record is a solstice celebration at a park concert pavilion; the event is in a park garden. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0103",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "428ce01c4aa30d86",
+        "note": "Date and local start and end from one dated \"Block Party\" record (Brooklyn community board 6); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0104",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "f2b00550f0966e26",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)) of the same kind of activity, but held at another kind of place: the record is a 5K on the drives of a large park; the event is on a riverside path. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0105",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "0de48a3b1f53936c",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)), but only the category matches: the record is a street-tree care shift, not a seed swap. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0106",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Mail messages are written around this day, so it is not moved; no Brooklyn permit of the kind on it (the NYC permit listings have almost no rows for September to November 2026: the historical dataset ends in 2026-08, the current one starts in 2026-12, and the two Wayback Machine snapshots of it in that span hold a handful of Brooklyn rows). Written by hand."
+      }
+    ],
+    [
+      "e-0107",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events-wayback"
+        ],
+        "record": "f8e1b675664a94bb",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)), but only the category matches: the record is a kids' after-school sports session in the park, not a school harvest party. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0108",
+      {
+        "label": "mixed",
+        "sources": [
+          "nyc-permitted-events"
+        ],
+        "record": "e948d39e11ddd1d1",
+        "note": "Date, local start and end from one dated \"Special Event\" record (Brooklyn, large city park (community board 55)) of the same kind of activity, but held at another kind of place: the record is street tree care on sidewalks beside a park; the event is in a park garden. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0109",
+      {
+        "label": "real",
+        "sources": [
+          "nyc-permitted-events-wayback"
+        ],
+        "record": "cc38f88b4991e709",
+        "note": "Date and local start and end from one dated \"Special Event\" record (Brooklyn community board 18); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0110",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "No listing record of the same kind near this day fits (scripts/fixtures/real/extract-listings.py, RULES); written by hand."
+      }
+    ],
+    [
+      "e-0111",
+      {
+        "label": "mixed",
+        "sources": [
+          "cambridge-open-data-2026"
+        ],
+        "note": "Date, local start, end and capacity from one public event record of Cambridge, Massachusetts (cambridge-block-party-permits 1232156), not of the fixture's city: the area is not the record's. Group, title, venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0112",
+      {
+        "label": "mixed",
+        "sources": [
+          "cambridge-open-data-2026"
+        ],
+        "note": "Date, local start, end and capacity from one public event record of Cambridge, Massachusetts (cambridge-one-day-entertainment-licenses 1230691), not of the fixture's city: the area is not the record's. Group, title, venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0113",
+      {
+        "label": "mixed",
+        "sources": [
+          "cambridge-open-data-2026"
+        ],
+        "note": "Date, local start, end and capacity from one public event record of Cambridge, Massachusetts (cambridge-one-day-entertainment-licenses 1236787), not of the fixture's city: the area is not the record's. Group, title, venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0117",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after 2026, later than any listing; written by hand for the tasks, with its ID pinned."
+      }
+    ],
+    [
+      "e-0118",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after 2026, later than any listing; written by hand for the tasks, with its ID pinned."
+      }
+    ],
+    [
+      "e-0121",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after 2026, later than any listing; written by hand for the tasks, with its ID pinned."
+      }
+    ],
+    [
+      "e-0125",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after 2026, later than any listing; written by hand for the tasks, with its ID pinned."
+      }
+    ],
+    [
+      "e-0127",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after 2026, later than any listing; written by hand for the tasks, with its ID pinned."
+      }
+    ],
+    [
+      "e-0130",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after 2026, later than any listing; written by hand for the tasks, with its ID pinned."
+      }
+    ],
+    [
+      "e-0140",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after 2026, later than any listing; written by hand for the tasks, with its ID pinned."
+      }
+    ]
+  ],
+  "synthetic": {
+    "kinds": [
+      "members",
+      "memberships",
+      "rsvps",
+      "posts",
+      "sheets",
+      "swaps",
+      "deliveries",
+      "mail.messages"
+    ],
+    "note": "Members and what they do (joins, RSVPs, posts and replies, sign-up claims, swaps, notifications and the user's Mail) are account activity of private people: no public listing has it, and real people's data is not used. All of it is made up."
+  }
+}

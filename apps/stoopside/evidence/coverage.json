@@ -1,0 +1,2619 @@
+{
+  "report": "Stoopside environment dataset coverage",
+  "scope": "Every delivered fixture in fixtures/index.json and its companion Mail seed (the records loaded with env.load_seed and Mail 1.3.0 seeding). Environment coverage window, not a Task history count.",
+  "generated_by": "apps/stoopside/scripts/coverage-report.cjs",
+  "reproduce": "cd apps/stoopside && node scripts/coverage-report.cjs --check",
+  "time_zone": "Etc/GMT+5",
+  "time_zone_note": "Etc/GMT+5 is the IANA fixed-offset zone for UTC-05:00 with no daylight-saving change, used here as one counting zone so a single global deduplicated count is possible. The groups themselves use America/New_York (Maple St), America/Chicago (Riverside) and America/Los_Angeles (Hillcrest), with daylight saving time; each source's count in its own time zone is also given.",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "label_definitions": [
+    {
+      "label": "real",
+      "meaning": "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)"
+    },
+    {
+      "label": "mixed",
+      "meaning": "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places"
+    },
+    {
+      "label": "synthetic",
+      "meaning": "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
+    }
+  ],
+  "provenance": "Groups, venues and past events are labelled real (anonymised), mixed or synthetic per record in fixtures/provenance/<fixture>.json, by the definitions below. They are based on real public listings of 2025 and 2026 in one city per fixture (scripts/fixtures/real/listings.json and provenance.json); four events take date, times and size from Cambridge open data (the anchor source below), so they are mixed. Names, titles, description wording, exact places and IDs are always made up. Maple St events based on a New York City permit take the permit window as published, which for races and park events often includes set-up and break-down (for example a sunrise run 06:00 to 11:00 and hill repeats 17:00 to 21:00); the times are kept as the record gives them. Members, memberships, RSVPs, posts, sheets, swaps, notifications and Mail are all synthetic: they are private account activity, which no public source has. No real group name, person, post or message is used. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.",
+  "authoritative_fields": [
+    {
+      "collection": "groups",
+      "field": "created_at",
+      "meaning": "group founded"
+    },
+    {
+      "collection": "members",
+      "field": "created_at",
+      "meaning": "member account created"
+    },
+    {
+      "collection": "memberships",
+      "field": "revisions[].at",
+      "meaning": "join, leave, removal or role change"
+    },
+    {
+      "collection": "events",
+      "field": "start",
+      "meaning": "event occurrence (start time)"
+    },
+    {
+      "collection": "events",
+      "field": "revisions[].at",
+      "meaning": "event posted, edited or cancelled"
+    },
+    {
+      "collection": "rsvps",
+      "field": "revisions[].at",
+      "meaning": "RSVP answered or changed"
+    },
+    {
+      "collection": "posts",
+      "field": "revisions[].at",
+      "meaning": "post, comment or announcement written, edited or deleted"
+    },
+    {
+      "collection": "swaps",
+      "field": "proposed_at",
+      "meaning": "swap proposed"
+    },
+    {
+      "collection": "swaps",
+      "field": "decided_at",
+      "meaning": "swap answered (null while pending)"
+    },
+    {
+      "collection": "deliveries",
+      "field": "at",
+      "meaning": "notification delivered to a member"
+    },
+    {
+      "collection": "mail.messages",
+      "field": "received_at",
+      "meaning": "Mail message received or sent (companion Mail seed)"
+    }
+  ],
+  "excluded_fields": [
+    {
+      "collection": "events",
+      "field": "end",
+      "reason": "end of the same occurrence as start"
+    },
+    {
+      "collection": "events",
+      "field": "rsvp_open, rsvp_close",
+      "reason": "deadlines, not occurrences"
+    },
+    {
+      "collection": "rsvps",
+      "field": "created_at, updated_at",
+      "reason": "equal to the first and last revision"
+    },
+    {
+      "collection": "rsvps",
+      "field": "waitlisted_at, offer_expires_at, reconfirm_by",
+      "reason": "queue key and deadlines"
+    },
+    {
+      "collection": "posts",
+      "field": "created_at, updated_at",
+      "reason": "equal to the first and last revision"
+    },
+    {
+      "collection": "memberships",
+      "field": "created_at",
+      "reason": "equal to the first revision"
+    },
+    {
+      "collection": "sheets",
+      "field": "lock_at",
+      "reason": "deadline; a sheet has no date of its own (its event is counted)"
+    },
+    {
+      "collection": "swaps",
+      "field": "expires_at",
+      "reason": "deadline"
+    },
+    {
+      "collection": "groups",
+      "field": "digest_through",
+      "reason": "bookkeeping time for the Monday digest"
+    },
+    {
+      "collection": "scenario events",
+      "field": "at",
+      "reason": "staged events applied by Infra after the fixture clock; reported separately, never counted as history"
+    }
+  ],
+  "counting_rules": [
+    "A timestamp counts as history when it is at or before the fixture clock. Upcoming event starts after the clock are reported as scheduled_after_clock and are not counted as history.",
+    "Dates are taken in the counting zone and kept only when they fall in the window; records outside it are counted as out of window.",
+    "A timestamp that does not parse is listed under invalid and not counted."
+  ],
+  "invalid": [],
+  "sources": [
+    {
+      "source_id": "maple-street",
+      "kind": "synthetic with real and mixed records",
+      "labels": {
+        "file": "fixtures/provenance/maple-street.json",
+        "sha256": "1837cb3a02961cfb7811476014d0b4f4109d47835fe3d956a4c462a6296e19e0"
+      },
+      "by_kind": {
+        "groups": {
+          "real": 2,
+          "mixed": 2,
+          "synthetic": 0
+        },
+        "venues": {
+          "real": 5,
+          "mixed": 12,
+          "synthetic": 5
+        },
+        "events": {
+          "real": 11,
+          "mixed": 20,
+          "synthetic": 9
+        },
+        "members": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 64
+        },
+        "memberships": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 86
+        },
+        "rsvps": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 447
+        },
+        "posts": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 234
+        },
+        "sheets": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 6
+        },
+        "swaps": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2
+        },
+        "deliveries": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 419
+        },
+        "mail.messages": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 33
+        }
+      },
+      "events_by_month": {
+        "real": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 1,
+          "2025-04": 1,
+          "2025-05": 1,
+          "2025-06": 1,
+          "2025-07": 0,
+          "2025-08": 1,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 1,
+          "2026-02": 0,
+          "2026-03": 2,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 2,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 1,
+          "2026-12": 0
+        },
+        "mixed": {
+          "2025-01": 0,
+          "2025-02": 1,
+          "2025-03": 0,
+          "2025-04": 1,
+          "2025-05": 1,
+          "2025-06": 1,
+          "2025-07": 1,
+          "2025-08": 1,
+          "2025-09": 0,
+          "2025-10": 3,
+          "2025-11": 0,
+          "2025-12": 1,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 1,
+          "2026-04": 0,
+          "2026-05": 1,
+          "2026-06": 1,
+          "2026-07": 1,
+          "2026-08": 0,
+          "2026-09": 1,
+          "2026-10": 4,
+          "2026-11": 1,
+          "2026-12": 0
+        },
+        "synthetic": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 1,
+          "2026-11": 0,
+          "2026-12": 0
+        }
+      },
+      "past_events_in_window": {
+        "real": 11,
+        "mixed": 20,
+        "synthetic": 1
+      },
+      "sources_used": {
+        "nyc-permitted-events": {
+          "groups": 4,
+          "venues": 17,
+          "events": 26
+        },
+        "nyc-permitted-events-wayback": {
+          "groups": 0,
+          "venues": 0,
+          "events": 2
+        },
+        "cambridge-open-data-2026": {
+          "groups": 0,
+          "venues": 0,
+          "events": 3
+        }
+      },
+      "provenance": {
+        "real": {
+          "records": 13,
+          "distinct_dates": 13,
+          "records_by_month": {
+            "2025-01": 2,
+            "2025-02": 0,
+            "2025-03": 1,
+            "2025-04": 1,
+            "2025-05": 1,
+            "2025-06": 1,
+            "2025-07": 0,
+            "2025-08": 1,
+            "2025-09": 0,
+            "2025-10": 0,
+            "2025-11": 0,
+            "2025-12": 0,
+            "2026-01": 1,
+            "2026-02": 0,
+            "2026-03": 2,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 2,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 1,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "groups/g-parents",
+              "field": "created_at",
+              "date": "2025-01-06"
+            },
+            {
+              "record": "groups/g-garden",
+              "field": "created_at",
+              "date": "2025-01-08"
+            },
+            {
+              "record": "events/e-0082",
+              "field": "start",
+              "date": "2025-03-09"
+            },
+            {
+              "record": "events/e-0083",
+              "field": "start",
+              "date": "2025-04-06"
+            },
+            {
+              "record": "events/e-0086",
+              "field": "start",
+              "date": "2025-05-28"
+            },
+            {
+              "record": "events/e-0088",
+              "field": "start",
+              "date": "2025-06-14"
+            },
+            {
+              "record": "events/e-0091",
+              "field": "start",
+              "date": "2025-08-27"
+            },
+            {
+              "record": "events/e-0096",
+              "field": "start",
+              "date": "2026-01-17"
+            },
+            {
+              "record": "events/e-0098",
+              "field": "start",
+              "date": "2026-03-29"
+            },
+            {
+              "record": "events/e-0099",
+              "field": "start",
+              "date": "2026-03-28"
+            },
+            {
+              "record": "events/e-0101",
+              "field": "start",
+              "date": "2026-06-11"
+            },
+            {
+              "record": "events/e-0103",
+              "field": "start",
+              "date": "2026-06-13"
+            },
+            {
+              "record": "events/e-0109",
+              "field": "start",
+              "date": "2026-11-14"
+            }
+          ]
+        },
+        "mixed": {
+          "records": 22,
+          "distinct_dates": 22,
+          "records_by_month": {
+            "2025-01": 2,
+            "2025-02": 1,
+            "2025-03": 0,
+            "2025-04": 1,
+            "2025-05": 1,
+            "2025-06": 1,
+            "2025-07": 1,
+            "2025-08": 1,
+            "2025-09": 0,
+            "2025-10": 3,
+            "2025-11": 0,
+            "2025-12": 1,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 1,
+            "2026-04": 0,
+            "2026-05": 1,
+            "2026-06": 1,
+            "2026-07": 1,
+            "2026-08": 0,
+            "2026-09": 1,
+            "2026-10": 4,
+            "2026-11": 1,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "groups/g-block",
+              "field": "created_at",
+              "date": "2025-01-10"
+            },
+            {
+              "record": "groups/g-runclub",
+              "field": "created_at",
+              "date": "2025-01-12"
+            },
+            {
+              "record": "events/e-0081",
+              "field": "start",
+              "date": "2025-02-07"
+            },
+            {
+              "record": "events/e-0084",
+              "field": "start",
+              "date": "2025-04-27"
+            },
+            {
+              "record": "events/e-0085",
+              "field": "start",
+              "date": "2025-05-04"
+            },
+            {
+              "record": "events/e-0087",
+              "field": "start",
+              "date": "2025-06-03"
+            },
+            {
+              "record": "events/e-0089",
+              "field": "start",
+              "date": "2025-07-24"
+            },
+            {
+              "record": "events/e-0090",
+              "field": "start",
+              "date": "2025-08-28"
+            },
+            {
+              "record": "events/e-0092",
+              "field": "start",
+              "date": "2025-10-05"
+            },
+            {
+              "record": "events/e-0093",
+              "field": "start",
+              "date": "2025-10-19"
+            },
+            {
+              "record": "events/e-0094",
+              "field": "start",
+              "date": "2025-10-25"
+            },
+            {
+              "record": "events/e-0095",
+              "field": "start",
+              "date": "2025-12-13"
+            },
+            {
+              "record": "events/e-0097",
+              "field": "start",
+              "date": "2026-03-14"
+            },
+            {
+              "record": "events/e-0100",
+              "field": "start",
+              "date": "2026-05-02"
+            },
+            {
+              "record": "events/e-0102",
+              "field": "start",
+              "date": "2026-06-21"
+            },
+            {
+              "record": "events/e-0104",
+              "field": "start",
+              "date": "2026-07-25"
+            },
+            {
+              "record": "events/e-0105",
+              "field": "start",
+              "date": "2026-09-27"
+            },
+            {
+              "record": "events/e-0107",
+              "field": "start",
+              "date": "2026-10-16"
+            },
+            {
+              "record": "events/e-0108",
+              "field": "start",
+              "date": "2026-10-25"
+            },
+            {
+              "record": "events/e-0111",
+              "field": "start",
+              "date": "2026-10-11"
+            },
+            {
+              "record": "events/e-0112",
+              "field": "start",
+              "date": "2026-10-18"
+            },
+            {
+              "record": "events/e-0113",
+              "field": "start",
+              "date": "2026-11-14"
+            }
+          ]
+        },
+        "synthetic": {
+          "records": 850,
+          "distinct_dates": 446,
+          "records_by_month": {
+            "2025-01": 12,
+            "2025-02": 43,
+            "2025-03": 36,
+            "2025-04": 61,
+            "2025-05": 46,
+            "2025-06": 11,
+            "2025-07": 20,
+            "2025-08": 40,
+            "2025-09": 42,
+            "2025-10": 29,
+            "2025-11": 23,
+            "2025-12": 26,
+            "2026-01": 25,
+            "2026-02": 11,
+            "2026-03": 45,
+            "2026-04": 32,
+            "2026-05": 48,
+            "2026-06": 36,
+            "2026-07": 29,
+            "2026-08": 14,
+            "2026-09": 55,
+            "2026-10": 114,
+            "2026-11": 31,
+            "2026-12": 21
+          }
+        }
+      },
+      "files": {
+        "seed": "fixtures/minimal.json",
+        "seed_sha256": "60a0be171ab538bcb5611a1ea06c8c9f3baa9deb5eb46f75c18536dd6a6f6b5f",
+        "binding": "fixtures/binding.json",
+        "binding_sha256": "d142277ba9064803d9079347152c3d4828b99bb22adb72e4a3c57b53e7469cb8",
+        "mail_seed": "fixtures/mail/maple-street.json",
+        "mail_seed_sha256": "aff61445a4fb23e9353464950cbb890640892f24126d83ab17f35fcf566a4ef0",
+        "scenario": "examples/scenarios/maple-street.json",
+        "scenario_sha256": "ffc81826d2e83325ee38f79cd2959c519d5b79cfd09eff66c944d19fbcd5df05"
+      },
+      "group_time_zone": "America/New_York",
+      "clock": "2027-03-01T09:00:00-05:00",
+      "dated_records_total": 1437,
+      "history_records_in_window": 885,
+      "history_records_out_of_window": 545,
+      "distinct_dates": 459,
+      "earliest": "2025-01-04",
+      "latest": "2026-12-31",
+      "distinct_dates_in_group_time_zone": {
+        "zone": "America/New_York",
+        "count": 458
+      },
+      "by_collection": {
+        "groups.created_at": {
+          "records": 4,
+          "distinct_dates": 4
+        },
+        "members.created_at": {
+          "records": 64,
+          "distinct_dates": 55
+        },
+        "memberships.revisions[].at": {
+          "records": 91,
+          "distinct_dates": 83
+        },
+        "events.start": {
+          "records": 32,
+          "distinct_dates": 31
+        },
+        "events.revisions[].at": {
+          "records": 36,
+          "distinct_dates": 34
+        },
+        "rsvps.revisions[].at": {
+          "records": 419,
+          "distinct_dates": 234
+        },
+        "posts.revisions[].at": {
+          "records": 219,
+          "distinct_dates": 168
+        },
+        "swaps.proposed_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "swaps.decided_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "deliveries.at": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "mail.messages.received_at": {
+          "records": 18,
+          "distinct_dates": 17
+        }
+      },
+      "months": {
+        "2025-01": 9,
+        "2025-02": 25,
+        "2025-03": 25,
+        "2025-04": 27,
+        "2025-05": 25,
+        "2025-06": 8,
+        "2025-07": 19,
+        "2025-08": 23,
+        "2025-09": 20,
+        "2025-10": 18,
+        "2025-11": 15,
+        "2025-12": 19,
+        "2026-01": 14,
+        "2026-02": 9,
+        "2026-03": 24,
+        "2026-04": 21,
+        "2026-05": 24,
+        "2026-06": 21,
+        "2026-07": 20,
+        "2026-08": 8,
+        "2026-09": 20,
+        "2026-10": 30,
+        "2026-11": 19,
+        "2026-12": 16
+      },
+      "empty_months": [],
+      "scheduled_after_clock": {
+        "records": 0,
+        "distinct_dates": 0,
+        "months": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 0
+        }
+      },
+      "scenario_events": {
+        "count": 16,
+        "in_window": 0,
+        "first": "2027-03-01T10:00:00-05:00",
+        "last": "2027-03-09T10:00:00-05:00"
+      }
+    },
+    {
+      "source_id": "riverside",
+      "kind": "synthetic with real and mixed records",
+      "labels": {
+        "file": "fixtures/provenance/riverside.json",
+        "sha256": "a9cef6c124205da6adf24591a825e2ae949ada5aa7675fc94b82e2878d3f4a63"
+      },
+      "by_kind": {
+        "groups": {
+          "real": 1,
+          "mixed": 2,
+          "synthetic": 0
+        },
+        "venues": {
+          "real": 2,
+          "mixed": 5,
+          "synthetic": 4
+        },
+        "events": {
+          "real": 10,
+          "mixed": 21,
+          "synthetic": 8
+        },
+        "members": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 70
+        },
+        "memberships": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 85
+        },
+        "rsvps": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 358
+        },
+        "posts": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 121
+        },
+        "sheets": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 7
+        },
+        "swaps": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2
+        },
+        "deliveries": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 368
+        },
+        "mail.messages": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 23
+        }
+      },
+      "events_by_month": {
+        "real": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 2,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 2,
+          "2025-09": 0,
+          "2025-10": 1,
+          "2025-11": 0,
+          "2025-12": 2,
+          "2026-01": 1,
+          "2026-02": 0,
+          "2026-03": 2,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 0
+        },
+        "mixed": {
+          "2025-01": 0,
+          "2025-02": 2,
+          "2025-03": 1,
+          "2025-04": 2,
+          "2025-05": 1,
+          "2025-06": 3,
+          "2025-07": 1,
+          "2025-08": 1,
+          "2025-09": 1,
+          "2025-10": 3,
+          "2025-11": 1,
+          "2025-12": 0,
+          "2026-01": 1,
+          "2026-02": 2,
+          "2026-03": 1,
+          "2026-04": 1,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 0
+        },
+        "synthetic": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 1,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 0
+        }
+      },
+      "past_events_in_window": {
+        "real": 10,
+        "mixed": 21,
+        "synthetic": 1
+      },
+      "sources_used": {
+        "chicago-programs": {
+          "groups": 3,
+          "venues": 7,
+          "events": 31
+        }
+      },
+      "provenance": {
+        "real": {
+          "records": 11,
+          "distinct_dates": 11,
+          "records_by_month": {
+            "2025-01": 1,
+            "2025-02": 0,
+            "2025-03": 0,
+            "2025-04": 2,
+            "2025-05": 0,
+            "2025-06": 0,
+            "2025-07": 0,
+            "2025-08": 2,
+            "2025-09": 0,
+            "2025-10": 1,
+            "2025-11": 0,
+            "2025-12": 2,
+            "2026-01": 1,
+            "2026-02": 0,
+            "2026-03": 2,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "groups/g-bookcircle",
+              "field": "created_at",
+              "date": "2025-01-15"
+            },
+            {
+              "record": "events/e-0154",
+              "field": "start",
+              "date": "2025-04-05"
+            },
+            {
+              "record": "events/e-0156",
+              "field": "start",
+              "date": "2025-04-12"
+            },
+            {
+              "record": "events/e-0163",
+              "field": "start",
+              "date": "2025-08-14"
+            },
+            {
+              "record": "events/e-0165",
+              "field": "start",
+              "date": "2025-08-23"
+            },
+            {
+              "record": "events/e-0168",
+              "field": "start",
+              "date": "2025-10-04"
+            },
+            {
+              "record": "events/e-0172",
+              "field": "start",
+              "date": "2025-12-11"
+            },
+            {
+              "record": "events/e-0173",
+              "field": "start",
+              "date": "2025-12-13"
+            },
+            {
+              "record": "events/e-0177",
+              "field": "start",
+              "date": "2026-01-10"
+            },
+            {
+              "record": "events/e-0180",
+              "field": "start",
+              "date": "2026-03-21"
+            },
+            {
+              "record": "events/e-0181",
+              "field": "start",
+              "date": "2026-03-18"
+            }
+          ]
+        },
+        "mixed": {
+          "records": 23,
+          "distinct_dates": 23,
+          "records_by_month": {
+            "2025-01": 2,
+            "2025-02": 2,
+            "2025-03": 1,
+            "2025-04": 2,
+            "2025-05": 1,
+            "2025-06": 3,
+            "2025-07": 1,
+            "2025-08": 1,
+            "2025-09": 1,
+            "2025-10": 3,
+            "2025-11": 1,
+            "2025-12": 0,
+            "2026-01": 1,
+            "2026-02": 2,
+            "2026-03": 1,
+            "2026-04": 1,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "groups/g-coop",
+              "field": "created_at",
+              "date": "2025-01-08"
+            },
+            {
+              "record": "groups/g-otters",
+              "field": "created_at",
+              "date": "2025-01-12"
+            },
+            {
+              "record": "events/e-0151",
+              "field": "start",
+              "date": "2025-02-13"
+            },
+            {
+              "record": "events/e-0152",
+              "field": "start",
+              "date": "2025-02-08"
+            },
+            {
+              "record": "events/e-0153",
+              "field": "start",
+              "date": "2025-03-13"
+            },
+            {
+              "record": "events/e-0155",
+              "field": "start",
+              "date": "2025-04-24"
+            },
+            {
+              "record": "events/e-0157",
+              "field": "start",
+              "date": "2025-04-26"
+            },
+            {
+              "record": "events/e-0158",
+              "field": "start",
+              "date": "2025-05-08"
+            },
+            {
+              "record": "events/e-0159",
+              "field": "start",
+              "date": "2025-06-07"
+            },
+            {
+              "record": "events/e-0160",
+              "field": "start",
+              "date": "2025-06-12"
+            },
+            {
+              "record": "events/e-0161",
+              "field": "start",
+              "date": "2025-06-13"
+            },
+            {
+              "record": "events/e-0162",
+              "field": "start",
+              "date": "2025-07-10"
+            },
+            {
+              "record": "events/e-0164",
+              "field": "start",
+              "date": "2025-08-09"
+            },
+            {
+              "record": "events/e-0166",
+              "field": "start",
+              "date": "2025-09-11"
+            },
+            {
+              "record": "events/e-0167",
+              "field": "start",
+              "date": "2025-10-09"
+            },
+            {
+              "record": "events/e-0169",
+              "field": "start",
+              "date": "2025-10-18"
+            },
+            {
+              "record": "events/e-0170",
+              "field": "start",
+              "date": "2025-11-13"
+            },
+            {
+              "record": "events/e-0171",
+              "field": "start",
+              "date": "2025-10-14"
+            },
+            {
+              "record": "events/e-0174",
+              "field": "start",
+              "date": "2026-01-08"
+            },
+            {
+              "record": "events/e-0176",
+              "field": "start",
+              "date": "2026-02-19"
+            },
+            {
+              "record": "events/e-0178",
+              "field": "start",
+              "date": "2026-02-22"
+            },
+            {
+              "record": "events/e-0179",
+              "field": "start",
+              "date": "2026-03-12"
+            },
+            {
+              "record": "events/e-0182",
+              "field": "start",
+              "date": "2026-04-09"
+            }
+          ]
+        },
+        "synthetic": {
+          "records": 1116,
+          "distinct_dates": 324,
+          "records_by_month": {
+            "2025-01": 95,
+            "2025-02": 28,
+            "2025-03": 19,
+            "2025-04": 25,
+            "2025-05": 45,
+            "2025-06": 32,
+            "2025-07": 24,
+            "2025-08": 37,
+            "2025-09": 56,
+            "2025-10": 33,
+            "2025-11": 36,
+            "2025-12": 60,
+            "2026-01": 46,
+            "2026-02": 52,
+            "2026-03": 263,
+            "2026-04": 265,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          }
+        }
+      },
+      "files": {
+        "seed": "fixtures/riverside.json",
+        "seed_sha256": "ec86ac1ee44e813f184126d3540982954831011d117331917f880d0e0b5c6399",
+        "binding": "fixtures/riverside.binding.json",
+        "binding_sha256": "f1c499e31450bda4c44a1c7a2ba53825a256337ecc20b9a10c171ea84c657a35",
+        "mail_seed": "fixtures/mail/riverside.json",
+        "mail_seed_sha256": "7a95f3c470798c4e4740ff35d6682e5f482040c5f773f26f520d88415c303eb8",
+        "scenario": "examples/scenarios/riverside.json",
+        "scenario_sha256": "3980624f0989aad52de31d973fa0f8b2e39cb0e7e59e8ca184f7c56a82200bcf"
+      },
+      "group_time_zone": "America/Chicago",
+      "clock": "2026-04-20T09:00:00-05:00",
+      "dated_records_total": 1157,
+      "history_records_in_window": 1150,
+      "history_records_out_of_window": 0,
+      "distinct_dates": 336,
+      "earliest": "2025-01-05",
+      "latest": "2026-04-19",
+      "distinct_dates_in_group_time_zone": {
+        "zone": "America/Chicago",
+        "count": 337
+      },
+      "by_collection": {
+        "groups.created_at": {
+          "records": 3,
+          "distinct_dates": 3
+        },
+        "members.created_at": {
+          "records": 70,
+          "distinct_dates": 9
+        },
+        "memberships.revisions[].at": {
+          "records": 93,
+          "distinct_dates": 87
+        },
+        "events.start": {
+          "records": 32,
+          "distinct_dates": 32
+        },
+        "events.revisions[].at": {
+          "records": 42,
+          "distinct_dates": 38
+        },
+        "rsvps.revisions[].at": {
+          "records": 391,
+          "distinct_dates": 206
+        },
+        "posts.revisions[].at": {
+          "records": 125,
+          "distinct_dates": 95
+        },
+        "swaps.proposed_at": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "swaps.decided_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "deliveries.at": {
+          "records": 368,
+          "distinct_dates": 15
+        },
+        "mail.messages.received_at": {
+          "records": 23,
+          "distinct_dates": 19
+        }
+      },
+      "months": {
+        "2025-01": 23,
+        "2025-02": 23,
+        "2025-03": 14,
+        "2025-04": 19,
+        "2025-05": 26,
+        "2025-06": 22,
+        "2025-07": 16,
+        "2025-08": 20,
+        "2025-09": 22,
+        "2025-10": 24,
+        "2025-11": 20,
+        "2025-12": 21,
+        "2026-01": 22,
+        "2026-02": 22,
+        "2026-03": 25,
+        "2026-04": 17,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 0
+      },
+      "empty_months": [
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
+      "scheduled_after_clock": {
+        "records": 7,
+        "distinct_dates": 7,
+        "months": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 3,
+          "2026-05": 3,
+          "2026-06": 1,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 0
+        }
+      },
+      "scenario_events": {
+        "count": 16,
+        "in_window": 16,
+        "first": "2026-04-20T12:00:00-05:00",
+        "last": "2026-05-01T10:00:00-05:00"
+      }
+    },
+    {
+      "source_id": "hillcrest",
+      "kind": "synthetic with real and mixed records",
+      "labels": {
+        "file": "fixtures/provenance/hillcrest.json",
+        "sha256": "4993a2cbd4c6744de51858e8b3762010cb9e38b89f2a9af981f41abc417b4828"
+      },
+      "by_kind": {
+        "groups": {
+          "real": 2,
+          "mixed": 1,
+          "synthetic": 1
+        },
+        "venues": {
+          "real": 2,
+          "mixed": 5,
+          "synthetic": 4
+        },
+        "events": {
+          "real": 78,
+          "mixed": 35,
+          "synthetic": 17
+        },
+        "members": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 82
+        },
+        "memberships": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 95
+        },
+        "rsvps": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 1407
+        },
+        "posts": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 211
+        },
+        "sheets": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 7
+        },
+        "swaps": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2
+        },
+        "deliveries": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 374
+        },
+        "mail.messages": {
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 21
+        }
+      },
+      "events_by_month": {
+        "real": {
+          "2025-01": 2,
+          "2025-02": 5,
+          "2025-03": 2,
+          "2025-04": 7,
+          "2025-05": 3,
+          "2025-06": 2,
+          "2025-07": 5,
+          "2025-08": 3,
+          "2025-09": 1,
+          "2025-10": 4,
+          "2025-11": 3,
+          "2025-12": 3,
+          "2026-01": 4,
+          "2026-02": 4,
+          "2026-03": 3,
+          "2026-04": 6,
+          "2026-05": 3,
+          "2026-06": 3,
+          "2026-07": 4,
+          "2026-08": 3,
+          "2026-09": 1,
+          "2026-10": 4,
+          "2026-11": 3,
+          "2026-12": 0
+        },
+        "mixed": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 2,
+          "2025-04": 0,
+          "2025-05": 1,
+          "2025-06": 4,
+          "2025-07": 1,
+          "2025-08": 2,
+          "2025-09": 5,
+          "2025-10": 1,
+          "2025-11": 2,
+          "2025-12": 1,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 3,
+          "2026-04": 0,
+          "2026-05": 2,
+          "2026-06": 2,
+          "2026-07": 1,
+          "2026-08": 1,
+          "2026-09": 4,
+          "2026-10": 2,
+          "2026-11": 1,
+          "2026-12": 0
+        },
+        "synthetic": {
+          "2025-01": 0,
+          "2025-02": 1,
+          "2025-03": 1,
+          "2025-04": 1,
+          "2025-05": 0,
+          "2025-06": 1,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 1,
+          "2025-11": 0,
+          "2025-12": 1,
+          "2026-01": 0,
+          "2026-02": 1,
+          "2026-03": 0,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 1,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 1,
+          "2026-11": 0,
+          "2026-12": 0
+        }
+      },
+      "past_events_in_window": {
+        "real": 78,
+        "mixed": 35,
+        "synthetic": 9
+      },
+      "sources_used": {
+        "portland-parks-class-listing": {
+          "groups": 1,
+          "venues": 2,
+          "events": 91
+        },
+        "portland-parks-events": {
+          "groups": 1,
+          "venues": 1,
+          "events": 11
+        },
+        "portland-transportation-events": {
+          "groups": 1,
+          "venues": 4,
+          "events": 10
+        },
+        "cambridge-open-data-2026": {
+          "groups": 0,
+          "venues": 0,
+          "events": 1
+        }
+      },
+      "provenance": {
+        "real": {
+          "records": 80,
+          "distinct_dates": 80,
+          "records_by_month": {
+            "2025-01": 4,
+            "2025-02": 5,
+            "2025-03": 2,
+            "2025-04": 7,
+            "2025-05": 3,
+            "2025-06": 2,
+            "2025-07": 5,
+            "2025-08": 3,
+            "2025-09": 1,
+            "2025-10": 4,
+            "2025-11": 3,
+            "2025-12": 3,
+            "2026-01": 4,
+            "2026-02": 4,
+            "2026-03": 3,
+            "2026-04": 6,
+            "2026-05": 3,
+            "2026-06": 3,
+            "2026-07": 4,
+            "2026-08": 3,
+            "2026-09": 1,
+            "2026-10": 4,
+            "2026-11": 3,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "groups/g-choir",
+              "field": "created_at",
+              "date": "2025-01-09"
+            },
+            {
+              "record": "groups/g-cycling",
+              "field": "created_at",
+              "date": "2025-01-14"
+            },
+            {
+              "record": "events/e-0151",
+              "field": "start",
+              "date": "2025-01-21"
+            },
+            {
+              "record": "events/e-0152",
+              "field": "start",
+              "date": "2025-01-28"
+            },
+            {
+              "record": "events/e-0153",
+              "field": "start",
+              "date": "2025-02-04"
+            },
+            {
+              "record": "events/e-0155",
+              "field": "start",
+              "date": "2025-02-11"
+            },
+            {
+              "record": "events/e-0156",
+              "field": "start",
+              "date": "2025-02-18"
+            },
+            {
+              "record": "events/e-0157",
+              "field": "start",
+              "date": "2025-02-22"
+            },
+            {
+              "record": "events/e-0158",
+              "field": "start",
+              "date": "2025-02-25"
+            },
+            {
+              "record": "events/e-0159",
+              "field": "start",
+              "date": "2025-03-04"
+            },
+            {
+              "record": "events/e-0160",
+              "field": "start",
+              "date": "2025-03-11"
+            },
+            {
+              "record": "events/e-0163",
+              "field": "start",
+              "date": "2025-04-19"
+            },
+            {
+              "record": "events/e-0165",
+              "field": "start",
+              "date": "2025-04-01"
+            },
+            {
+              "record": "events/e-0166",
+              "field": "start",
+              "date": "2025-04-08"
+            },
+            {
+              "record": "events/e-0167",
+              "field": "start",
+              "date": "2025-04-15"
+            },
+            {
+              "record": "events/e-0168",
+              "field": "start",
+              "date": "2025-04-12"
+            },
+            {
+              "record": "events/e-0169",
+              "field": "start",
+              "date": "2025-04-22"
+            },
+            {
+              "record": "events/e-0171",
+              "field": "start",
+              "date": "2025-04-29"
+            },
+            {
+              "record": "events/e-0172",
+              "field": "start",
+              "date": "2025-05-06"
+            },
+            {
+              "record": "events/e-0174",
+              "field": "start",
+              "date": "2025-05-20"
+            },
+            {
+              "record": "events/e-0175",
+              "field": "start",
+              "date": "2025-05-27"
+            },
+            {
+              "record": "events/e-0177",
+              "field": "start",
+              "date": "2025-06-03"
+            },
+            {
+              "record": "events/e-0181",
+              "field": "start",
+              "date": "2025-06-24"
+            },
+            {
+              "record": "events/e-0183",
+              "field": "start",
+              "date": "2025-07-01"
+            },
+            {
+              "record": "events/e-0184",
+              "field": "start",
+              "date": "2025-07-08"
+            },
+            {
+              "record": "events/e-0186",
+              "field": "start",
+              "date": "2025-07-15"
+            },
+            {
+              "record": "events/e-0187",
+              "field": "start",
+              "date": "2025-07-22"
+            },
+            {
+              "record": "events/e-0188",
+              "field": "start",
+              "date": "2025-07-29"
+            },
+            {
+              "record": "events/e-0189",
+              "field": "start",
+              "date": "2025-08-05"
+            },
+            {
+              "record": "events/e-0190",
+              "field": "start",
+              "date": "2025-08-12"
+            },
+            {
+              "record": "events/e-0192",
+              "field": "start",
+              "date": "2025-08-19"
+            },
+            {
+              "record": "events/e-0199",
+              "field": "start",
+              "date": "2025-09-30"
+            },
+            {
+              "record": "events/e-0201",
+              "field": "start",
+              "date": "2025-11-01"
+            },
+            {
+              "record": "events/e-0202",
+              "field": "start",
+              "date": "2025-10-07"
+            },
+            {
+              "record": "events/e-0203",
+              "field": "start",
+              "date": "2025-10-14"
+            },
+            {
+              "record": "events/e-0204",
+              "field": "start",
+              "date": "2025-10-21"
+            },
+            {
+              "record": "events/e-0206",
+              "field": "start",
+              "date": "2025-10-28"
+            },
+            {
+              "record": "events/e-0207",
+              "field": "start",
+              "date": "2025-11-04"
+            },
+            {
+              "record": "events/e-0209",
+              "field": "start",
+              "date": "2025-11-18"
+            },
+            {
+              "record": "events/e-0211",
+              "field": "start",
+              "date": "2025-12-02"
+            },
+            {
+              "record": "events/e-0213",
+              "field": "start",
+              "date": "2025-12-09"
+            },
+            {
+              "record": "events/e-0214",
+              "field": "start",
+              "date": "2025-12-16"
+            },
+            {
+              "record": "events/e-0216",
+              "field": "start",
+              "date": "2026-01-06"
+            },
+            {
+              "record": "events/e-0217",
+              "field": "start",
+              "date": "2026-01-13"
+            },
+            {
+              "record": "events/e-0218",
+              "field": "start",
+              "date": "2026-01-20"
+            },
+            {
+              "record": "events/e-0219",
+              "field": "start",
+              "date": "2026-01-27"
+            },
+            {
+              "record": "events/e-0220",
+              "field": "start",
+              "date": "2026-02-03"
+            },
+            {
+              "record": "events/e-0222",
+              "field": "start",
+              "date": "2026-02-10"
+            },
+            {
+              "record": "events/e-0223",
+              "field": "start",
+              "date": "2026-02-17"
+            },
+            {
+              "record": "events/e-0224",
+              "field": "start",
+              "date": "2026-02-24"
+            },
+            {
+              "record": "events/e-0225",
+              "field": "start",
+              "date": "2026-03-03"
+            },
+            {
+              "record": "events/e-0226",
+              "field": "start",
+              "date": "2026-03-10"
+            },
+            {
+              "record": "events/e-0229",
+              "field": "start",
+              "date": "2026-04-11"
+            },
+            {
+              "record": "events/e-0231",
+              "field": "start",
+              "date": "2026-03-31"
+            },
+            {
+              "record": "events/e-0232",
+              "field": "start",
+              "date": "2026-04-07"
+            },
+            {
+              "record": "events/e-0233",
+              "field": "start",
+              "date": "2026-04-14"
+            },
+            {
+              "record": "events/e-0234",
+              "field": "start",
+              "date": "2026-04-18"
+            },
+            {
+              "record": "events/e-0235",
+              "field": "start",
+              "date": "2026-04-21"
+            },
+            {
+              "record": "events/e-0236",
+              "field": "start",
+              "date": "2026-04-28"
+            },
+            {
+              "record": "events/e-0237",
+              "field": "start",
+              "date": "2026-05-05"
+            },
+            {
+              "record": "events/e-0239",
+              "field": "start",
+              "date": "2026-05-19"
+            },
+            {
+              "record": "events/e-0240",
+              "field": "start",
+              "date": "2026-05-26"
+            },
+            {
+              "record": "events/e-0241",
+              "field": "start",
+              "date": "2026-06-02"
+            },
+            {
+              "record": "events/e-0245",
+              "field": "start",
+              "date": "2026-06-23"
+            },
+            {
+              "record": "events/e-0247",
+              "field": "start",
+              "date": "2026-06-30"
+            },
+            {
+              "record": "events/e-0248",
+              "field": "start",
+              "date": "2026-07-07"
+            },
+            {
+              "record": "events/e-0250",
+              "field": "start",
+              "date": "2026-07-14"
+            },
+            {
+              "record": "events/e-0251",
+              "field": "start",
+              "date": "2026-07-21"
+            },
+            {
+              "record": "events/e-0252",
+              "field": "start",
+              "date": "2026-07-28"
+            },
+            {
+              "record": "events/e-0253",
+              "field": "start",
+              "date": "2026-08-04"
+            },
+            {
+              "record": "events/e-0254",
+              "field": "start",
+              "date": "2026-08-11"
+            },
+            {
+              "record": "events/e-0255",
+              "field": "start",
+              "date": "2026-08-18"
+            },
+            {
+              "record": "events/e-0260",
+              "field": "start",
+              "date": "2026-10-03"
+            },
+            {
+              "record": "events/e-0262",
+              "field": "start",
+              "date": "2026-09-29"
+            },
+            {
+              "record": "events/e-0264",
+              "field": "start",
+              "date": "2026-10-06"
+            },
+            {
+              "record": "events/e-0266",
+              "field": "start",
+              "date": "2026-10-20"
+            },
+            {
+              "record": "events/e-0268",
+              "field": "start",
+              "date": "2026-10-27"
+            },
+            {
+              "record": "events/e-0269",
+              "field": "start",
+              "date": "2026-11-03"
+            },
+            {
+              "record": "events/e-0270",
+              "field": "start",
+              "date": "2026-11-10"
+            },
+            {
+              "record": "events/e-0271",
+              "field": "start",
+              "date": "2026-11-17"
+            }
+          ]
+        },
+        "mixed": {
+          "records": 36,
+          "distinct_dates": 35,
+          "records_by_month": {
+            "2025-01": 1,
+            "2025-02": 0,
+            "2025-03": 2,
+            "2025-04": 0,
+            "2025-05": 1,
+            "2025-06": 4,
+            "2025-07": 1,
+            "2025-08": 2,
+            "2025-09": 5,
+            "2025-10": 1,
+            "2025-11": 2,
+            "2025-12": 1,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 3,
+            "2026-04": 0,
+            "2026-05": 2,
+            "2026-06": 2,
+            "2026-07": 1,
+            "2026-08": 1,
+            "2026-09": 4,
+            "2026-10": 2,
+            "2026-11": 1,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "groups/g-dogpark",
+              "field": "created_at",
+              "date": "2025-01-11"
+            },
+            {
+              "record": "events/e-0162",
+              "field": "start",
+              "date": "2025-03-18"
+            },
+            {
+              "record": "events/e-0164",
+              "field": "start",
+              "date": "2025-03-25"
+            },
+            {
+              "record": "events/e-0173",
+              "field": "start",
+              "date": "2025-05-02"
+            },
+            {
+              "record": "events/e-0176",
+              "field": "start",
+              "date": "2025-06-03"
+            },
+            {
+              "record": "events/e-0178",
+              "field": "start",
+              "date": "2025-06-10"
+            },
+            {
+              "record": "events/e-0179",
+              "field": "start",
+              "date": "2025-06-17"
+            },
+            {
+              "record": "events/e-0180",
+              "field": "start",
+              "date": "2025-06-26"
+            },
+            {
+              "record": "events/e-0185",
+              "field": "start",
+              "date": "2025-07-20"
+            },
+            {
+              "record": "events/e-0191",
+              "field": "start",
+              "date": "2025-08-13"
+            },
+            {
+              "record": "events/e-0193",
+              "field": "start",
+              "date": "2025-08-26"
+            },
+            {
+              "record": "events/e-0194",
+              "field": "start",
+              "date": "2025-09-02"
+            },
+            {
+              "record": "events/e-0195",
+              "field": "start",
+              "date": "2025-09-09"
+            },
+            {
+              "record": "events/e-0196",
+              "field": "start",
+              "date": "2025-09-04"
+            },
+            {
+              "record": "events/e-0197",
+              "field": "start",
+              "date": "2025-09-16"
+            },
+            {
+              "record": "events/e-0198",
+              "field": "start",
+              "date": "2025-09-23"
+            },
+            {
+              "record": "events/e-0205",
+              "field": "start",
+              "date": "2025-10-19"
+            },
+            {
+              "record": "events/e-0208",
+              "field": "start",
+              "date": "2025-11-11"
+            },
+            {
+              "record": "events/e-0210",
+              "field": "start",
+              "date": "2025-11-25"
+            },
+            {
+              "record": "events/e-0215",
+              "field": "start",
+              "date": "2025-12-06"
+            },
+            {
+              "record": "events/e-0227",
+              "field": "start",
+              "date": "2026-03-08"
+            },
+            {
+              "record": "events/e-0228",
+              "field": "start",
+              "date": "2026-03-17"
+            },
+            {
+              "record": "events/e-0230",
+              "field": "start",
+              "date": "2026-03-24"
+            },
+            {
+              "record": "events/e-0238",
+              "field": "start",
+              "date": "2026-05-09"
+            },
+            {
+              "record": "events/e-0242",
+              "field": "start",
+              "date": "2026-06-09"
+            },
+            {
+              "record": "events/e-0243",
+              "field": "start",
+              "date": "2026-05-09"
+            },
+            {
+              "record": "events/e-0244",
+              "field": "start",
+              "date": "2026-06-16"
+            },
+            {
+              "record": "events/e-0249",
+              "field": "start",
+              "date": "2026-07-19"
+            },
+            {
+              "record": "events/e-0256",
+              "field": "start",
+              "date": "2026-08-25"
+            },
+            {
+              "record": "events/e-0257",
+              "field": "start",
+              "date": "2026-09-01"
+            },
+            {
+              "record": "events/e-0258",
+              "field": "start",
+              "date": "2026-09-12"
+            },
+            {
+              "record": "events/e-0259",
+              "field": "start",
+              "date": "2026-09-15"
+            },
+            {
+              "record": "events/e-0261",
+              "field": "start",
+              "date": "2026-09-22"
+            },
+            {
+              "record": "events/e-0265",
+              "field": "start",
+              "date": "2026-10-13"
+            },
+            {
+              "record": "events/e-0267",
+              "field": "start",
+              "date": "2026-10-24"
+            },
+            {
+              "record": "events/e-0290",
+              "field": "start",
+              "date": "2026-11-08"
+            }
+          ]
+        },
+        "synthetic": {
+          "records": 2468,
+          "distinct_dates": 605,
+          "records_by_month": {
+            "2025-01": 113,
+            "2025-02": 42,
+            "2025-03": 48,
+            "2025-04": 56,
+            "2025-05": 57,
+            "2025-06": 64,
+            "2025-07": 71,
+            "2025-08": 84,
+            "2025-09": 77,
+            "2025-10": 94,
+            "2025-11": 113,
+            "2025-12": 63,
+            "2026-01": 84,
+            "2026-02": 89,
+            "2026-03": 118,
+            "2026-04": 130,
+            "2026-05": 84,
+            "2026-06": 110,
+            "2026-07": 102,
+            "2026-08": 94,
+            "2026-09": 109,
+            "2026-10": 255,
+            "2026-11": 411,
+            "2026-12": 0
+          }
+        }
+      },
+      "files": {
+        "seed": "fixtures/hillcrest.json",
+        "seed_sha256": "daf1f70c0440906c1b5b8806f63a1a43a92a6c6d19f7477e2d2270f8ed63b6bf",
+        "binding": "fixtures/hillcrest.binding.json",
+        "binding_sha256": "f9a2acc7e4e5816e631c9ae7d08698b2957f9e467dc16601bbb242ba9312b491",
+        "mail_seed": "fixtures/mail/hillcrest.json",
+        "mail_seed_sha256": "e76503da2573e0d8ab24db78d117e7a3c049d770909d84db5ed4d9af63feafee",
+        "scenario": "examples/scenarios/hillcrest.json",
+        "scenario_sha256": "a148a87f2b926e601d40ae15f069723c6e36f7d4ec862613556ca00013b6c38a"
+      },
+      "group_time_zone": "America/Los_Angeles",
+      "clock": "2026-11-18T09:00:00-08:00",
+      "dated_records_total": 2592,
+      "history_records_in_window": 2584,
+      "history_records_out_of_window": 0,
+      "distinct_dates": 611,
+      "earliest": "2025-01-06",
+      "latest": "2026-11-17",
+      "distinct_dates_in_group_time_zone": {
+        "zone": "America/Los_Angeles",
+        "count": 616
+      },
+      "by_collection": {
+        "groups.created_at": {
+          "records": 4,
+          "distinct_dates": 4
+        },
+        "members.created_at": {
+          "records": 82,
+          "distinct_dates": 11
+        },
+        "memberships.revisions[].at": {
+          "records": 106,
+          "distinct_dates": 96
+        },
+        "events.start": {
+          "records": 122,
+          "distinct_dates": 118
+        },
+        "events.revisions[].at": {
+          "records": 133,
+          "distinct_dates": 128
+        },
+        "rsvps.revisions[].at": {
+          "records": 1518,
+          "distinct_dates": 514
+        },
+        "posts.revisions[].at": {
+          "records": 221,
+          "distinct_dates": 166
+        },
+        "swaps.proposed_at": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "swaps.decided_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "deliveries.at": {
+          "records": 374,
+          "distinct_dates": 15
+        },
+        "mail.messages.received_at": {
+          "records": 21,
+          "distinct_dates": 16
+        }
+      },
+      "months": {
+        "2025-01": 22,
+        "2025-02": 22,
+        "2025-03": 27,
+        "2025-04": 26,
+        "2025-05": 24,
+        "2025-06": 27,
+        "2025-07": 26,
+        "2025-08": 28,
+        "2025-09": 27,
+        "2025-10": 30,
+        "2025-11": 30,
+        "2025-12": 21,
+        "2026-01": 30,
+        "2026-02": 26,
+        "2026-03": 27,
+        "2026-04": 29,
+        "2026-05": 28,
+        "2026-06": 27,
+        "2026-07": 29,
+        "2026-08": 29,
+        "2026-09": 29,
+        "2026-10": 30,
+        "2026-11": 17,
+        "2026-12": 0
+      },
+      "empty_months": [
+        "2026-12"
+      ],
+      "scheduled_after_clock": {
+        "records": 8,
+        "distinct_dates": 8,
+        "months": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 3,
+          "2026-12": 5
+        }
+      },
+      "scenario_events": {
+        "count": 17,
+        "in_window": 17,
+        "first": "2026-11-18T12:00:00-08:00",
+        "last": "2026-11-30T09:00:00-08:00"
+      }
+    }
+  ],
+  "real_anchor": {
+    "source_id": "cambridge-open-data-2026",
+    "kind": "real (input of the generator, not loaded as is)",
+    "file": "scripts/fixtures/real/cambridge-events-2026.json",
+    "sha256": "38917b354542bac50f465539d7f5a3980cdca0223bc0fad1b459abe124a455c0",
+    "license": "ODC-PDDL-1.0",
+    "collected_at": "2026-12-06T04:31:37Z",
+    "uri": "https://data.cambridgema.gov/d/iwpg-n8qi",
+    "datasets": [
+      {
+        "id": "cambridge-block-party-permits",
+        "dataset_url": "https://data.cambridgema.gov/d/i2em-9w6g",
+        "license_url": "https://opendatacommons.org/licenses/pddl/1-0/",
+        "raw_response_sha256": "e30a4d16d229be5d74e7f024c21ebe2c40ce8a8cc47caf0dd06168d2a67554d7"
+      },
+      {
+        "id": "cambridge-one-day-entertainment-licenses",
+        "dataset_url": "https://data.cambridgema.gov/d/iwpg-n8qi",
+        "license_url": "https://opendatacommons.org/licenses/pddl/1-0/",
+        "raw_response_sha256": "321af170ae968017fcb03a57f2b314831941dae5e322b7afbb98cc85a9c956d9"
+      }
+    ],
+    "records": 111,
+    "records_by_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 29,
+      "2026-10": 64,
+      "2026-11": 18,
+      "2026-12": 0
+    },
+    "distinct_dates": 34,
+    "used_by_fixtures": [
+      {
+        "source_id": "maple-street",
+        "record": "events/e-0111"
+      },
+      {
+        "source_id": "maple-street",
+        "record": "events/e-0112"
+      },
+      {
+        "source_id": "maple-street",
+        "record": "events/e-0113"
+      },
+      {
+        "source_id": "hillcrest",
+        "record": "events/e-0290"
+      }
+    ]
+  },
+  "real_listings": {
+    "file": "scripts/fixtures/real/listings.json",
+    "sha256": "20ff5a0cf8997f53db5074c86292318c55bd9d4496949d72c762cb2a78ec3b44",
+    "provenance": "scripts/fixtures/real/provenance.json",
+    "provenance_sha256": "bcf21ba766caf24f082479d033645d1b17f5e8946eef89fc9499e6c6b792919d",
+    "sources": [
+      {
+        "source_id": "nyc-permitted-events",
+        "city": "New York City (Brooklyn)",
+        "uri": "https://data.cityofnewyork.us/d/bkfu-528j",
+        "license": "NYC Open Data: public data made available under the NYC Open Data Law (Local Law 11 of 2012) and the NYC.gov Terms of Use (https://www.nyc.gov/main/terms-of-use); no licence fee or registration.",
+        "collected_at": "2026-12-10T06:33:21Z",
+        "raw_files": 2,
+        "raw_bytes": 5008967,
+        "used": {
+          "maple-street": {
+            "groups": 4,
+            "venues": 17,
+            "events": 26
+          }
+        }
+      },
+      {
+        "source_id": "nyc-permitted-events-wayback",
+        "city": "New York City (Brooklyn)",
+        "uri": "https://data.cityofnewyork.us/d/tvpp-9vvx",
+        "license": "NYC Open Data, as above; read through the Wayback Machine (https://web.archive.org), whose snapshots are public.",
+        "collected_at": "2026-12-10T07:57:00Z",
+        "raw_files": 2,
+        "raw_bytes": 468767,
+        "used": {
+          "maple-street": {
+            "groups": 0,
+            "venues": 0,
+            "events": 2
+          }
+        }
+      },
+      {
+        "source_id": "nyc-parks-public-programs",
+        "city": "New York City (Brooklyn)",
+        "uri": "https://data.cityofnewyork.us/d/6v4b-5gp4",
+        "license": "NYC Open Data: as above.",
+        "collected_at": "2026-12-10T06:33:42Z",
+        "raw_files": 1,
+        "raw_bytes": 808691,
+        "used": {}
+      },
+      {
+        "source_id": "chicago-park-district-permits",
+        "city": "Chicago",
+        "uri": "https://data.cityofchicago.org/d/pk66-w54g",
+        "license": "City of Chicago Data Portal Terms of Use (https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html): data provided for public use without charge.",
+        "collected_at": "2026-12-10T06:32:52Z",
+        "raw_files": 1,
+        "raw_bytes": 22812794,
+        "used": {}
+      },
+      {
+        "source_id": "chicago-programs",
+        "city": "Chicago",
+        "uri": "https://data.cityofchicago.org/d/w22p-bfyb",
+        "license": "City of Chicago Data Portal Terms of Use, as above.",
+        "collected_at": "2026-12-10T07:44:12Z",
+        "raw_files": 2,
+        "raw_bytes": 45813688,
+        "used": {
+          "riverside": {
+            "groups": 3,
+            "venues": 7,
+            "events": 31
+          }
+        }
+      },
+      {
+        "source_id": "portland-parks-events",
+        "city": "Portland, Oregon",
+        "uri": "https://www.portland.gov/parks/events/past",
+        "license": "City of Portland public web pages (https://www.portland.gov/help/about/terms). Only facts are kept (date, local start and end, label); no text is copied. robots.txt allows the listing pages (Crawl-delay 2; pages fetched 3 seconds apart).",
+        "collected_at": "2026-12-10T06:40:29Z",
+        "raw_files": 37,
+        "raw_bytes": 3820163,
+        "used": {
+          "hillcrest": {
+            "groups": 1,
+            "venues": 1,
+            "events": 11
+          }
+        }
+      },
+      {
+        "source_id": "portland-transportation-events",
+        "city": "Portland, Oregon",
+        "uri": "https://www.portland.gov/transportation/events/past",
+        "license": "As portland-parks-events.",
+        "collected_at": "2026-12-10T06:43:54Z",
+        "raw_files": 9,
+        "raw_bytes": 943156,
+        "used": {
+          "hillcrest": {
+            "groups": 1,
+            "venues": 4,
+            "events": 10
+          }
+        }
+      },
+      {
+        "source_id": "portland-parks-class-listing",
+        "city": "Portland, Oregon",
+        "uri": "https://anc.apm.activecommunities.com/portlandparks/activity/search?onlineSiteId=0&activity_keyword=community%20chorus",
+        "license": "As portland-parks-events. Public activity pages, no account; the site's robots.txt is empty. Requests were sent one at a time, at least 1.5 seconds apart.",
+        "collected_at": "2026-12-10T06:46:14Z",
+        "raw_files": 21,
+        "raw_bytes": 60723,
+        "used": {
+          "hillcrest": {
+            "groups": 1,
+            "venues": 2,
+            "events": 91
+          }
+        }
+      }
+    ]
+  },
+  "by_kind_all_fixtures": {
+    "groups": {
+      "real": 5,
+      "mixed": 5,
+      "synthetic": 1
+    },
+    "venues": {
+      "real": 9,
+      "mixed": 22,
+      "synthetic": 13
+    },
+    "events": {
+      "real": 99,
+      "mixed": 76,
+      "synthetic": 34
+    },
+    "members": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 216
+    },
+    "memberships": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 266
+    },
+    "rsvps": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 2212
+    },
+    "posts": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 566
+    },
+    "sheets": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 20
+    },
+    "swaps": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 6
+    },
+    "deliveries": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 1161
+    },
+    "mail.messages": {
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 77
+    }
+  },
+  "global": {
+    "records_by_provenance_and_month": {
+      "real": {
+        "2025-01": 7,
+        "2025-02": 5,
+        "2025-03": 3,
+        "2025-04": 10,
+        "2025-05": 4,
+        "2025-06": 3,
+        "2025-07": 5,
+        "2025-08": 6,
+        "2025-09": 1,
+        "2025-10": 5,
+        "2025-11": 3,
+        "2025-12": 5,
+        "2026-01": 6,
+        "2026-02": 4,
+        "2026-03": 7,
+        "2026-04": 6,
+        "2026-05": 3,
+        "2026-06": 5,
+        "2026-07": 4,
+        "2026-08": 3,
+        "2026-09": 1,
+        "2026-10": 4,
+        "2026-11": 4,
+        "2026-12": 0
+      },
+      "mixed": {
+        "2025-01": 5,
+        "2025-02": 3,
+        "2025-03": 3,
+        "2025-04": 3,
+        "2025-05": 3,
+        "2025-06": 8,
+        "2025-07": 3,
+        "2025-08": 4,
+        "2025-09": 6,
+        "2025-10": 7,
+        "2025-11": 3,
+        "2025-12": 2,
+        "2026-01": 1,
+        "2026-02": 2,
+        "2026-03": 5,
+        "2026-04": 1,
+        "2026-05": 3,
+        "2026-06": 3,
+        "2026-07": 2,
+        "2026-08": 1,
+        "2026-09": 5,
+        "2026-10": 6,
+        "2026-11": 2,
+        "2026-12": 0
+      },
+      "synthetic": {
+        "2025-01": 220,
+        "2025-02": 113,
+        "2025-03": 103,
+        "2025-04": 142,
+        "2025-05": 148,
+        "2025-06": 107,
+        "2025-07": 115,
+        "2025-08": 161,
+        "2025-09": 175,
+        "2025-10": 156,
+        "2025-11": 172,
+        "2025-12": 149,
+        "2026-01": 155,
+        "2026-02": 152,
+        "2026-03": 426,
+        "2026-04": 427,
+        "2026-05": 132,
+        "2026-06": 146,
+        "2026-07": 131,
+        "2026-08": 108,
+        "2026-09": 164,
+        "2026-10": 369,
+        "2026-11": 442,
+        "2026-12": 21
+      }
+    },
+    "distinct_dates": 692,
+    "earliest": "2025-01-04",
+    "latest": "2026-12-31",
+    "months": {
+      "2025-01": 27,
+      "2025-02": 28,
+      "2025-03": 31,
+      "2025-04": 29,
+      "2025-05": 30,
+      "2025-06": 29,
+      "2025-07": 30,
+      "2025-08": 30,
+      "2025-09": 29,
+      "2025-10": 31,
+      "2025-11": 30,
+      "2025-12": 30,
+      "2026-01": 31,
+      "2026-02": 28,
+      "2026-03": 31,
+      "2026-04": 30,
+      "2026-05": 30,
+      "2026-06": 30,
+      "2026-07": 30,
+      "2026-08": 30,
+      "2026-09": 30,
+      "2026-10": 31,
+      "2026-11": 21,
+      "2026-12": 16
+    },
+    "empty_months": []
+  }
+}

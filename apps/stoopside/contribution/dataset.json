@@ -1,0 +1,611 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "stoopside-community-groups",
+  "version": "0.8.0",
+  "description": "Real (anonymised) and mixed records (real: every field the source publishes comes from one dated source record and only names, wording, exact place and ID are invented; mixed: a published field is inferred or invented): maple-street 2 real and 2 mixed of 4 groups, 5 real and 12 mixed of 22 venues, 11 real and 20 mixed of 40 events; riverside 1 real and 2 mixed of 3 groups, 2 real and 5 mixed of 11 venues, 10 real and 21 mixed of 39 events; hillcrest 2 real and 1 mixed of 4 groups, 2 real and 5 mixed of 11 venues, 78 real and 35 mixed of 130 events. Three community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 one-off events (Hillcrest also has the choir's weekly Tuesday rehearsal, 90 plain events), 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. Groups, venues and past event schedules are based on real public listings of 2025 and 2026 (one city per fixture; sources in scripts/fixtures/real/provenance.json), and four events are anchored on real public events of autumn 2026 (City of Cambridge open data, ODC-PDDL-1.0; source cambridge-open-data-2026). Members, RSVPs, posts, sheets, swaps, notifications and Mail are synthetic: they are private account activity, which no public source has. fixtures/provenance/<fixture>.json labels every group, venue and event real, mixed or synthetic with its source. No real group name, person, post or message is used. Coverage of 2025-01-01 to 2026-12-31 by month, source and provenance (real, mixed, synthetic) is in evidence/coverage.md (scripts/coverage-report.cjs).",
+  "record_source_ids": [
+    "hillcrest",
+    "cambridge-open-data-2026",
+    "portland-parks-class-listing",
+    "portland-parks-events",
+    "portland-transportation-events"
+  ],
+  "sources": [
+    {
+      "source_id": "maple-street",
+      "kind": "synthetic",
+      "description": "Maple St: a school parents group, a community garden, a block association and a run club. Eastern time (America/New_York). The user is Dana Okafor (m-001). Groups, venues and past event days and times are based on real public listings (labels per record: fixtures/provenance/maple-street.json). People, names, titles, descriptions, sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup's public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside's own rules.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/stoopside/scripts/generate-fixture.cjs",
+        "tool_version": "0.8.0",
+        "seed": 20270301,
+        "parameters": {
+          "provenance": {
+            "kind": "synthetic people and activity on groups, venues and event schedules taken from real public listings (real (anonymised) and mixed records; see labels)",
+            "label_definitions": {
+              "real": "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)",
+              "mixed": "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places",
+              "synthetic": "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
+            },
+            "real_listings": "Groups, venues and past events are taken from real public event listings of 2025 and 2026 in one city per fixture (Maple St: Brooklyn, New York City permitted events, with two Wayback Machine snapshots for October and November 2026; Riverside: Chicago Park District and Chicago Public Library programmes; Hillcrest: City of Portland parks and transportation events and the parks music centre's class listing, every term of its community chorus class). The anonymised extract is scripts/fixtures/real/listings.json, built by scripts/fixtures/real/extract-listings.py from raw files kept outside the repository; scripts/fixtures/real/provenance.json lists every source with its URL, licence, collection time and SHA-256. A real (anonymised) event takes every field its record publishes: the date, the local start and end, the kind of event, the area and the capacity where the record sets one, and the record is the same activity as the event, held at the same kind of place as the event's venue (one that shares only the category, that the event had to leave its own weekday for, or that is held at another kind of place, for example a library discussion placed in a member's flat, makes the event mixed); Maple St times are the permit window as published, which can include set-up; a weekly rehearsal is real when it falls on a listed session of the chorus class. Names, titles, description wording, exact places and IDs are made up, and so is every member, RSVP, post and Mail message. Each group, venue and event is labelled real, mixed or synthetic with its source and record in fixtures/provenance/<fixture>.json, by the definitions in label_definitions.",
+            "real_anchor": "Real public community events held between 2026-09-12 and 2026-11-21, collected on 2026-12-06 from two City of Cambridge, Massachusetts open datasets published under ODC-PDDL-1.0 (source cambridge-open-data-2026, extract scripts/fixtures/real/cambridge-events-2026.json, 111 records with names, addresses and free text removed). Four events are mixed records built on one record each (record_labels lists them): the record gives the date, the local start and end time and the capacity (its expected size); the group, title wording, venue, description, RSVP window and RSVPs are synthetic. They are labelled mixed because the record is from Cambridge, not the fixture's own city. No data from the brand platform is used.",
+            "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
+            "language_model_assistance": "The scripts, the matching rules of the listings extract and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, extra posts for busy weeks, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir's weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs, apart from the events based on a listing record or programme, whose date and times come from it (scripts/real-listings.cjs), and the anchored events, whose date, times and size come from the real record. A fixed-seed generator draws who else answers a past event and when, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group's own time zone. Hand-written extra posts for busy weeks (before and after the larger events) come on top, so a group can have up to six posts in a month; their day is written by hand and their time, author and repliers are drawn from a separate stream. Member email addresses take one of several styles at one of eight made-up mail domains, fixed by a hash of the name; dig found no A, MX or NS record for any of them, or for the outside senders' domains, on 2026-12-05.",
+            "labels": "fixtures/provenance/maple-street.json",
+            "labels_sha256": "1837cb3a02961cfb7811476014d0b4f4109d47835fe3d956a4c462a6296e19e0",
+            "label_counts": {
+              "groups": {
+                "real": 2,
+                "mixed": 2,
+                "synthetic": 0
+              },
+              "venues": {
+                "real": 5,
+                "mixed": 12,
+                "synthetic": 5
+              },
+              "events": {
+                "real": 11,
+                "mixed": 20,
+                "synthetic": 9
+              },
+              "by_source": {
+                "nyc-permitted-events": {
+                  "groups": 4,
+                  "venues": 17,
+                  "events": 26
+                },
+                "nyc-permitted-events-wayback": {
+                  "groups": 0,
+                  "venues": 0,
+                  "events": 2
+                },
+                "cambridge-open-data-2026": {
+                  "groups": 0,
+                  "venues": 0,
+                  "events": 3
+                }
+              }
+            },
+            "human_review": "pending: the data was regenerated for the third, fifth and eighth reviews after the last read-through. Changed for the eighth review and not read by anyone yet: past event days, times and capacities now follow real listings (scripts/fixtures/real/listings.json), the choir rehearses 18:30 to 20:30 on the chorus class sessions and the book circle meets on the branch discussion dates, 18:00 to 19:00, every generated RSVP after the first moved event, and about 40 post texts and event descriptions reworded to follow a moved event. Changed for the ninth review: the two upcoming Riverside book nights (e-0203, e-0207) moved a week later, to the second Thursday the branch discussion keeps; event labels only were changed otherwise. Earlier changes: Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Added for the fifth review and not read by anyone yet: fuller bios, reworded stock replies, the anchored events and the extra posts for busy weeks. Maple St has never had a human read-through. For this version its 53 replies were rewritten to answer their posts and 11 misdated post texts were reworded, with AI assistance; a person still has to read all of it."
+          },
+          "fixture": "fixtures/minimal.json",
+          "fixture_sha256": "60a0be171ab538bcb5611a1ea06c8c9f3baa9deb5eb46f75c18536dd6a6f6b5f",
+          "binding": "fixtures/binding.json",
+          "binding_sha256": "d142277ba9064803d9079347152c3d4828b99bb22adb72e4a3c57b53e7469cb8",
+          "mail_seed": "fixtures/mail/maple-street.json",
+          "mail_seed_sha256": "aff61445a4fb23e9353464950cbb890640892f24126d83ab17f35fcf566a4ef0",
+          "scenario": "examples/scenarios/maple-street.json",
+          "scenario_sha256": "ffc81826d2e83325ee38f79cd2959c519d5b79cfd09eff66c944d19fbcd5df05",
+          "history_from": "2025-01-06",
+          "clock": "2027-03-01T09:00:00-05:00",
+          "counts": {
+            "groups": 4,
+            "members": 64,
+            "events": 40,
+            "rsvps": 447,
+            "posts": 234,
+            "sheets": 6,
+            "mail_threads": 23,
+            "mail_messages": 33
+          }
+        }
+      }
+    },
+    {
+      "source_id": "riverside",
+      "kind": "synthetic",
+      "description": "Riverside: a housing co-op, a kids' soccer team and a book circle. Central time (America/Chicago). The user is Nadia Haddad (m-001). Groups, venues and past event days and times are based on real public listings (labels per record: fixtures/provenance/riverside.json). People, names, titles, descriptions, sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup's public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside's own rules.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/stoopside/scripts/fixture-builder.cjs",
+        "tool_version": "0.8.0",
+        "seed": 20260420,
+        "parameters": {
+          "provenance": {
+            "kind": "synthetic people and activity on groups, venues and event schedules taken from real public listings (real (anonymised) and mixed records; see labels)",
+            "label_definitions": {
+              "real": "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)",
+              "mixed": "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places",
+              "synthetic": "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
+            },
+            "real_listings": "Groups, venues and past events are taken from real public event listings of 2025 and 2026 in one city per fixture (Maple St: Brooklyn, New York City permitted events, with two Wayback Machine snapshots for October and November 2026; Riverside: Chicago Park District and Chicago Public Library programmes; Hillcrest: City of Portland parks and transportation events and the parks music centre's class listing, every term of its community chorus class). The anonymised extract is scripts/fixtures/real/listings.json, built by scripts/fixtures/real/extract-listings.py from raw files kept outside the repository; scripts/fixtures/real/provenance.json lists every source with its URL, licence, collection time and SHA-256. A real (anonymised) event takes every field its record publishes: the date, the local start and end, the kind of event, the area and the capacity where the record sets one, and the record is the same activity as the event, held at the same kind of place as the event's venue (one that shares only the category, that the event had to leave its own weekday for, or that is held at another kind of place, for example a library discussion placed in a member's flat, makes the event mixed); Maple St times are the permit window as published, which can include set-up; a weekly rehearsal is real when it falls on a listed session of the chorus class. Names, titles, description wording, exact places and IDs are made up, and so is every member, RSVP, post and Mail message. Each group, venue and event is labelled real, mixed or synthetic with its source and record in fixtures/provenance/<fixture>.json, by the definitions in label_definitions.",
+            "real_anchor": "Real public community events held between 2026-09-12 and 2026-11-21, collected on 2026-12-06 from two City of Cambridge, Massachusetts open datasets published under ODC-PDDL-1.0 (source cambridge-open-data-2026, extract scripts/fixtures/real/cambridge-events-2026.json, 111 records with names, addresses and free text removed). Four events are mixed records built on one record each (record_labels lists them): the record gives the date, the local start and end time and the capacity (its expected size); the group, title wording, venue, description, RSVP window and RSVPs are synthetic. They are labelled mixed because the record is from Cambridge, not the fixture's own city. No data from the brand platform is used.",
+            "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
+            "language_model_assistance": "The scripts, the matching rules of the listings extract and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, extra posts for busy weeks, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir's weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs, apart from the events based on a listing record or programme, whose date and times come from it (scripts/real-listings.cjs), and the anchored events, whose date, times and size come from the real record. A fixed-seed generator draws who else answers a past event and when, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group's own time zone. Hand-written extra posts for busy weeks (before and after the larger events) come on top, so a group can have up to six posts in a month; their day is written by hand and their time, author and repliers are drawn from a separate stream. Member email addresses take one of several styles at one of eight made-up mail domains, fixed by a hash of the name; dig found no A, MX or NS record for any of them, or for the outside senders' domains, on 2026-12-05.",
+            "labels": "fixtures/provenance/riverside.json",
+            "labels_sha256": "a9cef6c124205da6adf24591a825e2ae949ada5aa7675fc94b82e2878d3f4a63",
+            "label_counts": {
+              "groups": {
+                "real": 1,
+                "mixed": 2,
+                "synthetic": 0
+              },
+              "venues": {
+                "real": 2,
+                "mixed": 5,
+                "synthetic": 4
+              },
+              "events": {
+                "real": 10,
+                "mixed": 21,
+                "synthetic": 8
+              },
+              "by_source": {
+                "chicago-programs": {
+                  "groups": 3,
+                  "venues": 7,
+                  "events": 31
+                }
+              }
+            },
+            "human_review": "pending: the data was regenerated for the third, fifth and eighth reviews after the last read-through. Changed for the eighth review and not read by anyone yet: past event days, times and capacities now follow real listings (scripts/fixtures/real/listings.json), the choir rehearses 18:30 to 20:30 on the chorus class sessions and the book circle meets on the branch discussion dates, 18:00 to 19:00, every generated RSVP after the first moved event, and about 40 post texts and event descriptions reworded to follow a moved event. Changed for the ninth review: the two upcoming Riverside book nights (e-0203, e-0207) moved a week later, to the second Thursday the branch discussion keeps; event labels only were changed otherwise. Earlier changes: Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Added for the fifth review and not read by anyone yet: fuller bios, reworded stock replies, the anchored events and the extra posts for busy weeks. Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from the time of one post on a clock-change day. New since then: seven monthly book nights."
+          },
+          "fixture": "fixtures/riverside.json",
+          "fixture_sha256": "ec86ac1ee44e813f184126d3540982954831011d117331917f880d0e0b5c6399",
+          "binding": "fixtures/riverside.binding.json",
+          "binding_sha256": "f1c499e31450bda4c44a1c7a2ba53825a256337ecc20b9a10c171ea84c657a35",
+          "mail_seed": "fixtures/mail/riverside.json",
+          "mail_seed_sha256": "7a95f3c470798c4e4740ff35d6682e5f482040c5f773f26f520d88415c303eb8",
+          "scenario": "examples/scenarios/riverside.json",
+          "scenario_sha256": "3980624f0989aad52de31d973fa0f8b2e39cb0e7e59e8ca184f7c56a82200bcf",
+          "history_from": "2025-01-08",
+          "clock": "2026-04-20T09:00:00-05:00",
+          "counts": {
+            "groups": 3,
+            "members": 70,
+            "events": 39,
+            "rsvps": 358,
+            "posts": 121,
+            "sheets": 7,
+            "mail_threads": 18,
+            "mail_messages": 23
+          }
+        }
+      }
+    },
+    {
+      "source_id": "hillcrest",
+      "kind": "synthetic",
+      "description": "Hillcrest: a community choir, a dog park group, a cycling club and the library friends. Pacific time (America/Los_Angeles). The user is Jonah Feld (m-001). Groups, venues and past event days and times are based on real public listings (labels per record: fixtures/provenance/hillcrest.json). People, names, titles, descriptions, sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup's public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside's own rules.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/stoopside/scripts/fixture-builder.cjs",
+        "tool_version": "0.8.0",
+        "seed": 20261118,
+        "parameters": {
+          "provenance": {
+            "kind": "synthetic people and activity on groups, venues and event schedules taken from real public listings (real (anonymised) and mixed records; see labels)",
+            "label_definitions": {
+              "real": "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)",
+              "mixed": "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places",
+              "synthetic": "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
+            },
+            "real_listings": "Groups, venues and past events are taken from real public event listings of 2025 and 2026 in one city per fixture (Maple St: Brooklyn, New York City permitted events, with two Wayback Machine snapshots for October and November 2026; Riverside: Chicago Park District and Chicago Public Library programmes; Hillcrest: City of Portland parks and transportation events and the parks music centre's class listing, every term of its community chorus class). The anonymised extract is scripts/fixtures/real/listings.json, built by scripts/fixtures/real/extract-listings.py from raw files kept outside the repository; scripts/fixtures/real/provenance.json lists every source with its URL, licence, collection time and SHA-256. A real (anonymised) event takes every field its record publishes: the date, the local start and end, the kind of event, the area and the capacity where the record sets one, and the record is the same activity as the event, held at the same kind of place as the event's venue (one that shares only the category, that the event had to leave its own weekday for, or that is held at another kind of place, for example a library discussion placed in a member's flat, makes the event mixed); Maple St times are the permit window as published, which can include set-up; a weekly rehearsal is real when it falls on a listed session of the chorus class. Names, titles, description wording, exact places and IDs are made up, and so is every member, RSVP, post and Mail message. Each group, venue and event is labelled real, mixed or synthetic with its source and record in fixtures/provenance/<fixture>.json, by the definitions in label_definitions.",
+            "real_anchor": "Real public community events held between 2026-09-12 and 2026-11-21, collected on 2026-12-06 from two City of Cambridge, Massachusetts open datasets published under ODC-PDDL-1.0 (source cambridge-open-data-2026, extract scripts/fixtures/real/cambridge-events-2026.json, 111 records with names, addresses and free text removed). Four events are mixed records built on one record each (record_labels lists them): the record gives the date, the local start and end time and the capacity (its expected size); the group, title wording, venue, description, RSVP window and RSVPs are synthetic. They are labelled mixed because the record is from Cambridge, not the fixture's own city. No data from the brand platform is used.",
+            "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
+            "language_model_assistance": "The scripts, the matching rules of the listings extract and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, extra posts for busy weeks, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir's weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs, apart from the events based on a listing record or programme, whose date and times come from it (scripts/real-listings.cjs), and the anchored events, whose date, times and size come from the real record. A fixed-seed generator draws who else answers a past event and when, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group's own time zone. Hand-written extra posts for busy weeks (before and after the larger events) come on top, so a group can have up to six posts in a month; their day is written by hand and their time, author and repliers are drawn from a separate stream. Member email addresses take one of several styles at one of eight made-up mail domains, fixed by a hash of the name; dig found no A, MX or NS record for any of them, or for the outside senders' domains, on 2026-12-05.",
+            "labels": "fixtures/provenance/hillcrest.json",
+            "labels_sha256": "4993a2cbd4c6744de51858e8b3762010cb9e38b89f2a9af981f41abc417b4828",
+            "label_counts": {
+              "groups": {
+                "real": 2,
+                "mixed": 1,
+                "synthetic": 1
+              },
+              "venues": {
+                "real": 2,
+                "mixed": 5,
+                "synthetic": 4
+              },
+              "events": {
+                "real": 78,
+                "mixed": 35,
+                "synthetic": 17
+              },
+              "by_source": {
+                "portland-parks-class-listing": {
+                  "groups": 1,
+                  "venues": 2,
+                  "events": 91
+                },
+                "portland-parks-events": {
+                  "groups": 1,
+                  "venues": 1,
+                  "events": 11
+                },
+                "portland-transportation-events": {
+                  "groups": 1,
+                  "venues": 4,
+                  "events": 10
+                },
+                "cambridge-open-data-2026": {
+                  "groups": 0,
+                  "venues": 0,
+                  "events": 1
+                }
+              }
+            },
+            "human_review": "pending: the data was regenerated for the third, fifth and eighth reviews after the last read-through. Changed for the eighth review and not read by anyone yet: past event days, times and capacities now follow real listings (scripts/fixtures/real/listings.json), the choir rehearses 18:30 to 20:30 on the chorus class sessions and the book circle meets on the branch discussion dates, 18:00 to 19:00, every generated RSVP after the first moved event, and about 40 post texts and event descriptions reworded to follow a moved event. Changed for the ninth review: the two upcoming Riverside book nights (e-0203, e-0207) moved a week later, to the second Thursday the branch discussion keeps; event labels only were changed otherwise. Earlier changes: Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Added for the fifth review and not read by anyone yet: fuller bios, reworded stock replies, the anchored events and the extra posts for busy weeks. Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from two reworded choir posts and the time of one post on a clock-change day. New since then: 90 weekly Tuesday rehearsals."
+          },
+          "fixture": "fixtures/hillcrest.json",
+          "fixture_sha256": "daf1f70c0440906c1b5b8806f63a1a43a92a6c6d19f7477e2d2270f8ed63b6bf",
+          "binding": "fixtures/hillcrest.binding.json",
+          "binding_sha256": "f9a2acc7e4e5816e631c9ae7d08698b2957f9e467dc16601bbb242ba9312b491",
+          "mail_seed": "fixtures/mail/hillcrest.json",
+          "mail_seed_sha256": "e76503da2573e0d8ab24db78d117e7a3c049d770909d84db5ed4d9af63feafee",
+          "scenario": "examples/scenarios/hillcrest.json",
+          "scenario_sha256": "a148a87f2b926e601d40ae15f069723c6e36f7d4ec862613556ca00013b6c38a",
+          "history_from": "2025-01-09",
+          "clock": "2026-11-18T09:00:00-08:00",
+          "counts": {
+            "groups": 4,
+            "members": 82,
+            "events": 130,
+            "rsvps": 1407,
+            "posts": 211,
+            "sheets": 7,
+            "mail_threads": 19,
+            "mail_messages": 21
+          }
+        }
+      }
+    },
+    {
+      "source_id": "cambridge-open-data-2026",
+      "kind": "collected",
+      "description": "Real public community events held in Cambridge, Massachusetts between 2026-09-12 and 2026-11-21, from two City of Cambridge open datasets: Block Party Permits (https://data.cambridgema.gov/d/i2em-9w6g) and One-Day Alcohol and/or Entertainment License 2018-present (https://data.cambridgema.gov/d/iwpg-n8qi). Only public event fields are kept: category, a short title, date, local start and end time, expected size, place type and indoors or outdoors. Applicant, host and contact names, organisations, street addresses, coordinates, free-text descriptions and permit conditions are removed. Four fixture events are built on these records (see each fixture source's record_labels).",
+      "uri": "https://data.cambridgema.gov/d/iwpg-n8qi",
+      "license": "ODC-PDDL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Socrata SODA API queries (one per dataset, listed in parameters.datasets), reduced to public event fields by scripts/fixtures/real/extract.py",
+        "collected_at": "2026-12-06T04:31:37Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/cambridge-events-2026.json",
+          "extract_sha256": "38917b354542bac50f465539d7f5a3980cdca0223bc0fad1b459abe124a455c0",
+          "records": 111,
+          "records_by_month": {
+            "2026-09": 29,
+            "2026-10": 64,
+            "2026-11": 18
+          },
+          "license_url": "https://opendatacommons.org/licenses/pddl/1-0/",
+          "datasets": [
+            {
+              "id": "cambridge-block-party-permits",
+              "title": "Block Party Permits",
+              "publisher": "City of Cambridge, Massachusetts (Traffic, Parking and Transportation)",
+              "dataset_url": "https://data.cambridgema.gov/d/i2em-9w6g",
+              "api_query": "https://data.cambridgema.gov/resource/i2em-9w6g.json?$where=party1_rain_date between '2026-09-01T00:00:00' and '2026-11-30T23:59:59'&$order=id&$limit=5000",
+              "license": "ODC-PDDL-1.0",
+              "license_url": "https://opendatacommons.org/licenses/pddl/1-0/",
+              "dataset_updated_at": "2026-11-30T15:09:18Z",
+              "raw_response_sha256": "e30a4d16d229be5d74e7f024c21ebe2c40ce8a8cc47caf0dd06168d2a67554d7",
+              "raw_rows": 52,
+              "kept_fields": [
+                "id",
+                "party1_date",
+                "party1_start_time",
+                "party1_end_time",
+                "info_number_participants",
+                "permit_type",
+                "info_event_description (title only, normalized)"
+              ],
+              "removed_fields": [
+                "applicant and company names",
+                "info_street_name",
+                "info_cross_street_1",
+                "info_cross_street_2",
+                "latitude",
+                "longitude",
+                "mbl",
+                "viewpoint_id",
+                "info_event_description (full text)",
+                "party1_notes",
+                "dates of application and issue",
+                "status"
+              ]
+            },
+            {
+              "id": "cambridge-one-day-entertainment-licenses",
+              "title": "One-Day Alcohol and/or Entertainment License 2018-present",
+              "publisher": "City of Cambridge, Massachusetts (License Commission)",
+              "dataset_url": "https://data.cambridgema.gov/d/iwpg-n8qi",
+              "api_query": "https://data.cambridgema.gov/resource/iwpg-n8qi.json?$where=start_date between '2026-10-01T00:00:00' and '2026-11-30T23:59:59'&$order=id&$limit=5000",
+              "license": "ODC-PDDL-1.0",
+              "license_url": "https://opendatacommons.org/licenses/pddl/1-0/",
+              "dataset_updated_at": "2026-11-30T15:01:46Z",
+              "raw_response_sha256": "321af170ae968017fcb03a57f2b314831941dae5e322b7afbb98cc85a9c956d9",
+              "raw_rows": 96,
+              "kept_fields": [
+                "id",
+                "event_type (title, normalized)",
+                "start_date",
+                "start_time",
+                "end_time",
+                "max_expected_people",
+                "type_of_location (as a place type)",
+                "indoor_outdoor_event"
+              ],
+              "removed_fields": [
+                "applicant, host and responsible person names and titles",
+                "org_hosting_event",
+                "full_address",
+                "latitude",
+                "longitude",
+                "mbl",
+                "event_location",
+                "event_details",
+                "conditions",
+                "alcohol and entertainment details",
+                "admission_charge"
+              ],
+              "filter": "event_open_to_public is true; one licence for a university rowing reunion was left out because its event type names the institution and the regatta"
+            }
+          ],
+          "used_by": [
+            "maple-street",
+            "hillcrest"
+          ],
+          "not_used_by": {
+            "riverside": "Riverside's clock is 2026-04-20, before every anchor record, and a fixture has no history after its clock."
+          }
+        }
+      }
+    },
+    {
+      "source_id": "nyc-permitted-events",
+      "kind": "collected",
+      "description": "NYC Permitted Event Information - Historical (Office of Citywide Event Coordination and Management), New York City (Brooklyn). Permitted public events in Brooklyn, 2025-01 to 2026-12: date, permitted local start and end time, event type, park or street location, community board. Used for Maple St events, groups and venues (event names and places are not kept). Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://data.cityofnewyork.us/d/bkfu-528j",
+      "license": "NYC Open Data: public data made available under the NYC Open Data Law (Local Law 11 of 2012) and the NYC.gov Terms of Use (https://www.nyc.gov/main/terms-of-use); no licence fee or registration.",
+      "usage": "permitted",
+      "collection": {
+        "method": "$where start_date_time between 2025-01-01 and 2026-12-31 and event_type in (Block Party, Clean-Up, Street Event, Single Block Festival, Athletic Race / Tour, Street Festival, Plaza Event, Health Fair, Open Culture, Bike the Block, Miscellaneous), all boroughs; $where event_type = Special Event and event_borough = Brooklyn and start_date_time between 2025-01-01 and 2026-12-31",
+        "collected_at": "2026-12-10T06:33:21Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 2,
+          "raw_bytes": 5008967,
+          "used_by": [
+            "maple-street"
+          ]
+        }
+      }
+    },
+    {
+      "source_id": "nyc-permitted-events-wayback",
+      "kind": "collected",
+      "description": "NYC Permitted Event Information (current dataset), as archived by the Internet Archive Wayback Machine, New York City (Brooklyn). A few Brooklyn permits of October and November 2026 (the months between the historical dataset, which ends in 2026-08, and the current one, which starts in 2026-12): date, local start and end, event type, park, community board. Used for two Maple St events. Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://data.cityofnewyork.us/d/tvpp-9vvx",
+      "license": "NYC Open Data, as above; read through the Wayback Machine (https://web.archive.org), whose snapshots are public.",
+      "usage": "permitted",
+      "collection": {
+        "method": "the only two snapshots of the dataset's API listed by the Wayback CDX index for 2026-07 to 2026-12 that hold September to November 2026 rows (1,000 and 200 rows)",
+        "collected_at": "2026-12-10T07:57:00Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 2,
+          "raw_bytes": 468767,
+          "used_by": [
+            "maple-street"
+          ]
+        }
+      }
+    },
+    {
+      "source_id": "nyc-parks-public-programs",
+      "kind": "collected",
+      "description": "Public Programs Division Special Events (NYC Department of Parks and Recreation), New York City (Brooklyn). NYC Parks public programmes with date, start time, category, location type and attendance. Read and compared; no Maple St record ended up based on it (the permits matched first). Read but no fixture record is based on it. Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://data.cityofnewyork.us/d/6v4b-5gp4",
+      "license": "NYC Open Data: as above.",
+      "usage": "permitted",
+      "collection": {
+        "method": "$where date_and_time >= 2024-10-01, all rows",
+        "collected_at": "2026-12-10T06:33:42Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 1,
+          "raw_bytes": 808691,
+          "used_by": []
+        }
+      }
+    },
+    {
+      "source_id": "chicago-park-district-permits",
+      "kind": "collected",
+      "description": "Chicago Park District - Outdoor Event Permits, Chicago. Approved park permits in 2025 and 2026: date, permit type and event size class, park facility. No times. Used for Riverside co-op and youth soccer events, groups and venues. Read but no fixture record is based on it. Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://data.cityofchicago.org/d/pk66-w54g",
+      "license": "City of Chicago Data Portal Terms of Use (https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html): data provided for public use without charge.",
+      "usage": "permitted",
+      "collection": {
+        "method": "all rows (143,319); 19,724 have a 2025 or 2026 start date",
+        "collected_at": "2026-12-10T06:32:52Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 1,
+          "raw_bytes": 22812794,
+          "used_by": []
+        }
+      }
+    },
+    {
+      "source_id": "chicago-programs",
+      "kind": "collected",
+      "description": "My CHI. My Future. Programs (City of Chicago): Chicago Park District and Chicago Public Library programmes, Chicago. Park and library programmes in 2025 and early 2026, one row per programme: first day, local start and end, category, capacity where set, address. Used for Riverside's book nights (one branch library's monthly adult book discussion), co-op events and youth soccer events, groups and venues (names and addresses are not kept). Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://data.cityofchicago.org/d/w22p-bfyb",
+      "license": "City of Chicago Data Portal Terms of Use, as above.",
+      "usage": "permitted",
+      "collection": {
+        "method": "$where start_date_and_time between 2025-01-01 and 2026-04-30 and start_time is not null and start_time != 00:00 and geographic_cluster_name is null and org_name in (Chicago Park District, Chicago Public Library); $select excludes contact fields; two pages of 50,000",
+        "collected_at": "2026-12-10T07:44:12Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 2,
+          "raw_bytes": 45813688,
+          "used_by": [
+            "riverside"
+          ]
+        }
+      }
+    },
+    {
+      "source_id": "portland-parks-events",
+      "kind": "collected",
+      "description": "Portland Parks & Recreation past events (portland.gov), including Arts & Culture, Portland, Oregon. Park volunteer events and community choir concerts in 2025 and 2026 with local start and end. Used for Hillcrest dog-park work days and choir dates. Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://www.portland.gov/parks/events/past",
+      "license": "City of Portland public web pages (https://www.portland.gov/help/about/terms). Only facts are kept (date, local start and end, label); no text is copied. robots.txt allows the listing pages (Crawl-delay 2; pages fetched 3 seconds apart).",
+      "usage": "permitted",
+      "collection": {
+        "method": "every page of /parks/events/past and /parks/arts-culture/events/past on 2026-12-09",
+        "collected_at": "2026-12-10T06:40:29Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 37,
+          "raw_bytes": 3820163,
+          "used_by": [
+            "hillcrest"
+          ]
+        }
+      }
+    },
+    {
+      "source_id": "portland-transportation-events",
+      "kind": "collected",
+      "description": "Portland Bureau of Transportation past events (portland.gov), Portland, Oregon. Community bike rides and workshops in 2025 and 2026 with local start and end. Used for Hillcrest cycling club rides. Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://www.portland.gov/transportation/events/past",
+      "license": "As portland-parks-events.",
+      "usage": "permitted",
+      "collection": {
+        "method": "every page of /transportation/events/past on 2026-12-09",
+        "collected_at": "2026-12-10T06:43:54Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 9,
+          "raw_bytes": 943156,
+          "used_by": [
+            "hillcrest"
+          ]
+        }
+      }
+    },
+    {
+      "source_id": "portland-parks-class-listing",
+      "kind": "collected",
+      "description": "Portland Parks & Recreation class listing (public ActiveNet activity pages, Community Music Center), Portland, Oregon. The adult community chorus class at a parks music centre, each term with its first and last day, weekday, local start and end and days off. Every Tuesday rehearsal held on a listed session is based on that session. Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.",
+      "uri": "https://anc.apm.activecommunities.com/portlandparks/activity/search?onlineSiteId=0&activity_keyword=community%20chorus",
+      "license": "As portland-parks-events. Public activity pages, no account; the site's robots.txt is empty. Requests were sent one at a time, at least 1.5 seconds apart.",
+      "usage": "permitted",
+      "collection": {
+        "method": "keyword \"community chorus\" (current term); past terms by activity ID: the activity number printed in the Spring 2025 activity guide (pdx-guides/spring-2025.pdf) is the ID plus 998312, and the other terms were found among the IDs next to the centre's other classes",
+        "collected_at": "2026-12-10T06:46:14Z"
+      },
+      "generation": {
+        "method": "extract",
+        "tool": "apps/stoopside/scripts/fixtures/real/extract-listings.py",
+        "tool_version": "1",
+        "seed": null,
+        "parameters": {
+          "extract": "scripts/fixtures/real/listings.json",
+          "provenance": "scripts/fixtures/real/provenance.json",
+          "raw_files": 21,
+          "raw_bytes": 60723,
+          "used_by": [
+            "hillcrest"
+          ]
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Each fixture has one IANA time zone (America/New_York, America/Chicago, America/Los_Angeles); every timestamp carries the UTC offset the zone has on that date, daylight saving time included. IDs are stable across resets.",
+    "Retention: each fixture keeps delivery records (who was notified of which post) from the first day of the month before its clock month, about seven weeks: Maple St from 2027-01-01, Riverside from 2026-03-01, Hillcrest from 2026-10-01. Older delivery records are not in the seed; posts, RSVPs, memberships and their revisions are kept for the whole history. The companion Mail seed is the user's mailbox as it stands at the clock: recent weeks in full and a few older threads that were kept.",
+    "Anchored events: four events take their date, local start and end time and capacity from one real record each in scripts/fixtures/real/cambridge-events-2026.json (Maple St e-0111, e-0112, e-0113 in America/New_York, the records' own zone; Hillcrest e-0290, whose local times are kept as Pacific time). The extract keeps public event fields only; it is built from the raw API responses by scripts/fixtures/real/extract.py, and the raw responses are not committed because they name applicants.",
+    "A weekly series is written as plain events, one per week, each with its own RSVPs (the approved plan has no recurrence feature). Riverside's book circle meets monthly.",
+    "Real listings (eighth review, with the follow-up of 2026-12-10): a past event based on a listing record keeps its ID, text and sheet and takes the record's date, local start and end (only records with both times are used) and the capacity where the record sets one. Answers, the \"RSVPs open by\" day and sheet deadlines move with it. A choir rehearsal on a listed session of the chorus class is based on that session; the book circle meets on the dates of the branch library's adult book discussion. Three days are kept because Mail messages are written around them (Maple St bulb planting 2026-10-17, Riverside annual meeting 2026-01-22) or no record fits (Hillcrest library events). Each record is labelled real (anonymised), mixed or synthetic by the definitions in label_definitions; real means every field the source publishes comes from one dated record and only names, wording, exact place and ID are invented. An event whose record is a different activity that shares only the category (or that had to leave its own weekday for it) keeps the record's date and times but is labelled mixed, with the difference in its note. Post texts and descriptions that named the old day or time were reworded. Matching rules are in scripts/fixtures/real/extract-listings.py; which raw record each event is based on is kept in a local selection file outside the repository (its SHA-256 is in provenance.json), because raw records carry organiser and place names.",
+    "The manifest seed is fixtures/hillcrest.json (clock 2026-11-18 09:00 PST, the shared registry time); Maple St and Riverside load with env.load_seed, their own binding and their own clock (see README). scripts/generate-fixture.cjs --cutoff builds any fixture as a coherent prefix at an earlier clock."
+  ],
+  "expected_counts": {
+    "records": 130,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Pending. For the eighth review (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/26#issuecomment-7549792150) groups, venues and past event days, times and capacities were rebased on dated real public listings, each record labelled real (anonymised), mixed or synthetic (most past events in the window are real in every fixture; events whose record shares only the category are mixed), and every fixture was regenerated; nobody has read that version yet. Earlier: the data was regenerated for the third review (events moved off Saturdays, weekly rehearsals and monthly book nights added, daylight saving time, varied display names and email domains, new RSVP timing and attendance) and again for the fifth (fuller bios, made-up mail domains, reworded stock replies, four events anchored on real open data, extra posts for busy weeks), so the earlier approval no longer describes these files. What was read before: Rohan Pandey, the author, read every group page of Riverside and Hillcrest on 2026-11-28 and 2026-11-29 at commit 69ea3d8 and approved that version; Maple St was not read. What awaits a read now: all three fixtures as regenerated, and all of Maple St for the first time, by someone other than the author. The fixture text was drafted with AI assistance (see each source's generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and not done. Automated checks (scripts/check-fixtures.cjs, the realism tests, scripts/text-audit.cjs) do not replace the read."
+  }
+}
