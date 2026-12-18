@@ -1,0 +1,289 @@
+{
+ "generated_by": "apps/mochadillo/examples/default-seed.cjs",
+ "node": "v22.23.5",
+ "clock": "2026-12-03T07:40:00-07:00",
+ "checks": [
+  {
+   "name": "env.load_seed loads the default seed with its own bundle (status ready, quality checks pass, every record loaded)",
+   "passed": true
+  },
+  {
+   "name": "the env.load_seed request line is under 2050000 bytes",
+   "passed": true
+  },
+  {
+   "name": "account.get reads the seed at its clock (624 points, empty cart, no open order)",
+   "passed": true
+  },
+  {
+   "name": "all 16 scheduled events commit in at order",
+   "passed": true
+  },
+  {
+   "name": "the end state equals the outcome the generator computed in process",
+   "passed": true
+  },
+  {
+   "name": "cart.add_line commits after the schedule",
+   "passed": true
+  },
+  {
+   "name": "env.reset returns the business data to the loaded seed byte for byte (new epoch)",
+   "passed": true
+  },
+  {
+   "name": "every call (load, read, write, each event) takes under 1000 ms",
+   "passed": true
+  },
+  {
+   "name": "the 2025-06-30 slice loads with env.load_seed and its own bundle, and account.get reads it",
+   "passed": true
+  },
+  {
+   "name": "the 2026-01-15 slice loads with env.load_seed and its own bundle, and account.get reads it",
+   "passed": true
+  },
+  {
+   "name": "the 2026-07-01 slice loads with env.load_seed and its own bundle, and account.get reads it",
+   "passed": true
+  }
+ ],
+ "default_seed": {
+  "path": "data/default-seed.json",
+  "bytes": 1749865,
+  "sha256": "7c2d8e4c533b42fc306dcd3cd94cdaef41f4220e81b650fa9a632a3ffb35c44b",
+  "records": 2218
+ },
+ "load_seed": {
+  "status": "ready",
+  "loaded": 2218,
+  "message": null,
+  "quality_automated_pass": true,
+  "failed_quality_checks": [],
+  "request_line_bytes": 1773875,
+  "line_gate_bytes": 2050000,
+  "line_limit_bytes": 2097152,
+  "ms": 197.7,
+  "state_file_bytes": 5597676
+ },
+ "read": {
+  "tool": "mochadillo.account.get",
+  "status": "ok",
+  "ms": 252.1,
+  "points": {
+   "balance": 624,
+   "deficit": 0,
+   "next_expiry": {
+    "expires_at": "2026-12-31T23:59:59-07:00",
+    "points": 212
+   }
+  },
+  "open_orders": 0,
+  "cart_line_count": 0
+ },
+ "schedule": {
+  "path": "examples/schedule.json",
+  "events": 16,
+  "results": [
+   {
+    "event_id": "evt-5109",
+    "at": "2026-12-03T07:45:00-07:00",
+    "operation": "in_store.purchase",
+    "status": "committed",
+    "ms": 232.8
+   },
+   {
+    "event_id": "evt-6101",
+    "at": "2026-12-03T07:46:00-07:00",
+    "operation": "user.acted",
+    "acted": "cart.add_line",
+    "status": "committed",
+    "ms": 256.8
+   },
+   {
+    "event_id": "evt-6102",
+    "at": "2026-12-03T07:47:00-07:00",
+    "operation": "user.acted",
+    "acted": "orders.place",
+    "status": "committed",
+    "ms": 235.6
+   },
+   {
+    "event_id": "evt-5102",
+    "at": "2026-12-03T07:58:00-07:00",
+    "operation": "store.availability_changed",
+    "status": "committed",
+    "ms": 242.3
+   },
+   {
+    "event_id": "evt-5107",
+    "at": "2026-12-03T08:00:00-07:00",
+    "operation": "offer.issued",
+    "status": "committed",
+    "ms": 240.9
+   },
+   {
+    "event_id": "evt-5110",
+    "at": "2026-12-03T08:05:00-07:00",
+    "operation": "gift_card.received",
+    "status": "committed",
+    "ms": 244.9
+   },
+   {
+    "event_id": "evt-6103",
+    "at": "2026-12-03T08:20:00-07:00",
+    "operation": "user.acted",
+    "acted": "orders.check_in",
+    "status": "committed",
+    "ms": 236.6
+   },
+   {
+    "event_id": "evt-6104",
+    "at": "2026-12-03T08:26:00-07:00",
+    "operation": "order.progress",
+    "status": "committed",
+    "ms": 233.4
+   },
+   {
+    "event_id": "evt-6105",
+    "at": "2026-12-03T08:29:00-07:00",
+    "operation": "order.progress",
+    "status": "committed",
+    "ms": 244.1
+   },
+   {
+    "event_id": "evt-5108",
+    "at": "2026-12-03T09:15:00-07:00",
+    "operation": "points.adjusted",
+    "status": "committed",
+    "ms": 248.1
+   },
+   {
+    "event_id": "evt-6106",
+    "at": "2026-12-03T11:50:00-07:00",
+    "operation": "user.acted",
+    "acted": "cart.add_from",
+    "status": "committed",
+    "ms": 235.8
+   },
+   {
+    "event_id": "evt-6107",
+    "at": "2026-12-03T11:51:00-07:00",
+    "operation": "user.acted",
+    "acted": "orders.place",
+    "status": "committed",
+    "ms": 236.8
+   },
+   {
+    "event_id": "evt-6108",
+    "at": "2026-12-03T11:55:00-07:00",
+    "operation": "order.cancelled_by_store",
+    "status": "committed",
+    "ms": 238.9
+   },
+   {
+    "event_id": "evt-6109",
+    "at": "2026-12-03T12:01:00-07:00",
+    "operation": "order.progress",
+    "status": "committed",
+    "ms": 253.7
+   },
+   {
+    "event_id": "evt-6110",
+    "at": "2026-12-03T12:45:00-07:00",
+    "operation": "order.timeout",
+    "status": "committed",
+    "ms": 234.4
+   },
+   {
+    "event_id": "evt-6111",
+    "at": "2026-12-03T14:00:00-07:00",
+    "operation": "store.hours_changed",
+    "status": "committed",
+    "ms": 235.4
+   }
+  ],
+  "outcome": {
+   "gc_0002": 2952,
+   "ord_0420": "picked_up",
+   "ord_0421": "unclaimed",
+   "offers": 88,
+   "egifts": 3,
+   "adjustments": 6
+  },
+  "virtual_now_after": "2026-12-03T14:00:00-07:00"
+ },
+ "write": {
+  "tool": "mochadillo.cart.add_line",
+  "status": "committed",
+  "ms": 239.5,
+  "message": null
+ },
+ "reset": {
+  "status": "ready",
+  "ms": 190.6,
+  "version_before": {
+   "epoch": 2,
+   "revision": 17
+  },
+  "version_after": {
+   "epoch": 3,
+   "revision": 0
+  },
+  "equals_loaded_seed": true,
+  "data_bytes": 1749864,
+  "virtual_now_after": "2026-12-03T07:40:00-07:00"
+ },
+ "max_call_ms": 256.8,
+ "slices": [
+  {
+   "clock": "2025-06-30T20:00:00-06:00",
+   "seed_bytes": 620577,
+   "records": 681,
+   "simulate_ms": 217.3,
+   "request_line_bytes": 644585,
+   "status": "ready",
+   "loaded": 681,
+   "quality_automated_pass": true,
+   "ms": 71.2,
+   "read": {
+    "status": "ok",
+    "points": 115,
+    "open_orders": 0
+   }
+  },
+  {
+   "clock": "2026-01-15T20:00:00-07:00",
+   "seed_bytes": 1132415,
+   "records": 1398,
+   "simulate_ms": 394.8,
+   "request_line_bytes": 1156424,
+   "status": "ready",
+   "loaded": 1398,
+   "quality_automated_pass": true,
+   "ms": 143.4,
+   "read": {
+    "status": "ok",
+    "points": 2635,
+    "open_orders": 0
+   }
+  },
+  {
+   "clock": "2026-07-01T20:00:00-06:00",
+   "seed_bytes": 1660020,
+   "records": 2117,
+   "simulate_ms": 690,
+   "request_line_bytes": 1684029,
+   "status": "ready",
+   "loaded": 2117,
+   "quality_automated_pass": true,
+   "ms": 243.1,
+   "read": {
+    "status": "ok",
+    "points": 4927,
+    "open_orders": 0
+   }
+  }
+ ],
+ "passed": true
+}

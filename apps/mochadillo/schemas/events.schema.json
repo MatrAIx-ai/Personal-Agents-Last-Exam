@@ -1,0 +1,1095 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:mochadillo:events:1",
+  "oneOf": [
+    {
+      "description": "Rejected when: not_found, invalid_hours, overlapping_closure.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.store.hours_changed"
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "store_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "kind": {
+                  "const": "override"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "open": {
+                  "type": "string"
+                },
+                "close": {
+                  "type": "string"
+                },
+                "closed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "store_id",
+                "kind",
+                "date"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "store_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "kind": {
+                  "const": "closure"
+                },
+                "until": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "store_id",
+                "kind",
+                "until"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "store_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "kind": {
+                  "const": "reopen"
+                }
+              },
+              "required": [
+                "store_id",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: not_found.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.store.availability_changed"
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "store_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "item_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "available": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "store_id",
+                "item_id",
+                "available"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "store_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "option_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "available": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "store_id",
+                "option_id",
+                "available"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: not_found, order_closed, not_checked_in, invalid_transition.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.order.progress"
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "order_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "kind": {
+                  "enum": [
+                    "accepted",
+                    "preparing",
+                    "ready",
+                    "picked_up"
+                  ]
+                },
+                "quoted_ready_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "order_id",
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "order_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "kind": {
+                  "const": "delayed"
+                },
+                "quoted_ready_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "order_id",
+                "kind",
+                "quoted_ready_at"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: not_found, order_closed, invalid_lines.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.order.cancelled_by_store"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "line_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "reason": {
+              "enum": [
+                "item_sold_out",
+                "equipment",
+                "staffing",
+                "store_issue",
+                "other"
+              ]
+            }
+          },
+          "required": [
+            "order_id",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: not_found, order_closed, invalid_state, too_early.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.order.timeout"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "kind": {
+              "enum": [
+                "unclaimed",
+                "check_in_expired"
+              ]
+            }
+          },
+          "required": [
+            "order_id",
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: invalid_event, the codes of the operation it names.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.user.acted"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "operation",
+            "args"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: duplicate_offer, invalid_window, not_found.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.offer.issued"
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "offer_id": {
+                  "type": "string",
+                  "pattern": "^of-[0-9]{4,}$"
+                },
+                "item_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "brewed",
+                      "cold_brew",
+                      "espresso",
+                      "chai",
+                      "tea",
+                      "refresher",
+                      "blended",
+                      "bakery",
+                      "breakfast",
+                      "lunch",
+                      "beans",
+                      "snack"
+                    ]
+                  }
+                },
+                "sizes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "S",
+                      "M",
+                      "L",
+                      "one"
+                    ]
+                  }
+                },
+                "store_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "hours": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "per_day_limit": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "max_uses": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 2000
+                },
+                "kind": {
+                  "const": "amount_off"
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "offer_id",
+                "kind",
+                "amount_cents",
+                "expires_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "offer_id": {
+                  "type": "string",
+                  "pattern": "^of-[0-9]{4,}$"
+                },
+                "item_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "brewed",
+                      "cold_brew",
+                      "espresso",
+                      "chai",
+                      "tea",
+                      "refresher",
+                      "blended",
+                      "bakery",
+                      "breakfast",
+                      "lunch",
+                      "beans",
+                      "snack"
+                    ]
+                  }
+                },
+                "sizes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "S",
+                      "M",
+                      "L",
+                      "one"
+                    ]
+                  }
+                },
+                "store_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "hours": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "per_day_limit": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "max_uses": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 2000
+                },
+                "kind": {
+                  "const": "percent_off"
+                },
+                "percent": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "offer_id",
+                "kind",
+                "percent",
+                "expires_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "offer_id": {
+                  "type": "string",
+                  "pattern": "^of-[0-9]{4,}$"
+                },
+                "item_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "brewed",
+                      "cold_brew",
+                      "espresso",
+                      "chai",
+                      "tea",
+                      "refresher",
+                      "blended",
+                      "bakery",
+                      "breakfast",
+                      "lunch",
+                      "beans",
+                      "snack"
+                    ]
+                  }
+                },
+                "sizes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "S",
+                      "M",
+                      "L",
+                      "one"
+                    ]
+                  }
+                },
+                "store_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "hours": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "per_day_limit": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "max_uses": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 2000
+                },
+                "kind": {
+                  "const": "fixed_price"
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "offer_id",
+                "kind",
+                "price_cents",
+                "expires_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "offer_id": {
+                  "type": "string",
+                  "pattern": "^of-[0-9]{4,}$"
+                },
+                "item_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "brewed",
+                      "cold_brew",
+                      "espresso",
+                      "chai",
+                      "tea",
+                      "refresher",
+                      "blended",
+                      "bakery",
+                      "breakfast",
+                      "lunch",
+                      "beans",
+                      "snack"
+                    ]
+                  }
+                },
+                "sizes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "S",
+                      "M",
+                      "L",
+                      "one"
+                    ]
+                  }
+                },
+                "store_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                  }
+                },
+                "hours": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "per_day_limit": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "max_uses": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 2000
+                },
+                "kind": {
+                  "const": "bonus_points"
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "offer_id",
+                "kind",
+                "points",
+                "expires_at"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: duplicate_adjustment, invalid_points.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.points.adjusted"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "adjustment_id": {
+              "type": "string",
+              "pattern": "^adj-[0-9]{4,}$"
+            },
+            "points": {
+              "type": "integer"
+            },
+            "reason": {
+              "enum": [
+                "goodwill",
+                "correction",
+                "promotion"
+              ]
+            }
+          },
+          "required": [
+            "adjustment_id",
+            "points",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: duplicate_purchase, not_found, invalid_event.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.in_store.purchase"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "purchase_id": {
+              "type": "string",
+              "pattern": "^isp-[0-9]{4,}$"
+            },
+            "store_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "amount_cents": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tax_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tender": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "gift_card_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "required": [
+                    "gift_card_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "other"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "scanned": {
+              "type": "boolean"
+            },
+            "presented_by": {
+              "enum": [
+                "user",
+                "other_person",
+                "unknown"
+              ]
+            }
+          },
+          "required": [
+            "purchase_id",
+            "store_id",
+            "amount_cents",
+            "tax_cents",
+            "tender",
+            "scanned",
+            "presented_by"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when: duplicate_egift, amount_invalid.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "mochadillo.gift_card.received"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "egift_id": {
+              "type": "string",
+              "pattern": "^eg-[0-9]{4,}$"
+            },
+            "from": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "person_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                }
+              },
+              "required": [
+                "name",
+                "email"
+              ],
+              "additionalProperties": false
+            },
+            "amount_cents": {
+              "type": "integer"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            }
+          },
+          "required": [
+            "egift_id",
+            "from",
+            "amount_cents"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
