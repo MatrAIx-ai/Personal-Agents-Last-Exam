@@ -134,10 +134,37 @@ test('events: the real extension moves the closing, a correction leaves comments
   unchanged(f, () => f.event(ev('evt-6008', '2026-12-10T11:04:00-05:00', 'comment.notice_recorded', {comment_id:s.id, kind:'receipt', status:'rejected', event_id:null})), /Event schema/);
   assert.equal('notices' in f.call(T + 'comments.status', {id:s.id}).comment, false, 'CivicDesk stores no delivery outcome on a comment');
   unchanged(f, () => f.event(ev('evt-6010', '2026-12-10T12:00:00-05:00', 'nope.operation', {})), /Event schema/);
-  // A scheduled status change for a comment the member never submitted is skipped, not refused: the data is unchanged and the skip is logged.
-  const beforeSkip = f.data, logsBefore = f.logs.length;
+  // A scheduled status change for a comment the member never submitted is skipped, not refused: the data is unchanged and the
+  // event is logged as skipped only, never also as applied. That is the one case skipped.
+  const stepsOf = (from, id) => f.logs.slice(from).filter(l => l.details.event_id === id).map(l => l.step);
+  const beforeSkip = f.data; let mark = f.logs.length;
   assert.deepEqual(f.event(ev('evt-6011', '2026-12-10T12:01:00-05:00', 'comment.status_changed', {comment_id:TARGET + '-9999', status:'posted'})), beforeSkip);
-  assert.ok(f.logs.slice(logsBefore).some(l => l.step === 'civicdesk.event_skipped' && l.details.comment_id === TARGET + '-9999'), 'the skip is logged');
+  assert.ok(f.logs.slice(mark).some(l => l.step === 'civicdesk.event_skipped' && l.details.comment_id === TARGET + '-9999' && l.details.operation === 'comment.status_changed'), 'the skip is logged');
+  assert.deepEqual(stepsOf(mark, 'evt-6011'), ['civicdesk.event_skipped'], 'a skipped event is not also logged as applied');
+  mark = f.logs.length;
+  assert.deepEqual(f.event(ev('evt-6012', '2026-12-10T12:02:00-05:00', 'comment.status_changed', {comment_id:TARGET + '-9999', status:'returned', reason:'The comment addresses a different docket.'})), beforeSkip);
+  assert.deepEqual(stepsOf(mark, 'evt-6012'), ['civicdesk.event_skipped']);
+  // Every other ID that is no comment in the account is a mistake in the event and is refused, as before: a returned status
+  // without a reason (checked first, whether or not the comment exists), a document, a draft, a docket, an ID on a docket that
+  // does not exist, and an ID outside the docket's numbering.
+  const openDraft = f.call(T + 'comments.draft', {docket_id:SOON, text:TEXT, submitter:ANON}).id, DOC = TARGET + '-0001';
+  assert.ok(f.data.documents.some(x => x.document_id === DOC), 'the fixture holds this document');
+  const refusedForms = [
+    [{comment_id:TARGET + '-9999', status:'returned'}, /needs the agency/],
+    [{comment_id:DOC, status:'posted'}, /is a document, not a submitted comment/],
+    [{comment_id:openDraft, status:'posted'}, /is a draft, not a submitted comment/],
+    [{comment_id:TARGET, status:'posted'}, /is a docket, not a submitted comment/],
+    [{comment_id:'EPA-HQ-OAR-2025-9163-0004', status:'posted'}, /in no docket's numbering/],
+    [{comment_id:TARGET + '-12', status:'posted'}, /in no docket's numbering/],
+    [{comment_id:TARGET + '-00x4', status:'posted'}, /in no docket's numbering/]
+  ];
+  mark = f.logs.length;
+  refusedForms.forEach(([payload, pattern], i) => unchanged(f, () => f.event(ev('evt-602' + i, '2026-12-10T12:03:00-05:00', 'comment.status_changed', payload)), pattern));
+  assert.deepEqual(f.logs.slice(mark).filter(l => /event_(skipped|applied)$/.test(l.step)), [], 'a refused event is logged neither as skipped nor as applied');
+  // An applied event is still logged as applied, once.
+  mark = f.logs.length;
+  f.event(ev('evt-6030', '2026-12-10T12:04:00-05:00', 'docket.correction_published', {docket_id:TARGET, text:'Correction: a second cross-reference is corrected.'}));
+  assert.deepEqual(stepsOf(mark, 'evt-6030'), ['civicdesk.event_applied']);
 });
 
 test('periods close by the clock at 11:59:59 PM Eastern, not by an event', () => {

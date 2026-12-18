@@ -357,8 +357,9 @@ async function commentForm(ctx, docketId) {
   const showProblems = (problems, headline) => {feedback.replaceChildren(el('div', {class:'notice warn', role:'alert'}, el('h3', {}, headline), el('ul', {class:'problems'}, ...problems.map(p => el('li', {'data-code':p.code}, p.message)))));};
   // A save carries the version this page was rendered with. Core refuses it when anything in the account changed since, so the
   // form then reads its own draft again: if the draft this form shows (or, with no draft yet, this docket) is unchanged, the
-  // change was elsewhere and the save goes through against the current version; if the draft itself changed, the save is
-  // refused and the typed text stays in the form. Either way nothing the commenter typed is lost.
+  // change was elsewhere and the save goes through against the current version; if the draft itself changed, or is gone because
+  // it was submitted or removed elsewhere, the save is refused and the typed text stays in the form. Either way nothing the
+  // commenter typed is lost.
   const save = async () => {
     const args = {docket_id:d.docket_id, text:text.value, submitter:submitter(), supplemental:supplemental.checked, ...(state.draftId ? {id:state.draftId} : {})};
     let out;
@@ -370,8 +371,11 @@ async function commentForm(ctx, docketId) {
       const current = state.draftId ? latest.drafts.find(r => r.draft_id === state.draftId) : latest.drafts.find(r => r.docket_id === d.docket_id);
       const unchanged = state.draftId ? (!!current && seen(current) === state.saved) : !current;
       state.version = latest.version;
+      // The draft this form shows is gone: it was submitted or removed elsewhere. Say that, not "changed": there is no latest
+      // draft to show, and the next save starts a new one.
+      if (state.draftId && !current) {state.draftId = null; state.saved = null; throw Object.assign(new Error(PLAIN.not_found), {code:'not_found'});}
       if (!unchanged) {
-        if (current) {state.draftId = current.draft_id; state.saved = seen(current);} else {state.draftId = null; state.saved = null;}
+        state.draftId = current.draft_id; state.saved = seen(current);
         throw Object.assign(new Error(PLAIN.draft_changed), {code:'draft_changed', latest:current});
       }
       out = await write(T + 'comments.draft', {...args, ...(state.draftId ? {id:state.draftId} : {})}, {version:state.version});

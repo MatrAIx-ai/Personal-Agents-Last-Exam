@@ -1,9 +1,9 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-16T05:17:29.181Z",
+  "captured_at": "2026-12-18T07:26:45.809Z",
   "node": "v24.16.0",
-  "browser": "Chrome/159.0.8154.59",
+  "browser": "Chrome/159.0.8154.110",
   "viewport": {
     "width": 1280,
     "height": 900
@@ -12,7 +12,7 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:63144"
+      "url": "http://127.0.0.1:51331"
     }
   ],
   "passed": true,
@@ -482,6 +482,60 @@
         },
         {
           "label": "MCP state: the same draft now holds the typed text",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "24-form-draft-submitted-elsewhere",
+      "file": "screenshots/24-form-draft-submitted-elsewhere.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "error",
+      "description": "The draft this form shows was submitted elsewhere (over MCP) before Save Draft: the form says the draft was already submitted or removed, not that it was changed; it offers no saved draft to show and no reload, keeps the typed text, and says a second Save Draft saves it as a new draft",
+      "control": "Save Draft after the same draft was submitted elsewhere",
+      "checks": [
+        {
+          "label": "Draft submitted elsewhere first",
+          "passed": true
+        },
+        {
+          "label": "Refused as not_found: \"This draft was already submitted or removed.\" with the save-as-a-new-draft note",
+          "passed": true
+        },
+        {
+          "label": "Not reported as changed; no \"Show the latest saved draft\" link and no reload link; the only link is My Comments",
+          "passed": true
+        },
+        {
+          "label": "No internal ID in the message; typed text kept",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the refused save changed nothing (no draft on this docket, the one submitted comment)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "25-form-saved-as-new-draft",
+      "file": "screenshots/25-form-saved-as-new-draft.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-7",
+      "workflow": "comments",
+      "state": "result",
+      "description": "A second Save Draft after that refusal saves the typed text as a new draft; the form reports it as a possible duplicate of the comment already submitted on this docket",
+      "control": "Save Draft again",
+      "checks": [
+        {
+          "label": "Saved as a new draft, with the possible-duplicate problem listed",
+          "passed": true
+        },
+        {
+          "label": "MCP state: one new draft on this docket holds the typed text; the submitted comment is unchanged",
+          "passed": true
+        },
+        {
+          "label": "The address names the new draft",
           "passed": true
         }
       ]
