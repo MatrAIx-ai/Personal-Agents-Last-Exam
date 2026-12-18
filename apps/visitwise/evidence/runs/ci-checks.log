@@ -1,0 +1,28 @@
+clean clone /tmp/visitwise-tests-clean (git clone --no-hardlinks <worktree> /tmp/visitwise-tests-clean && git -C /tmp/visitwise-tests-clean checkout 94ea396a1ffa462b3fe700c65fc5c7f03a38cff2)
+HEAD 94ea396a1ffa462b3fe700c65fc5c7f03a38cff2 (Add the Visitwise README and the browser acceptance tests)
+base 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (git merge-base HEAD upstream/main in the worktree: 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a)
+--- git status of the clean clone
+HEAD detached at 94ea396a
+nothing to commit, working tree clean
+--- started 2026-12-18T14:14:09Z; host node v22.24.0, git 2.47.3
+--- app:verify, Node 22 (host)
+exit 0
+--- app:verify, Node 18 (docker node:18-bookworm)
+v18.20.8
+exit 0
+--- select-apps + verify-submissions, Node 22 (host)
+{"full":false,"ids":["visitwise"]}
+visitwise: PASS
+exit 0
+--- select-apps + verify-submissions, Node 18 (docker node:18-bookworm)
+v18.20.8
+{"full":false,"ids":["visitwise"]}
+visitwise: PASS
+exit 0
+--- base-runtime compatibility: the base revision's verify-submissions.cjs against the candidate
+visitwise: PASS
+exit 0
+--- files under apps/visitwise changed while these checks ran (want: none)
+none
+--- git status --porcelain of the clean clone at the end (want: empty)
+--- finished 2026-12-18T14:14:36Z
