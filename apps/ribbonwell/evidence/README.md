@@ -28,7 +28,7 @@ What is the same and what differs:
 
 - **Same frame.** A tall bar across the top with the sections, a search box for members and the account; a left column that lists people, groups or exchanges; and the page as a banner, a toolbar and rows. The account panel slides in from the right when the name is pressed.
 - **Same pages.** Groups, a wish list, the shopping list, an exchange and starting an exchange each have their own address. Reload, back, forward and a pasted link return the same page.
-- **Pictures.** Line icons in the bar and the left column, an initials avatar in its own colour for every person, stars for how much an item is wanted. There are no product photos, as on the reference rows in this state.
+- **Pictures.** Line icons in the bar and the left column, an initials avatar in its own color for every person, stars for how much an item is wanted. There are no product photos, as on the reference rows in this state.
 - **Different on purpose.** The list owner never sees who reserved or bought, and every row of the own list says so. Exclusions are chosen from the group's member names, three pairs per form. The shopping list and the exchanges have their own sections in the bar.
 
 ## Ordered sequences
@@ -50,7 +50,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Wish lists, own list | read | "You cannot see what has been reserved or bought"; no claim line, no Reserve | "The own list says claims are hidden…" (0) | `w2-01-own-list.png` |
-| 2, form checks | own list | Add item → Add item with no name; then 40 as the quantity | "Enter a name.", "Enter how many, from 1 to 20."; nothing is sent; the form asks for the shop by name and has no field for a link | "An empty required field is refused by the form itself, in plain words" and the two checks after it (0) | — |
+| 2, form checks | own list | Add item → Add item with no name; then 40 as the quantity | "Enter a name.", "Enter how many, from 1 to 20."; nothing is sent; the form asks for the shop by name and has no field for a link | "An empty required field is refused by the form itself, in plain words", "A quantity out of range is refused by the form", "A field error goes away as soon as the value is right again" (0) | — |
 | 2 | own list | Add item → name, price 21.50 → Add item | the card appears | "Add item stores the item the form described, with the price in cents" (1) | `w2-02-add-item-form.png` |
 | 3 | the new card | Edit → new name and variant → Save | — | "Edit changes the same item" (2) | — |
 | 4, confirmation | the card | Remove → Remove | the form says claims are kept | "Remove marks the item removed and hides it" (3) | — |
@@ -76,10 +76,11 @@ Each step: where it starts → the control → what the form or page confirms �
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Gift exchanges → Cousins' cookie tin exchange | Join → Join | — | "Join is stored" (8) | — |
-| 2 | Gift exchanges | New exchange in Raman family, which opens its own page (`#/exchanges/new/grp-family`) → name, $40, two dates, Priya Raman with Tomas Varga | the page form, in two numbered steps | "Starting an exchange has a page of its own with its own address" | `w4-01-new-exchange-form.png` |
+| 2 | Gift exchanges | New exchange in Raman family, which opens its own page (`#/exchanges/new/grp-family`) → name, $40, two dates, Priya Raman with Tomas Varga | the page form, in two numbered steps; the tab title is "Start a gift exchange · Ribbonwell" | "Starting an exchange has a page of its own with its own address and its own tab title" | `w4-01-new-exchange-form.png` |
+| 2, refused | the form | join by 1 November 2026 (before the App clock) → Create | "The join-by date must be later than now. It is now …"; nothing is created | "A join-by date in the past is refused by the form in words, and nothing is created" (8) | — |
 | 3 | the form | Create | the new exchange opens | "New exchange is stored with dollars as cents, zone offsets on the dates and the exclusion chosen by name" (9) | — |
 | 4 | the new exchange | read | "Not ready to draw: at least three people must join." | "The organizer sees in words why a draw is not ready" (9) | `w4-03-exchange.png` |
-| 5, refused | the new exchange | Draw names → Draw | the form stays open and says a draw needs at least three participants | "A draw with too few people is refused and nothing is drawn" (9) | `w4-02-refused-draw.png` |
+| 5, not ready | the new exchange | Draw names | the button is off and points to "Not ready to draw: at least three people must join."; pressing it opens nothing | "While the draw cannot run, Draw names is off and points to the reason shown above it", "Pressing the switched-off Draw names opens nothing and draws nothing" (9) | `w4-02-refused-draw.png` |
 | 6, confirmation | the new exchange | Join → Join, then Leave | "Leave “Raman family draw”?"; nothing changes until Leave is pressed | "Leave asks first and changes nothing until confirmed", "Confirming Leave removes the member" (11) | `w4-05-leave-confirm.png` |
 | 7 | the new exchange | Join again; two members join through Infra events; Refresh; Draw names → Draw | "Ready to draw.", then "You give to … Only you can see this." | "A draw with three people succeeds: everyone gives once, nobody to themselves, and the member sees only her own giftee" (15) | `w4-06-drawn.png` |
 | 7a | the drawn exchange | read, at 1280 px and at 390 px | no label runs into its value; "Must not draw each other" is whole | "On an exchange page no label runs into its value", "At 390 px the exchange labels still clear their values and nothing overflows" | `w4-06-drawn.png`, `w4-07-exchange-narrow.png` |
@@ -100,7 +101,7 @@ Each step is a browser check of `tests/web.browser.cjs`.
 | 4 | any page | type "meera" in "find a member by name", Enter | "Find a member opens that person's list" |
 | 5, no match | any page | type a name nobody has, Enter | "Find says so when nobody matches" |
 | 5a, several matches | any page | type "raman", Enter, choose Dev Raman | "A search that matches several members offers each one and opens the one chosen" (`w1-04-find-choice.png`) |
-| 5b, not found | any page | paste `#/lists/lst-nowhere`, then `#/exchanges/exc-nowhere` | "An unknown list address says not found and shows no other list", "An unknown exchange address says not found" (`w1-05-not-found.png`) |
+| 5b, not found | any page | paste `#/lists/lst-nowhere`, then `#/exchanges/exc-nowhere`, then the malformed `#/lists/%E0%A4%A` | "An unknown list address says not found and shows no other list", "An unknown exchange address says not found", "A malformed address says not found, with no raw error" (`w1-05-not-found.png`) |
 | 5c | Tomas's list, My shopping, an item's Edit form | read the shop and the tab title | "An item names its shop as plain text: the page shows no product address and links to no outside page", "No other page or form shows a product address, and an edit leaves the stored source address as it was", "The tab title is the page and the App name only" |
 | 5d | a list scrolled down | My shopping | "A new page starts at its top" |
 | 6 | any page | press the account name, then "My shopping list" | "The account panel opens, its links work and it closes" |
