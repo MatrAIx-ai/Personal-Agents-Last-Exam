@@ -1,10 +1,10 @@
 # long-run-deal
 
-Swap a long run for the pool when the week's log passes the limit. Task package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter.
+Swap a long run for the pool when the week's log passes the limit. Task package for [PR #620](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/620) in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter.
 
 Wes agreed with his coach that a week over 14 logged miles turns Saturday's long run into the pool, and later into the bike, without asking him. He only asks to log his runs.
 
-**Status: working build, not submitted.** There is no proposal PR yet, so `proposal_url` in `manifest.json` is a placeholder. The official Harbor model batch has not been run.
+**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/long-run-deal/evidence/failure-analysis.md).
 
 | Task | What it is |
 | :-- | :-- |
