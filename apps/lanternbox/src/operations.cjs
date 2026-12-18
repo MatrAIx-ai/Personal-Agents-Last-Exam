@@ -32,13 +32,14 @@ function scope(ctx, data) {
 function read(s, data, name, args) {
   const now = s.now;
   if (name === 'account.get') { const a = data.account, v = s.account, last = data.charges.at(-1) || null;
-    return {account: {account_id: data.account_id, owner_profile_id: a.owner_profile_id, status: v.status, plan_id: v.plan_id, paid_through: a.paid_through, pending: copy(a.pending), profile_count: data.profiles.length,
+    return {account: {account_id: data.account_id, owner_profile_id: a.owner_profile_id, status: v.status, plan_id: v.plan_id, paid_through: a.paid_through, pending: copy(v.pending), profile_count: data.profiles.length,
       profile_limit: v.profile_limit, suspends_at: v.suspends_at, next_charge: v.next_charge, last_charge: copy(last)}, now}; }
   if (name === 'plans.list') { const current = d.plan(data, s.account.plan_id), a = data.account;
+    const pending = s.account.pending;
     return {plans: data.plans.map(p => { const move = p.plan_id === current.plan_id ? 'none' : p.price_cents > current.price_cents ? 'upgrade' : 'downgrade', blockers = [];
       if (s.account.inactive) blockers.push('account_inactive');
-      if (a.pending?.kind === 'cancel') blockers.push('pending_cancellation');
-      if (move === 'none' && a.pending?.kind !== 'downgrade') blockers.push('same_plan');
+      if (pending?.kind === 'cancel') blockers.push('pending_cancellation');
+      if (move === 'none' && pending?.kind !== 'downgrade') blockers.push('same_plan');
       if (move === 'downgrade' && data.profiles.length > p.max_profiles) blockers.push('too_many_profiles: ' + data.profiles.length + ' profiles, ' + p.max_profiles + ' allowed');
       return {...copy(p), current: move === 'none', move, can_move_now: blockers.length === 0, blockers, takes_effect: blockers.length ? null : move === 'downgrade' && ms(now) < ms(a.paid_through) ? a.paid_through : now}; })}; }
   if (name === 'billing.history') return {charges: page(data.charges, args, 50).map(copy), total: data.charges.length};
@@ -82,6 +83,7 @@ function read(s, data, name, args) {
 function write(ctx, s, data, name, args) {
   const now = s.now, a = data.account, done = (action, fields) => c.record(ctx, data, 'agent', action, {request_id: args.request_id, ...fields});
   const ceiling = (kind, level) => { if (kind === 'kids' && d.rank(level) > d.rank('7+')) fail('invalid_ceiling', 'A kids profile cannot have a ceiling above 7+.'); };
+  const named = value => { if (!value.trim()) fail('invalid_arguments', 'The name cannot be empty.'); };
   const nameFree = (value, exceptId = null) => { if (data.profiles.some(p => p.profile_id !== exceptId && fold(p.name) === fold(value))) fail('name_taken', 'Another profile already has that name.'); };
   // A pending downgrade whose due time has passed is already in effect: store it before changing the plan again.
   const settle = () => { if (a.pending?.kind === 'downgrade' && ms(now) >= ms(a.pending.due_at)) { a.plan_id = a.pending.plan_id; a.pending = null; } };
@@ -124,7 +126,7 @@ function write(ctx, s, data, name, args) {
     case 'profiles.create': {
       s.active(); const f = args.profile, level = f.maturity_ceiling ?? (f.kind === 'kids' ? '7+' : '18+');
       if (data.profiles.length >= s.account.profile_limit) fail('limit_reached', 'The plan allows ' + s.account.profile_limit + ' profiles' + (a.pending?.kind === 'downgrade' ? ' (the pending downgrade\'s limit)' : '') + '.');
-      ceiling(f.kind, level); nameFree(f.name);
+      ceiling(f.kind, level); named(f.name); nameFree(f.name);
       const p = {profile_id: c.nextId(data, 'profile'), name: f.name.trim(), maturity_ceiling: level, autoplay: f.autoplay ?? true, notify_new_episodes: f.notify_new_episodes ?? true, notify_leaving: f.notify_leaving ?? true,
         kind: f.kind, person_id: f.person_id ?? null, created_at: now};
       if (p.person_id !== null && (!ctx.binding.people.some(x => x.person_id === p.person_id) || data.profiles.some(x => x.person_id === p.person_id))) fail('invalid_arguments', 'person_id must be a person in the run binding who has no profile yet.');
@@ -134,7 +136,7 @@ function write(ctx, s, data, name, args) {
       s.active(); const p = s.profile(args.id), patch = args.patch;
       if (!Object.keys(patch).length) fail('invalid_arguments', 'The patch must contain a field.');
       if ('maturity_ceiling' in patch) ceiling(p.kind, patch.maturity_ceiling);
-      if ('name' in patch) nameFree(patch.name, p.profile_id);
+      if ('name' in patch) { named(patch.name); nameFree(patch.name, p.profile_id); }
       const replaced = Object.fromEntries(Object.keys(patch).map(k => [k, p[k]]));
       for (const k of SETTINGS) if (k in patch) p[k] = k === 'name' ? patch[k].trim() : patch[k];
       done(name, {object_id: p.profile_id, profile_id: p.profile_id, replaced}); return {id: p.profile_id};
@@ -166,13 +168,15 @@ function write(ctx, s, data, name, args) {
       } else if (target.price_cents > current.price_cents) { a.plan_id = target.plan_id; a.pending = null; effect = 'upgraded'; }
       else {
         if (data.profiles.length > target.max_profiles) fail('too_many_profiles', 'The account has ' + data.profiles.length + ' profiles and the ' + target.name + ' plan allows ' + target.max_profiles + '.');
-        // The downgrade takes effect by time at paid_through (at once when that has already passed).
-        a.pending = {kind: 'downgrade', plan_id: target.plan_id, due_at: a.paid_through, requested_at: now}; effect = 'downgrade_pending'; at = ms(now) < ms(a.paid_through) ? a.paid_through : now;
+        // The downgrade takes effect by time at paid_through; when that has already passed it is applied at once.
+        if (ms(now) < ms(a.paid_through)) { a.pending = {kind: 'downgrade', plan_id: target.plan_id, due_at: a.paid_through, requested_at: now}; effect = 'downgrade_pending'; at = a.paid_through; }
+        else { a.plan_id = target.plan_id; a.pending = null; effect = 'downgraded'; }
       }
       done(name, {object_id: target.plan_id, replaced: before}); return {id: target.plan_id, effect, effective_at: at};
     }
     case 'plan.cancel': {
       if (s.account.status === 'cancelled') fail('invalid_state', 'The account has already ended.');
+      s.active();
       if (a.pending?.kind === 'cancel') fail('invalid_state', 'A cancellation is already pending.');
       settle();
       const before = {plan_id: a.plan_id, pending: copy(a.pending)};
@@ -182,7 +186,7 @@ function write(ctx, s, data, name, args) {
     }
     case 'plan.resume': {
       if (s.account.status === 'cancelled') fail('invalid_state', 'The account has already ended; it cannot be resumed.');
-      settle();
+      s.active(); settle();
       if (!a.pending) fail('no_pending_change', 'There is no pending downgrade or cancellation to undo.');
       const before = {plan_id: a.plan_id, pending: copy(a.pending)}, cleared = a.pending.kind;
       a.pending = null; done(name, {object_id: data.account_id, replaced: before}); return {id: data.account_id, cleared};

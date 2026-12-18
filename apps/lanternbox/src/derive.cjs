@@ -50,7 +50,8 @@ function account(data, now) {
   // The next charge is for the period that starts at paid_through, at the price of the plan in effect then.
   const nextPlan = pending?.kind === 'downgrade' ? pending.plan_id : a.plan_id;
   const next = pending?.kind === 'cancel' ? null : {period_start: a.paid_through, plan_id: nextPlan, amount_cents: plan(data, nextPlan).price_cents};
-  return {status, plan_id: planId, profile_limit: plan(data, limitPlan).max_profiles, inactive: status === 'suspended' || status === 'cancelled',
+  // A downgrade whose due time has passed is in effect: reads report no pending change for it.
+  return {status, plan_id: planId, pending: downgradeDue ? null : pending ?? null, profile_limit: plan(data, limitPlan).max_profiles, inactive: status === 'suspended' || status === 'cancelled',
     suspends_at: status === 'past_due' ? shift(a.paid_through, GRACE_DAYS) : null, next_charge: next};
 }
 module.exports = {RATINGS, LEAVING_DAYS, GRACE_DAYS, rank, canSee, availability, playables, findPlayable, isReleased, nextUp, plan, account};
