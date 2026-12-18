@@ -1,0 +1,130 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "homegrid-minimal",
+  "version": "1.0.0",
+  "description": "Utility and home-internet account fixture for package validation (not an evaluation task): bills priced at published residential rates, real outage and boil water advisory records placed on fictional streets, and a synthetic account history.",
+  "record_source_ids": [
+    "homegrid-generator",
+    "electric-tariff-sheets",
+    "water-rate-schedules",
+    "psps-tables",
+    "eaglei-2025",
+    "outage-map-feed",
+    "boil-water-releases"
+  ],
+  "sources": [
+    {
+      "source_id": "homegrid-generator",
+      "kind": "synthetic",
+      "description": "Areas, premises, services, usage, bills, payments, orders, internet outages, planned shutoffs and notifications written by the seeded generator, which produces account history by running Homegrid's own handlers over the real records below. Towns, addresses and people are fictional; no record describes a real customer or address.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation",
+        "tool": "apps/homegrid/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20261208,
+        "parameters": {
+          "prng": "mulberry32"
+        }
+      }
+    },
+    {
+      "source_id": "electric-tariff-sheets",
+      "kind": "collected",
+      "description": "An investor-owned utility's residential tiered electric rate schedule (E-1): tier 1 and tier 2 energy rates, the daily delivery minimum, the daily base services charge by income tier, the climate credit and its bill cycles, and the baseline quantities by territory and season. Every revision in effect from 2025-01-01 to the collection date, copied as published (facts only).",
+      "uri": "https://www.pge.com/tariffs/assets/pdf/tariffbook/ELEC_SCHEDS_E-1.pdf",
+      "license": "Public regulatory filing; facts only, no text copied",
+      "usage": "permitted",
+      "collection": {
+        "method": "The live tariff sheet and its eight distinct Wayback Machine captures from 2025-01-11 to 2026-10-04, saved as PDF",
+        "collected_at": "2026-12-17T20:45:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "water-rate-schedules",
+      "kind": "collected",
+      "description": "A water district's Schedule A, rate schedule for water service: the monthly service charge for a 5/8-inch meter and the single-family residential flow charges by tier, fiscal years starting 2024-07-01, 2025-07-01 and 2026-07-01 (facts only).",
+      "uri": "https://www.ebmud.com/water/water-rates/rates-and-fees-schedules",
+      "license": "Public rate schedule; facts only, no text copied",
+      "usage": "permitted",
+      "collection": {
+        "method": "FY27 from the district's page; FY25 and FY26 from Wayback Machine captures (2024-11-12, 2025-08-07), saved as PDF",
+        "collected_at": "2026-12-17T21:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "psps-tables",
+      "kind": "collected",
+      "description": "The utility's public safety power shutoff post-event data tables, one workbook per event (11 events, 2025-01 to 2026-10): per circuit, the time the first customer was de-energized, the time the last customer was restored and the customers affected.",
+      "uri": "https://www.pge.com/assets/pge/docs/outages-and-safety/outage-preparedness-and-support/01-13-2025-psps-post-event-report-tables.xlsx",
+      "license": "Public regulatory reporting; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "The 11 event workbooks (this URI is the first; the others follow the same pattern per event date), saved as XLSX",
+        "collected_at": "2026-12-18T01:58:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "eaglei-2025",
+      "kind": "collected",
+      "description": "ORNL EAGLE-I county-level customers-out counts at 15-minute intervals for 2025 (all utilities); episodes are runs with at least 1,000 customers out in one county the utility serves.",
+      "uri": "https://ndownloader.figshare.com/files/62164877",
+      "license": "No licence named in the figshare record (DOI 10.6084/m9.figshare.24237376.v4); only counts and times are used, as facts, with attribution",
+      "usage": "permitted",
+      "collection": {
+        "method": "The 2025 CSV downloaded from figshare; California rows extracted",
+        "collected_at": "2026-12-18T01:58:50Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "outage-map-feed",
+      "kind": "collected",
+      "description": "The utility's public outage map feed (ArcGIS layer of current outages): per outage, the start, customers affected, cause code, crew status and every restoration-estimate revision as published.",
+      "uri": "https://ags.pge.esriemcs.com/arcgis/rest/services/43/outages/MapServer/4",
+      "license": "Public web data; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "Nine snapshots, every 10 minutes from 01:45 to 03:05 UTC on 2026-12-18, saved as JSON; an outage counts as restored at the first snapshot without it",
+        "collected_at": "2026-12-18T01:45:04Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "boil-water-releases",
+      "kind": "collected",
+      "description": "A state health department's boil water advisory press releases (issued and rescinded, with publication times), from its boil-water RSS feed and archived copies of its news feeds.",
+      "uri": "https://www.kdhe.ks.gov/RSSFeed.aspx?ModID=1&CID=Press-Releases-Boil-Water-Advisories-29",
+      "license": "Public government releases; facts only, no text copied",
+      "usage": "permitted",
+      "collection": {
+        "method": "The live RSS feed (2026-12-18) and every Wayback Machine capture of the boil-water and all-news feeds from 2025-03 to 2026-04, saved as XML",
+        "collected_at": "2026-12-18T02:30:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "All times are RFC 3339 with UTC offsets; money is integer US cents; usage is in kWh and gallons."
+  ],
+  "expected_counts": {
+    "records": 387,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automatic checks do not replace human review of realism, wording and provenance."
+  }
+}
