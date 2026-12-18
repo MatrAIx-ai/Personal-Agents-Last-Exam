@@ -1,0 +1,100 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "porchlight",
+  "timezone": "America/Chicago",
+  "product": "ShiftCare Family Portal (the reference product, replacing AxisCare after the reviewer's item 1 of 2026-12-16)",
+  "seed_files": [
+    "datasets/evaluation/okafor/seed.json",
+    "datasets/evaluation/brandt/seed.json",
+    "datasets/evaluation/quintero/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "visits",
+      "path": "visits",
+      "date_field": "start",
+      "reason": "the client's own visit schedule: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false
+    },
+    {
+      "kind": "change requests",
+      "path": "changes",
+      "date_field": "created_at",
+      "reason": "the family's own requests to the agency: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false
+    },
+    {
+      "kind": "substitute offers",
+      "path": "offers",
+      "date_field": "created_at",
+      "reason": "offers the agency made to this family: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false
+    },
+    {
+      "kind": "time records",
+      "path": "records",
+      "date_field": "created_at",
+      "reason": "caregivers' check-in and check-out at this client's home: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false
+    },
+    {
+      "kind": "disputes",
+      "path": "disputes",
+      "date_field": "created_at",
+      "reason": "the family's disputes of recorded hours: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "date_field": "at",
+      "reason": "messages the agency sent this family: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false
+    },
+    {
+      "kind": "authorization periods",
+      "path": "authorization.periods",
+      "date_field": "created_at",
+      "reason": "the weekly hours a payer authorized for this client: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false
+    },
+    {
+      "kind": "caregivers",
+      "path": "caregivers",
+      "date_field": null,
+      "reason": "the caregivers sent to this client, with the family's own marks and notes; agencies do not publish their staff",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented",
+      "id_field": "id",
+      "public": false
+    }
+  ],
+  "local_collection": [],
+  "selection": "No collection. Each seed is the whole history of one invented family account, 2025-01-01 through 2026-12-31, replayed through the App handlers by scripts/generate-dataset.cjs (seed 20250101); every record of the three seeds is delivered. Record counts by kind: visits 1677, change requests 61, substitute offers 47, time records 1559, disputes 21, notices 199, authorization periods 15, caregivers 25.",
+  "product_counts": [],
+  "clocks": {
+    "datasets/evaluation/okafor/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/brandt/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/quintero/seed.json": "2026-12-28T08:00:00-06:00"
+  },
+  "product_domains": [
+    "shiftcare.com",
+    "axiscare.com"
+  ],
+  "people": "invented",
+  "pictures": {
+    "policy": "Porchlight stores no files and no pictures (contribution/assets.catalog.json is empty).",
+    "licence": null
+  },
+  "note": "Every kind is private, so every record is synthetic, as the reviewer agreed on PR #224 (12-16). The one source, \"generated\", is declared in contribution/dataset.json. Record IDs repeat across the three seeds; labels.json holds one label per ID, and it is the same for every record. Account, client, agency policy and the authorization payer and reference are single objects in each seed; they are rows of record-kinds.md and are not read by the check."
+}
