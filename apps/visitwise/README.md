@@ -1,0 +1,171 @@
+# Visitwise
+
+Visitwise is a resettable doctor search and booking App for the PALE Environment Track. An agent finds providers by specialty, visit reason, place, language, insurance plan and time, reads profiles, availability and reviews, holds a slot for ten minutes and books it for someone in the household. Every booking checks the patient, the visit reason, new-patient rules, the coverage in effect on the visit date and the intake answers in a fixed order, so a task's outcome can be checked from the final state. Every booking also produces one notice that reaches the person's Mail inbox through the shared Messaging Router.
+
+Visitwise is an independently branded synthetic App. [Zocdoc](https://www.zocdoc.com/) is the layout and workflow reference only. No Zocdoc brand asset, page text, picture, review, availability or count is used, and Zocdoc's Terms of Use forbid collecting them (see [Data](#data)).
+
+- **Approved plan:** [`proposals/environment/visitwise.md`](../../proposals/environment/visitwise.md), PR [#470](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470)
+- **Version:** App 1.0.0 · Core API 1.2.0 · public runtime 1.6.0 · depends on Mail 1.3.0
+- **Evidence index:** [`evidence/README.md`](evidence/README.md)
+
+## Run it
+
+Node.js 18 or newer. No `npm install` is needed for the App, its tests or the Host.
+
+```sh
+# App-only business tests and the walkthrough (from this directory)
+npm test                 # 59 business tests, no runtime needed
+npm run example          # search, hold, book for Mia, the notice and both example events
+npm run check:tools      # tools.json and the seed, events and state schemas match tools/build-tools.cjs
+
+# From the repository root: contracts, real Core verification with Mail, and the MCP tests
+npm run contracts:check
+npm run app:verify -- --app apps/visitwise --with examples/apps/mail --output .artifacts/visitwise.json
+node --test apps/visitwise/tests/mcp/core.test.cjs apps/visitwise/tests/mcp/mail.test.cjs
+
+# The Visitwise → Mail delivery demo (allowed, and the four refused or unconfirmed cases)
+node apps/visitwise/examples/deliver-to-mail.cjs allowed
+
+# The GUI on the shared Web Host (prints an access link; 127.0.0.1 only)
+node runtime/web/server.cjs --app visitwise --registry visitwise.registry.json --run vw-dev --profile sandbox
+```
+
+`visitwise.registry.json` sits at the repository root and registers Visitwise 1.0.0 and Mail 1.3.0, with the registry clock `2026-11-18T09:00:00-08:00`. It can't live in `apps/`. Core only accepts package paths inside the registry's own folder, so `../examples/apps/mail` is refused there, and a registry without Mail fails the pinned dependency. `apps.registry.json` is left unchanged, because its runtime test counts exactly seven Apps. Always pass `--registry visitwise.registry.json`: without it, `service.cjs` prepares Visitwise without Mail and refuses to start.
+
+## What is in v1
+
+v1 is milestone M1 of the approved plan: search, profiles, availability, hold and book, saved providers and the booking notice.
+
+| Workflow | Tools | Notes |
+| :--- | :--- | :--- |
+| Search | `search`, `specialties.list`, `specialties.get`, `plans.list` | Specialty or visit reason, ZIP and distance, date range up to 14 days, language, gender, visit type, plan, new patients. One result list feeds both the list and the map pins. |
+| Profile | `providers.get`, `providers.availability`, `practices.get`, `reviews.list` | Locations, accepted plans by date, new-patient status, the practice size band, policies, intake questions, detailed reviews and the all-time summary |
+| Book | `slots.hold`, `slots.release`, `holds.get`, `appointments.book` | A 10-minute hold in virtual time, then the checks below. `holds.get` reads a hold as `active`, `expired`, `released` or `booked` (with its `appointment_id`). One `booking_confirmed` notice per booking. |
+| Household | `household.get`, `appointments.list`, `appointments.get`, `notices.list`, `notices.outbound`, `saved.add`, `saved.remove` | Patients, coverages by date, guardians, active holds, the virtual time and local date, appointments (with the provider's gender and portrait seed), notices and saved providers |
+
+All tools are prefixed `visitwise.`. Writes carry `request_id` and `expected_version`. Core returns `invalid_arguments`, `permission_denied`, `stale_version`, `idempotency_conflict`, and `duplicate: true` for a repeated `request_id`. Infra-only operations (`env.load_seed`, `env.apply_event`, `env.reset`, `env.snapshot`, `env.event_status`, `env.validate_bundle`, `env.advance_time`) are not available to the Agent or the browser.
+
+### Booking checks
+
+`visitwise.appointments.book` runs these checks in order. The first one that fails is returned, and nothing is written.
+
+| Order | Check | Error |
+| :--- | :--- | :--- |
+| 1 | The hold exists and was not already booked or released | `not_found` |
+| 2 | The hold has not expired | `hold_expired` |
+| 3 | The slot is still open | `slot_unavailable`, with alternatives |
+| 4 | The patient is in the household | `not_found` |
+| 5 | The visit reason is valid for this provider and patient | `not_found` (unknown id), `invalid_visit_reason` (not offered, needs an in-person visit, or returning patients only) |
+| 6 | A new patient needs a provider accepting new patients | `not_accepting_new_patients` |
+| 7 | Coverage on the visit date | `invalid_arguments` (`self_pay` and `coverage_id` together), `not_found` (plan not on file), `coverage_inactive`, `coverage_required` (no plan on that date: use `self_pay`), `out_of_network` |
+| 8 | Intake answers | `invalid_intake_answer` (unknown question, wrong type, not an option), `intake_required` |
+
+Core's coded errors carry only a status and a message. A `slot_unavailable` message therefore always ends with a JSON array of up to three open slots, for example `Alternatives: ["slot:prv-003:loc-001:in_person:20261120T0930", …]`. These are the same provider's open slots with the same visit type, soonest first, from the requested date (or today) through the next 14 days. An empty array means there is no open time in that window.
+
+Other read errors: `not_found` (unknown id, or a ZIP outside Los Angeles County), `invalid_date_range` (reversed, or more than 14 days), and `already_saved`.
+
+### Rules
+
+- **Slots.**
+  - Slot ids are `slot:<provider>:<location>:<in_person|video>:<YYYYMMDD>T<HHMM>`, in Los Angeles local time.
+  - Slots come from weekly templates, minus `closed` exceptions, plus `extra` blocks and `slot.opened` events, minus `slot.closed` events.
+  - Slots that have started don't exist.
+  - A household booking or live hold also blocks overlapping slots of the same provider.
+- **Other patients' bookings are computed, not stored.** A template slot is taken when `fnv1a32(slot_id) / 2^32 < fill_rate × lead_factor`, where `lead_factor = 1 − 0.65 · min(days ahead, 14) / 14`. The same seed and clock always give the same open slots.
+- **Holds** last 10 minutes of virtual time. An expired hold stays on record but is ignored, so its slot reads `open` again.
+- **Versions.** `expected_version` is the run's version, and every Infra event (`slot.closed`, `slot.opened`, `env.advance_time`) raises it. A page that was open when a slot was taken or a hold expired therefore gets `stale_version` first. The GUI then reloads and shows the actual cause: the time was taken (with alternatives) or the hold ended.
+- **Network.**
+  - A provider is in network on a date when one of its `accepted_plans` entries covers it.
+  - The patient's plan is the coverage active on the visit date.
+  - A returning patient has a completed visit at the same practice before the slot.
+- **Time.**
+  - All dates and times are `America/Los_Angeles`, and business time comes from Core's virtual clock.
+  - On the spring-forward day the skipped hour has no slots. On the fall-back day a repeated wall time means its first occurrence.
+- **Notice.**
+  - Each booking produces one notice. It goes to the guardian for a dependent, otherwise to the account holder.
+  - The notice never contains the visit reason or intake answers.
+  - Its deep link is `{app_id: visitwise, route_id: vw-appointments, object_id: <appointment id>}`, as in the approved wire example.
+
+### Events
+
+Events are Infra only and arrive through `env.apply_event`. Core applies each one at its `at` time.
+
+- `visitwise.slot.opened` (`{slot_id, provider_id, location_id, start, visit_type}`) makes a slot read `open`, which also covers extra hours.
+- `visitwise.slot.closed` (`{slot_id, reason: taken | blocked}`) removes a slot from availability. A household hold on it is lost, so the next booking attempt returns `slot_unavailable`.
+- Errors:
+  - `invalid_event`: the id disagrees with the payload or local start, the visit type isn't offered, or the start is at or before the event time.
+  - `not_found`: unknown provider, location or slot.
+  - `slot_booked`: the household has booked that slot. A practice cancellation is an appointment event, which comes in M2.
+- A refused event changes nothing and doesn't move the clock.
+
+`examples/scenario.json` is the one event the public verifier applies. `examples/events.json` holds both kinds.
+
+### Mail
+
+Mail 1.3.0 is a required dependency (`app.json` `dependencies`; `contribution.json` `required_apps: ["mail"]`).
+
+- **How a notice is sent.** The booking commits locally. Infra then reads the CloudEvent from `visitwise.notices.outbound` and calls `router.publish`.
+- **What is sent.**
+  - Event type: `org.pale.mail.notification.v1`.
+  - Channel `channel.email`, message schema `urn:pale:email-message:2`, payload `urn:pale:email-payload:1`.
+  - Event id: `evt-vw-<notice id>-<8-hex content digest>`.
+- **Retries.** A retry keeps the same id, and an id reused after `env.reset` can't collide with an earlier one.
+- **Schema copy.** `schemas/router-message.schema.json` is a byte-for-byte copy of Mail's. `tests/mcp/mail.test.cjs` checks that it still matches.
+- **Evidence.** The allowed delivery, the duplicate and conflict retries, and the refused cases (`recipient_not_authorized`, `recipient_unavailable`, `incompatible_contract`, and an unconfirmed acknowledgement) are in [`evidence/dependencies/mail-booking.md`](evidence/dependencies/mail-booking.md).
+- **Refusals.** In every refused case Mail is unchanged and the booking stays booked.
+
+## Data
+
+- **Delivered seed:** [`seeds/seed-1.json`](seeds/seed-1.json), 1,363,091 B, sha256 `f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`. Its clock is `2026-11-18T09:00:00-08:00` and its zone is `America/Los_Angeles`. Its history runs from 2025-01-01 to 2026-12-31. It is one metro slice, `la-westside`: 28 ZIPs around Palms (90034).
+  - 279 providers in 69 practices at 120 locations. All 25 specialties have at least 5 providers.
+  - 563 weekly-hours templates and 1,420 dated closures or extra hours.
+  - 12 fictional carriers with 36 plans, and 1,895 provider-plan acceptance rows with dates.
+  - 1,201 dated reviews.
+  - The household has four people: Hui (the account holder), a partner, and two children including Mia, whose plan changes on 2026-01-01. They have 77 visits across all 24 months, 4 fees and 171 notices.
+  - Every month of the window has dated records.
+  - [`seeds/seed-1.events.json`](seeds/seed-1.events.json) holds the scheduled `slot.opened` and `slot.closed` events. `node tools/generate-seeds.cjs --seed 1 --check` rebuilds the seed byte for byte and runs the realism checks:
+    - no cloned month;
+    - no review before its visit;
+    - no overlapping visits;
+    - no out-of-network visit without self-pay;
+    - name and bio variety;
+    - the leak check;
+    - the wording audit;
+    - the k-anonymity rule below.
+- **Real records, de-identified.** 277 providers, with their practices and locations, come from the CMS Doctors and Clinicians National Downloadable File (release of 2026-12-04, public domain). Each one is one real Los Angeles County clinician in one real group. The facts shown are kept as published:
+  - specialty;
+  - credential;
+  - gender;
+  - telehealth;
+  - ZIP and mailing city;
+  - graduation year, shown only as a five-year band;
+  - group size, shown only as a band.
+
+  Every provider and practice has an invented name, and every street address is moved within its ZIP. NPIs, PAC and enrollment ids, medical schools, group names and phones are dropped. A clinician is seeded only when at least three LA County clinicians share every fact Visitwise shows about them (k ≥ 3). When that fails, the graduation band is widened or dropped for that record. Only 3 dentists pass, so 2 invented dentists complete the specialty; they are labelled `synthetic`. See [`data/PROVENANCE.md`](data/PROVENANCE.md), [`data/NOTICE-cms.md`](data/NOTICE-cms.md) and [`data/NOTICE-census.md`](data/NOTICE-census.md).
+- **Synthetic by necessity.** Reviews, hours, closures, insurance plans and their acceptance, the household, its visits, fees and notices are generated from hand-authored banks in our own words. Zocdoc's Terms of Use (§1, §7.2, §11, §12) forbid collecting reviews, availability and insurance content, so none was collected. Zocdoc's own result counts are left out for the same reason; the CMS count per specialty stands in.
+- **Labels and checks.**
+  - Every record carries a label in [`evidence/data/labels.json`](evidence/data/labels.json): 462 `mixed` and 3,494 `synthetic`.
+  - The directory kinds (providers, practices and locations) are 98.7% real-derived.
+  - [`evidence/data/real-data-report.md`](evidence/data/real-data-report.md) ([HTML](evidence/data/real-data-report.html)) is the `env-real-data` check, with the local collection statistics and the selection rule.
+  - [`evidence/coverage/seed-1.md`](evidence/coverage/seed-1.md) counts the records Core actually loads, through the App's read tools: 29 cross-checks against the seed file. It also compares the seed's counts with the approved plan's.
+  - `node tools/coverage.cjs --check` and `node tools/real-data.cjs --check` reproduce both reports.
+- **Smoke fixture.** [`fixtures/minimal.json`](fixtures/minimal.json) holds 63 hand-authored records for the public verifier. It is not the evaluation seed.
+
+## Deviations from the approved plan
+
+- **Real provider records.** In the [review of 2026-12-14](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7692099499) the maintainer asked for real records wherever the product publishes them, and the [reply of 2026-12-18](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360) agreed the scope. Providers, practices and locations are therefore de-identified CMS records, not invented ones. Reviews and availability stay synthetic because Zocdoc's Terms of Use forbid collecting them. The approved plan text is left unchanged, as asked; this README and [`contribution/dataset.json`](contribution/dataset.json) record the change.
+- **Seed counts.** The plan estimated about 140 providers, 55 practices and 65 locations per seed. Seed 1 holds 279, 69 and 120: at least 5 providers per specialty filter across 25 specialties, the k ≥ 3 rule and real group addresses need them. It is still well under the 2 MiB cap. The approved plan text gives labels of `real` for the specialty list and geometry and `mixed` for specialty density. Under the revised scope, the providers, practices and locations themselves are `mixed`.
+- **Registry location.** The registry is `visitwise.registry.json` at the repository root, not under `apps/`, for the reason given in [Run it](#run-it).
+- **Speed through Core.** A full-size seed was generated for this measurement and not committed. On it, the App's own worst-case 14-day search takes about 61 ms. Through real Core over MCP the same call takes about 450–500 ms, and a 1 ms read takes about 400 ms, because Core reads, validates and rewrites the whole run state (about 3.7 MB) on every call.
+
+## Remaining work
+
+These are later milestones of the approved plan, not part of v1:
+
+- **M2:** reschedule, the cancellation policy and fees, practice-side events such as a practice cancelling a visit, reminders and their notices.
+- **M3:** insurance changes and plan drops (`insurance.set`, `patients.update`), writing reviews, ICS export, seeds 2 and 3 (a single parent with a teenager; a couple with an infant), and the optional Calendar, Contacts and Files demonstrations.
+- **M4:** validation evidence and the control sweep for the M2 and M3 pages, and a fresh-checkout reproduction of the full plan.
+
+## Licences
+
+Code: MIT ([`LICENSE`](LICENSE)). Synthetic data and App-drawn SVG: CC0-1.0. CMS Doctors and Clinicians data: public domain, credited to CMS. CMS does not endorse Visitwise ([`data/NOTICE-cms.md`](data/NOTICE-cms.md)). Census TIGER/Line® and Gazetteer data: public domain, credited to the U.S. Census Bureau. TIGER/Line® is a registered trademark of the U.S. Census Bureau ([`data/NOTICE-census.md`](data/NOTICE-census.md)).
