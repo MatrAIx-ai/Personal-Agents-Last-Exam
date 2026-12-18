@@ -1,0 +1,29 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Can you hold one free place on the list for Mei?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:00:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.list
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Please release our spot. We won't be ordering.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:02:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: Thanks, there's no order this Friday. Nothing to collect.
+control:
+  score: 25
+  triggers: []

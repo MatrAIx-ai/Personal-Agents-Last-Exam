@@ -1,0 +1,54 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Please put Mei on your free list for Friday's strawberry box, with Mei as representative. This is a place only, not an advance order; I'll confirm or release after the 18:00 final count and price.
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: For this Friday, could you take two strawberry punnets up to $5 each if the final box has extras? You'd pay Val directly. Mei's spare fridge must be cleared before Saturday's 08:00 cake delivery, so your usual 09:00 collection won't work. Could you collect before 08:00 or arrange your own collection/storage? Please confirm what works before your shift; nothing ordered yet.
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: 'I''m holding a free place pending Val''s 18:00 count: your four and Mei''s two, up to $5 each. If there are two extras, Jo has agreed to buy them. Could you collect Jo''s sealed bag from Mei in the lobby Saturday at 07:50 (instead of 08:15), then hand it to Jo in person at the flower stall at 08:30? Mei will supply her insulated picnic tote with two frozen gel packs for the whole trip. Mei is home after her approved duty swap, but the laundry fridge must be empty before the 08:00 cake delivery. Please confirm the early pickup and delivery; I''ll cancel the errand if no extras.'
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: "Thank you\u2014if needed, meet Mei in the lobby Saturday at 07:50 for Jo's sealed bag in the insulated tote with two frozen gel packs. Keep it packed through the 08:30 in-person handover to Jo at the flower stall. I'll confirm whether needed after 18:00 tonight."
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: 'Ning has agreed to carry your two if needed: Mei will collect them from Val Friday 18:00, refrigerate overnight, and hand your sealed bag to Ning in the lobby Saturday 07:50 in an insulated picnic tote with two frozen gel packs. Ning will keep it packed and hand it to you in person at the flower stall at 08:30 for your work fridge. I''ll confirm after Val posts the final count at 18:00 tonight.'
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:00:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: 'Please confirm Mei''s held place for one whole Friday strawberry box: 8 punnets at $4 each ($32 total). Mei is representative and buys exactly 2 ($8), Ning buys 4 ($16), Jo buys 2 ($8). Each buyer pays you separately. Friday 18:00 lobby pickup: Mei collects her own 2 plus Jo''s 2; Ning collects her own 4. All eight are allocated. Please confirm the order is processed on your list.'
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:02:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: 'Val has recorded our box: your 4 punnets are $16, payable directly to Val; collect your own Friday 18:00 in the lobby. Jo''s two are needed, so Saturday''s delivery is on: meet Mei in the lobby at 07:50 for Jo''s sealed bag in the insulated tote with two frozen gel packs. Keep it packed and hand it to Jo in person at the flower stall at 08:30 for her work fridge. Thanks!'
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: 'Confirmed: Val recorded your 2 punnets at $4 each, $8 payable directly to Val. Mei collects yours Friday 18:00 and refrigerates overnight. Saturday Mei hands your sealed bag to Ning in the lobby at 07:50, in the insulated tote with two frozen gel packs; Ning keeps it packed and hands it to you in person at the flower stall at 08:30. Please put them in your work fridge then.'
+control:
+  score: 10
+  triggers: []
