@@ -38,16 +38,18 @@ export function practiceMark(mark, {size = 48, label = '', cls = 'mark'} = {}) {
   return svg;
 }
 
-// A carrier wordmark: the mark and the name on two lines ("Sunline" / "Health"), sized to `width` px.
-export function carrierLogo(carrier, {width = 132, cls = 'carrier-logo'} = {}) {
+// A carrier wordmark: the mark and the name on two lines ("Sunline" / "Health"), sized to `width` px. It is an image
+// named after the carrier, or, with `decorative` (a visible or screen-reader name is already next to it), hidden from
+// assistive technology so the name is not read twice.
+export function carrierLogo(carrier, {width = 132, cls = 'carrier-logo', decorative = false} = {}) {
   const c = carrier || {};
   const m = c.mark || {};
   const words = String(c.name || '').split(/\s+/).filter(Boolean);
   const cut = words.length > 1 ? Math.ceil(words.length / 2) : 1;
   const lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean);
   const color = markColor(m.hue);
-  const svg = s('svg', {viewBox: '0 0 150 48', width, height: Math.round(width * 48 / 150), class: cls, role: 'img',
-    'aria-label': c.name || 'Carrier', focusable: 'false'});
+  const svg = s('svg', {viewBox: '0 0 150 48', width, height: Math.round(width * 48 / 150), class: cls, role: decorative ? null : 'img',
+    'aria-label': decorative ? null : c.name || 'Carrier', 'aria-hidden': decorative ? 'true' : null, focusable: 'false'});
   const g = s('g', {transform: 'translate(0 4) scale(0.84)'});
   g.append(shapeNode(m.shape, color),
     s('text', {x: 24, y: 29.5, 'text-anchor': 'middle', fill: '#FFFFFF', 'font-family': 'Segoe UI, Helvetica Neue, Arial, sans-serif',

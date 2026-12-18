@@ -3,7 +3,7 @@
 import {h, icon, link, denied} from './dom.js';
 import {read, readCatalog, allowed} from './bridge.js';
 import {writer, inline, toast} from './dialog.js';
-import {dowShort, monDay, rating, count, addDays} from './format.js';
+import {dowShort, monDay, rating, count, addDays, listComma} from './format.js';
 import {languageName} from './meta.js';
 
 // Specialties with visit reasons, and carriers with plans: package catalogue, re-read once per Core epoch.
@@ -20,7 +20,7 @@ export function starsLine(r, n, {reviewsHref, cls = ''} = {}) {
 
 // Five stars drawn for a score (whole and half stars).
 export function starRow(score, cls = 'star-row') {
-  const out = h('span', {class: cls, role: 'img', 'aria-label': rating(score) + ' out of 5'});
+  const out = h('span', {class: cls, role: 'img', 'aria-label': 'Rated ' + rating(score) + ' of 5'});
   for (let i = 1; i <= 5; i++) {
     const name = score >= i - 0.25 ? 'star' : score >= i - 0.75 ? 'star-half' : 'star-empty';
     out.append(icon(name, 'icon-sm'));
@@ -49,8 +49,8 @@ export function factLine(p, {accepting, status} = {}) {
   else if (accepting === true) xs.push('Taking new patients');
   else if (accepting === false) xs.push('Returning patients only');
   if (p.telehealth || (p.visit_types || []).includes('video')) xs.push('Offers video visits');
-  const langs = (p.languages || []).filter(l => !/^(en|english)$/i.test(l));
-  if (langs.length) xs.push('Speaks ' + langs.map(languageName).join(', '));
+  const langs = p.languages || [];
+  if (langs.some(l => !/^(en|english)$/i.test(l))) xs.push('Languages: ' + listComma(langs.map(languageName), 3));
   return xs;
 }
 

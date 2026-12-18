@@ -234,7 +234,7 @@ export async function bookPage(ctx) {
     if (x.kind === 'yes_no') {
       control = h('div', {class: 'yes-no', role: 'radiogroup', 'aria-label': x.label},
         [[true, 'Yes'], [false, 'No']].map(([v, label]) => h('label', {class: 'choice choice-inline' + (answers[x.id] === v ? ' is-on' : '')},
-          h('input', {type: 'radio', name: 'q-' + x.id, checked: answers[x.id] === v, onchange: () => { onInput(v); set({['a.' + x.id]: v ? 'yes' : 'no'}); }}), h('span', {}, label))));
+          h('input', {type: 'radio', name: 'q-' + x.id, value: v ? 'yes' : 'no', checked: answers[x.id] === v, onchange: () => { onInput(v); set({['a.' + x.id]: v ? 'yes' : 'no'}); }}), h('span', {}, label))));
     } else if (x.kind === 'choice') {
       control = h('select', {class: 'select', 'aria-label': x.label, onchange: ev => { onInput(ev.target.value); set({['a.' + x.id]: ev.target.value}); }},
         h('option', {value: ''}, 'Choose an answer'), (x.options || []).map(o => h('option', {value: o}, o)));

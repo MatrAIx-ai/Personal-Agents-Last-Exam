@@ -86,6 +86,82 @@ function failed(e, retry) {
       link('/', {class: 'btn btn-outline'}, 'Home')));
 }
 
+// Keyboard focus across a re-render of the same page (ctx.refresh, a same-address link, the tab coming back): the
+// control that had focus is found again in the new page by its id, by its group and value (radios, checkboxes), by
+// its role, accessible name and place among controls of that role and name, or by its role and place in the same
+// section. A text field keeps its caret. When the control is gone, focus goes to the nearest heading above where it
+// was, or to the main region; never to the top of the document.
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
+function roleOf(el) {
+  const r = el.getAttribute('role');
+  if (r) return r;
+  const t = el.tagName;
+  if (t === 'A') return 'link';
+  if (t === 'BUTTON' || t === 'SUMMARY') return 'button';
+  if (t === 'SELECT') return 'combobox';
+  if (t === 'TEXTAREA') return 'textbox';
+  if (t === 'INPUT') return ['checkbox', 'radio'].includes(el.type) ? el.type : ['button', 'submit', 'reset'].includes(el.type) ? 'button' : 'textbox';
+  return t.toLowerCase();
+}
+function nameOf(el) {
+  const by = el.getAttribute('aria-labelledby');
+  return clean(el.getAttribute('aria-label'))
+    || (by ? clean(by.split(/\s+/).map(id => (document.getElementById(id) || {}).textContent || '').join(' ')) : '')
+    || (el.labels && el.labels.length ? clean([...el.labels].map(l => l.textContent).join(' ')) : '')
+    || (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ? '' : clean(el.textContent))
+    || clean(el.getAttribute('title') || el.getAttribute('placeholder'));
+}
+const sectionOf = el => el.closest('section, article, fieldset, aside, form, [role="region"], [role="radiogroup"], [role="group"]');
+function sectionName(sec) {
+  if (!sec) return '';
+  const hd = sec.querySelector('h1, h2, h3, h4, legend');
+  return clean(sec.getAttribute('aria-label')) || (hd ? clean(hd.textContent) : '') || sec.tagName;
+}
+const controls = root => [...root.querySelectorAll(FOCUSABLE)].filter(x => !x.disabled && !x.closest('[inert], [hidden]'));
+function focusKey(root) {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === root || !root.contains(el)) return null;
+  const all = controls(root), role = roleOf(el), name = nameOf(el), sec = sectionOf(el);
+  const key = {id: el.id || '', role, name, group: el.name || '', value: 'value' in el ? String(el.value) : '',
+    index: all.filter(x => roleOf(x) === role && nameOf(x) === name).indexOf(el),
+    section: sectionName(sec), inSection: sec ? controls(sec).filter(x => roleOf(x) === role).indexOf(el) : -1, caret: null, heading: ''};
+  if (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && key.role === 'textbox')) {
+    try { key.caret = [el.selectionStart, el.selectionEnd, el.selectionDirection]; } catch { /* not a text field */ }
+  }
+  const above = [...root.querySelectorAll('h1, h2, h3, h4')].filter(x => x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  key.heading = above.length ? clean(above[above.length - 1].textContent) : '';
+  return key;
+}
+function refocus(root, key) {
+  const all = controls(root);
+  const byId = key.id && document.getElementById(key.id);
+  let target = byId && root.contains(byId) && all.includes(byId) ? byId : null;
+  if (!target && (key.role === 'radio' || key.role === 'checkbox') && key.group) {
+    target = all.find(x => x.name === key.group && String(x.value) === key.value) || null;
+  }
+  if (!target) {
+    const same = all.filter(x => roleOf(x) === key.role && nameOf(x) === key.name);
+    target = same[key.index] || same[0] || null;
+  }
+  if (!target && key.inSection >= 0) {
+    const sec = [...root.querySelectorAll('section, article, fieldset, aside, form, [role="region"], [role="radiogroup"], [role="group"]')]
+      .find(x => sectionName(x) === key.section);
+    if (sec) target = controls(sec).filter(x => roleOf(x) === key.role)[key.inSection] || null;
+  }
+  if (!target && key.heading) {
+    target = [...root.querySelectorAll('h1, h2, h3, h4')].find(x => clean(x.textContent) === key.heading) || null;
+    if (target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  }
+  target = target || root;
+  target.focus({preventScroll: true});
+  if (key.caret && target !== root && typeof target.setSelectionRange === 'function' && nameOf(target) === key.name) {
+    try { target.setSelectionRange(...key.caret); } catch { /* not a text field */ }
+  }
+  const r = target.getBoundingClientRect();
+  if (target !== root && (r.bottom < 0 || r.top > innerHeight)) target.scrollIntoView({block: 'center'});
+}
+
 export function navigate(href, {replace = false} = {}) {
   history[replace ? 'replaceState' : 'pushState'](null, '', href);
   return render();
@@ -161,9 +237,11 @@ export async function render({keepScroll = false} = {}) {
   setActive(result.nav === undefined ? (route && route.nav) : result.nav);
   document.body.dataset.route = result.route || '';
   page.className = 'page ' + (result.cls || '');
+  const focused = keepScroll ? focusKey(page) : null;
   page.replaceChildren(result.node);
   document.title = result.title + ' · ' + BRAND;
   window.scrollTo(0, keepScroll ? y : 0);
+  if (focused) refocus(page, focused);
   page.setAttribute('aria-busy', 'false');
   document.documentElement.classList.remove('is-loading');
   document.body.dataset.ready = 'true';

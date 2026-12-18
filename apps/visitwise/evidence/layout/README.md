@@ -14,7 +14,9 @@ label became "ENT specialist"), so `prv-0011` is a different clinician in the se
 
 The pass rule of the approving review is by eye: set beside Zocdoc's, each page reads as the same page at a glance,
 with Visitwise's own brand, words, pictures and data. The last column gives that verdict and the differences that
-remain, with their reasons.
+remain, with their reasons. The side-by-side report, [`report/index.html`](report/index.html), shows each pair with
+both pictures and every fact row. Its Zocdoc pictures are redacted copies (see [Reference
+pictures](#reference-pictures)).
 
 | Pair | Visitwise page | Reference archive | Round 1 | Now (similarity) | Worst rows now | Reads as the same page |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -109,15 +111,100 @@ makes one call more than before (`holds.get`), the price of reading the hold's r
 adds one wide `providers.availability` for the alternatives, as before. TESTS's navigation test records the same
 counts per route in `evidence/runs/page-load-<seed>.json`.
 
+## Reference pictures
+
+**These are Zocdoc's pages, shown only to compare layout; we will remove them on request.** The five pictures in
+`shots-ref/` are redacted renderings of the saved pages. The MHTML archives themselves stay off the repository. They
+are available to reviewers on request.
+
+| Pair | Archive | Source URL | Saved (PST) |
+| --- | --- | --- | --- |
+| home | `home.mhtml` | `https://www.zocdoc.com/?dd_referrer=` | 2026-12-18 01:24:15 |
+| specialties | `specialties.mhtml` | `https://www.zocdoc.com/specialty` | 2026-12-18 01:24:37 |
+| specialty-city | `specialty-city.mhtml` | `https://www.zocdoc.com/pediatricians/los-angeles-13122pm` | 2026-12-18 01:25:05 |
+| results | `results.mhtml` | `https://www.zocdoc.com/search?dr_specialty=100&reason_visit=136&address=Los%20Angeles%2C%20CA%2090034&insurance_carrier=300&insurance_plan=29906&searchType=specialty&latitude=34.0324632&longitude=-118.395863&locationType=placemark&borough=&city=Los%20Angeles&postalCode=90034&state=CA&searchOriginator=SearchBar&component=SearchButton&filters=%7B%7D` | 2026-12-18 01:25:35 |
+| provider | `provider.mhtml` | `https://www.zocdoc.com/doctor/<clinician-slug>` (the clinician's name is withheld) | 2026-12-18 01:52:29 |
+
+The results URL is kept whole. Its query is only the search itself: a pediatrician for a pediatric consultation near
+ZIP 90034, with Zocdoc's map point for that ZIP (`locationType=placemark`), and the Aetna PPO plan. It holds no
+account, session or device location. The times are from the archive headers, converted to Pacific Standard Time.
+
+**How the pages were captured.** At the author's request, Codex (an AI agent) operated the author's own Windows
+Chrome (159.0.8154.59, maximized on a 5,120 × 1,440 desktop), signed out. It saved each page with Ctrl+S as
+"Webpage, Single File" (MHTML). This differs from the plan's capture procedure (G14), in which the author opens and
+saves the pages by hand: here an agent drove the author's browser. The provider page was saved again later from a
+signed-out private window (Chrome's incognito mode), by pasting its URL. No search was run in that session.
+
+**How the pictures were made.** `redact-ref-shots.py` renders each archive in docker with `--network none`, so the
+page cannot fetch anything, the same way `layout_facts.py` rendered it for the facts. That means Chromium at 1920 ×
+1080, a 1,200 ms settle and the first 2,400 px of the full page. Before the picture is taken, the script covers the
+page's Content with flat grey boxes, in place. It keeps the boxes the size and position of what they cover. It saves
+the pictures as JPEG at quality 80 (108 KB to 246 KB each). Flat boxes were used rather than blur, because a blur can
+leave large text readable.
+
+**What is covered, and why.** The pictures are covered for two reasons:
+
+- Zocdoc's Terms of Use §12 does not allow copying or republishing its Content;
+- the clinicians shown are real people, so their privacy is protected.
+
+Covered on every page:
+
+- the names of providers and clinicians, including the name in "About Dr. …";
+- every portrait and photo;
+- review text, and reviewers' names and dates;
+- every rating number and star row, review counts, and the "N% of patients" figures;
+- the availability count in each day cell;
+- practice and office names, street addresses, city lines and distances;
+- phone numbers (none fell inside the pictures);
+- the education and bio text, and areas of expertise;
+- every insurance carrier logo, and the specialty tiles' pictures;
+- each map (Google tiles, pins and controls), as one box;
+- the profile's backdrop picture, flattened to a plain tone under its scrim;
+- the home page's location field, which Zocdoc had filled with its guess of the capturing browser's area.
+
+Kept readable is Zocdoc's own page chrome, which is what the pictures are for:
+
+- the header and mark, headings, tabs, buttons, filter chips and field labels;
+- section labels, the visit-reason lists, carrier names written as text, and the date rows of the grids;
+- the specialty pages' hero drawing, and the footer;
+- the search fields on the results page, which repeat the search the URL names.
+
+The facts in `reference.json` were measured from the archives before any boxes were drawn. The pictures are only for
+viewing.
+
+**How the pictures were checked.** All three checks passed:
+
+1. By eye. I looked at each of the five pictures whole, then zoomed in 1.2 to 1.6 times on the text-heavy areas: the
+   profile header, rating box and booking card; the About, plan and office blocks; the result rows; the home
+   clinician cards and search bar; the specialty-city rows; and the specialties footer. No real clinician's name,
+   face, address, review or rating can be read in any of them.
+2. Against the page. For each picture, the script also lists every text, field value and picture still visible inside
+   the shot after the boxes, in a folder outside the repository. I read all five lists in full. They hold only
+   Zocdoc's chrome and generic labels. The only pictures left are Zocdoc's mark, UI icons of 24 px or less and two
+   1 px tracking pixels.
+3. With DATA's `tools/leak-check.cjs`. It looks for the CMS clinician names, IDs, practice names, street addresses
+   and phone numbers of Los Angeles County. On those five lists it found 0 hits. As a control, on the same pages'
+   visible text without the boxes it found 25 hits (13 addresses, 6 full names, 6 rare surnames).
+
+`reference.json` has no page titles, text or names: only measurements, the `file:///refs/<pair>.mhtml` address it
+was measured from, and the `shot` path of each redacted picture.
+
 ## Files
 
-- `reference.json`: the facts of the five reference pages (facts version 9). It holds measurements only: no text,
-  title or picture of the archives. Its `shot` keys name screenshots that stay outside the repository.
-- `candidate.json`: the facts of the five Visitwise pages from the last run (seed 1).
+- `reference.json`: the facts of the five reference pages (facts version 9). It holds measurements only: no text or
+  title of the archives. Its `shot` keys name the redacted pictures in `shots-ref/`.
+- `shots-ref/`: the five redacted Zocdoc pictures (above), drawn by `redact-ref-shots.py`.
+- `candidate.json`: the facts of the five Visitwise pages from the last run (seed 1). Its `shot` keys name the
+  pictures in `shots-app/`.
+- `shots-app/`: the Visitwise pictures of the last run, as `layout_facts.py` took them (the first 2,400 px at
+  1,920 px wide).
 - `layout-compare.txt`: the comparison, with every fact row per pair.
-- `measure.sh`: measures a running Host and rewrites `candidate.json` and `layout-compare.txt`. The side-by-side
-  report goes to `/tmp/visitwise-gui-layout/report` by default, outside the repository, because it shows the
-  reference pages.
+- `report/`: the side-by-side report page and the copies of both sides' pictures it shows. `layout_report.py` always
+  copies each picture into `report/shots/` under a hashed name and cannot link to `shots-ref/` and `shots-app/`
+  instead. So each picture is in the checkout twice, byte-identical, and git stores it once.
+- `measure.sh`: measures a running Host. It rewrites `candidate.json`, `shots-app/`, `layout-compare.txt` and
+  `report/`.
+- `redact-ref-shots.py`: draws `shots-ref/` from the archives, offline.
 - `wording-audit.py`, `rendered-text.py`, `wording-audit.txt`: the wording check (see [`../../gui/README.md`](../../gui/README.md#wording)).
 
 The phase-B control scripts that used to sit in `controls/` were written for fixture ids. They have been removed:
@@ -142,3 +229,7 @@ pass `prv-0011 pediatrics`.
 with `--network host`, which only lets the container reach the Host on 127.0.0.1; nothing is published.
 `PLAYWRIGHT_DEPS` (default `/tmp/pwdeps`) is a folder holding the `playwright` Python package. The reference facts
 were measured offline from the archives with `--network none`; the archives themselves are not in the repository.
+
+With the archives in a folder ARCHIVES, the reference pictures are drawn again with the command at the top of
+`redact-ref-shots.py`: docker with `--network none`, writing `shots-ref/` and, for the check, a residual list per
+page to a folder outside the repository. The same archives give byte-identical pictures.

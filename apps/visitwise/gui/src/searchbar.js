@@ -50,7 +50,7 @@ export function pickPlan({plans = [], carriers = [], household = null, current =
     function draw() {
       left.replaceChildren(...carriers.map(c => h('button', {type: 'button', class: 'plan-row' + (c.id === carrierId ? ' is-on' : ''), role: 'option',
         'aria-selected': String(c.id === carrierId), onclick: () => { carrierId = c.id; draw(); }},
-      carrierLogo(c, {width: 96}), h('span', {class: 'sr-only'}, c.name), icon('chevron-right', 'icon'))));
+      carrierLogo(c, {width: 96, decorative: true}), h('span', {class: 'sr-only'}, c.name), icon('chevron-right', 'icon'))));
       const list = byCarrier.get(carrierId) || [];
       right.replaceChildren(...(list.length ? list.map(p => h('button', {type: 'button', class: 'plan-row' + (p.id === current.plan ? ' is-on' : ''), role: 'option',
         'aria-selected': String(p.id === current.plan), onclick: () => finish({plan: p.id, patient: null, label: planText(p.carrier_name, p.name)})},

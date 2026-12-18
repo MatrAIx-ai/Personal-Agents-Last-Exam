@@ -60,6 +60,13 @@ export function rangeText(from, to, today) {
   const a = (today && from === today ? 'Today, ' + monDay(from) : dateShort(from));
   return a + ' – ' + dateShort(to);
 }
+// A date range inside a sentence, as people say it: "from today, Nov 18, through Tue, Dec 1", with `between`
+// "between Wed, Nov 25, and Mon, Dec 7"; one day is "today, Nov 18" or "on Sat, Nov 21".
+export function rangeWords(from, to, today, {between = false} = {}) {
+  const day = d => (today && d === today ? 'today, ' + monDay(d) : dateShort(d));
+  if (!to || to === from) return today && from === today ? day(from) : 'on ' + day(from);
+  return (between ? 'between ' : 'from ') + day(from) + ', ' + (between ? 'and ' : 'through ') + dateShort(to);
+}
 // "Next available today", "tomorrow" or "on Tue, Dec 22".
 export function nextText(iso, today) {
   if (!iso) return 'No open times in these dates';
@@ -87,6 +94,12 @@ export function age(birth, today) {
 // "Dr. Lena Okafor, MD" style display names come from the App; initials for marks.
 export const initials = name => String(name || '').replace(/^Dr\.?\s+/i, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 export const plural = (n, word, many) => (Number(n) === 1 ? word : (many || word + 's'));
+// A plain list with commas only, "English, Spanish, Korean" (a label, not a sentence), capped as listText caps it.
+export function listComma(items, max = 3) {
+  const xs = items.filter(Boolean);
+  return xs.slice(0, max).join(', ') + (xs.length > max ? ' + ' + (xs.length - max) + ' more' : '');
+}
+
 export function listText(items, max = 3) {
   const xs = items.filter(Boolean);
   if (xs.length <= max) return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : (xs[0] || '');

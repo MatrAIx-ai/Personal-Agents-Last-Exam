@@ -16,7 +16,7 @@ import {inline, writer, modal, toast} from '../dialog.js';
 import {pickPlan, searchHref} from '../searchbar.js';
 import {catalog, starRow, addressText, providerHref, dayGrid, saveButton} from '../parts.js';
 import {stateOf} from './results.js';
-import {addDays, rangeText, rating, count, dateLong, dateMedium, time, localDate, monthYear, plural, listText} from '../format.js';
+import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, time, localDate, monthYear, plural, listText, listComma} from '../format.js';
 import {languageName, slotIdsIn, SLICE_FOR_METRO, planText, planShort} from '../meta.js';
 import {navigate} from '../router.js';
 
@@ -73,9 +73,11 @@ export async function providerPage(ctx) {
   const rsort = ['newest', 'highest', 'lowest'].includes(q.get('rsort')) ? q.get('rsort') : 'newest';
   const rpage = Math.max(1, Number(q.get('rpage')) || 1);
   const reviews = await read('reviews.list', {provider_id: id, page: rpage, sort: rsort});
-  const quote = rpage === 1 && rsort === 'newest' ? (reviews.reviews || []).find(r => r.ratings.overall >= 4 && r.text) : null;
-  let quoteRev = quote;
-  if (!quoteRev && reviews.total) quoteRev = (reviews.reviews || [])[0] || null;
+  // The quote in the rating box: a written review (some reviews are a rating only), a good one if the newest page
+  // has one. It comes from the newest first page whatever page of the list is shown, so paging leaves it alone.
+  const newest = rpage === 1 && rsort === 'newest' ? reviews : reviews.total ? await read('reviews.list', {provider_id: id, page: 1, sort: 'newest'}) : reviews;
+  const firstPage = newest.reviews || [];
+  const quoteRev = firstPage.find(r => r.ratings.overall >= 4 && written(r)) || firstPage.find(written) || null;
 
   // State in the URL: every control below rewrites one key and re-renders.
   const setQ = (patch, {push = false} = {}) => {
@@ -119,7 +121,7 @@ export async function providerPage(ctx) {
     }
   });
   const head = h('div', {class: 'profile-head'},
-    avatar(prov.avatar_seed || prov.id, prov.gender, {size: 96, label: name}),
+    avatar(prov.avatar_seed || prov.id, prov.gender, {size: 96}),
     h('div', {class: 'profile-id'},
       h('h1', {class: 'profile-name', id: 'profile-name'}, name),
       h('p', {class: 'profile-spec'}, prov.primary_specialty.label + (prov.specialties.length > 1 ? ' · ' + prov.specialties.filter(s => s.id !== prov.primary_specialty.id).map(s => s.label).join(', ') : '')),
@@ -132,10 +134,11 @@ export async function providerPage(ctx) {
   const ratingPanel = h('div', {class: 'rating-panel'},
     h('div', {class: 'rating-big'}, h('span', {class: 'rating-score'}, sum.count ? rating(sum.overall) : '–'), sum.count ? starRow(sum.overall) : null),
     quoteRev ? h('div', {},
-      h('p', {class: 'quote'}, '“' + quoteRev.text + '”'),
+      h('p', {class: 'quote'}, '“' + quoteRev.text.trim() + '”'),
       h('div', {class: 'quote-by'}, h('span', {}, quoteRev.author_label, h('span', {class: 'dot-sep'}), dateLong(localDate(quoteRev.submitted_at)).replace(/^\w+, /, '')),
         link('#reviews', {class: 'ulink'}, 'Read all ' + count(sum.count, 'review'))))
-      : h('div', {}, h('p', {class: 'quote muted'}, 'No written reviews yet for ' + shortName + '.')));
+      : sum.count ? h('div', {class: 'quote-by'}, link('#reviews', {class: 'ulink'}, 'Read all ' + count(sum.count, 'review')))
+      : h('div', {}, h('p', {class: 'quote muted'}, 'No reviews yet for ' + shortName + '.')));
 
   // ---------- tabs ----------
   const TABS = [['highlights', 'Highlights'], ['about', 'About'], ['insurance', 'Insurance'], ['locations', 'Locations'], ['reviews', 'Reviews']];
@@ -150,7 +153,7 @@ export async function providerPage(ctx) {
   else if (prov.accepting_new_today) hl.push(['hl-new', 'Taking new patients', 'New patients can book the open times shown.']);
   else hl.push(['hl-new', 'Returning patients only', 'Not taking new patients today.']);
   const langs = (prov.languages || []);
-  if (langs.length > 1 || (langs[0] && !/^(en|english)$/i.test(langs[0]))) hl.push(['hl-language', 'Speaks ' + listText(langs.map(languageName), 4), 'Visits can be held in ' + (langs.length > 1 ? 'any of these languages' : 'this language') + '.']);
+  if (langs.length > 1 || (langs[0] && !/^(en|english)$/i.test(langs[0]))) hl.push(['hl-language', 'Languages: ' + listComma(langs.map(languageName), 4), 'Visits can be held in ' + (langs.length > 1 ? 'any of these languages' : 'this language') + '.']);
   if ((prov.visit_types || []).includes('video')) hl.push(['hl-video', 'Video visits', 'Some reasons can be seen by video from home.']);
   if (prov.grad_year_band) hl.push(['hl-school', 'Medical school class of ' + prov.grad_year_band.replace('-', '–'), 'Listed on Visitwise since ' + monthYear(prov.listed_since)]);
   const carriers = [...new Map((prov.accepted_plans || []).filter(a => a.active_today).map(a => [a.carrier_id, a.carrier_name])).values()];
@@ -289,14 +292,14 @@ export async function providerPage(ctx) {
   bioBtn.addEventListener('click', () => { const on = bio.classList.toggle('is-clamped'); bioBtn.textContent = on ? 'Show more' : 'Show less'; });
   const about = h('section', {class: 'psec', id: 'about'}, h('h2', {class: 'psec-title'}, 'About ' + shortName), bio, prov.bio && prov.bio.length > 180 ? bioBtn : null,
     h('p', {class: 'psec-meta muted'}, [prov.credential, prov.grad_year_band ? 'Medical school class of ' + prov.grad_year_band.replace('-', '–') : '',
-      'Languages: ' + langs.map(languageName).join(', '), sizeText(prov.practice.size_band)].filter(Boolean).join(' · ')));
+      'Languages: ' + langs.map(languageName).join(', ')].filter(Boolean).join(' · ')));
 
   // The plan check: the same plan choice as the booking card.
   const checkSel = planSel.cloneNode(true);
   checkSel.value = planSel.value;
   checkSel.setAttribute('aria-label', 'Plan to check');
   checkSel.addEventListener('change', () => choosePlan(checkSel));
-  const checkText = {in: ['is-in', 'Yes: in network for this plan on ' + rangeText(from, to, today) + '.'],
+  const checkText = {in: ['is-in', 'Yes: in network for this plan ' + rangeWords(from, to, today) + '.'],
     ends: ['is-out', 'In network until ' + (net.until ? dateMedium(net.until) : 'a date in this range') + ', then not.'],
     starts: ['is-out', 'Not yet: in network from ' + (net.since ? dateMedium(net.since) : 'a later date') + '.'],
     out: ['is-out', 'Not in network for this plan. Self-pay is still possible.'],
@@ -340,6 +343,7 @@ export async function providerPage(ctx) {
   const locSec = h('section', {class: 'psec', id: 'locations'}, h('h2', {class: 'psec-title'}, 'Practice ' + plural(locs.length, 'location')),
     h('div', {class: 'loc-grid'}, locMap.el, h('div', {class: 'loc-info'},
       h('p', {class: 'loc-practice'}, practiceMark(prov.practice.mark, {size: 36}), prov.practice.name),
+      sizeText(prov.practice.size_band) ? h('p', {class: 'loc-size muted'}, sizeText(prov.practice.size_band)) : null,
       locs.map((l, i) => h('div', {class: 'loc-alt'}, locs.length > 1 ? h('span', {class: 'prow-index'}, String(i + 1)) : icon('pin', 'icon-sm'),
         h('div', {}, h('p', {}, l.street + (l.suite ? ', ' + l.suite : '')), h('p', {}, l.city + ', ' + (l.state || 'CA') + ' ' + l.zip), h('p', {class: 'muted'}, l.phone || prov.practice.phone)))),
       later('span', {class: 'ulink'}, 'Directions'))));
@@ -352,13 +356,14 @@ export async function providerPage(ctx) {
       h('div', {}, h('p', {class: 'rating-score'}, rating(revSum.overall)), starRow(revSum.overall), h('p', {class: 'muted'}, count(revSum.count, 'review'))),
       h('div', {class: 'sub-ratings'}, [['Overall', revSum.overall], ['Bedside manner', revSum.bedside], ['Wait time', revSum.wait]].map(([l, v]) =>
         h('div', {class: 'sub-rating'}, h('span', {}, l), bar(v), h('span', {class: 'rating-num'}, rating(v)))))) : h('p', {class: 'muted'}, 'No reviews yet.'),
-    reviews.total ? h('div', {class: 'reviews-tools'}, h('span', {class: 'muted'}, 'Showing ' + ((rpage - 1) * reviews.page_size + 1) + '–' + Math.min(reviews.total, rpage * reviews.page_size) + ' of ' + count(reviews.total, 'written review')),
+    reviews.total ? h('div', {class: 'reviews-tools'}, h('span', {class: 'muted'}, 'Showing ' + ((rpage - 1) * reviews.page_size + 1) + '–' + Math.min(reviews.total, rpage * reviews.page_size) + ' of ' + count(reviews.total, 'review')),
       (() => { const s = h('select', {class: 'select select-inline', 'aria-label': 'Sort reviews'}, [['newest', 'Newest first'], ['highest', 'Highest rated'], ['lowest', 'Lowest rated']].map(([v, l]) => h('option', {value: v}, l)));
         s.value = rsort; s.addEventListener('change', () => setQ({rsort: s.value === 'newest' ? '' : s.value, rpage: ''})); return s; })()) : null,
-    (reviews.reviews || []).map(r => h('article', {class: 'review'},
+    // A review that is a rating only shows its stars, date and author: no sub-ratings, quotes or empty paragraph.
+    (reviews.reviews || []).map(r => h('article', {class: 'review' + (written(r) ? '' : ' is-rating-only')},
       h('div', {class: 'review-head'}, starRow(r.ratings.overall), h('span', {class: 'rating-num'}, String(r.ratings.overall)), h('span', {class: 'muted'}, dateLong(localDate(r.submitted_at)).replace(/^\w+, /, ''))),
-      h('div', {class: 'review-subs'}, h('span', {}, 'Bedside manner ' + r.ratings.bedside), h('span', {}, 'Wait time ' + r.ratings.wait), r.visit_type === 'video' ? h('span', {}, 'Video visit') : null),
-      h('p', {class: 'review-text'}, r.text),
+      written(r) ? h('div', {class: 'review-subs'}, h('span', {}, 'Bedside manner ' + r.ratings.bedside), h('span', {}, 'Wait time ' + r.ratings.wait), r.visit_type === 'video' ? h('span', {}, 'Video visit') : null) : null,
+      written(r) ? h('p', {class: 'review-text'}, r.text.trim()) : null,
       h('p', {class: 'review-by'}, r.author_label + ' · visited ' + monthYear(r.visit_month + '-01')))),
     reviews.page_count > 1 ? h('nav', {class: 'pager pager-left', 'aria-label': 'Review pages'},
       h('button', {type: 'button', class: 'btn btn-outline btn-small', disabled: rpage <= 1, onclick: () => setQ({rpage: rpage - 1 > 1 ? rpage - 1 : ''})}, 'Newer'),
@@ -387,6 +392,9 @@ export async function providerPage(ctx) {
       if (pickedDay && q.get('scroll') !== '0') { const el = document.getElementById('slot-list'); if (el && el.getBoundingClientRect().top > innerHeight) el.scrollIntoView({block: 'center'}); }
     }};
 }
+
+// A review with words, not a rating only.
+const written = r => typeof r.text === 'string' && r.text.trim() !== '';
 
 // A practice size band ("1", "2-5", "6-20", "21-100", "100+"; never an exact count) in words.
 function sizeText(band) {

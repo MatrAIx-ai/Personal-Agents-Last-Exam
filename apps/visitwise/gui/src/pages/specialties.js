@@ -105,7 +105,7 @@ export async function specialtyPage(ctx) {
       h('p', {class: 'section-sub'}, 'Pick your carrier to mark which ' + plural.toLowerCase() + ' are in its network.'))),
     h('div', {class: 'carrier-tiles'},
       carriers.slice(0, 5).map(c => h('button', {type: 'button', class: 'carrier-tile' + (cat.plans.some(p => p.id === planId && p.carrier_id === c.id) ? ' is-on' : ''),
-        'aria-label': 'Plans from ' + c.name, onclick: () => choose({plan: (cat.plans.find(p => p.carrier_id === c.id) || {}).id})}, carrierLogo(c, {width: 124}))),
+        'aria-label': 'Plans from ' + c.name, onclick: () => choose({plan: (cat.plans.find(p => p.carrier_id === c.id) || {}).id})}, carrierLogo(c, {width: 124, decorative: true}))),
       h('button', {type: 'button', class: 'carrier-tile carrier-tile-more', onclick: () => choose()}, 'All ' + count(carriers.length, 'carrier'))),
     h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, planId ? 'Change your plan' : 'Choose your plan')));
 

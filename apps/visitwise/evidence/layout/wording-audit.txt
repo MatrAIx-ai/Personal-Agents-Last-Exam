@@ -3,7 +3,7 @@ $ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/vis
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,608 words, provider.mhtml 4,408 words, results.mhtml 2,842 words, specialties.mhtml 573 words, specialty-city.mhtml 9,853 words
-GUI: 22 files, 4449 strings, 321 of them with 4 or more words
+GUI: 22 files, 4519 strings, 327 of them with 4 or more words
 
 rule 1, a shared run of 4 or more words: 0 failing
 
@@ -15,34 +15,28 @@ result: clean
 exit status 0
 
 
-$ python3 apps/visitwise/evidence/layout/rendered-text.py <access URL> rendered.txt <19 pages of seed 1: / /specialties
-    /specialties/ent /specialties/pediatrics /specialties/family-medicine /search?specialty=ent
-    /search?specialty=pediatrics /search?specialty=family-medicine /doctor/prv-0031 /doctor/prv-0011 /book/hold-0001
-    /appointments /appointments?tab=past /appointments?tab=saved /appointments/appt-0073 /appointments/appt-0072
-    /doctor/prv-does-not-exist /book/hold-does-not-exist /no-such-page>
-  (records chosen by query: the ENT specialty and its first search result, the first upcoming and past visit, and a
-  time held for the audit)
+$ python3 apps/visitwise/evidence/layout/rendered-text.py <access URL> rendered.txt <344 pages of seed 1>
+  The pages: /, /specialties, /specialties/<id> and /search?specialty=<id> for each of the 25 specialties, /doctor/<id>
+  for each of the 279 providers, /appointments with its past and saved tabs, the first 6 visits /appointments/<id>,
+  a time held for the audit (/book/hold-0001), and the three unknown-id pages (/doctor/prv-does-not-exist,
+  /book/hold-does-not-exist, /no-such-page). Menus, the filter popups and the plan picker are opened on each page, and
+  aria-label, title and placeholder text is included.
 $ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui rendered.txt
 
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,608 words, provider.mhtml 4,408 words, results.mhtml 2,842 words, specialties.mhtml 573 words, specialty-city.mhtml 9,853 words
-GUI: 23 files, 5822 strings, 1149 of them with 4 or more words
+GUI: 23 files, 12143 strings, 6307 of them with 4 or more words
 
-rule 1, a shared run of 4 or more words: 2 failing
-  address tails (a place name, CA and a ZIP code) set aside as geography: 42 in 42 rendered line(s)
-  rendered:rendered.txt:909  "Dr. Rahimi's practice centers on voice problems. He also has a strong interest in heari..."
-      shares "he sees patients in" (specialty-city.mhtml)
-  rendered:rendered.txt:1006  "Highly recommend Dr. Schwartz. The front desk was organized and the paperwork was quick..."
-      shares "took the time to" (specialty-city.mhtml)
+rule 1, a shared run of 4 or more words: 0 failing
+  address tails (a place name, CA and a ZIP code) set aside as geography: 473 in 473 rendered line(s)
 
 rule 2, a distinctive reference name or phrase (47 names): 0 failing
   names found in the archives: 47 of 47
 
-result: 2 failing string(s)
+result: clean
 
-exit status 1. The ENT label is now "ENT specialist": no ENT hit remains. The two failing lines are App data
-from DATA's text generator (tools/seed-text.cjs), common English, not GUI wording:
-  - a bio's language line, template '{He} {sees} {patients} in {langs}.' (seed-text.cjs line 182);
-  - a review, template '{Pro} took the time to {explain|walk me through} ...' (seed-text.cjs line 218).
-Rewording those two templates (for example '{He} offers visits in {langs}.' and '{Pro} made time to ...') clears them.
+exit status 0. Round 3 removed the GUI strings that SEED's audit over its 340 rendered pages found: the star rows'
+label "N out of 5" (now "Rated N of 5") and the language line "Speaks English, Spanish and ..." (now "Languages:
+English, Spanish"). The two lines of App data that failed before (a bio's language line and a review, from DATA's
+text generator tools/seed-text.cjs) no longer occur.

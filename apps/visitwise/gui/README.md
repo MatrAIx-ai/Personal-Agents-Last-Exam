@@ -117,9 +117,25 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
   search bar, the filter chips, rows with portraits and mint day grids, and a map with pins. Data are drawn as
   bars, so it never shows a clinician who is not in the seed. It is one image, with no controls or page text,
   and is hidden from assistive technology.
-- **Text formats.** Ratings show one decimal. A plan label shows the carrier once ("Sunmesa Health · HMO
-  Bronze"). Practice size is a band ("Solo practice", "Practice of 2–5 clinicians"). A location line shows the
-  mailing city, and a neighbourhood only when the record has one.
+- **Text formats.** Ratings show one decimal, and a star row reads "Rated 4.8 of 5" to screen readers. A plan
+  label shows the carrier once ("Sunmesa Health · HMO Bronze"). Languages are a label ("Languages: English,
+  Spanish"). Practice size is a band ("Solo practice", "Practice of 2–5 clinicians", "Practice of 100+
+  clinicians"), shown under the practice name in the profile's locations and left out when the record has none.
+  A location line shows the mailing city, and a neighbourhood only when the record has one. A date range inside a sentence reads as said
+  ("from today, Nov 18, through Tue, Dec 1"; "between Wed, Nov 25, and Mon, Dec 7"). A label keeps the short form
+  ("Today, Nov 18 – Tue, Dec 1").
+- **Reviews.** A review that is a rating only shows its stars, date and author: no sub-ratings, quote marks or
+  empty paragraph. The rating box quotes a written review, a good one when the newest page has one. It takes
+  the quote from the newest first page even when the list is paged or sorted, so the quote does not change as
+  the list moves. Those views make one more `reviews.list` call.
+- **Keyboard.** Every control shows a teal focus ring. A search field rings as a whole, label and box, in the hero
+  and in the compact bar. Rows in menus and pickers draw their ring inside themselves, where the box cannot clip it.
+  When a page redraws in place (a day picked on a profile, an answer on the booking form), focus stays on the same
+  control. A text box keeps its caret. If that control is gone, focus goes to the section heading, else to the main
+  region, never to the top of the document.
+- **Names read once.** A portrait or a carrier mark that sits next to its visible or screen-reader name is hidden
+  from assistive technology, so the name is read once ("CobaltCare", not "CobaltCare CobaltCare"). A carrier mark
+  that stands alone keeps its name.
 
 ## Files
 
@@ -150,9 +166,8 @@ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visit
 
 A string fails when it shares a run of 4 or more words with a reference page, or contains one of 47 distinctive
 Zocdoc names and phrases. In rendered text, the tail of a postal address (a place name, CA and a ZIP code) is set
-aside as geography, and the report counts those tails. On the last run, on 19 pages of seed 1, the GUI strings
-were clean and no ENT label hit remained ("ENT specialist"). The rendered text had two hits, both common English
-in DATA's generated text: a bio line "He sees patients in …" and a review "… took the time to …". The output is
+aside as geography, and the report counts those tails. On the last run, on 344 pages of seed 1 (every specialty, its
+search and every provider profile among them), both the GUI strings and the rendered text were clean. The output is
 `../evidence/layout/wording-audit.txt`.
 
 ## Checks

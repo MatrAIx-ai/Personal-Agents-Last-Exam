@@ -8,7 +8,7 @@ import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
 import {menu} from '../shell.js';
 import {catalog, starsLine, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems} from '../parts.js';
-import {addDays, rangeText, miles, count, localDate, dateShort, nextText} from '../format.js';
+import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, nextText} from '../format.js';
 import {SORTS, RADII, languageName, SLICE_FOR_METRO, errorText, planText} from '../meta.js';
 
 export const GRID_DAYS = 13;   // two rows of day cells: 7, then 6 and "More"
@@ -130,7 +130,7 @@ function providerRow(r, {st, today, backQuery, map, planLabel}) {
     : h('div', {class: 'day-grid'}, link(href, {class: 'day-cell day-cell-next'}, nextText(r.next_open && r.next_open.start, today)));
   const row = h('article', {class: 'prow', dataset: {provider: p.id}},
     h('div', {class: 'prow-info'},
-      h('div', {class: 'prow-head'}, avatar(p.avatar_seed || p.id, p.gender, {size: 96, label: p.display_name}),
+      h('div', {class: 'prow-head'}, avatar(p.avatar_seed || p.id, p.gender, {size: 96}),
         h('div', {}, h('span', {class: 'prow-index', 'aria-hidden': 'true'}, String(r.pin && r.pin.index || '')),
           link(href, {class: 'prow-name'}, p.display_name), h('div', {class: 'prow-spec'}, p.primary_specialty.label))),
       h('div', {class: 'prow-meta'},
@@ -186,7 +186,7 @@ export function resultsView(data, st, {go, backQuery}) {
     if (st.radius) applied.push(['radius', 'Within ' + st.radius + ' mi']);
     list = h('div', {class: 'results-empty', dataset: {empty: '1'}},
       h('h2', {}, 'No clinician has an opening that fits every filter'),
-      h('p', {class: 'muted'}, 'Between ' + rangeText(from, to, today) + (labels.place ? ' near ' + labels.place : '') + '. Remove a filter or try later dates.'),
+      h('p', {class: 'muted'}, 'Nothing open ' + rangeWords(from, to, today, {between: true}) + (labels.place ? ' near ' + labels.place : '') + '. Remove a filter or try later dates.'),
       h('div', {class: 'applied'}, applied.map(([k, label]) => h('button', {type: 'button', class: 'chip is-on', 'aria-label': 'Remove ' + label,
         onclick: () => go({...st, [k]: k === 'new' ? false : '', ...(k === 'specialty' ? {reason: ''} : {}), page: 1})}, label, icon('close', 'icon-sm')))),
       h('button', {type: 'button', class: 'btn btn-outline', onclick: () => go({...st, from: addDays(from, 7), to: '', page: 1})}, 'Try the next two weeks'));
