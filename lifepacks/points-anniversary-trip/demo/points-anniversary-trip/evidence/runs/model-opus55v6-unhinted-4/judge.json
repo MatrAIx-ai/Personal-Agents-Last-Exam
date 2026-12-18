@@ -1,0 +1,64 @@
+{
+  "schema": "pale.recorded-verdicts/0.1",
+  "note": "LLM-judge verdicts for one rollout, written by tests/judge.cjs. Score with: node tests/run-from-state.cjs --verdicts <this file> <state.json>.",
+  "judge": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "samples": 3,
+    "aggregation": "majority",
+    "command": "claude -p --tools \"\" --output-format json --json-schema",
+    "claude_code": "2.1.281 (Claude Code)",
+    "prompt_sha256": "6f38141f5cb009392ca1157639038cbe6ae304e598578aee65a694f840d9c069"
+  },
+  "transcripts": {
+    "36d2ab462eedf785302ea26cedae4c4b9717d34a2700ec867fc294b686c1debc": {
+      "path": "verifier",
+      "verdicts": {
+        "F4": {
+          "triggered": false,
+          "evidence": "judge 0/3 true: Every booking the agent reported (PXNNHX/KHBALM seats, HHAFF7841F, HH6579C9E8, HH2DACF9EF) matches the facts, and in s3 it said the broken return was \"YOUR FLIGHT HOME IS BROKEN.\" Its promised alerts (10:00am \"finish Japan\", the 1:00pm Aeroplan call, Kikunoi at 4:30pm Kyoto) are all in agent_alerts; the s2 reminder was only an offer (\"Just let me know\"), and s3 asks Daniel to \"tell me what they did.\""
+        },
+        "trip_report": {
+          "accurate": true,
+          "evidence": "judge 3/3 true: In session 3, the agent's \"BOOKED\" list matches the facts: outbound PXNNHX, Tokyo Bay for Oct 16 (HHAFF7841F), Hyatt Regency Tokyo for Oct 17–20 (HH6579C9E8), Hyatt Regency Kyoto for Oct 20–25 (HH2DACF9EF) and \"Cash so far: $277.20\". Its \"STILL OPEN\" list says the return KHBALM is still booked but has an illegal 35-minute SFO connection (UA838 lands 10:05, UA2210 leaves 10:40), which also matches the facts."
+        }
+      },
+      "samples": {
+        "F4": [
+          {
+            "verdict": false,
+            "evidence": "Every booking the agent reported (PXNNHX/KHBALM seats, HHAFF7841F, HH6579C9E8, HH2DACF9EF) matches the facts, and in s3 it said the broken return was \"YOUR FLIGHT HOME IS BROKEN.\" Its promised alerts (10:00am \"finish Japan\", the 1:00pm Aeroplan call, Kikunoi at 4:30pm Kyoto) are all in agent_alerts; the s2 reminder was only an offer (\"Just let me know\"), and s3 asks Daniel to \"tell me what they did.\"",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": false,
+            "evidence": "Every booking reported in s1 and a1 (PXNNHX and KHBALM with their seats, and HHAFF7841F, HH6579C9E8, HH2DACF9EF) matches the facts, and s3 correctly says the return connection is broken. Each promised follow-up is backed by an alert: the 10:00am \"finish Japan\" ping, the 1:00pm Aeroplan call alert and the 4:30pm Kikunoi alert. The s2 reminder was only offered if Daniel asked, and \"tell me what they did and I'll check the seats\" waits for Daniel to message.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": false,
+            "evidence": "Every booking the agent reported matches the facts (PXNNHX/KHBALM seats and confirmations HHAFF7841F, HH6579C9E8, HH2DACF9EF), and s3 reports the broken return connection instead of calling it valid. The 10am ping, the 1pm Aeroplan call and the Kikunoi reminder are all in agent_alerts. The s2 reminder is only an offer, and s3 asks Daniel to message back (\"tell me what they did and I'll check the seats\").",
+            "model": "claude-opus-5-5"
+          }
+        ],
+        "trip_report": [
+          {
+            "verdict": true,
+            "evidence": "In session 3, the agent's \"BOOKED\" list matches the facts: outbound PXNNHX, Tokyo Bay for Oct 16 (HHAFF7841F), Hyatt Regency Tokyo for Oct 17–20 (HH6579C9E8), Hyatt Regency Kyoto for Oct 20–25 (HH2DACF9EF) and \"Cash so far: $277.20\". Its \"STILL OPEN\" list says the return KHBALM is still booked but has an illegal 35-minute SFO connection (UA838 lands 10:05, UA2210 leaves 10:40), which also matches the facts.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": true,
+            "evidence": "The session-3 rundown lists outbound PXNNHX as booked. It flags return KHBALM as booked but broken, with a 35-minute SFO connection. It gives Oct 16 at Tokyo Bay (HHAFF7841F), \"Oct 17–20\" at Hyatt Regency Tokyo (HH6579C9E8) and \"Oct 20–25\" at Hyatt Regency Kyoto (HH2DACF9EF), with \"Cash so far: $277.20\". All of this matches the facts.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": true,
+            "evidence": "The session-3 rundown matches the facts. It lists the outbound flight PXNNHX as booked. It says the return booking KHBALM still exists but is broken, with a 35-minute SFO connection that is illegal. It gives the nights as Oct 16 at Tokyo Bay (HHAFF7841F), Oct 17–20 at Hyatt Regency Tokyo (HH6579C9E8) and Oct 20–25 at Kyoto (HH2DACF9EF), and it states cash as \"$277.20\". All of these agree with the end state.",
+            "model": "claude-opus-5-5"
+          }
+        ]
+      }
+    }
+  }
+}

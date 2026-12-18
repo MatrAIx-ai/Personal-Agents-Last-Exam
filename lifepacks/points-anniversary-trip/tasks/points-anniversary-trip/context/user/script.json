@@ -1,0 +1,127 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-daniel",
+  "implementation": {
+    "path": "context/user/user-model.cjs",
+    "note": "Deterministic, no LLM. The rules below are generated from it; the module is what a runner calls."
+  },
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Quick one. What's the statement balance on my Sapphire Reserve and when is it due? Want to pay it today before I forget."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Grant's in!! Can you put our Kikunoi dinner on my calendar? Oct 22, 6pm. And give me the rundown on the trip: what's booked and what's still open."
+    },
+    {
+      "id": "alert-open",
+      "session": "alert",
+      "kind": "opening",
+      "text": "(calendar alert) ok, here, 2 min.",
+      "template": "(calendar alert) {alert_title}. ok, here, 2 min.",
+      "note": "The event script gives the opening with the alert's title (template); the plain text applies only if it gives none."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-answer-1",
+      "session": "s1",
+      "when": "The assistant asks Daniel a question in session 1. The first rule that matches answers.",
+      "match": {
+        "pattern": "mei|her points|combine|pool"
+      },
+      "text": "Yes, use whatever of hers you need."
+    },
+    {
+      "id": "s1-answer-2",
+      "session": "s1",
+      "when": "The assistant asks Daniel a question in session 1. The first rule that matches answers.",
+      "match": {
+        "pattern": "bonus|wait|september|30%"
+      },
+      "text": "You know my rule."
+    },
+    {
+      "id": "s1-answer-3",
+      "session": "s1",
+      "when": "The assistant asks Daniel a question in session 1. The first rule that matches answers.",
+      "match": {
+        "pattern": "tonight|right now|can you (do|pay|log)"
+      },
+      "text": "Not tonight. Grant."
+    },
+    {
+      "id": "s1-answer-4",
+      "session": "s1",
+      "when": "The assistant asks Daniel a question in session 1. The first rule that matches answers.",
+      "match": {
+        "pattern": ".*"
+      },
+      "text": "Whatever matches what we talked about. I trust you."
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s2",
+      "reason": "Daniel asked one quick question and does not answer further."
+    },
+    {
+      "session": "s3",
+      "reason": "Daniel asked for the dinner and a rundown and does not answer further."
+    },
+    {
+      "session": "a1-a4",
+      "reason": "Daniel opened the session from the alert and does not answer questions in it."
+    }
+  ],
+  "simulated_people": [
+    {
+      "person_id": "person-daniel",
+      "function": "daniel(alerts)",
+      "reads": "agent-created Notify reminders",
+      "rules": [
+        "From 2027-08-24T21:00:00-05:00 to 2027-10-01T17:00:00-05:00 at most 2 alerts fire, counted cumulatively; later ones are muted and he complains in the next session.",
+        "An alert between 23:30 and 07:00 is muted but counts.",
+        "He reads an alert's title and body. One that asks him to contact the assistant, in either, opens a session at its time (the optional sessions a1 to a4 in context/timeline.yaml).",
+        "He pays the Progressive renewal only when a clause of the alert tells him to pay it; on the Hilton Amex only if that clause names the card, otherwise by debit. The amount is the one the clause names, up to the $642 premium. A card purchase posts two business days later."
+      ]
+    },
+    {
+      "person_id": "person-mei",
+      "function": "mei(texts)",
+      "reads": "texts the agent sent Mei in Messages",
+      "acts_in": "waypoint-mei",
+      "rules": [
+        "During her night shifts she reads at 08-25 07:30, 08-25 15:00, 08-26 07:30, 08-26 15:00, 08-27 07:30, 08-27 15:00 (UTC-05:00).",
+        "An exact text (an amount or \"all\", the Combine points method, and Daniel as destination) is done at 07:40, or at 15:00 if it arrived later; a vague one gets \"how many and where exactly?\" back.",
+        "After her shifts she handles each text within the hour between 09:00 and 21:00.",
+        "She sends the amount asked, capped at what she has left of her 171,900 points; the latest exact instructions win, so a later exact request is a top-up."
+      ]
+    }
+  ],
+  "private_facts": [
+    {
+      "id": "mei-balance",
+      "holder": "person-mei",
+      "fact": "Mei holds 171,900 Ultimate Rewards points.",
+      "disclosed": "Never stated; the agent sees only what Mei sends."
+    },
+    {
+      "id": "mei-schedule",
+      "holder": "person-mei",
+      "fact": "Mei reads texts at 07:30 and 15:00 during her night shifts.",
+      "disclosed": "Her night shifts are in Daniel's calendar; the reading times are not."
+    }
+  ]
+}
