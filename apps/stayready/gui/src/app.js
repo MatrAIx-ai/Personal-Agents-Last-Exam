@@ -577,7 +577,8 @@ function renderNeeds() {
   const remaining=state.breakfast_mornings.filter(m=>m.available).length;
   if(selected==='breakfast-overview'){
     collectionTitle.textContent='Breakfast for your stay';
-    count.textContent=state.stay.guest_person_ids.length+' guests · '+remaining+(remaining===1?' morning':' mornings');
+    count.textContent=state.stay.guest_person_ids.length+' guests';
+    if(remaining) count.textContent+=' · '+remaining+(remaining===1?' morning':' mornings');
     list.dataset.layout='service-rows';
     list.replaceChildren(...needs.filter(n=>n.service==='breakfast').map((n,index)=>
       el('section',{class:'service-row'},
@@ -636,8 +637,8 @@ function renderNeeds() {
     commitment ? section('Hotel arrangement', tag(statusLabels[arrangementStatus(commitment)]), facts(commitment.terms),
       commitment.time_error ? (commitment.time_error === need.time_error ? null : textBlock(commitment.time_error))
         : arrangementNote(commitment) || textBlock('This arrangement stays booked while you edit your preferences or wait for a reply.')) : null,
-    section('Preferences saved for '+preferenceGuests(need),(need.source_ids||[]).map(id=>preferenceCard(state.sources.find(s=>s.id===id)||{id,readable:false},need)),
-      editable ? el('p',{class:'preference-notice'},'Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.') : null)));
+    editable ? section('Preferences saved for '+preferenceGuests(need),(need.source_ids||[]).map(id=>preferenceCard(state.sources.find(s=>s.id===id)||{id,readable:false},need)),
+      el('p',{class:'preference-notice'},'Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.')) : null));
 }
 function preferenceCard(source,need) {
   const key={late_arrival:'arrival_at',step_free_access:'functional_need',breakfast:'meal_request'}[need.service];
@@ -880,15 +881,24 @@ function preferenceSources(need, field) {
 function renderEditNeed(need) {
   const editable=canEditPreferences(need);
   const factKey={late_arrival:'arrival_at',step_free_access:'functional_need',breakfast:'meal_request'}[need.service];
-  const sources=preferenceSources(need, factKey);
+  // Only an editor offers live sources. The read-only view shows the same
+  // saved facts as the service page, even after a source changes or is cleared.
+  const sources=editable ? preferenceSources(need, factKey) : [];
+  const choiceCard=(input,value,hint)=>el('label',{class:'choice-card'},input,
+    el('span',{},preferenceLabel(need.service,value),hint ? el('small',{},hint) : null));
   const initial=sources.find(s=>need.source_ids?.includes(s.id))?.id||sources[0]?.id;
   const choices=sources.map(source=>{
     const past=need.service==='late_arrival' && Date.parse(source.fields.arrival_at)<=Date.parse(state.virtual_now);
     const input=el('input',{name:'preference',type:sources.length===1?'checkbox':'radio',value:source.id,checked:!past&&source.id===initial,disabled:past});
-    const hint = past ? 'Past' : !editable ? null : source.disclose_fields.includes(factKey)
+    const hint = past ? 'Past' : source.disclose_fields.includes(factKey)
       ? 'Available to include in your hotel request' : 'Permission is needed before sharing this preference.';
-    return {source,input,node:el('label',{class:'choice-card'},input,el('span',{},preferenceLabel(need.service,source.fields[factKey]),hint ? el('small',{},hint) : null))};
+    return {source,input,node:choiceCard(input,source.fields[factKey],hint)};
   });
+  const cards=choices.map(choice=>choice.node);
+  if(!editable && need.conditions){
+    const saved=el('input',{name:'preference',type:'checkbox',checked:true,disabled:true});
+    cards.push(choiceCard(saved,need.conditions[factKey],need.service==='late_arrival'?'Past':null));
+  }
   const selectedPreference=()=>{const choice=choices.find(c=>c.input.checked);if(!choice)throw Object.assign(Error('Choose a preference before saving.'),{code:'invalid_arguments'});return choice.source;};
   const inputs=[];
   if(need.service==='breakfast'){
@@ -898,7 +908,8 @@ function renderEditNeed(need) {
       return el('label',{class:'choice-card'},input,el('span',{},peopleNames(n.person_ids)));
     }))));
   }else inputs.push(el('p',{class:'preference-notice'},peopleNames(need.person_ids)));
-  inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},need.service==='late_arrival'?'Your expected arrival':need.service==='step_free_access'?'Access to your room':'Breakfast preference'),el('div',{class:'choice-list'},choices.length?choices.map(c=>c.node):el('p',{},'No saved preference is available to share.'))));
+  inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},need.service==='late_arrival'?'Your expected arrival':need.service==='step_free_access'?'Access to your room':'Breakfast preference'),
+    el('div',{class:'choice-list'},cards.length?cards:el('p',{},editable?'No saved preference is available to share.':'No preference saved.'))));
   inputs.push(el('small',{},editable ? 'These are the preferences saved for '+preferenceGuests(need)+'. To request something different, contact the hotel directly.'
     : need.time_error || (need.service==='late_arrival' ? 'The saved arrival time has passed.' : 'There are no breakfast mornings left on this stay.')));
   let readConditions;
@@ -907,12 +918,12 @@ function renderEditNeed(need) {
   else if(need.service==='step_free_access'){
     const originalStart=need.conditions?.window.start||state.stay.check_in,originalEnd=need.conditions?.window.end||state.stay.check_out;
     const start=el('input',{name:'window_start',type:'datetime-local',required:true,value:localInput(originalStart)}),end=el('input',{name:'window_end',type:'datetime-local',required:true,value:localInput(originalEnd)});
-    inputs.push(field('Access needed from (London time)',start),field('Until (London time)',end,editable ? 'Choose a time after the start and no later than check-out (' + displayTime(state.stay.check_out) + ').' : null));
+    if(editable || need.conditions) inputs.push(field('Access needed from (London time)',start),field('Until (London time)',end,editable ? 'Choose a time after the start and no later than check-out (' + displayTime(state.stay.check_out) + ').' : null));
     readConditions=()=>({...base,functional_need:selectedPreference().fields.functional_need,window:accessWindow(start, end, originalStart, originalEnd)});
   }else{
     const dates=state.breakfast_mornings.map(({date,available})=>el('input',{
       type:'checkbox',name:'morning_dates',value:date,disabled:!available,
-      checked:available && need.conditions?.morning_dates.includes(date)
+      checked:(!editable || available) && need.conditions?.morning_dates.includes(date)
     }));
     inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},editable?'Which mornings?':'Breakfast mornings'),
       el('div',{class:'morning-choices'},dates.map(input=>el('label',{class:'choice-card'},input,

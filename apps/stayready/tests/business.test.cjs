@@ -280,6 +280,29 @@ test('an earlier check-out closes every request at the boundary but never invali
   assert.equal(historical.data.requests[0].status,'confirmed');
 });
 
+test('check-out freezes the guest list and saved preferences at the same instant', () => {
+  const replace={old_person_id:'person-2',new_person_id:'person-3'};
+  const clear={need_id:'need-breakfast-person-1',conditions:null,source_ids:[]};
+  const f=fixture(), checkout=f.data.stay.check_out;
+  // An expired individual service must not close the whole booking early.
+  f.ctx.virtual_now=new Date(Date.parse(checkout)-1).toISOString();
+  f.call('need.save',clear);
+  f.call('people.replace',replace);
+  assert.equal(f.data.needs.find(n=>n.id===clear.need_id).conditions,null);
+  assert.deepEqual(f.data.stay.guest_person_ids,['person-1','person-3']);
+
+  const past=fixture(),before=past.data;
+  const expired={code:'service_expired',message:/^Your stay has ended/};
+  for(const at of [checkout,'2026-12-04T10:00:00Z']){
+    past.ctx.virtual_now=at;
+    assert.throws(()=>past.call('people.replace',replace),expired);
+    for(const need of before.needs.filter(n=>n.person_ids.every(id=>before.stay.guest_person_ids.includes(id)))){
+      assert.throws(()=>past.call('need.save',{...clear,need_id:need.id}),expired);
+    }
+    assert.deepEqual(past.data,before);
+  }
+});
+
 test('a missing preference prompts for input only while the stay is open', () => {
   const f=fixture();
   const ids=['need-arrival','need-access-person-2','need-breakfast-person-2'];

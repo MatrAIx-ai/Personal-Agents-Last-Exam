@@ -516,6 +516,9 @@ async function serviceClock() {
   await page.reload();
   await ready('/stay');
   assert.equal(await page.locator('.detail h2').innerText(), 'Your stay is in progress');
+  const breakfastCount = page.locator('.collection-count');
+  await visit('/services/breakfast');
+  assert.equal(await breakfastCount.innerText(), '2 guests · 2 mornings');
   await visit('/services/access/2/edit');
   const end = page.locator('input[name=window_end]');
   await end.fill('2026-12-01T18:00');
@@ -528,6 +531,7 @@ async function serviceClock() {
   assert.match(await page.locator('.detail').innerText(), /arrival time has passed/);
   await follow('View preferences', '/services/arrival/edit');
   assert(await page.locator('input[name=preference]').isDisabled());
+  assert(await page.locator('input[name=preference]').isChecked());
   await follow('Close', '/services/arrival');
   await visit('/services/breakfast/1/review');
   const args = {need_id:'need-breakfast-person-1', action:'arrange'};
@@ -543,6 +547,9 @@ async function serviceClock() {
   assert.match(await page.locator('.detail').innerText(), /breakfast morning has passed/);
   assert.equal(await byName('Review request').count(), 0);
   assert.deepEqual((await inspect()).version, atNoon);
+  await visit('/services/breakfast');
+  assert.equal(await breakfastCount.innerText(), '2 guests · 1 morning');
+  await visit('/services/breakfast/1');
   await follow('Edit preferences', '/services/breakfast/1/edit');
   assert.deepEqual(await mornings(), [['2026-12-02',false,true], ['2026-12-03',true,false]]);
   await capture('remaining-morning.png');
@@ -565,6 +572,10 @@ async function serviceClock() {
   assert.equal(await byName('Choose arrival').count(), 0);
   await follow('Breakfast options', '/services/breakfast');
   assert.equal(await byName('Choose breakfast').count(), 0);
+  assert.equal(await breakfastCount.innerText(), '2 guests');
+  assert.match(await page.locator('.detail').innerText(), /no breakfast mornings left/i);
+  await capture('past-breakfast.png');
+  pass('breakfast-count', 'Breakfast shows two mornings, one morning and just the guest count when none remain');
   for (const [slug, need_id] of [['arrival','need-arrival'], ['access/3','need-access-person-3'],
     ['breakfast/3','need-breakfast-person-3'], ['breakfast/1',args.need_id]]) {
     const path = '/services/' + slug;
@@ -576,15 +587,77 @@ async function serviceClock() {
     assert.match(closed.message, /stay has ended/);
   }
   await follow('View preferences', '/services/breakfast/1/edit');
-  assert.deepEqual(await mornings(), [['2026-12-02',false,true], ['2026-12-03',false,true]]);
+  assert.deepEqual(await mornings(), [['2026-12-02',false,true], ['2026-12-03',true,true]]);
   assert.equal(await byName('Save preferences').count(), 0);
   assert.doesNotMatch(await page.locator('dialog').innerText(), /Available to include|Choose one/);
   await capture('past-mornings.png');
   await follow('Close', '/services/breakfast/1');
+  assert.match(await page.locator('.detail').innerText(), /Thu 3 Dec/);
+  await focused('View preferences');
   const after = await inspect();
   assert.deepEqual(after.version, ended);
   assert.equal(after.view.requests.length, 0);
   pass('service-time', 'Hotel-local cutoffs reject elapsed reviews and old tokens, preserve tomorrow and close all three services after check-out');
+}
+
+async function pastBooking() {
+  await load('past-booking');
+  const clear = need_id => ({need_id, conditions:null, source_ids:[]});
+  // A cleared preference still has a source available. A later source edit
+  // must not silently replace the guest's saved arrival time either.
+  const cleared = await agent.call('stayready.need.save', {
+    ...clear('need-breakfast-person-2'), expected_version:(await inspect()).version, request_id:'clear-before'
+  });
+  assert.equal(cleared.status, 'committed');
+  const changed = await infra.call('env.apply_event', {expected_version:cleared.version, event:{
+    event_id:'updated-arrival', at:'2026-12-01T18:01:00Z', operation:'stayready.source_updated',
+    payload:{source_id:'source-arrival', expected_source_version:1, source_version:2, arrival_at:'2026-12-01T22:45:00Z'}
+  }});
+  assert.equal(changed.status, 'committed');
+  const tick = await infra.call('env.advance_time', {
+    expected_version:changed.version, virtual_now:'2026-12-04T10:00:00Z', request_id:'past-booking-clock'
+  });
+  assert.equal(tick.status, 'committed');
+  const past = await inspect();
+  for (const [name, args] of [
+    ['people.replace', {old_person_id:'person-2', new_person_id:'person-3'}],
+    ['need.save', clear('need-breakfast-person-1')]
+  ]) {
+    const result = await agent.call('stayready.' + name, {
+      ...args, expected_version:past.version, request_id:'past-' + name
+    });
+    assert.equal(result.status, 'service_expired');
+    assert.match(result.message, /^Your stay has ended/);
+    assert.deepEqual(await inspect(), past);
+  }
+  await visit('/stay/companion', page, '/stay');
+  assert.equal(await byName('Change companion').count(), 0);
+  await visit('/services/breakfast/1/remove', page, '/services/breakfast/1');
+  assert.equal(await byName('Remove preference').count(), 0);
+  pass('past-writes', 'After check-out MCP rejects replacement and removal without changing the stay, just like the public booking links');
+
+  await visit('/services/arrival');
+  const savedArrival = await page.locator('.detail').innerText();
+  assert.match(savedArrival, /21:30/);
+  assert.doesNotMatch(savedArrival, /22:45/);
+  await follow('View preferences', '/services/arrival/edit');
+  const choice = page.locator('input[name=preference]');
+  assert(await choice.isChecked() && await choice.isDisabled());
+  assert.match(await page.locator('dialog').innerText(), /21:30/);
+  assert.doesNotMatch(await page.locator('dialog').innerText(), /22:45/);
+  await capture('past-arrival.png');
+  await page.keyboard.press('Escape');
+  await ready('/services/arrival');
+  await focused('View preferences');
+  for (const guest of [1,2]) {
+    await visit('/services/breakfast/' + guest + '/edit');
+    assert.equal(await page.locator('dialog input:enabled, dialog button[type=submit]').count(), 0);
+    assert.equal(await page.locator('[name=morning_dates]:checked').count(), guest === 1 ? 2 : 0);
+    assert.equal(await page.locator('[name=preference]:checked').count(), guest === 1 ? 1 : 0);
+    await follow('Close', '/services/breakfast/' + guest);
+  }
+  assert.deepEqual(await inspect(), past);
+  pass('saved-preferences', 'Read-only forms keep the saved arrival and breakfast dates checked and disabled, even after a source changes');
 }
 
 async function restrictedPolicy() {
@@ -636,6 +709,7 @@ async function restrictedPolicy() {
     await freshStay();
     await confirmedReviews();
     await serviceClock();
+    await pastBooking();
     await restrictedPolicy();
     assert.deepEqual(report.errors, []);
     report.passed = true;

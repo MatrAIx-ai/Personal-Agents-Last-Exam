@@ -50,7 +50,8 @@ assert.equal(interactions.browser.engine, 'chromium');
 assert.deepEqual(interactions.screenshots.map(frame => frame.file).sort(), [
   'access-bounds.png', 'access-overview.png', 'activity-actions.png', 'arrival-method.png',
   'breakfast-sent.png', 'confirmed-service.png', 'empty-activity.png', 'no-arrangement.png',
-  'past-mornings.png', 'remaining-morning.png', 'second-tab-conflict.png', 'shared-arrival.png',
+  'past-arrival.png', 'past-breakfast.png', 'past-mornings.png', 'remaining-morning.png',
+  'second-tab-conflict.png', 'shared-arrival.png',
   'stay-ended.png', 'unavailable.png'
 ]);
 assert.equal(interactions.inputs.gui_sha256, inputDigest(path.join(app, 'gui')));
@@ -64,7 +65,8 @@ for (const engine of ['firefox', 'webkit']) {
   assert.deepEqual(extra.checks, interactions.checks, engine + ' checks');
 }
 for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity', 'missing-arrangement',
-  'activity-actions', 'favicon', 'empty-activity', 'guest-wording', 'confirmed-review', 'arrival-method', 'service-time']) {
+  'activity-actions', 'favicon', 'empty-activity', 'guest-wording', 'confirmed-review', 'arrival-method', 'service-time',
+  'breakfast-count', 'past-writes', 'saved-preferences']) {
   assert(interactions.checks.some(check => check.item === item && check.passed), 'Missing interaction check ' + item);
 }
 for (const frame of interactions.screenshots) assert(outputPaths.has('interactions/' + frame.file), frame.file);

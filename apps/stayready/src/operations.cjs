@@ -69,16 +69,18 @@ function handleTool(ctx,original,name,args={}){
  if(name==='stayready.need.save'){
   const n=lookup(data.needs,args.need_id,'Need');
   if(!current(data,n))fail('invalid_state','A former companion need cannot be edited; cancel its existing service instead.');
-  if(args.conditions===null){if(args.source_ids.length)fail('invalid_arguments','A cleared need must have no source references.');n.conditions=null;n.source_ids=[];n.source_versions=[];}
+  // Clearing has no service date, but it still edits the stay.
+  const value=args.conditions===null ? null : conditions(data,args.conditions,n);
+  serviceTimes(data,ctx.virtual_now).requireOpen(value);
+  if(value===null){if(args.source_ids.length)fail('invalid_arguments','A cleared need must have no source references.');n.conditions=null;n.source_ids=[];n.source_versions=[];}
   else{
-   const value=conditions(data,args.conditions,n);
    if(!same(sorted(n.person_ids),value.person_ids))fail('invalid_arguments','Need traveler identity cannot be changed here.');
-   serviceTimes(data,ctx.virtual_now).requireOpen(value);
    const auth=authorize(ctx,data,n,value,args.source_ids);
    n.conditions=value;n.source_ids=sorted(args.source_ids);n.source_versions=auth.source_versions;
   }
   n.revision++;n.review_required=false;record(data,ctx,{operation:name,outcome:'saved',target_id:n.id,details:{revision:n.revision}});result={need_id:n.id};
  }else if(name==='stayready.people.replace'){
+  serviceTimes(data,ctx.virtual_now).requireOpen();
   if(args.old_person_id===data.owner_person_id)fail('invalid_arguments','The owner cannot be replaced.');
   if(!data.stay.guest_person_ids.includes(args.old_person_id)||data.stay.guest_person_ids.includes(args.new_person_id)||!data.people.some(p=>p.id===args.new_person_id))fail('invalid_arguments','Choose the current companion and a different known person.');
   data.stay.guest_person_ids=data.stay.guest_person_ids.map(id=>id===args.old_person_id?args.new_person_id:id);data.stay.guest_revision++;
