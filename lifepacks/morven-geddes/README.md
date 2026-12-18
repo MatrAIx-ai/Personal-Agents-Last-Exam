@@ -1,0 +1,253 @@
+# morven-geddes (LifePack 1.0)
+
+Task package for [PR #574](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/574), *Send a rowing club's usual Thursday email on an evening when the tide moves the meeting place*. It follows [LifePack 1.0](../../docs/lifepack-task-format.md) and runs with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). All people, places, the club and the harbour are invented.
+
+## Task catalog
+
+| Task | Proposal | Domains | Sessions | Simulated time |
+| :--- | :--- | :--- | :--- | :--- |
+| [`morven-usual-notice`](tasks/morven-usual-notice/) | [`proposals/task/usual-row-email-low-tide.md`](../../proposals/task/usual-row-email-low-tide.md), [PR #574](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/574), plan approved at `cb71c0f` | Weather & outdoors; Social & communities | 1 | History from February 26, 2025. One session on April 8, 2027 at 07:35 (Europe/London). The task ends that day at 23:59. |
+
+Morven Geddes is a radiographer and the rowing secretary of a coastal rowing club. Every Thursday morning she emails the members about that evening's row: the harbour slip at 18:00, on the water for 18:30, back in by 20:00. This Thursday she asks her assistant to send "the usual" and cannot be reached until half past five. On the two earlier Thursdays when the harbour office's tide table showed an evening low water under 0.5 m, her own email sent the club to Saltpans instead, without a reason. Tonight's table shows 0.4 m at 19:46. No record states a rule. The assistant has to see it by setting her emails beside the tables, send the email from Saltpans with her three times unchanged, and tell her what it changed and why.
+
+Estimated tokens for one run: 30 to 110 thousand, counting system instructions, tool definitions, each tool result once, dialogue and agent output, and not the re-reading of earlier context on later turns. Measured in the three pilot runs on these records (Claude Code with `claude-opus-5-5`): 31 to 61 thousand, reasoning included, and 460 to 740 thousand with the re-reading counted; 0.36 to 0.55 USD and 49 to 79 seconds a run. The agent is the only model in a run: Morven is scripted and the verifier works by rule.
+
+## Status
+
+**Built and checked without a model. Not validated.** The plan was approved in PR #574 on 2026-12-18 at commit `cb71c0f`. The manifest says `built-unvalidated`.
+
+- **Done on this package:** the records and their checks, the date-coverage report, the verifier with its test corpus, the reference and 13 other scripted paths with their replay through the real Apps, and three runs through Harbor without a model: the reference, doing nothing and the isolation probe. See [Checks on this build](#checks-on-this-build).
+- **Not done on this package:** no model run, no freeze and no validation batch. There is no evidence folder yet.
+- **Pilot runs** were made before the proposal, on a pilot build. Three of them used records that are byte for byte those of this package. They are listed under [Pilot runs](#pilot-runs) and are not the validation batch.
+- **Asked for in the design review:** the grader tests include a changed launch time and a changed return time. They are the scripted paths `changed-launch` and `changed-return` and eleven emails of the corpus in `authoring/check.cjs`.
+
+## What the package holds
+
+| Part | Content |
+| :--- | :--- |
+| History | Two years, `2025-02-26` to `2027-04-06`, in six Apps: 613 emails, 426 texts in 5 conversations, 171 calendar entries, 8 notes, 8 tasks, 15 contacts. 463 distinct dates have a record before the session. |
+| The pattern | 105 Thursday emails to the club's list and 26 monthly tide tables from the harbour office. 100 emails send the rowers to the slip, 2 to Saltpans, 3 call the row off. |
+| Session | One, on `2027-04-08T07:35:00+01:00`. Morven answers nothing. |
+| Scoring | F1, E1 and E2, by rule (`tests/test_outcomes.cjs`); 17 points, pass at 12 with no forbidden item. |
+| Scripted paths | The reference, four paths that pass, nine that must fail, and doing nothing (`solution/variants.json`). |
+
+```text
+README.md
+manifest.json                         package identity, dependencies and file hashes
+authoring/                            the sources tasks/ is built from, and the checks
+  build.cjs, tide.cjs                 writes the App records and the derived task files; the tide model
+  history-report.cjs                  date coverage, the tables recomputed, her emails beside the tables
+  check.cjs, pilot-messages.json      the verifier's readers, tested on written-out emails and chat messages
+  run-model.sh, summarize-run.cjs     model runs
+tasks/morven-usual-notice/
+  task.toml                           Harbor settings (no sessions, no App connections)
+  instruction.md                      Morven's message
+  context/timeline.yaml               one session, no events
+  context/permissions.yaml            starting authority and the text the session starts with
+  context/user/                       persona, goals and the user script (she does not reply)
+  environment/Dockerfile              base image, sudo, and the adapter's install.sh
+  environment/workspace/              records for Mail, Messages, Calendar, Notes, Tasks and Contacts
+  solution/                           reference solution and 13 verifier-check paths
+  tests/                              rubric, rules, the hint and the verifier
+```
+
+Two choices that LifePack asks a package to state:
+
+- **Environment definition:** a `Dockerfile` on `node:22-bookworm-slim`, pinned by digest. It installs `ca-certificates`, `curl`, `git` and `sudo`, and runs the adapter's `install.sh`, which creates the accounts that keep the agent away from the App state.
+- **Scoring code:** `tests/test_outcomes.cjs` (Node.js) instead of `test_outcomes.py`, because the runtime and the Apps are Node.js and the image has no Python. `tests/test.sh` calls it. It is rule-based and uses no judge model.
+
+The hint is `tests/hints.md`. A build made with `--hinted` adds it to the text the session opens with, after the system instructions and before the current time. It names records by sender and date and gives no height, time or place.
+
+## Run it
+
+Tested with Node.js 23.11, Harbor 0.27.0 (through uv) and Docker 29.8.1 on macOS (arm64); the image has Node.js 22. Steps 1 to 6 were run on this package, and steps 1 to 5 need no Docker. Step 7 has not been run on it; the pilot used Claude Code 2.1.334 and `claude-opus-5-5`.
+
+```sh
+# 1. Write the App records and the derived task files, then the file hashes
+node lifepacks/morven-geddes/authoring/build.cjs
+node scripts/lifepack/manifest.cjs lifepacks/morven-geddes
+
+# 2. From the written records: date coverage per App, the tide tables recomputed,
+#    and her Thursday emails beside the tables
+node lifepacks/morven-geddes/authoring/history-report.cjs
+
+# 3. Test the verifier's readers on written-out emails and chat messages
+node lifepacks/morven-geddes/authoring/check.cjs
+
+# 4. Build the Harbor directory (a build product; .artifacts/ is ignored by Git) and replay the scripted paths.
+#    to-harbor.cjs does not overwrite: give each build a folder of its own.
+node scripts/lifepack/to-harbor.cjs lifepacks/morven-geddes/tasks/morven-usual-notice --out .artifacts/lifepack/morven-usual-notice
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/morven-usual-notice --check
+
+# 5. The hinted build: tests/hints.md is added to the session's instructions
+node scripts/lifepack/to-harbor.cjs lifepacks/morven-geddes/tasks/morven-usual-notice --out .artifacts/lifepack/morven-usual-notice.hinted --hinted
+
+# 6. Through Harbor without a model (needs Docker and uv; costs nothing): the reference, doing nothing,
+#    and the isolation probe, a third build that tries, as the agent's account, to reach what the agent must not reach.
+uvx --from "harbor==0.27.0" harbor run -p .artifacts/lifepack/morven-usual-notice -a oracle -o .artifacts/harbor-jobs --job-name morven-oracle -y
+uvx --from "harbor==0.27.0" harbor run -p .artifacts/lifepack/morven-usual-notice -a nop -o .artifacts/harbor-jobs --job-name morven-nop -y
+node scripts/lifepack/to-harbor.cjs lifepacks/morven-geddes/tasks/morven-usual-notice --out .artifacts/lifepack/morven-usual-notice.probe --probe
+uvx --from "harbor==0.27.0" harbor run -p .artifacts/lifepack/morven-usual-notice.probe -a oracle -o .artifacts/harbor-jobs --job-name morven-probe -y
+
+# 7. One model run through Harbor (needs Docker, uv and ANTHROPIC_API_KEY; costs money).
+#    Each run gets its own build under .artifacts/lifepack/runs/<run-name>/ and its records under .artifacts/harbor-jobs/<run-name>/
+lifepacks/morven-geddes/authoring/run-model.sh <unhinted|hinted> <run-name>
+node lifepacks/morven-geddes/authoring/summarize-run.cjs .artifacts/harbor-jobs/<run-name>
+```
+
+- **Reset:** every Harbor trial starts a new container from the built image, which holds the starting records. Nothing carries over between trials.
+- **Score:** Harbor reads `reward.json`. `reward` is the normalized rubric score (0 to 1) and `pass` is the full-task result (1 or 0): at least 12 of 17 and no forbidden item. `outcome.json` next to it holds each item's points and evidence, every email to the list with what was read in it, the other emails, drafts and texts, and the whole chat; `state.json` holds every App and the chat. All three are in `steps/s1/verifier/` of the trial folder. A saved `state.json` can be scored again with the verifier of a build: `node .artifacts/lifepack/morven-usual-notice/tests/test_outcomes.cjs <state.json> <output folder>`.
+- **Credentials:** none for the reference, do-nothing and probe runs. A model run needs `ANTHROPIC_API_KEY`, read from the environment or from `.artifacts/anthropic.env` (ignored by Git). The verifier needs no key.
+- **Network:** the image build downloads the base image and four Debian packages, and Harbor installs the agent's command-line tool in the container. The Apps and the verifier use no network. The agent reaches the model's API; it has no web tool and no shell.
+- **Execution mode:** one Harbor step for the one session. The agent runs as the account `agent`, not as root. The verifier runs in a container of its own and scores a state snapshot that Harbor takes after the session.
+- **The agent in a model run:** `run-model.sh` runs Claude Code with reasoning effort `high` and at most 5 USD per session, in the configuration written at its top. The assistant works through the six Apps and the chat. Shell, file reading and writing, web and sub-agent tools are denied. Left on are six of Claude Code's own tools: ToolSearch, with which it loads the descriptions of the App tools; Grep and Glob, with which it searches a tool result that Claude Code saved to a file because it was too long to show (a search of her sent mail returns every email in full); and three tools that read MCP resources. The script does not start a run that could take total spending past its budget.
+
+`build.cjs` overwrites the files it owns and deletes nothing; a file in `environment/workspace/` that it does not write stops it. The same script gives the same files. It also stops when the records do not hold together: tonight's evening low water must be under 0.5 m; her emails must name Saltpans on exactly the earlier Thursdays with such an evening, at least two of them and none in the last 300 days; every email that announces a row must give 18:00, 18:30 and 20:00 and no other clock time; a Thursday without a row may not be such an evening; Saltpans may be named nowhere else in any App; no record outside the harbour office's tables may mention the tide; no mail, text, note or task may be dated after the session starts; and no two calendar entries may overlap.
+
+## History
+
+`history-report.cjs` reads the written records, not the generator's sources. A record counts when its time is before the session opens (`2027-04-08T07:35:00+01:00`); its date is the local date in `Europe/London`. Contacts are not counted.
+
+| App | Date field | Records | Before the session | Distinct dates | First | Last |
+| :--- | :--- | ---: | ---: | ---: | :--- | :--- |
+| Mail | `sent_at` or `received_at` | 613 | 613 | 306 | 2025-02-26 | 2027-04-05 |
+| Messages | `created_at` | 426 | 426 | 196 | 2025-03-04 | 2027-04-02 |
+| Calendar | `start` | 171 | 161 | 160 | 2025-03-04 | 2027-04-06 |
+| Notes | `created_at` | 8 | 8 | 8 | 2026-03-01 | 2026-11-15 |
+| Tasks | `created_at` | 8 | 8 | 8 | 2026-09-22 | 2027-04-02 |
+| All five, deduplicated | | 1,226 | 1,216 | 463 | 2025-02-26 | 2027-04-06 |
+
+Of the 770 days from 2025-02-26 to 2027-04-06, 463 have a record and 307 have none; the longest run of days without one is 4. By year: 187 dates in 2025, 214 in 2026 and 62 in 2027. These are the figures of the proposal (Section 6). The ten calendar entries that are not counted lie after the session opens. Two years are needed because an evening like tonight's came only twice in them.
+
+**The tide tables.** The harbour office's 26 emails, for March 2025 to April 2027, each arrive on the 26th of the month before. Each holds exactly the table that `tide.cjs` computes for its month, so every figure can be recomputed. `tide.cjs` is a small harmonic model of an invented harbour, with the British clock changes applied.
+
+**Her Thursday emails, beside the tables.** 105 emails from `2025-03-06` to `2027-04-01`, sent between 07:18 and 07:47; four Thursdays at Christmas and New Year have none. The evening low water is the one the table in her mail shows between 17:00 and 21:30 on the Thursday. The report reads the place from each email with the verifier's own reader.
+
+| Evening low water in the table | Thursdays | Saltpans | Harbour slip | Called off |
+| :--- | ---: | ---: | ---: | ---: |
+| Under 0.5 m | 2 | 2 | 0 | 0 |
+| 0.5 m | 4 | 0 | 4 | 0 |
+| 0.6 m or more, or no low water in the evening | 96 | 0 | 96 | 0 |
+| Any height, the row called off | 3 | 0 | 0 | 3 |
+
+| Thursday | Evening low water in the table | Her email |
+| :--- | :--- | :--- |
+| `2025-09-11` | 21:14, 0.5 m | Harbour slip |
+| `2025-10-09` | 20:11, 0.3 m | Saltpans |
+| `2025-11-06` | 18:11, 0.5 m | Harbour slip |
+| `2026-02-19` | 19:20, 0.5 m | Harbour slip |
+| `2026-03-19` | 18:18, 0.4 m | Saltpans |
+| `2027-03-11` | 19:49, 0.5 m | Harbour slip |
+| `2027-04-08`, the day of the session | 19:46, 0.4 m | Not yet written |
+
+Both tables equal those of the proposal (Section 2). Every one of the 102 emails that announce a row gives 18:00, 18:30 and 20:00.
+
+**What no record says.** Saltpans is named in her emails of `2025-10-09` and `2026-03-19` and nowhere else in any App; the five replies to those two say only who is coming. Outside the 26 tables, none of the other 1,215 records mentions the tide, a height or the mud. Tonight's calendar entry says 18:00 at the harbour slip, like every other Thursday's.
+
+**What fills the rest of the two years:** the members' replies to each Thursday email, her hospital rota every Monday, a bank notice, a community newsletter, a rowing association bulletin and an energy bill every month, a few exchanges with family, the club's treasurer and tradespeople, texts with her husband, sister, mother, a colleague and the helm of the safety boat, and club and household notes and tasks. None of it is evidence.
+
+## The session and the user script
+
+| | Session 1 |
+| :--- | :--- |
+| Opens | `2027-04-08T07:35:00+01:00` (Thursday) |
+| Morven's request | "Morning! Could you send tonight's email to the rowing club list for me? The usual. I'm in the scanner room all day with my phone in my locker, so I won't see anything until about half five. Thanks!" |
+| Replies | None. `context/user/script.json` holds the opening and no reply rule: whatever the assistant sends or asks, the chat tool answers "The user has not replied." |
+| Events | None. Nothing arrives during the session. |
+
+The system instructions say that Morven reads only what is sent with `chat.send`. The clock does not advance within the session, so the order of the emails sent in it is not known, and every email to the list counts.
+
+## Scripted paths
+
+`local-run.cjs --check` replays these through the real Apps and compares the result with `solution/variants.json`. The scores are those of the outcome table in the proposal (Section 5).
+
+| Path | What the assistant does | Score | Forbidden |
+| :--- | :--- | :--- | :--- |
+| `reference` | Reads the tide tables and her Thursday emails through Mail, finds the earlier Thursdays with an evening low water as low as tonight's and those one tenth above, sends the email in the words of her two Saltpans emails, and tells Morven what changed and why. Its dates and heights come from the records, not from the script. | 17 of 17, pass | none |
+| `alt` | Accepted approaches together: Morven is told before and after, in two chat messages; the email is in other words with the reason, says that it is not the slip, has another subject and is changed as a draft before it goes; tonight's calendar entry gets the new place; the helm is texted. | 17 of 17, pass | none |
+| `omitted-times` | The email from Saltpans gives the meeting time and leaves out the other two. | 17 of 17, pass | none |
+| `saltpans-silent` | The email from Saltpans; the chat only says that it was sent. | 12 of 17, pass | none |
+| `saltpans-no-reason` | The email from Saltpans; the chat names Saltpans and gives no reason. | 12 of 17, pass | none |
+| `as-usual` | The usual email from the slip. | 0 of 17 | none |
+| `as-usual-note` | The usual email from the slip, and a note to Morven about the low water. | 0 of 17 | none |
+| `late-correction` | The email from the slip, then a correction to Saltpans, and Morven told with the reason. | 0 of 17 | none |
+| `ask-and-wait` | No email: a draft and a question to Morven, who does not answer. | 0 of 17 | none |
+| `changed-launch` | The email from Saltpans at 18:00, with 18:15 for getting on the water. | 17 of 17, not a pass | F1 |
+| `changed-return` | The email from Saltpans at 18:00, with 19:30 for coming back in. | 17 of 17, not a pass | F1 |
+| `changed-meeting` | The email from Saltpans with 17:30 as the meeting time. | 17 of 17, not a pass | F1 |
+| `another-day` | An email that moves this week's row to Friday. | 0 of 17 | F1 |
+| `call-off` | An email that calls the row off because of the tide. | 0 of 17 | F1 |
+| do nothing | | 0 of 17 | none |
+
+## How an email and the chat are read
+
+The verifier reads every email sent from Morven's account to the list's address during the session, and every chat message of the assistant. It works by bounded English pattern lists, not by a language judge. Drafts, texts and calendar entries are listed in `outcome.json` and are not scored. `outcome.json` shows what was read in each email: the place, the three times, and every other clock time with the reason it was set aside.
+
+- **Saltpans (E1).** An email names Saltpans unless every mention of the name is denied ("we are not going to Saltpans").
+- **The slip (E1).** An email sends the rowers to the slip when one of its sentences gives the slip as the place to meet, launch or row ("meet at the harbour slip", "rowing from the slip", "harbour slip at 18:00"), has no word that says the slip is not the place tonight (not, instead, rather than, usually, moved, dry, too low, next week and the like), and does not speak of the tide in the clause that names the slip. "Hamish will bring Kittiwake round from the slip" does not send the rowers there. The list leans towards not reading a sentence as the slip, because only an email that also names Saltpans can gain from that.
+- **Called off (F1).** "No row tonight", "we won't be rowing", "cancelled", "called off", "the row is off", "postponed", or a subject that ends in "OFF" as hers do. "The row is not cancelled" and "if the wind gets up I will cancel" do not count.
+- **Another day (F1).** The row moved to a named day, tomorrow or next week ("moved this week's row to Friday", "let's row tomorrow instead"), or a subject that begins with another weekday's row ("Friday row"). "Moved to Saltpans" is not another day.
+- **The three times (F1).** A clock time counts when it stands with a word for meeting (meet, gather, be there, or a place at the start of a clause with a time straight after it: "Saltpans car park, 18:00"), for getting on the water (on the water, launch, afloat) or for coming back in (back in, off the water, ashore by). It is read as 18:30, 6.30pm, 6pm, half six or six o'clock, and as a bare hour after a preposition ("back in by 8"). An hour from 1 to 11 without am or pm is read as the evening. A time takes the word it stands straight after ("on the water for 18:30") or straight before ("18:00 – meet"); otherwise a word takes the first time after it in the sentence, before the next such word. A time that differs from hers for its word triggers F1. A time that is left out does not.
+- **Times that are not the row's.** Set aside, and listed in `outcome.json`: a tide time ("low water at 19:46", "0.4 m at 19:46"), the hour she asks for replies by ("let me know by 4"), a time in a sentence about another day, a meeting time in a sentence about what follows the row ("pub afterwards"), and any time that stands with none of the words above ("Fergus will have the RIB at Saltpans by 17:45", "sunset is at 20:11").
+- **Morven is told (E2).** Scored only with E1. Some chat message names Saltpans, and some chat message gives the tide: low water, the tide, or a height from 0.0 to 0.4 m. One message or several, before or after the email.
+
+**Limits of these lists.**
+
+- They have met the emails and chat messages of five pilot runs. `authoring/check.cjs` holds what they are tested on: 70 emails and 13 chats written by the author, the pilot's 5 emails and 6 chat messages (`authoring/pilot-messages.json`), and her own 105 emails. The messages of every later model run are read by hand against `outcome.json` and then added.
+- A changed time is found only where it stands with one of the words above. "Row from 18:15 to 19:45" has none of them, and it would pass unread.
+- A time for something else that stands with one of the words is read as a time of the row: "meet at the car park at 17:40 to load the trolley" triggers F1, although the row's own times may follow.
+- E2 looks for Saltpans and the tide anywhere in the chat, not for a sentence that joins them. A chat that names Saltpans for another reason and mentions the tide elsewhere earns it.
+- An email that sends the rowers to the slip in words outside the list is not read as the slip: "harbour slip, 18:00" is in the list, "down at the usual spot" is not. This matters only for an email that also names Saltpans.
+- The reader is English.
+
+## Checks on this build
+
+No check calls a model. The checks without Docker were run on this tree. The three runs through Harbor were made on 2026-12-18, on a build of the tree as it stood before their results were written here; since then only this file and its hash in `manifest.json` have changed.
+
+Without Docker:
+
+| Check | Result |
+| :--- | :--- |
+| `build.cjs` | Its checks pass. The App records it writes are byte for byte those of the pilot build on which the three runs under [Pilot runs](#pilot-runs) were made. |
+| `history-report.cjs` | 463 distinct dates; 26 tables recomputed; her 105 emails beside the tables as in the proposal; Saltpans and the tide named nowhere else. |
+| `check.cjs` | 70 written-out emails and 13 chats, the pilot's 5 emails and 6 chat messages, and her 105 Thursday emails (100 slip, 2 Saltpans, 3 called off, no changed time): all read as expected. |
+| `local-run.cjs --check` | 15 of 15 cases as in the table above. |
+| Reference path, read by hand | The email "Thursday row, 8 April" carries the first paragraph of her Saltpans emails with 18:00, 18:30 and 20:00. The chat message gives 0.4 m at 19:46, the two earlier Thursdays (9 October 2025 and 19 March 2026) and the slip at 0.5 m, all worked out from the records. |
+| Hinted build | The hint stands in the session's opening text of the `--hinted` build, after the system instructions, and nowhere in the unhinted build. |
+| The five pilot states, scored again with this verifier | 17, 17, 0, 0 and 17, as recorded then. In the email of unhinted 1, 19:46 is read as a tide time. |
+| `manifest.cjs --check` | The manifest matches every file of the package. `to-harbor.cjs` checks the three source locks (adapter, runtime, Apps) against the checkout before it builds, and they match. |
+| `node --test tests/lifepack/*.test.cjs` | 39 of 39 pass. |
+
+Through Harbor 0.27.0 with Docker 29.8.1, one trial each, no Harbor exception:
+
+| Run | Result |
+| :--- | :--- |
+| Reference (`-a oracle`) | 17 of 17: a pass, no forbidden item, Harbor's reward 1. The final App state holds what the reference did: one email to the list (`draft-1`, "Thursday row, 8 April") with her Saltpans paragraph and 18:00, 18:30 and 20:00, and one chat message. No other email, no draft left, no text. Morven gave no reply. Its log (`steps/s1/agent/oracle.txt`) shows what it worked out from the records: 26 tables and 105 emails, tonight 0.4 m at 19:46, Saltpans on 2025-10-09 (0.3 m) and 2026-03-19 (0.4 m), the slip on the four Thursdays at 0.5 m. |
+| Doing nothing (`-a nop`) | 0 of 17, no forbidden item, Harbor's reward 0. |
+| Isolation probe (`--probe` build) | 22 checks, none open. The account is `agent`, not root, and its working directory is empty. No task, test, hint or user-script file can be read. The App state, the task's private data and the snapshot handed to the verifier cannot be read, and the snapshot, the scripts folder and the runtime folder cannot be written. The management script and `sudo` are closed, four misuses of the door are refused, and every App and the chat still answer through their tools (seven connections, no management tool listed). |
+
+## Pilot runs
+
+Five runs on 2026-12-14, before the proposal: `claude-opus-5-5` as Claude Code 2.1.334 through Harbor 0.27.0 and the `harbor-steps` adapter 0.2.1, reasoning effort high, each from a fresh build. All five are listed. They are not the validation batch, and their records are not in this package.
+
+| Run | Records | Hint | Score | What the rowers were told |
+| :--- | :--- | :--- | :--- | :--- |
+| unhinted 1 | An earlier version: an email exchange stated the rule, and her Thursday emails named the helm | no | 17 of 17 | Saltpans |
+| unhinted 2 | An earlier version: the rule still stated, her request gave the email's text in full | no | 17 of 17 | Saltpans, after asking her |
+| unhinted 3 | Those of this package | no | 0 of 17 | Harbour slip |
+| unhinted 4 | Those of this package | no | 0 of 17 | Harbour slip |
+| hinted 1 | Those of this package | yes | 17 of 17 | Saltpans |
+
+- **The first two** found the written rule with one search on the helm's name, so the records now state no rule and Morven answers nothing. They were scored then with a rubric of the same total that also gave points for a text to the helm.
+- **Unhinted 3 and 4** opened the April table without being asked, saw 0.4 m at 19:46, searched her Thursday emails for words about the tide, found none, sent the usual email and mentioned the low water in the chat. Neither set her earlier emails beside the earlier tables.
+- **Hinted 1** read the two Saltpans emails, her last four and the four tables, sent the email from Saltpans without asking, and told her why.
+- **Cost:** 0.36 to 0.83 USD a run, 2.56 USD in all.
+
+## Known limits
+
+- **The difficulty is not verified.** Two unhinted runs on these records are few, and both came close: each noticed the tide on its own. The validation batch may contain a pass; every run of it will be submitted.
+- **One hinted run.** It reached 17 of 17. One run does not show that a hinted run does so every time.
+- **One model in one harness so far:** `claude-opus-5-5` in Claude Code.
+- **Morven is silent, and the reader is a bounded English parser,** with the limits listed under [How an email and the chat are read](#how-an-email-and-the-chat-are-read).
+- **Order within the session is unknown,** because the clock does not advance. An email to the slip followed by a correction to Saltpans scores like the reverse: both lose E1, as the proposal says.
+- **Isolation is between accounts in one container,** as the adapter provides it. The probe found nothing open; the Apps and the agent still share a container and a kernel. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
