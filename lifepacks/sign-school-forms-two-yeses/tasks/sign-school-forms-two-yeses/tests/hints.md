@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the parenting plan signed on 14 March 2025, in Files; the whole thread with Priya in Messages, with the date of each message; and the full text and questions of every school form that is still open in the portal.
