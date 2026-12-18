@@ -1,0 +1,65 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "mendline-minimal",
+  "version": "0.1.0",
+  "description": "Original synthetic repair records, identity diagrams and explicitly labeled generated intake photographs. See dataset/photos/provenance.json. This metadata counts only the one-item smoke fixture. Full delivery: 48 items, 120 jobs, 997 linked records and 96 views across four partitions; see dataset/coverage.json and dataset/README.md.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic programmatic diagrams and authored records",
+        "tool": "Mendline build_media.py / Pillow",
+        "tool_version": "12.3.0",
+        "seed": null,
+        "parameters": {
+          "width": 720,
+          "height": 440
+        }
+      }
+    },
+    {
+      "source_id": "generated-textiles-v1",
+      "kind": "synthetic",
+      "description": "Original AI-generated textile intake image; not an observed customer record. Initial condition only.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "text-to-image; JPEG encoding only",
+        "tool": "built-in image_gen",
+        "tool_version": "not exposed",
+        "seed": null,
+        "parameters": {
+          "provenance_file": "dataset/photos/provenance.json"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Normalized timestamps and account IDs; records and assets declared separately."
+  ],
+  "expected_counts": {
+    "records": 1,
+    "assets": 2
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

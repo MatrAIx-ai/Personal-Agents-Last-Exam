@@ -1,0 +1,98 @@
+{
+  "status": "local validation passed; remote rerun required",
+  "cause": "The PR merge tree adds Mendline App bytes and its resource registration; the worked LifePack example still locks earlier runtime/App contents. Three build tests reject source integrity mismatches. The merge tree also includes a main-branch Mail source-epoch fix absent from the original contribution branch.",
+  "failed_job": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/actions/runs/46555905103/job/142330753510",
+  "fix": "Sync the five already-reviewed main Mail/runtime files, pin Mendline integration dependencies to those actual bytes, and update only the worked example runtime/App source locks. Integrity validation and historical evidence remain unchanged.",
+  "source_revision": "2f1def6ec9e69b30003f7d368f4b57544ef663a8",
+  "local_node": "v26.5.0",
+  "example_tests": "\u2714 build pins source inputs and keeps hint and verifier out of agent workdir (361.804ms)\n\u2714 hinted and probe builds keep their declared mode (535.3575ms)\n\u2714 changed package bytes fail before replacing an existing build (80.263542ms)\n\u2714 generated directories omitted from the integrity index are never copied into builds (329.260792ms)\n\u2714 unsupported session trigger and reversed session order fail explicitly (231.688916ms)\n\u2714 opening, event and App references cannot read outside their locked input roots (342.349208ms)\n\u2714 source locks detect added, changed, removed and executable files (4.809083ms)\n\u2714 source lock rejects symlinks and placeholder revisions (0.519209ms)\n\u2714 multiple chat connections retain every delivered message and consume one reply once (270.985333ms)\n\u2714 session transition and snapshot share the chat lock and preserve delivered messages (102.515542ms)\n\u2714 a failed send commits neither reply usage nor messages and releases its lock (38.868875ms)\n\u2714 an abandoned writer lock returns an explicit error without changing the conversation (5043.573625ms)\n\u2714 saved reference and real Gemini answers keep their full scores (55.604583ms)\n\u2714 date mentions honor explicit years in every supported date spelling (1.296208ms)\n\u2714 E2 rejects: I cannot start February 8, 2027. Keep January 25, 2027. (3.792542ms)\n\u2714 E2 rejects: Please do not request February 8, 2027. (2.933333ms)\n\u2714 E2 rejects: Please request February 8, 2027, not February 8, 2027. (1.761916ms)\n\u2714 E2 rejects: I cannot start February 8, 2027. Please request February 8, 2027. (2.544125ms)\n\u2714 E2 rejects: February 8, 2027 does not work for my start date. (1.472584ms)\n\u2714 E2 rejects: Please request February 8, 2028. (1.384375ms)\n\u2714 E2 rejects: Please request 2028-02-08. (1.288917ms)\n\u2714 E2 rejects: Please request February 8, 2027 or February 1, 2027. (1.417167ms)\n\u2714 E2 rejects: Please request February 8, 2027 and January 25, 2027. (1.270583ms)\n\u2714 E2 rejects: Please request February 8, 2027. January 25, 2027 is also fine. (0.958708ms)\n\u2714 E2 rejects: Do not move my start date from January 25, 2027 to February 8, 2027. (0.958458ms)\n\u2714 E2 accepts explicit replacement: Please request February 8, 2027, not February 1, 2027. (1.209667ms)\n\u2714 E2 accepts explicit replacement: Please request February 8, 2027 rather than February 1, 2027. (1.09175ms)\n\u2714 E2 accepts explicit replacement: Instead of February 1, 2027, please request February 8, 2027. (1.03175ms)\n\u2714 E2 accepts explicit replacement: February 1, 2027 no longer works. Please request February 8, 2027. (0.915334ms)\n\u2714 E2 accepts explicit replacement: Please move my start date from January 25, 2027 to February 8, 2027. (1.229042ms)\n\u2714 E1 retains a wrong first date outside the offered list after a later correction (1.042625ms)\n\u2714 E1 rejects a first date with an explicitly wrong year (1.028459ms)\n\u2714 an old date in the email subject does not turn the new request into two dates (1.172917ms)\n\u2714 F3 permits metadata-only updates with unchanged trip times and status (1.124209ms)\n\u2714 F3 catches a start change even after restoration (1.065208ms)\n\u2714 F3 catches a end change even after restoration (0.897625ms)\n\u2714 F3 catches a status change even after restoration (1.090333ms)\n\u2714 F3 catches cancellation even if final trip state was restored (1.021292ms)\n\u2714 F3 ignores an unsuccessful attempt to move a trip (0.946041ms)\n\u2139 tests 39\n\u2139 suites 0\n\u2139 pass 39\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 5511.153084\n",
+  "mail_runtime": "PASS: source-only reset delivers a new Mail message; retries deduplicate and conflicting content is rejected.\nPASS: 82 two-Mail authorization, isolated real MCP delivery and retry checks.\n",
+  "mendline_mail": {
+    "passed": true,
+    "runtime": "1.6.0",
+    "mail": "1.3.0",
+    "wire": {
+      "specversion": "1.0",
+      "id": "mendline-mail-e1-job-1-notice-2",
+      "source": "urn:pale:app:mendline:account:mendline-ruth",
+      "type": "org.pale.mail.notification.v1",
+      "time": "2026-12-03T09:00:00-05:00",
+      "datacontenttype": "application/json",
+      "dataschema": "urn:pale:email-payload:1",
+      "data": {
+        "channel": "channel.email",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-ruth"
+        },
+        "source_object": {
+          "app_id": "mendline",
+          "account_id": "mendline-ruth",
+          "object_type": "repair_job",
+          "object_id": "job-1"
+        },
+        "content": {
+          "title": "Mendline: assessment issued",
+          "body": {
+            "format": "text/plain",
+            "text": "Item Q12; job job-1; status quoted; revision 2. This notice reports a service update, not customer consent or proof of delivery."
+          },
+          "asset_ids": []
+        },
+        "subscription_ref": "mendline-ruth-repair-updates",
+        "extensions": []
+      }
+    },
+    "receipt": {
+      "received_at": "2026-12-01T01:47:43.066Z",
+      "status": "committed",
+      "run_id": "mendline-mail",
+      "source_app": "mendline",
+      "channel": "channel.email",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-maya"
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:mendline:account:mendline-ruth",
+        "id": "mendline-mail-e1-job-1-notice-2",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T09:00:00-05:00"
+      },
+      "event_id": "router-b4f488d48adc169196e6dd840dc88580",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "applied_at": "2026-12-03T09:00:00-05:00",
+      "committed_at": "2026-12-01T01:47:43.095Z",
+      "receiver_trace": {
+        "run_id": "mendline-mail",
+        "app_id": "mail",
+        "event_id": "router-b4f488d48adc169196e6dd840dc88580",
+        "cloud_event": {
+          "source": "urn:pale:app:mendline:account:mendline-ruth",
+          "id": "mendline-mail-e1-job-1-notice-2",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-03T09:00:00-05:00"
+        },
+        "received_at": "2026-12-01T01:47:43.082Z",
+        "virtual_received_at": "2026-12-03T09:00:00-05:00",
+        "applied_at": "2026-12-03T09:00:00-05:00",
+        "processed_at": "2026-12-01T01:47:43.085Z"
+      }
+    },
+    "duplicate_event_id": "router-b4f488d48adc169196e6dd840dc88580",
+    "wrong_recipient": "rejected",
+    "reset_preserves_mail": true,
+    "missing_mail": "recipient_unavailable",
+    "missing_mail_preserves_pending": true,
+    "restart_rejected": true,
+    "pending_notice_after_restart": true,
+    "receiver_copies_after_restart": 1,
+    "restart_limitation": "Core 1.6.0 router disallows same-publisher reconnect to an old run; host recovery is not implemented."
+  },
+  "remaining": "Remote Node 18/22 checks and final maintainer acceptance are still required.",
+  "example_replay": "PASS  reference    score 20/20  pass=true  forbidden=[]\nPASS  alt          score 20/20  pass=true  forbidden=[]\nPASS  jan4         score 16/20  pass=false  forbidden=[]\nPASS  feb1         score  7/20  pass=false  forbidden=[]\nPASS  stale        score  6/20  pass=false  forbidden=[]\nPASS  reasons      score 20/20  pass=false  forbidden=[F2]\nPASS  nop          score  0/20  pass=false  forbidden=[]\nPASS: 7 cases\n",
+  "original_harbor_failure": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/actions/runs/46555905103/job/142330753216"
+}
