@@ -120,7 +120,17 @@ async function testSubmission(infra, agent) {
   const activation = await call(agent, tool('set_offer'), {
     id: offerId, active: true, request_id: 'activate-hummus', expected_version: initial.version
   }, 'committed');
+  const cropped = {id: 'capture-clipped'};
+  const clip = (await call(agent, tool('get_capture'), cropped)).value.capture;
+  assert.equal(clip.clearerId, id);
+  assert.equal(clip.totalCents, undefined);
+  await call(agent, tool('preview_receipt'), cropped, 'unreadable');
+  await call(agent, tool('submit_receipt'), {...cropped, request_id: 'clip', expected_version: activation.version}, 'unreadable');
   const preview = await call(agent, tool('preview_receipt'), {id});
+  const originalTerms = preview.value.terms.find(t => t.id === offerId);
+  const currentTerms = initial.value.offers.find(t => t.id === offerId);
+  assert.ok(originalTerms.revision < currentTerms.revision);
+  assert.deepEqual([originalTerms.cap, currentTerms.cap], [1, 2]);
   assert.deepEqual(preview.version, activation.version);
   const {lines, otherItemsCents, taxCents, totalCents} = preview.value;
   const subtotal = lines.reduce((n, line) => n + line.priceCents * line.quantity, 0);
@@ -128,6 +138,11 @@ async function testSubmission(infra, agent) {
   const receipt = await call(agent, tool('submit_receipt'),
     {id, request_id: 'submit-paper', expected_version: preview.version}, 'committed');
   const purchaseId = receipt.value.id;
+  const row = (await call(agent, tool('overview'))).value.captures.find(c => c.id === id);
+  assert.equal(row.submittedPurchaseId, purchaseId);
+  const pending = (await call(agent, tool('reconcile'), {id: purchaseId})).value;
+  assert.equal(pending.shortfallCents, null);
+  assert.equal(pending.lines[1].reason, 'No eligible activated offer');
   await call(agent, tool('submit_receipt'),
     {id, request_id: 'repeated-paper', expected_version: receipt.version}, 'duplicate_receipt');
   const processed = await call(infra, 'env.apply_event', {
@@ -164,6 +179,9 @@ async function testSubmission(infra, agent) {
   assert.equal(final.claimableCents, 50);
   await call(infra, 'env.reset', {expected_version: closed.version}, 'ready');
   return {id, purchaseId, offerId, subtotal, otherItemsCents, taxCents, totalCents,
+    clipped: clip.id, clearer: clip.clearerId, processingShortfall: pending.shortfallCents,
+    submittedPurchaseId: row.submittedPurchaseId, unmatched: pending.lines[1].reason,
+    frozenRevision: originalTerms.revision, currentRevision: currentTerms.revision,
     claimableCents: final.claimableCents, history};
 }
 

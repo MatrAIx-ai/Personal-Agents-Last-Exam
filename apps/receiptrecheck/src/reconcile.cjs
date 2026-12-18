@@ -33,8 +33,10 @@ function preview(ctx, data, {id, allocations = []}) {
     checkPrintedFacts(existing, capture);
     fail('duplicate_receipt', 'This purchase is already in your history.');
   }
-  const terms = data.offers.filter(o => data.active.includes(o.id) && o.storeId === capture.storeId &&
-    day >= o.startsOn && day <= o.endsOn);
+  // A saved promotion can have separate runs. Freeze only the terms for the printed date.
+  const terms = data.offers.filter(o => data.active.includes(o.id) && o.storeId === capture.storeId)
+    .flatMap(({priorTerms = [], ...current}) => [current, ...priorTerms])
+    .filter(o => day >= o.startsOn && day <= o.endsOn);
   const remaining = new Map(terms.map(o => [o.id, o.cap]));
   const awards = [], choices = [];
   const seen = new Set();
@@ -85,7 +87,8 @@ function reconcile(data, purchase, now) {
       const shortfallCents = eligibleCents - postedCents;
       const initialPending = Math.max(0, award.creditedUnits * award.unitCents - sum(initial, 'amountCents'));
       const claimable = Math.max(0, shortfallCents - pending - held - initialPending);
-      return {...award, eligibleCents, postedCents, shortfallCents, pendingCents: pending + initialPending,
+      return {...award, eligibleCents, postedCents,
+        shortfallCents: purchase.status === 'processed' ? shortfallCents : null, pendingCents: pending + initialPending,
         claimableCents: expired || purchase.status !== 'processed' ||
           claims.some(c => c.offerId === award.offerId && open(c)) ? 0 : claimable};
     });
@@ -94,7 +97,7 @@ function reconcile(data, purchase, now) {
     if (matched < line.quantity) {
       const terms = purchase.terms || [];
       if (terms.some(o => o.skus.includes(line.sku))) reason = 'Offer limit reached';
-      else if (terms.length) reason = 'Product or pack size excluded';
+      else if (terms.some(o => o.excludedSkus?.includes(line.sku))) reason = 'Product or pack size excluded';
       else reason = 'No eligible activated offer';
     }
     return {...line, awards, reason};
@@ -102,7 +105,7 @@ function reconcile(data, purchase, now) {
   const amounts = lines.flatMap(l => l.awards);
   return {...purchase, lines, claims, entries, expired, eligibleCents: sum(amounts, 'eligibleCents'),
     postedCents: sum(entries, 'amountCents'), claimableCents: sum(amounts, 'claimableCents'),
-    shortfallCents: sum(amounts, 'eligibleCents') - sum(entries, 'amountCents')};
+    shortfallCents: purchase.status === 'processed' ? sum(amounts, 'eligibleCents') - sum(entries, 'amountCents') : null};
 }
 
 function claimPreview(ctx, data, args) {

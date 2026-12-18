@@ -19,7 +19,10 @@ function overview(ctx, data) {
     purchases, claims: data.claims, ledger: data.ledger, notices: data.notices,
     captures: data.captures.filter(c => !ctx.policy.constraints['receiptrecheck.get_capture']?.ids ||
       ctx.policy.constraints['receiptrecheck.get_capture'].ids.includes(c.id))
-      .map(({id, storeId, purchasedAt, totalCents, unreadable}) => ({id, storeId, purchasedAt, totalCents, unreadable}))};
+      .map(({id, storeId, purchasedAt, totalCents, unreadable, clearerId}) => ({
+        id, storeId, purchasedAt, totalCents, unreadable, clearerId,
+        submittedPurchaseId: data.purchases.find(p => p.captureId === id)?.id
+      }))};
 }
 
 function handleTool(ctx, data, name, args) {

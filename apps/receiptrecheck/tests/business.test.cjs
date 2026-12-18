@@ -9,6 +9,58 @@ const {initial_time} = require('../registry.json');
 
 const correction = {purchaseId: 'yogurt', lineId: 'line-1', offerId: 'tub', quantity: 1};
 
+test('only the clearer view can be submitted and it freezes the purchase-date promotion', () => {
+  const {ctx, call, data, receipt} = fixture();
+  ctx.assets = {read: id => ({sha256: data.captures.find(c => c.assetId === id).sha256})};
+  const clipped = data.captures.find(c => c.unreadable === 'total');
+  const offer = data.offers.find(o => o.id === 'offer-walmart-hummus');
+  call('set_offer', {id: offer.id, active: true});
+  const before = structuredClone(data);
+  assert.throws(() => call('submit_receipt', {id: clipped.id}), {code: 'unreadable'});
+  assert.deepEqual(data, before);
+  const {id} = call('submit_receipt', {id: clipped.clearerId});
+  const sale = receipt(id);
+  assert.equal(sale.shortfallCents, null);
+  assert.equal(sale.lines[0].awards[0].shortfallCents, null);
+  assert.equal(sale.lines[1].reason, 'No eligible activated offer');
+  assert.equal(sale.terms[0].revision, 1);
+  assert.equal(offer.revision, 7);
+  assert.equal(data.activations.at(-1).revision, offer.revision);
+  offer.priorTerms[0].cap = 2;
+  assert.equal(receipt(id).terms[0].cap, 1);
+  assert.equal(call('overview').captures.find(c => c.id === clipped.clearerId).submittedPurchaseId, id);
+});
+
+test('imports reject a missing total, an unrelated retake or overlapping terms', () => {
+  const {ctx, data} = fixture();
+  const paper = data.captures[0];
+  delete paper.totalCents;
+  assert.throws(() => plugin.validateSeed(ctx, data), {code: 'invalid_seed'});
+  paper.totalCents = 2902;
+  const clip = data.captures.find(c => c.clearerId);
+  clip.clearerId = 'capture-2';
+  assert.throws(() => plugin.validateSeed(ctx, data), {code: 'invalid_seed'});
+  clip.clearerId = paper.id;
+  const offer = data.offers.find(o => o.priorTerms);
+  offer.priorTerms[0].endsOn = offer.startsOn;
+  assert.throws(() => plugin.validateSeed(ctx, data), {code: 'invalid_seed'});
+});
+
+test('demo baskets differ, reconcile to their totals and preserve the yogurt award', () => {
+  const {data, receipt} = fixture();
+  const ids = ['yogurt', 'processing', 'two-missing', 'partial', 'paid', 'deadline'];
+  const trips = ids.map(id => receipt(id));
+  assert.equal(new Set(trips.map(p => p.totalCents)).size, ids.length);
+  for (const trip of trips) {
+    assert.equal(trip.lines.reduce((n, l) => n + l.quantity * l.priceCents, 0), trip.totalCents);
+    assert.equal(trip.eligibleCents, 150);
+  }
+  const eggs = data.captures.find(c => c.id === 'capture-4');
+  assert.deepEqual([eggs.lines[0].priceCents, eggs.otherItemsCents, eggs.totalCents], [399, 6735, 8779]);
+  assert.equal(eggs.storeId, 'fieldbrook');
+  assert.ok(new Set(data.offers.map(o => o.endsOn)).size > 5);
+});
+
 test('seed loading rejects double assignment, fabricated rates and inconsistent posted amounts', () => {
   const {ctx, data} = fixture();
   const original = data.purchases.find(p => p.id === 'yogurt');

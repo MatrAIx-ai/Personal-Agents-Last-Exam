@@ -34,8 +34,24 @@ function validateSeed(ctx, data) {
   const skus = new Set(products.map(p => p.sku));
   for (const o of offers) {
     find(stores, o.storeId);
-    if (!o.skus.length || o.skus.some(s => !skus.has(s)) || o.startsOn > o.endsOn ||
-        !positive(o.cap) || !positive(o.unitCents)) fail('invalid_seed', 'Invalid offer terms.');
+    const versions = [...(o.priorTerms || []), o];
+    for (const [i, v] of versions.entries()) {
+      if (v.id !== o.id || v.storeId !== o.storeId || !v.skus.length || v.skus.some(s => !skus.has(s)) ||
+          v.startsOn > v.endsOn || !positive(v.revision) || !positive(v.cap) || !positive(v.unitCents) ||
+          (i && (versions[i-1].endsOn >= v.startsOn || versions[i-1].revision >= v.revision))) {
+        fail('invalid_seed', 'Invalid offer terms.');
+      }
+    }
+  }
+  for (const c of captures) {
+    if (c.totalCents == null && c.unreadable !== 'total') fail('invalid_seed', 'Missing receipt total.');
+    if (c.clearerId) {
+      const full = find(captures, c.clearerId);
+      if (!c.unreadable || full.unreadable ||
+          ['storeId', 'terminalId', 'transactionId', 'purchasedAt'].some(k => c[k] !== full[k])) {
+        fail('invalid_seed', 'A clearer photo must show the same purchase.');
+      }
+    }
   }
   for (const id of data.active) find(offers, id);
   for (const row of [...purchases, ...captures, ...claims, ...ledger, ...decisions]) {

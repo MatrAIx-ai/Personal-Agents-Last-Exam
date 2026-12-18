@@ -9,6 +9,7 @@ const history = require('../../data/history.json');
 const catalog = require('../../data/catalog.json');
 const captures = require('../../data/captures.json');
 const photos = require('./photos.json');
+const demo = require('../../fixtures/minimal.json');
 const {partition} = require('../../examples/history.cjs');
 const {validateSeed, records} = require('../../src/model.cjs');
 
@@ -69,8 +70,26 @@ const baskets = new Set();
 const anchored = new Set();
 const caps = new Set();
 const initialCredits = new Set();
+assert.deepEqual(captures, demo.captures);
+assert.deepEqual(catalog.offers, demo.offers.slice(1));
+assert.deepEqual(catalog.products, demo.products.slice(2));
+const localStore = catalog.stores.find(s => s.id === 'fieldbrook');
+const central = new Intl.DateTimeFormat('en-CA', {timeZone: localStore.timeZone,
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const frozen = new Map();
 for (const purchase of [...purchases, ...captures]) {
   assert(accountsById.has(purchase.accountId), purchase.id);
+  if (purchase.storeId === localStore.id) {
+    assert.equal(central.format(new Date(purchase.purchasedAt)), purchase.purchasedAt.slice(11, 16));
+  }
+  if (purchase.clearerId) {
+    const full = captures.find(c => c.id === purchase.clearerId);
+    assert.equal(purchase.unreadable, 'total');
+    assert.equal(purchase.totalCents, undefined);
+    assert.deepEqual(purchase.lines, full.lines);
+    assert.equal(purchase.transactionId, full.transactionId);
+    continue;
+  }
   const lines = byId(purchase.lines);
   let sum = (purchase.otherItemsCents || 0) + purchase.taxCents;
   for (const line of purchase.lines) {
@@ -91,6 +110,11 @@ for (const purchase of [...purchases, ...captures]) {
   assert.equal(purchase.provenance, purchase.lines.some(l => l.observationId) ? 'mixed' : 'synthetic');
   baskets.add(purchase.lines.map(l => l.sku + '/' + l.quantity).sort().join(','));
   const terms = byId(purchase.terms);
+  for (const term of terms.values()) {
+    const key = term.id + '/' + term.revision;
+    if (frozen.has(key)) assert.deepEqual(term, frozen.get(key));
+    frozen.set(key, term);
+  }
   const used = new Map();
   for (const a of purchase.awards) {
     const offer = terms.get(a.offerId);
@@ -157,7 +181,7 @@ const sources = [
   ['decisions', 'at', decisions],
   ['ledger', 'postedAt', ledger],
   ['observations', 'reportedOn', observations],
-  ['captures', 'purchasedAt', captures]
+  ['captures', 'purchasedAt', captures.filter(c => !c.clearerId)]
 ];
 const monthly = new Map();
 const allDays = new Map();
@@ -180,7 +204,7 @@ for (const [name, field, rows] of sources) {
       excluded.push([name, row.id, day, 'Outside the coverage window']);
       continue;
     }
-    const provenance = name === 'decisions' ? 'synthetic' : row.provenance;
+    const provenance = row.provenance;
     assert(['real', 'mixed', 'synthetic'].includes(provenance), row.id);
     const month = monthly.get(day.slice(0, 7));
     month[name]++;
@@ -212,6 +236,39 @@ report.push('## Monthly coverage', '');
 table(['Month', 'Purchases', 'Claims', 'Decisions', 'Credits', 'Observations', 'Captures', 'Synthetic', 'Mixed', 'Real', 'Dates'],
   [...monthly].map(([month, m]) => [month, m.purchases, m.claims, m.decisions, m.ledger, m.observations,
     m.captures, m.synthetic, m.mixed, m.real, m.days.size]));
+report.push('## Source and real share by kind', '',
+  'Each table counts a record once in its own month. Real share = real / total. A dash means no records. Mixed rows stay separate. No rows are labelled filled.', '',
+  'The dated history above excludes catalog snapshots and out-of-window photos. The tables below also show those sources. Offer dates use the start of the current promotion, including the yogurt demo. Product prices use the December 5 catalog snapshot for 48 SKUs. The two demo sizes are excluded from catalog prices.', '',
+  'Original photo counts use the date on the paper. The clipped view adds no new photo. Each original is real even though its account and rewards are fictional.', '',
+  'Retailer sign-in prevented collection of offer terms. Catalog prices illustrate products without a dated store quote. Four real USDA advertisements supply separate observations, each used in one mixed basket. Private shopping and reward histories were unavailable.', '');
+const kinds = [
+  ['Offers', demo.offers, 'startsOn'],
+  ['Product prices', catalog.products, 'priceAsOf', 'priceProvenance'],
+  ['Price observations', observations, 'reportedOn'],
+  ['Receipt photos', captures.filter(c => !c.clearerId).map(c => ({
+    purchasedAt: c.purchasedAt, provenance: pictures.get('assets/' + c.filename).provenance
+  })), 'purchasedAt'],
+  ['Purchases', purchases, 'purchasedAt'], ['Claims', claims, 'createdAt'],
+  ['Decisions', decisions, 'at'], ['Credits', ledger, 'postedAt']
+];
+const columns = ['Total', 'Real', 'Mixed', 'Filled', 'Synthetic', 'Real share'];
+function counts(rows, key = 'provenance') {
+  const values = ['real', 'mixed', 'filled', 'synthetic'].map(label => rows.filter(r => r[key] === label).length);
+  assert.equal(values.reduce((a,b) => a + b), rows.length, 'Every record needs a source label');
+  return [rows.length, ...values, rows.length ? (100 * values[0] / rows.length).toFixed(2) + '%' : '—'];
+}
+table(['Kind', ...columns], kinds.map(([kind, rows, , key]) => [kind, ...counts(rows, key)]));
+for (const [kind, rows, field, key] of kinds) {
+  const months = new Map([...monthly.keys()].map(month => [month, []]));
+  for (const row of rows) {
+    const month = dateOf(row[field]).slice(0, 7);
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(row);
+  }
+  report.push('### ' + kind, '');
+  table(['Month', ...columns], [...months.keys()].sort().map(month => [month, ...counts(months.get(month), key)]));
+}
+report.push('The 216 purchases embed ' + frozen.size + ' distinct synthetic offer revisions. Each is identified by offer and revision. These snapshots explain earlier awards and do not add offers to the live catalog.', '');
 report.push('## Account partitions', '');
 table(['Account', 'Purchases', 'Claims', 'Credits', 'Balance (cents)'], accounts.map(({id}) => {
   const own = row => row.accountId === id;

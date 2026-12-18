@@ -1,6 +1,6 @@
 # ReceiptRecheck
 
-A shopper buys two 150 g yogurt tubs with a 75¢ reward on each. Only 75¢ arrives. Open **Earnings**, select the December 5 Walmart purchase for $3.38 and inspect the first line. The shopper can claim the missing unit, answer a request for evidence and follow the credit through to settlement.
+A shopper buys two 150 g yogurt tubs with a 75¢ reward on each. Only 75¢ arrives. Open **Earnings**, select the December 5 Walmart purchase for $8.31 and inspect the first line. The shopper can claim the missing unit, answer a request for evidence and follow the credit through to settlement.
 
 ## Example
 
@@ -15,9 +15,9 @@ Open the local access link printed by the host. The same run keeps its state acr
 | Page | Try it | Expected result |
 | --- | --- | --- |
 | Offers | Filter to Walmart, search for hummus, add the 50¢ offer and open Your list. | The saved offer appears on the same account in MCP. Removing it affects future submissions. |
-| Receipts | Open the September 8 Walmart photo, enlarge it, preview the match and confirm. | The $29.02 receipt enters processing. Reusing the photo reports the existing purchase. |
-| Earnings | Compare the two yogurt sizes on December 4 with the missing unit on December 5. | The 100 g tub is excluded. The second 150 g tub qualifies for 75¢. |
-| Claims | Preview and file a correction. Open it again, withdraw it or follow the separate review and payment events. | Approval reserves the units. Only an authorized posting changes the balance. |
+| Receipts | Open the cropped September 8 Walmart photo. Choose **Use clearer photo**, enlarge it, preview the match and confirm. | The $29.02 receipt enters processing. The submitted row links to the purchase. A duplicate MCP submission is rejected. |
+| Earnings | Compare the two yogurt sizes on December 4 with the missing unit on December 5. | Processing hides the shortfall. The 100 g tub is excluded. The second 150 g tub qualifies for 75¢. |
+| Claims | Preview and file a correction. Open it again, withdraw it or follow the separate review and payment events. | Approval reserves the units. Only an authorized posting changes the balance. See the [partial payment](evidence/screens/27-partial-paid.jpg) for a one-of-two decision. |
 
 Merchant actions are controlled by Infra. The [browser replay](tests/browser.cjs) drives a second real MCP connection to request evidence, approve one unit and post the credit. Its screenshots show the state after each action. A seeded parser supplies the legible lines, tax and residual amount on each photo. The App handles the simulated rewards account only.
 

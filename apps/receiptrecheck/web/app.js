@@ -272,15 +272,25 @@ function offerDetail(offer) {
         row('Limit per receipt', offer.cap), row('Starts', date(offer.startsOn)), row('Ends', date(offer.endsOn)),
         title('Eligible items'), ...offer.skus.map(sku => {
           const p = product(sku);
-          return box('line', photo(p), box('grow', el('strong', {}, p.name), muted(p.size + ' · ' + sku)));
-        }), offerButton(offer), !has('set_offer') ? readOnly() : null,
+          return box('line', photo(p), box('grow', el('strong', {}, p.name), muted(p.size)));
+        }), ...(offer.priorTerms || []).map(t => muted('Earlier promotion for receipts dated ' +
+          date(t.startsOn) + ' – ' + date(t.endsOn) + ' · ' + money(t.unitCents) + ' each · limit ' + t.cap)),
+        offerButton(offer), !has('set_offer') ? readOnly() : null,
         link('/receipts', 'text-button', 'Review your receipts →'))));
 }
 
 function receiptPage() {
-  const captures = data.captures.map(capture => recordLink('receipts', capture, 'record',
-    text('receipt-mark', '✓'), box('grow', el('strong', {}, store(capture.storeId)), muted(printedTime(capture.purchasedAt))),
-    capture.unreadable ? pill('Check image', 'attention') : null, el('strong', {}, money(capture.totalCents)), text('arrow', '›')));
+  const captures = data.captures.map(capture => {
+    const submitted = capture.submittedPurchaseId;
+    const entry = recordLink('receipts', capture, 'record',
+      text('receipt-mark', submitted ? '✓' : '•'),
+      box('grow', el('strong', {}, store(capture.storeId)), muted(printedTime(capture.purchasedAt)),
+        submitted ? pill('Submitted · View transaction', 'positive') :
+          capture.unreadable ? pill('Cropped photo · Check image', 'attention') : null),
+      el('strong', {}, capture.totalCents == null ? 'Total unclear' : money(capture.totalCents)), text('arrow', '›'));
+    if (submitted) entry.href = path('earnings', submitted);
+    return entry;
+  });
   return box('wrap narrow', heading('Your receipts', link('/earnings', 'text-button', 'View transactions →')),
     muted('Choose a photo to check the printed items and your saved offers before submitting.'),
     captures.length ? box('records', captures) :
@@ -358,6 +368,18 @@ function capturePage({capture, file}) {
     args.allocations = [];
     review.replaceChildren();
     actions.replaceChildren(link('/receipts', 'secondary', 'Choose another photo'));
+    const submitted = byId(data.captures, capture.id)?.submittedPurchaseId;
+    if (submitted) {
+      review.append(pill('Submitted', 'positive'));
+      actions.replaceChildren(link(path('earnings', submitted), 'primary', 'View transaction'));
+      return;
+    }
+    if (capture.unreadable) {
+      if (capture.clearerId && byId(data.captures, capture.clearerId)) {
+        actions.append(link(path('receipts', capture.clearerId), 'primary', 'Use clearer photo'));
+      }
+      return;
+    }
     if (has('preview_receipt')) actions.append(button('preview-receipt', 'Preview receipt', preview));
     else actions.append(readOnly());
   }
@@ -365,11 +387,12 @@ function capturePage({capture, file}) {
   return box('wrap', back('receipts'), heading('Check your receipt'),
     box('split', box('photo-stage', viewer, text('muted', 'Select the receipt to enlarge it')),
       box('panel', title(store(capture.storeId)), muted(printedTime(capture.purchasedAt)),
-        capture.unreadable ? box('warning', 'A clearer photo is needed for ' + capture.unreadable + '.') : null,
+        capture.unreadable ? box('warning', 'A clearer photo is needed for the ' + capture.unreadable + '.',
+          capture.clearerId ? muted('This cropped example uses the same paper as the full photo.') : null) : null,
         ...capture.lines.map(receiptLine),
         capture.otherItemsCents ? row('Other items', money(capture.otherItemsCents)) : null,
         capture.taxCents ? row('Tax', money(capture.taxCents)) : null,
-        row('Receipt total', money(capture.totalCents)),
+        row('Receipt total', capture.totalCents == null ? 'Unreadable' : money(capture.totalCents)),
         link('/offers?list=saved', 'text-button', 'Check your saved offers →'), review, actions)));
 }
 
@@ -471,8 +494,9 @@ function purchaseDetail(p) {
     return block;
   });
   const info = box('panel', title('Cash back'), row('Eligible', money(p.eligibleCents)),
-    row('Posted', money(p.postedCents)), row('Shortfall', money(p.shortfallCents)),
-    row('Available to claim', money(p.claimableCents)));
+    row('Posted', money(p.postedCents)),
+    p.status === 'processed' ? row('Shortfall', money(p.shortfallCents)) : null,
+    p.status === 'processed' ? row('Available to claim', money(p.claimableCents)) : null);
   if (p.status === 'processing') info.append(muted('We’ll show any missing cash back after processing.'));
   else if (p.expired) info.append(muted('The correction deadline has passed.'));
   else info.append(muted('Claim by ' + date(p.deadline, true) + ' Pacific time.'));
@@ -492,13 +516,19 @@ function purchaseDetail(p) {
       p.taxCents ? row('Tax', money(p.taxCents)) : null, row('Receipt total', money(p.totalCents))), info));
 }
 
+const partialApproval = claim => claim.approvedCents > 0 && claim.approvedCents < claim.requestedCents;
+function claimStatus(claim) {
+  if (!partialApproval(claim)) return stateLabel(claim.status);
+  return claim.status === 'posted' ? pill('Partly approved · Paid', 'positive') : pill('Partly approved · Payment pending', 'attention');
+}
+
 function claimRow(claim) {
   const purchase = byId(data.purchases, claim.purchaseId);
   const offer = byId(data.offers, claim.offerId);
   const label = offer ? nameOf(offer.skus[0]) : store(purchase.storeId);
   return recordLink('claims', claim, 'record', box('grow', el('strong', {}, label),
     muted(store(purchase.storeId) + ' · ' + date(claim.createdAt))),
-    stateLabel(claim.status), el('strong', {}, money(claim.requestedCents)), text('arrow', '›'));
+    claimStatus(claim), el('strong', {}, money(claim.requestedCents)), text('arrow', '›'));
 }
 
 function claimsPage() {
@@ -532,8 +562,10 @@ function responseForm(claim, purchase) {
 function claimDetail(claim, purchase) {
   const line = byId(purchase.lines, claim.lineId);
   const entries = purchase.entries.filter(e => e.claimId === claim.id);
+  const actionsTaken = {submitted: 'Claim submitted', approved: partialApproval(claim) ? 'Partly approved' : 'Claim approved',
+    evidence_requested: 'Evidence requested', denied: 'Claim denied', withdrawn: 'Claim withdrawn', posted: 'Payment posted'};
   const history = el('ol', {class: 'timeline'}, claim.history.map((item, index) =>
-    el('li', {}, el('strong', {}, item.status === 'submitted' && index ? 'Response sent' : stages[item.status]),
+    el('li', {}, el('strong', {}, item.status === 'submitted' && index ? 'Response sent' : actionsTaken[item.status]),
       item.amountCents != null ? text('credit', money(item.amountCents)) : null,
       muted(date(item.at, true)), item.note ? el('p', {}, item.note) : null,
       item.captureId ? link(path('receipts', item.captureId), 'text-button', 'View attached photo') : null)));
@@ -548,10 +580,13 @@ function claimDetail(claim, purchase) {
           button('confirm-withdraw', 'Confirm withdrawal', () =>
             write('withdraw', {id: claim.id}, version, 'Claim withdrawn.'), 'danger'))), 'text-button danger-text'));
   }
-  return box('wrap', back('claims'), heading('Claim details', stateLabel(claim.status)),
+  const approvedUnits = claim.approvedCents / (claim.requestedCents / claim.quantity);
+  return box('wrap', back('claims'), heading('Claim details', claimStatus(claim)),
     muted(store(purchase.storeId) + ' · Purchased ' + date(purchase.purchasedAt)),
     box('split', box('panel', title('Missing cash back'), receiptLine(line),
       row('Quantity claimed', claim.quantity), row('Requested', money(claim.requestedCents)),
+      partialApproval(claim) ? box('warning', approvedUnits + ' of ' + claim.quantity + ' approved. ' +
+        plural(claim.quantity - approvedUnits, 'item') + ' not approved.') : null,
       row('Approved', claim.approvedCents == null ? '—' : money(claim.approvedCents)), row('Posted', money(total(entries, 'amountCents'))),
       claim.captureId ? link(path('receipts', claim.captureId), 'text-button', 'View evidence photo →') : muted('Evidence from the printed receipt line'),
       link(path('earnings', purchase.id), 'text-button', 'View transaction →'), actions),

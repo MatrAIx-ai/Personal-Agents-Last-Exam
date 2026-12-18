@@ -77,6 +77,11 @@ async function main() {
     await wait();
     await locate('#store').selectOption('walmart');
     await capture('01-offers', 'Hummus');
+    const cards = locate('[data-offer-id]');
+    const featured = await cards.first().getAttribute('data-offer-id');
+    await locate('#sort').selectOption('ending');
+    assert.notEqual(await cards.first().getAttribute('data-offer-id'), featured);
+    await capture('01b-ending', 'All offers');
     await locate('#sort').selectOption('reward');
     await locate('#search').fill('hummus');
     const toggle = locate('[data-offer-id="offer-walmart-hummus"] [data-action="toggle"]');
@@ -85,6 +90,8 @@ async function main() {
     await capture('02-saved', 'Hummus');
     await click(locate('a[href="/offers/offer-walmart-hummus"]'));
     await action('toggle').waitFor();
+    await capture('02b-terms', 'Earlier promotion');
+    assert.equal(await locate('.offer-detail .line .muted').innerText(), '10 oz');
     await click(action('toggle'));
     assert.ok(!(await overview()).value.active.includes('offer-walmart-hummus'));
     await click(action('toggle'));
@@ -94,10 +101,18 @@ async function main() {
     await page.goForward();
     await wait();
     await click(locate('nav a[href="/receipts"]'));
+    await click(locate('[data-capture-id="capture-4"]'));
+    await capture('02c-eggs', '$3.99');
+    assert.match(await locate('main').innerText(), /Fieldbrook Grocer/);
+    await click(locate('nav a[href="/receipts"]'));
+    await click(locate('[data-capture-id="capture-clipped"]'));
+    await capture('02d-clipped', 'A clearer photo is needed');
+    assert.equal(await action('preview-receipt').count(), 0);
+    assert.doesNotMatch(await locate('main').innerText(), /29\.02/);
     const captureResponse = page.waitForResponse(response =>
       new URL(response.url()).pathname === '/api/call' &&
       response.request().postDataJSON()?.name === 'receiptrecheck.get_capture');
-    await click(locate('[data-capture-id="capture-1"]'));
+    await click(page.getByText('Use clearer photo', {exact: true}));
     await capture('03-receipt', 'Check your receipt');
     const imageBytes = Buffer.from((await (await captureResponse).json()).value.file.base64, 'base64');
     const imageSha256 = createHash('sha256').update(imageBytes).digest('hex');
@@ -118,9 +133,19 @@ async function main() {
     assert.equal(purchase.totalCents, 2902);
     assert.equal(purchase.eligibleCents, 50);
     assert.equal(purchase.postedCents, 0);
+    assert.equal(purchase.shortfallCents, null);
+    assert.doesNotMatch(await locate('main').innerText(), /Shortfall/);
+    assert.equal(purchase.lines[1].reason, 'No eligible activated offer');
+    await go('/receipts');
+    await capture('06-submitted-tray', 'Submitted · View transaction');
+    const tray = (await overview()).value.captures.find(c => c.id === 'capture-1');
+    assert.equal(tray.submittedPurchaseId, submitted);
+    await click(locate('[data-capture-id="capture-1"]'));
+    assert.equal(new URL(page.url()).pathname, '/earnings/' + submitted);
     await go('/receipts/capture-1');
-    await click(action('preview-receipt'));
-    await capture('06-duplicate', 'already in your history');
+    assert.equal(await action('preview-receipt').count(), 0);
+    await click(page.getByText('View transaction', {exact: true}));
+    assert.equal((await agent.call('receiptrecheck.preview_receipt', {id: 'capture-1'})).status, 'duplicate_receipt');
     await click(locate('nav a[href="/earnings"]'));
     await click(locate('[data-purchase-id="excluded"]'));
     assert.equal(await action('claim').count(), 0);
@@ -162,6 +187,8 @@ async function main() {
     await event('reward.posted', {...decision, amountCents: 75});
     await page.reload();
     await capture('15-posted', 'Paid');
+    assert.doesNotMatch(await locate('main').innerText(), /payment pending/i);
+    assert.match(await locate('.timeline').innerText(), /Claim submitted/);
     const settled = await overview();
     assert.equal(settled.value.balanceCents, before.value.balanceCents + 75);
     const item = (await agent.call('receiptrecheck.reconcile', {id: 'yogurt'})).value;
@@ -228,10 +255,31 @@ async function main() {
     await click(action('withdraw'));
     await click(action('confirm-withdraw'));
     assert.equal((await overview()).value.claims.find(c => c.id === noPhoto).status, 'withdrawn');
+    await go('/earnings/partial');
+    await click(action('claim'));
+    await locate('input[name="quantity"]').fill('2');
+    await click(action('preview-claim'));
+    await click(action('file-claim'));
+    const partialClaim = new URL(page.url()).pathname.split('/').pop();
+    const part = {decisionId: 'partial-review', awardId: 'one-tub'};
+    await event('claim.decided', {...part, claimId: partialClaim, units: 1, note: 'One tub verified.'});
+    await capture('26-partial-approved', '1 of 2 approved');
+    await event('reward.posted', {...part, amountCents: 75});
+    await page.reload();
+    await capture('27-partial-paid', 'Partly approved · Paid');
+    assert.doesNotMatch(await locate('main').innerText(), /payment pending/i);
+    const partial = (await agent.call('receiptrecheck.reconcile', {id: 'partial'})).value;
+    assert.equal(partial.postedCents, 75);
+    assert.equal(partial.claimableCents, 75);
+    await page.setViewportSize({width: 390, height: 844});
+    await go('/receipts');
+    await capture('28-mobile-tray', 'Submitted · View transaction');
+    await go('/claims/' + partialClaim);
+    await capture('29-mobile-partial', '1 item not approved');
     assert.deepEqual(errors, []);
     const report = {runtime: require(path.join(runtime, 'package.json')).version,
       browser: browser.version(), account: 'shopper-1', run, steps, claimId, postedEntryIds: item.entries.map(e => e.id),
-      submitted, postedCents: item.postedCents, shortfallCents: item.shortfallCents,
+      submitted, partialClaim, partialPostedCents: partial.postedCents, postedCents: item.postedCents, shortfallCents: item.shortfallCents,
       paper: {imageSha256, paperClaim, entry: posted.entries[0].id, postedCents: posted.postedCents,
         shortfallCents: posted.shortfallCents}, errors};
     if (save) fs.writeFileSync(path.join(app, 'evidence/browser.json'), JSON.stringify(report, null, 2) + '\n');
