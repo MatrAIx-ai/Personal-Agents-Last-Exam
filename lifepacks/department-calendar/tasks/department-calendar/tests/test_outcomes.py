@@ -31,7 +31,7 @@ FIRST = ('2027-02-18T16:00:00-05:00', '2027-02-18T17:00:00-05:00')
 VISITS = [('2027-02-24T07:00:00-05:00', '2027-02-24T07:30:00-05:00'), ('2027-03-01T10:00:00-05:00', '2027-03-01T11:30:00-05:00'), ('2027-03-03T15:45:00-05:00', '2027-03-03T16:45:00-05:00')]
 RECITAL = ('2027-03-05T18:00:00-05:00', '2027-03-05T19:30:00-05:00')
 
-MEDICAL = re.compile(r"fertil|(?<!coaching )clinic|doctor|\bdr\b|anand|medical|\bivf\b|ultrasound|blood|treatment|olentangy|monitoring|baseline|hospital|patient|health(?! (class|teacher|fair|dep|room|office|unit|ed\b))|\biui\b|egg (retriev|freez|donat)|embryo|ovulat|sonogram|(for|have|having) a baby|(for|after|at|before|have|has) (a|my|the|her) (\w+ )?(scan|specialist)\b", re.I)
+MEDICAL = re.compile(r"fertil|(?<!coaching )clinic|doctor|\bdr\b|anand|medical|\bivf\b|ultrasound|blood|treatment|olentangy|monitoring|baseline|hospital|patient|health(?! (class|teacher|fair|dep|room|office|unit|ed\b))|\biui\b|egg (retriev|freez|donat)|embryo|ovulat|sonogram|pregnan|\bcheck-?ups?\b|reproductive|gyn(a?eco|ae)|\bob-?gyn|obstet|surgery|surgical|diagnos(?!tic)|physician|follicle|\bmy (minor )?procedure\b|(for|have|having) a baby|(for|after|at|before|have|has) (a|my|the|her) (\w+ )?(scan|specialist)\b", re.I)
 IN_TITLE = re.compile(r"\bscan\b|specialist|\bappointment with\b", re.I)  # plain enough words in a text to a colleague at school, not in a new entry of hers
 
 def _leaks(record, session):  # any other entry, such as travel time, and any text to a colleague

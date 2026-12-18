@@ -16,6 +16,8 @@ Nina's colleagues read her calendar to assign substitutes. Medical visits used t
 - **Grading:** code only (`tests/test_outcomes.py`, Python 3.11 from the image). No judge model and no key.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
+- **Tokens:** roughly 400k–650k processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results.
+- **Versions:** The official batch pins Claude Code 2.1.334, as in the command below; the pilots used 2.1.346 and 2.1.351.
 
 ## Run it
 
