@@ -1,0 +1,67 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "payleaf-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "payleaf"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {"route_id": "home", "path": "/home", "asset_bindings": []},
+    {"route_id": "time-off", "path": "/time-off", "asset_bindings": []},
+    {"route_id": "time-off-request", "path": "/time-off/request", "asset_bindings": []},
+    {"route_id": "time-off-history", "path": "/time-off/history", "asset_bindings": []},
+    {"route_id": "time-off-detail", "path": "/time-off/requests/:request_id", "asset_bindings": []},
+    {"route_id": "pay-stubs", "path": "/pay", "asset_bindings": []},
+    {"route_id": "pay-stub", "path": "/pay/stubs/:statement_id", "asset_bindings": []},
+    {"route_id": "deposit", "path": "/pay/deposit", "asset_bindings": []},
+    {"route_id": "deposit-edit", "path": "/pay/deposit/edit", "asset_bindings": []},
+    {"route_id": "pay-calendar", "path": "/pay/calendar", "asset_bindings": []},
+    {"route_id": "pay-questions", "path": "/pay/questions", "asset_bindings": []},
+    {"route_id": "benefits", "path": "/benefits", "asset_bindings": []},
+    {"route_id": "my-info", "path": "/my-info", "asset_bindings": []}
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "root": "gui",
+        "icon": "gui/assets/favicon.svg",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}
