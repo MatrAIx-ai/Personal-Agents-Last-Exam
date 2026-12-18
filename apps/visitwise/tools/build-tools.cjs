@@ -77,9 +77,12 @@ const intakeQuestion = obj({
   options: uniq(str(1, 120), 20, 1),
   specialty_ids: describe(uniq(id, 30, 1), 'Asked only for visits with a provider in one of these specialties; absent = every visit.')
 }, ['id', 'label', 'kind', 'required']);
+const SIZE_BANDS = ['1', '2-5', '6-20', '21-100', '100+'];
+const sizeBand = describe(oneOfValues(...SIZE_BANDS), 'How many clinicians the practice has, as a band only (never an exact count).');
 const practice = obj({
   id, name: str(1, 160), mark, location_ids: uniq(id, 50, 1), phone,
-  policy_versions: arr(policyVersion, 50, 1), intake_questions: arr(intakeQuestion, 40), provenance
+  policy_versions: arr(policyVersion, 50, 1), intake_questions: arr(intakeQuestion, 40), provenance,
+  size_band: describe(sizeBand, sizeBand.description + ' Optional; reads return null without it.')
 }, ['id', 'name', 'mark', 'location_ids', 'phone', 'policy_versions', 'intake_questions']);
 const location = obj({
   id, practice_id: id, street: str(1, 160), suite: str(1, 40), city: str(1, 80), state: {const: 'CA'}, zip, lat, lng, phone,
@@ -340,13 +343,13 @@ tool('search', true,
   {filters_applied: searchFilters, total: int(0), page: int(1), page_size: int(1), page_count: int(0), results: arr(searchResult, 10)});
 tool('providers.get', true,
   'Read a provider profile: bio, credential, specialties, languages, education band, visit types and reasons, the practice ' +
-  '(name, mark, phone and the cancellation policy in effect now), locations, accepted plans with effective dates, whether new ' +
-  'patients are accepted today, the review summary and whether the household saved the provider. With patient_id, also new ' +
-  'or returning status for that patient.',
+  '(name, mark, phone, size band and the cancellation policy in effect now), locations, accepted plans with effective ' +
+  'dates, whether new patients are accepted today, the review summary and whether the household saved the provider. With ' +
+  'patient_id, also new or returning status for that patient.',
   {provider_id: id, patient_id: id},
   {provider: obj({...providerSummary.properties, bio: str(1, 3000), grad_year_band: nullable(str(9, 9)), listed_since: date,
     accepting_new_today: bool, accepting_new: arr(obj({from: date, accepting: bool}), 50)}),
-  practice: obj({id, name: str(1, 160), mark, phone, policy: policyView}), locations: arr(locationView, 20),
+  practice: obj({id, name: str(1, 160), mark, phone, size_band: nullable(sizeBand), policy: policyView}), locations: arr(locationView, 20),
   accepted_plans: arr(obj({plan_id: id, plan_name: str(1, 160), plan_type: oneOfValues(...PLAN_TYPES), carrier_id: id,
     carrier_name: str(1, 120), from: date, to: nullable(date), active_today: bool}), 200),
   visit_reasons: arr(reasonView, 120), languages: arr(str(1, 40), 12), review_summary: reviewTotals, saved: bool,
@@ -362,10 +365,11 @@ tool('providers.availability', true,
     time_zone: {const: 'America/Los_Angeles'}, days: arr(obj({date, weekday: int(1, 7), slots: arr(slotView, 400)}), 14)},
   ['provider_id']);
 tool('practices.get', true,
-  'Read a practice: name, mark, phone, locations, the cancellation policy in effect now and every policy version, the intake ' +
-  'questions (with the specialties each applies to) and its providers.',
+  'Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the ' +
+  'cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies ' +
+  'to) and its providers.',
   {practice_id: id},
-  {practice: obj({id, name: str(1, 160), mark, phone}), locations: arr(locationView, 50), policy: policyView,
+  {practice: obj({id, name: str(1, 160), mark, phone, size_band: nullable(sizeBand)}), locations: arr(locationView, 50), policy: policyView,
     policy_versions: arr(policyView, 50), intake_questions: arr(obj({id, label: str(1, 300), kind: oneOfValues('text', 'yes_no', 'choice'),
       required: bool, options: nullable(arr(str(1, 120), 20)), specialty_ids: nullable(arr(id, 30))}), 40),
     providers: arr(obj({id, display_name: str(1, 200), credential: str(1, 20), primary_specialty: specialtyRef}), 500)},

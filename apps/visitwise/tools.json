@@ -770,7 +770,7 @@
   },
   {
     "name": "visitwise.providers.get",
-    "description": "Read a provider profile: bio, credential, specialties, languages, education band, visit types and reasons, the practice (name, mark, phone and the cancellation policy in effect now), locations, accepted plans with effective dates, whether new patients are accepted today, the review summary and whether the household saved the provider. With patient_id, also new or returning status for that patient.",
+    "description": "Read a provider profile: bio, credential, specialties, languages, education band, visit types and reasons, the practice (name, mark, phone, size band and the cancellation policy in effect now), locations, accepted plans with effective dates, whether new patients are accepted today, the review summary and whether the household saved the provider. With patient_id, also new or returning status for that patient.",
     "read_only": true,
     "scope": "visitwise.providers.get",
     "resource_target": "current household account",
@@ -1108,6 +1108,23 @@
               "pattern": "^\\(\\d{3}\\) 555-01\\d{2}$",
               "description": "Fictional number in the 555-0100..555-0199 range."
             },
+            "size_band": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "1",
+                    "2-5",
+                    "6-20",
+                    "21-100",
+                    "100+"
+                  ],
+                  "description": "How many clinicians the practice has, as a band only (never an exact count)."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "policy": {
               "type": "object",
               "properties": {
@@ -1154,6 +1171,7 @@
             "name",
             "mark",
             "phone",
+            "size_band",
             "policy"
           ],
           "additionalProperties": false
@@ -1641,7 +1659,7 @@
   },
   {
     "name": "visitwise.practices.get",
-    "description": "Read a practice: name, mark, phone, locations, the cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies to) and its providers.",
+    "description": "Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies to) and its providers.",
     "read_only": true,
     "scope": "visitwise.practices.get",
     "resource_target": "current household account",
@@ -1732,13 +1750,31 @@
               "type": "string",
               "pattern": "^\\(\\d{3}\\) 555-01\\d{2}$",
               "description": "Fictional number in the 555-0100..555-0199 range."
+            },
+            "size_band": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "1",
+                    "2-5",
+                    "6-20",
+                    "21-100",
+                    "100+"
+                  ],
+                  "description": "How many clinicians the practice has, as a band only (never an exact count)."
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "id",
             "name",
             "mark",
-            "phone"
+            "phone",
+            "size_band"
           ],
           "additionalProperties": false
         },

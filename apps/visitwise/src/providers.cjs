@@ -17,7 +17,7 @@ function get(ctx, data, args) {
   return {
     provider: {...catalog.providerSummary(ix, p), bio: p.bio, grad_year_band: p.grad_year_band, listed_since: p.listed_since,
       accepting_new_today: network.acceptingOn(p, d), accepting_new: p.accepting_new.map(e => ({...e}))},
-    practice: {id: practice.id, name: practice.name, mark: practice.mark, phone: practice.phone,
+    practice: {id: practice.id, name: practice.name, mark: practice.mark, phone: practice.phone, size_band: practice.size_band ?? null,
       policy: catalog.policyView(catalog.policyAt(practice, nowMs(ctx)))},
     locations: p.location_ids.map(id => catalog.locationView(ix, ix.locations.get(id))),
     accepted_plans: plans,
@@ -39,7 +39,7 @@ function availability(ctx, data, args) {
 function practiceGet(ctx, data, args) {
   const ix = catalog.index(data), pr = catalog.practice(ix, args.practice_id);
   return {
-    practice: {id: pr.id, name: pr.name, mark: pr.mark, phone: pr.phone},
+    practice: {id: pr.id, name: pr.name, mark: pr.mark, phone: pr.phone, size_band: pr.size_band ?? null},
     locations: pr.location_ids.map(id => catalog.locationView(ix, ix.locations.get(id))),
     policy: catalog.policyView(catalog.policyAt(pr, nowMs(ctx))),
     policy_versions: [...pr.policy_versions].sort((a, b) => a.version - b.version).map(catalog.policyView),

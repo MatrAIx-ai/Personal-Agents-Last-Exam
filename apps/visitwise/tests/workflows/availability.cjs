@@ -183,3 +183,24 @@ test('profile: provider, practice and plans', () => {
   assert.equal(list.plans.length, 5);
   assert.ok(list.plans.every(x => list.carriers.some(c => c.id === x.carrier_id)));
 });
+
+test('profile: the practice size band passes through providers.get and practices.get, null when the seed has none', () => {
+  const f = fixture();
+  const bands = id => [f.call(T('practices.get'), {practice_id: id}).practice.size_band,
+    ...f.call(T('practices.get'), {practice_id: id}).providers.map(p => f.call(T('providers.get'), {provider_id: p.id}).practice.size_band)];
+  assert.deepEqual(bands('prac-001'), ['2-5', '2-5', '2-5', '2-5', '2-5'], 'Cedarline and its four providers');
+  assert.deepEqual(new Set(bands('prac-002')), new Set(['6-20']));
+  assert.deepEqual(new Set(bands('prac-003')), new Set([null]), 'absent in the seed reads null');
+  assert.deepEqual(Object.keys(f.call(T('practices.get'), {practice_id: 'prac-001'}).practice), ['id', 'name', 'mark', 'phone', 'size_band']);
+  // Every band is accepted; anything else (an exact count, null, another spelling) is refused by the seed schema.
+  for (const band of ['1', '2-5', '6-20', '21-100', '100+']) {
+    const seed = structuredClone(require('../../fixtures/minimal.json'));
+    seed.practices[2].size_band = band;
+    assert.equal(fixture({seed}).call(T('practices.get'), {practice_id: 'prac-003'}).practice.size_band, band);
+  }
+  for (const band of ['7', 7, null, '100 +', '0']) {
+    const seed = structuredClone(require('../../fixtures/minimal.json'));
+    seed.practices[2].size_band = band;
+    assert.throws(() => fixture({seed}), /Seed schema/, JSON.stringify(band));
+  }
+});
