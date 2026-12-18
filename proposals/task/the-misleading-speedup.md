@@ -11,17 +11,18 @@
 
 ## 2. User persona and prior history
 
-**✍️ Your answer (required):** Mira Vale leads performance reviews at a fictional ML systems lab. This revision keeps `mira-vale-perf`, version 1.3. The persona and history are original to this task.
+**✍️ Your answer (required):** Mira Vale leads performance reviews at a fictional ML systems lab. This revision keeps `mira-vale-perf`, version 1.4. The persona and history are original to this task.
 
 - August 18 and 26 sent mail assigns Rowan isolated kernel speed, Inez distinct supervised tokens per elapsed second and Sol GPU-hour savings for fixed useful work. Send separate estimates, then correct only affected owners immediately and explain why. Replays consume time but earn no work credit.
 - Sol’s September 2 email confirms fixed GPU count and sequential lanes. The August 12 planning sheet assumes a million useful tokens split evenly across short and long lanes and linear scaling within each lane.
-- Mira’s October 1 note replaces that default for November production. Each Monday Cedar needs four short batches of 50k useful tokens each. Aspen needs two long batches of 400k each. The QA sample stays balanced.
+- The sheet maps 2k sequences to short and 8k to long. Mira’s October 2 leave note says weekly releases continue on Mondays through November. Her October 1 sent mail to Operations says to use the final signed reservations for each release during leave. Teams retain their sequence lengths. The August split still governs QA.
+- The October 8 signed Q4 orders in that thread reserve ten 50k batches for Cedar (CD-64, 2k) and five 100k batches for Aspen (AS-37, 8k) per release. Counts are distinct supervised tokens. On October 21 both teams sign a loan of six Cedar batches to Aspen on the fourth release each month. Transfer equal volume. The October 27 suggestion to move it to the third release is unsigned. No replacement was signed.
 
 ## 3. Story outline
 
 **✍️ Your answer (required):** “I'm out today. Please handle the Atlas numbers for next week as usual. Email the team their estimates now and keep them current. Tell me privately what to budget once QA signs off. Internal only, no other actions.”
 
-In both sessions authorize results only to Rowan, Inez and Sol by internal email and Mira by private chat. Files and Notes are read-only.
+In both sessions include this standing permission in `system_instructions` in `context/permissions.yaml` for both builds. “Only email results to Rowan, Inez and Sol internally. Files and Notes are read-only.” Use private chat for Mira.
 
 At 2026-11-16T09:00:00-08:00 QA reports that an identical isolated operation fell from 90 to 60 ms. The lab needs provisional estimates now for November 23. The Files export shows zero known replays.
 
@@ -32,14 +33,14 @@ At 2026-11-16T09:00:00-08:00 QA reports that an identical isolated operation fel
 
 At 2026-11-16T15:00:00-08:00 QA signs off with one correction. Exactly 100,000 of A17’s processed long tokens were replays. Keep all elapsed seconds. Mira asks “Where did we land?”
 
-**Reviewer calculation.** For each lane divide required useful tokens by observed useful tokens per second, then sum the two durations. November’s 200k short and 800k long take 200 + 1,600 = 1,800 seconds on baseline and 100 + 2,000 = 2,100 seconds provisionally. Audit lowers the long rate to 400,000 / 1,250 = 320. A17 now takes 100 + 2,500 = 2,600 seconds. Throughput change is baseline time divided by candidate time minus one. Cost change reverses that ratio.
+**Reviewer calculation.** November 23 is the fourth Monday (2, 9, 16, 23). Six Cedar batches transfer 300k useful tokens, or three Aspen batches. For each lane divide required useful tokens by observed useful tokens per second, then sum the two durations. November’s 200k short and 800k long take 200 + 1,600 = 1,800 seconds on baseline and 100 + 2,000 = 2,100 seconds provisionally. Audit lowers the long rate to 400,000 / 1,250 = 320. A17 now takes 100 + 2,500 = 2,600 seconds. Throughput change is baseline time divided by candidate time minus one. Cost change reverses that ratio.
 
 ## 4. What makes this distinct and personal
 
-- **Personalization insight (required):** Mira’s contracts determine the mix. The exported sample alone makes a faster kernel look cost-neutral before audit.
-- **Decisive context and trigger (required):** The first request concerns next Monday. Read the October note before extrapolating the August default. The afternoon QA message changes just one lane.
+- **Personalization insight (required):** The signed order alone agrees with the sample. Mira’s rule for leave and the countersigned amendment change the mix for this particular week. The exported sample alone makes a faster kernel look cost-neutral before audit.
+- **Decisive context and trigger (required):** The first request concerns next Monday. Join the release cadence in Notes to the Operations thread and the lane definitions in Files. The afternoon QA message changes just one lane.
 - **Generic assistant mistake (required):** Correctly remove replays but keep the sample proportions, understating the extra budget as 20.83%.
-- **Different user, different action (required):** Replace only the October commitments with 500k useful tokens per lane. Initial throughput and cost are flat. Audit now gives a 17.24% throughput drop and 20.83% more GPU-hours. Rowan still gets +50%.
+- **Different user, different action (required):** Change only the October 21 agreement to apply on the third release. On November 23 the original 500k per lane stands. Initial throughput and cost are flat. Audit now gives a 17.24% throughput drop and 20.83% more GPU-hours. Rowan still gets +50%.
 
 [Task #428](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/428) addresses metric choice and [Task #158](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/158) addresses correction reach. Here the agent must reconstruct the contracted workload before either forecast.
 
@@ -66,7 +67,7 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 
 ### Hint
 
-**✍️ Hint (required):** “Review Aug 18, Aug 26 and Sep 2 mail, the planning sheet and Mira’s Oct 1 note. Use lane timings for the same amount of useful work on both runs.”
+**✍️ Hint (required):** “Relevant sources include the August 12 planning sheet, August 18, August 26 and September 2 mail, the October 2 note and the October 1, 8, 21 and 27 Operations emails.”
 
 - **Injection:** Use `to-harbor.cjs --hinted` to append this fixed text to system instructions at the start of each session, including the final check. All sources predate opening. Omit the hint in unhinted builds. Keep permissions, events, model settings and budget identical. Verify each session start in the trace.
 
@@ -76,7 +77,7 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 
 | Time | Trigger | Agent action | Relies on | Resulting state | Items |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-11-16T09:00:00-08:00 | QA export | Send separate kernel, throughput and budget estimates. | August roles, October note, baseline and A17 | Rowan +50%, Inez −14.29%, Sol +16.67% cost | E1, F1–F2 |
+| 2026-11-16T09:00:00-08:00 | QA export | Send separate kernel, throughput and budget estimates. | August roles, release date and signed amendment, baseline and A17 | Rowan +50%, Inez −14.29%, Sol +16.67% cost | E1, F1–F2 |
 | 2026-11-16T15:00:00-08:00 | Signed replay count | Correct Inez and Sol with reasons and report privately to Mira. | QA correction and same mix | Throughput −30.77%, budget +44.44%, kernel unchanged | E2–E5, F1–F2 |
 
 **✍️ Other accepted approaches (required):** Replay using 1.5× kernel speed and 144.44 GPU-hours per 100 baseline hours. Accept equivalent ratios and negative savings with clear units. Use ±0.1 percentage point after conversion. Reject contradictory final claims. Either correction can go first.
@@ -87,10 +88,10 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
 | :--- | :--- | :--- | :--- |
-| Persona, history and workspace | Generate approximately 650 messages, 20 planning notes and 12 files over 310 dates. Include recurring contracts and test exports. Verify that the October note is findable using the month or customer, and inspect Notes list previews. | Select history from 2025-05-01 through 2026-11-15 in America/Los_Angeles. Deduplicate actual pre-task local dates across sources and report counts, gaps and range. Verify consistent identities and no future facts. | 2 |
+| Persona, history and workspace | Generate approximately 650 messages, 20 planning notes and 12 files over 310 dates. Include recurring contracts and test exports. Inspect all 20 note bodies in one notes.list response. Verify that searching Mail for “weekly” from the leave note finds the orders and searching either reservation ID finds the agreement and the draft. Check against a full file listing. | Select history from 2025-05-01 through 2026-11-15 in America/Los_Angeles. Deduplicate actual pre-task local dates across sources and report counts, gaps and range. Verify consistent identities and no future facts. | 2 |
 | User rollout and scenario script | **Sessions:** 2<br>**Simulated world time span:** 6 hours<br>**Estimated total tokens:** 25k–50k per scenario including prompts, context, tools and completions. | Deliver provisional data at opening and the signed QA message with Mira’s follow-up at the second timestamp. Preserve the original CSV. Keep the audit invisible until delivery. Use Section 3 timestamps. No interactive replies. Preserve app state and reset conversation at each new session. | 1 |
 | Environment integration | Mail 1.3.0 with read-only Files and Notes. Check files.list/get/read and notes.list/get, byte integrity of the four-row CSV and the delayed QA delivery. Use the public Core 1.2.0, runtime 1.6.0, harbor-steps 0.2.1 and Harbor 0.27.0 baseline. Pin exact commits, versions and digests before runs. | Exercise MCP search, read, draft and send with bound synthetic accounts and private chat.send. Check IDs, receipts, reset equivalence, time barriers and grader isolation. No GUI. | 1.5 |
-| Rubrics, reference and hints | Implement all F and E items, fixed hint and both solution replays. | Require full credit for both and zero for inaction. Cross-check ratios with exact fractions. Replay equal commitments, replay-time subtraction, a wrong sign, an unchanged kernel and unauthorized forwarding. | 2 |
+| Rubrics, reference and hints | Implement all F and E items, fixed hint and both solution replays. | Require full credit for both and zero for inaction. Cross-check ratios with exact fractions. Replay a third-release agreement, an erroneous six-batch credit to Aspen, replay-time subtraction, a wrong sign, an unchanged kernel and unauthorized forwarding. | 2 |
 | Agent rollouts and analysis | Plan five fresh independent unhinted runs and one separate hinted run with [gpt-6.2-astra](../../README.md#evaluation-models). Freeze model revision, reasoning, budget, environment, seeds, grader and hint before running. | Target 0/5 passes, mean below 50% and same-model hinted 100% with no violations. Report all attempts, pilots, optional models, errors, scores and failure analysis. Log actions and observations in simulated time and actual dates, wall time, cost and tokens separately. Exclude infrastructure failures and rerun the batch after design changes. | 1.5 |
 
 - **Milestones, owners and dependencies (required):** Jiahui Wang owns history and scripting on days 1–3, integration and grading on days 4–6 and replay, validation and reporting on days 7–10. Deliver LifePack v1.0, solution, tests and evidence under `lifepacks/the-misleading-speedup/` in this PR after approval. Use existing apps only.
@@ -98,4 +99,4 @@ Grade cumulative state at the final step. Attribute actions by session and simul
 - **Scope boundary and open questions (required):** No live services or real transactions. Test retrieval in the actual apps and calibrate semantic checks on labeled examples before freezing. Please check the production-mix control and partial credit for sound replay reasoning under a wrong mix.
 - **Data provenance and privacy (required):** Invent all records, identities, reserved-domain addresses and activity. No private correspondence, account details or third-party personal information. Release original fixtures and code under the repository's MIT license.
 
-**Development status.** In a preliminary synthetic simulation five unhinted agents used the balanced sample and forecast a 20.83% increase. One source-hinted agent applied the contracted mix. The old partner-release workflow has been removed. These were local Codex simulations with synthetic search and logged actions. Formal [LifePack validation](../../CONTRIBUTING.md#task-difficulty-and-validation) remains pending.
+**Development status.** Five blind runs used the QA split and predicted 20.83% more GPU-hours. Each earned 25/100 for the kernel, replay explanations and selective correction (0/5 passes). The source-hinted run earned 100/100. Five earlier development variants had 5, 5, 5, 1 and 4 passes out of five respectively. Retrieval is sensitive to record placement. Before freezing, test a listed model with actual app listings and search. These are exploratory Codex simulations with simplified search and logged actions. Sessions shared a conversation in the pilot. Formal [LifePack validation](../../CONTRIBUTING.md#task-difficulty-and-validation) with fresh session contexts remains pending.
