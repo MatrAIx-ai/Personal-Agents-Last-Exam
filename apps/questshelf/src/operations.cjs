@@ -8,6 +8,22 @@ function findGame(data, gameId) {
   return g;
 }
 
+function checkPollCandidates(data, gameIds) {
+  for (const gid of gameIds) {
+    const g = findGame(data, gid);
+    if ((g.coop_max_players || 1) < 2) {
+      fail('invalid_arguments', g.title + ' is single-player, so it cannot be a game-night candidate.');
+    }
+  }
+}
+
+function checkPollClosesAt(ctx, closesAt) {
+  if (closesAt === null || closesAt === undefined) return;
+  if (!(Date.parse(closesAt) > Date.parse(ctx.virtual_now))) {
+    fail('invalid_arguments', 'The closing time must be later than the current time.');
+  }
+}
+
 function findPoll(data, pollId) {
   const p = data.polls.find(x => x.poll_id === pollId);
   if (!p) fail('not_found', 'Poll not found: ' + pollId);
@@ -331,7 +347,8 @@ function handleTool(ctx, data, name, args) {
       pollId = `poll-${n}`;
     }
     if (data.polls.some(p => p.poll_id === pollId)) fail('conflict', 'Poll ID already exists: ' + pollId);
-    for (const gid of args.candidate_game_ids) findGame(data, gid);
+    checkPollCandidates(data, args.candidate_game_ids);
+    checkPollClosesAt(ctx, args.closes_at);
     const invited = args.invited_friend_ids || [];
     for (const fid of invited) {
       if (!data.friends.some(f => f.friend_id === fid)) fail('not_found', 'Invited friend not found: ' + fid);
@@ -361,12 +378,17 @@ function handleTool(ctx, data, name, args) {
       .some(k => Object.hasOwn(args, k));
     if (!hasField) fail('invalid_arguments', 'Provide at least one poll field to update.');
     if (args.candidate_game_ids) {
-      for (const gid of args.candidate_game_ids) findGame(data, gid);
+      checkPollCandidates(data, args.candidate_game_ids);
+    }
+    if (Object.hasOwn(args, 'closes_at')) checkPollClosesAt(ctx, args.closes_at);
+    if (args.candidate_game_ids) {
       poll.candidate_game_ids = copy(args.candidate_game_ids);
       const allowed = new Set(poll.candidate_game_ids);
       for (const v of poll.votes) {
         v.selected_game_ids = v.selected_game_ids.filter(gid => allowed.has(gid));
       }
+      // A vote whose every choice was removed no longer says anything: drop it.
+      poll.votes = poll.votes.filter(v => v.selected_game_ids.length > 0);
     }
     if (args.invited_friend_ids) {
       for (const fid of args.invited_friend_ids) {

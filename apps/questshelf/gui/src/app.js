@@ -704,7 +704,7 @@ async function startQuestShelf() {
       g.provenance?.release_date ? el('div', {}, el('strong', {}, 'Release date: '), g.provenance.release_date) : null,
       el('div', {}, el('strong', {}, 'HUD text size: '), (g.hud_font_pt || 14) + ' pt (est.)'),
       el('div', {}, el('strong', {}, 'Offline play: '), g.offline_ok ? 'Supported' : 'Online required'),
-      el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player'),
+      el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (isEstField(g, 'coop_max_players') ? ' (estimated)' : '') + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player'),
       g.provenance?.source_url ? el('div', {}, el('strong', {}, 'Store page: '), el('a', { href: g.provenance.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Steam Store ↗')) : null
     );
 
@@ -772,7 +772,7 @@ async function startQuestShelf() {
           badge: el('span', { class: 'pill pill-pink' }, 'Friend owns'),
           dateText: own.added_at ? humanDate(own.added_at) : 'In friend library',
           body: f.name + ' owns ' + g.title + ' on ' + (PLATFORM_LABELS[own.platform] || own.platform) + ' and plays across ' + fmtPlats(f.platforms) + '.',
-          meta: g.cross_play_platforms?.length ? 'Cross-play (' + fmtPlats(g.cross_play_platforms) + ')' : 'Same-platform multiplayer',
+          meta: (g.coop_max_players || 1) < 2 ? 'Single-player' : g.cross_play_platforms?.length ? 'Cross-play (' + fmtPlats(g.cross_play_platforms) + ')' : 'Same-platform multiplayer',
         });
       }
     }
@@ -792,7 +792,7 @@ async function startQuestShelf() {
           author: 'Game-Night Poll · ' + p.title,
           badge: pollPill(p, 'Open poll'),
           dateText: humanDate(p.created_at),
-          body: g.title + ' was nominated with ' + plural(vc, 'vote') + ' alongside ' + p.invited_friend_ids.map(personName).join(', ') + '.',
+          body: 'Nominated in this poll · ' + plural(vc, 'vote') + (p.invited_friend_ids.length ? ' · Invited: ' + p.invited_friend_ids.map(personName).join(', ') : ''),
           meta: p.max_session_minutes ? 'Session cap: ' + p.max_session_minutes + ' min' : 'Co-op nomination',
         });
       }
@@ -1050,7 +1050,7 @@ async function startQuestShelf() {
 
     const friendsCard = el('section', { class: 'panel-card' }, el('h3', {}, 'Friends Directory (' + friends.length + ')'));
     for (const f of friends) {
-      const sample = f.owned_games.slice(0, 4).map(og => gameById(og.game_id)?.title || og.game_id).join(', ');
+      const sample = f.owned_games.map(og => gameById(og.game_id)?.title || og.game_id).join(', ');
       friendsCard.append(el('p', {}, el('strong', {}, f.name), ' · ' + fmtPlats(f.platforms) + ' · ' + plural(f.owned_games.length, 'owned game') + (sample ? ' (' + sample + ')' : '')));
     }
     detailCol.append(friendsCard);
@@ -1207,7 +1207,8 @@ async function startQuestShelf() {
           dropSel.append(opt);
         }
         const noteIn = el('textarea', { rows: '3', maxlength: '400', placeholder: 'Session note or thoughts…', 'data-field': 'note' });
-        noteIn.value = existing?.note || '';
+        // A save adds a new play-log entry, so the note starts empty; the last note is shown for reference only.
+        const lastNote = existing?.note ? el('p', { class: 'last-note' }, el('strong', {}, 'Last note: '), existing.note) : null;
 
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Shelf status *'), statusSel),
@@ -1215,7 +1216,8 @@ async function startQuestShelf() {
           el('label', { class: 'field' }, el('span', {}, 'Total hours logged *'), hrsIn),
           el('label', { class: 'field' }, el('span', {}, 'Rating (0–10, optional)'), ratingIn),
           el('label', { class: 'field' }, el('span', {}, 'Drop reasons (when dropped)'), dropSel),
-          el('label', { class: 'field' }, el('span', {}, 'Play log note'), noteIn)
+          ...(lastNote ? [lastNote] : []),
+          el('label', { class: 'field' }, el('span', {}, 'Play log note for this session'), noteIn)
         );
         return () => {
           const plats = [...platSel.selectedOptions].map(o => o.value);
@@ -1301,16 +1303,43 @@ async function startQuestShelf() {
       submitLabel: isEdit ? 'Save poll changes' : 'Create poll',
       buildFields: root => {
         const titleIn = el('input', { type: 'text', required: true, maxlength: '160', placeholder: 'e.g. Friday Co-Op Night', 'data-field': 'title', value: existing?.title || '' });
-        const candSel = el('select', { 'data-field': 'candidate_game_ids', multiple: true, required: true });
-        for (const g of games.filter(x => x.coop_max_players >= 2).slice(0, 30)) {
-          const opt = el('option', { value: g.id }, g.title + ' (' + g.typical_session_minutes + ' min)');
-          opt.selected = existing ? existing.candidate_game_ids.includes(g.id) : false;
-          candSel.append(opt);
+        // Every co-op game in the catalogue, with the poll's current candidates first,
+        // then games the user or a friend owns, then the rest by title.
+        const chosen = new Set(existing ? existing.candidate_game_ids : []);
+        const ownersOf = gid => {
+          const names = [];
+          if (shelfByGameId(gid)) names.push('You');
+          for (const f of friends) if ((f.owned_games || []).some(og => og.game_id === gid)) names.push(f.name.split(' ')[0]);
+          return names;
+        };
+        const rank = g => (chosen.has(g.id) ? 0 : ownersOf(g.id).length ? 1 : 2);
+        const coopGames = games
+          .filter(x => x.coop_max_players >= 2 || chosen.has(x.id))
+          .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
+        const candSearch = el('input', { type: 'search', placeholder: 'Search ' + coopGames.length + ' co-op games', 'aria-label': 'Search candidate co-op games' });
+        const candList = el('div', { class: 'check-list', role: 'group', 'aria-label': 'Candidate co-op games' });
+        const candCount = el('small', { class: 'check-count', 'aria-live': 'polite' });
+        const updateCount = () => {
+          const n = candList.querySelectorAll('input:checked').length;
+          candCount.textContent = n + ' selected';
+        };
+        for (const g of coopGames) {
+          const owners = ownersOf(g.id);
+          const box = el('input', { type: 'checkbox', value: g.id });
+          box.checked = chosen.has(g.id);
+          box.addEventListener('change', updateCount);
+          candList.append(
+            el('label', { class: 'check-row', 'data-title': g.title.toLowerCase() },
+              box,
+              el('span', {}, g.title),
+              el('small', {}, g.typical_session_minutes + ' min' + (owners.length ? ' · ' + owners.join(', ') : '')))
+          );
         }
-        if (!isEdit && candSel.options.length >= 2) {
-          candSel.options[0].selected = true;
-          candSel.options[1].selected = true;
-        }
+        candSearch.addEventListener('input', () => {
+          const q = candSearch.value.trim().toLowerCase();
+          for (const row of candList.children) row.hidden = Boolean(q) && !row.dataset.title.includes(q);
+        });
+        updateCount();
         const friendSel = el('select', { 'data-field': 'invited_friend_ids', multiple: true });
         for (const f of friends) {
           const opt = el('option', { value: f.friend_id }, f.name + ' (' + fmtPlats(f.platforms) + ')');
@@ -1321,14 +1350,14 @@ async function startQuestShelf() {
 
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Poll title *'), titleIn),
-          el('label', { class: 'field' }, el('span', {}, 'Candidate co-op games *'), candSel),
+          el('div', { class: 'field' }, el('span', {}, 'Candidate co-op games *'), candSearch, candList, candCount),
           el('label', { class: 'field' }, el('span', {}, 'Invited friends'), friendSel),
           el('label', { class: 'field' }, el('span', {}, 'Max session length (minutes, optional)'), maxMinIn)
         );
         return () => {
           const title = titleIn.value.trim();
           if (!title) throw Object.assign(Error('Please enter a poll title.'), { code: 'invalid_arguments' });
-          const cands = [...candSel.selectedOptions].map(o => o.value);
+          const cands = [...candList.querySelectorAll('input:checked')].map(b => b.value);
           if (!cands.length) throw Object.assign(Error('Please choose at least one candidate game.'), { code: 'invalid_arguments' });
           const maxMinRaw = maxMinIn.value.trim();
           const maxMin = maxMinRaw === '' ? null : Number(maxMinRaw);

@@ -623,3 +623,38 @@ test('all 260 eval games have local covers, source-aligned ratings/playtimes, an
   const recs = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 20 }).recommendations;
   assert.ok(recs.some(r => r.game_id === 'game-amnesia-the-bunker'), 'Amnesia: The Bunker should still surface in recommend.rank for Example 1 visual inspection');
 });
+
+test('poll tools refuse a past closing time and single-player candidates, and drop votes left empty', () => {
+  const app = createHarness();
+  app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
+  assert.throws(() => app.call('questshelf.poll.create', {
+    title: 'Past Poll',
+    candidate_game_ids: ['game-split-fiction'],
+    closes_at: '2025-01-01T20:00:00-08:00',
+  }), /closing time must be later than the current time/);
+  assert.throws(() => app.call('questshelf.poll.create', {
+    title: 'Solo Poll',
+    candidate_game_ids: ['game-celeste'],
+  }), /Celeste is single-player/);
+
+  const { poll } = app.call('questshelf.poll.create', {
+    title: 'Weekend Co-Op',
+    candidate_game_ids: ['game-split-fiction', 'game-overcooked-ayce'],
+    invited_friend_ids: ['friend-alex'],
+  });
+  assert.throws(() => app.call('questshelf.poll.update', {
+    poll_id: poll.poll_id,
+    closes_at: '2025-01-01T20:00:00-08:00',
+  }), /closing time must be later than the current time/);
+  assert.throws(() => app.call('questshelf.poll.update', {
+    poll_id: poll.poll_id,
+    candidate_game_ids: ['game-split-fiction', 'game-celeste'],
+  }), /Celeste is single-player/);
+
+  app.call('questshelf.poll.vote', { poll_id: poll.poll_id, selected_game_ids: ['game-overcooked-ayce'] });
+  const updated = app.call('questshelf.poll.update', {
+    poll_id: poll.poll_id,
+    candidate_game_ids: ['game-split-fiction'],
+  });
+  assert.equal(updated.poll.votes.length, 0, 'a vote whose only choice was removed is dropped');
+});

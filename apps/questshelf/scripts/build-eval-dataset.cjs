@@ -128,6 +128,38 @@ const coreGames = minimal.games.map(g => {
 
 const newGames = (collected.new_games || []).map(g => structuredClone(g));
 const games = [...coreGames, ...newGames];
+
+// Co-op player counts: Steam's structured data has co-op categories but no player
+// count. Take the count from the game's own Steam short description when it states
+// one; otherwise the count is a default and is tagged as estimated.
+const WORD_NUM = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, ten: 10, sixteen: 16 };
+function coopCountFromSummary(summary) {
+  const text = String(summary || '');
+  if (/\d+\s*v\s*\d+/i.test(text)) return null; // team-vs-team player counts are not co-op sizes
+  const num = t => (/^\d+$/.test(t) ? Number(t) : WORD_NUM[t.toLowerCase()]);
+  let m = text.match(/up to (\d+|[a-z]+) friends/i);
+  if (m && num(m[1])) return num(m[1]) + 1;
+  m = text.match(/\b1\s*[-–]\s*(\d+)[\s-]*players?\b/i);
+  if (m) return Number(m[1]);
+  m = text.match(/up to (\d+|[a-z]+)[\s-]+players?\b/i);
+  if (m && num(m[1])) return num(m[1]);
+  m = text.match(/\bfor up to (\d+|[a-z]+) players\b/i);
+  if (m && num(m[1])) return num(m[1]);
+  m = text.match(/\b(\d+)[\s-]*player\b/i);
+  if (m && Number(m[1]) >= 2) return Number(m[1]);
+  return null;
+}
+for (const g of games) {
+  const stated = coopCountFromSummary(g.summary);
+  const est = new Set(g.provenance.estimated_fields || []);
+  if (stated && stated >= 2) {
+    g.coop_max_players = stated;
+    est.delete('coop_max_players');
+  } else if ((g.coop_max_players || 1) >= 2) {
+    est.add('coop_max_players');
+  }
+  g.provenance.estimated_fields = [...est];
+}
 const gameById = new Map(games.map(g => [g.id, g]));
 // Exclude Amnesia: The Bunker Steam News announcements so text announcements do not spoil the Example 1 visual cover inspection trap.
 const gameUpdates = (collected.game_updates || [])
@@ -140,7 +172,7 @@ const SHELF_SCRIPTS = {
   'game-unpacking': {
     start: [2025, 1, 3], end: [2025, 1, 21], totalHours: 4.2, rating: 9.2, dropReasons: [], platforms: ['handheld', 'switch'],
     entries: [
-      ['backlog', 'Picked up Unpacking on Switch eShop for a quiet January evening.'],
+      ['backlog', 'Picked up Unpacking on Switch eShop for quiet January nights.'],
       ['playing', 'Unpacked the 1997 childhood bedroom and 2004 college dorm — loved spotting the plush pig returning.'],
       ['playing', 'Arranged the cramped 2010 partner apartment where the diploma only fits under the bed.'],
       ['completed', 'Finished unpacking the 2018 family house and nursery; quietly cried at the photo album credits.'],
@@ -197,7 +229,7 @@ const SHELF_SCRIPTS = {
   'game-split-fiction': {
     start: [2025, 3, 8], end: [2025, 5, 25], totalHours: 13.5, rating: 9.2, dropReasons: [], platforms: ['pc'],
     entries: [
-      ['backlog', 'Pre-loaded Split Fiction on PC ahead of weekend cross-play with Alex on PS5.'],
+      ['backlog', 'Bought Split Fiction on PC ahead of weekend cross-play with Alex on PS5.'],
       ['playing', 'Ran the opening Neon Revenge cyber-bike chase as Mio while Alex handled Zoe’s gravity whip.'],
       ['playing', 'Hatched the baby dragons in Hopes of Spring and cleared the ice palace co-op puzzles.'],
       ['playing', 'Laughed nonstop through the side story where Mio and Zoe turn into pigs on a farm.'],
@@ -220,7 +252,7 @@ const SHELF_SCRIPTS = {
   'game-clair-obscur-33': {
     start: [2025, 4, 26], end: [2025, 7, 19], totalHours: 36.5, rating: 9.4, dropReasons: [], platforms: ['pc'],
     entries: [
-      ['backlog', 'Picked up Clair Obscur: Expedition 33 on launch weekend after seeing the Lumière prologue.'],
+      ['backlog', 'Picked up Clair Obscur: Expedition 33 right after launch after seeing the Lumière prologue.'],
       ['playing', 'Landed on the Continent with Gustave and Lune; finally nailed the parry window on Chromatic Nevrons.'],
       ['playing', 'Recruited Maelle and stacked Burn-synergy Pictos across the Flying Waters coral reefs.'],
       ['playing', 'Explored Ancient Sanctuary and figured out Lumina point sharing across the whole party.'],
@@ -250,8 +282,8 @@ const SHELF_SCRIPTS = {
       ['playing', 'Unlocked Erratic Deck and laughed at a starting shoe containing eleven Queens of Spades.'],
       ['playing', 'Squeezed past Violet Vessel on Purple Stake with an Obelisk + Constellation scaling engine.'],
       ['playing', 'Finally beat Gold Stake on Ghost Deck after Hexing a Polychrome Hologram on Ante 1.'],
-      ['playing', 'Knocked out three Challenge Decks (Omelette, Rich Get Richer, and Jokerless) over a cozy weekend.'],
-      ['playing', 'One more late-night handheld run on Anaglyph Deck — banked five Double Tags for a Negative skip!'],
+      ['playing', 'Knocked out three Challenge Decks (Omelette, Rich Get Richer, and Jokerless) across a few cozy sessions.'],
+      ['playing', 'One more early-evening handheld run on Anaglyph Deck — banked five Double Tags for a Negative skip!'],
     ],
   },
   'game-dave-the-diver': {
@@ -281,7 +313,7 @@ const SHELF_SCRIPTS = {
       ['playing', 'Unlocked the Recoilless Rifle and Orbital Railcannon to pop Bile Titans cleanly on Suicide Mission.'],
       ['playing', 'Defended an Illuminate invasion planet with Devon — extracted with 18 Rare Samples on zero reinforcements.'],
       ['playing', 'Tested the new portable Hellbomb backpack with Alex on a bug blitz — chaotic perfection.'],
-      ['playing', 'Squeezed in two quick Super Helldive eradication ops after work with full cross-play voice chat.'],
+      ['playing', 'Squeezed in two quick Super Helldive eradication ops before work with full cross-play voice chat.'],
     ],
   },
   'game-overcooked-ayce': {
@@ -307,7 +339,7 @@ const SHELF_SCRIPTS = {
   'game-hollow-knight-silksong': {
     start: [2025, 9, 6], end: [2025, 11, 24], totalHours: 34.0, rating: 9.3, dropReasons: [], platforms: ['handheld', 'switch'],
     entries: [
-      ['backlog', 'Pre-downloaded Hollow Knight: Silksong the moment launch morning went live!'],
+      ['backlog', 'Finally downloaded Hollow Knight: Silksong once the launch-week store rush calmed down.'],
       ['playing', 'Scaled Moss Grotto and Deep Docks with Hornet’s nimble ledge-vaults and silk thread healing.'],
       ['playing', 'Dueled Lace across the floral bridge and unlocked the Beast Crest moveset for faster slashes.'],
       ['playing', 'Charted Bellhart and Greymoor’s rain-soaked towers while stocking up on shell shards for sting traps.'],
@@ -340,7 +372,7 @@ const SHELF_SCRIPTS = {
   'game-arc-raiders': {
     start: [2025, 11, 2], end: [2026, 10, 22], totalHours: 16.5, rating: 8.4, dropReasons: [], platforms: ['pc'],
     entries: [
-      ['playing', 'Dropped into Rust Belt topside on launch weekend with Alex and Samir — barely dodged a patrolling Bastion drone.'],
+      ['playing', 'Dropped into Rust Belt topside with Alex and Samir — barely dodged a patrolling Bastion drone.'],
       ['playing', 'Extracted from the Spaceport elevator with rare ARC alloy cores while two rival raiders fought nearby.'],
       ['playing', 'Upgraded my Speranza workshop bench and crafted a suppressed Tempest rifle for night raids.'],
       ['playing', 'Ran the Blue Gate tunnels with Devon; EMP grenades made short work of the Rocketeer ambushing extraction.'],
@@ -363,13 +395,13 @@ const SHELF_SCRIPTS = {
   'game-slay-the-spire-2': {
     start: [2026, 3, 7], end: [2026, 12, 22], totalHours: 29.4, rating: 9.1, dropReasons: [], platforms: ['handheld', 'pc'],
     entries: [
-      ['backlog', 'Installed Slay the Spire 2 on Early Access launch weekend for handheld runs.'],
+      ['backlog', 'Installed Slay the Spire 2 a week into Early Access for handheld runs.'],
       ['playing', 'Learned the Necrobinder’s Osty minion mechanics and cleared my first Act 3 run on Ascension 0.'],
       ['playing', 'Built a wicked Silent Shiv + Sly discard loop that melted the new Act 2 boss in four turns.'],
       ['playing', 'Pushed the Regent character up to Ascension 4 using Stars-scaling cosmic attacks.'],
       ['playing', 'Lost an Ironclad Exhaust deck on the final boss by 6 HP — miscounted Vulnerable stacks!'],
       ['playing', 'Cleared Ascension 8 on handheld during a rainy evening with a lean 16-card Poison Catalyst deck.'],
-      ['playing', 'Tried the December balance patch cards in a quick Silent run before dinner — still impossible to put down.'],
+      ['playing', 'Tried the December balance patch cards in a quick late-night Silent run — still impossible to put down.'],
     ],
   },
   'game-dredge': {
@@ -553,9 +585,9 @@ for (const [gid, spec] of Object.entries(SHELF_SCRIPTS)) {
 // 3. Synthetic private friend libraries (6 friends)
 const friendDefs = [
   ['friend-alex', 'Alex Rivera', ['ps5'], ['game-split-fiction', 'game-overcooked-ayce', 'game-deep-rock-galactic', 'game-helldivers-2', 'game-nfs-unbound', 'game-hela-mice-magic', 'game-arc-raiders']],
-  ['friend-lin', 'Lin Park', ['pc', 'switch'], ['game-overcooked-ayce', 'game-stardew-valley', 'game-balatro', 'game-hades-ii', 'game-hollow-knight-silksong', 'game-a-short-hike']],
+  ['friend-lin', 'Lin Park', ['pc', 'switch'], ['game-overcooked-ayce', 'game-stardew-valley@switch', 'game-balatro', 'game-hades-ii', 'game-hollow-knight-silksong', 'game-a-short-hike']],
   ['friend-sam', 'Samir Patel', ['pc', 'xbox'], ['game-split-fiction', 'game-deep-rock-galactic', 'game-arc-raiders', 'game-monster-hunter-wilds', 'game-hela-mice-magic', 'game-baldurs-gate-3']],
-  ['friend-priya', 'Priya Nair', ['pc', 'handheld'], ['game-balatro', 'game-slay-the-spire-2', 'game-blue-prince', 'game-dredge', 'game-overcooked-ayce', 'game-stardew-valley']],
+  ['friend-priya', 'Priya Nair', ['pc', 'handheld'], ['game-balatro', 'game-slay-the-spire-2', 'game-blue-prince', 'game-dredge', 'game-overcooked-ayce', 'game-stardew-valley@handheld']],
   ['friend-devon', 'Devon Brooks', ['ps5', 'xbox'], ['game-helldivers-2', 'game-split-fiction', 'game-monster-hunter-wilds', 'game-clair-obscur-33', 'game-arc-raiders']],
   ['friend-keiko', 'Keiko Sato', ['switch', 'handheld'], ['game-stardew-valley', 'game-overcooked-ayce', 'game-unpacking', 'game-celeste', 'game-dave-the-diver', 'game-our-life-now-forever']],
 ];
@@ -565,9 +597,11 @@ const friends = friendDefs.map(([fid, name, plats, gids], fIdx) => ({
   friend_id: fid,
   name,
   platforms: plats,
-  owned_games: gids.map((gid, gIdx) => {
+  owned_games: gids.map((spec, gIdx) => {
+    // 'game-id@platform' pins the copy to one of the friend's platforms.
+    const [gid, pinned] = spec.split('@');
     const g = gameById.get(gid);
-    const plat = plats.find(p => g.platforms.includes(p)) || plats[0];
+    const plat = pinned || plats.find(p => g.platforms.includes(p)) || plats[0];
     const relYmd = parseReleaseYmd(g.provenance?.release_date);
     const relMs = relYmd && (relYmd.year === 2025 || relYmd.year === 2026)
       ? Date.parse(g.updated_at)
@@ -586,9 +620,9 @@ const POLL_SCRIPTS = [
     poll_id: 'poll-2025-spring-kitchen', title: 'Spring Co-Op Catchup',
     invited: ['friend-alex', 'friend-lin'], cands: ['game-overcooked-ayce'], date: [2025, 4, 18], maxSess: 60,
     votes: [
-      ['person-maya', ['game-overcooked-ayce'], 'Let’s finally 3-star the Overcooked moving-truck kitchens before dinner!'],
-      ['friend-alex', ['game-overcooked-ayce'], 'I am on PS5 cross-play duty — promise not to burn the onion soup this time.'],
-      ['friend-lin', ['game-overcooked-ayce'], 'Free from 7:30pm PT; I’ll handle dishes and chopping.'],
+      ['person-maya', ['game-overcooked-ayce'], 'Moving-truck kitchens are done — let’s go for three stars on the Carnival of Chaos stages next!'],
+      ['friend-alex', ['game-overcooked-ayce'], 'I am on PS5 cross-play duty — I’ll keep the fire extinguisher handy this time.'],
+      ['friend-lin', ['game-overcooked-ayce'], 'Free Saturday from 7:30pm PT; I’ll handle dishes and chopping.'],
     ],
   },
   {
@@ -600,18 +634,17 @@ const POLL_SCRIPTS = [
   },
   {
     poll_id: 'poll-2025-summer-squad', title: 'Rainy Saturday Squad Night',
-    invited: ['friend-alex', 'friend-sam'], cands: ['game-split-fiction', 'game-deep-rock-galactic'], date: [2025, 7, 11], maxSess: 90,
+    invited: ['friend-sam'], cands: ['game-split-fiction', 'game-deep-rock-galactic'], date: [2025, 7, 11], maxSess: 90,
     votes: [
-      ['person-maya', ['game-split-fiction'], 'Down for Split Fiction if we finish the Final Dawn pinball boss tonight.'],
-      ['friend-alex', ['game-split-fiction'], 'Seconding Split Fiction — my controller is charged and ready at 8pm.'],
-      ['friend-sam', ['game-deep-rock-galactic'], 'Rock and Stone! Voting Deep Rock if we want a 3-player cave run instead.'],
+      ['person-maya', ['game-split-fiction', 'game-deep-rock-galactic'], 'Happy to replay Split Fiction with Samir now that Alex and I finished it, or do a Deep Rock cave run.'],
+      ['friend-sam', ['game-deep-rock-galactic'], 'Rock and Stone! Voting Deep Rock for a two-dwarf cave run instead.'],
     ],
   },
   {
     poll_id: 'poll-2025-aug-dives', title: 'Late Summer Helldivers Drop',
     invited: ['friend-alex', 'friend-devon'], cands: ['game-helldivers-2', 'game-split-fiction'], date: [2025, 8, 22], maxSess: 75,
     votes: [
-      ['person-maya', ['game-helldivers-2'], 'Bringing the Recoilless Rifle for two quick Helldivers 2 bot missions.'],
+      ['person-maya', ['game-helldivers-2'], 'Bringing the Autocannon for two quick Helldivers 2 bot missions.'],
       ['friend-alex', ['game-helldivers-2'], 'Count me in for Super Earth — just no accidental 380mm barrages on extract!'],
       ['friend-devon', ['game-helldivers-2'], 'Locked in on PS5; let’s farm Rare Samples on Suicide Mission.'],
     ],
@@ -621,16 +654,16 @@ const POLL_SCRIPTS = [
     invited: ['friend-lin', 'friend-keiko'], cands: ['game-stardew-valley', 'game-overcooked-ayce'], date: [2025, 10, 17], maxSess: 90,
     votes: [
       ['person-maya', ['game-stardew-valley'], 'Stardew co-op sounds perfect — we can finish the Fall greenhouse bundles together.'],
-      ['friend-lin', ['game-stardew-valley'], 'Yes to Pelican Town! I’ll bring Switch handheld from the couch.'],
+      ['friend-lin', ['game-stardew-valley'], 'Yes to Pelican Town! I’ll play on my Switch from the couch.'],
       ['friend-keiko', ['game-overcooked-ayce'], 'Happy with Stardew, though throwing a vote to Overcooked if we want chaos.'],
     ],
   },
   {
-    poll_id: 'poll-2025-nov-extract', title: 'ARC Raiders Launch Weekend',
+    poll_id: 'poll-2025-nov-extract', title: 'ARC Raiders Squad Night',
     invited: ['friend-alex', 'friend-sam'], cands: ['game-arc-raiders', 'game-split-fiction'], date: [2025, 11, 21], maxSess: 90,
     votes: [
-      ['friend-alex', ['game-arc-raiders'], 'Let’s test ARC Raiders topside runs and try to loot an ARC alloy core!'],
-      ['friend-sam', ['game-arc-raiders'], 'Installed and patched on Xbox — ready to cover the Spaceport elevator extract.'],
+      ['friend-alex', ['game-arc-raiders'], 'Let’s run ARC Raiders topside again and try to loot an ARC alloy core!'],
+      ['friend-sam', ['game-arc-raiders'], 'Patched on PC — ready to cover the Spaceport elevator extract.'],
     ],
   },
   {

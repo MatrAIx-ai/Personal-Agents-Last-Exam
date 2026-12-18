@@ -5,14 +5,14 @@
 ## Scope & Provenance
 
 - **Dataset file:** `datasets/eval-2025-2026/seed.json`
-- **SHA-256:** `c40ae0d33a6585dd3ba5de27a7ff6a598c4d42d9bad7e267d391ee4e4123b85f`
+- **SHA-256:** `0745793586b77b57f12b908d5f74e247c26e425edab503b38a8f73803280a94e`
 - **Provenance:** Majority-real (78.7% real by record count; 75.8% real by dated events): 259 real Steam Store games + 1 mixed (Amnesia: The Bunker with Example 1 visual-inspection tags intentionally withheld; real Steam tags kept in steam-tags-horror-fp.json) + 522 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)
 - **Minimum recommended clock (`env.load_seed`):** `2026-12-31T12:00:00-08:00`
 - **Excluded fields (no double-counting):** `polls[].closes_at` (planned deadline) and 34 `shelves[].updated_at` mirrors already counted in `shelves[].play_history[].at`.
 - **Out-of-window / invalid timestamps:** `0` (invalid: `0`)
-- **Synthetic note uniqueness:** `156/156` unique game-specific play session notes (backlog: 25, playing: 116, completed: 13, dropped: 2); `32/32` unique poll vote notes.
+- **Synthetic note uniqueness:** `156/156` unique game-specific play session notes (backlog: 25, playing: 116, completed: 13, dropped: 2); `31/31` unique poll vote notes.
 
 ## Real Share by Record Kind
 
@@ -31,8 +31,8 @@
 
 | Scope | Timestamped events | Unique timestamps | Global deduplicated distinct dates | Earliest date | Latest date | Months covered | Gaps |
 | --- | ---: | ---: | ---: | --- | --- | --- | --- |
-| **All sources (Real catalog + Real Steam patches + Private user activity)** | 1032 | 965 | **463** | 2025-01-01 | 2026-12-27 | **24/24** | None |
-| **Private user activity only** (play history, friend libraries, polls, preferences) | 250 | 250 | **181** | 2025-01-04 | 2026-12-27 | **24/24** | None |
+| **All sources (Real catalog + Real Steam patches + Private user activity)** | 1031 | 964 | **463** | 2025-01-01 | 2026-12-27 | **24/24** | None |
+| **Private user activity only** (play history, friend libraries, polls, preferences) | 249 | 249 | **181** | 2025-01-04 | 2026-12-27 | **24/24** | None |
 
 ## Per-Source Breakdown (Dated Events)
 
@@ -45,7 +45,7 @@
 | `shelves.updated_at` | `shelves[].updated_at (only when no play_history match)` | user_activity | 0 | 0 | synthetic (private user shelf) |
 | `friends.owned_games.added_at` | `friends[].owned_games[].added_at` | user_activity | 36 | 32 | synthetic (private friend library) |
 | `polls.created_at` | `polls[].created_at` | user_activity | 13 | 13 | synthetic (private co-op polls) |
-| `polls.votes.voted_at` | `polls[].votes[].voted_at` | user_activity | 32 | 13 | synthetic (private poll votes) |
+| `polls.votes.voted_at` | `polls[].votes[].voted_at` | user_activity | 31 | 13 | synthetic (private poll votes) |
 | `polls.closed_at` | `polls[].closed_at` | user_activity | 12 | 12 | synthetic (private co-op polls) |
 | `preferences.updated_at` | `preferences.updated_at` | user_activity | 1 | 1 | synthetic (private accessibility prefs) |
 
@@ -59,7 +59,7 @@
 | 2025-04 | 10 | 0 | 22 | 22 | 54 | 27 | **59.3%** |
 | 2025-05 | 10 | 0 | 22 | 13 | 45 | 21 | **71.1%** |
 | 2025-06 | 10 | 0 | 22 | 9 | 41 | 20 | **78.0%** |
-| 2025-07 | 10 | 0 | 22 | 12 | 44 | 18 | **72.7%** |
+| 2025-07 | 10 | 0 | 22 | 11 | 43 | 18 | **74.4%** |
 | 2025-08 | 10 | 0 | 22 | 13 | 45 | 19 | **71.1%** |
 | 2025-09 | 10 | 0 | 22 | 6 | 38 | 16 | **84.2%** |
 | 2025-10 | 10 | 0 | 21 | 14 | 45 | 17 | **68.9%** |
