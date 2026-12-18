@@ -56,7 +56,9 @@ const sideTitle = el('h2', {class: 'rw-side-title'}), sideBody = el('div', {clas
 const collection = el('aside', {class: 'collection', 'aria-label': 'Records'}, sideTitle, globalActions, sideBody, status), detail = el('main', {class: 'detail', 'aria-label': 'Selected record'});
 const dialog = el('dialog', {'aria-label': 'Business operation'});
 const drawer = el('aside', {class: 'rw-drawer', 'aria-label': 'Account', 'aria-hidden': 'true'}, el('button', {type: 'button', class: 'rw-plain', 'aria-label': 'Close the account panel', onclick: () => toggleDrawer(false)}, icon('close')), drawerBody);
-const toggleDrawer = open => { drawer.classList.toggle('open', open); drawer.setAttribute('aria-hidden', String(!open)); };
+// While closed the drawer is inert, so its links are out of the tab order and hidden from assistive tools.
+const toggleDrawer = open => { drawer.classList.toggle('open', open); drawer.setAttribute('aria-hidden', String(!open)); drawer.inert = !open; };
+drawer.inert = true;
 const say = (text, error = false) => { status.textContent = text; if (error) status.dataset.error = 'true'; else delete status.dataset.error; };
 const has = name => state.tools.has(APP + '.' + name);
 
@@ -66,7 +68,10 @@ async function request(url, method = 'GET', value) {
   const out = await r.json(); if (!r.ok) throw Error(out.error || 'Request failed'); return out;
 }
 const MESSAGES = {stale_version: 'This changed since the form opened. Nothing was saved. Close the form, refresh and try again.', permission_denied: 'This operation is not allowed for the current account and policy.',
-  invalid_arguments: 'Something in the form is not filled in correctly. Check each field and try again.'};
+  invalid_arguments: 'Something in the form is not filled in correctly. Check each field and try again.',
+  already_claimed: 'You already have a claim on this item. Change it under My shopping.', already_joined: 'You have already joined this exchange.',
+  not_participant: 'You are not in this exchange, so there is nothing to leave.', not_my_giftee: 'You were not drawn to give to this person in that exchange, so the gift cannot count toward it.',
+  incomplete_occasion: 'Give both the occasion and its date, or leave both blank.'};
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args});
   if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || 'That did not work. Nothing was saved.'), {code: r.status});
@@ -135,17 +140,18 @@ const itemFields = (i = {}) => [{name: 'name', label: 'Name', value: i.name, req
   {name: 'priority', label: 'How much it is wanted', type: 'select', value: i.priority || 'medium', options: Object.entries(PRIORITY)}, {name: 'quantity', label: 'How many (1–20)', type: 'number', value: i.quantity_wanted ?? 1, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}];
 const itemValues = v => ({name: v.name.trim(), variant: blank(v.variant), price_cents: cents(v.price), store: blank(v.store), note: blank(v.note), priority: v.priority, quantity_wanted: Number(v.quantity)});
 const listTitle = l => l.owner_name + '’s list';
+const count = (n, word, many = word + 's') => n + ' ' + (n === 1 ? word : many);
 // The shop, by name. A record's source address stays in the data for review; the page neither shows it nor links to it.
 const shop = i => el('div', {class: 'metadata-line'}, el('span', {}, 'Shop'), el('strong', {'data-shop': i.item_id}, i.store ?? 'any shop'));
 // The people of each group with their lists, as the left column of the list and shopping pages.
 const memberColumn = () => state.groups.map(g => [el('p', {class: 'rw-side-group'}, g.name),
   state.lists.filter(l => l.group_id === g.group_id).map(l => row(l.list_id, state.view === 'lists' && l.list_id === state.list, () => go('lists/' + l.list_id), avatar(l.owner_name), el('span', {class: 'rw-record-text'}, el('strong', {}, l.owner_name),
-    el('span', {class: 'muted'}, l.item_count + ' items' + (l.view === 'own' ? ' · yours' : l.view === 'managed' ? ' · you manage it' : '') + (l.occasion_date ? ' · ' + l.occasion_name + ' ' + day(l.occasion_date) : '')))))]);
-const groupColumn = () => state.groups.map(g => el('a', {class: 'record rw-link', href: '#/home', 'data-group': g.group_id, onclick: event => { event.preventDefault(); state.anchor = 'group-' + g.group_id; if (state.view === 'home') document.getElementById(state.anchor)?.scrollIntoView(); else go('home'); }}, icon('people'), el('span', {class: 'rw-record-text'}, el('strong', {}, g.name), el('span', {class: 'muted'}, g.members.length + ' people'))));
+    el('span', {class: 'muted'}, count(l.item_count, 'item') + (l.view === 'own' ? ' · yours' : l.view === 'managed' ? ' · you manage it' : '') + (l.occasion_date ? ' · ' + l.occasion_name + ' ' + day(l.occasion_date) : '')))))]);
+const groupColumn = () => state.groups.map(g => el('a', {class: 'record rw-link', href: '#/home', 'data-group': g.group_id, onclick: event => { event.preventDefault(); state.anchor = 'group-' + g.group_id; if (state.view === 'home') document.getElementById(state.anchor)?.scrollIntoView(); else go('home'); }}, icon('people'), el('span', {class: 'rw-record-text'}, el('strong', {}, g.name), el('span', {class: 'muted'}, count(g.members.length, 'person', 'people')))));
 
 // One item as a row: how much it is wanted, the name with its variant and shop, the price, where it stands, and what can be done with it.
 function itemCard(i, l) {
-  const own = l.view === 'own', claims = i.claims ?? [], active = claims.filter(c => c.status !== 'lapsed'), mine = claims.find(c => c.mine && c.status !== 'lapsed');
+  const own = l.view === 'own', claims = i.claims ?? [], active = claims.filter(c => c.status !== 'lapsed'), mine = claims.find(c => c.mine && c.status !== 'lapsed'), lapsed = claims.find(c => c.mine && c.status === 'lapsed');
   const badge = i.status === 'removed' ? chip('Removed from the list', {'data-badge': 'removed'}) : own ? chip('Claims are hidden from you', {'data-badge': 'hidden'})
     : i.remaining === 0 ? chip(active.every(c => c.status === 'purchased') ? 'Purchased' : 'Reserved', {'data-badge': 'taken'}) : chip(i.remaining + ' left to give', {'data-badge': 'available'});
   const edit = l.view !== 'other';
@@ -153,11 +159,12 @@ function itemCard(i, l) {
     el('div', {class: 'rw-row-main'}, el('h3', {'data-item-id': i.item_id}, i.name, badge, i.over_claimed ? chip('more claimed than wanted') : null),
       line('Variant', i.variant ?? '—'), shop(i), line('Wanted', PRIORITY[i.priority] + (i.quantity_wanted > 1 ? ' · ' + i.quantity_wanted + ' of them' : '')),
       i.note ? el('p', {class: 'body-text'}, '“' + i.note + '”') : null,
-      own ? null : claims.map(c => el('p', {'data-claim-id': c.claim_id, class: 'muted'}, (c.mine ? 'You' : c.member_name) + (c.status === 'purchased' ? ' bought ' : c.status === 'lapsed' ? ' held (the hold has lapsed) ' : ' reserved ') + (c.quantity > 1 ? c.quantity : 'it') +
+      lapsed ? el('p', {class: 'rw-notice', 'data-lapsed': lapsed.claim_id}, 'Your hold has lapsed. To hold it again, edit it under ', link('claims', {}, 'My shopping'), '.') : null,
+      own ? null : claims.filter(c => c !== lapsed).map(c => el('p', {'data-claim-id': c.claim_id, class: 'muted'}, c.status === 'lapsed' ? (c.mine ? 'Your' : c.member_name + '’s') + ' hold on ' + (c.quantity > 1 ? c.quantity : 'it') + ' has lapsed.' : (c.mine ? 'You' : c.member_name) + (c.status === 'purchased' ? ' bought ' : ' reserved ') + (c.quantity > 1 ? c.quantity : 'it') +
         (c.status === 'reserved' ? ', held until ' + day(c.reserved_until) : '') + '.'))),
     el('div', {class: 'rw-price'}, line('Price', money(i.price_cents))),
     buttons(
-      !own && i.status === 'listed' && i.remaining > 0 && !mine && act('Reserve', 'claims.reserve', () => ({heading: 'Reserve “' + i.name + '” for ' + l.owner_name, note: 'The hold lasts 14 days. ' + l.owner_name + ' never sees who reserved it.',
+      !own && i.status === 'listed' && i.remaining > 0 && !mine && !lapsed && act('Reserve', 'claims.reserve', () => ({heading: 'Reserve “' + i.name + '” for ' + l.owner_name, note: 'The hold lasts 14 days. ' + l.owner_name + ' never sees who reserved it.',
         fields: [{name: 'quantity', label: 'How many (' + i.remaining + ' left)', type: 'number', value: 1, required: 'Enter how many to reserve.', whole: [1, i.remaining, i.remaining === 1 ? 'Only 1 is left to give.' : 'Enter a number from 1 to ' + i.remaining + '.']}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', max: 500}], submit: 'Reserve',
         build: v => ({name: 'claims.reserve', args: {id: i.item_id, quantity: Number(v.quantity), note: blank(v.note)}})}), true),
       edit && i.status === 'listed' && act('Edit', 'items.update', () => ({heading: 'Edit “' + i.name + '”', fields: itemFields(i), build: v => ({name: 'items.update', args: {id: i.item_id, patch: itemValues(v)}})})),
@@ -176,9 +183,9 @@ async function showFind() {
   const text = state.query.trim().toLowerCase(), hits = state.lists.filter(l => l.owner_name.toLowerCase().includes(text));
   state.title = 'Search';
   side('search', 'Search', el('p', {class: 'rw-side-group'}, 'Your groups'), groupColumn());
-  put(detail, banner('sky', icon('search', 44), 'Members matching “' + state.query.trim() + '”', el('p', {}, hits.length ? hits.length + ' wish lists. Choose one.' : 'Nobody in your groups has a name like that.')),
+  put(detail, banner('sky', icon('search', 44), text ? 'Members matching “' + state.query.trim() + '”' : 'All wish lists', el('p', {}, hits.length ? count(hits.length, 'wish list') + '. Choose one.' : 'Nobody in your groups has a name like that.')),
     hits.length ? hits.map(l => card(el('button', {type: 'button', class: 'record rw-member', 'data-find-list': l.list_id, onclick: () => go('lists/' + l.list_id)}, avatar(l.owner_name),
-      el('strong', {}, l.owner_name + (l.view === 'own' ? ' (you)' : '')), el('span', {class: 'muted'}, state.groups.find(g => g.group_id === l.group_id).name), el('span', {class: 'muted rw-occasion'}, l.item_count + ' items on the list'))))
+      el('strong', {}, l.owner_name + (l.view === 'own' ? ' (you)' : '')), el('span', {class: 'muted'}, state.groups.find(g => g.group_id === l.group_id).name), el('span', {class: 'muted rw-occasion'}, count(l.item_count, 'item') + ' on the list'))))
       : el('p', {class: 'empty'}, 'Check the spelling, or pick someone under Groups.'));
 }
 
@@ -188,12 +195,12 @@ async function showHome() {
     ...state.exchanges.filter(x => ['open', 'closed', 'drawn'].includes(x.status)).map(x => ({at: x.exchange_date, text: x.name + ' (' + EXCHANGE[x.status].toLowerCase() + ')', go: () => go('exchanges/' + x.exchange_id), id: x.exchange_id}))]
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   side('people', 'Groups', el('p', {class: 'rw-side-group'}, 'Groups you are in'), groupColumn());
-  put(detail, state.groups.map((g, n) => [el('div', {id: 'group-' + g.group_id}, banner('gold', icon('people', 44), g.name, el('p', {}, g.members.length + ' people'))),
+  put(detail, state.groups.map((g, n) => [el('div', {id: 'group-' + g.group_id}, banner('gold', icon('people', 44), g.name, el('p', {}, count(g.members.length, 'person', 'people')))),
       n === 0 ? [heading('Coming up'), coming.length ? coming.map(c => card(el('button', {type: 'button', class: 'record rw-coming', 'data-upcoming': c.id, onclick: c.go}, el('strong', {}, day(c.at)), el('span', {class: 'muted'}, c.text))))
         : el('p', {class: 'empty'}, 'Nothing in the next four months.')] : null,
       heading('Members'), g.members.map(m => { const l = state.lists.find(l => l.group_id === g.group_id && l.owner_member_id === m.member_id);
         return card(el('button', {type: 'button', class: 'record rw-member', 'data-home-list': l?.list_id ?? '', disabled: !l, onclick: () => l && go('lists/' + l.list_id)}, avatar(m.name),
-          el('strong', {}, m.name + (m.is_me ? ' (you)' : '')), el('span', {class: 'muted'}, l ? l.item_count + ' items on the list' + (l.view === 'managed' ? ' · you manage this list' : '') : 'no list'),
+          el('strong', {}, m.name + (m.is_me ? ' (you)' : '')), el('span', {class: 'muted'}, l ? count(l.item_count, 'item') + ' on the list' + (l.view === 'managed' ? ' · you manage this list' : '') : 'no list'),
           el('span', {class: 'muted rw-occasion'}, l?.occasion_date ? l.occasion_name + ' on ' + day(l.occasion_date) : ''))); })]));
 }
 
@@ -226,14 +233,14 @@ async function showClaims() {
       el('div', {class: 'rw-row-main'}, el('h3', {'data-claim-id': c.claim_id}, c.item_name, chip(CLAIM[c.status], {'data-badge': c.status}), c.item_removed ? chip('taken off the list') : null, c.over_budget ? chip('over the exchange budget') : null),
         line('For', person(c.list_owner_member_id)), shop(i),
         c.status === 'reserved' ? line('Held until', day(c.reserved_until)) : null, c.for_exchange_id ? line('Gift for', exchangeName(c.for_exchange_id)) : null,
-        c.changed_fields.length ? el('p', {'data-changed': 'true'}, 'Since you claimed it, ' + person(c.list_owner_member_id) + ' changed ' + c.changed_fields.filter(f => f !== 'removed').map(f => CHANGED[f]).join(' and ') +
-          (c.changed_fields.includes('removed') ? (c.changed_fields.length > 1 ? ', and ' : '') + CHANGED.removed : '') + '.') : null,
+        c.changed_fields.length ? el('p', {'data-changed': 'true'}, 'Since you claimed it, ' + (c.changed_fields.some(f => f !== 'removed') ? person(c.list_owner_member_id) + ' changed ' + c.changed_fields.filter(f => f !== 'removed').map(f => CHANGED[f]).join(' and ') +
+          (c.changed_fields.includes('removed') ? ', and ' + CHANGED.removed : '') : CHANGED.removed) + '.') : null,
         c.note ? el('p', {class: 'body-text'}, 'Your note: ' + c.note) : null),
       el('div', {class: 'rw-price'}, line('Price', money(i.price_cents) + (c.quantity > 1 ? ' each · ' + c.quantity + ' of them' : ''))),
       active || c.status === 'lapsed' ? buttons(
         act('Edit', 'claims.update', () => ({heading: 'Your claim on “' + c.item_name + '”', fields: [{name: 'quantity', label: 'How many', type: 'number', value: c.quantity, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', value: c.note, max: 500},
           ...(c.status === 'purchased' ? [] : [{name: 'until', label: 'Hold until (at most 14 days ahead; blank to keep)', type: 'datetime-local', value: ''}]),
-          {name: 'exchange', label: 'Gift for an exchange', type: 'select', value: c.for_exchange_id ?? '', options: [['', 'Not for an exchange'], ...state.exchanges.filter(x => x.status === 'drawn' || x.exchange_id === c.for_exchange_id).map(x => [x.exchange_id, x.name])]}],
+          {name: 'exchange', label: 'Gift for an exchange', type: 'select', value: c.for_exchange_id ?? '', options: [['', 'Not for an exchange'], ...state.exchanges.filter(x => x.status === 'drawn' && x.my_giftee?.member_id === c.list_owner_member_id || x.exchange_id === c.for_exchange_id).map(x => [x.exchange_id, x.name])]}],
           build: v => ({name: 'claims.update', args: {id: c.claim_id, patch: {quantity: Number(v.quantity), note: blank(v.note), ...(v.until ? {reserved_until: stamp(v.until)} : {}), for_exchange_id: v.exchange || null}}})})),
         c.status !== 'purchased' && act('Mark purchased', 'claims.update', () => ({heading: 'Mark “' + c.item_name + '” as purchased?', submit: 'Mark purchased', build: () => ({name: 'claims.update', args: {id: c.claim_id, patch: {status: 'purchased'}}})}), true),
         c.status === 'purchased' && act('Back to reserved', 'claims.update', () => ({heading: 'Move “' + c.item_name + '” back to reserved?', note: 'A new 14-day hold starts now.', submit: 'Confirm', build: () => ({name: 'claims.update', args: {id: c.claim_id, patch: {status: 'reserved'}}})})),
