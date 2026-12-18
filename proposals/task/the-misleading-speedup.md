@@ -37,7 +37,7 @@ At 2026-11-16T15:00:00-08:00 QA signs off with one correction. Exactly 100,000 o
 
 ## 4. What makes this distinct and personal
 
-- **Personalization insight (required):** The signed order alone agrees with the sample. Mira’s rule for leave and the countersigned amendment change the mix for this particular week. The exported sample alone makes a faster kernel look cost-neutral before audit.
+- **Personalization insight (required):** Mira’s leave instructions and a signed capacity transfer change the production workload for this particular week. Using the balanced QA sample instead would make a faster kernel look cost-neutral before audit.
 - **Decisive context and trigger (required):** The first request concerns next Monday. Join the release cadence in Notes to the Operations thread and the lane definitions in Files. The afternoon QA message changes just one lane.
 - **Generic assistant mistake (required):** Correctly remove replays but keep the sample proportions, understating the extra budget as 20.83%.
 - **Different user, different action (required):** Change only the October 21 agreement to apply on the third release. On November 23 the original 500k per lane stands. Initial throughput and cost are flat. Audit now gives a 17.24% throughput drop and 20.83% more GPU-hours. Rowan still gets +50%.
