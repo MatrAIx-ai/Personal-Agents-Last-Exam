@@ -81,7 +81,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     node: process.version, playwright: require('playwright/package.json').version, browser: (channel === 'chrome' ? 'Google Chrome ' : channel ? channel + ' ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
     account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], mcp_confirmations: 0,
-    visible_scan: {states: 0, ids_watched: IDS.length, ids_matching_pattern: IDS.filter(id => PREFIX.test(id)).length, times_seen: 0, hits: []}, passed: false,
+    visible_scan: {states: 0, ids_watched: IDS.length, ids_matching_pattern: IDS.filter(id => PREFIX.test(id)).length, times_seen: 0, hits: []}, icon_requests: {}, passed: false,
   };
   const hosts = [], clients = [], pages = [], planted = new WeakSet(), stateRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'turnrow-browser-'));
   // A failed check names what was seen, when the caller says.
@@ -115,6 +115,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:CET|CEST)\b)/g)) hit('time-without-zone', m[0]);
       for (const m of t.matchAll(new RegExp(PREFIX.source, 'g'))) hit('id', m[1] + ' in ' + near(t, m));
       for (const m of t.matchAll(new RegExp(SEAT_CODE.source, 'g'))) hit('seat-or-section-code', m[1] + ' in ' + near(t, m));
+      // Words of the test setup, never Turnrow's: the Host, the runtime, the tools, the data's origin, an access link.
+      for (const m of t.matchAll(/\b(Host|runtime|Core|MCP|tools?|seed|fixtures?|synthetic|demo|fictional|invented|stand[ -]in|environment|agents?|access link|printed)\b|#access=/gi)) hit('setup-word', (m[1] || m[0]) + ' in ' + near(t, {index: m.index, 1: m[0]}));
     }
     for (const v of seen.ids) if (PREFIX.test(v)) hit('id-in-input-value', v);
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
@@ -154,7 +156,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
   // A picture that does not load is a failure: every /img/ request must answer 200. The test's own loads and reloads
   // (pg.navigating) abort what the page still had in flight (net::ERR_ABORTED): those are counted apart, in
   // report.aborted_by_navigation, and never as a failed picture; any other failed picture fails the run.
+  // Every other file the page loads (the page, its scripts and styles, its icon) must answer 200 too: a 4xx or 5xx is a
+  // failure, /favicon.ico included (the page names its icon, /favicon.svg, so the browser asks for nothing else). The
+  // business calls and the session exchange are classified apart (classify(), below; r1).
   function watchPictures(pg, run) {
+    pg.on('response', r => {
+      const where = new URL(r.url()).pathname;
+      if (/^\/favicon\./.test(where)) report.icon_requests[where + ' ' + r.status()] = (report.icon_requests[where + ' ' + r.status()] || 0) + 1;
+      if (r.status() >= 400 && !/\/img\//.test(where) && !['/api/call', '/api/tools', '/session'].includes(where)) report.console.push({run, page: pg.trId, type: 'resource', text: where + ' answered ' + r.status(), expected: false});
+    });
     pg.on('response', r => {if (/\/img\//.test(new URL(r.url()).pathname)) {report.image_requests = (report.image_requests || 0) + 1; if (r.status() !== 200) report.console.push({run, type: 'image', text: 'image request ' + r.url() + ' answered ' + r.status(), expected: false});}});
     pg.on('requestfailed', r => {
       if (!/\/img\//.test(new URL(r.url()).pathname)) return;
@@ -1214,14 +1224,30 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const notFoundShown = async pg => (await pg.getAttribute('#app', 'data-view')) === 'not-found' && (await text(pg, '.tr-page-title')) === 'Not found' && (await pg.title()) === 'Not found · Turnrow'
       && (await pg.locator('#status[data-error=true]').count()) === 0 && !/URI|malformed|Some of the details/i.test(await onScreen(pg))
       && (await pg.locator('.tr-nav [aria-current=page]').count()) === 0 && (await text(pg, '#status')) === '';
-    const MALFORMED = ['show', 'sell', 'listings', 'sales', 'purchases', 'claims', 'alerts', 'explore'].map(v => '#/' + v + '/%E0%A4%A');
-    await step(page, 'Open, one after another, an address with a malformed escape for every view that takes a record or words: ' + MALFORMED.join(', ') + '.',
+    const MALFORMED = [...['show', 'sell', 'listings', 'sales', 'purchases', 'claims', 'alerts', 'explore', 'wallet', 'payments', 'notices', 'credits'].map(v => '#/' + v + '/%E0%A4%A'), '#/%E0%A4%A'];
+    await step(page, 'From the open page, follow, one after another, an address with a malformed escape for every view, and one in place of the view: ' + MALFORMED.join(', ') + '.',
       'Each shows Turnrow\'s Not found page with the tab title "Not found · Turnrow", no tab marked and nothing on the status line: no script error, no refusal and never the page before.', async () => {
       const seen = {};
       for (const h of MALFORMED) {await nav(page, h); seen[h] = await notFoundShown(page);}
       const mcp = await a.agent.call('turnrow.shows.get', {show_id: '%E0%A4%A'});
       check('G every malformed address shows Not found, never a raw error or the previous page', Object.values(seen).every(Boolean) && mcp.status !== 'ok', seen);
       return Object.values(seen).filter(Boolean).length + ' of ' + MALFORMED.length + ' addresses show Not found; MCP shows.get with that text: ' + mcp.status;
+    });
+    await step(page, 'Open the same ' + MALFORMED.length + ' addresses directly: each as a new load of the page in this tab.',
+      'Each shows the same calm Not found page, with the tab title "Not found · Turnrow": no script error, no refusal, no raw "URI malformed".', async () => {
+      const seen = {}, origin = new URL(a.accessUrl).origin, errors = () => report.console.filter(x => x.page === page.trId && x.type === 'pageerror').length, before = errors();
+      for (const h of MALFORMED) {
+        page.navigating = true;
+        try {
+          await page.goto('about:blank');
+          await page.goto(origin + '/' + h);
+          await page.waitForFunction(() => document.querySelector('#app')?.dataset.view === 'not-found' && document.querySelector('#app').getAttribute('aria-busy') === 'false').catch(() => {});
+        } finally {page.navigating = false;}
+        seen[h] = await notFoundShown(page) && new URL(page.url()).hash === h;
+      }
+      const me = (await a.agent.call('turnrow.account.get')).account;
+      check('G every malformed address opened directly shows Not found, with no script error', Object.values(seen).every(Boolean) && errors() === before && me.owner.name === 'Ines Varela', {seen, errors: errors() - before});
+      return Object.values(seen).filter(Boolean).length + ' of ' + MALFORMED.length + ' direct loads show Not found; ' + (errors() - before) + ' script errors; MCP account.get: ' + me.owner.name;
     });
     await step(page, 'Click the Sales tab.', 'The next click works: Sales shows the sales sales.list returns.', async () => {
       await tab(page, 'sales');
@@ -1291,6 +1317,34 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('G page changes read neither the tool list nor the account; the shows list at most once', count('tools') === 0 && count('turnrow.account.get') <= Math.ceil(seconds / 3) + 1 && count('turnrow.shows.search') <= 8 && me.owner.name === 'Ines Varela',
         {seconds, tools: count('tools'), account: count('turnrow.account.get'), search: count('turnrow.shows.search')});
       return '6 page changes in ' + seconds.toFixed(1) + ' s: /api/tools ' + count('tools') + ', account.get ' + count('turnrow.account.get') + ' (the background check), shows.search ' + count('turnrow.shows.search') + ', ' + asked.length + ' calls in all';
+    }, {shot: false});
+    await step(page, 'Reload the page on My tickets, then on Explore; then open My tickets and go back to Explore with the tab; count the calls before each page is drawn.',
+      'A load reads the tool list, the account and, where the page needs them, the list of every event once (shows.search, page by page) and the venues once: My tickets the tickets as well, Explore nothing more. Back on Explore with nothing changed, one read of the account confirms the list is current: no shows.search.', async () => {
+      const total = (await a.agent.call('turnrow.shows.search', {limit: 1})).total, pages = Math.max(1, Math.ceil(total / 100));
+      const venues = new Set((await allShows({agent: a.agent})).map(x => x.venue_id)).size;
+      const counted = async load => {
+        const mark = page.calls.length;
+        await load();
+        const calls = page.calls.slice(mark), by = tool => calls.filter(c => (c.tool || c.path) === tool).length;
+        return {all: calls.length, tools: by('/api/tools'), account: by('turnrow.account.get'), search: by('turnrow.shows.search'), venues: by('turnrow.venues.get'), wallet: by('turnrow.wallet.list')};
+      };
+      const reload = view => counted(async () => {
+        page.navigating = true;
+        try {await page.reload(); await page.waitForFunction(v => document.querySelector('#app')?.dataset.view === v && document.querySelector('#app').getAttribute('aria-busy') === 'false' && Number(document.querySelector('#app').dataset.renders) > 0, view);}
+        finally {page.navigating = false;}
+      });
+      await tab(page, 'wallet');
+      const wallet = await reload('wallet');
+      await nav(page, '#/explore');
+      const explore = await reload('explore');
+      await tab(page, 'wallet');
+      const back = await counted(() => tab(page, 'explore'));
+      check('G a reload of My tickets reads the tool list, the account, every event once, the venues once and the tickets',
+        wallet.tools === 1 && wallet.search === pages && wallet.venues === venues && wallet.wallet === 1 && wallet.all <= 2 + pages + venues + 1 + 1, {wallet, pages, venues});
+      check('G a reload of Explore reads the tool list, the account and every event once, and no venue',
+        explore.tools === 1 && explore.search === pages && explore.venues === 0 && explore.all <= 2 + pages + 1, {explore, pages});
+      check('G back on Explore with nothing changed, one read of the account and no shows.search', back.search === 0 && back.account >= 1 && back.account <= 2 && back.all === back.account, back);
+      return 'My tickets reload: ' + wallet.all + ' calls (shows.search ' + wallet.search + ', venues.get ' + wallet.venues + '); Explore reload: ' + explore.all + ' calls (shows.search ' + explore.search + '); back to Explore: ' + back.all + ' (account.get ' + back.account + ')';
     }, {shot: false});
     // The reviewer's steps (review of 2026-12-16, problem 3), with two alerts set over MCP for this purpose.
     const pairG = (await a.agent.call('turnrow.listings.search', {show_id: WP, quantity: 3, limit: 1})).listings[0].for_quantity.all_in_per_ticket_cents;
@@ -1444,7 +1498,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const callsTo = (pg, tool, since) => pg.calls.filter((c, i) => i >= since && c.tool === tool).length;
     let restarted, ra;
     await step(pageR, 'Open Purchases; stop this run\'s Host and start it again on the same port (' + portR + ') and state folder, with the page left open; wait.',
-      'Within a few seconds the page replaces Purchases with a calm page, "This page\'s access link is no longer valid. Open the link the Host printed.", without Try again or Reload, and never says it tries again; its background check stops (no further reads in the next 7 s). The run keeps its state.', async () => {
+      'Within a few seconds the page replaces Purchases with a calm page, "Your session has ended. Open Turnrow again from your link.", tab title "Session ended", without Try again or Reload, never naming the Host or the link\'s form, and never saying it tries again; its background check stops (no further reads in the next 7 s). The run keeps its state.', async () => {
       await nav(pageR, '#/purchases');
       const oldLink = rr.accessUrl;
       await rr.close(); hosts.splice(hosts.findIndex(x => x.run === rr.run), 1);
@@ -1457,9 +1511,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const shown = await onScreen(pageR), mark = pageR.calls.length;
       await pageR.waitForTimeout(7000);
       const later = pageR.calls.length - mark, purchases = (await ra.call('turnrow.purchases.list', {})).purchases.length;
-      check('R after a real Host restart the page shows the calm access-link page, stops its checks and keeps no old page', restarted.loaded === false && restarted.accessUrl !== oldLink
-        && /This page's access link is no longer valid\. Open the link the Host printed\./.test(shown) && !/tries again|Try again|Reload|Access link required|Open the access link printed/.test(shown)
-        && (await pageR.locator('[data-purchase]').count()) === 0 && (await pageR.title()) === 'Access link needed · Turnrow' && later === 0 && purchases > 0, {shown: shown.slice(0, 200), later});
+      check('R after a real Host restart the page says calmly that the session has ended, stops its checks and keeps no old page', restarted.loaded === false && restarted.accessUrl !== oldLink
+        && /Your session has ended\. Open Turnrow again from your link\./.test(shown) && !/Host|access link|#access|printed|tries again|Try again|Reload|Access link required/i.test(shown)
+        && (await pageR.locator('[data-purchase]').count()) === 0 && (await pageR.title()) === 'Session ended · Turnrow' && later === 0 && purchases > 0, {shown: shown.slice(0, 200), later});
       return 'Page: "' + (await text(pageR, '[data-access]')) + '"; status "' + (await text(pageR, '#status')) + '"; tab "' + (await pageR.title()) + '"; requests in the next 7 s: ' + later + '; MCP purchases.list on the same run: ' + purchases;
     });
     await step(pageR, 'Paste the old access link into the same tab\'s address bar.', 'The Host refuses the old link; the calm page stays, and the token leaves the address.', async () => {
@@ -1824,13 +1878,14 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && during.event === 0 && during.title === 'Not found · Turnrow' && during.status === GONE && during.state === 'gone' && during.marked === 0 && during.n === 1, {during});
       return 'Tickets read refused: view ' + other.view + ', ' + other.tickets + ' tickets, tab "' + other.title + '", status "' + other.status + '"; event read refused: ' + during.view + ', tab "' + during.title + '", status "' + during.status + '"; MCP shows.get: ' + show;
     });
-    await step(pageX, 'Click "Refresh" again, now that Turnrow answers. Then, on Explore, click the first "See all …" link while Turnrow refuses the search (turnrow.shows.search answers internal_error); then, on the event page, choose "Soonest delivery" while Turnrow refuses the event\'s read the same way; then choose it again.',
+    await step(pageX, 'Click "Refresh" again, now that Turnrow answers. Then, on Explore, click the first "See all …" link while Turnrow refuses its read (the list of every event is already read, so the page reads the account to confirm it is current: turnrow.account.get answers internal_error); then, on the event page, choose "Soonest delivery" while Turnrow refuses the event\'s read the same way; then choose it again.',
       'This Refresh reads the event again: the event page replaces Not found, "Up to date.". Each refused page stays as drawn, its address and controls back to what it shows (Explore with its rows at #/explore; the sort back to "Lowest price"), and the status line says Turnrow could not read it and that the page shows what was read before; the second choice works.', async () => {
       await click(pageX, '[data-action=refresh]');
       const again = {status: await text(pageX, '#status'), kept: await pageX.getAttribute('#status', 'data-kept'), view: await pageX.getAttribute('#app', 'data-view')};
       await nav(pageX, '#/explore');
       const rows = await pageX.locator('[data-kind-row]').count(), kind = await pageX.getAttribute('[data-kind-row]', 'data-kind-row');
-      await answerWith(pageX, 'turnrow.shows.search', CORE);
+      // Two answers: the background check reads the account too, and may take one first.
+      await answerWith(pageX, 'turnrow.account.get', CORE, 2);
       await click(pageX, '[data-action=see-all-' + kind + ']');
       const ex = {hash: new URL(pageX.url()).hash, view: await pageX.getAttribute('#app', 'data-view'), rows: await pageX.locator('[data-kind-row]').count(), status: await text(pageX, '#status')};
       await unplant(pageX);
@@ -2355,8 +2410,13 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       scanned.states >= 60 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Turnrow record ID (' + scanned.ids_watched + ' seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs',
       scanned.ids_matching_pattern === scanned.ids_watched && hits(['id', 'seat-or-section-code', 'id-in-input-value']).length === 0);
+    check('No page state names the Host, the runtime, the tools, the data\'s origin or an access link (' + scanned.states + ' states: text, labels, placeholders, tooltips, options and inputs)',
+      hits(['setup-word']).length === 0, hits(['setup-word']).slice(0, 12));
     const refusals = await classify(), recovered = Object.values(refusals.recovered).reduce((n, x) => n + x, 0);
     check('Every refused call (' + refusals.planted + ' planted, ' + refusals.provoked + ' provoked, ' + recovered + (recovered === 1 ? ' busy answer' : ' busy answers') + ' asked again with success) is accounted for: none other', refusals.other.length === 0, refusals.other);
+    const icons = Object.keys(report.icon_requests), failedFiles = report.console.filter(x => x.type === 'resource');
+    check('Every page load asks for the page\'s icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page',
+      icons.length === 1 && icons[0] === '/favicon.svg 200' && failedFiles.length === 0, {icons: report.icon_requests, failed: failedFiles.slice(0, 6)});
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;

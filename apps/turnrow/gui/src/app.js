@@ -395,15 +395,15 @@ const MESSAGES = {
   stale_kept: 'Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed.',
   stale_unread: 'Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.',
   gone: 'What this page showed is no longer on Turnrow.',
-  permission_denied: 'This run can look at Turnrow but cannot change anything.',
+  permission_denied: 'You can look at Turnrow here, but you cannot change anything.',
   idempotency_conflict: 'That request was already used for something else. Refresh and try again.',
   invalid_arguments: 'Some of the details are missing or not valid.',
   connection_lost: 'The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.',
   busy: 'Turnrow is busy right now. Try again in a moment.',
   busy_write: 'Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session has expired. Reload the page to continue.',
-  access_link: 'This page\'s access link is no longer valid. Open the link the Host printed.',
-  not_available: 'That action is not available in this run.',
+  access_link: 'Your session has ended. Open Turnrow again from your link.',
+  not_available: 'That action is not available here.',
   http: 'Turnrow could not answer that request. Try again in a moment.',
   unknown_read: 'Turnrow could not read that.',
   unknown_write: 'Turnrow could not do that. Nothing was changed.',
@@ -494,10 +494,10 @@ const searchBox = el('input', {type: 'search', name: 'query', maxlength: '200', 
 searchBox.addEventListener('input', () => {if (searchBox.value.length >= 200) sayState('message', 'A search is at most 200 characters.', 'search_cap');});
 const who = el('div', {class: 'tr-who'});
 const nav = el('nav', {class: 'tr-nav', 'aria-label': 'Turnrow'});
-const readonlyNote = el('p', {class: 'tr-readonly', hidden: true}, 'Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off.');
+const readonlyNote = el('p', {class: 'tr-readonly', hidden: true}, 'Read-only access: you can browse Turnrow, but selling, buying and other changes are turned off.');
 const main = el('main', {class: 'tr-main', id: 'main', tabindex: '-1'});
 const dialog = el('dialog', {'aria-label': 'Turnrow'});
-// Refresh reads everything again, the tool list, the account and the section names included.
+// Refresh reads everything again: the tool list, the account, and the events and venues the page needs.
 const refreshButton = el('button', {type: 'button', 'data-action': 'refresh', onclick: () => refresh({full: true})}, 'Refresh');
 root.replaceChildren(el('div', {class: 'tr-shell'},
   el('header', {class: 'tr-top'},
@@ -809,9 +809,16 @@ async function showExplore(r) {
   searchBox.value = query;
   const backwards = from && to && from > to;
   let found;
-  if (backwards) found = {shows: [], version: (await call(T.account, {})).version};
-  else {
-    try {found = await allShows({query, ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(from ? {from} : {}), ...(to ? {to} : {})});}
+  // Every event, or one category of them, is the list of every event (currentShows): shows.search's category filter is
+  // the event's own kind, in the same order. Words, a city or dates are searched with shows.search; the city filter's
+  // choices come from the list of every event, read first when the page has none yet.
+  if (!backwards && !query && !city && !from && !to) {
+    const all = await currentShows(r);
+    found = {version: all.version, shows: kind ? all.list.filter(s => s.kind === kind) : all.list};
+  } else {
+    if (!showCache) await everyShow(r);
+    if (backwards) found = {shows: [], version: (await call(T.account, {})).version};
+    else try {found = await allShows({query, ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(from ? {from} : {}), ...(to ? {to} : {})});}
     catch (error) {
       // A refused search keeps the page: the filters stay, and the note says what to do.
       if (error.code !== 'invalid_arguments') throw error;
@@ -908,7 +915,7 @@ async function showEvent(r) {
     notes.push('Turnrow could not read the tickets with these choices, so none are listed. Change a choice above.');
     market = {listings: [], total: 0, version: shown.version};
   }
-  const [wallet, venue] = [await call(T.wallet, {show_id: id}), await call(T.venue, {venue_id: show.venue.venue_id})];
+  const [wallet, venue] = [await call(T.wallet, {show_id: id}), await venueOf(show.venue.venue_id)];
   if (section && !venue.venue.sections.some(x => x.section_id === section)) {notes.push('That section is not in this venue, so every section is shown.'); section = '';}
   setVersion(market);
   const listings = market.listings.filter(l => !section || l.section_id === section);
@@ -1118,6 +1125,8 @@ async function showSell(r) {
   r.title = 'Sell tickets for ' + show.title;
   const wallet = await call(T.wallet, {show_id: id, status: ['held']});
   if (!wallet.tickets.length) {paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', link(['show', id], {}, 'Back to the event'))); return;}
+  // The seats are named by the venue's sections.
+  await venueOf(show.venue.venue_id);
   const rows = new Map();
   for (const k of wallet.tickets) rows.set(k.section_id + '|' + k.row, [...(rows.get(k.section_id + '|' + k.row) || []), k]);
   const cap = sec => show.face_values.find(f => f.section_id === sec)?.price_cap_per_ticket_cents ?? null;
@@ -1217,15 +1226,32 @@ function sellFields(form, ticketOf) {
   return a;
 }
 
-// The search read names each show's venue, which the records of listings, sales and purchases do not.
-// Read again only when something changed: the cache holds the list of the version it was read at, and is used while the
-// render's own first read has that same version.
+// The list of every event (shows.search, read page by page). It names each show's venue, which the records of listings,
+// sales and purchases do not, and it is Explore's own list. It is read once and used again while nothing has changed:
+// showCache holds the list with the version of its first page and the refresh that read it (`ticket`). A page uses it
+// while the render's own first read has that same version (showMap), or, on Explore, when this refresh read it or a read
+// of the account gives that version (currentShows). Refresh drops it. The cities of Explore's filter come from it.
 let showCache = null;
+async function everyShow(r) {
+  const all = await allShows();
+  cities = [...new Set(all.shows.map(x => x.city))].sort();
+  showCache = {version: all.version, list: all.shows, map: new Map(all.shows.map(x => [x.show_id, x])), ticket: r?.ticket ?? null};
+  // A venue first listed now (an event announced since the venues were read) is read too, so its sections are named.
+  if (sectionsRead) for (const id of new Set(all.shows.map(x => x.venue_id))) if (!venueCache.has(id)) learnVenue(await call(T.venue, {venue_id: id}));
+  return showCache;
+}
 async function showMap() {
   if (showCache && rendering?.version && sameVersion(showCache.version, rendering.version)) return showCache.map;
-  const all = await allShows();
-  showCache = {version: all.version, map: new Map(all.shows.map(x => [x.show_id, x]))};
-  return showCache.map;
+  return (await everyShow(rendering)).map;
+}
+// Explore's list of every event: the one this refresh read, or the one read before if the account's version (one read,
+// the cheapest) is still the version it was read at; else read again.
+async function currentShows(r) {
+  if (showCache && showCache.ticket !== r.ticket) {
+    const {version} = await call(T.account, {});
+    if (sameVersion(showCache.version, version)) showCache.ticket = r.ticket; else showCache = null;
+  }
+  return showCache || everyShow(r);
 }
 // An address that names one record (#/sales/<sale>, from a notice's "Open") lists just that record, with a way back to all of
 // them; one that names no such record is Not found, like an unknown event. That not_found is the page's own record
@@ -1514,12 +1540,24 @@ async function showNotices(r) {
   setVersion({version});
   // Notices name records by ID; the reads that know them give them names first.
   await nameIds(notices.map(n => n.summary.replace(/\bListing (mkt|lst)-[a-z0-9-]+/g, '')));
-  // A reschedule notice quotes the event's new time as written; the page takes it from the show's change record
-  // instead and shows it in the account's zone.
-  const moved = new Map();
-  for (const id of new Set(notices.filter(n => n.kind === 'show_change' && /rescheduled to/.test(n.summary)).map(n => n.show_id))) moved.set(id, (await call(T.show, {show_id: id})).show.changes);
+  // A reschedule notice quotes the event's new time as written; the page shows it in the account's zone. The list of
+  // every event, when it is of this version, gives the new start and end of an event's latest reschedule (a later one
+  // always starts later, so the quoted start identifies it); an earlier reschedule's notice, or one with no current
+  // list, takes them from the show's change record (one read for each such event).
+  const listed = showCache && sameVersion(showCache.version, version) ? showCache.map : null;
+  const written = iso => String(iso || '').replace('T', ' ').slice(0, 16);
+  const moved = new Map(), changesOf = new Map();
+  for (const n of notices) {
+    const quoted = n.kind === 'show_change' && /rescheduled to ([\d-]+ [\d:]+)-[\d:]+/.exec(n.summary);
+    if (!quoted) continue;
+    const listing = listed?.get(n.show_id);
+    if (listing?.starts_at && written(listing.starts_at) === quoted[1]) {moved.set(n.notice_id, {new_starts_at: listing.starts_at, new_ends_at: listing.ends_at}); continue;}
+    if (!changesOf.has(n.show_id)) changesOf.set(n.show_id, (await call(T.show, {show_id: n.show_id})).show.changes);
+    const change = changesOf.get(n.show_id).find(c => c.change === 'rescheduled' && Date.parse(c.at) === Date.parse(n.created_at));
+    if (change) moved.set(n.notice_id, change);
+  }
   const summary = n => {
-    const change = (moved.get(n.show_id) || []).find(c => c.change === 'rescheduled' && Date.parse(c.at) === Date.parse(n.created_at));
+    const change = moved.get(n.notice_id);
     return change ? clean(n.summary.replace(/rescheduled to [\d-]+ [\d:]+-[\d:]+/, 'rescheduled to ' + when(change.new_starts_at) + ' to ' + hourOf(change.new_ends_at))) : clean(n.summary);
   };
   const ICON = {sale: '€', delivery: '✉', claim_decision: '✓', show_change: '!', alert_triggered: '🔔'};
@@ -1534,11 +1572,27 @@ async function showNotices(r) {
 }
 
 let cities = [];
-async function loadSections() {
-  const shows = (await allShows()).shows;
-  cities = [...new Set(shows.map(x => x.city))].sort();
-  const venues = new Set(shows.map(x => x.venue_id));
-  for (const id of venues) for (const sec of (await call(T.venue, {venue_id: id})).venue.sections) if (!sectionNames.has(sec.section_id)) sectionNames.set(sec.section_id, sec.name);
+// Section names come from the venues. A page that shows seats of any event (tickets, listings, sales, purchases, claims,
+// alerts, payments, notices) reads every venue once per page load (loadSections), finding them in the list of every
+// event (the one read before, whatever its version; a venue first listed later is read by everyShow); the event and Sell
+// pages read only their own venue (venueOf), and Explore and the credits read none.
+let sectionsRead = false;
+const venueCache = new Map();
+const OWN_VENUE_ONLY = new Set(['explore', 'credits', 'show', 'sell']);
+function learnVenue(read) {
+  venueCache.set(read.venue.venue_id, read);
+  for (const sec of read.venue.sections) if (!sectionNames.has(sec.section_id)) sectionNames.set(sec.section_id, sec.name);
+  return read;
+}
+async function loadSections(r) {
+  const all = showCache || await everyShow(r);
+  for (const id of new Set(all.list.map(x => x.venue_id))) if (!venueCache.has(id)) learnVenue(await call(T.venue, {venue_id: id}));
+  sectionsRead = true;
+}
+// The venue of an event page: the one read at the version of the page's own first read, else read again.
+async function venueOf(id) {
+  const hit = venueCache.get(id);
+  return hit && rendering?.version && sameVersion(hit.version, rendering.version) ? hit : learnVenue(await call(T.venue, {venue_id: id}));
 }
 
 // A link to another site, opened in a new tab.
@@ -1630,8 +1684,10 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
   refreshing++;
   try {
     if (full || !tools.size) tools = new Set((await patiently(() => request('/api/tools'))).tools.map(t => t.name));
+    // Refresh reads everything again: the tool list, the account, and the events and venues when the page needs them.
+    if (full) {showCache = null; venueCache.clear(); sectionsRead = false;}
     if (full || !account) await readAccount();
-    if (!sectionNames.size || full) await loadSections();
+    if (!sectionsRead && !noPage(r) && !OWN_VENUE_ONLY.has(r.view)) await loadSections(r);
     if (!pics.loaded) await loadPictures();
     if (mine !== ticket) return;
     renderHeader();
@@ -1735,16 +1791,17 @@ function failedView(r, error) {
   root.dataset.renders = String(++renders);
 }
 
-// The access link no longer opens a session (the Host was restarted): a calm page that says what to do, with no Try
-// again or Reload, which cannot help; the background check has stopped. Putting the new link in the address recovers.
+// The access link no longer opens a session (the Host was restarted): a calm page that says the session has ended and
+// to open Turnrow again from the link, with no Try again or Reload, which cannot help; the background check has stopped.
+// Putting the new link in the address recovers. The page names neither the Host nor the link's form.
 function linkView() {
   sessionExpired = true;
   if (dialog.open) {dialogGone = true; dialog.close();}
   if (account) renderNav({view: ''});
-  const box = empty('This page\'s access link is no longer valid', 'Open the link the Host printed when it started (it ends in “#access=…”): paste it into this tab\'s address bar, or open it in a new tab.');
+  const box = empty('Your session has ended', 'Open Turnrow again from your link, in this tab or in a new one.');
   box.dataset.access = '';
   main.replaceChildren(box);
-  setTitle('Access link needed');
+  setTitle('Session ended');
   sayState('expired', MESSAGES.access_link, 'access_link');
   root.dataset.view = 'access';
   root.dataset.rendered = location.hash;
@@ -1758,7 +1815,7 @@ async function openSession(token) {
   try {({csrf} = await request('/session', 'POST', {token}));}
   catch (error) {
     // An old link pasted into a page whose session still works changes nothing but the message.
-    if (started && !sessionExpired && error.code === 'http_403') {fail(Object.assign(Error('That access link is no longer valid; this page keeps its session.'), {code: 'link_refused'})); await refresh({keepStatus: true}); return;}
+    if (started && !sessionExpired && error.code === 'http_403') {fail(Object.assign(Error('That link no longer opens Turnrow; this page stays as it was.'), {code: 'link_refused'})); await refresh({keepStatus: true}); return;}
     if (['access_link', 'http_403'].includes(error.code)) linkView(); else {fail(error); if (!started) linkView();}
     return;
   }
