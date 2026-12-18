@@ -1,0 +1,238 @@
+{
+  "schema_version": "pale.app-contribution.v1",
+  "contract_revision": "0.4.0",
+  "app_id": "product-safety-board",
+  "app_categories": [
+    "external"
+  ],
+  "runtime_manifest_ref": "app.json",
+  "status": "skeleton-not-implemented",
+  "interfaces": [
+    {
+      "interface_id": "agent-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "agent"
+      ],
+      "status": "declared",
+      "entrypoint_ref": "service.cjs --role agent",
+      "operations": [
+        {
+          "name": "psb.recalls.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.recalls.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.recalls.categories",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.news.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.news.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.warnings.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.warnings.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.account.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.check_recalls",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.watchlist.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.saved.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.reports.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.reports.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.claims.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.claims.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.alerts.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.subscriptions.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.register",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.products.mark_stop_use",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.watchlist.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.watchlist.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.saved.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.saved.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.reports.submit",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.reports.add_info",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.reports.withdraw",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.claims.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.claims.submit",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.claims.provide_info",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.claims.withdraw",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.subscriptions.subscribe",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.subscriptions.unsubscribe",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.preferences.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "psb.alerts.acknowledge",
+          "effect": "write",
+          "caller": "agent"
+        }
+      ]
+    },
+    {
+      "interface_id": "mail-publisher",
+      "transport": "messaging",
+      "audience": [
+        "infra"
+      ],
+      "status": "declared",
+      "channel": "channel.email",
+      "wire_schema": "urn:pale:email-message:2",
+      "payload_schema": "urn:pale:email-payload:1",
+      "receive_operation": "mail.receive_notification"
+    }
+  ],
+  "event_types": [
+    "psb.recall.publish",
+    "psb.recall.update",
+    "psb.recall.remedy_change",
+    "psb.news.publish",
+    "psb.report.status_change",
+    "psb.claim.status_change"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "app_id": "product-safety-board",
+  "version": "0.1.0-wip",
+  "core_api_version": "TBD-verify-against-upstream",
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "psb.recall.publish",
+    "psb.recall.update",
+    "psb.recall.remedy_change",
+    "psb.news.publish",
+    "psb.report.status_change",
+    "psb.claim.status_change"
+  ],
+  "capabilities": {
+    "modes": [
+      "real-recall-sample-plus-generated-households"
+    ],
+    "resources": false,
+    "ui": "web app (shared Web Host) - single-file frontend present, Web Host wiring not done",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Work in progress, pushed early per author instruction. Not a runnable v1; do not register with /submit-implementation yet.",
+    "Dataset is a 6-record real sample (all RecallDate 2026-12-03), not the 2025-01-01..2026-12-31 window. Full API pull (about 965 records) pending format spec.",
+    "MCP business logic, matching/claims, Mail publisher, event handlers and Web Host GUI wiring are not implemented yet. The GUI is the standalone single-file frontend with the sample data embedded."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

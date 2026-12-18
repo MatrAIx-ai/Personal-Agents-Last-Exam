@@ -1,0 +1,154 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "product-safety-board-web",
+  "audience": [
+    "agent",
+    "user"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "product-safety-board"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "recalls",
+      "path": "/recalls",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "recall-detail",
+      "path": "/recalls/:year/:slug",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "news",
+      "path": "/news",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "news-detail",
+      "path": "/news/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "warnings",
+      "path": "/warnings",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "warning-detail",
+      "path": "/warnings/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report",
+      "path": "/report",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report-status",
+      "path": "/reports/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alert-signup",
+      "path": "/alerts/signup",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "my-products",
+      "path": "/account/products",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "product-detail",
+      "path": "/account/products/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "register-product",
+      "path": "/account/products/register",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "watchlist",
+      "path": "/account/watchlist",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "saved-recalls",
+      "path": "/account/saved",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "my-reports",
+      "path": "/account/reports",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "my-claims",
+      "path": "/account/claims",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "claim-detail",
+      "path": "/account/claims/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "claim-form",
+      "path": "/account/claims/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alert-history",
+      "path": "/account/alerts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "preferences",
+      "path": "/account/preferences",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "standalone single-file frontend present (hash-routed, sample data embedded); Web Host wiring and dataset refactor still owed, see gui/README.md"
+      }
+    }
+  ],
+  "notes": "Routes are the approved proposal GUI list. The current frontend covers home, recalls list/detail, news list, email signup, report, contact and stubs; account/My Products/claims/watchlist/saved/alert-history pages are not built yet."
+}
