@@ -1,0 +1,1146 @@
+{
+  "schema": "ucr.continuation-trace.v1",
+  "app": "university-course-registration",
+  "seed": "fixtures/scenarios/swaps.json",
+  "checkpoint_after_input": "p4",
+  "inputs_before": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+  ],
+  "inputs_after": [
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+  ],
+  "expected_outcomes": {
+    "p1": "committed",
+    "p2": "committed",
+    "p3": "committed",
+    "p4": "committed",
+    "r1": "committed",
+    "r2": "time_conflict",
+    "r3": "committed",
+    "r4": "committed",
+    "r5": "committed",
+    "r6": "committed",
+    "r7": "committed"
+  },
+  "trace": [
+    {
+      "session": "original",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "original",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "original",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "load",
+      "role": "infra",
+      "request_id": "cont-original-load-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "at": "2026-01-14T12:00:00-05:00",
+      "status": "ready"
+    },
+    {
+      "session": "original",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.close",
+      "role": "agent"
+    },
+    {
+      "session": "original",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.close",
+      "role": "infra"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "resume",
+      "role": "infra",
+      "at": "2026-01-14T12:00:00-05:00"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p1",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-original-g2-2",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 1,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p2",
+      "tool": "enrollment.withdraw",
+      "request_id": "cont-original-g2-3",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 2,
+      "kind": "event",
+      "role": "infra",
+      "input": "p3",
+      "event_id": "evt-cont-01",
+      "at": "2026-01-14T13:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 3,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p4",
+      "tool": "waitlist.join",
+      "request_id": "cont-original-g2-4",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p1",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-original-g2-2",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "status": "committed",
+      "retry": true,
+      "duplicate": true
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "checkpoint",
+      "role": "infra",
+      "at": "2026-01-14T13:00:00-05:00",
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "event",
+      "role": "infra",
+      "input": "r1",
+      "event_id": "evt-cont-02",
+      "at": "2026-01-14T15:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 4
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 5,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r2",
+      "tool": "offer.accept",
+      "request_id": "cont-original-g2-5",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 5
+      },
+      "status": "time_conflict"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 6,
+      "kind": "event",
+      "role": "infra",
+      "input": "r3",
+      "event_id": "evt-cont-03",
+      "at": "2026-01-15T10:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 5
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 7,
+      "kind": "event",
+      "role": "infra",
+      "input": "r4",
+      "event_id": "evt-cont-04",
+      "at": "2026-01-15T11:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 6
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 8,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r5",
+      "tool": "enrollment.swap",
+      "request_id": "cont-original-g2-6",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 7
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 9,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r6",
+      "tool": "waitlist.leave",
+      "request_id": "cont-original-g2-7",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "status": "committed"
+    },
+    {
+      "session": "original",
+      "generation": 2,
+      "cursor": 10,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r7",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-original-g2-8",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 9
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "fresh",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "fresh",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "load",
+      "role": "infra",
+      "request_id": "cont-fresh-load-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "at": "2026-01-14T13:00:00-05:00",
+      "status": "ready"
+    },
+    {
+      "session": "fresh",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "load",
+      "role": "infra",
+      "request_id": "cont-fresh-load-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "at": "2026-01-14T13:00:00-05:00",
+      "status": "ready",
+      "retry": true,
+      "duplicate": true
+    },
+    {
+      "session": "fresh",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.close",
+      "role": "agent"
+    },
+    {
+      "session": "fresh",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.close",
+      "role": "infra"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "resume",
+      "role": "infra",
+      "at": "2026-01-14T13:00:00-05:00"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "event",
+      "role": "infra",
+      "input": "r1",
+      "event_id": "evt-cont-02",
+      "at": "2026-01-14T15:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 5,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r2",
+      "tool": "offer.accept",
+      "request_id": "cont-fresh-g2-2",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "status": "time_conflict"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 6,
+      "kind": "event",
+      "role": "infra",
+      "input": "r3",
+      "event_id": "evt-cont-03",
+      "at": "2026-01-15T10:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 7,
+      "kind": "event",
+      "role": "infra",
+      "input": "r4",
+      "event_id": "evt-cont-04",
+      "at": "2026-01-15T11:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 8,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r5",
+      "tool": "enrollment.swap",
+      "request_id": "cont-fresh-g2-3",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 9,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r6",
+      "tool": "waitlist.leave",
+      "request_id": "cont-fresh-g2-4",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 4
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 10,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r7",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-fresh-g2-5",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 5
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 11,
+      "kind": "reset",
+      "role": "infra",
+      "status": "ready"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "event",
+      "role": "infra",
+      "input": "r1",
+      "event_id": "evt-cont-02",
+      "at": "2026-01-14T15:00:00-05:00",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 0
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 5,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r2",
+      "tool": "offer.accept",
+      "request_id": "cont-fresh-g2-6",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 1
+      },
+      "status": "time_conflict"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 6,
+      "kind": "event",
+      "role": "infra",
+      "input": "r3",
+      "event_id": "evt-cont-03",
+      "at": "2026-01-15T10:00:00-05:00",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 1
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 7,
+      "kind": "event",
+      "role": "infra",
+      "input": "r4",
+      "event_id": "evt-cont-04",
+      "at": "2026-01-15T11:00:00-05:00",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 2
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 8,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r5",
+      "tool": "enrollment.swap",
+      "request_id": "cont-fresh-g2-7",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 9,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r6",
+      "tool": "waitlist.leave",
+      "request_id": "cont-fresh-g2-8",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 4
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 10,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r7",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-fresh-g2-9",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 5
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 11,
+      "kind": "load",
+      "role": "infra",
+      "request_id": "cont-fresh-load-10",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 6
+      },
+      "at": "2026-01-14T12:00:00-05:00",
+      "status": "ready"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 11,
+      "kind": "client.close",
+      "role": "agent"
+    },
+    {
+      "session": "fresh",
+      "generation": 2,
+      "cursor": 11,
+      "kind": "client.close",
+      "role": "infra"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 11,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 11,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 0,
+      "kind": "resume",
+      "role": "infra",
+      "at": "2026-01-14T12:00:00-05:00"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 0,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p1",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-fresh-g3-11",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 0
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 1,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p2",
+      "tool": "enrollment.withdraw",
+      "request_id": "cont-fresh-g3-12",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 1
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 2,
+      "kind": "event",
+      "role": "infra",
+      "input": "p3",
+      "event_id": "evt-cont-01",
+      "at": "2026-01-14T13:00:00-05:00",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 2
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 3,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p4",
+      "tool": "waitlist.join",
+      "request_id": "cont-fresh-g3-13",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 3
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 4,
+      "kind": "event",
+      "role": "infra",
+      "input": "r1",
+      "event_id": "evt-cont-02",
+      "at": "2026-01-14T15:00:00-05:00",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 4
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 5,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r2",
+      "tool": "offer.accept",
+      "request_id": "cont-fresh-g3-14",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 5
+      },
+      "status": "time_conflict"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 6,
+      "kind": "event",
+      "role": "infra",
+      "input": "r3",
+      "event_id": "evt-cont-03",
+      "at": "2026-01-15T10:00:00-05:00",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 5
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 7,
+      "kind": "event",
+      "role": "infra",
+      "input": "r4",
+      "event_id": "evt-cont-04",
+      "at": "2026-01-15T11:00:00-05:00",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 6
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 8,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r5",
+      "tool": "enrollment.swap",
+      "request_id": "cont-fresh-g3-15",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 7
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 9,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r6",
+      "tool": "waitlist.leave",
+      "request_id": "cont-fresh-g3-16",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 8
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 10,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r7",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-fresh-g3-17",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 9
+      },
+      "status": "committed"
+    },
+    {
+      "session": "fresh",
+      "generation": 3,
+      "cursor": 11,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p1",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-fresh-g3-11",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 0
+      },
+      "status": "committed",
+      "retry": true,
+      "duplicate": true
+    },
+    {
+      "session": "same",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "same",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "same",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "load",
+      "role": "infra",
+      "request_id": "cont-same-load-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "at": "2026-01-14T12:00:00-05:00",
+      "status": "ready"
+    },
+    {
+      "session": "same",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.close",
+      "role": "agent"
+    },
+    {
+      "session": "same",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.close",
+      "role": "infra"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "resume",
+      "role": "infra",
+      "at": "2026-01-14T12:00:00-05:00"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 0,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p1",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-same-g2-2",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 1,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p2",
+      "tool": "enrollment.withdraw",
+      "request_id": "cont-same-g2-3",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 2,
+      "kind": "event",
+      "role": "infra",
+      "input": "p3",
+      "event_id": "evt-cont-01",
+      "at": "2026-01-14T13:00:00-05:00",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 3,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p4",
+      "tool": "waitlist.join",
+      "request_id": "cont-same-g2-4",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "tool",
+      "role": "agent",
+      "input": "p1",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-same-g2-2",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "status": "committed",
+      "retry": true,
+      "duplicate": true
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "checkpoint",
+      "role": "infra",
+      "at": "2026-01-14T13:00:00-05:00",
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "load",
+      "role": "infra",
+      "request_id": "cont-same-load-5",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 4
+      },
+      "at": "2026-01-14T13:00:00-05:00",
+      "status": "ready"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "client.close",
+      "role": "agent"
+    },
+    {
+      "session": "same",
+      "generation": 2,
+      "cursor": 4,
+      "kind": "client.close",
+      "role": "infra"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 4,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 4,
+      "kind": "client.initialize",
+      "role": "agent"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 4,
+      "kind": "resume",
+      "role": "infra",
+      "at": "2026-01-14T13:00:00-05:00"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 4,
+      "kind": "event",
+      "role": "infra",
+      "input": "r1",
+      "event_id": "evt-cont-02",
+      "at": "2026-01-14T15:00:00-05:00",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 0
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 5,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r2",
+      "tool": "offer.accept",
+      "request_id": "cont-same-g3-6",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 1
+      },
+      "status": "time_conflict"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 6,
+      "kind": "event",
+      "role": "infra",
+      "input": "r3",
+      "event_id": "evt-cont-03",
+      "at": "2026-01-15T10:00:00-05:00",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 1
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 7,
+      "kind": "event",
+      "role": "infra",
+      "input": "r4",
+      "event_id": "evt-cont-04",
+      "at": "2026-01-15T11:00:00-05:00",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 2
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 8,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r5",
+      "tool": "enrollment.swap",
+      "request_id": "cont-same-g3-7",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 9,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r6",
+      "tool": "waitlist.leave",
+      "request_id": "cont-same-g3-8",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 4
+      },
+      "status": "committed"
+    },
+    {
+      "session": "same",
+      "generation": 3,
+      "cursor": 10,
+      "kind": "tool",
+      "role": "agent",
+      "input": "r7",
+      "tool": "enrollment.enroll",
+      "request_id": "cont-same-g3-9",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 5
+      },
+      "status": "committed"
+    },
+    {
+      "session": "readonly",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "infra"
+    },
+    {
+      "session": "readonly",
+      "generation": 1,
+      "cursor": 0,
+      "kind": "client.initialize",
+      "role": "agent"
+    }
+  ]
+}

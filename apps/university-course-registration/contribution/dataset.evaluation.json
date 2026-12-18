@@ -1,0 +1,51 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "university-course-registration-evaluation-history",
+  "version": "1.0.0",
+  "description": "Evaluation history for University Course Registration, 2025-01-01 through 2026-12-31: 32 seeds, one per student and term, for 6 synthetic students over 7 terms of one fictional university. The files, how to load and query them, and the date-coverage report are in data/evaluation/ (README.md, index.json, coverage.md). Separate from the small packaged seeds that contribution/dataset.json describes. Not derived from any real institution's catalog or student records.",
+  "record_source_ids": [
+    "generated-evaluation-history"
+  ],
+  "sources": [
+    {
+      "source_id": "generated-evaluation-history",
+      "kind": "synthetic",
+      "description": "Written by the package's own generator. What each student takes and completes per term is hand-authored; when and how they register comes from a fixed-seed generator and a fixed style per student. Every ledger row is produced by running the App's handlers, the student's actions as tool calls and everything else as Infra events.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "dev/generate-evaluation.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20250101,
+        "parameters": {
+          "seeds": 32,
+          "students": 6,
+          "terms": 7,
+          "time_zone": "America/Toronto",
+          "first_term": "Winter 2025",
+          "last_term": "Winter 2027"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Timestamps are written with the university's UTC offset on that day (America/Toronto) and record IDs are assigned by the App as each action is replayed."
+  ],
+  "expected_counts": {
+    "records": 2954,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "expected_counts.records is the total over all seed files; each file is loaded on its own and index.json gives its count and hash. Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

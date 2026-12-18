@@ -1,0 +1,78 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "university-course-registration",
+  "timezone": "America/Toronto",
+  "product": "UC Berkeley public class schedule (reference catalog only)",
+  "product_domains": [
+    "berkeley.edu"
+  ],
+  "seed_files": [
+    "data/public-courses/courses.json"
+  ],
+  "clocks": {
+    "data/public-courses/courses.json": "2026-01-12T09:00:00-05:00"
+  },
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "public_courses",
+      "path": "courses",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "subject"
+      ],
+      "distribution_fields": [
+        "subject"
+      ],
+      "text_policy": "facts-only",
+      "identifying_fields": [
+        "instructors",
+        "class_numbers",
+        "urls"
+      ]
+    }
+  ],
+  "selection": "Five courses each of Computer Science, Mathematics and Statistics, Spring 2026: chosen by hand from the first result page of each subject, core courses like those of this App's own departments, each with a fixed meeting time and every lecture the search lists for it (COMPSCI 61A, 61B, 61C, 70, 170; MATH 51 to 55; STAT 20, 133, 134, 135, 150). Chosen for being comparable with this App's own departments, not at random.",
+  "product_counts": [
+    {
+      "kind": "public_courses",
+      "query": "Spring 2026, Computer Science + Mathematics + Statistics; the site counts sections, this catalog courses",
+      "count": 224,
+      "captured": "2026-12-15"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "public_courses",
+      "records": 40,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 4351749,
+      "raw_list_sha256": "be57bfe4cadc300f17ab713a716b244f846690d79b6b90748609fe16697a61ee",
+      "by_source": {
+        "berkeley-classes-2026-spring-compsci": 18,
+        "berkeley-classes-2026-spring-math": 12,
+        "berkeley-classes-2026-spring-stat": 10
+      },
+      "by_month": {
+        "2026-12": 40
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-15",
+    "terms": 155,
+    "hits": 0,
+    "covers": [
+      "class_numbers",
+      "instructors",
+      "urls"
+    ]
+  }
+}
