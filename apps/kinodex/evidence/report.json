@@ -1,8 +1,8 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "code_sha256": "3aa02f8daf38884cef12af8eec5c029801d3a422acf4949d4fd357367dc637a9",
-  "code_commit": "6846ed1e0259018e3af353621cade9b129cccb5f",
+  "code_sha256": "640fca9dd472022f851206ba481368028ed25ab0cf39ff24f1ad16971e0d2396",
+  "code_commit": "e8b7d498b4d0a4bc6865ce88c908979def1de4ba",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,43 +24,43 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-12-18T19:49:04.711Z",
+  "started_at": "2026-12-18T23:14:22.684Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-NWAjeU"
+      "state_dir": "kinodex-web-cVrlnr"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-bocVUy"
+      "state_dir": "kinodex-web-6fzHao"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-ScO846"
+      "state_dir": "kinodex-web-utiPh5"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-EYkuaM"
+      "state_dir": "kinodex-web-ua3JDD"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-2DMYM5"
+      "state_dir": "kinodex-web-Pn6ZIk"
     },
     "browser-kinodex-reset": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-BUyFSu"
+      "state_dir": "kinodex-web-s41KlC"
     }
   },
   "checks": [
@@ -512,7 +512,7 @@
     "G3 Lists reads lists.list once and no list one by one; each list's posters are its first titles from lists.list ([\"kinodex.lists.list\"])",
     "G3 Corrections reads corrections.list once and no title or credit list; each card names its target as target_label does ([\"kinodex.corrections.list\"])",
     "G3 \"Add to a list\" reads lists.list once and no list one by one ([\"kinodex.lists.list\"])",
-    "G3 every face is a portrait or the silhouette, never initials; a silhouette carries the person's name",
+    "G3 every face is a portrait or the silhouette (Kinodex's own drawing, an inline SVG), never initials; a silhouette carries the person's name",
     "G3 the person page of someone without a portrait shows the silhouette named for them",
     "G3 an episode with no published summary shows no synopsis line, and the tools return null for it, never withheld",
     "B busy answers on a read and on the tool list are asked again quietly; the pages load",
@@ -534,8 +534,9 @@
     "No picture or other file failed to load on any page of any run, to the end of the run",
     "Every request the browser cancelled (1) was one of the page's own reads, cancelled while the test itself reloaded or left the page",
     "Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1",
-    "Every request for the page's icon (524) is answered 200, and none asks for /favicon.ico",
-    "Across 177 pages: the App's own words never name the system behind the page or a printed link",
+    "Every request for the page's icon (521) is answered 200, and none asks for /favicon.ico",
+    "Across 177 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
+    "All 25 sentences of the GUI's message table use plain words: none names the system, a printed link or a run",
     "Across 177 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
     "No unexpected console errors, CSP warnings or page errors",
     "Across 177 pages: no Kinodex ID in visible text, fields, labels or tooltips",
@@ -1323,7 +1324,7 @@
           "n": 2,
           "action": "A separate Agent MCP session logs Harry Potter and the Philosopher's Stone, watched Dec 5 with Jules and Mira. Wait, without clicking.",
           "expected": "Within 10 s the open page shows the new entry by itself (the background check), still under \"Up to date.\", without a page change.",
-          "observed": "MCP diary.log committed; the page showed it after 3.0 s with no click",
+          "observed": "MCP diary.log committed; the page showed it after 3.7 s with no click",
           "screenshot": "s1-02.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         },
@@ -1394,7 +1395,7 @@
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-1c94be56-b30a-4f78-acae-154f987e73ba = web-1c94be56-b30a-4f78-acae-154f987e73ba; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
+          "observed": "Request IDs web-e1177a36-3b0b-4e1e-a883-c652f9957486 = web-e1177a36-3b0b-4e1e-a883-c652f9957486; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
           "screenshot": "s2-02.jpg",
           "url_route": "#/title/tt-win-or-lose"
         }
@@ -1804,7 +1805,7 @@
           "n": 16,
           "action": "Hold titles.search for 1.5 s and press \"Apply\" on the Titles filters.",
           "expected": "The page stays, dimmed, with \"Loading…\" while it reads; then the filtered list and \"Up to date.\"",
-          "observed": "Opacity 0.57408 with \"Loading…\"",
+          "observed": "Opacity 0.573897 with \"Loading…\"",
           "screenshot": "g1-16.jpg",
           "url_route": "#/titles"
         },
@@ -1828,7 +1829,7 @@
           "n": 19,
           "action": "With the new list open, a separate Agent MCP session deletes it. Wait, without clicking; then click Lists, press Back, and open the address again.",
           "expected": "Within 10 s the page says \"Not found\" by itself: the list is gone. Back to that address and opening it again both say Not found.",
-          "observed": "Deleted over MCP; the page showed Not found after 2.0 s; Back and opening it again: Not found",
+          "observed": "Deleted over MCP; the page showed Not found after 1.7 s; Back and opening it again: Not found",
           "screenshot": "g1-19.jpg",
           "url_route": "#/list/list-35"
         },
@@ -1978,7 +1979,7 @@
           "n": 5,
           "action": "At 390 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 4 → 4",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 2 → 2",
           "screenshot": "g2-05.jpg",
           "url_route": "#/list/list-82"
         },
@@ -2034,7 +2035,7 @@
           "n": 12,
           "action": "Hold every page read for 1.2 s; on Watchlist change \"Sort by\" to Title; on Reviews click \"Show 50 more\"; on Diary choose a \"With\" person.",
           "expected": "Each time the page stays, dimmed, with \"Loading…\" on the status line while it reads (a visible cue, not only aria-busy); then the new view and \"Up to date.\"",
-          "observed": "Watchlist \"Sort by\": opacity 0.5738, \"Loading…\"; Reviews \"Show more\": opacity 0.573843, \"Loading…\"; Diary \"With\": opacity 0.573999, \"Loading…\"",
+          "observed": "Watchlist \"Sort by\": opacity 0.574005, \"Loading…\"; Reviews \"Show more\": opacity 0.573849, \"Loading…\"; Diary \"With\": opacity 0.573897, \"Loading…\"",
           "screenshot": "g2-12.jpg",
           "url_route": "#/watchlist"
         },
@@ -2066,7 +2067,7 @@
           "n": 16,
           "action": "On a Host of its own, open a list made over MCP; Infra resets the run (env.reset). Wait, without clicking.",
           "expected": "Within one background check the page says Not found: the reset run has no such list.",
-          "observed": "env.reset ready; Not found after 1.0 s",
+          "observed": "env.reset ready; Not found after 1.1 s",
           "screenshot": "g2-16.jpg",
           "url_route": "#/list/list-1"
         },
@@ -2090,7 +2091,7 @@
           "n": 19,
           "action": "At 1360 px: hold the read of the lists (kinodex.lists.list, one call since the round of 2026-12-18) for 2.5 s, and on Harry Potter and the Philosopher's Stone click \"Add to a list\"; record every painted frame until the lists show; then press Escape.",
           "expected": "The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says \"Up to date.\" again. Escape closes it with the focus back on the button.",
-          "observed": "181 frames over 3.0 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "observed": "165 frames over 2.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
           "screenshot": "g2-19.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         },
@@ -2098,7 +2099,7 @@
           "n": 20,
           "action": "At 390 px: hold the read of the lists (kinodex.lists.list, one call since the round of 2026-12-18) for 2.5 s, and on Harry Potter and the Philosopher's Stone click \"Add to a list\"; record every painted frame until the lists show; then press Escape.",
           "expected": "The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says \"Up to date.\" again. Escape closes it with the focus back on the button.",
-          "observed": "179 frames over 3.0 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "observed": "176 frames over 2.9 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
           "screenshot": "g2-20.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         }
@@ -2160,7 +2161,7 @@
           "n": 3,
           "action": "On a new list \"Busy check\" with The Lord of the Rings: The Fellowship of the Ring, let the Host answer the save \"busy\" once, then click \"Create list\" again.",
           "expected": "The first answer says Kinodex is busy and that trying again resends the same request; the second sends the same request ID; one list is created.",
-          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-51d0508f-fcfe-4138-9693-a8ab2f9805e2 = web-51d0508f-fcfe-4138-9693-a8ab2f9805e2; 1 list",
+          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-898441b0-501f-49be-b21e-7ca5cc24293f = web-898441b0-501f-49be-b21e-7ca5cc24293f; 1 list",
           "screenshot": "b1-03.jpg",
           "url_route": "#/list/list-98"
         },
@@ -3060,11 +3061,6 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-a",
-      "path": "/favicon.svg",
-      "status": 200
-    },
-    {
       "run": "browser-kinodex-early",
       "path": "/favicon.svg",
       "status": 200
@@ -3100,7 +3096,7 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-read-only",
+      "run": "browser-kinodex-early",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -5080,11 +5076,6 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-a",
-      "path": "/favicon.svg",
-      "status": 200
-    },
-    {
       "run": "browser-kinodex-reset",
       "path": "/favicon.svg",
       "status": 200
@@ -5176,11 +5167,6 @@
     },
     {
       "run": "browser-kinodex-a",
-      "path": "/favicon.svg",
-      "status": 200
-    },
-    {
-      "run": "browser-kinodex-restart",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -5255,5 +5241,5 @@
       "status": 200
     }
   ],
-  "finished_at": "2026-12-18T20:00:44.474Z"
+  "finished_at": "2026-12-18T23:26:02.909Z"
 }
