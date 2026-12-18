@@ -101,6 +101,19 @@ function datesBetween(start, end, tz) {
   return out;
 }
 
+// An instant as people read it in `tz`: "Fri Dec 5 2025, 11:00 PM MST".
+const spokenFormatters = new Map();
+function spoken(t, tz) {
+  let f = spokenFormatters.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    spokenFormatters.set(tz, f);
+  }
+  const p = {};
+  for (const part of f.formatToParts(new Date(typeof t === 'string' ? Date.parse(t) : t))) p[part.type] = part.value;
+  return p.weekday + ' ' + p.month + ' ' + p.day + ' ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;
+}
+
 function unique(values) { return new Set(values).size === values.length; }
 function byId(list) { return new Map(list.map(x => [x.id, x])); }
 
@@ -119,5 +132,5 @@ function nextId(existing, prefix) {
 
 module.exports = {
   HOUR, DAY, fail, ms, copy, pad, validTimeZone, offsetMinutes, writtenOffset, isoAt, localDate, localMinutes, localToInstant,
-  validDate, addDays, floorHour, isLocalHour, hoursBetween, datesBetween, unique, byId, nextId,
+  validDate, addDays, floorHour, isLocalHour, hoursBetween, datesBetween, spoken, unique, byId, nextId,
 };

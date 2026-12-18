@@ -30,7 +30,7 @@ function fixture({ seed, now, binding, logging = false, deferStateSchema = false
   let requests = 0;
   const ctx = {
     app_id: APP, run_id: 'unit', role: 'agent',
-    virtual_now: now ?? require('../fixtures/clock.json').initial_time,
+    virtual_now: now ?? require('../fixtures/minimal.clock.json').initial_time,
     binding: structuredClone(binding ?? require('../fixtures/binding.json')),
   };
   const loadedAt = ctx.virtual_now;

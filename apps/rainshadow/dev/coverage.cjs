@@ -3,9 +3,10 @@
 // Reproducible date coverage of the full-window evaluation dataset.
 //   node dev/coverage.cjs          write datasets/full-window/coverage.{json,md}
 //   node dev/coverage.cjs --check  exit 1 if the committed reports differ from a fresh count
-// Reads only datasets/full-window/{seed.json,clock.json,dataset.json,sources/provenance.json}:
-// the records that tests/dataset.integration.cjs loads into the App with env.load_seed, and
-// whether each is real, mixed or synthetic (dev/dataset.cjs writes the provenance). Every timestamp is
+// Reads only datasets/full-window/{clocks.json,seeds/*.json}, contribution/dataset.json and evidence/data/labels.json:
+// the seeds that tests/dataset.integration.cjs loads into the App with env.load_seed, each at its own clock, and
+// whether each record is real, mixed or synthetic (dev/dataset.cjs writes the labels). A record held by several
+// seeds counts once; each seed counts up to its own clock. Every timestamp is
 // converted to a local date in America/Denver, the account's time zone (records of the Pacific
 // places are converted too). A forecast counts on the date it was issued and an alert message
 // on the date it was sent; the hours and days a forecast covers, an alert's onset and end and a
@@ -14,17 +15,39 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const { ms, localDate, addDays } = require('../src/util.cjs');
 const { alertStatus, watchStatus, noticeState } = require('../src/model.cjs');
 
-const DIR = path.resolve(__dirname, '../datasets/full-window');
+const DIR = path.resolve(__dirname, '../datasets/full-window'), APP = path.resolve(__dirname, '..');
 const TZ = 'America/Denver', START = '2025-01-01', END = '2026-12-31';
-const read = name => fs.readFileSync(path.join(DIR, name));
+const read = name => fs.readFileSync(path.join(DIR, name)), readApp = name => fs.readFileSync(path.join(APP, name));
+// The records of every seed, each up to its seed's clock, once.
+const KEYS = { zones: 'id', places: 'id', sources: 'id', issuances: 'id', observations: 'id', alerts: 'id', saved_places: 'place_id', acknowledgements: 'message_id', watches: 'id', notices: 'id', activity: 'seq' };
+const AT = { issuances: x => x.issued_at, observations: x => x.observed_at, alerts: x => x.messages[0].sent_at, acknowledgements: x => x.acknowledged_at, watches: x => x.created_at, notices: x => x.created_at, activity: x => x.at, saved_places: x => x.saved_at };
+function merged(clocks) {
+  const out = {}, seen = {};
+  for (const [file, clock] of Object.entries(clocks.clocks)) {
+    const seed = JSON.parse(read(file)), T = ms(clock);
+    for (const [list, key] of Object.entries(KEYS)) {
+      out[list] ??= []; seen[list] ??= new Map();
+      for (const x of seed[list]) {
+        if (AT[list] && ms(AT[list](x)) > T) continue;
+        const k = String(x[key]);
+        // A later seed holds the later state of the same record (a watch moved, an alert's later messages).
+        if (seen[list].has(k)) out[list][seen[list].get(k)] = x; else { seen[list].set(k, out[list].length); out[list].push(x); }
+      }
+    }
+  }
+  out.activity.sort((a, b) => a.seq - b.seq);
+  return out;
+}
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 function count() {
-  const seedBytes = read('seed.json'), data = JSON.parse(seedBytes), clock = JSON.parse(read('clock.json')).initial_time, dataset = JSON.parse(read('dataset.json'));
-  const prov = JSON.parse(read('sources/provenance.json')), P = prov.records;
-  // Real, mixed or synthetic: issuances, observations and alerts by their provenance record; the
-  // account's records (saved places, watches, acknowledgements) and the App's own (notices, activity) are synthetic.
-  const kind = (map, id) => (map[id] ? map[id].kind : 'synthetic'), alertOf = messageId => messageId.replace(/-m\d+$/, '');
+  const clocks = JSON.parse(read('clocks.json')), data = merged(clocks), dataset = JSON.parse(readApp('contribution/dataset.json'));
+  const clock = Object.values(clocks.clocks).sort((a, b) => ms(a) - ms(b)).at(-1), labels = JSON.parse(readApp('evidence/data/labels.json'));
+  const prov = JSON.parse(read('sources/provenance.json'));
+  // Real, mixed or synthetic: issuances, observations and alerts by their label (an alert message by its thread's);
+  // the account's records (saved places, watches, acknowledgements) and the App's own (notices, activity) are synthetic.
+  const P = { issuances: labels, observations: labels, alerts: labels };
+  const kind = (map, id) => (map[id] ? map[id].label : 'synthetic'), threadOf = new Map(data.alerts.flatMap(a => a.messages.map(m => [m.message_id, a.id]))), alertOf = id => threadOf.get(id);
   const T = ms(clock), kindOf = new Map(data.sources.map(s => [s.id, s.kind]));
   const dateOf = value => { const t = ms(value); return Number.isNaN(t) ? null : localDate(t, TZ); };
   const days = []; for (let d = START; d <= END; d = addDays(d, 1)) days.push(d);
@@ -99,17 +122,18 @@ function count() {
     all_sourced: (() => { const t = SOURCED.reduce((o, id) => { const x = report.families[id].provenance; o.real += x.real; o.mixed += x.mixed; o.synthetic += x.synthetic; return o; }, { real: 0, mixed: 0, synthetic: 0 }), n = t.real + t.mixed + t.synthetic; return { ...t, real_percent: share(t.real, n), real_or_mixed_percent: share(t.real + t.mixed, n) }; })(),
     account_and_app_families: ACCOUNT.map(id => ({ family: id, records: report.families[id].in_window, synthetic: report.families[id].provenance.synthetic })),
     real_records_until: prov.real_records_until,
-    note: 'Real: converted from NOAA/NWS or AirNow records (sources/provenance.json names each one). Mixed: Skyline Weather\'s issuances, real GFS MOS numbers with day words written from them. Synthetic: written by dev/dataset.cjs. The account\'s own records and the App\'s log of them are synthetic by design; records from ' + prov.real_records_until + ' on are synthetic because no source had them when the records were collected.',
+    note: 'Real: converted from National Weather Service products and station reports (the Iowa Environmental Mesonet archive) as published; evidence/data/labels.json names each record\'s source page and its SHA-256. Mixed: alert threads, whose CAP severity, urgency and certainty the archive does not keep (set from the event type, named per record), and AirNow forecasts, whose time of day AirNow does not publish. Synthetic: written by dev/dataset.cjs. The account\'s own records and the App\'s log of them are synthetic by design; records after ' + prov.real_records_until + ' are synthetic because no source had them when the records were collected.',
   };
   const by = (list, key) => Object.fromEntries(Object.entries(list.reduce((o, x) => (o[key(x)] = (o[key(x)] || 0) + 1, o), {})).sort(([a], [b]) => (a < b ? -1 : 1)));
   const json = {
     scope: 'Environment dataset coverage of the Rainshadow full-window evaluation dataset (datasets/full-window), as loaded by tests/dataset.integration.cjs. Not a Task history report.',
     dataset: {
       dataset_id: dataset.dataset_id, version: dataset.version, clock,
-      files: { 'seed.json': { bytes: seedBytes.length, sha256: sha(seedBytes) }, 'clock.json': { sha256: sha(read('clock.json')) }, 'dataset.json': { sha256: sha(read('dataset.json')) } },
+      default_seed: clocks.default, seeds: Object.keys(clocks.clocks).length,
+      files: { ...Object.fromEntries(Object.keys(clocks.clocks).map(f => [f, { bytes: read(f).length, sha256: sha(read(f)), clock: clocks.clocks[f] }])), 'clocks.json': { sha256: sha(read('clocks.json')) }, 'contribution/dataset.json': { sha256: sha(readApp('contribution/dataset.json')) }, 'evidence/data/labels.json': { sha256: sha(readApp('evidence/data/labels.json')) } },
       records: dataset.expected_counts.records, provenance: dataset.sources.map(s => ({ source_id: s.source_id, kind: s.kind, uri: s.uri, collected_at: s.collection?.collected_at ?? null, tool: s.generation?.tool ?? null, seed: s.generation?.seed ?? null })),
-      provenance_file: { path: 'sources/provenance.json', sha256: sha(read('sources/provenance.json')) },
-      record_ids: 'Stable IDs: issuances iss-<source>-<place>-<yyyymmdd>-<hh> and aq-<place>-<yyyymmdd>-10 (the fixture\'s detailed days keep iss-<source>-<place>-<n>), observations ob-<place>-<yyyymmdd>-<hh>, real alert threads al-<year>-<office>-<event>-<number> (the VTEC event) and synthetic ones al-<yyyymmdd>-<n>, with messages <thread>-m<n>, watches w-NNNN, notices ntc-NNNN, activity rows by seq.',
+      provenance_file: { path: 'sources/provenance.json', sha256: sha(read('sources/provenance.json')) }, labels_file: { path: 'evidence/data/labels.json', sha256: sha(readApp('evidence/data/labels.json')) },
+      record_ids: 'Stable IDs: issuances iss-<source>-<place>-<yyyymmddhhmm, UTC> and aq-<place>-<yyyymmdd>, observations ob-<place>-<yyyymmddhhmm, UTC>, real alert threads al-<year>-<office>-<phenomenon>-<significance>-<event number>[-<zone>] (the VTEC event) with messages <thread>-<yyyymmddhhmm, UTC>, synthetic ones al-<yyyymmdd>-<n>, watches w-NNNN, notices ntc-NNNN, activity rows by seq.',
     },
     time_zone: TZ, window: { start: START, end: END, days: days.length },
     method: 'Each record family has one authoritative date field. Timestamps (all with a UTC offset, Mountain or Pacific) are converted to a local date in ' + TZ + '. A record counts when its local date is in the window and it is not after the dataset clock; missing or unparseable dates are counted as invalid and listed. Distinct dates are counted per family and once globally (a date with several records or families counts once). Each family names the Agent tool that reads it; the activity log is read through Infra\'s env.snapshot.',
@@ -136,9 +160,9 @@ function markdown(json, data) {
   lines.push('# Rainshadow full-window dataset: date coverage', '');
   lines.push('Generated by `node dev/coverage.cjs` from the files below; `node dev/coverage.cjs --check` fails if this report is stale. ' + json.scope, '');
   const rs = json.real_share, pct = x => (x === null ? 'none' : x + ' %');
-  lines.push('- Dataset: `' + json.dataset.dataset_id + '` ' + json.dataset.version + ', ' + json.dataset.records + ' records from ' + json.dataset.provenance.map(p => '`' + p.source_id + '` (' + (p.collected_at ? 'collected ' + p.collected_at : p.kind + (p.seed !== null ? ', seed ' + p.seed : '')) + ')').join(', ') + '. Per-record sources: `sources/provenance.json` (sha256 `' + json.dataset.provenance_file.sha256 + '`).');
-  lines.push('- Real share of the records a source can cover (forecast issuances, observations, alert messages): **' + pct(rs.all_sourced.real_percent) + ' real**, ' + rs.all_sourced.mixed + ' mixed, ' + rs.all_sourced.synthetic + ' synthetic (real or mixed: ' + pct(rs.all_sourced.real_or_mixed_percent) + '). Forecasts, observations and alerts are real before ' + rs.real_records_until + ' (10 December 2026 in the Americas); the account\'s records and the App\'s log of them are synthetic.');
-  lines.push('- Files: `seed.json` ' + json.dataset.files['seed.json'].bytes + ' bytes, sha256 `' + json.dataset.files['seed.json'].sha256 + '`; `dataset.json` sha256 `' + json.dataset.files['dataset.json'].sha256 + '`; `clock.json` sha256 `' + json.dataset.files['clock.json'].sha256 + '`.');
+  lines.push('- Dataset: `' + json.dataset.dataset_id + '` ' + json.dataset.version + ', ' + json.dataset.records + ' records in the default seed, from ' + json.dataset.provenance.map(p => '`' + p.source_id + '` (' + (p.collected_at ? 'collected ' + p.collected_at : p.kind + (p.seed !== null ? ', seed ' + p.seed : '')) + ')').join(', ') + '. Per-record sources: `sources/provenance.json` (sha256 `' + json.dataset.provenance_file.sha256 + '`).');
+  lines.push('- Real share of the records a source can cover (forecast issuances, observations, alert messages): **' + pct(rs.all_sourced.real_percent) + ' real**, ' + rs.all_sourced.mixed + ' mixed, ' + rs.all_sourced.synthetic + ' synthetic (real or mixed: ' + pct(rs.all_sourced.real_or_mixed_percent) + '). Forecasts, observations and alerts are real before ' + rs.real_records_until + '; the account\'s records and the App\'s log of them are synthetic.');
+  lines.push('- Files: ' + json.dataset.seeds + ' seeds under `seeds/` (the default `' + json.dataset.default_seed + '`, ' + json.dataset.files[json.dataset.default_seed].bytes + ' bytes, sha256 `' + json.dataset.files[json.dataset.default_seed].sha256 + '`), each with its clock in `clocks.json`; the largest ' + Math.max(...Object.entries(json.dataset.files).filter(([k]) => k.startsWith('seeds/')).map(([, v]) => v.bytes)) + ' bytes. `contribution/dataset.json` sha256 `' + json.dataset.files['contribution/dataset.json'].sha256 + '`.');
   lines.push('- Dataset clock: ' + json.dataset.clock + '. Counting time zone: ' + json.time_zone + '. Window: ' + json.window.start + ' to ' + json.window.end + ' (' + json.window.days + ' days).');
   lines.push('- ' + json.dataset.record_ids, '');
   lines.push('## Method', '', json.method, '');
@@ -178,14 +202,15 @@ function markdown(json, data) {
   lines.push('- invalid or missing dates: ' + (json.invalid_or_missing_dates.length ? json.invalid_or_missing_dates.join(', ') : 'none'), '');
   lines.push('## Representative records', '');
   const brief = x => '```json\n' + JSON.stringify(x, null, 1).replace(/\n\s*/g, ' ') + '\n```';
-  const thread = data.alerts.find(x => x.messages.length >= 2 && x.messages.some(m => m.type === 'update')), watch = data.watches.find(w => w.updated_at), aq = data.issuances.find(i => i.id.startsWith('aq-marrow-2025'));
-  const weather = data.issuances.find(i => i.id.startsWith('iss-pfo-quill-2025')), notice = data.notices.find(n => n.kind === 'watch.triggered') || data.notices[0];
-  lines.push('A real alert thread with an update (sources: `sources/provenance.json`):', '', brief(thread), '');
+  const thread = data.alerts.find(x => x.messages.length >= 2 && x.messages.some(m => m.type === 'update')), watch = data.watches.find(w => w.updated_at), aq = data.issuances.find(i => i.id.startsWith('aq-oak-2026') && i.daily.some(d => d.aqi != null));
+  const weather = data.issuances.find(i => i.id.startsWith('iss-nws-granby-2026')), notice = data.notices.find(n => n.kind === 'watch.triggered') || data.notices[0];
+  const cut = m => ({ ...m, description: m.description && m.description.length > 300 ? m.description.slice(0, 300) + '…' : m.description, instruction: m.instruction ? '…' : undefined, areas: m.areas ? '…' : undefined });
+  lines.push('An alert thread with an update (its source pages and changed fields: `evidence/data/labels.json`; texts cut here):', '', brief({ ...thread, messages: thread.messages.slice(0, 2).map(cut) }), '');
   lines.push('A watch the account holder moved:', '', brief({ ...watch, evaluation: { status: watch.evaluation.status, evaluated_at: watch.evaluation.evaluated_at, cause: watch.evaluation.cause } }), '');
-  lines.push('A real air-quality forecast (the days AirNow forecast with an AQI number):', '', brief(aq), '');
-  lines.push('A real forecast-office issuance (first 3 of its 24 hourly rows, first 2 of its 5 daily rows; the words are the weather service\'s own, in its units):', '', brief({ ...weather, hourly: weather.hourly.slice(0, 3), daily: weather.daily.slice(0, 2) }), '');
+  lines.push('An air-quality forecast as AirNow published it (an index where the agency gave one):', '', brief(aq), '');
+  lines.push('A forecast-office issuance (first 3 of its hourly rows, first 2 of its daily rows; the values and words are the weather service\'s own, in its units):', '', brief({ ...weather, hourly: weather.hourly.slice(0, 3), daily: weather.daily.slice(0, 2) }), '');
   lines.push('A notice (wire copy omitted):', '', brief({ ...notice, wire: notice.wire ? '…' : undefined }), '');
-  lines.push('## Loading and queries', '', '`node tests/dataset.integration.cjs --runtime DIR` loads `seed.json` through the public runtime with `env.load_seed` and the dataset clock, then reads it back through the App\'s MCP tools: every place\'s issuances, alerts and the account\'s watches, notices and saved places, month by month against this report, the newest observation, and one write on the loaded data. Its report is in `docs/validation/rainshadow/`.', '');
+  lines.push('## Loading and queries', '', '`node tests/dataset.integration.cjs --runtime DIR` loads every seed through the public runtime with `env.load_seed` at its own clock, then reads it back through the App\'s MCP tools: every place\'s issuances, alerts and the account\'s watches, notices and saved places, month by month against this report, the newest observation, and one write on the loaded data. Its report is in `docs/validation/rainshadow/`.', '');
   return lines.join('\n') + '\n';
 }
 

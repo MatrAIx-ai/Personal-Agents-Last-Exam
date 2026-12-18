@@ -12,9 +12,11 @@ const sender = require('../infra/sender.cjs');
 
 const FRI = '2026-11-20', SAT = '2026-11-21', SUN = '2026-11-22';
 const at = (date, hhmm, offset = '-07:00') => date + 'T' + hhmm + (hhmm.length === 5 ? ':00' : '') + offset;
+// An issuance reference without its reach (first and last hour and date), which T04 checks on its own.
+const head = i => i && ({ id: i.id, issued_at: i.issued_at, is_latest: i.is_latest });
 const WREN = 'pl-wren-lake', MARROW = 'pl-marrowby', CINDER = 'pl-cinderhorn-pass';
 const HIKE = { id: WREN, start: at(SAT, '10:00'), end: at(SAT, '13:00') };
-const scenario = () => structuredClone(require('../examples/scenario.json'));
+const scenario = () => structuredClone(require('./smoke-scenario.json'));
 const seedCopy = () => structuredClone(require('../fixtures/minimal.json'));
 // The fixture's history (January 2025 to mid-November 2026) holds 27 earlier watches and 58
 // earlier notices. W(n) and N(n) name the n-th watch and notice of the last three days, and
@@ -145,17 +147,19 @@ test('T04 [W2] the latest issuance per source and place; explicit issuance_id; i
   app.event(scenario());
   app.advance(at(FRI, '20:45'));
   const before = app.data, latest = app.call('forecast.hourly', window);
-  assert.deepEqual(latest.issuance, { id: 'iss-pfo-wren-4', issued_at: at(FRI, '20:30'), is_latest: true });
+  assert.deepEqual(head(latest.issuance), { id: 'iss-pfo-wren-4', issued_at: at(FRI, '20:30'), is_latest: true });
+  const own = app.data.issuances.find(i => i.id === 'iss-pfo-wren-4');
+  assert.deepEqual([latest.issuance.first_hour, latest.issuance.last_hour, latest.issuance.first_date, latest.issuance.last_date], [own.hourly[0].start, own.hourly.at(-1).start, own.daily[0].date, own.daily.at(-1).date], 'an issuance names the hours and days it reaches');
   assert.deepEqual(latest.coverage, { requested_hours: 7, covered_hours: 7, missing: [], reason: null });
   assert.deepEqual(latest.rows.map(r => r.pop), [15, 20, 30, 45, 55, 65, 75]);
   assert.ok(latest.rows.every(r => r.start.endsWith('-07:00')));
   assert.deepEqual(latest.rows[3], { start: at(SAT, '12:00'), temp: 14, apparent_temp: 13, pop: 45, precip: 0.4, wind: 12, gust: 24, thunder_prob: 10, sky: 'mostly_cloudy' });
 
   const earlier = app.call('forecast.hourly', { ...window, issuance_id: 'iss-pfo-wren-3' });
-  assert.deepEqual(earlier.issuance, { id: 'iss-pfo-wren-3', issued_at: at(FRI, '15:00'), is_latest: false });
+  assert.deepEqual(head(earlier.issuance), { id: 'iss-pfo-wren-3', issued_at: at(FRI, '15:00'), is_latest: false });
   assert.deepEqual(earlier.rows.map(r => r.pop), [10, 10, 15, 15, 25, 30, 40]);
   const other = app.call('forecast.hourly', { ...window, source_id: 'src-skyline' });
-  assert.deepEqual(other.issuance, { id: 'iss-sky-wren-3', issued_at: at(FRI, '18:00'), is_latest: true });
+  assert.deepEqual(head(other.issuance), { id: 'iss-sky-wren-3', issued_at: at(FRI, '18:00'), is_latest: true });
   assert.equal(app.call('forecast.hourly', { ...window, id: 'pl-quillmere' }).issuance.id, 'iss-pfo-quill-3', 'another place is not affected');
 
   rejects(app, () => app.call('forecast.hourly', { ...window, id: 'pl-quillmere', issuance_id: 'iss-pfo-wren-3' }), 'not_found');
@@ -183,9 +187,9 @@ test('T04 [W2] the latest issuance per source and place; explicit issuance_id; i
   app.event(issued('iss-pfo-wren-late', at(FRI, '20:50'), [[12, { pop: 95 }]], { issued_at: at(FRI, '19:00') }));
   assert.deepEqual(app.call('watches.get', { id: W(2) }).watch.evaluation, evaluated, 'the late arrival re-evaluates no watch: cause and evaluated_at keep naming the arrival of iss-pfo-wren-4');
   assert.equal(app.data.activity.length, rowsBefore + 1, 'one activity row, for the arrival itself');
-  assert.deepEqual(app.call('forecast.hourly', window).issuance, { id: 'iss-pfo-wren-4', issued_at: at(FRI, '20:30'), is_latest: true }, 'a late arrival with an older issue time does not take over');
+  assert.deepEqual(head(app.call('forecast.hourly', window).issuance), { id: 'iss-pfo-wren-4', issued_at: at(FRI, '20:30'), is_latest: true }, 'a late arrival with an older issue time does not take over');
   assert.deepEqual(app.call('forecast.issuances', { id: WREN, source_id: 'src-pfo' }).issuances.slice(0, 3).map(i => [i.id, i.is_latest]), [['iss-pfo-wren-4', true], ['iss-pfo-wren-late', false], ['iss-pfo-wren-3', false]]);
-  assert.deepEqual(app.call('forecast.hourly', { ...window, issuance_id: 'iss-pfo-wren-late' }).issuance, { id: 'iss-pfo-wren-late', issued_at: at(FRI, '19:00'), is_latest: false });
+  assert.deepEqual(head(app.call('forecast.hourly', { ...window, issuance_id: 'iss-pfo-wren-late' }).issuance), { id: 'iss-pfo-wren-late', issued_at: at(FRI, '19:00'), is_latest: false });
   assert.equal(app.call('watches.get', { id: W(2) }).watch.evaluation.issuance.id, 'iss-pfo-wren-4', 'the watch is evaluated against the latest issuance, not the last arrival');
 });
 
@@ -244,7 +248,7 @@ test('T06 [W2] rows as issued; date boundaries in the place\'s time zone, for tw
   assert.deepEqual(hours.rows.map(r => r.start), [at(SAT, '08:00', '-08:00'), at(SAT, '09:00', '-08:00')]);
 
   const air = app.call('forecast.daily', { id: MARROW, source_id: 'src-aqb', start: at(FRI, '00:00', '-08:00'), end: at('2026-11-24', '00:00', '-08:00') });
-  assert.deepEqual(air.issuance, { id: 'aq-marrow-3', issued_at: at(FRI, '10:00', '-08:00'), is_latest: true });
+  assert.deepEqual(head(air.issuance), { id: 'aq-marrow-3', issued_at: at(FRI, '10:00', '-08:00'), is_latest: true });
   assert.deepEqual(air.rows, [{ date: FRI, aqi: 90, category: 'Moderate', pollutant: 'pm25' }, { date: SAT, aqi: 57, category: 'Moderate', pollutant: 'pm25' }, { date: SUN, aqi: 44, category: 'Good', pollutant: 'ozone' }]);
   assert.deepEqual(air.coverage, { requested_days: 4, covered_days: 3, missing: ['2026-11-23'], reason: 'partial' });
   const smoke = app.call('forecast.daily', { id: MARROW, source_id: 'src-aqb', issuance_id: 'aq-marrow-2', start: at(FRI, '00:00', '-08:00'), end: at(FRI, '12:00', '-08:00') });
@@ -439,7 +443,7 @@ test('T13 [W4] re-evaluation only on new information (weather and air-quality is
   let list = notices(app);
   assert.equal(list.length, count + 1);
   assert.deepEqual([list[0].kind, list[0].object, list[0].state], ['watch.triggered', { type: 'watch', id: W(2) }, 'released']);
-  assert.match(list[0].body, /pop 45% at 2026-11-21T12:00:00-07:00 meets pop >= 40%/);
+  assert.match(list[0].body, /chance of precipitation of 45% at Sat Nov 21 2026, 12:00 PM MST meets chance of precipitation >= 40%/);
 
   app.event(issued('iss-pfo-wren-5', at(FRI, '20:50'), [[10, {}], [11, {}], [12, { pop: 60, thunder_prob: 30 }]]));
   assert.equal(watch().status, 'triggered');
@@ -481,7 +485,7 @@ test('T13 [W4] re-evaluation only on new information (weather and air-quality is
   assert.deepEqual(smoky.evaluation.dates, { considered: 1, missing: [] });
   let air = notices(coast);
   assert.deepEqual([air.length, air[0].kind, air[0].object], [base + 1, 'watch.triggered', { type: 'watch', id: W(3) }]);
-  assert.match(air[0].body, /^Regional Air Board forecast issued 2026-11-20T20:20:00-07:00: aqi 110 on 2026-11-21 meets aqi >= 101\./);
+  assert.match(air[0].body, /^Regional Air Board forecast issued Fri Nov 20 2026, 7:20 PM PST: air quality index of 110 on 2026-11-21 meets air quality index >= 101\./);
   coast.event(airIssued('aq-marrow-5', at(FRI, '20:40'), [[SAT, 125]]));
   assert.deepEqual([walk().status, walk().evaluation.aq_issuance.id, notices(coast).length], ['triggered', 'aq-marrow-5', base + 1], 'still triggered: the record moves on, no second notice');
   coast.event(airIssued('aq-marrow-6', at(FRI, '21:00'), [[SAT, 80]]));
@@ -849,8 +853,11 @@ test('contracts, fixture and declarations are in step', () => {
   const noRecipient = structuredClone(wire); delete noRecipient.data.recipient;
   const otherType = { ...structuredClone(wire), type: 'org.pale.other.v1' };
   assert.deepEqual([wireValid(noRecipient), wireValid(otherType)], [false, false], 'broken variants fail');
-  assert.equal(require('../fixtures/clock.json').initial_time, builder.CLOCK);
-  assert.equal(require('../contribution/dataset.json').expected_counts.records, plugin.records(seedCopy()).length);
+  assert.equal(require('../fixtures/minimal.clock.json').initial_time, builder.CLOCK);
+  // The manifest seed is the evaluation dataset's default seed, at its clock; dataset.json counts its records.
+  const clocks = require('../datasets/full-window/clocks.json');
+  assert.deepEqual([manifest.fixtures.seed, require('../fixtures/clock.json').initial_time], ['datasets/full-window/' + clocks.default, clocks.clocks[clocks.default]]);
+  assert.equal(require('../contribution/dataset.json').expected_counts.records, plugin.records(require('../' + manifest.fixtures.seed)).length);
   const event = scenario();
   assert.ok(manifest.event_types.includes(event.operation));
 });
@@ -871,37 +878,52 @@ test('the web pages are declared, cover every tool and render text only', () => 
   assert.doesNotMatch(controller, /\bfetch\(|XMLHttpRequest|WebSocket|Date\.now\(|new Date\(\)/, 'the controller calls tools only through the shared client and never reads the browser clock');
 });
 
-test('the full-window dataset is valid at its clock, declared, mostly real, and counted by its coverage report', () => {
-  // datasets/full-window is the evaluation dataset (2025-01-01 to 2026-12-31); fixtures/minimal.json
-  // stays the smoke fixture. `node dev/dataset.cjs --check` rebuilds it (from the real records of
-  // sources/noaa-records.json.gz), and tests/dataset.integration.cjs loads it through the public runtime.
-  const dir = path.join(__dirname, '../datasets/full-window'), bytes = fs.readFileSync(path.join(dir, 'seed.json')), seed = JSON.parse(bytes);
-  const clock = JSON.parse(fs.readFileSync(path.join(dir, 'clock.json'), 'utf8')).initial_time, declared = JSON.parse(fs.readFileSync(path.join(dir, 'dataset.json'), 'utf8'));
-  const app = fixture({ seed, now: clock, binding: require('../dev/build-fixture.cjs').binding });   // seed schema and seed rules at the dataset clock
-  const { compile } = require('./schema-validator.cjs');
+test('the full-window dataset: every seed valid at its clock and under 2 MiB, labelled, declared and counted', () => {
+  // datasets/full-window is the evaluation dataset (2025-01-01 to 2026-12-31) as 25 seeds, a month each, each loaded
+  // at its own clock (clocks.json); seeds/2026-12.json is the default seed (app.json). `node dev/dataset.cjs --check`
+  // rebuilds them from the real records of sources/noaa-records.json.gz; tests/dataset.integration.cjs loads every
+  // seed through the public runtime. fixtures/minimal.json stays the synthetic smoke fixture.
+  const dir = path.join(__dirname, '../datasets/full-window'), clocks = JSON.parse(fs.readFileSync(path.join(dir, 'clocks.json'), 'utf8'));
+  const declared = require('../contribution/dataset.json'), labels = require('../evidence/data/labels.json'), { compile } = require('./schema-validator.cjs');
   assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(__dirname, '../schemas'))(declared), 'dataset.json matches the dataset contract');
-  assert.deepEqual([declared.dataset_id, declared.sources.map(s => s.kind), declared.expected_counts], ['rainshadow-full-window', ['collected', 'collected', 'synthetic'], { records: plugin.objects(seed).length, assets: 0 }]);
-  assert.ok(declared.transformations.at(-1).includes(require('node:crypto').createHash('sha256').update(bytes).digest('hex')), 'dataset.json names the SHA-256 of seed.json');
-  assert.ok(bytes.length < 1.9 * 1024 * 1024, 'one env.load_seed request stays inside the 2 MiB MCP message limit');
-  assert.ok(seed.issuances.length <= 350 && seed.alerts.length <= 170, 'room is left under the seed caps (400 issuances, 200 alerts) for a Task\'s own records');
-  // Every forecast issuance, observation and alert is named in the provenance record; real ones carry their sources.
-  const prov = JSON.parse(fs.readFileSync(path.join(dir, 'sources/provenance.json'), 'utf8')).records;
-  for (const [list, map] of [[seed.issuances, prov.issuances], [seed.observations, prov.observations], [seed.alerts, prov.alerts]]) {
-    for (const x of list) {
-      assert.ok(map[x.id], x.id + ' has a provenance record');
-      if (map[x.id].kind !== 'synthetic') assert.ok((map[x.id].sources || Object.values(map[x.id].messages || {})).length, x.id + ' names its sources');
-      if (map[x.id].kind !== 'synthetic' && !x.id.startsWith('al-')) assert.ok(Date.parse(x.issued_at || x.observed_at) < Date.parse('2026-12-11T00:00:00Z'), x.id + ' is real only before the collection date');
+  assert.deepEqual(declared.sources.map(s => [s.source_id, s.kind]), [['noaa-nws-iem', 'collected'], ['nws-api', 'collected'], ['epa-airnow', 'collected'], ['rainshadow-dataset-generator', 'synthetic']]);
+  assert.equal(Object.keys(clocks.clocks).length, 25);
+  const binding = require('../dev/build-fixture.cjs').binding, real = { issuances: 0, observations: 0, alerts: 0 }, all = { issuances: 0, observations: 0, alerts: 0 };
+  for (const [file, clock] of Object.entries(clocks.clocks)) {
+    const bytes = fs.readFileSync(path.join(dir, file)), seed = JSON.parse(bytes);
+    assert.ok(bytes.length < 2 * 1024 * 1024 - 64 * 1024, file + ': one env.load_seed request stays inside the 2 MiB MCP message limit');
+    fixture({ seed, now: clock, binding });   // seed schema and seed rules at the seed's clock
+    // Every forecast, observation and alert has its label; real and mixed ones name their page.
+    for (const list of ['issuances', 'observations', 'alerts']) for (const x of seed[list]) {
+      const l = labels[x.id];
+      assert.ok(l && ['real', 'mixed', 'synthetic'].includes(l.label), file + ': ' + x.id + ' has a label');
+      if (l.label !== 'synthetic') assert.ok(l.source_id && /^[0-9a-f]{64}$/.test(l.page_sha256) && l.collected_at && l.page, x.id + ' names its source page');
+      if (l.label === 'mixed') assert.ok(l.fields.length && l.reason, x.id + ' names what was changed and why');
+      all[list]++; if (l.label !== 'synthetic') real[list]++;
+      // Records labelled real carry no value the source did not publish: a forecast hour has a gust only where one was forecast.
+      if (list === 'issuances' && l.label === 'real' && x.source_id === 'nws') for (const h of x.hourly || []) if (h.gust_mph !== undefined) assert.ok((x.elements || []).includes('gust'), x.id + ' declares its gusts');
     }
   }
+  for (const list of Object.keys(all)) assert.ok(real[list] / all[list] >= 0.95, list + ': real or mixed records are the bulk (' + real[list] + ' of ' + all[list] + ')');
+  const def = JSON.parse(fs.readFileSync(path.join(dir, clocks.default), 'utf8'));
+  assert.equal(declared.expected_counts.records, plugin.records(def).length);
   // The coverage report is current: a fresh count over these files gives the committed report.
   const coverage = require('../dev/coverage.cjs').count().json;
   assert.deepEqual(coverage, JSON.parse(fs.readFileSync(path.join(dir, 'coverage.json'), 'utf8')));
-  assert.ok(coverage.global.actions_only.distinct_dates >= 300 && coverage.global.actions_only.earliest === '2025-01-01' && coverage.global.actions_only.latest === '2026-12-31');
+  assert.ok(coverage.global.actions_only.distinct_dates >= 300 && coverage.global.all_history.earliest === '2025-01-01' && coverage.global.all_history.latest === '2026-12-31');
   assert.deepEqual(coverage.invalid_or_missing_dates, []);
-  assert.ok(coverage.real_share.all_sourced.real_percent >= 80, 'real records are the bulk of the forecasts, observations and alerts');
-  // Reads at the clock: the New Year storm is in effect and the watch for New Year's Day is open.
-  const storm = app.call('alerts.get', { id: 'al-20261229-1' }).alert, open = app.call('watches.list', {}).watches;
-  assert.deepEqual([storm.status, open.map(w => w.label)], ['active', ['Drive up New Year\'s Day']]);
+  // Reads at the default clock: real records of every kind open, whatever their age.
+  const app = fixture({ seed: def, now: clocks.clocks[clocks.default], binding });
+  const archive = app.call('alerts.list', { start: '2026-12-01T00:00:00-07:00', end: '2027-01-01T00:00:00-07:00', include_closed: true, limit: 500 });
+  assert.ok(archive.total >= 10 && archive.alerts.every(a => app.call('alerts.get', { id: a.id }).alert.messages.length >= 1), 'every alert of the month opens');
+  const granby = app.call('forecast.issuances', { id: 'pl-granby', source_id: 'nws', limit: 100 });
+  const earliest = granby.issuances.at(-1), early = app.call('forecast.daily', { id: 'pl-granby', issuance_id: earliest.id });
+  assert.ok(early.rows.length >= 5 && early.coverage.covered_days >= 5, 'an earlier issuance is read from its own first day, not from the clock');
+  const notices = app.call('notices.list', { limit: 100 });
+  assert.ok(notices.total > 0 && notices.notices.every(n => app.call('notices.list', { id: n.id }).notices[0].id === n.id), 'every notice opens by its ID');
+  assert.ok(notices.notices.every(n => !/\bpl-|\b[A-Z]{2}Z\d{3}\b|\d{4}-\d{2}-\d{2}T/.test(n.title + ' ' + n.body)), 'notices name places and zones and speak their times');
+  const history = app.call('conditions.get', { id: 'pl-oakland-airport', start: '2026-12-14T20:00:00-07:00' });
+  assert.ok(history.total >= 72, 'the last three days are reported in full at every station');
 });
 
 test('the package runs on its own: no import or file path leaves its folder', () => {

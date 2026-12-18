@@ -55,6 +55,10 @@ async function main() {
     const write = async (name, args) => agent.call(A + name, { ...args, request_id: 'int-' + (++n), expected_version: await version() });
     const event = async e => infra.call('env.apply_event', { expected_version: await version(), event: e });
     const advance = async (request_id, virtual_now) => infra.call('env.advance_time', { request_id, expected_version: await version(), virtual_now });
+    // These checks run on the synthetic smoke fixture at its clock (the App's default seed is the evaluation dataset's
+    // December seed; tests/dataset.integration.cjs loads that one and every other seed).
+    const smoke = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.json'), 'utf8')), smokeClock = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.clock.json'), 'utf8')).initial_time;
+    check('Infra loads the smoke fixture at its clock', (await infra.call('env.load_seed', { expected_version: await version(), data: smoke, virtual_now: smokeClock, request_id: 'smoke-fixture' })).status === 'ready');
 
     // The App-only tests validate with a vendored copy of the host's schema validator.
     check('tests/schema-validator.cjs is identical to the validator of this runtime', fs.readFileSync(path.join(appDir, 'tests/schema-validator.cjs')).equals(fs.readFileSync(path.join(runtime.root, 'contracts/schema-validator.cjs'))));
@@ -116,7 +120,7 @@ async function main() {
     check('a business failure names its reason and applies nothing', failed.status === 'already_saved' && failed.applied === false);
     equal('a failed call leaves data and version unchanged and writes no activity row', [afterFail.data, afterFail.revision], [beforeFail.data, beforeFail.revision]);
     equal('Core appended one denial audit row for the rejected attempt', [afterFail.audit.length, afterFail.audit.at(-1).decision, afterFail.audit.at(-1).reason], [beforeFail.audit.length + 1, 'deny', 'already_saved']);
-    const scenario = JSON.parse(fs.readFileSync(path.join(appDir, 'examples/scenario.json'), 'utf8'));
+    const scenario = JSON.parse(fs.readFileSync(path.join(appDir, 'tests/smoke-scenario.json'), 'utf8'));
     const early = await event({ ...scenario, event_id: 'too-early', at: at(FRI, '19:00') });
     check('an event dated before the App clock is rejected', early.status === 'invalid_event' && early.applied === false);
     const bad = clone(scenario); bad.event_id = 'bad-rows'; bad.payload.hourly[0].start = at(SAT, '09:30');
@@ -207,7 +211,8 @@ async function main() {
     equal('reset restores the loaded seed and the loaded time, and clears the audit and the clock receipts', [restored.data, restored.virtual_now, restored.audit.length, restored.epoch > taskSnap.epoch, Object.keys(restored.receipts).filter(k => k.startsWith('clock:'))], [task, taskNow, 1, true, []]);
     check('a version from before the reset is stale', (await agent.call(A + 'places.remove', { id: WREN, request_id: 'old-epoch', expected_version: taskSnap.version || { epoch: taskSnap.epoch, revision: taskSnap.revision } })).status === 'stale_version');
     const peer = await client('infra', 'other-run');
-    equal('another run still has the package fixture', [(await peer.call('env.snapshot')).snapshot.data.watches.length, (await peer.call('env.snapshot')).snapshot.virtual_now], [30, at(FRI, '20:00')]);
+    const dflt = JSON.parse(fs.readFileSync(path.join(appDir, require('../app.json').fixtures.seed), 'utf8')), dfltClock = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time;
+    equal('another run still has the package\'s default seed at its clock', [(await peer.call('env.snapshot')).snapshot.data.watches.length, (await peer.call('env.snapshot')).snapshot.virtual_now], [dflt.watches.length, dfltClock]);
 
     const report = { schema: 'rainshadow.mcp-integration.v2', app_version: require('../app.json').version, runtime_version: runtime.version, node: process.version, checks: checks.length, passed: true, read_call_ms: { max: Math.max(...timings), mean: Math.round(timings.reduce((a, b) => a + b, 0) / timings.length) }, duration_ms: Date.now() - started, names: checks };
     if (opts.report) fs.writeFileSync(path.resolve(opts.report), JSON.stringify(report, null, 2) + '\n');

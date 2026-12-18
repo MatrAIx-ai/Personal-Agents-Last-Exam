@@ -2,7 +2,7 @@
 // Record consistency, object IDs and the statuses that are derived from stored records
 // and the supplied time. Core owns persistence, versions and policy.
 const { fail, ms, unique, byId, validTimeZone, validDate, isLocalHour } = require('./util.cjs');
-const { VARIABLES } = require('./units.cjs');
+const { VARIABLES, FIELDS, valueIn } = require('./units.cjs');
 
 // ---- lookups --------------------------------------------------------------
 function index(data) {
@@ -48,6 +48,9 @@ function watchStatus(watch, now) {
 const noticeState = (notice, now) => (ms(notice.release_at) > now ? 'held' : 'released');
 
 // ---- seed / state validation ------------------------------------------------------------------
+// A value is stored once, in the unit its source published it in.
+const twice = row => Object.values(FIELDS).some(q => Object.keys(q.fields).filter(f => row[f] !== undefined).length > 1);
+
 function validateSeed(ctx, data) {
   const bad = message => fail('invalid_seed', message);
   const person = ctx.binding.people.some(p => p.person_id === data.owner_person_id);
@@ -80,10 +83,13 @@ function validateSeed(ctx, data) {
       if (t <= previous) bad('Issuance ' + i.id + ': hourly rows must be in ascending order without repeats.');
       previous = t;
     }
+    for (const row of hourly) if (twice(row)) bad('Issuance ' + i.id + ': an hourly row gives one quantity in two units.');
     let day = '';
     for (const row of daily) {
       if (!validDate(row.date) || row.date <= day) bad('Issuance ' + i.id + ': daily rows need valid dates in ascending order without repeats.');
-      if ('high_c' in row && row.high_c < row.low_c) bad('Issuance ' + i.id + ': daily high is below the low.');
+      if (twice(row)) bad('Issuance ' + i.id + ': a daily row gives one quantity in two units.');
+      const high = valueIn(row, 'high', 'C'), low = valueIn(row, 'low', 'C');
+      if (high !== null && low !== null && high < low - 1e-9) bad('Issuance ' + i.id + ': daily high is below the low.');
       day = row.date;
     }
   }
@@ -93,6 +99,7 @@ function validateSeed(ctx, data) {
     if (!ix.sources.has(o.source_id) || !ix.places.has(o.place_id)) bad('Observation ' + o.id + ' names an unknown source or place.');
     const key = o.source_id + '|' + o.place_id + '|' + ms(o.observed_at);
     if (observed.has(key)) bad('Observation ' + o.id + ' repeats a source, place and observation time.');
+    if (twice(o)) bad('Observation ' + o.id + ' gives one quantity in two units.');
     observed.add(key);
   }
 

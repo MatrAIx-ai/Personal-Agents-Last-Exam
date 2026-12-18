@@ -29,8 +29,7 @@ const handlers = {
     notLater(p.issued_at, T, 'issued_at');
     newId(data, p.issuance_id);
     const issuance = { id: p.issuance_id, source_id: source.id, place_id: place.id, issued_at: p.issued_at };
-    if (p.hourly !== undefined) issuance.hourly = p.hourly;
-    if (p.daily !== undefined) issuance.daily = p.daily;
+    for (const key of ['products', 'elements', 'hourly', 'daily']) if (p[key] !== undefined) issuance[key] = p[key];
     data.issuances.push(issuance);
     record(data, { at: event.at, actor: 'event', action: 'forecast.issued', object_id: issuance.id, event_id: event.event_id });
     // Only an issuance that becomes the latest of its source for the place is new information

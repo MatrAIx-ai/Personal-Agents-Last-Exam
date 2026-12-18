@@ -1,13 +1,15 @@
 'use strict';
 // W2: forecast evidence. Every read names the issuance it used; rows are returned as
 // issued, coverage lists what the issuance does not contain, and nothing is interpolated
-// or taken from another source.
-const { HOUR, DAY, fail, ms, isoAt, floorHour, hoursBetween, datesBetween } = require('./util.cjs');
+// or taken from another source. A row carries only what its source published: a forecast
+// without gusts has no gust, a 12-hour chance says it covers 12 hours.
+const { HOUR, DAY, fail, ms, isoAt, floorHour, hoursBetween, datesBetween, localToInstant } = require('./util.cjs');
 const { index, issuancesOf } = require('./model.cjs');
-const { UNIT_NAMES, shown, aqiCategory } = require('./units.cjs');
+const { UNIT_NAMES, shownOf, aqiCategory } = require('./units.cjs');
 const { placeRef, sourceRef, needPlace, needSource } = require('./places.cjs');
 
 const MAX_WINDOW = 10 * DAY;
+const MAX_HISTORY = 800 * DAY;
 
 function page(args, fallback) {
   if (args.cursor !== undefined && !/^\d{1,6}$/.test(args.cursor)) fail('invalid_arguments', 'cursor must be a next_cursor value from an earlier page.');
@@ -15,13 +17,22 @@ function page(args, fallback) {
 }
 const nextCursor = (offset, limit, total) => (offset + limit < total ? String(offset + limit) : null);
 
-function window(args, tz, now, defaultLength) {
+function window(args, tz, now, defaultLength, longest = MAX_WINDOW) {
   const start = args.start === undefined ? floorHour(now, tz) : ms(args.start);
   const end = args.end === undefined ? start + defaultLength : ms(args.end);
   if (start >= end) fail('invalid_window', 'start must be before end.');
-  if (end - start > MAX_WINDOW) fail('invalid_window', 'A window can cover at most 10 days.');
+  if (end - start > longest) fail('invalid_window', 'A window can cover at most ' + Math.round(longest / DAY) + ' days.');
   return { start, end };
 }
+
+// What an issuance says about itself: when, from which products, which elements it forecasts and the hours and
+// days it reaches.
+const issuanceRef = (i, latest) => ({
+  id: i.id, issued_at: i.issued_at, is_latest: i.id === latest.id,
+  ...(i.products ? { products: i.products } : {}), ...(i.elements ? { elements: i.elements } : {}),
+  ...(i.hourly?.length ? { first_hour: i.hourly[0].start, last_hour: i.hourly[i.hourly.length - 1].start } : {}),
+  ...(i.daily?.length ? { first_date: i.daily[0].date, last_date: i.daily[i.daily.length - 1].date } : {}),
+});
 
 // The issuance a read uses: an explicit one for this place, or the latest of the source.
 function pick(data, ix, place, args) {
@@ -34,7 +45,16 @@ function pick(data, ix, place, args) {
   }
   const latest = issuancesOf(data, place.id, source.id)[0] ?? null;
   issuance = issuance ?? latest;
-  return { source, issuance, ref: issuance ? { id: issuance.id, issued_at: issuance.issued_at, is_latest: issuance.id === latest.id } : null };
+  return { source, issuance, ref: issuance ? issuanceRef(issuance, latest) : null };
+}
+
+// The span an issuance's rows reach: from its first hour (or day) to the end of its last.
+function reach(i, tz) {
+  const hourly = i.hourly ?? [], daily = i.daily ?? [];
+  return {
+    hourly: hourly.length ? { count: hourly.length, start: hourly[0].start, end: isoAt(ms(hourly[hourly.length - 1].start) + HOUR, tz) } : null,
+    daily: daily.length ? { count: daily.length, start_date: daily[0].date, end_date: daily[daily.length - 1].date } : null,
+  };
 }
 
 function issuances(ctx, data, args) {
@@ -47,47 +67,68 @@ function issuances(ctx, data, args) {
   for (const source of data.sources) { const first = issuancesOf(data, place.id, source.id)[0]; if (first) latest.set(source.id, first.id); }
   return {
     place: placeRef(place),
-    issuances: all.slice(offset, offset + limit).map(i => {
-      const hourly = i.hourly ?? [], daily = i.daily ?? [];
-      return {
-        id: i.id, source_id: i.source_id, kind: ix.sources.get(i.source_id).kind, issued_at: i.issued_at, is_latest: latest.get(i.source_id) === i.id,
-        hourly: hourly.length ? { count: hourly.length, start: hourly[0].start, end: isoAt(ms(hourly[hourly.length - 1].start) + HOUR, tz) } : null,
-        daily: daily.length ? { count: daily.length, start_date: daily[0].date, end_date: daily[daily.length - 1].date } : null,
-      };
-    }),
+    issuances: all.slice(offset, offset + limit).map(i => ({
+      id: i.id, source_id: i.source_id, kind: ix.sources.get(i.source_id).kind, issued_at: i.issued_at, is_latest: latest.get(i.source_id) === i.id,
+      ...reach(i, tz), ...(i.products ? { products: i.products } : {}),
+    })),
+    total: all.length,
     next_cursor: nextCursor(offset, limit, all.length),
   };
 }
 
+// One hourly row in the account's units, with only the fields its source published.
+function hourOut(r, units) {
+  const out = { start: r.start };
+  for (const q of ['temp', 'apparent_temp', 'dewpoint', 'wind_chill', 'heat_index']) { const v = shownOf(r, q, units); if (v !== undefined) out[q] = v; }
+  if (r.humidity != null) out.humidity = r.humidity;
+  const wind = shownOf(r, 'wind', units), gust = shownOf(r, 'gust', units), precip = shownOf(r, 'precip', units);
+  if (wind !== undefined) out.wind = wind;
+  for (const k of ['wind_dir', 'wind_from', 'wind_char']) if (r[k] != null) out[k] = r[k];
+  if (gust !== undefined) out.gust = gust;
+  if (r.pop != null) { out.pop = r.pop; if (r.pop_hours) out.pop_hours = r.pop_hours; }
+  if (precip !== undefined) { out.precip = precip; if (r.precip_hours) out.precip_hours = r.precip_hours; }
+  if (r.thunder_prob != null) { out.thunder_prob = r.thunder_prob; if (r.thunder_hours) out.thunder_hours = r.thunder_hours; }
+  out.sky = r.sky;
+  for (const k of ['sky_cover', 'clouds', 'wx']) if (r[k] != null) out[k] = r[k];
+  return out;
+}
+
 function hourly(ctx, data, args) {
   const ix = index(data), now = ms(ctx.virtual_now), place = needPlace(ix, args.id), tz = place.timezone;
-  const { start, end } = window(args, tz, now, 24 * HOUR), { offset, limit } = page(args, 48);
   const { source, issuance, ref } = pick(data, ix, place, args), units = data.preferences.units;
+  // Without a start, an earlier issuance is read from its own first hour, the latest from now.
+  const from = args.start === undefined && issuance && ref && !ref.is_latest && issuance.hourly?.length ? { ...args, start: issuance.hourly[0].start } : args;
+  const { start, end } = window(from, tz, now, 24 * HOUR), { offset, limit } = page(args, 48);
   const hours = hoursBetween(start, end, tz);
   const rows = new Map(((issuance && issuance.hourly) ?? []).map(r => [ms(r.start), r]));
   const covered = hours.filter(h => rows.has(h)), missing = hours.filter(h => !rows.has(h));
   const reason = !issuance ? 'no_issuance' : source.kind === 'air_quality' ? 'no_hourly_product' : !covered.length ? 'outside_issuance' : missing.length ? 'partial' : null;
   return {
     place: placeRef(place), source: sourceRef(source), issuance: ref, units: UNIT_NAMES[units], start: isoAt(start, tz), end: isoAt(end, tz),
-    rows: covered.slice(offset, offset + limit).map(h => {
-      const r = rows.get(h);
-      return {
-        start: r.start, temp: shown('temperature', r.temp_c, units), apparent_temp: shown('temperature', r.apparent_temp_c, units), pop: r.pop,
-        precip: shown('precipitation', r.precip_mm, units), wind: shown('wind', r.wind_kph, units), gust: shown('wind', r.gust_kph, units),
-        thunder_prob: r.thunder_prob, sky: r.sky,
-        ...(r.dewpoint_c != null ? { dewpoint: shown('temperature', r.dewpoint_c, units) } : {}),
-        ...(r.humidity != null ? { humidity: r.humidity } : {}), ...(r.sky_cover != null ? { sky_cover: r.sky_cover } : {}), ...(r.wind_dir != null ? { wind_dir: r.wind_dir } : {}),
-      };
-    }),
+    rows: covered.slice(offset, offset + limit).map(h => hourOut(rows.get(h), units)),
     coverage: { requested_hours: hours.length, covered_hours: covered.length, missing: missing.map(h => isoAt(h, tz)), reason },
     next_cursor: nextCursor(offset, limit, covered.length),
   };
 }
 
+function dayOut(r, units) {
+  const out = { date: r.date };
+  for (const k of ['day_name', 'headline', 'summary', 'night_name', 'night_headline', 'night_summary']) if (r[k] != null) out[k] = r[k];
+  const high = shownOf(r, 'high', units), low = shownOf(r, 'low', units);
+  if (high !== undefined) out.high = high;
+  if (low !== undefined) out.low = low;
+  if (r.pop_day != null) out.pop_day = r.pop_day;
+  if (r.pop_night != null) out.pop_night = r.pop_night;
+  return out;
+}
+
 function daily(ctx, data, args) {
   const ix = index(data), now = ms(ctx.virtual_now), place = needPlace(ix, args.id), tz = place.timezone;
-  const { start, end } = window(args, tz, now, 7 * DAY);
   const { source, issuance, ref } = pick(data, ix, place, args), units = data.preferences.units;
+  // Without a start, an earlier issuance is read from its own first day, the latest from today.
+  const first = issuance?.daily?.[0]?.date;
+  const from = args.start === undefined && ref && !ref.is_latest && first ? { ...args, start: isoAt(localToInstant(first, '00:00', tz), tz) } : args;
+  const { start, end } = window(from, tz, now, 7 * DAY);
   const dates = datesBetween(start, end, tz);
   const rows = new Map(((issuance && issuance.daily) ?? []).map(r => [r.date, r]));
   const covered = dates.filter(d => rows.has(d)), missing = dates.filter(d => !rows.has(d));
@@ -97,29 +138,40 @@ function daily(ctx, data, args) {
     rows: covered.map(d => {
       const r = rows.get(d);
       if (source.kind === 'air_quality') return { date: r.date, aqi: r.aqi, category: aqiCategory(r.aqi), pollutant: r.pollutant ?? null };
-      return {
-        date: r.date, headline: r.headline, summary: r.summary, high: shown('temperature', r.high_c, units), low: shown('temperature', r.low_c, units),
-        pop_day: r.pop_day, pop_night: r.pop_night,
-        ...(r.night_headline ? { night_headline: r.night_headline } : {}), ...(r.night_summary ? { night_summary: r.night_summary } : {}),
-      };
+      return dayOut(r, units);
     }),
     coverage: { requested_days: dates.length, covered_days: covered.length, missing, reason },
   };
 }
 
-function conditions(ctx, data, args) {
-  const ix = index(data), now = ms(ctx.virtual_now), place = needPlace(ix, args.id), units = data.preferences.units;
-  if (args.source_id !== undefined) needSource(ix, data, args.source_id);
-  const newest = data.observations.filter(o => o.place_id === place.id && (args.source_id === undefined || o.source_id === args.source_id))
-    .reduce((best, o) => (!best || ms(o.observed_at) > ms(best.observed_at) || (ms(o.observed_at) === ms(best.observed_at) && o.id > best.id) ? o : best), null);
-  return {
-    place: placeRef(place), units: UNIT_NAMES[units],
-    observation: newest && {
-      id: newest.id, source_id: newest.source_id, observed_at: newest.observed_at, age_minutes: Math.max(0, Math.floor((now - ms(newest.observed_at)) / 60000)),
-      temp: shown('temperature', newest.temp_c, units), wind: shown('wind', newest.wind_kph, units), gust: shown('wind', newest.gust_kph, units),
-      conditions: newest.conditions, humidity: newest.humidity ?? null,
-    },
-  };
+// One observation in the account's units, with what its report published.
+function observationOut(o, now, units) {
+  const out = { id: o.id, source_id: o.source_id, observed_at: o.observed_at, age_minutes: Math.max(0, Math.floor((now - ms(o.observed_at)) / 60000)) };
+  for (const q of ['temp', 'dewpoint', 'wind', 'gust', 'max_6h', 'min_6h', 'precip', 'precip_3h', 'precip_6h']) { const v = shownOf(o, q, units); if (v !== undefined) out[q] = v; }
+  out.conditions = o.conditions;
+  out.humidity = o.humidity ?? null;
+  for (const k of ['wind_dir', 'wind_variable', 'visibility_mi', 'altimeter_inhg', 'pressure_mb', 'sky', 'weather', 'station', 'report_type', 'metar']) if (o[k] != null) out[k] = o[k];
+  return out;
 }
 
-module.exports = { issuances, hourly, daily, conditions };
+// The newest observation for a place and, when a window is given, the observations in it,
+// newest first, a page at a time (as a weather service's three-day history lists them).
+function conditions(ctx, data, args) {
+  const ix = index(data), now = ms(ctx.virtual_now), place = needPlace(ix, args.id), units = data.preferences.units, tz = place.timezone;
+  if (args.source_id !== undefined) needSource(ix, data, args.source_id);
+  const mine = data.observations.filter(o => o.place_id === place.id && (args.source_id === undefined || o.source_id === args.source_id));
+  const newest = mine.reduce((best, o) => (!best || ms(o.observed_at) > ms(best.observed_at) || (ms(o.observed_at) === ms(best.observed_at) && o.id > best.id) ? o : best), null);
+  // The place in full, with the station that reports for it.
+  const out = { place: { ...place }, units: UNIT_NAMES[units], observation: newest && observationOut(newest, now, units) };
+  if (args.start !== undefined || args.end !== undefined) {
+    const end = args.end === undefined ? now + 1 : ms(args.end), start = args.start === undefined ? end - 3 * DAY : ms(args.start);
+    if (start >= end) fail('invalid_window', 'start must be before end.');
+    if (end - start > MAX_HISTORY) fail('invalid_window', 'A history window can cover at most ' + Math.round(MAX_HISTORY / DAY) + ' days.');
+    const { offset, limit } = page(args, 72);
+    const list = mine.filter(o => ms(o.observed_at) >= start && ms(o.observed_at) < end).sort((a, b) => ms(b.observed_at) - ms(a.observed_at) || (a.id < b.id ? 1 : -1));
+    Object.assign(out, { start: isoAt(start, tz), end: isoAt(end, tz), observations: list.slice(offset, offset + limit).map(o => observationOut(o, now, units)), total: list.length, next_cursor: nextCursor(offset, limit, list.length) });
+  }
+  return out;
+}
+
+module.exports = { issuances, hourly, daily, conditions, hourOut };

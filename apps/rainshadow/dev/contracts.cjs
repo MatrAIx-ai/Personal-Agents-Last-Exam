@@ -39,38 +39,75 @@ const obj = (properties, required = Object.keys(properties)) => ({ type: 'object
 const arr = (items, extra = {}) => ({ type: 'array', items, ...extra });
 const nullable = schema => ({ anyOf: [{ type: 'null' }, schema] });
 const describe = (schema, description) => ({ ...schema, description });
+const NUM = { type: 'number' };
 
 // ---- stored records (seed / state data) -------------------------------------
-const zone = obj({ id, name: str(1, 120) });
-const place = obj({ id, name: str(1, 120), region: str(1, 120), timezone: str(1, 64), zone_ids: arr(id, { minItems: 1, maxItems: 8, uniqueItems: true }) });
+const zone = obj({ id, name: str(1, 300), type: en('public', 'fire'), office: str(1, 120), timezone: str(1, 60) }, ['id', 'name']);
+// A forecast point and, when its source names them, its position, its forecast office and the station whose reports
+// are its current conditions.
+const station = obj({ id: str(1, 8), name: str(1, 120), lat: num(-90, 90), lon: num(-180, 180), elevation_m: num(-500, 9000) }, ['id', 'name']);
+const PLACE_REQUIRED = ['id', 'name', 'region', 'timezone', 'zone_ids'];
+const place = obj({
+  id, name: str(1, 120), region: str(1, 120), timezone: str(1, 64), zone_ids: arr(id, { minItems: 1, maxItems: 8, uniqueItems: true }),
+  lat: num(-90, 90), lon: num(-180, 180), elevation_ft: num(-1500, 30000), office: str(1, 120), station,
+}, PLACE_REQUIRED);
 const source = obj({ id, name: str(1, 120), kind: en('weather', 'air_quality') });
-// An hour of a forecast. Dew point, relative humidity, sky cover and wind direction (degrees from which it blows) are
-// optional: the weather service's point forecasts carry them and its hourly graph draws them; older issuances may not.
-const HOUR_REQUIRED = ['start', 'temp_c', 'apparent_temp_c', 'pop', 'precip_mm', 'wind_kph', 'gust_kph', 'thunder_prob', 'sky'];
-const hourlyRow = obj({
-  start: ts, temp_c: num(-90, 60), apparent_temp_c: num(-110, 70), pop: num(0, 100), precip_mm: num(0, 500),
-  wind_kph: num(0, 400), gust_kph: num(0, 500), thunder_prob: num(0, 100), sky: en(...SKY),
-  dewpoint_c: num(-90, 40), humidity: num(0, 100), sky_cover: num(0, 100), wind_dir: num(0, 360),
-}, HOUR_REQUIRED);
-// A day of a forecast: the day period's headline and words, and optionally the night's, as a forecast office writes
-// its periods (Friday, Friday Night).
-const DAY_REQUIRED = ['date', 'headline', 'summary', 'high_c', 'low_c', 'pop_day', 'pop_night'];
-const dailyWeather = obj({ date, headline: str(1, 160), summary: str(1, 600), high_c: num(-90, 60), low_c: num(-90, 60), pop_day: num(0, 100), pop_night: num(0, 100),
-  night_headline: str(1, 160), night_summary: str(1, 600) }, DAY_REQUIRED);
+// Values keep the unit their source published them in, named by the field's suffix (temp_f or temp_c, wind_mph, wind_kt
+// or wind_kph, precip_in or precip_mm); one unit per quantity. A row carries only what the source published.
+const temp = (c, f) => ({ [c.replace('*', 'c')]: num(-90, 60), [c.replace('*', 'f')]: num(-130, 140), ...(f || {}) });
+const oneTemperature = [{ required: ['temp_c'] }, { required: ['temp_f'] }];
+const speed = base => ({ [base + '_kph']: num(0, 500), [base + '_mph']: num(0, 320), [base + '_kt']: num(0, 270) });
+const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const code = describe({ type: 'string', pattern: '^[A-Z+]{1,3}$' }, 'A category as the source writes it.');
+// An hour of a forecast. pop and precip cover pop_hours and precip_hours hours that contain the row when the source
+// publishes them for a period (a 12-hour chance), one hour otherwise; thunder_prob likewise. clouds and wx are the
+// source's own codes (cloud cover, and the chance categories of each weather type); sky is the cloud cover in the
+// App's words.
+const hourlyRow = {
+  ...obj({
+    start: ts, sky: en(...SKY), ...temp('temp_*'), apparent_temp_c: num(-110, 70), apparent_temp_f: num(-166, 158),
+    dewpoint_c: num(-90, 40), dewpoint_f: num(-130, 104), wind_chill_c: num(-110, 60), wind_chill_f: num(-166, 140), heat_index_c: num(-90, 80), heat_index_f: num(-130, 176),
+    humidity: num(0, 110), ...speed('wind'), wind_dir: num(0, 360), wind_from: en(...COMPASS), wind_char: en('LT', 'GN', 'BZ', 'WY', 'VW', 'SD', 'HF'), ...speed('gust'),
+    pop: num(0, 100), pop_hours: int(1, 24), precip_mm: num(0, 500), precip_in: num(0, 20), precip_hours: int(1, 24),
+    thunder_prob: num(0, 100), thunder_hours: int(1, 24), sky_cover: num(0, 100), clouds: en('CL', 'FW', 'SC', 'B1', 'B2', 'BK', 'OV'),
+    wx: obj({ rain: code, rain_showers: code, snow: code, snow_showers: code, tstms: code, drizzle: code, freezing_rain: code, freezing_drizzle: code, sleet: code, obvis: code, precip_type: code }, []),
+  }, ['start', 'sky']),
+  anyOf: oneTemperature,
+};
+// A day of a forecast: the day period's name, headline and words, and optionally the night's, as a forecast office
+// writes its periods (WEDNESDAY, WEDNESDAY NIGHT), with the high, the low and the 12-hour chances when published.
+const dailyWeather = obj({
+  date, day_name: str(1, 60), headline: str(1, 160), summary: str(1, 1200), night_name: str(1, 60), night_headline: str(1, 160), night_summary: str(1, 1200),
+  high_c: num(-90, 60), high_f: num(-130, 140), low_c: num(-90, 60), low_f: num(-130, 140), pop_day: num(0, 100), pop_night: num(0, 100),
+}, ['date']);
 const dailyAir = obj({ date, aqi: int(0, 500), pollutant: en(...POLLUTANT) }, ['date', 'aqi']);
+// The products an issuance was read from, as their source names and dates them.
+const product = obj({ id: str(1, 120), title: str(1, 120), issued_at: ts, issuer: str(1, 160) }, ['title']);
+const ELEMENT = ['temp', 'dewpoint', 'humidity', 'apparent_temp', 'wind_chill', 'heat_index', 'wind', 'gust', 'pop', 'precip', 'thunder', 'sky'];
 const issuance = obj({
-  id, source_id: id, place_id: id, issued_at: ts,
+  id, source_id: id, place_id: id, issued_at: ts, products: arr(product, { minItems: 1, maxItems: 8 }), elements: arr(en(...ELEMENT), { uniqueItems: true }),
   hourly: arr(hourlyRow, { maxItems: 240 }),
   daily: arr({ anyOf: [dailyWeather, dailyAir] }, { maxItems: 16 }),
 }, ['id', 'source_id', 'place_id', 'issued_at']);
-const observation = obj({
-  id, place_id: id, source_id: id, observed_at: ts, temp_c: num(-90, 60), wind_kph: num(0, 400), gust_kph: num(0, 500),
-  conditions: en(...SKY), humidity: num(0, 100),
-}, ['id', 'place_id', 'source_id', 'observed_at', 'temp_c', 'wind_kph', 'gust_kph', 'conditions']);
+// A station's report, with the values it published (a METAR gives degrees C, knots, statute miles and inches of mercury),
+// the report itself, and conditions, its weather and sky in the App's words.
+const skyLayer = obj({ cover: en('SKC', 'CLR', 'FEW', 'SCT', 'BKN', 'OVC', 'VV', 'NSC', 'NCD'), base_ft: int(0, 100000) }, ['cover']);
+const OBSERVED = {
+  ...temp('temp_*'), dewpoint_c: num(-90, 40), dewpoint_f: num(-130, 104), humidity: num(0, 100), ...speed('wind'), wind_dir: num(0, 360), wind_variable: bool, ...speed('gust'),
+  visibility_mi: num(0, 100), altimeter_inhg: num(25, 35), pressure_mb: num(850, 1100), sky: arr(skyLayer, { maxItems: 6 }), weather: str(1, 60),
+  max_6h_c: num(-90, 60), max_6h_f: num(-130, 140), min_6h_c: num(-90, 60), min_6h_f: num(-130, 140),
+  precip_in: num(0, 20), precip_mm: num(0, 500), precip_3h_in: num(0, 30), precip_3h_mm: num(0, 750), precip_6h_in: num(0, 40), precip_6h_mm: num(0, 1000),
+  station: str(1, 8), report_type: en('routine', 'special'), metar: str(1, 400),
+};
+const observation = { ...obj({ id, place_id: id, source_id: id, observed_at: ts, conditions: en(...SKY), ...OBSERVED }, ['id', 'place_id', 'source_id', 'observed_at', 'conditions']), anyOf: oneTemperature };
+// An alert message: one product of the event. Its headline, description (what, where, when, impacts) and instruction
+// (the precautionary actions) are the product's own words; title, office, issued and areas are the product's header lines
+// as written, and action and vtec its VTEC action and code.
 const alertMessage = obj({
   message_id: id, type: en('alert', 'update', 'cancel'), sent_at: ts, event: str(1, 120), severity: en(...SEVERITY),
-  urgency: en(...URGENCY), certainty: en(...CERTAINTY), onset: ts, ends: ts, headline: str(1, 200), description: str(1, 4000),
-  instruction: str(1, 2000),
+  urgency: en(...URGENCY), certainty: en(...CERTAINTY), onset: ts, ends: ts, headline: str(1, 300), description: str(1, 8000),
+  instruction: str(1, 4000), product_id: str(1, 120), action: en('NEW', 'CON', 'EXT', 'EXA', 'EXB', 'UPG', 'CAN', 'EXP', 'COR', 'ROU'), vtec: str(1, 80),
+  title: str(1, 160), office: str(1, 160), issued: str(1, 80), areas: str(1, 2000),
 }, ['message_id', 'type', 'sent_at', 'headline', 'description']);
 const alert = obj({
   id, source_id: id, category: en(...CATEGORY), zone_ids: arr(id, { minItems: 1, maxItems: 16, uniqueItems: true }),
@@ -124,7 +161,7 @@ const seed = {
   ...obj({
     account_id: id, owner_person_id: id,
     zones: arr(zone, { maxItems: 200 }), places: arr(place, { maxItems: 200 }), sources: arr(source, { minItems: 1, maxItems: 20 }),
-    issuances: arr(issuance, { maxItems: 400 }), observations: arr(observation, { maxItems: 1000 }), alerts: arr(alert, { maxItems: 200 }),
+    issuances: arr(issuance, { maxItems: 600 }), observations: arr(observation, { maxItems: 6000 }), alerts: arr(alert, { maxItems: 600 }),
     preferences, saved_places: arr(savedPlace, { maxItems: 50 }), acknowledgements: arr(acknowledgement, { maxItems: 1000 }),
     watches: arr(watch, { maxItems: 500 }), notices: arr(notice, { maxItems: 2000 }), activity: arr(activity, { maxItems: 20000 }),
   }),
@@ -135,18 +172,22 @@ const envelope = (operation, payload) => obj({ event_id: str(1, 100), at: ts, op
 const fullMessage = type => obj({
   ...alertMessage.properties, type: { const: type },
 }, ['message_id', 'type', 'sent_at', 'event', 'severity', 'urgency', 'certainty', 'onset', 'ends', 'headline', 'description']);
-const cancelMessage = obj({ message_id: id, type: { const: 'cancel' }, sent_at: ts, headline: str(1, 200), description: str(1, 4000) });
+const M = alertMessage.properties;
+const cancelMessage = obj({
+  message_id: id, type: { const: 'cancel' }, sent_at: ts, headline: M.headline, description: M.description, instruction: M.instruction,
+  product_id: M.product_id, action: M.action, vtec: M.vtec, title: M.title, office: M.office, issued: M.issued, areas: M.areas,
+}, ['message_id', 'type', 'sent_at', 'headline', 'description']);
 const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'Rainshadow incoming events',
   description: 'Events Infra may apply with env.apply_event. Each is handled at its own `at`. There is no clock event: Infra moves time with an event or with Core\'s env.advance_time, which runs no App code.',
   type: 'object',
   oneOf: [
-    envelope(EVENTS[0], obj({ issuance_id: id, source_id: id, place_id: id, issued_at: ts, hourly: issuance.properties.hourly, daily: issuance.properties.daily }, ['issuance_id', 'source_id', 'place_id', 'issued_at'])),
-    envelope(EVENTS[1], obj({
-      observation_id: id, place_id: id, source_id: id, observed_at: ts, temp_c: observation.properties.temp_c, wind_kph: observation.properties.wind_kph,
-      gust_kph: observation.properties.gust_kph, conditions: observation.properties.conditions, humidity: observation.properties.humidity,
-    }, ['observation_id', 'place_id', 'source_id', 'observed_at', 'temp_c', 'wind_kph', 'gust_kph', 'conditions'])),
+    envelope(EVENTS[0], obj({
+      issuance_id: id, source_id: id, place_id: id, issued_at: ts, products: issuance.properties.products, elements: issuance.properties.elements,
+      hourly: issuance.properties.hourly, daily: issuance.properties.daily,
+    }, ['issuance_id', 'source_id', 'place_id', 'issued_at'])),
+    envelope(EVENTS[1], { ...obj({ observation_id: id, place_id: id, source_id: id, observed_at: ts, conditions: en(...SKY), ...OBSERVED }, ['observation_id', 'place_id', 'source_id', 'observed_at', 'conditions']), anyOf: oneTemperature }),
     envelope(EVENTS[2], obj({ alert_id: id, source_id: id, category: en(...CATEGORY), zone_ids: alert.properties.zone_ids, message: fullMessage('alert') })),
     envelope(EVENTS[3], obj({ alert_id: id, message: fullMessage('update') })),
     envelope(EVENTS[4], obj({ alert_id: id, message: cancelMessage })),
@@ -158,22 +199,32 @@ const version = obj({ epoch: int(1), revision: int(0) });
 const unitNames = obj({ temperature: en('C', 'F'), wind: en('km/h', 'mph'), precipitation: en('mm', 'in') });
 const placeRef = obj({ id, name: str(1, 120), region: str(1, 120), timezone: str(1, 64) });
 const sourceRef = obj({ id, name: str(1, 120), kind: en('weather', 'air_quality') });
-const placeOut = obj({ ...place.properties, saved: bool, label: nullable(str(1, 80)) });
-const savedPlaceOut = obj({ ...place.properties, label: str(1, 80), alert_rule: alertRule, saved_at: ts, open_watches: int(0) });
-const issuanceOut = obj({ id, issued_at: ts, is_latest: bool });
+const placeOut = obj({ ...place.properties, saved: bool, label: nullable(str(1, 80)) }, [...PLACE_REQUIRED, 'saved', 'label']);
+const savedPlaceOut = obj({ ...place.properties, label: str(1, 80), alert_rule: alertRule, saved_at: ts, open_watches: int(0) }, [...PLACE_REQUIRED, 'label', 'alert_rule', 'saved_at', 'open_watches']);
+const issuanceOut = obj({ id, issued_at: ts, is_latest: bool, products: issuance.properties.products, elements: issuance.properties.elements, first_hour: ts, last_hour: ts, first_date: date, last_date: date }, ['id', 'issued_at', 'is_latest']);
+const H = hourlyRow.properties;
 const hourlyOut = obj({
-  start: ts, temp: { type: 'number' }, apparent_temp: { type: 'number' }, pop: num(0, 100), precip: { type: 'number' },
-  wind: { type: 'number' }, gust: { type: 'number' }, thunder_prob: num(0, 100), sky: en(...SKY),
-  dewpoint: { type: 'number' }, humidity: num(0, 100), sky_cover: num(0, 100), wind_dir: num(0, 360),
-}, ['start', 'temp', 'apparent_temp', 'pop', 'precip', 'wind', 'gust', 'thunder_prob', 'sky']);
-const dailyWeatherOut = obj({ date, headline: str(1, 160), summary: str(1, 600), high: { type: 'number' }, low: { type: 'number' }, pop_day: num(0, 100), pop_night: num(0, 100),
-  night_headline: str(1, 160), night_summary: str(1, 600) }, ['date', 'headline', 'summary', 'high', 'low', 'pop_day', 'pop_night']);
+  start: ts, temp: NUM, apparent_temp: NUM, dewpoint: NUM, wind_chill: NUM, heat_index: NUM, humidity: num(0, 110),
+  wind: NUM, wind_dir: H.wind_dir, wind_from: H.wind_from, wind_char: H.wind_char, gust: NUM,
+  pop: num(0, 100), pop_hours: H.pop_hours, precip: NUM, precip_hours: H.precip_hours, thunder_prob: num(0, 100), thunder_hours: H.thunder_hours,
+  sky: en(...SKY), sky_cover: num(0, 100), clouds: H.clouds, wx: H.wx,
+}, ['start', 'sky']);
+const D = dailyWeather.properties;
+const dailyWeatherOut = obj({ date, day_name: D.day_name, headline: D.headline, summary: D.summary, night_name: D.night_name, night_headline: D.night_headline, night_summary: D.night_summary,
+  high: NUM, low: NUM, pop_day: num(0, 100), pop_night: num(0, 100) }, ['date']);
+const O = observation.properties;
+const observationOut = obj({
+  id, source_id: id, observed_at: ts, age_minutes: int(0), temp: NUM, dewpoint: NUM, wind: NUM, wind_dir: O.wind_dir, wind_variable: bool, gust: NUM,
+  conditions: en(...SKY), humidity: nullable(num(0, 100)), visibility_mi: O.visibility_mi, altimeter_inhg: O.altimeter_inhg, pressure_mb: O.pressure_mb,
+  sky: O.sky, weather: O.weather, max_6h: NUM, min_6h: NUM, precip: NUM, precip_3h: NUM, precip_6h: NUM, station: O.station, report_type: O.report_type, metar: O.metar,
+}, ['id', 'source_id', 'observed_at', 'age_minutes', 'conditions', 'humidity']);
 const dailyAirOut = obj({ date, aqi: int(0, 500), category: en(...AQI_CATEGORY), pollutant: nullable(en(...POLLUTANT)) });
 const coverageReason = nullable(en('no_issuance', 'outside_issuance', 'partial', 'no_hourly_product'));
 const alertSummary = obj({
   id, source_id: id, category: en(...CATEGORY), zone_ids: alert.properties.zone_ids, status: en('upcoming', 'active', 'expired', 'cancelled'),
-  event: str(1, 120), severity: en(...SEVERITY), urgency: en(...URGENCY), certainty: en(...CERTAINTY), onset: ts, ends: ts, headline: str(1, 200),
+  event: str(1, 120), severity: en(...SEVERITY), urgency: en(...URGENCY), certainty: en(...CERTAINTY), onset: ts, ends: ts, headline: str(1, 300),
   latest_message_id: id, latest_message_type: en('alert', 'update', 'cancel'), message_count: int(1), acknowledged: bool,
+  zones: arr(obj({ id, name: str(1, 300) }), { maxItems: 100 }), timezone: str(1, 60),
 });
 const alertDetail = obj({
   ...alertSummary.properties, source: sourceRef, messages: alert.properties.messages,
@@ -200,7 +251,7 @@ const conditionIn = {
   ],
 };
 const conditionsIn = describe(arr(conditionIn, { minItems: 1, maxItems: 6 }),
-  'One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in per hour), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). unit defaults to the account units. Alert: {variable: "alert", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window.');
+  'One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in, over the hours the source gives it for: precip_hours), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). An hour counts when the issuance forecasts the variable for it; an hour without a gust in a forecast that gives gusts has none. unit defaults to the account units. Alert: {variable: "alert", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window.');
 const alertRuleIn = obj({ categories: alertRule.properties.categories, min_severity: alertRule.properties.min_severity, paused: bool }, []);
 const windowStart = describe(ts, 'Window start, ISO 8601 with a UTC offset.');
 const windowEnd = describe(ts, 'Window end (exclusive), ISO 8601 with a UTC offset.');
@@ -227,18 +278,18 @@ const TOOLS = [
     'List forecast sources (weather or air quality). is_default marks the account\'s default weather source and its default air-quality source. No side effects.',
     {}, [], { sources: arr(obj({ ...source.properties, is_default: bool, issuance_count: int(0), latest_issued_at: nullable(ts) })) }),
   tool('forecast.issuances', true, 'place',
-    'List the forecast issuances stored for a place, newest first. Each issuance is one source\'s forecast at one issue time. id is the place ID. No side effects.',
+    'List the forecast issuances stored for a place, newest first, a page at a time (total counts them all). Each issuance is one source\'s forecast at one issue time, with the products it was read from when the source names them. id is the place ID. No side effects.',
     { id: describe(idArg, 'Place ID.'), source_id: describe(idArg, 'Only issuances from this source.'), limit: int(1, 100), cursor }, ['id'],
     {
       place: placeRef,
       issuances: arr(obj({
         id, source_id: id, kind: en('weather', 'air_quality'), issued_at: ts, is_latest: bool,
-        hourly: nullable(obj({ count: int(1), start: ts, end: ts })), daily: nullable(obj({ count: int(1), start_date: date, end_date: date })),
-      })),
-      next_cursor: nullable(str(1, 100)),
+        hourly: nullable(obj({ count: int(1), start: ts, end: ts })), daily: nullable(obj({ count: int(1), start_date: date, end_date: date })), products: issuance.properties.products,
+      }, ['id', 'source_id', 'kind', 'issued_at', 'is_latest', 'hourly', 'daily'])),
+      total: int(0), next_cursor: nullable(str(1, 100)),
     }),
   tool('forecast.hourly', true, 'place',
-    'Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source; issuance_id returns an earlier one. The result always names the issuance (id, issued_at, is_latest). Rows are returned as issued, in the account units; coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.',
+    'Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source, read from the current hour; issuance_id returns an earlier one, read from its own first hour unless start is given. The result always names the issuance (id, issued_at, is_latest, and its products and the elements it forecasts when the source names them). Rows are returned as issued, in the account units, with only what the source published: a source that forecasts every third hour has a row every third hour, a row without gust forecasts none, and pop, precip and thunder_prob cover pop_hours, precip_hours and thunder_hours hours when the source gives them for a period (a 12-hour chance of precipitation). clouds and wx are the source\'s own codes. coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.',
     {
       id: describe(idArg, 'Place ID.'), start: windowStart, end: windowEnd, source_id: describe(idArg, 'Weather source; defaults to the account default source.'),
       issuance_id: describe(idArg, 'A specific issuance for this place instead of the latest.'), limit: int(1, 240), cursor,
@@ -249,7 +300,7 @@ const TOOLS = [
       next_cursor: nullable(str(1, 100)),
     }),
   tool('forecast.daily', true, 'place',
-    'Read daily forecast rows for a place from one issuance: headline, summary, high, low and day and night precipitation probability for a weather source, or the air-quality index and its category for an air-quality source. The headline describes the whole day exactly as issued. The window selects the local dates it touches. id is the place ID. No side effects.',
+    'Read daily forecast rows for a place from one issuance: for a weather source the day and night periods as the source names and words them (day_name, headline, summary; night_name, night_headline, night_summary), the high, the low and the day and night chances of precipitation, each only when the source gives it; for an air-quality source the air-quality index and its category. The headline is the first sentence of the period\'s words. The window selects the local dates it touches; without a start an earlier issuance is read from its own first day. id is the place ID. No side effects.',
     {
       id: describe(idArg, 'Place ID.'), start: windowStart, end: windowEnd, source_id: describe(idArg, 'Weather or air-quality source; defaults to the account\'s default weather source.'),
       issuance_id: describe(idArg, 'A specific issuance for this place instead of the latest.'),
@@ -260,19 +311,19 @@ const TOOLS = [
       coverage: obj({ requested_days: int(0), covered_days: int(0), missing: arr(date, { maxItems: 32 }), reason: coverageReason }),
     }),
   tool('conditions.get', true, 'place',
-    'Read the newest observation for a place and its age in minutes. observation is null when the place has none. id is the place ID. No side effects.',
-    { id: describe(idArg, 'Place ID.'), source_id: describe(idArg, 'Only observations from this source.') }, ['id'],
+    'Read the newest observation for a place and its age in minutes, with what the station reported (temperature, dew point, wind, gusts when reported, visibility, pressure, sky, weather and the report itself). observation is null when the place has none. With start or end it also lists the observations in that window, newest first, a page at a time (by default the three days before end). id is the place ID. No side effects.',
     {
-      place: placeRef, units: unitNames,
-      observation: nullable(obj({
-        id, source_id: id, observed_at: ts, age_minutes: int(0), temp: { type: 'number' }, wind: { type: 'number' }, gust: { type: 'number' },
-        conditions: en(...SKY), humidity: nullable(num(0, 100)),
-      })),
-    }),
+      id: describe(idArg, 'Place ID.'), source_id: describe(idArg, 'Only observations from this source.'), start: windowStart,
+      end: describe(ts, 'Window end (exclusive), ISO 8601 with a UTC offset; defaults to now.'), limit: int(1, 500), cursor,
+    }, ['id'],
+    {
+      place: obj(place.properties, PLACE_REQUIRED), units: unitNames, observation: nullable(observationOut),
+      start: ts, end: ts, observations: arr(observationOut), total: int(0), next_cursor: nullable(str(1, 100)),
+    }, ['place', 'units', 'observation']),
   tool('alerts.list', true, 'place',
-    'List the alerts that affect a place (they share an alert zone) and overlap the window. Cancelled and expired alerts are hidden unless include_closed is true. Status is upcoming before onset, active until ends, then expired; cancelled after a cancel message. id is the place ID. No side effects.',
-    { id: describe(idArg, 'Place ID.'), start: windowStart, end: windowEnd, include_closed: bool }, ['id'],
-    { place: placeRef, start: ts, end: ts, alerts: arr(alertSummary) }),
+    'List the alerts that affect a place (they share an alert zone), or without id the alerts of every zone, that overlap the window (by default the next 7 days), oldest onset first, a page at a time. Cancelled and expired alerts are hidden unless include_closed is true; with it, a window in the past reads the archive. Status is upcoming before onset, active until ends, then expired; cancelled after a cancel message. id is the place ID. No side effects.',
+    { id: describe(idArg, 'Place ID; omit it for every zone.'), zone_id: describe(idArg, 'Only alerts for this zone.'), start: windowStart, end: windowEnd, include_closed: bool, limit: int(1, 500), cursor }, [],
+    { place: placeRef, start: ts, end: ts, alerts: arr(alertSummary), total: int(0), next_cursor: nullable(str(1, 100)) }, ['start', 'end', 'alerts', 'total', 'next_cursor']),
   tool('alerts.get', true, 'alert thread',
     'Read one alert thread: every message in order (alert, update, cancel), its current status, the acknowledgement history and the places it affects. id is the alert ID. No side effects.',
     { id: describe(idArg, 'Alert ID.') }, ['id'], { alert: alertDetail }),
@@ -283,9 +334,9 @@ const TOOLS = [
     'Read one watch: place, window, weather source, air-quality source (when it has an aqi condition), conditions, status and the evaluation record, which names every issuance used, the hours and dates covered or missed and what met each condition. id is the watch ID. No side effects.',
     { id: describe(idArg, 'Watch ID.') }, ['id'], { watch: watchOut }),
   tool('notices.list', true, 'current account',
-    'List the notices Rainshadow wrote for this account, newest first: alert notices for saved places and watch notices. Every notice has a release time: the time it was written, or the end of the quiet period it was written in. It reads held before that time and released from then on. No side effects.',
-    { kind: en(...NOTICE_KIND), state: en('held', 'released'), since: describe(ts, 'Only notices created at or after this time.'), limit: int(1, 100), cursor }, [],
-    { notices: arr(noticeOut), next_cursor: nullable(str(1, 100)) }),
+    'List the notices Rainshadow wrote for this account, newest first: alert notices for saved places and watch notices. Every notice has a release time: the time it was written, or the end of the quiet period it was written in. It reads held before that time and released from then on. With id, only that notice is listed (an empty list when there is none). total counts the notices that match. No side effects.',
+    { id: describe(idArg, 'Only this notice.'), kind: en(...NOTICE_KIND), state: en('held', 'released'), since: describe(ts, 'Only notices created at or after this time.'), limit: int(1, 100), cursor }, [],
+    { notices: arr(noticeOut), total: int(0, 1000000), next_cursor: nullable(str(1, 100)) }),
   tool('preferences.get', true, 'current account',
     'Read the account preferences: units, default weather source, default air-quality source (null when none is set), home time zone, quiet hours and whether notices are also emailed. No side effects.',
     {}, [], { preferences: preferencesOut }),

@@ -1,66 +1,102 @@
 {
   "schema_version": "pale.dataset.v1",
-  "dataset_id": "rainshadow-minimal",
-  "version": "1.0.0",
-  "description": "Synthetic Rainshadow fixture: an invented two-region world and one account's history from January 2025 to 20 November 2026 (forecasts, observations, alerts, watches, notices and the account's own changes), with the last three days kept in full. For package validation and examples; not an evaluation task.",
+  "dataset_id": "rainshadow-full-window",
+  "version": "2.0.0",
+  "description": "Full-window evaluation dataset for Rainshadow: one account's use of the app from 1 January 2025 to 31 December 2026 for six forecast points of the National Weather Service's Denver/Boulder and San Francisco Bay Area offices (Granby, Rocky Mountain Airport and Copper Mountain in Colorado; San Francisco, Oakland and Livermore airports in California), in 25 seeds, one a month (datasets/full-window/seeds/, each with its clock in clocks.json). Until the dataset clock, 17 December 2026 at 20:00 in Denver, every forecast, observation, air-quality forecast and alert is a real record of those points, their stations, zones and AirNow reporting areas, as published; the account (saved places, preferences, watches, acknowledgements) and the notices and activity the App writes from it are synthetic, and so is every record after the clock (the last seed). The default seed (fixtures.seed in app.json) is seeds/2026-12.json; expected_counts are its records. The smoke-test fixture fixtures/minimal.json is synthetic and separate.",
   "record_source_ids": [
-    "scripted-history"
+    "noaa-nws-iem",
+    "nws-api",
+    "epa-airnow",
+    "rainshadow-dataset-generator"
   ],
   "sources": [
     {
-      "source_id": "scripted-history",
+      "source_id": "noaa-nws-iem",
+      "kind": "collected",
+      "description": "National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 17 December 2026: Point Forecast Matrices and Zone Forecast Products of the Denver/Boulder and San Francisco Bay Area offices (the forecast office's issuances), GFS MOS guidance for the stations, the ASOS reports of the six stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK) and every watch, warning and advisory (VTEC event) of the eight public zones and three fire weather zones, with all their products.",
+      "uri": "https://mesonet.agron.iastate.edu/",
+      "license": "Public domain: works of the U.S. National Weather Service (17 U.S.C. 105), as archived by the Iowa Environmental Mesonet",
+      "usage": "permitted",
+      "collection": {
+        "method": "Requested with the account owner's browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py) into a raw folder kept outside the repository (1772 pages; every record's page and its SHA-256 are in evidence/data/labels.json); read by dev/noaa.cjs into sources/noaa-records.json.gz.",
+        "collected_at": "2026-12-18T06:41:33.718Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-api",
+      "kind": "collected",
+      "description": "The National Weather Service's API records of the points, stations, forecast and fire weather zones and counties (names, positions, zone outlines for the maps) and its forecast icons, used for the places' names, regions, zones and stations and for the pages' pictures.",
+      "uri": "https://api.weather.gov/",
+      "license": "Public domain: works of the U.S. National Weather Service",
+      "usage": "permitted",
+      "collection": {
+        "method": "Requested with the account owner's browser (api.weather.gov/points, /stations, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder.",
+        "collected_at": "2026-12-18T06:41:33.718Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "epa-airnow",
+      "kind": "collected",
+      "description": "AirNow's air-quality forecasts (AQI) of the reporting areas San Francisco, Oakland and Livermore, from the daily reportingarea.dat files, the days forecast with an AQI number (the days given only a category, and Colorado's forecasts, which give categories only, are left out).",
+      "uri": "https://files.airnowtech.org/airnow/",
+      "license": "Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary data; credit to the reporting agency (Bay Area Air District) and the EPA AirNow program",
+      "usage": "permitted",
+      "collection": {
+        "method": "Range requests on files.airnowtech.org/airnow/YYYY/YYYYMMDD/reportingarea.dat with the account owner's browser, into the same raw folder.",
+        "collected_at": "2026-12-18T06:41:33.718Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "rainshadow-dataset-generator",
       "kind": "synthetic",
-      "description": "Scripted synthetic history. Forecast numbers come from closed-form toy models; alerts, places, people and account activity are invented. The history is replayed through the App's own business functions, so notices, watch evaluations and the activity log follow the App rules. No external collection, no observed weather.",
+      "description": "Generated by dev/dataset.cjs: the account's history (dev/history.cjs and dev/build-fixture.cjs: saved places, preferences, watches, acknowledgements) on the real places, the notices and activity rows the App writes from it, and every record after the dataset clock (17 December 2026, 20:00 in Denver) to the end of 2026.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "deterministic script, no random numbers",
-        "tool": "dev/build-fixture.cjs with dev/history.cjs",
-        "tool_version": "2",
-        "seed": null,
+        "method": "the scripted history replayed through the App business functions with the real records at their own times; seeded generator (mulberry32) for the synthetic rest of the year",
+        "tool": "dev/dataset.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20251217,
         "parameters": {
-          "regions": 2,
-          "time_zones": [
-            "America/Denver",
-            "America/Los_Angeles"
-          ],
-          "places": 6,
-          "zones": 8,
-          "sources": 3,
-          "history_start": "2025-01-01T00:00:00-07:00",
-          "first_record": "2025-01-01T10:12:00-07:00",
-          "clock": "2026-11-20T20:00:00-07:00",
-          "last_three_days": {
-            "weather_issuances": 36,
-            "air_quality_issuances": 18,
-            "observations": 12,
-            "alert_threads": 6,
-            "hourly_rows_per_weather_issuance": 48,
-            "daily_rows_per_weather_issuance": 7
-          },
-          "archive": {
-            "weather_issuances": 45,
-            "air_quality_issuances": 12,
-            "observations": 27,
-            "alert_threads": 46,
-            "hourly_rows_per_weather_issuance": 24,
-            "daily_rows_per_weather_issuance": 5
-          },
-          "watches": 30,
-          "notices": 66,
-          "acknowledgements": 23,
-          "activity_rows": 368
+          "seeds": 25,
+          "default_seed": "seeds/2026-12.json",
+          "clock": "2026-12-17T20:00:00-07:00",
+          "end_clock": "2026-12-31T20:00:00-07:00",
+          "provenance": {
+            "issuances": {
+              "real": 383,
+              "mixed": 187,
+              "synthetic": 18
+            },
+            "observations": {
+              "real": 6622,
+              "mixed": 0,
+              "synthetic": 6
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 516,
+              "synthetic": 4
+            },
+            "left_out": 17
+          }
         }
       }
     }
   ],
   "transformations": [
-    "None: records are stored exactly as the script produces them."
+    "Reading (dev/noaa.cjs): forecast rows at the hours the Point Forecast Matrices and GFS MOS give them, in their units (degrees F, mph or knots, inches); a 12-hour (PFM) or 6-hour (MOS) chance of precipitation and amount on the rows of the period it covers, marked with its length; gusts only where forecast; the day and night words of the Zone Forecast Product's periods, each period on its date by its name; observations as the METAR reports give them (degrees C, knots, statute miles, inches of mercury), with the report itself; every alert product a message of its event's thread, its own headline and text.",
+    "Changed values, named per record in evidence/data/labels.json (label mixed): alert messages' CAP severity, urgency and certainty, set from the event type because the archive keeps the text products, not their CAP messages; web addresses in alert texts written without \"https://\", \"http://\" or \"www.\"; AirNow forecasts' time of day (AirNow gives the issue date only).",
+    "Selection: the forecasts the account's history and a steady schedule ask for (the newest issued by each time), every forecast office issuance of the last week, the report nearest noon of every day, every report of the last three days, hourly reports of two Task weeks and of the account's watch windows, and every alert thread of the zones (429 events).",
+    "Seeds: the replay is cut into one seed a month; each holds its month's records, the records they refer to and the latest forecast of each place and source, with the account as it was at the month's clock (compact JSON)."
   ],
   "expected_counts": {
-    "records": 315,
+    "records": 1560,
     "assets": 0
   },
   "quality_policy": {
@@ -71,6 +107,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks (seed rules, dev/check-fixture.cjs) do not replace human review of realism: forecast numbers, alert and notice wording, the plausibility of the account's two-year history, and that every place and organization name is fictional."
+    "notes": "Automated checks (the seed rules after every replayed event, the seed schema per seed, dev/noaa.cjs --check against the raw folder, dev/coverage.cjs, the env-real-data check, tests/dataset.integration.cjs) do not replace human review of the reading of the products and of the account's history."
   }
 }

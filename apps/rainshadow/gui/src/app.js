@@ -39,6 +39,8 @@ function wallToIso(local,tz){
   const a=Math.abs(off)/60000;return m[1]+'-'+m[2]+'-'+m[3]+'T'+m[4]+':'+m[5]+':00'+(off<0?'-':'+')+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0');
 }
 const isoToWall=(iso,tz)=>{const o=wall(Date.parse(iso),tz);return o.year+'-'+o.month+'-'+o.day+'T'+o.hour+':'+o.minute;};
+// AirNow publishes the date of a forecast, not its time of day: an air-quality issuance is shown by its date alone.
+const issuedDay=(iso,tz)=>dayOf(isoToWall(iso,tz).slice(0,10));
 const addHours=(local,hours,tz)=>isoToWall(new Date(Date.parse(wallToIso(local,tz))+hours*3600000).toISOString(),tz);
 const localHour=(iso,tz)=>Number(formatter(tz,{hour:'numeric',hourCycle:'h23'}).format(new Date(iso)));
 // An hour and its weekday, as the weather service writes the end of a hazard on its tile: "4:00 AM Sat".
@@ -49,42 +51,72 @@ function productTime(iso,tz){
   return p.hour+p.minute+' '+p.dayPeriod+' '+p.timeZoneName+' '+p.weekday+' '+p.month+' '+p.day+' '+p.year;
 }
 
-const SKY={clear:['☾','Clear'],mostly_clear:['☼','Mostly clear'],sunny:['☀','Sunny'],partly_cloudy:['⛅','Partly cloudy'],mostly_cloudy:['☁','Mostly cloudy'],cloudy:['☁','Cloudy'],fog:['≋','Fog'],haze:['≋','Haze'],smoke:['≋','Smoke'],drizzle:['☂','Drizzle'],rain:['☂','Rain'],heavy_rain:['☔','Heavy rain'],sleet:['❄','Sleet'],snow:['❄','Snow'],thunderstorm:['⚡','Thunderstorms']};
-const sky=value=>SKY[value]||['•',String(value||'—').replace(/_/g,' ')];
 const words=value=>String(value||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const num=(value,digits=1)=>value===null||value===undefined?'—':Number(value).toFixed(digits).replace(/\.0$/,'');
-const temp=(value,u)=>num(value)+' °'+(u?.temperature||'C');
+const temp=(value,u)=>num(value,0)+' °'+(u?.temperature||'C');
 const SEVERITY=['minor','moderate','severe','extreme'];
 const zoneLong=(tz,iso)=>formatter(tz,{timeZoneName:'long'}).formatToParts(iso?new Date(iso):new Date(0)).find(p=>p.type==='timeZoneName')?.value||tz;
 
-// ---- pictures: files under gui/www/img, served by the Host ------------------------------------------------
+// ---- pictures: the National Weather Service's forecast icons (photographs; public domain) under gui/www/img/nws ----
+// dev/pictures.cjs copies them as api.weather.gov serves them; gui/www/img/credits.json lists every picture with its
+// source and licence. A forecast period's picture follows its own published words, an observation's what the station
+// reported; with neither, no picture is shown.
 const IMG='/img/';
 const picture=(src,alt,attrs={})=>el('img',{src,alt,decoding:'async',...attrs});
-// The sky of an hour or an observation as the icon of a forecast tile; night icons between 18:00 and 06:00.
-const SKYCODE={clear:'skc',mostly_clear:'few',sunny:'skc',partly_cloudy:'sct',mostly_cloudy:'bkn',cloudy:'ovc',fog:'fg',haze:'hz',smoke:'fu',drizzle:'ra',rain:'ra',heavy_rain:'hra',sleet:'ip',snow:'sn',thunderstorm:'tsra'};
-const NIGHTCODE={skc:'nskc',few:'nfew',sct:'nsct',bkn:'nbkn',ra:'nra',sn:'nsn',tsra:'ntsra'};
-const skyCode=(kind,iso,tz)=>{const c=SKYCODE[kind]||'sct',h=iso?localHour(iso,tz):12;return (h<6||h>=18)&&NIGHTCODE[c]?NIGHTCODE[c]:c;};
-const wxIcon=(code,label,size=86)=>picture(IMG+'wx/'+code+'.svg',label,{class:'rs-wx','data-icon':code,width:String(size),height:String(size)});
-// A day's icon from the words of its forecast, the way a weather page picks its tile.
-const DAYCODE=[[/storms at night/,'ntsra'],[/storm|thunder/,'tsra'],[/snow/,'sn'],[/sleet|freezing|\bice\b/,'ip'],[/rain likely|periods of rain/,'ra'],
-  [/shower|drizzle|rain/,'shra'],[/fog/,'fg'],[/haze/,'hz'],[/smok/,'fu'],[/hot/,'hot'],[/cold/,'cold'],[/windy|breezy|gusty/,'wind'],[/partly/,'sct'],
-  [/mostly cloudy|cloudy|overcast/,'bkn'],[/mostly sunny|mostly clear/,'few'],[/sun|clear|fair/,'skc']];
-const DAYLABEL={tsra:'Thunderstorms',ntsra:'Storms at night',sn:'Snow',ip:'Sleet',ra:'Rain',shra:'Showers',fg:'Fog',hz:'Haze',fu:'Smoke',wind:'Windy',hot:'Hot',cold:'Cold',sct:'Partly cloudy',bkn:'Mostly cloudy',few:'Mostly sunny',skc:'Sunny'};
-function dayCode(d){
-  for(const text of [d.headline,d.summary]){const t=String(text||'').toLowerCase(),hit=DAYCODE.find(([re])=>re.test(t));if(hit)return hit[1];}
-  return 'sct';
+const isNight=(iso,tz)=>{const h=iso?localHour(iso,tz):12;return h<6||h>=18;};
+const nwsIcon=(name,night,label,size=86)=>picture(IMG+'nws/'+(night?'night':'day')+'/'+name+'.png',label,{class:'rs-wx','data-icon':name,width:String(size),height:String(size)});
+// The icon of a forecast's words: the weather first, then the sky; wind with its sky.
+const WXWORDS=[[/blizzard/,'blizzard'],[/thunder|t-storm/,'tsra'],[/freezing (rain|drizzle)/,'fzra'],[/sleet/,'sleet'],[/rain and snow|snow and rain|rain or snow|snow or rain|wintry mix/,'rain_snow'],
+  [/snow|flurr/,'snow'],[/shower/,'rain_showers'],[/rain|drizzle/,'rain'],[/fog/,'fog'],[/smoke/,'smoke'],[/haze/,'haze'],[/blowing dust|\bdust\b/,'dust'],[/\bhot\b/,'hot'],[/\bcold\b/,'cold']];
+const SKYWORDS=[[/partly (cloudy|sunny)/,'sct'],[/mostly cloudy/,'bkn'],[/\bcloudy|overcast/,'ovc'],[/mostly (sunny|clear)/,'few'],[/sunny|clear|fair/,'skc']];
+function iconOfWords(text){
+  const t=String(text||'').toLowerCase();if(!t)return null;
+  const wx=WXWORDS.find(([re])=>re.test(t));if(wx)return wx[1];
+  const sky=SKYWORDS.find(([re])=>re.test(t))?.[1];
+  if(/windy|breezy|blustery|gusty/.test(t))return 'wind_'+(sky||'skc');
+  return sky||null;
 }
+// A period's picture: one icon, or two halves when its words change ("Snow likely then partly cloudy"), as the weather
+// service splits a tile; the chance of precipitation in the corner.
+function periodPicture(words,night,pop,size=86){
+  const parts=String(words||'').split(/\bthen\b/i).map(s=>s.trim()).filter(Boolean),codes=parts.map(iconOfWords);
+  const box=el('span',{class:'rs-wxbox'});
+  if(parts.length>=2&&codes[0]&&codes[parts.length-1]&&codes[0]!==codes[parts.length-1]){
+    box.classList.add('rs-split');
+    box.append(nwsIcon(codes[0],night,parts[0],size),nwsIcon(codes[parts.length-1],night,parts[parts.length-1],size));
+  }else if(codes.find(Boolean))box.append(nwsIcon(codes.find(Boolean),night,words,size));
+  else box.classList.add('rs-noicon');
+  if(pop!=null&&pop>=20&&box.children.length)box.append(el('span',{class:'rs-wxpop'},pop+'%'));
+  return box;
+}
+// An observation's icon and words: its reported weather, else its sky, in the weather service's words.
+const SKYICON={clear:'skc',sunny:'skc',mostly_clear:'few',partly_cloudy:'sct',mostly_cloudy:'bkn',cloudy:'ovc',fog:'fog',haze:'haze',smoke:'smoke',drizzle:'rain',rain:'rain',heavy_rain:'rain',sleet:'sleet',snow:'snow',thunderstorm:'tsra'};
+const SKYWORD={clear:'Fair',sunny:'Fair',mostly_clear:'A Few Clouds',partly_cloudy:'Partly Cloudy',mostly_cloudy:'Mostly Cloudy',cloudy:'Overcast',fog:'Fog',haze:'Haze',smoke:'Smoke',drizzle:'Drizzle',rain:'Rain',heavy_rain:'Heavy Rain',sleet:'Sleet',snow:'Snow',thunderstorm:'Thunderstorm'};
+const COVER={SKC:'Clear',CLR:'Clear',FEW:'Few clouds',SCT:'Scattered clouds',BKN:'Broken clouds',OVC:'Overcast',VV:'Vertical visibility'};
+// METAR present weather in words: "-SN BR" is "Light Snow, Mist".
+const WXCODE={DZ:'Drizzle',RA:'Rain',SN:'Snow',SG:'Snow Grains',IC:'Ice Crystals',PL:'Ice Pellets',GR:'Hail',GS:'Small Hail',UP:'Unknown Precipitation',BR:'Mist',FG:'Fog',FU:'Smoke',VA:'Volcanic Ash',DU:'Dust',SA:'Sand',HZ:'Haze',PY:'Spray',PO:'Dust Whirls',SQ:'Squalls',FC:'Funnel Cloud',SS:'Sandstorm',DS:'Duststorm',TS:'Thunderstorm',SH:'Showers',FZ:'Freezing',BL:'Blowing',DR:'Drifting',MI:'Shallow',BC:'Patches',PR:'Partial'};
+function wxWords(code){
+  return String(code||'').split(/\s+/).filter(Boolean).map(g=>{
+    const m=/^([+-]|VC)?([A-Z]{2,})$/.exec(g);if(!m)return g;
+    const parts=m[2].match(/.{2}/g).map(c=>WXCODE[c]||c);
+    return (m[1]==='-'?'Light ':m[1]==='+'?'Heavy ':'')+parts.join(' ')+(m[1]==='VC'?' in the Vicinity':'');}).join(', ');
+}
+const obIcon=(o,tz,size=86)=>{const w=String(o.weather||'');
+  const name=/TS/.test(w)?'tsra':/FZ(RA|DZ)/.test(w)?'fzra':/PL/.test(w)?'sleet':/SN/.test(w)&&/RA/.test(w)?'rain_snow':/SN|SG/.test(w)?'snow':/SH/.test(w)?'rain_showers':/RA|DZ/.test(w)?'rain':/FG/.test(w)?'fog':/FU/.test(w)?'smoke':/HZ/.test(w)?'haze':/DU|SA/.test(w)?'dust':SKYICON[o.conditions];
+  return name?nwsIcon(name,isNight(o.observed_at,tz),o.weather?wxWords(o.weather):SKYWORD[o.conditions]||'',size):null;};
+const obWords=o=>o.weather?wxWords(o.weather):SKYWORD[o.conditions]||words(o.conditions);
 
 // The U.S. Air Quality Index bands: upper bound, key, name.
-const AQI=[[50,'good','Good','0–50'],[100,'moderate','Moderate','51–100'],[150,'usg','Unhealthy for sensitive groups','101–150'],[200,'unhealthy','Unhealthy','151–200'],[300,'very_unhealthy','Very unhealthy','201–300'],[Infinity,'hazardous','Hazardous','301+']];
+const AQI=[[50,'good','Good','0–50'],[100,'moderate','Moderate','51–100'],[150,'usg','Unhealthy for Sensitive Groups','101–150'],[200,'unhealthy','Unhealthy','151–200'],[300,'very_unhealthy','Very Unhealthy','201–300'],[Infinity,'hazardous','Hazardous','301+']];
 const aqiBand=v=>AQI.find(([max])=>v<=max)||AQI[0];
+const AQI_KEY={good:'good',moderate:'moderate','unhealthy for sensitive groups':'usg',unhealthy:'unhealthy','very unhealthy':'very_unhealthy',hazardous:'hazardous'};
+// A day's band: its index when the agency gave one, else the category it gave.
+const aqiOf=d=>d.aqi!=null?aqiBand(d.aqi):AQI.find(b=>b[1]===AQI_KEY[String(d.category||'').toLowerCase()])||null;
 const POLLUTANT={pm25:'PM2.5',pm10:'PM10',ozone:'Ozone',o3:'Ozone',no2:'NO₂',so2:'SO₂',co:'CO'};
 const pollutant=v=>POLLUTANT[String(v||'').toLowerCase()]||String(v||'—').toUpperCase();
-const AQI_COLOUR={good:'#00e400',moderate:'#ffff00',usg:'#ff7e00',unhealthy:'#ff0000',very_unhealthy:'#8f3f97',hazardous:'#7e0023'};
 const AQI_MEANS={good:'Air quality is satisfactory; there is little or no risk from air pollution.',moderate:'Acceptable. A few people unusually sensitive to air pollution may be affected.',
   usg:'People with heart or lung disease, older adults, children and teens may be affected; others are less likely to be.',unhealthy:'Anyone may begin to feel effects; sensitive groups more seriously.',
   very_unhealthy:'A health alert: the risk is higher for everyone.',hazardous:'Emergency conditions: everyone is more likely to be affected.'};
-const aqiIcon=(key,label,size=86)=>picture(IMG+'aqi/'+key+'.svg',label,{class:'rs-wx rs-aqiicon','data-aqi':key,width:String(size),height:String(size)});
 const CATEGORIES=['flood','storm','winter','wind','temperature','fire','air_quality','other'];
 const toneOf={extreme:'bad',severe:'bad',moderate:'warn',minor:'quiet',triggered:'bad',clear:'good',no_data:'warn',ended:'quiet',cancelled:'quiet',active:'bad',upcoming:'warn',expired:'quiet',held:'warn',released:'quiet'};
 const chip=(text,tone)=>el('span',{class:'rs-chip','data-tone':tone||toneOf[text]||null},words(text));
@@ -98,105 +130,93 @@ const setCount=n=>{const c=document.querySelector('.collection-count');if(c)c.te
 // Async parts of a view mark themselves loaded, so a reader (or a test) knows the values are in.
 const loaded=node=>{node.dataset.loaded='true';return node;};
 
-// ---- maps: each region on a basemap, a mask per forecast zone, and where the places are -------------------------
-// The basemaps are the App's own pictures of the fixture's two fictional regions: a topographic one (shaded relief
-// with roads and rivers), a plain drawing with the zones (Streets), and the relief in grey with the zones' edges, the
-// hazard maps' base. Which zones an alert covers and which places are saved come from the tools; a zone or place the
-// pictures do not know is listed without a map.
-const MAPS={'Quillmere County':{key:'quillmere',zones:{'z-wren':'Wren Lake Basin','z-quill-valley':'Quillmere Valley','z-quill-high':'Quillmere High Country','z-cinder':'Cinderhorn Pass Corridor'}},
-  'Saltgrass Coast':{key:'saltgrass',zones:{'z-saltgrass-coast':'Saltgrass Coast','z-marrow':'Marrowby Bay Shore','z-saltgrass-inland':'Saltgrass Inland Valleys','z-tamsin':'Tamsin Heights'}}};
-// Where the towns are, in per cent of the map's width and height (dev/geography.cjs has them in map units).
-const PIN={'pl-wren-lake':[29.3,53.5],'pl-quillmere':[50,57.5],'pl-cinderhorn-pass':[80,55.5],'pl-port-brindle':[35,27.5],'pl-marrowby':[37.5,65.5],'pl-tamsin-heights':[75,27.5]};
-// Each town's name, and whether it is written on the west side of its dot (near the east edge, or where another
-// town's name would run into it).
-const TOWN={'pl-wren-lake':['quillmere','Wren Lake',true],'pl-quillmere':['quillmere','Quillmere',true],'pl-cinderhorn-pass':['quillmere','Cinderhorn Pass',true],
-  'pl-port-brindle':['saltgrass','Port Brindle',true],'pl-marrowby':['saltgrass','Marrowby'],'pl-tamsin-heights':['saltgrass','Tamsin Heights',true]};
-const westOf=id=>!!TOWN[id]?.[2];
-// The other names on the topographic basemap, in map units (600 by 400), each with the narrowest map, in pixels,
-// on which it is shown: as on a web map, the smaller the map the fewer the names.
-const MAPNAMES={quillmere:[['water','Wren Lake',108,160,0],['river','Quill River',262,252,520],['area','Quillmere Valley',300,64,520],['area','High Country',486,40,520],
-    ['peak','Cinderhorn',520,186,420],['peak','Quill Peak',470,96,620],['shield','9',552,240,0]],
-  saltgrass:[['water','Pacific Ocean',78,200,0],['water','Marrowby Bay',186,262,620],['area','Inland Valleys',440,330,520],['peak','Mount Tamsin',462,62,420],['shield','CR',330,150,520]]};
-const BASEMAPS=[['topo','Topographic'],['streets','Streets'],['gray','Light gray']];
+// ---- maps: parts of Wikimedia Commons location maps with the forecast zones' outlines over them -----------------
+// dev/pictures.cjs renders each part, 600 by 600 map units and equirectangular as its source map, and draws the zones'
+// outlines from the National Weather Service's zone shapes, so a longitude and a latitude place a pin by straight
+// proportion. A zone of an alert is tinted through its own outline, used as a mask, in the hazard's colour.
+const MAPS={
+  colorado:{title:'Denver and the Front Range',frame:{w:-107.05,e:-104.45,n:40.97,s:38.89},
+    credit:{map:'USA Colorado location map',author:'NordNordWest',licence:'CC BY 3.0',url:'https://commons.wikimedia.org/wiki/File:USA_Colorado_location_map.svg',licence_url:'https://creativecommons.org/licenses/by/3.0'},
+    zones:['COZ030','COZ031','COZ032','COZ033','COZ034','COZ035','COZ036','COZ037','COZ038','COZ039','COZ040','COZ041','COZ042','COZ043','COZ045','COZ046','COZ212','COZ213','COZ239']},
+  bayarea:{title:'San Francisco Bay Area',frame:{w:-122.6445,e:-121.5871,n:38.1129,s:37.267},
+    credit:{map:'United States San Francisco Bay Area location map',author:'NordNordWest',licence:'CC BY-SA 3.0',url:'https://commons.wikimedia.org/wiki/File:United_States_San_Francisco_Bay_Area_location_map.svg',licence_url:'https://creativecommons.org/licenses/by-sa/3.0'},
+    zones:['CAZ006','CAZ502','CAZ505','CAZ506','CAZ508','CAZ509','CAZ510','CAZ512','CAZ513','CAZ514','CAZ515']}};
+const mapOfZone=id=>Object.keys(MAPS).find(k=>MAPS[k].zones.includes(id))||null;
+const inMap=(k,p)=>{const f=MAPS[k].frame;return p&&p.lat!=null&&p.lon>=f.w&&p.lon<=f.e&&p.lat>=f.s&&p.lat<=f.n;};
+const mapOfPlace=p=>Object.keys(MAPS).find(k=>inMap(k,p))||null;
+const mapXY=(k,p)=>{const f=MAPS[k].frame;return [(p.lon-f.w)/(f.e-f.w)*100,(f.n-p.lat)/(f.n-f.s)*100];};
 const ZOOMS=[1,1.5,2,3];
-let basemapChoice='topo';
-const ZONE=Object.fromEntries(Object.entries(MAPS).flatMap(([region,m])=>Object.entries(m.zones).map(([id,name])=>[id,{region,name}])));
-const zoneTitle=id=>ZONE[id]?.name||'Zone '+id;
-// The hazard colours of the weather service's hazard map, by product, then by kind.
-const HAZARD={'Air Quality Alert':'#808080','Red Flag Warning':'#ff1493','Coastal Flood Advisory':'#7cfc00','Flash Flood Warning':'#8b0000','Flood Watch':'#2e8b57',
-  'Dense Fog Advisory':'#708090','Severe Thunderstorm Warning':'#ffa500','Severe Thunderstorm Watch':'#db7093','Cold Weather Advisory':'#afeeee','Freeze Warning':'#483d8b',
-  'Heat Advisory':'#ff7f50','High Wind Warning':'#daa520','Wind Advisory':'#d2b48c','Blizzard Warning':'#ff4500','Winter Storm Warning':'#ff69b4','Winter Weather Advisory':'#7b68ee'};
+// The hazard colours of the weather service's maps, by product, then by kind.
+const HAZARD={'Air Quality Alert':'#808080','Avalanche Warning':'#1e90ff','Avalanche Watch':'#f4a460','Beach Hazards Statement':'#40e0d0','Blizzard Warning':'#ff4500','Blowing Dust Advisory':'#bdb76b',
+  'Coastal Flood Advisory':'#7cfc00','Coastal Flood Warning':'#228b22','Coastal Flood Watch':'#66cdaa','Cold Weather Advisory':'#afeeee','Dense Fog Advisory':'#708090','Dense Smoke Advisory':'#f0e68c',
+  'Extreme Cold Warning':'#0000ff','Extreme Cold Watch':'#5f9ea0','Excessive Heat Warning':'#c71585','Extreme Heat Warning':'#c71585','Fire Weather Watch':'#ffdead','Flash Flood Warning':'#8b0000',
+  'Flood Advisory':'#00ff7f','Flood Warning':'#00ff00','Flood Watch':'#2e8b57','Freeze Warning':'#483d8b','Freeze Watch':'#00ffff','Frost Advisory':'#6495ed','Gale Warning':'#dda0dd','Hard Freeze Warning':'#9400d3',
+  'Heat Advisory':'#ff7f50','High Surf Advisory':'#ba55d3','High Surf Warning':'#228b22','High Wind Warning':'#daa520','High Wind Watch':'#b8860b','Ice Storm Warning':'#8b008b','Lake Wind Advisory':'#d2b48c',
+  'Red Flag Warning':'#ff1493','Rip Current Statement':'#40e0d0','Severe Thunderstorm Warning':'#ffa500','Severe Thunderstorm Watch':'#db7093','Small Craft Advisory':'#d8bfd8','Snow Squall Warning':'#c71585',
+  'Special Weather Statement':'#ffe4b5','Wind Advisory':'#d2b48c','Wind Chill Advisory':'#afeeee','Wind Chill Warning':'#b0c4de','Winter Storm Warning':'#ff69b4','Winter Storm Watch':'#4682b4','Winter Weather Advisory':'#7b68ee'};
 const KINDCOLOUR={flood:'#00ff00',storm:'#ffa500',winter:'#7b68ee',wind:'#d2b48c',temperature:'#ff7f50',fire:'#ff1493',air_quality:'#808080',other:'#ffe4b5'};
 const hazardColour=a=>HAZARD[a.event]||KINDCOLOUR[a.category]||'#ffe4b5';
 const swatch=a=>{const s=el('span',{class:'rs-swatch','aria-hidden':'true'});s.style.setProperty('--hz',hazardColour(a));return s;};
 const at=(node,[x,y])=>{node.style.left=x+'%';node.style.top=y+'%';return node;};
-// One region: its basemap, the zones of the given alerts tinted in their hazard colour, the towns, the places as pins.
-// With controls (a place's own pages, as the weather service's point forecast has them): the basemap options above
-// the map, the place's forecast area as a green square, a bar with the zoom buttons below, and the legend.
-function regionMap(region,{alerts=[],places=[],current=null,onPlace=null,caption=null,controls=false,basemap=null}={}){
-  const m=MAPS[region];
-  if(!m)return el('p',{class:'rs-muted'},'No map of '+region+'.');
-  let base=basemap||(controls?basemapChoice:'gray'),zoom=0;
-  const src=b=>IMG+'map/'+m.key+(b==='streets'?'.svg':'-relief.png');
-  const baseImg=picture(src(base),'Map of '+region,{class:'rs-map-base',width:'600',height:'400'});
-  const lines=picture(IMG+'map/'+m.key+'-lines.svg','',{class:'rs-map-lines','aria-hidden':'true',width:'600',height:'400'});
-  const edges=picture(IMG+'map/'+m.key+'-zones.svg','',{class:'rs-map-edges','aria-hidden':'true',width:'600',height:'400'});
-  const layer=el('div',{class:'rs-map-layer'},baseImg,lines,edges);
-  const box=el('div',{class:'rs-map','data-region':m.key,'data-basemap':base},layer);
-  for(const a of alerts)for(const z of a.zone_ids.filter(z=>ZONE[z]?.region===region)){
-    const t=el('span',{class:'rs-zone','data-zone':z,'data-alert-id':a.id,title:a.event+': '+zoneTitle(z)});
+const zoneList=a=>(a.zones||a.zone_ids.map(id=>({id,name:id}))).map(z=>z.name).join('; ');
+// The credit line under a map: the source map, its author and licence, and the zones' source.
+const mapCredit=k=>{const c=MAPS[k].credit;return el('p',{class:'rs-mapcredit'},'Map: ',el('a',{href:c.url,rel:'noopener',target:'_blank'},c.map),' by '+c.author+', ',
+  el('a',{href:c.licence_url,rel:'license noopener',target:'_blank'},c.licence),', cropped. Zones: National Weather Service.');};
+// One map: the zones of the given alerts tinted in their hazard colour, the zones' edges, the places as pins. With
+// controls (a place's own pages, as the weather service's point forecast has them): the place's forecast area as a
+// green square and a bar with the zoom buttons below.
+function regionMap(key,{alerts=[],places=[],current=null,onPlace=null,caption=null,controls=false}={}){
+  const m=MAPS[key];
+  if(!m)return el('p',{class:'rs-muted'},'No map of this area.');
+  let zoom=0;
+  const layer=el('div',{class:'rs-map-layer'},picture(IMG+'map/'+key+'.png','Map of the '+m.title,{class:'rs-map-base',width:'600',height:'600'}),
+    picture(IMG+'map/'+key+'-zones.svg','',{class:'rs-map-edges','aria-hidden':'true',width:'600',height:'600'}));
+  const box=el('div',{class:'rs-map','data-map':key},layer);
+  for(const a of alerts)for(const z of a.zone_ids.filter(z=>mapOfZone(z)===key)){
+    const t=el('span',{class:'rs-zone','data-zone':z,'data-alert-id':a.id,title:a.event+': '+((a.zones||[]).find(x=>x.id===z)?.name||z)});
     t.style.setProperty('--hz',hazardColour(a));t.style.setProperty('-webkit-mask-image','url('+IMG+'map/'+z+'.svg)');t.style.setProperty('mask-image','url('+IMG+'map/'+z+'.svg)');
     layer.append(t);
   }
-  for(const [kind,text,x,y,min] of MAPNAMES[m.key]||[])layer.append(at(el('span',{class:'rs-maplabel rs-ml-'+kind,'data-min':String(min),'aria-hidden':'true'},kind==='peak'?'▲ '+text:text),[x/6,y/4]));
-  const pinned=new Set(places.filter(p=>p.region===region).map(p=>p.id));
-  for(const [id,[key,name]] of Object.entries(TOWN))if(key===m.key&&!pinned.has(id))
-    layer.append(at(el('span',{class:'rs-maplabel rs-ml-town'+(westOf(id)?' rs-west':''),'data-min':'0','aria-hidden':'true'},el('i',{}),name),PIN[id]));
-  if(controls&&current&&PIN[current])layer.append(at(el('span',{class:'rs-fcarea','data-forecast-area':current,title:'Forecast area'}),PIN[current]));
+  const cur=places.find(p=>p.id===current);
+  if(controls&&cur&&inMap(key,cur))layer.append(at(el('span',{class:'rs-fcarea','data-forecast-area':cur.id,title:'Forecast area'}),mapXY(key,cur)));
   for(const p of places){
-    const xy=PIN[p.id];if(!xy||p.region!==region)continue;
-    // A pin near the east edge carries its name on its west side, so the name stays inside the map.
-    const pin=go(null,'/places/'+encodeURIComponent(p.id),()=>onPlace?.(p.id),{class:'rs-pin'+(westOf(p.id)?' rs-pin-west':''),'data-place-pin':p.id,...(p.id===current?{'aria-current':'true'}:{})});
+    if(!inMap(key,p))continue;
+    const [x]=mapXY(key,p);
+    const pin=go(null,placeHref(p.id),()=>onPlace?.(p.id),{class:'rs-pin'+(x>62?' rs-pin-west':''),'data-place-pin':p.id,...(p.id===current?{'aria-current':'true'}:{})});
     pin.append(el('span',{class:'rs-pin-dot','aria-hidden':'true'}),el('span',{class:'rs-pin-label'},p.label||p.name));
-    layer.append(at(pin,xy));
+    layer.append(at(pin,mapXY(key,p)));
   }
-  // The names shown depend on the map's width on the screen, times its zoom.
-  const relabel=()=>{const w=(box.clientWidth||600)*ZOOMS[zoom];for(const l of layer.querySelectorAll('.rs-maplabel'))l.hidden=w<+l.dataset.min;};
-  const focus=PIN[current]||[50,50];box.style.setProperty('--ox',focus[0]+'%');box.style.setProperty('--oy',focus[1]+'%');
-  if(typeof ResizeObserver==='function')new ResizeObserver(relabel).observe(box);
-  relabel();
-  if(!controls)return el('figure',{class:'rs-mapfig'},box,caption?el('figcaption',{},caption):null);
-  const pick=el('select',{'aria-label':'Basemap'},BASEMAPS.map(([v,t])=>el('option',{value:v,...(v===base?{selected:''}:{})},t)));
-  pick.addEventListener('change',()=>{base=basemapChoice=pick.value;box.dataset.basemap=base;baseImg.src=src(base);});
+  const focus=cur&&inMap(key,cur)?mapXY(key,cur):[50,50];box.style.setProperty('--ox',focus[0]+'%');box.style.setProperty('--oy',focus[1]+'%');
+  if(!controls)return el('figure',{class:'rs-mapfig'},box,caption?el('figcaption',{},caption):null,mapCredit(key));
   const zoomBtn=(label,glyph,step)=>{const b=el('button',{type:'button',class:'rs-zoombtn','aria-label':label,title:label},glyph);
-    b.addEventListener('click',()=>{zoom=Math.max(0,Math.min(ZOOMS.length-1,zoom+step));box.style.setProperty('--z',String(ZOOMS[zoom]));box.dataset.zoom=String(ZOOMS[zoom]);inBtn.disabled=zoom===ZOOMS.length-1;outBtn.disabled=zoom===0;relabel();});return b;};
+    b.addEventListener('click',()=>{zoom=Math.max(0,Math.min(ZOOMS.length-1,zoom+step));box.style.setProperty('--z',String(ZOOMS[zoom]));box.dataset.zoom=String(ZOOMS[zoom]);inBtn.disabled=zoom===ZOOMS.length-1;outBtn.disabled=zoom===0;});return b;};
   const inBtn=zoomBtn('Zoom in','+',1),outBtn=zoomBtn('Zoom out','−',-1);outBtn.disabled=true;
-  return el('figure',{class:'rs-mapfig rs-mapfig-controls'},
-    el('div',{class:'rs-maptools'},el('label',{},el('span',{},'Basemap options'),pick),el('p',{class:'rs-muted'},'Click a place on the map to open its forecast.')),
+  return el('figure',{class:'rs-mapfig rs-mapfig-controls'},el('p',{class:'rs-muted rs-maptools'},'Click a place on the map to open its forecast.'),
     box,el('div',{class:'rs-mapbar'},inBtn,outBtn),
-    el('div',{class:'rs-maplegend'},el('span',{class:'rs-fcarea-key','aria-hidden':'true'}),el('span',{},'Forecast area'),el('span',{class:'rs-muted'},'Basemaps drawn for Rainshadow; its places are invented.')),
-    caption?el('figcaption',{},caption):null);
+    el('div',{class:'rs-maplegend'},el('span',{class:'rs-fcarea-key','aria-hidden':'true'}),el('span',{},'Forecast area')),
+    caption?el('figcaption',{},caption):null,mapCredit(key));
 }
-function hazardLegend(alerts){
-  const seen=new Map();for(const a of alerts)if(!seen.has(a.event))seen.set(a.event,a);
-  return seen.size?el('ul',{class:'rs-legend-list'},[...seen.values()].map(a=>el('li',{},swatch(a),a.event))):el('p',{class:'rs-muted'},'No hazard in effect.');
+// The hazards of a map, each a link to its product: the legend the weather service puts beside its hazard map.
+function hazardLegend(ui,alerts){
+  const seen=new Map();for(const a of alerts)if(!seen.has(a.event))seen.set(a.event,[]);for(const a of alerts)seen.get(a.event).push(a);
+  return seen.size?el('ul',{class:'rs-legend-list'},[...seen].map(([event,list])=>el('li',{},swatch(list[0]),
+    list.length===1?go(event,'/alerts/'+encodeURIComponent(list[0].id),()=>showAlert(ui,list[0].id),{'data-alert-link':list[0].id}):el('span',{},event,' ',...list.flatMap((a,i)=>[i?', ':'(',go(String(i+1),'/alerts/'+encodeURIComponent(a.id),()=>showAlert(ui,a.id),{'data-alert-link':a.id})]),')')))):el('p',{class:'rs-muted'},'No hazard in effect.');
 }
 // "Hazardous Weather Conditions": the products in effect for a place, first on its page.
-function hazardPanel(ui,alerts,tz,withPlaces=false){
+function hazardPanel(ui,alerts,tz){
   if(!alerts.length)return null;
   return el('section',{class:'rs-hazardpanel','aria-label':'Hazardous weather conditions'},el('h3',{},'Hazardous Weather Conditions'),
-    el('ul',{},alerts.map(a=>el('li',{},go((a.status==='upcoming'?a.event+' from '+when(a.onset,a.timezone||tz):a.event)+' until '+when(a.ends,a.timezone||tz),'/alerts/'+encodeURIComponent(a.id),()=>showAlert(ui,a.id),{'data-alert-link':a.id}),
-      withPlaces&&a.places?el('span',{class:'rs-muted'},' · '+a.places.map(p=>p.label||p.name).join(', ')):null))));
+    el('ul',{},alerts.map(a=>el('li',{},go((a.status==='upcoming'?a.event+' in effect from '+when(a.onset,a.timezone||tz):a.event)+' until '+when(a.ends,a.timezone||tz),'/alerts/'+encodeURIComponent(a.id),()=>showAlert(ui,a.id),{'data-alert-link':a.id})))));
 }
-const HAZARD_ICON={wind:'wind',flood:'ra',winter:'sn',storm:'tsra',fire:'fu',air_quality:'hz',temperature:'hot',other:'fg'};
+const HAZARD_ICON={wind:'wind_skc',flood:'rain',winter:'snow',storm:'tsra',fire:'smoke',air_quality:'haze',temperature:'hot',other:'fog'};
 // A product in effect as the first tile of the extended forecast, in its hazard colour.
 function hazardTile(ui,alert,tz){
-  const icon=alert.category==='temperature'&&/freez|cold|frost/i.test(alert.event)?'cold':HAZARD_ICON[alert.category]||'fg';
+  const name=alert.category==='temperature'&&/freez|cold|frost|chill/i.test(alert.event)?'cold':/fog/i.test(alert.event)?'fog':/surf|beach|rip/i.test(alert.event)?'rain_showers':HAZARD_ICON[alert.category]||'fog';
   // Orange for an advisory or a statement, red for a warning, as the weather service colours its hazard tiles.
   const kind=/warning/i.test(alert.event)?'warning':/watch/i.test(alert.event)?'watch':'advisory';
   const t=go(null,'/alerts/'+encodeURIComponent(alert.id),()=>showAlert(ui,alert.id),{class:'rs-day rs-hazardtile rs-hz-'+kind,'data-alert-id':alert.id});
   t.append(el('span',{class:'rs-when'},alert.status==='active'?'NOW until':'From '+shortWhen(alert.onset,tz)+' until',el('br'),shortWhen(alert.ends,tz)),
-    el('span',{class:'rs-wxbox'},wxIcon(icon,alert.event,86)),el('span',{class:'rs-hl'},alert.event));
+    el('span',{class:'rs-wxbox'},nwsIcon(name,false,alert.event,86)),el('span',{class:'rs-hl'},alert.event));
   t.style.setProperty('--hz',hazardColour(alert));
   return t;
 }
@@ -209,7 +229,7 @@ function hazardTile(ui,alert,tz){
 const SINGLE=new Set(['settings']);
 const LIST_NAME={places:'Your places',alerts:'Watches, warnings and advisories',watches:'Your watches',notices:'Notices'};
 const KEY={alerts:'alert',watches:'watch',notices:'notice'};
-const MODES=['graph','table','air'];
+const MODES=['graph','table','history','air'];
 const mode=new Map();// place ID -> 'forecast' | 'graph' | 'table' | 'air'
 let view='list',section='places',listScroll=0,theUi=null,routing=false,syncQueued=false,firstSync=true,replaceNext=false;
 function setView(next){
@@ -387,6 +407,9 @@ const noticeArgs=()=>({limit:50,...(state.noticeKind?{kind:state.noticeKind}:{})
 function dressHeader(out){
   const bar=document.querySelector('.brand');
   if(bar&&!bar.classList.contains('rs-siteband'))bar.classList.add('rs-siteband');
+  // The site's own emblem in the banner, where the weather service has its emblems.
+  const mark=document.querySelector('.brand .brand-mark');
+  if(mark&&!mark.querySelector('img'))mark.replaceChildren(picture(IMG+'logo.svg','',{width:'44',height:'44'}));
   const brand=document.querySelector('.brand h1');
   if(brand&&!document.querySelector('.rs-tagline'))brand.after(el('p',{class:'rs-tagline'},'Forecasts, alerts and watches for your places'));
   if(bar&&!document.querySelector('.rs-menu')){
@@ -402,17 +425,17 @@ function siteFooter(out){
   const toSection=sec=>()=>{state.q='';setView('list');return theUi.navigate(sec).then(toTop);};
   const col=(title,links)=>el('section',{class:'rs-footcol'},el('h2',{},title),el('ul',{},links.map(l=>el('li',{},l))));
   const places=out.saved.map(p=>go(p.label||p.name,placeHref(p.id),()=>openPlace(theUi,p.id)));
-  const office=out.sources?.find(s=>s.kind==='weather');
+  const offices=[...new Set(out.saved.map(p=>p.office).filter(Boolean))];
   return el('footer',{class:'rs-footer'},
     el('div',{class:'rs-footcols'},
       col('Forecasts',[go('Your places','/',toSection('places')),go('Find a place','/search?q=',()=>{state.q='';setView('list');return theUi.navigate('places').then(()=>document.querySelector('[data-field=find]')?.focus());})]),
       col('Your places',places.length?places:[el('span',{class:'rs-muted'},'No saved places')]),
-      col('Alerts',[go('Active and recent alerts','/alerts',toSection('alerts')),go('Notices','/notices',toSection('notices'))]),
+      col('Alerts',[go('Watches, warnings and advisories','/alerts',toSection('alerts')),go('Notices','/notices',toSection('notices'))]),
       col('Watches',[go('Your watches','/watches',toSection('watches'))]),
       col('Settings',[go('Units, sources and quiet hours','/settings',toSection('settings'))])),
     el('div',{class:'rs-footbase'},
-      el('address',{},el('strong',{},office?.name||'Public Forecast Office'),el('span',{},'Quillmere County and the Saltgrass Coast'),el('span',{},'Rainshadow, a PALE environment: its places, offices and people are invented.')),
-      el('p',{class:'rs-footnote'},'Forecasts, alerts and air quality are shown as their sources issued them; times are each place’s own.')));
+      el('address',{},el('strong',{},'Rainshadow'),el('span',{},offices.length?'Forecasts and alerts of the '+offices.join(' and '):'Forecasts and alerts for your places')),
+      el('p',{class:'rs-footnote'},'Forecasts, observations, alerts and air quality are shown as their sources issued them, in each place’s own time. Forecast icons: National Weather Service. Maps: Wikimedia Commons, credited under each map.')));
 }
 const closeMenu=()=>{document.body.classList.remove('rs-menu-open');document.querySelector('.rs-menu')?.setAttribute('aria-expanded','false');};
 
@@ -437,22 +460,20 @@ function findBox(ui){
 // "customize" box; in the middle, the office's name and its sections, a headline graphic for each hazard in effect, the
 // hazard map of the two regions with its legend, the text product selector, and the pictures of the other pages. A
 // place search is a page of its own, as on the weather service's site.
-const OFFICE='Public Forecast Office',AREA='Quillmere County and the Saltgrass Coast';
 function placeList(shown,ui){
   if(state.q)return searchPage(ui,state.q);
-  const a=aux(ui),hz=(a.alerts||[]).filter(live),tz=accountZone(ui);
+  const a=aux(ui),hz=(a.alerts||[]).filter(live),tz=accountZone(ui),offices=[...new Set(shown.map(p=>p.office).filter(Boolean))];
   const page=el('div',{class:'rs-listpage rs-places-page rs-office'});
   page.append(el('div',{class:'rs-toprow rs-officetop'},findBox(ui),hazardNews(ui,hz,shown)));
   // The middle column, as the office's page builds it: one full-width row under another.
   const row=(...kids)=>el('div',{class:'rs-officerow'},...kids);
   const main=el('div',{class:'rs-officemain'},
-    row(el('div',{class:'rs-officehead'},el('div',{},el('p',{class:'rs-officetitle'},OFFICE),el('p',{class:'rs-crumbs'},go('Rainshadow','/',()=>openList(ui,'places')),' > Your places')),
-      el('div',{class:'rs-officearea'},el('strong',{},AREA),el('span',{},'Forecast office for your places')))),
+    row(el('div',{class:'rs-officehead'},el('div',{},el('p',{class:'rs-officetitle'},'Rainshadow'),el('p',{class:'rs-crumbs'},go('Rainshadow','/',()=>openList(ui,'places')),' > Your places')),
+      el('div',{class:'rs-officearea'},el('strong',{},'Your places'),el('span',{},offices.length?offices.join(' · '):'No saved place yet')))),
     row(officeLinks(ui,shown)),
     row(headlineStories(ui,hz,shown,tz)),
     row(panel('Map of your places','Your places on the map',...hazardMaps(ui,hz,shown))),
     row(productSelector(ui,shown)));
-  // The pictures of the other pages run across the whole page below, as an office's pictures of its products do.
   page.append(el('div',{class:'rs-officecols'},el('aside',{class:'rs-officeside'},myPlaces(ui,shown,hz)),main),productGrid(ui,'places'));
   return page;
 }
@@ -460,9 +481,10 @@ function placeList(shown,ui){
 // colours, the places as pins, the legend at the right and the time of the map below.
 function hazardMaps(ui,hz,places){
   const a=aux(ui),tz=accountZone(ui);
-  return [el('p',{class:'rs-mapcall'},'Click a place below for its detailed forecast.'),
-    el('div',{class:'rs-hazardmap'},el('div',{class:'rs-maprow'},Object.keys(MAPS).map(region=>regionMap(region,{alerts:hz,places,onPlace:id=>openPlace(ui,id),caption:region}))),
-      el('div',{class:'rs-hazardkey'},el('h4',{},'Watches, warnings & advisories'),hazardLegend(hz))),
+  const keys=Object.keys(MAPS).filter(k=>places.some(p=>inMap(k,p))||hz.some(x=>x.zone_ids.some(z=>mapOfZone(z)===k)));
+  return [el('p',{class:'rs-mapcall'},'Click a place on a map for its detailed forecast.'),
+    el('div',{class:'rs-hazardmap'},el('div',{class:'rs-maprow'},(keys.length?keys:Object.keys(MAPS)).map(k=>regionMap(k,{alerts:hz,places,onPlace:id=>openPlace(ui,id),caption:MAPS[k].title}))),
+      el('div',{class:'rs-hazardkey'},el('h4',{},'Watches, warnings & advisories'),hazardLegend(ui,hz))),
     el('p',{class:'rs-mapupdate'},'Last map update: '+(a.now?when(a.now,tz):'—'))];
 }
 // The news across the top: the hazards in effect for the saved places, as the site's headline, with a link to them.
@@ -472,7 +494,7 @@ function hazardNews(ui,hz,shown){
     el('p',{},shown.length?'Forecasts, current conditions and air quality for your '+shown.length+' saved place'+(shown.length===1?'':'s')+', and your watches there.':'Save a place to follow its forecast, its alerts and your watches there.')),box;
   const at=x=>x.places.map(p=>p.label||p.name).join(' and ');
   box.append(el('h2',{},hz.map(x=>x.event+' for '+at(x)).join('; ')),
-    el('p',{},hz.map(x=>(x.headline||x.event).replace(/\.?$/,'.')).join(' ')+' ',go('Read more >','/alerts',()=>openList(ui,'alerts'),{class:'rs-readmore'})));
+    el('p',{},hz.map(x=>x.headline?'...'+x.headline+'...':x.event).join(' ')+' ',go('Read more >','/alerts',()=>openList(ui,'alerts'),{class:'rs-readmore'})));
   return box;
 }
 // The office's sections, as links under its name.
@@ -486,10 +508,10 @@ function officeLinks(ui,shown){
 function myPlaces(ui,shown,hz){
   const a=aux(ui),list=el('ul',{class:'rs-myplacelist'});
   for(const p of shown){
-    const c=a.conditions?.[p.id],o=c?.observation,u=c?.units,alerts=hz.filter(x=>x.places.some(y=>y.id===p.id)),[,label]=o?sky(o.conditions):[null,'No observation'];
+    const c=a.conditions?.[p.id],o=c?.observation,u=c?.units,alerts=hz.filter(x=>x.places.some(y=>y.id===p.id));
     list.append(el('li',{'data-place-id':p.id},go(p.label||p.name,placeHref(p.id),()=>openPlace(ui,p.id),{class:'rs-rowlink','data-place-link':p.id}),
       el('span',{class:'rs-muted'},(p.label?p.name+' · ':'')+p.region),
-      el('span',{class:'rs-myplacenow'},o?wxIcon(skyCode(o.conditions,o.observed_at,p.timezone),label,30):null,o?el('span',{},el('strong',{},temp(o.temp,u)),' '+label):el('span',{class:'rs-muted'},'No observation')),
+      el('span',{class:'rs-myplacenow'},o?obIcon(o,p.timezone,30):null,o?el('span',{},el('strong',{},num(o.temp,0)+'°'+u.temperature),' '+obWords(o)):el('span',{class:'rs-muted'},'No observation')),
       ...alerts.map(x=>el('span',{class:'rs-myplacehz'},swatch(x),go(x.event,'/alerts/'+encodeURIComponent(x.id),()=>showAlert(ui,x.id)))),
       p.alert_rule?.paused?el('span',{},chip('Alerts paused','warn')):null,
       p.open_watches?go(p.open_watches+' open watch'+(p.open_watches===1?'':'es'),'/watches',()=>openList(ui,'watches'),{class:'rs-myplacewatch'}):null));
@@ -503,12 +525,12 @@ function myPlaces(ui,shown,hz){
 function headlineStories(ui,hz,shown,tz){
   const stories=hz.slice(0,3),box=el('section',{class:'rs-stories','aria-label':'Headlines'});
   if(!stories.length){
-    const region=shown[0]?.region;
-    box.append(el('div',{class:'rs-storytabs',role:'tablist'},el('button',{type:'button',role:'tab','aria-selected':'true'},'Quiet weather for your places')),
-      el('div',{class:'rs-storypanel',role:'tabpanel'},el('div',{class:'rs-storycard'},el('div',{class:'rs-storytitle'},el('h4',{},'No watches, warnings or advisories'),el('span',{},OFFICE,el('br'),AREA)),
-        el('div',{class:'rs-storybody'},el('div',{class:'rs-storytext'},el('h5',{},'Your places'),el('ul',{},shown.map(p=>{const o=aux(ui).conditions?.[p.id]?.observation,u=aux(ui).conditions?.[p.id]?.units;
-          return el('li',{},(p.label||p.name)+': '+(o?temp(o.temp,u)+', '+sky(o.conditions)[1].toLowerCase():'no observation'));}))),
-          region&&MAPS[region]?regionMap(region,{places:shown,basemap:'topo',onPlace:id=>openPlace(ui,id)}):null))));
+    const key=mapOfPlace(shown[0]);
+    box.append(el('div',{class:'rs-storytabs',role:'tablist'},el('button',{type:'button',role:'tab','aria-selected':'true'},'Weather now at your places')),
+      el('div',{class:'rs-storypanel',role:'tabpanel'},el('div',{class:'rs-storycard'},el('div',{class:'rs-storytitle'},el('h4',{},'No watches, warnings or advisories'),el('span',{},'Rainshadow',el('br'),'Your places')),
+        el('div',{class:'rs-storybody'},el('div',{class:'rs-storytext'},el('h5',{},'Your places'),el('ul',{},shown.map(p=>{const c=aux(ui).conditions?.[p.id],o=c?.observation;
+          return el('li',{},(p.label||p.name)+': '+(o?num(o.temp,0)+'°'+c.units.temperature+', '+obWords(o)+' at '+(p.station?.name||'its station'):'no observation'));}))),
+          key?regionMap(key,{places:shown,onPlace:id=>openPlace(ui,id)}):null))));
     return box;
   }
   const tabs=el('div',{class:'rs-storytabs',role:'tablist'}),panels=el('div',{class:'rs-storypanels'});
@@ -522,26 +544,26 @@ function headlineStories(ui,hz,shown,tz){
   box.append(tabs,panels);
   return box;
 }
-// One headline graphic, from the alert's latest message: the weather service's What, Where, When and Impacts, read
-// from the product's text when it is written that way, else from its description and instructions.
+// One headline graphic, from the alert's latest message: the product's own What, Where, When and Impacts sections and
+// its precautions when it is written that way; otherwise its headline alone. Nothing is added to the product's words.
 function storyCard(ui,x,tz){
-  const zone=x.timezone||tz,region=ZONE[x.zone_ids.find(z=>ZONE[z])]?.region;
+  const zone=x.timezone||tz,key=mapOfZone(x.zone_ids.find(mapOfZone));
   const text=el('div',{class:'rs-storytext'},el('p',{class:'rs-muted'},'Loading…'));
   const card=el('div',{class:'rs-storycard','data-alert-id':x.id},
-    el('div',{class:'rs-storytitle'},swatch(x),el('h4',{},x.event),el('span',{},OFFICE,el('br'),AREA,el('br'),when(x.sent_at||x.onset,zone))),
-    el('div',{class:'rs-storybody'},text,region?el('div',{class:'rs-storymap'},regionMap(region,{alerts:[x],places:x.places,basemap:'gray',onPlace:id=>openPlace(ui,id)}),
+    el('div',{class:'rs-storytitle'},swatch(x),el('h4',{},x.event),el('span',{},el('span',{'data-office':''},'National Weather Service'),el('br'),when(x.onset,zone))),
+    el('div',{class:'rs-storybody'},text,key?el('div',{class:'rs-storymap'},regionMap(key,{alerts:[x],places:x.places,onPlace:id=>openPlace(ui,id)}),
       el('div',{class:'rs-storykey'},el('b',{},'Hazards'),el('span',{},swatch(x),x.event))):null));
-  const caption=el('p',{class:'rs-storycaption'},x.headline||x.event);caption.hidden=true;
+  const caption=el('p',{class:'rs-storycaption'},x.headline?'...'+x.headline+'...':x.event);caption.hidden=true;
   const show=el('button',{type:'button',class:'rs-linkbutton','aria-expanded':'false'},'Show caption');
   show.addEventListener('click',()=>{caption.hidden=!caption.hidden;show.textContent=caption.hidden?'Show caption':'Hide caption';show.setAttribute('aria-expanded',String(!caption.hidden));});
   (async()=>{
     const m=ui.has(TOOL.alert)?(await ui.call(TOOL.alert,{id:x.id})).alert:null,msg=m?.messages?.[m.messages.length-1];
-    const parts=storyParts(msg?.description||''),where=x.zone_ids.map(zoneTitle).join(', ')+' ('+x.places.map(p=>p.label||p.name).join(', ')+')';
-    const rows=[['What',parts.WHAT||msg?.description||x.headline||x.event],['Where',parts.WHERE||where],['When',parts.WHEN||(x.status==='upcoming'?'From ':'Now until ')+(x.status==='upcoming'?when(x.onset,zone)+' to '+when(x.ends,zone):when(x.ends,zone))],
-      ['Impacts',parts.IMPACTS||null],['What to do',msg?.instruction||null]].filter(([,v])=>v);
-    if(!text.isConnected)return;
-    text.replaceChildren(...rows.flatMap(([k,v])=>[el('h5',{},k),el('p',{},v)]));
-  })().catch(()=>{if(text.isConnected)text.replaceChildren(el('h5',{},'What'),el('p',{},x.headline||x.event),el('h5',{},'When'),el('p',{},span(x.onset,x.ends,zone)));});
+    const office=card.querySelector('[data-office]');if(office&&msg?.office)office.textContent=msg.office;
+    // The product's own sections; a product without them is shown by its own headline.
+    const parts=storyParts(msg?.description||''),own=[['What',parts.WHAT],['Where',parts.WHERE],['When',parts.WHEN],['Impacts',parts.IMPACTS]].filter(([,v])=>v);
+    const headline=el('p',{},msg?.headline?'...'+msg.headline+'...':x.headline?'...'+x.headline+'...':x.event);
+    text.replaceChildren(...(own.length?[...own,...(msg?.instruction?[['Precautionary/preparedness actions',msg.instruction]]:[])].flatMap(([k,v])=>[el('h5',{},k),el('p',{},v)]):[headline]));
+  })().catch(()=>text.replaceChildren(el('p',{},x.headline?'...'+x.headline+'...':x.event)));
   return el('div',{},card,show,caption);
 }
 // "* WHAT...", "* WHERE...", "* WHEN...", "* IMPACTS..." sections of a weather service product, when it has them.
@@ -572,11 +594,11 @@ function searchResults(ui,q){
   (async()=>{
     const r=await ui.call(TOOL.search,{query:q,limit:20});
     if(!box.isConnected)return;
-    if(!r.places.length){box.replaceChildren(el('h2',{},'No place matched your search'),el('p',{class:'rs-notfound'},'Sorry, “'+q+'” was not found. Try a town, lake, pass or region, for example Quillmere or Marrowby.'));loaded(box);return;}
+    if(!r.places.length){box.replaceChildren(el('h2',{},'No place matched your search'),el('p',{class:'rs-notfound'},'Sorry, “'+q+'” was not found. Try a town, an airport or a county.'));loaded(box);return;}
     const list=el('ul',{class:'rs-matchlist'});
     for(const p of r.places)list.append(el('li',{'data-result-id':p.id},
       go(p.name+', '+p.region,placeHref(p.id),()=>openPlace(ui,p.id),{'data-place-link':p.id}),
-      el('span',{class:'rs-muted'},'('+p.zone_ids.map(zoneTitle).join(', ')+' · '+zoneLong(p.timezone,aux(ui).now)+')'),
+      el('span',{class:'rs-muted'},'('+[p.office,zoneLong(p.timezone,aux(ui).now)].filter(Boolean).join(' · ')+')'),
       p.saved?el('span',{class:'rs-saved'},'Saved as '+(p.label||p.name)):ui.has(TOOL.save)?button('Save this place',()=>addPlace(ui,{query:q,choose:p.id}).catch(ui.error)):null));
     const many=r.places.length>1;
     box.replaceChildren(el('h2',{},many?'More than one place matched your search':'One place matched your search'),
@@ -587,39 +609,73 @@ function searchResults(ui,q){
 }
 // Below its map a forecast office's page lists its other products as pictures with a caption; here, the App's other
 // pages, the hourly ones for the first saved place, and not the page you are on.
-const PRODUCTS=[['places','Your places','places-thumb'],['alerts','Hazard map','map-thumb'],['graph','Hourly forecast graph','graph-thumb'],
-  ['table','Tabular forecast','table-thumb'],['air','Air quality forecast','air-thumb'],['watches','Your watches','watch-thumb'],['notices','Notices','notice-thumb']];
+const PRODUCTS=[['places','Your places'],['alerts','Watches, warnings and advisories'],['graph','Hourly weather forecast graph'],['table','Tabular forecast'],
+  ['history','3 day history'],['air','Air quality forecast'],['watches','Your watches'],['notices','Notices']];
 const openList=(ui,name)=>{state.q='';setView('list');return ui.navigate(name).then(toTop);};
 function productGrid(ui,here){
   const first=(aux(ui).saved||[])[0];
-  const cards=PRODUCTS.filter(([k])=>k!==here&&(first||!MODES.includes(k))).map(([k,title,pic])=>{
+  const links=PRODUCTS.filter(([k])=>k!==here&&(first||!MODES.includes(k))).map(([k,title])=>{
     const forPlace=MODES.includes(k),href=forPlace?placeHref(first.id,k):k==='places'?'/':'/'+k;
-    return el('figure',{'data-product':k},go([picture(IMG+pic+'.svg','',{width:'190',height:'100'}),el('span',{},title)],href,forPlace?()=>openPlace(ui,first.id,k):()=>openList(ui,k)),
-      forPlace?el('figcaption',{class:'rs-muted'},first.label||first.name):null);
+    return el('li',{'data-product':k},go(title,href,forPlace?()=>openPlace(ui,first.id,k):()=>openList(ui,k)),forPlace?el('span',{class:'rs-muted'},' · '+(first.label||first.name)):null);
   });
-  return el('nav',{class:'rs-productgrid','aria-label':'Other pages'},...cards);
+  return el('nav',{class:'rs-productgrid','aria-label':'Other pages'},el('h3',{},'Other pages'),el('ul',{},links));
 }
 // Watches, warnings and advisories for your places: the hazard map, then the products.
 function alertList(ui){
-  const a=aux(ui),items=a.alerts||[],liveOnes=items.filter(live);
-  setCount(items.length);
+  const a=aux(ui),liveOnes=(a.alerts||[]).filter(live);
+  setCount(liveOnes.length);
   const page=el('div',{class:'rs-listpage rs-wwa-page'});
   page.append(el('div',{class:'rs-intro'},el('h2',{},'Watches, Warnings & Advisories'),el('p',{},liveOnes.length?liveOnes.length+' product'+(liveOnes.length===1?' is':'s are')+' in effect or coming up for your places.':'No product is in effect for your places.')));
-  if(!items.length){page.append(empty('No alerts','Alerts that affect a saved place appear here, with the ones that ended or were cancelled.'),productGrid(ui,'alerts'));return page;}
-  page.append(panel('Hazard map','Hazards in effect for your places',...hazardMaps(ui,liveOnes,a.saved||[])));
-  const table=el('table',{class:'rs-grid rs-products'},el('thead',{},el('tr',{},['Product','Your places','In effect','Severity','Status'].map(h=>el('th',{scope:'col'},h)))));
-  const body=el('tbody');let group=null;
-  for(const x of items){
-    const g=live(x)?'In effect or coming up':'Ended or cancelled';
-    if(g!==group){body.append(el('tr',{class:'rs-grouprow'},el('th',{colspan:'5',scope:'rowgroup'},g)));group=g;}
-    body.append(el('tr',{'data-alert-id':x.id},el('td',{},swatch(x),go(x.event,'/alerts/'+encodeURIComponent(x.id),()=>showAlert(ui,x.id),{class:'rs-rowlink'})),
-      el('td',{},x.places.map(p=>p.label||p.name).join(', ')),el('td',{},span(x.onset,x.ends,x.timezone)),el('td',{},chip(x.severity)),
-      el('td',{},chip(x.status),x.acknowledged?chip('Acknowledged','good'):null)));
-  }
-  table.append(body);
-  page.append(panel('Products','Products for your places',el('div',{class:'rs-scroll'},table)));
-  page.append(productGrid(ui,'alerts'));
+  page.append(panel('Hazard map','Hazards in effect for your places',...hazardMaps(ui,liveOnes,a.saved||[])),alertArchive(ui));
   return page;
+}
+// The products of a month for the zones of the account's places, newest first, a hundred at a time: every alert in the
+// data opens from here, whether or not it is still in effect.
+const archive={month:null,all:false};
+function alertArchive(ui){
+  const a=aux(ui),tz=accountZone(ui),now=a.now||null,zones=[...new Set((a.saved||[]).flatMap(p=>p.zone_ids||[]))];
+  const months=[];if(now){let [y,m]=isoToWall(now,tz).slice(0,7).split('-').map(Number);for(let i=0;i<24;i++){months.push(y+'-'+String(m).padStart(2,'0'));if(--m===0){m=12;y--;}}}
+  archive.month=months.includes(archive.month)?archive.month:months[0]||null;
+  const scope=el('select',{'aria-label':'Zones','data-field':'zones'},el('option',{value:'mine'},'The zones of your places'),el('option',{value:'all',...(archive.all?{selected:''}:{})},'Every zone in the data'));
+  scope.addEventListener('change',()=>{archive.all=scope.value==='all';page(true).catch(ui.error);});
+  const pick=el('select',{'aria-label':'Month','data-field':'month'},months.map(m=>el('option',{value:m,...(m===archive.month?{selected:''}:{})},formatter('UTC',{month:'long',year:'numeric'}).format(new Date(m+'-15T12:00:00Z')))));
+  const list=el('ol',{class:'rs-archive'}),more=el('div',{class:'rs-more-row'}),note=el('p',{class:'rs-muted'},'Loading…');
+  let cursor=null,ticket=0;
+  const monthStart=m=>wallToIso(m+'-01T00:00',tz),nextMonth=m=>{let [y,mo]=m.split('-').map(Number);if(++mo>12){mo=1;y++;}return y+'-'+String(mo).padStart(2,'0');};
+  async function page(first){
+    const mine=first?++ticket:ticket,m=archive.month;if(!m)return;
+    // One call per zone of the account's places, merged by thread.
+    const seen=new Map();let total=0,next=null;
+    for(const z of !archive.all&&zones.length?zones:[undefined]){
+      const r=await ui.call(TOOL.alerts,{...(z?{zone_id:z}:{}),start:monthStart(m),end:monthStart(nextMonth(m)),include_closed:true,limit:100,...(first?{}:cursor?.[z]?{cursor:cursor[z]}:{})});
+      for(const x of r.alerts)if(!seen.has(x.id))seen.set(x.id,x);total=Math.max(total,r.total);if(r.next_cursor){(next??={})[z]=r.next_cursor;}
+    }
+    if(mine!==ticket||!list.isConnected)return;
+    if(first)list.replaceChildren();
+    const known=new Set([...list.children].map(li=>li.dataset.alertId));
+    for(const x of [...seen.values()].filter(x=>!known.has(x.id)).sort((p,q)=>Date.parse(q.onset)-Date.parse(p.onset))){
+      const t=x.timezone||tz;
+      list.append(el('li',{'data-alert-id':x.id},swatch(x),go(x.event,'/alerts/'+encodeURIComponent(x.id),()=>showAlert(ui,x.id),{class:'rs-rowlink'}),
+        el('span',{},' · '+zoneList(x)),el('span',{class:'rs-muted'},' · '+span(x.onset,x.ends,t)+' · '+(x.status==='active'?'In effect':words(x.status)))));
+    }
+    cursor=next;
+    note.replaceChildren(list.children.length?'':archive.all?'No product in this month.':'No product in this month for the zones of your places.');
+    more.replaceChildren(...(next?[button('Show more',()=>page(false).catch(ui.error))]:[]));
+    loaded(box);
+  }
+  pick.addEventListener('change',()=>{archive.month=pick.value;page(true).catch(ui.error);});
+  // The last six months as cards, each with the number of products in the data and its most frequent ones.
+  const cards=el('nav',{class:'rs-monthcards','aria-label':'Recent months'},months.slice(0,6).map(m=>{
+    const card=el('button',{type:'button',class:'rs-monthcard','data-month':m},el('strong',{},formatter('UTC',{month:'long',year:'numeric'}).format(new Date(m+'-15T12:00:00Z'))),el('span',{class:'rs-muted'},'…'));
+    card.addEventListener('click',()=>{archive.month=m;pick.value=m;page(true).catch(ui.error);});
+    (async()=>{const r=await ui.call(TOOL.alerts,{start:monthStart(m),end:monthStart(nextMonth(m)),include_closed:true,limit:100});
+      const by=new Map();for(const x of r.alerts)by.set(x.event,(by.get(x.event)||{n:0,a:x})),by.get(x.event).n++;
+      card.replaceChildren(card.firstChild,el('span',{class:'rs-count'},r.total+' product'+(r.total===1?'':'s')+' in all zones'),...[...by.values()].sort((x,y)=>y.n-x.n).slice(0,2).map(({n,a})=>el('span',{class:'rs-monthevent'},swatch(a),a.event+(n>1?' ('+n+')':''))));})().catch(()=>{});
+    return card;}));
+  const box=panel('Product archive','Product archive',cards,el('div',{class:'rs-source-line'},field('Month',pick),field('Zones',scope)),
+    el('p',{class:'rs-muted'},'The watches, warnings, advisories and statements of the month, newest first; each opens as issued.'),note,list,more);
+  page(true).catch(ui.error);
+  return box;
 }
 function watchList(ui){
   const a=aux(ui),all=a.watches||[];
@@ -676,7 +732,7 @@ function sourceList(ui){
   const sources=aux(ui).sources||[],tz=accountZone(ui);
   const table=el('table',{class:'rs-grid'},el('thead',{},el('tr',{},['Source','Kind','Issuances','Latest',''].map(h=>el('th',{scope:'col'},h)))),
     el('tbody',{},sources.map(s=>el('tr',{'data-source-id':s.id},el('td',{},el('strong',{},s.name)),el('td',{},s.kind==='air_quality'?'Air quality':'Weather'),el('td',{},String(s.issuance_count)),
-      el('td',{},when(s.latest_issued_at,tz)),el('td',{},s.is_default?chip('Your default','good'):null)))));
+      el('td',{},s.latest_issued_at?s.kind==='air_quality'?issuedDay(s.latest_issued_at,tz):when(s.latest_issued_at,tz):'—'),el('td',{},s.is_default?chip('Your default','good'):null)))));
   return el('div',{class:'rs-scroll'},table);
 }
 
@@ -699,6 +755,7 @@ function placeView(place,ui){
   section='places';syncRoute();
   if(m==='graph')return graphView(place,ui);
   if(m==='table')return tableView(place,ui);
+  if(m==='history')return historyView(place,ui);
   if(m==='air')return airView(place,ui);
   return forecastView(place,ui);
 }
@@ -740,14 +797,8 @@ function yourPlaces(ui,current){
   if(!saved.length)list.append(el('li',{},el('small',{},'No saved places yet.')));
   return panel('Your places','Your places',list,ui.has(TOOL.save)&&ui.has(TOOL.search)?el('div',{},button('Add place',()=>addPlace(ui).catch(ui.error),true)):null);
 }
-// "Additional resources": pictures that open the hourly weather graph and the tabular forecast of a place.
-function resourcesPanel(ui,place,name){
-  return panel('Additional resources','Additional resources',
-    el('div',{class:'rs-thumbs'},el('figure',{},el('figcaption',{},'Hourly weather forecast'),modeLink(ui,place,'graph',picture(IMG+'graph-thumb.svg','Hourly weather forecast graph for '+name,{width:'190',height:'100'}))),
-      el('figure',{},el('figcaption',{},'Tabular forecast'),modeLink(ui,place,'table',picture(IMG+'table-thumb.svg','Tabular forecast for '+name,{width:'190',height:'100'})))));
-}
 function forecastView(place,ui){
-  const a=aux(ui),saved=savedPlace(ui,place.id),tz=place.timezone,name=saved?.label||place.name;
+  const a=aux(ui),saved=savedPlace(ui,place.id),tz=place.timezone,name=saved?.label||place.name,key=mapOfPlace(place);
   const page=el('article',{class:'rs-page rs-place','data-place-id':place.id,...(saved?{}:{'data-unsaved':''})});
   page.append(backButton(),el('div',{class:'rs-toprow'},findBox(ui),el('div',{class:'rs-titlerow'},placeHead(ui,saved,place,'Point forecast'),placeActions(ui,saved,place))));
   const hazards=el('div',{class:'rs-hazardslot'});
@@ -755,30 +806,29 @@ function forecastView(place,ui){
   const sourcePick=select('source',weather.map(s=>[s.id,s.name+(s.id===a.preferences?.default_source_id?' (your default)':'')]),source_id);
   sourcePick.setAttribute('aria-label','Forecast source');
   const issuancePick=el('select',{'aria-label':'Issuance','data-field':'issuance'},el('option',{value:''},'Latest issuance'));
-  const issued=el('p',{class:'rs-muted','data-issuance':''}),banner=el('div');
+  const issued=el('p',{class:'rs-muted','data-issuance':''}),made=el('p',{class:'rs-muted rs-madefrom'}),banner=el('div');
   const loading=()=>el('p',{class:'rs-muted'},'Loading…');
   const nowBody=el('div',{class:'rs-body'},loading()),dailyBody=el('div',{class:'rs-body rs-dailybody'},loading()),detailBody=el('div',{class:'rs-body'},loading());
   const airBody=el('div',{class:'rs-body'},loading()),aboutBody=el('div',{class:'rs-body'},loading());
-  const watches=(a.watches||[]).filter(w=>w.place.id===place.id&&openWatch(w));
+  const watches=(a.watches||[]).filter(w=>w.place.id===place.id&&openWatch(w)),st=place.station;
   page.append(hazards,
-    el('section',{class:'rs-panel','aria-label':'Now'},el('h3',{class:'rs-panel-head'},el('span',{class:'rs-kicker'},'Current conditions at'),name),nowBody),
+    el('section',{class:'rs-panel rs-nowpanel','aria-label':'Current conditions'},el('h3',{class:'rs-panel-head'},el('span',{class:'rs-kicker'},'Current conditions at'),st?st.name+' ('+st.id+')':name,
+      st?el('small',{class:'rs-stationpos'},'Lat: '+num(Math.abs(st.lat),5)+'°'+(st.lat<0?'S':'N')+'  Lon: '+num(Math.abs(st.lon),5)+'°'+(st.lon<0?'W':'E')+'  Elev: '+num(st.elevation_m*3.28084,0)+'ft.'):null),nowBody),
     el('section',{class:'rs-panel','aria-label':'Daily forecast'},el('h3',{class:'rs-panel-head'},el('span',{class:'rs-kicker'},'Extended forecast for'),name),dailyBody));
   const more=panel('More forecasts','Additional forecasts and information',el('div',{class:'rs-links rs-links-cols'},
-    modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'table','Tabular forecast'),modeLink(ui,place,'air','Air quality forecast'),
+    modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'table','Tabular forecast'),modeLink(ui,place,'history','3 day history'),modeLink(ui,place,'air','Air quality forecast'),
     go('Earlier issuances of this forecast','#issuance',()=>{issuancePick.focus();issuancePick.scrollIntoView({block:'center'});}),
-    go('Alerts for your places','/alerts',()=>{setView('list');return ui.navigate('alerts').then(toTop);}),go('Your watches','/watches',()=>{setView('list');return ui.navigate('watches').then(toTop);})));
-  const resources=resourcesPanel(ui,place,name);
-  const mapPanel=panel('Map','Map of '+place.region,regionMap(place.region,{alerts:[],places:[place,...(a.saved||[]).filter(p=>p.id!==place.id)],current:place.id,onPlace:id=>openPlace(ui,id),controls:true}),
-    el('p',{class:'rs-muted rs-small'},'The green square is the forecast area of '+name+'; the other pins are your other places there.'));
+    go('Watches, warnings and advisories','/alerts',()=>openList(ui,'alerts')),go('Your watches','/watches',()=>openList(ui,'watches'))));
+  const others=(a.saved||[]).filter(p=>p.id!==place.id);
+  const mapPanel=panel('Map',key?MAPS[key].title:'Map',key?regionMap(key,{places:[place,...others],current:place.id,onPlace:id=>openPlace(ui,id),controls:true}):el('p',{class:'rs-muted'},'No map of this place.'));
   page.append(el('section',{class:'rs-panel rs-sourcebar','aria-label':'Forecast source'},el('h3',{class:'rs-panel-head'},'Forecast source and issuance'),
-      el('div',{class:'rs-body'},el('div',{class:'rs-source-line'},field('Forecast from',sourcePick),field('Issuance',issuancePick)),issued,banner)),
+      el('div',{class:'rs-body'},el('div',{class:'rs-source-line'},field('Forecast from',sourcePick),field('Issuance',issuancePick)),issued,made,banner)),
     el('div',{class:'rs-cols'},
       el('div',{class:'rs-col'},el('section',{class:'rs-panel','aria-label':'Detailed forecast'},el('h3',{class:'rs-panel-head'},'Detailed forecast'),detailBody),
         el('section',{class:'rs-panel','aria-label':'Air quality'},el('h3',{class:'rs-panel-head'},'Air quality'),airBody),
-        saved?panel('Watches here','Open watches here',watches.length?el('ul',{class:'rs-placelinks'},watches.map(w=>el('li',{},go(w.label||'Watch','/watches/'+encodeURIComponent(w.id),()=>showWatch(ui,w.id),{'data-watch-id':w.id}),el('small',{},span(w.start,w.end,tz)+' · '),chip(w.status)))):el('p',{class:'rs-muted'},'No open watch for this place.')):null,
+        saved?panel('Watches here','Open watches here',watches.length?el('ul',{class:'rs-placelinks'},watches.map(w=>el('li',{},go(w.label||'Watch','/watches/'+encodeURIComponent(w.id),()=>showWatch(ui,w.id),{'data-watch-id':w.id}),el('small',{},' '+span(w.start,w.end,tz)+' · '+words(w.status))))):el('p',{class:'rs-muted'},'No open watch for this place.')):null,
         more),
-      el('div',{class:'rs-col'},mapPanel,el('section',{class:'rs-panel','aria-label':'About this forecast'},el('h3',{class:'rs-panel-head'},'About this forecast'),aboutBody),resources,
-        yourPlaces(ui,place.id))));
+      el('div',{class:'rs-col'},mapPanel,el('section',{class:'rs-panel','aria-label':'About this forecast'},el('h3',{class:'rs-panel-head'},'About this forecast'),aboutBody),yourPlaces(ui,place.id))));
   issuancePick.id='issuance';
   sourcePick.addEventListener('change',()=>{state.source.set(place.id,{source_id:sourcePick.value});syncRoute();fill().catch(ui.error);});
   issuancePick.addEventListener('change',()=>{state.source.set(place.id,{source_id:sourcePick.value,issuance_id:issuancePick.value||undefined});syncRoute();fill().catch(ui.error);});
@@ -787,132 +837,163 @@ function forecastView(place,ui){
     const mine=++ticket,{source_id,args}=forecastArgs(ui,place);
     const airSource=a.preferences?.default_air_source_id;
     const [cond,hours,days,list,aq,al]=await Promise.all([ui.call(TOOL.conditions,{id:place.id}),ui.call(TOOL.hourly,{...args,limit:1}),ui.call(TOOL.daily,args),
-      ui.call(TOOL.issuances,{id:place.id,...(source_id?{source_id}:{}),limit:12}),airSource?ui.call(TOOL.daily,{id:place.id,source_id:airSource}):null,
-      ui.has(TOOL.alerts)?ui.call(TOOL.alerts,{id:place.id}):null]);
+      allIssuances(ui,place.id,source_id),airSource?ui.call(TOOL.daily,{id:place.id,source_id:airSource}):null,ui.has(TOOL.alerts)?ui.call(TOOL.alerts,{id:place.id}):null]);
     if(mine!==ticket||!page.isConnected)return;
-    const alerts=(al?.alerts||[]).filter(live).map(x=>({...x,timezone:tz}));
+    const alerts=(al?.alerts||[]).filter(live).map(x=>({...x,timezone:x.timezone||tz}));
     hazards.replaceChildren(alerts.length?hazardPanel(ui,alerts,tz):el('p',{class:'rs-calm'},el('strong',{},'No hazards in effect'),' for '+name+'.'));
-    mapPanel.querySelector('.rs-mapfig')?.replaceWith(regionMap(place.region,{alerts,places:[place,...(a.saved||[]).filter(p=>p.id!==place.id)],current:place.id,onPlace:id=>openPlace(ui,id),controls:true}));
+    if(key)mapPanel.querySelector('.rs-mapfig')?.replaceWith(regionMap(key,{alerts,places:[place,...others],current:place.id,onPlace:id=>openPlace(ui,id),controls:true}));
     issuancePick.replaceChildren(el('option',{value:''},'Latest issuance'));
-    for(const i of list.issuances)issuancePick.append(el('option',{value:i.id},'Issued '+when(i.issued_at,tz)+(i.is_latest?' (latest)':'')));
+    for(const i of list)issuancePick.append(el('option',{value:i.id},'Issued '+when(i.issued_at,tz)+(i.is_latest?' (latest)':'')));
     issuancePick.value=(state.source.get(place.id)||{}).issuance_id||'';
-    const used=hours.issuance;
-    issued.replaceChildren(used?'Issued '+when(used.issued_at,tz)+' by '+hours.source.name+(used.is_latest?', the latest':''):'');issued.dataset.issuanceId=used?used.id:'';
+    const used=hours.issuance||days.issuance;
+    issued.replaceChildren(used?'Issued '+when(used.issued_at,tz)+' by '+hours.source.name+(used.is_latest?', the latest of '+list.length:', one of '+list.length+' issuances'):'');issued.dataset.issuanceId=used?used.id:'';
+    made.replaceChildren(used?.products?.length?'Made from '+used.products.map(p=>'the '+p.title+(p.issued_at?' issued '+when(p.issued_at,tz):'')).join(' and ')+(used.products[0].issuer?', '+used.products[0].issuer:'')+'.':'');
     banner.replaceChildren();
     if(used&&!used.is_latest)banner.append(el('div',{class:'rs-banner','data-tone':'warn','data-earlier':'true'},el('p',{},el('strong',{},'You are looking at an earlier issuance.'),' Newer forecasts from this source exist.'),
       el('div',{},button('Show the latest',()=>{state.source.set(place.id,{source_id});syncRoute();fill().catch(ui.error);},true))));
-    nowBody.replaceChildren(nowCard(cond,id=>sourceName(ui,id),[modeLink(ui,place,'graph','Hourly weather forecast'),modeLink(ui,place,'table','Tabular forecast'),modeLink(ui,place,'air','Air quality forecast')]));
-    dailyBody.replaceChildren(dayCards(days,alerts.map(x=>hazardTile(ui,x,tz)),alerts,tz,a.now));
-    detailBody.replaceChildren(detailedRows(days,a.now,tz));
-    aboutBody.replaceChildren(definition([['Point forecast',name+(saved?.label?' ('+place.name+')':'')],['Area',place.region],['Time zone',zoneLong(tz,a.now)],
-      ['Source',hours.source?.name||sourceName(ui,source_id)],['Last update',used?when(used.issued_at,tz):'—'],
-      ['Forecast valid',days.rows?.length?dayOf(days.rows[0].date)+' – '+dayOf(days.rows[days.rows.length-1].date):'—']]));
+    nowBody.replaceChildren(nowCard(cond,place,[modeLink(ui,place,'history','3 day history'),modeLink(ui,place,'graph','Hourly weather forecast'),modeLink(ui,place,'table','Tabular forecast'),modeLink(ui,place,'air','Air quality forecast')]));
+    dailyBody.replaceChildren(dayCards(days,alerts.map(x=>hazardTile(ui,x,tz)),alerts,tz));
+    detailBody.replaceChildren(detailedRows(days));
+    aboutBody.replaceChildren(definition([['Point forecast',place.name+(place.lat!=null?', '+num(Math.abs(place.lat),2)+'°N '+num(Math.abs(place.lon),2)+'°W'+(place.elevation_ft!=null?' (Elev. '+place.elevation_ft+' ft)':''):'')],
+      ['Area',place.region],['Forecast office',place.office||'—'],['Source',hours.source?.name||sourceName(ui,source_id)],['Last update',used?when(used.issued_at,tz):'—'],
+      ['Forecast valid',used?.first_hour?when(used.first_hour,tz)+' – '+when(used.last_hour,tz):used?.first_date?dayOf(used.first_date)+' – '+dayOf(used.last_date):'—']]));
     airBody.replaceChildren(...[aq?airTable(aq):el('p',{class:'rs-muted'},'No air-quality source is set in your settings.'),aq?el('div',{},modeLink(ui,place,'air','Air quality forecast')):null].filter(Boolean));
     loaded(page);
   }
   fill().catch(ui.error);
   return page;
 }
-// The periods of a daily forecast, as a forecast office names them: Today or This Afternoon and Tonight, then each
-// day and its night (Friday, Friday Night). After six in the evening the first period is Tonight. A night's words
-// are the source's own when it wrote them; otherwise they say the low and the chance of precipitation.
-function forecastPeriods(r,now,tz){
-  const out=[],today=now?isoToWall(now,tz).slice(0,10):null,hour=now?+isoToWall(now,tz).slice(11,13):0;
-  const weekday=date=>formatter('UTC',{weekday:'long'}).format(new Date(date+'T12:00:00Z'));
-  r.rows.forEach((d,i)=>{
-    const isToday=d.date===today,nightWords=d.night_headline||(d.pop_night>=55?(dayCode(d)==='sn'?'Snow likely':'Rain likely'):d.pop_night>=30?'Chance showers':d.pop_night>=15?'Slight chance showers':/sunny|clear/i.test(d.headline)?'Mostly clear':'Partly cloudy');
-    if(!(isToday&&hour>=18)&&!(i===0&&!isToday&&today&&d.date<today))out.push({kind:'day',date:d.date,name:isToday?(hour>=12?'This Afternoon':'Today'):weekday(d.date),temp:d.high,pop:d.pop_day,short:d.headline,
-      text:d.summary,code:dayCode({headline:d.headline,summary:d.summary})});
-    out.push({kind:'night',date:d.date,name:isToday?'Tonight':weekday(d.date)+' Night',temp:d.low,pop:d.pop_night,short:nightWords,
-      text:d.night_summary||nightWords+', with a low around '+num(d.low,0)+'.'+(d.pop_night>=15?' Chance of precipitation is '+d.pop_night+' %.':''),code:nightCode(dayCode({headline:nightWords}))});
-  });
+// Every issuance of a source for a place, newest first, read a hundred at a time.
+async function allIssuances(ui,id,source_id){
+  const out=[];let cursor;
+  do{const r=await ui.call(TOOL.issuances,{id,...(source_id?{source_id}:{}),limit:100,...(cursor?{cursor}:{})});out.push(...r.issuances);cursor=r.next_cursor;}while(cursor&&out.length<5000);
   return out;
 }
-const nightCode=c=>NIGHTCODE[c]||(c==='shra'?'nra':c==='few'||c==='sct'?'n'+c:c);
-// The forecast in words, a row per period, as a weather service's detailed forecast reads.
-function detailedRows(r,now,tz){
-  if(!r.issuance)return el('p',{class:'rs-muted'},'This source has no daily forecast for this place.');
-  return el('div',{class:'rs-dfrows'},forecastPeriods(r,now,tz).map(p=>el('div',{class:'rs-dfrow','data-date':p.date,'data-period':p.kind},el('b',{},p.name),
-    el('span',{},p.text.replace(/\.?$/,'.')))));
+// The periods of a daily forecast under the names its source published ("Rest of Today", "Tonight", "Friday Night"),
+// each with its own words; a source that names no period (model guidance) gives a weekday and no words. A published
+// period that spans several ("Monday Night Through Wednesday") is one row of the detailed forecast; its tiles are
+// named by their own day and night.
+const titleWords=s=>String(s||'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/ (Of|And|The|Through) /g,w=>w.toLowerCase());
+function periods(r,{tiles=false}={}){
+  const out=[],weekday=date=>formatter('UTC',{weekday:'long'}).format(new Date(date+'T12:00:00Z'));
+  const named=(name,own)=>!name?own:tiles&&/\bTHROUGH\b/i.test(name)?own:titleWords(name);
+  for(const d of r.rows){
+    if(d.day_name||d.summary||d.high!=null)out.push({kind:'day',date:d.date,name:named(d.day_name,weekday(d.date)),span:d.day_name,temp:d.high,pop:d.pop_day,short:d.headline||null,text:d.summary||null});
+    if(d.night_name||d.night_summary||d.low!=null)out.push({kind:'night',date:d.date,name:named(d.night_name,weekday(d.date)+' Night'),span:d.night_name,temp:d.low,pop:d.pop_night,short:d.night_headline||null,text:d.night_summary||null});
+  }
+  if(tiles)return out;
+  return out.filter((p,i)=>!(i&&out[i-1].span&&out[i-1].span===p.span&&out[i-1].text===p.text));
 }
-function nowCard(r,nameOf,links=[]){
-  const o=r.observation,u=r.units;
+// The forecast in words, a row per period, as a weather service's detailed forecast reads.
+function detailedRows(r){
+  if(!r.issuance)return el('p',{class:'rs-muted'},'This source has no daily forecast for this place.');
+  const ps=periods(r).filter(p=>p.text);
+  if(!ps.length)return el('p',{class:'rs-muted'},'This source publishes no forecast text: its periods are in the tiles above and the tabular forecast.');
+  return el('div',{class:'rs-dfrows'},ps.map(p=>el('div',{class:'rs-dfrow','data-date':p.date,'data-period':p.kind},el('b',{},p.name),el('span',{},p.text))));
+}
+function nowCard(r,place,links=[]){
+  const o=r.observation,u=r.units,tz=place.timezone;
   if(!o)return el('p',{class:'rs-muted'},'No observation has been reported for this place.');
-  const [,label]=sky(o.conditions),tz=r.place.timezone;
-  const other=u.temperature==='C'?num(o.temp*9/5+32,0)+' °F':num((o.temp-32)*5/9,0)+' °C';
+  const f=u.temperature==='F',cOf=v=>f?(v-32)*5/9:v,fOf=v=>f?v:v*9/5+32,other=v=>f?num(cOf(v),0)+'°C':num(fOf(v),0)+'°F';
+  // Humidity as the weather service gives it for a station that reports none: from the temperature and dew point.
+  const rh=o.humidity!=null?o.humidity:o.temp!=null&&o.dewpoint!=null?Math.round(100*Math.exp(17.625*cOf(o.dewpoint)/(243.04+cOf(o.dewpoint)))/Math.exp(17.625*cOf(o.temp)/(243.04+cOf(o.temp)))):null;
+  const wind=o.wind==null?null:o.wind===0?'Calm':(o.wind_dir!=null?compass(o.wind_dir)+' ':o.wind_variable?'Variable ':'')+num(o.wind,0)+' '+u.wind+(o.gust!=null?' G '+num(o.gust,0)+' '+u.wind:'');
+  const rows=[['Humidity',rh!=null?rh+'%':null],['Wind Speed',wind],['Barometer',o.altimeter_inhg!=null?num(o.altimeter_inhg,2)+' in'+(o.pressure_mb!=null?' ('+num(o.pressure_mb,1)+' mb)':''):null],
+    ['Dewpoint',o.dewpoint!=null?num(o.dewpoint,0)+'°'+u.temperature+' ('+other(o.dewpoint)+')':null],['Visibility',o.visibility_mi!=null?num(o.visibility_mi,2)+' mi':null],
+    ['Last update',when(o.observed_at,tz)]].filter(([,v])=>v!=null);
   return el('div',{class:'rs-cond','data-observation':o.id},
-    el('div',{class:'rs-nowtemp'},wxIcon(skyCode(o.conditions,o.observed_at,tz),label,134),el('div',{},el('p',{class:'rs-nowsky'},label),el('p',{class:'rs-big'},temp(o.temp,u)),el('p',{class:'rs-alt'},other))),
-    definition([['Humidity',o.humidity!=null?o.humidity+' %':'—'],['Wind',num(o.wind,0)+' '+u.wind],['Gusts',num(o.gust,0)+' '+u.wind],
-      ['Observed',when(o.observed_at,tz)+' ('+o.age_minutes+' min before now)'],['Reported by',nameOf(o.source_id)]]),
+    el('div',{class:'rs-nowtemp'},obIcon(o,tz,134),el('div',{},el('p',{class:'rs-nowsky'},obWords(o)),el('p',{class:'rs-big'},num(o.temp,0)+'°'+u.temperature),el('p',{class:'rs-alt'},other(o.temp)))),
+    definition(rows),
     links.length?el('div',{class:'rs-links'},el('strong',{},'More information'),...links):null);
 }
 // The periods as the weather service's tiles: the name, a picture with the chance of precipitation in its corner, a
 // short forecast and one temperature, the high by day and the low by night. Nine periods, as the service shows. A
 // hazard in effect is the first tile, in orange, and its band runs over the periods it covers.
-function dayCards(r,tiles=[],alerts=[],tz='UTC',now=null){
+function dayCards(r,tiles=[],alerts=[],tz='UTC'){
   if(!r.issuance)return el('p',{class:'rs-muted'},'This source has no daily forecast for this place.');
   const u=r.units;let banded=null;
-  const covering=p=>{const from=Date.parse(wallToIso(p.date+'T'+(p.kind==='day'?'06:00':'18:00'),tz)),to=from+12*3600000;return alerts.filter(a=>Date.parse(a.onset||a.sent_at||0)<to&&Date.parse(a.ends)>from);};
-  const periods=forecastPeriods(r,now,tz).slice(0,9);
-  return el('div',{class:'rs-daysbox'},el('div',{class:'rs-days','data-issuance-id':r.issuance.id},...tiles,periods.map(p=>{const label=DAYLABEL[p.code.replace(/^n(?=[a-z]{2,})/,'')]||p.short;
+  const covering=p=>{const from=Date.parse(wallToIso(p.date+'T'+(p.kind==='day'?'06:00':'18:00'),tz)),to=from+12*3600000;return alerts.filter(a=>Date.parse(a.onset||0)<to&&Date.parse(a.ends)>from);};
+  const ps=periods(r,{tiles:true}).slice(0,9);
+  return el('div',{class:'rs-daysbox'},el('div',{class:'rs-days','data-issuance-id':r.issuance.id},...tiles,ps.map(p=>{
     const hz=covering(p),band=hz.length?el('span',{class:'rs-band','data-alert-id':hz[0].id},banded===hz[0].id?'':hz[0].event):el('span',{class:'rs-band rs-band-none','aria-hidden':'true'});if(hz.length)banded=hz[0].id;
-    const t=p.kind==='day'?el('span',{class:'rs-hi'},'High: '+num(p.temp,0)+' °'+u.temperature):el('span',{class:'rs-lo'},'Low: '+num(p.temp,0)+' °'+u.temperature);
-    return el('div',{class:'rs-day'+(hz.length?' rs-inhazard':''),'data-date':p.date,'data-period':p.kind},band,el('span',{class:'rs-when'},p.name.replace(/ Night$/,'\nNight')),
-      el('span',{class:'rs-wxbox'},wxIcon(p.code,label+': '+p.short,86),p.pop>=20?el('span',{class:'rs-wxpop'},p.pop+'%'):null),
-      el('span',{class:'rs-hl'},p.short),
-      el('span',{class:'rs-temps','aria-label':(p.kind==='day'?'High ':'Low ')+temp(p.temp,u)+'; chance of precipitation '+p.pop+' %'},t));})),coverageNote(r.coverage,'days',r.rows.length));
+    const t=p.temp==null?null:p.kind==='day'?el('span',{class:'rs-hi'},'High: '+num(p.temp,0)+' °'+u.temperature):el('span',{class:'rs-lo'},'Low: '+num(p.temp,0)+' °'+u.temperature);
+    return el('div',{class:'rs-day'+(hz.length?' rs-inhazard':''),'data-date':p.date,'data-period':p.kind},band,el('span',{class:'rs-when'},p.name),
+      periodPicture(p.short,p.kind==='night',p.pop),el('span',{class:'rs-temps'},t),el('span',{class:'rs-hl'},p.short||(p.pop!=null?'Precipitation '+p.pop+'%':'')));})),coverageNote(r.coverage,'days',r.rows.length));
 }
 
 // The 48 hours of the hourly weather graph and the tabular forecast: the period offered, back and forward by two
-// days, never before the current hour; the same controls on both pages.
-const graphStart=new Map();// place ID -> the start of the 48 hours shown
+// days inside the issuance; the same controls on both pages.
+const graphStart=new Map();// place, source and issuance -> the start of the 48 hours shown
+// The elements of the hourly pages: the key, its row name, its value as printed, its colour (as the weather service
+// colours its tabular forecast) and the check box that shows it. A row appears only when the issuance has the element.
+const COVERWORD={S:'SChc',C:'Chc',L:'Lkly',D:'Def',O:'Ocnl',I:'Iso',N:'Num',W:'Wide',A:'Areas',P:'Patchy'};
+const COVERLEVEL={S:0,I:0,P:0,C:1,A:1,L:2,N:2,D:3,O:3,W:3};
+const WXNAME={rain:'Rain',rain_showers:'Rain Showers',drizzle:'Drizzle',tstms:'Thunder',snow:'Snow',snow_showers:'Snow Showers',freezing_rain:'Freezing Rain',freezing_drizzle:'Freezing Drizzle',sleet:'Sleet'};
+const WXCOLOUR={rain:'#008000',rain_showers:'#008000',drizzle:'#2e8b57',tstms:'#cc0000',snow:'#0000cc',snow_showers:'#0000cc',freezing_rain:'#9900cc',freezing_drizzle:'#9900cc',sleet:'#cc6600'};
+const OBVIS={F:'Fog',PF:'Patchy Fog','F+':'Dense Fog',FG:'Fog',BR:'Mist',HZ:'Haze',K:'Smoke',BS:'Blowing Snow',BD:'Blowing Dust',BN:'Blowing Sand'};
+const PTYPE={R:'Rain',S:'Snow',Z:'Freezing'};
+// The hours a value covers ("12 hr" for a 12-hour chance), named once in the row's name.
+const spanOf=(rows,k)=>{const hs=[...new Set(rows.map(h=>h[k+'_hours']).filter(Boolean))];return hs.length?' ('+hs.join('/')+' hr)':'';};
+const hourRows=u=>[
+  ['temp','Temperature (°'+u.temperature+')',h=>num(h.temp,0),'#ff0000','temp'],['dewpoint','Dewpoint (°'+u.temperature+')',h=>num(h.dewpoint,0),'#008000','dewpoint'],
+  ['wind_chill','Wind Chill (°'+u.temperature+')',h=>num(h.wind_chill,0),'#0000ff','wind_chill'],['heat_index','Heat Index (°'+u.temperature+')',h=>num(h.heat_index,0),'#ff6600','heat_index'],
+  ['wind','Surface Wind ('+u.wind+')',h=>num(h.wind,0),'#800080','wind'],['dir','Wind Dir',h=>h.wind_from||compass(h.wind_dir),'#000000','wind_dir'],
+  ['gust','Gust',h=>num(h.gust,0),'#000000','gust'],['clouds','Clouds',h=>h.clouds,'#000099','clouds'],
+  ['pop','Precipitation Potential (%)',h=>h.pop,'#996633','pop'],['precip','Precipitation ('+u.precipitation+')',h=>num(h.precip,2),'#996633','precip'],
+  ['humidity','Relative Humidity (%)',h=>String(Math.round(h.humidity)),'#006600','humidity'],['thunder_prob','Thunder (%)',h=>h.thunder_prob,'#cc0000','thunder_prob'],
+  ...Object.keys(WXNAME).map(k=>['wx.'+k,WXNAME[k],h=>COVERWORD[h.wx[k][0]]||h.wx[k],WXCOLOUR[k],'weather']),
+  ['wx.obvis','Obstructions',h=>OBVIS[h.wx.obvis]||h.wx.obvis,'#666666','weather'],['wx.precip_type','Precipitation Type',h=>PTYPE[h.wx.precip_type]||h.wx.precip_type,'#666666','weather']];
+const rowHas=(rows,k)=>k.startsWith('wx.')?rows.some(h=>h.wx?.[k.slice(3)]):k==='dir'?rows.some(h=>h.wind_from||h.wind_dir!=null):rows.some(h=>h[k]!=null);
+const GRAPH=[
+  ['Temperature',[['temp','Temperature'],['dewpoint','Dewpoint'],['wind_chill','Wind Chill'],['heat_index','Heat Index']]],
+  ['Wind',[['wind','Surface Wind'],['gust','Gust'],['wind_dir','Wind Direction']]],
+  ['Sky and moisture',[['humidity','Relative Humidity'],['pop','Precipitation Potential'],['thunder_prob','Thunder'],['clouds','Clouds (table)'],['precip','Amount (table)']]],
+  ['Weather',[['weather','Rain, snow, thunder and fog']]]];
 function hoursPage(place,ui,kind,title,render){
   const saved=savedPlace(ui,place.id),tz=place.timezone,name=saved?.label||place.name;
   const page=el('article',{class:'rs-page rs-hourly','data-place-id':place.id,'data-mode':kind});
   const updated=el('span',{class:'rs-muted'},''),inner=el('div',{class:'rs-inner'});
   const box=el('div',{class:'rs-hours-box'},el('p',{class:'rs-muted'},'Loading…'));
-  const period=el('select',{'aria-label':'48-hour period starting'}),backBtn=button('Back 2 days',()=>move(-48)),fwdBtn=button('Forward 2 days',()=>move(48));
+  const period=el('select',{'aria-label':'48-hour period starting'}),backBtn=button('Back 2 Days',()=>move(-48)),fwdBtn=button('Forward 2 Days',()=>move(48));
   const extra=render.controls?render.controls(()=>redraw?.()):null;
-  inner.append(...[el('div',{class:'rs-pointline'},el('span',{},el('strong',{},'Point forecast: '),name+(saved?.label?' ('+place.name+', ':' (')+place.region+')'),updated),
+  inner.append(...[el('div',{class:'rs-pointline'},el('span',{},el('strong',{},'Point Forecast: '),place.name+', '+place.region,
+      place.lat!=null?el('br'):null,place.lat!=null?num(Math.abs(place.lat),2)+'N '+num(Math.abs(place.lon),2)+'W'+(place.elevation_ft!=null?' (Elev. '+place.elevation_ft+' ft)':''):null),updated),
     el('h2',{class:'rs-titlebar'},title),extra,
-    el('div',{class:'rs-period'},el('div',{},el('span',{},'48-hour period starting'),period),el('div',{},backBtn,fwdBtn)),box,
+    el('div',{class:'rs-period'},el('div',{},el('span',{},'48-Hour Period Starting:'),period),el('div',{},backBtn,fwdBtn)),box,
     panel('More forecasts','Additional forecasts and information',el('div',{class:'rs-links rs-links-cols'},modeLink(ui,place,'forecast','7-day forecast for '+name),
-      kind==='graph'?modeLink(ui,place,'table','Tabular forecast'):modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'air','Air quality forecast')))].filter(Boolean));
+      kind==='graph'?modeLink(ui,place,'table','Tabular forecast'):modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'history','3 day history'),modeLink(ui,place,'air','Air quality forecast')))].filter(Boolean));
   page.append(backButton(),inner);
-  let redraw=null,first=null,lastHour=null,ticket=0;
+  let redraw=null,first=null,last=null,ticket=0;
   const HOUR=3600000,iso=ms=>new Date(ms).toISOString();
-  function move(hours){const base=graphStart.get(place.id)||first;if(!base)return;const next=Math.max(Date.parse(first),Date.parse(base)+hours*HOUR);
-    graphStart.set(place.id,iso(next));fill().catch(ui.error);}
-  period.addEventListener('change',()=>{graphStart.set(place.id,period.value);fill().catch(ui.error);});
+  // The 48 hours shown are kept per place, source and issuance; Back and Forward stay inside the issuance.
+  const keyOf=()=>{const {args}=forecastArgs(ui,place);return place.id+'|'+(args.source_id||'')+'|'+(args.issuance_id||'latest');};
+  function move(hours){const base=graphStart.get(keyOf())||first;if(!base||!first)return;
+    const next=Math.min(Math.max(Date.parse(first),Date.parse(base)+hours*HOUR),Date.parse(last||first));
+    graphStart.set(keyOf(),iso(next));fill().catch(ui.error);}
+  period.addEventListener('change',()=>{graphStart.set(keyOf(),period.value);fill().catch(ui.error);});
   async function fill(){
     const mine=++ticket,{args}=forecastArgs(ui,place);
-    const now=await ui.call(TOOL.hourly,{...args,limit:1});first=now.start;
-    const start=graphStart.get(place.id)||first;
+    // The issuance's own first hour when it is an earlier one; the current hour for the latest.
+    const head=await ui.call(TOOL.hourly,{...args,limit:1});
+    first=head.start;last=head.issuance?.last_hour||null;
+    let start=graphStart.get(keyOf())||first;
+    if(Date.parse(start)<Date.parse(first)||(last&&Date.parse(start)>Date.parse(last)))start=first;
     const r=await ui.call(TOOL.hourly,{...args,start,end:iso(Date.parse(start)+48*HOUR),limit:48});
     if(mine!==ticket||!page.isConnected)return;
-    updated.replaceChildren(r.issuance?'Last update: '+when(r.issuance.issued_at,tz)+' · '+r.source.name:'');
-    // The periods offered start every 12 hours, as far as the issuance is known to reach.
-    if(r.rows.length){const l=r.rows[r.rows.length-1].start;if(!lastHour||Date.parse(l)>Date.parse(lastHour))lastHour=l;}
+    updated.replaceChildren(r.issuance?'Last Update: '+when(r.issuance.issued_at,tz)+' · '+r.source.name:'');
     period.replaceChildren();
-    for(let t=Date.parse(first);lastHour&&t<=Date.parse(lastHour);t+=12*HOUR)period.append(el('option',{value:iso(t)},when(iso(t),tz)));
-    if(![...period.options].some(o=>o.value===start))period.append(el('option',{value:start},when(start,tz)));
-    period.value=start;backBtn.disabled=Date.parse(start)<=Date.parse(first);
-    fwdBtn.disabled=!r.rows.length||Date.parse(r.rows[r.rows.length-1].start)<Date.parse(r.end)-HOUR;
-    if(!r.issuance||!r.rows.length){box.replaceChildren(el('p',{class:'rs-muted'},'This source has no hourly forecast for these hours.'));loaded(page);return;}
-    const out=render.body(r,tz);redraw=out.draw||null;box.replaceChildren(out.node,coverageNote(r.coverage,'hours',r.rows.length)||'');redraw?.();
+    for(let t=Date.parse(first);last&&t<=Date.parse(last);t+=12*HOUR)period.append(el('option',{value:iso(t)},when(iso(t),tz)));
+    if(![...period.options].some(o=>Date.parse(o.value)===Date.parse(start)))period.prepend(el('option',{value:start},when(start,tz)));
+    period.value=[...period.options].find(o=>Date.parse(o.value)===Date.parse(start)).value;
+    backBtn.disabled=Date.parse(start)<=Date.parse(first);
+    fwdBtn.disabled=!last||Date.parse(start)+48*HOUR>Date.parse(last);
+    if(!r.issuance||!r.rows.length){box.replaceChildren(el('p',{class:'rs-muted'},r.issuance?'This issuance has no hourly forecast for these hours.':'This source has no hourly forecast for this place.'));loaded(page);return;}
+    const out=render.body(r,tz);redraw=out.draw||null;box.replaceChildren(out.node);redraw?.();
     loaded(page);
   }
   fill().catch(ui.error);
   return page;
 }
-// The hourly weather graph: the elements chosen with check boxes, as the weather service draws its graph:
-// temperature, wind, the chances of precipitation and thunder, the amount, and the weather as coloured rows.
-const GRAPH=[
-  ['Temperature',[['temp','Temperature'],['dewpoint','Dew point'],['apparent_temp','Feels like']]],
-  ['Wind',[['wind','Surface wind'],['gust','Gusts'],['wind_dir','Wind direction']]],
-  ['Sky and moisture',[['sky_cover','Sky cover'],['pop','Precipitation potential'],['humidity','Relative humidity']]],
-  ['Weather',[['weather','Rain, snow and thunder'],['precip','Amount (table)']]]];
-// The elements to show, chosen with check boxes, as on the weather service's graph and table pages.
 function elementControls(redraw){
   const controls=el('div',{class:'rs-controls'});
   for(const [legend,items] of GRAPH)controls.append(el('fieldset',{class:'rs-ctl'},el('legend',{},legend),items.map(([key,label])=>{
@@ -921,55 +1002,43 @@ function elementControls(redraw){
     return el('label',{},box,label);})));
   return controls;
 }
-const graphShown=new Set(['temp','dewpoint','apparent_temp','wind','gust','wind_dir','sky_cover','pop','humidity','precip','weather']);
+const graphShown=new Set(['temp','dewpoint','wind_chill','heat_index','wind','gust','wind_dir','humidity','pop','thunder_prob','clouds','precip','weather']);
 function graphView(place,ui){
-  return hoursPage(place,ui,'graph','Hourly weather forecast graph',{
-    controls:elementControls,
-    body:(r,tz)=>{const g=hourGraph(r,tz);return {node:el('div',{},g.node,folded('The same hours as a table',hourTable(r,tz))),draw:g.draw};}});
+  return hoursPage(place,ui,'graph','Hourly Weather Forecast Graph',{controls:elementControls,body:(r,tz)=>hourGraph(r,tz)});
 }
-// The tabular forecast: a row per element and a column per hour, 24 hours to a block, as the weather service
+// The tabular forecast: a row per element and a column per forecast hour, a block per day, as the weather service
 // prints its tabular forecast.
 function tableView(place,ui){
-  return hoursPage(place,ui,'table','Tabular forecast',{controls:elementControls,body:(r,tz)=>{const node=hourGrid(r,tz);return {node,draw:()=>showRows(node)};}});
+  return hoursPage(place,ui,'table','Tabular Forecast',{controls:elementControls,body:(r,tz)=>{const node=hourGrid(r,tz);return {node,draw:()=>showRows(node)};}});
 }
-// Which rows of the tabular forecast the check boxes keep.
-const ROWOF={temp:'temp',dewpoint:'dewpoint',feels:'apparent_temp',wind:'wind',dir:'wind_dir',gust:'gust',cover:'sky_cover',pop:'pop',humidity:'humidity',precip:'precip',rain:'weather',snow:'weather',thunder:'weather'};
-const showRows=node=>{for(const tr of node.querySelectorAll('tr[data-row]')){const k=ROWOF[tr.dataset.row];tr.hidden=!!k&&!graphShown.has(k);}};
-const coverWord=p=>p>=80?'Def':p>=60?'Lkly':p>=30?'Chc':p>=15?'SChc':'';
-function weatherOf(h){
-  const snowy=h.sky==='snow'||h.sky==='sleet';
-  return {rain:snowy?0:h.pop,snow:snowy?h.pop:0,thunder:h.thunder_prob};
-}
+const showRows=node=>{for(const tr of node.querySelectorAll('tr[data-row]'))tr.hidden=!graphShown.has(tr.dataset.box);};
 const COMPASS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const compass=d=>d==null?'--':COMPASS[Math.round(d/22.5)%16];
 function hourGrid(r,tz){
-  const u=r.units,zone=zoneName(tz,r.rows[0]?.start);
-  const ROWS=[
-    ['Temperature (°'+u.temperature+')','temp',h=>num(h.temp,0)],['Dew point (°'+u.temperature+')','dewpoint',h=>h.dewpoint==null?'--':num(h.dewpoint,0)],['Feels like (°'+u.temperature+')','feels',h=>num(h.apparent_temp,0)],
-    ['Surface wind ('+u.wind+')','wind',h=>num(h.wind,0)],['Wind direction','dir',h=>compass(h.wind_dir)],['Gust ('+u.wind+')','gust',h=>num(h.gust,0)],
-    ['Sky cover (%)','cover',h=>h.sky_cover==null?'--':String(Math.round(h.sky_cover))],
-    ['Precipitation potential (%)','pop',h=>String(h.pop)],['Relative humidity (%)','humidity',h=>h.humidity==null?'--':String(Math.round(h.humidity))],
-    ['Precipitation ('+u.precipitation+')','precip',h=>num(h.precip)],
-    ['Rain','rain',h=>coverWord(weatherOf(h).rain)||'--'],['Snow','snow',h=>coverWord(weatherOf(h).snow)||'--'],['Thunder','thunder',h=>coverWord(weatherOf(h).thunder)||'--']];
+  const u=r.units,zone=zoneName(tz,r.rows[0]?.start),elements=new Set(r.issuance.elements||[]);
+  const ROWS=hourRows(u).filter(([k])=>rowHas(r.rows,k)||(k==='gust'&&elements.has('gust'))).map(([k,label,...rest])=>[k,['pop','precip','thunder_prob'].includes(k)?label.replace(/\)$/,'')+spanOf(r.rows,k==='thunder_prob'?'thunder':k).replace(/^ \(/,', ')+')':label,...rest]);
   const wrap=el('div',{class:'rs-grids','data-issuance-id':r.issuance.id});
-  for(let i=0;i<r.rows.length;i+=24){
-    const hours=r.rows.slice(i,i+24),table=el('table',{class:'rs-tabular','data-block':String(i/24)});
-    // The date row: one cell per day, as wide as its hours.
+  // A block per 24 hours, as the service prints them.
+  const blocks=[];for(const h of r.rows){const d=Math.floor((Date.parse(h.start)-Date.parse(r.start))/86400000);(blocks[d]??=[]).push(h);}
+  blocks.filter(Boolean).forEach((hours,b)=>{
+    const table=el('table',{class:'rs-tabular','data-block':String(b)});
     const dateRow=el('tr',{},el('th',{scope:'row',class:'rs-rowname'},'Date'));
     let run=null;
     for(const h of hours){const d=formatter(tz,{month:'2-digit',day:'2-digit'}).format(new Date(h.start));
       if(run&&run.d===d){run.cell.colSpan+=1;}else{run={d,cell:el('th',{scope:'colgroup',class:'rs-datecell'},d)};dateRow.append(run.cell);}}
     const hourRow=el('tr',{},el('th',{scope:'row',class:'rs-rowname'},'Hour ('+zone+')'),hours.map(h=>el('th',{scope:'col'},String(localHour(h.start,tz)).padStart(2,'0'))));
-    const body=el('tbody',{},dateRow,hourRow,ROWS.map(([label,k,cell])=>el('tr',{'data-row':k},el('th',{scope:'row',class:'rs-rowname','data-k':k},label),
-      hours.map(h=>{const v=cell(h);return el('td',{class:k==='pop'&&h.pop>=50||k==='thunder'&&h.thunder_prob>=30?'rs-hot':''},v);}))));
+    const body=el('tbody',{},dateRow,hourRow,ROWS.map(([k,label,cell,colour,boxKey])=>{
+      const tr=el('tr',{'data-row':k,'data-box':boxKey},el('th',{scope:'row',class:'rs-rowname'},label),
+        hours.map(h=>el('td',{},k.startsWith('wx.')?(h.wx?.[k.slice(3)]?cell(h):'--'):k==='dir'?(h.wind_from||h.wind_dir!=null?cell(h):''):h[k]==null?'':cell(h))));
+      tr.style.setProperty('--row',colour);return tr;}));
     table.append(body);wrap.append(el('div',{class:'rs-scroll'},table));
-  }
+  });
   return wrap;
 }
 // A wind barb at (x, y): the staff points to where the wind blows from, with a pennant for 50 knots, a full feather
 // for 10 and a half feather for 5, drawn on the side the weather service's charts draw them.
-function windBarb(c,x,y,dir,kph,len=22){
-  const kt=Math.round(kph/1.852/5)*5,a=dir*Math.PI/180,v=[Math.sin(a),-Math.cos(a)],q=[-v[1],v[0]];
+function windBarb(c,x,y,dir,speed,unit,len=22){
+  const kt=Math.round((unit==='kt'?speed:unit==='mph'?speed*0.868976:speed/1.852)/5)*5,a=dir*Math.PI/180,v=[Math.sin(a),-Math.cos(a)],q=[-v[1],v[0]];
   c.beginPath();c.arc(x,y,2,0,2*Math.PI);c.fill();
   if(kt<5){c.beginPath();c.arc(x,y,4.5,0,2*Math.PI);c.stroke();return;}
   const end=[x+v[0]*len,y+v[1]*len];c.beginPath();c.moveTo(x,y);c.lineTo(end[0],end[1]);c.stroke();
@@ -985,113 +1054,127 @@ function windBarb(c,x,y,dir,kph,len=22){
 // next; sky cover, precipitation potential and relative humidity as lines in a third; then rain, snow and thunder as
 // rows shaded by chance, likely and definite.
 function hourGraph(r,tz){
-  const u=r.units,rows=r.rows,n=rows.length;
-  const canvas=el('canvas',{class:'rs-graph',role:'img','data-hours':String(n),'aria-label':'Hourly weather graph, '+n+' hours from '+hourOf(rows[0].start,tz)});
+  const u=r.units,rows=r.rows,el0=Date.parse(r.start),HOUR=3600000,N=48;
+  const canvas=el('canvas',{class:'rs-graph',role:'img','data-rows':String(rows.length),'aria-label':'Hourly weather forecast graph, 48 hours from '+when(r.start,tz)});
   const readout=el('p',{class:'rs-muted rs-readout','aria-live':'polite'});
   let active=-1;
-  const M={l:50,r:50,t:34};
+  const M={l:46,r:46,t:20};
   const FONT='11px Arial,Helvetica,sans-serif',BOLD='bold 11px Arial,Helvetica,sans-serif';
+  const slot=row=>Math.round((Date.parse(row.start)-el0)/HOUR);
+  const has=k=>rows.some(x=>x[k]!=null);
+  const wxKeys=['rain','rain_showers','drizzle','tstms','snow','snow_showers','freezing_rain','freezing_drizzle','sleet'].filter(k=>rows.some(x=>x.wx?.[k]));
   const PANELS=[
-    {id:'temp',unit:'°'+u.temperature,h:190,lines:[['temp','Temperature','#cc0000',2.2],['dewpoint','Dew point','#008800',1.8],['apparent_temp','Feels like','#3366cc',1.6]],printed:['temp','dewpoint']},
-    {id:'wind',unit:u.wind,h:160,lines:[['wind','Surface wind','#1f4fa8',2],['gust','Gusts','#7a9fd6',1.6]],printed:['wind','gust'],barbs:true},
-    {id:'moist',unit:'%',h:170,max:100,lines:[['sky_cover','Sky cover (%)','#1f6fb5',2],['pop','Precipitation potential (%)','#8b5a2b',2],['humidity','Relative humidity (%)','#2e9e44',1.8]],printed:['pop']},
-    {id:'weather',h:84,weather:true,lines:[['weather','Rain, snow and thunder']]}];
-  const tell=i=>{const h=rows[i];if(!h){readout.textContent=(matchMedia('(hover:none)').matches?'Tap':'Point at')+' an hour to read its values.';return;}
-    readout.textContent=hourOf(h.start,tz)+': '+temp(h.temp,u)+(h.dewpoint!=null?', dew point '+temp(h.dewpoint,u):'')+' (feels like '+temp(h.apparent_temp,u)+'), '+sky(h.sky)[1].toLowerCase()+
-      (h.sky_cover!=null?', sky cover '+Math.round(h.sky_cover)+' %':'')+', '+h.pop+' % chance of precipitation'+(h.humidity!=null?', humidity '+Math.round(h.humidity)+' %':'')+', '+h.thunder_prob+' % of thunder, wind '+(h.wind_dir!=null?compass(h.wind_dir)+' ':'')+num(h.wind,0)+' '+u.wind+' gusting '+num(h.gust,0);};
-  const SHADE={rain:['#b6e0b6','#5fb85f','#1f7a1f'],snow:['#c4d7f2','#6f9fe0','#2c5fb3'],thunder:['#fbd5aa','#f0943f','#c4520a']};
-  const night=row=>{const h=localHour(row.start,tz);return h<6||h>=18;};
-  function legendBox(c,x,y,items){
-    c.font=FONT;const w=Math.max(...items.map(([,label])=>c.measureText(label).width))+34,h=items.length*15+8;
-    c.fillStyle='#ffffff';c.fillRect(x-w,y,w,h);c.strokeStyle='#8c96a0';c.lineWidth=1;c.strokeRect(x-w+.5,y+.5,w-1,h-1);
-    items.forEach(([,label,color,width],i)=>{const yy=y+11+i*15;c.strokeStyle=color;c.lineWidth=Math.max(2,width||2);c.beginPath();c.moveTo(x-w+6,yy);c.lineTo(x-w+24,yy);c.stroke();
-      c.fillStyle='#222';c.textAlign='left';c.fillText(label,x-w+28,yy);});
-  }
+    {id:'temp',unit:'°'+u.temperature,h:150,lines:[['temp','Temperature (°'+u.temperature+')','#ff0000'],['dewpoint','Dewpoint (°'+u.temperature+')','#008000'],['wind_chill','Wind Chill (°'+u.temperature+')','#0000ff'],['heat_index','Heat Index (°'+u.temperature+')','#ff6600']]},
+    {id:'wind',unit:u.wind,h:130,lines:[['wind','Surface Wind ('+u.wind+')','#800080'],['gust','Gusts ('+u.wind+')','#0000ff']],barbs:true,zero:true},
+    {id:'moist',unit:'%',h:130,max:100,lines:[['humidity','Relative Humidity (%)','#006600'],['pop','Precipitation Potential (%)','#996633'],['thunder_prob','Thunder (%)','#cc0000']]},
+    ...wxKeys.map(k=>({id:'wx-'+k,h:70,wx:k,lines:[[k,WXNAME[k],WXCOLOUR[k]]]}))].map(p=>({...p,lines:p.lines.filter(([k])=>p.wx||has(k))})).filter(p=>p.lines.length);
+  const ROWS=hourRows(u);
+  const tell=i=>{const row=rows.find(x=>slot(x)===i);if(!row){readout.textContent=(matchMedia('(hover:none)').matches?'Tap':'Point at')+' a forecast hour to read its values.';return;}
+    readout.textContent=hourOf(row.start,tz)+': '+ROWS.filter(([k])=>rowHas([row],k)).map(([,label,f])=>label+' '+f(row)).join(', ');};
   function draw(){
-    const cssW=Math.max(320,Math.round(canvas.getBoundingClientRect().width||800)),gap=10;
-    const panels=PANELS.filter(p=>p.lines.some(([k])=>graphShown.has(k))||(p.barbs&&graphShown.has('wind_dir')));
-    const cssH=M.t+panels.reduce((s,p)=>s+p.h+gap,0)+22,dpr=Math.min(3,window.devicePixelRatio||1);
+    const cssW=Math.max(320,Math.round(canvas.getBoundingClientRect().width||800)),gap=8;
+    const shown=PANELS.filter(p=>p.lines.some(([k])=>graphShown.has(p.wx?'weather':k))||(p.barbs&&graphShown.has('wind_dir')&&has('wind')));
+    const cssH=M.t+shown.reduce((s,p)=>s+p.h+gap+16,0)+4,dpr=Math.min(3,window.devicePixelRatio||1);
     if(canvas.width!==Math.round(cssW*dpr)||canvas.height!==Math.round(cssH*dpr)){canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);}
     const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,cssW,cssH);c.fillStyle='#fff';c.fillRect(0,0,cssW,cssH);
-    const w=cssW-M.l-M.r,step=w/n,x=i=>M.l+(i+.5)*step,every=[1,2,3,6].find(k=>k*step>=26)||6,print=[3,6,12].find(k=>k*step>=34)||12;
+    const w=cssW-M.l-M.r,step=w/N,x=i=>M.l+(i+.5)*step,hourAt=i=>new Date(el0+i*HOUR).toISOString();
     c.font=FONT;c.textBaseline='middle';
-    const day=iso=>formatter(tz,{weekday:'short',month:'short',day:'numeric'}).format(new Date(iso));
-    // The hour labels along the top, the date at each midnight.
-    c.fillStyle='#333';c.textAlign='left';c.font=BOLD;c.fillText(day(rows[0].start),M.l,9);c.font=FONT;
-    rows.forEach((row,i)=>{if(localHour(row.start,tz)===0&&i>0){c.font=BOLD;c.textAlign='left';c.fillText(day(row.start),M.l+i*step+3,9);c.font=FONT;}
-      if(i%every===0){c.textAlign='center';c.fillText(String(localHour(row.start,tz)),x(i),M.t-10);}});
+    const day=t=>formatter(tz,{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(t));
+    const ampm=t=>formatter(tz,{hour:'numeric',hour12:true}).format(new Date(t)).replace(/\s/g,'').toLowerCase();
     let top=M.t;
-    if(!panels.length){c.fillStyle='#98a2b3';c.textAlign='center';c.fillText('Nothing chosen to show',M.l+w/2,M.t+20);}
-    for(const p of panels){
-      const lines=p.lines.filter(([k])=>graphShown.has(k)),ph=p.h,y0=top;
-      // Night hours in grey, then the hourly gridlines, darker at midnight.
-      rows.forEach((row,i)=>{if(night(row)){c.fillStyle='#e6e6e6';c.fillRect(M.l+i*step,y0,step+.5,ph);}});
-      rows.forEach((row,i)=>{c.strokeStyle=localHour(row.start,tz)===0?'#7d8792':'#d4d8dc';c.lineWidth=1;c.beginPath();c.moveTo(Math.round(M.l+i*step)+.5,y0);c.lineTo(Math.round(M.l+i*step)+.5,y0+ph);c.stroke();});
+    if(!shown.length){c.fillStyle='#98a2b3';c.textAlign='center';c.fillText('Nothing chosen to show',M.l+w/2,M.t+20);}
+    for(const p of shown){
+      const lines=p.lines.filter(([k])=>graphShown.has(p.wx?'weather':k)),ph=p.h,y0=top+14;
+      // The date at the panel's top at each midnight, night hours in grey, a gridline every hour, darker at midnight.
+      for(let i=0;i<N;i++)if(isNight(hourAt(i),tz)){c.fillStyle='#e6e6e6';c.fillRect(M.l+i*step,y0,step+.5,ph);}
+      // The date inside the panel's top at each midnight, and at its start when the first midnight is far enough away.
+      c.fillStyle='#333';c.font=FONT;c.textAlign='left';
+      const mids=[...Array(N).keys()].filter(i=>localHour(hourAt(i),tz)===0),firstGap=mids.length?mids[0]*step:Infinity;
+      for(const i of [...(firstGap>c.measureText(day(hourAt(0))).width+12?[0]:[]),...mids])c.fillText(day(hourAt(i)),M.l+i*step+3,y0+8);
+      for(let i=0;i<=N;i++){const t=hourAt(i);c.strokeStyle=i<N&&localHour(t,tz)===0?'#555':'#d4d8dc';c.lineWidth=1;c.beginPath();c.moveTo(Math.round(M.l+i*step)+.5,y0);c.lineTo(Math.round(M.l+i*step)+.5,y0+ph);c.stroke();}
       c.strokeStyle='#5b6670';c.lineWidth=1;c.strokeRect(M.l+.5,y0+.5,w,ph);
-      if(p.weather){
-        // Three rows, as the weather service draws them: a cell per hour shaded by chance, likely or definite.
-        const names=['rain','snow','thunder'],rh=ph/3;
-        names.forEach((k,j)=>{c.fillStyle='#333';c.textAlign='right';c.fillText(words(k),M.l-5,y0+rh*j+rh/2);
-          rows.forEach((row,i)=>{const v=weatherOf(row)[k],lvl=v>=80?2:v>=60?1:v>=30?0:-1;if(lvl<0)return;c.fillStyle=i===active?'#101828':SHADE[k][lvl];c.fillRect(M.l+i*step+1,y0+rh*j+3,step-2,rh-6);});
-          if(j){c.strokeStyle='#c0c6cc';c.beginPath();c.moveTo(M.l,y0+rh*j+.5);c.lineTo(M.l+w,y0+rh*j+.5);c.stroke();}});
-        top+=ph+gap;continue;
-      }
-      const vals=lines.flatMap(([k])=>rows.map(r=>r[k])).filter(v=>v!==null&&v!==undefined);
-      let lo=p.max?0:Math.floor(Math.min(0,...vals)),hi=p.max||Math.ceil(Math.max(1,...vals));
-      if(p.id==='temp'&&vals.length){lo=Math.floor(Math.min(...vals))-2;hi=Math.ceil(Math.max(...vals))+3;}
-      if(p.id==='wind'){lo=0;hi=Math.max(10,Math.ceil(Math.max(0,...vals)*1.15));}
-      const plotTop=y0+(p.barbs&&graphShown.has('wind_dir')?6:6),plotH=ph-(p.barbs&&graphShown.has('wind_dir')?40:12);
-      const y=v=>plotTop+plotH-(v-lo)/(hi-lo||1)*plotH;
-      const tick=[1,2,5,10,20,25,50].find(t=>(hi-lo)/t<=6)||50;
-      for(let v=Math.ceil(lo/tick)*tick;v<=hi+1e-9;v+=tick){c.strokeStyle='#cfd5da';c.lineWidth=1;c.beginPath();c.moveTo(M.l,Math.round(y(v))+.5);c.lineTo(M.l+w,Math.round(y(v))+.5);c.stroke();
-        c.fillStyle='#333';c.textAlign='right';c.fillText(String(Math.round(v*10)/10),M.l-5,y(v));c.textAlign='left';c.fillText(String(Math.round(v*10)/10),M.l+w+5,y(v));}
-      c.save();c.translate(12,plotTop+plotH/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillStyle='#333';c.fillText(p.unit,0,0);c.restore();
-      for(const [k,,color,width] of lines){
-        c.save();c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.beginPath();let on=false;
-        rows.forEach((row,i)=>{const v=row[k];if(v===null||v===undefined){on=false;return;}if(on)c.lineTo(x(i),y(v));else{c.moveTo(x(i),y(v));on=true;}});c.stroke();
-        // A marker at each hour, as the service's graph has.
-        c.fillStyle=color;rows.forEach((row,i)=>{const v=row[k];if(v==null)return;c.fillRect(x(i)-1.5,y(v)-1.5,3,3);});c.restore();
-        if(p.printed.includes(k))rows.forEach((row,i)=>{const v=row[k];if(i%print||v==null)return;c.font=BOLD;c.fillStyle=color;c.textAlign='center';c.fillText(num(v,0),x(i),y(v)-9);c.font=FONT;});
-      }
-      if(p.barbs&&graphShown.has('wind_dir')){
-        // Wind barbs along the bottom of the wind panel, every few hours.
-        c.strokeStyle='#1f2937';c.fillStyle='#1f2937';c.lineWidth=1.3;
-        rows.forEach((row,i)=>{if(i%print||row.wind_dir==null)return;windBarb(c,x(i),y0+ph-17,row.wind_dir,row.wind??0,20);});
+      if(p.wx){
+        // A weather row as the service draws it: a bar per forecast hour up to its coverage, slight chance to definite.
+        const levels=['SChc','Chc','Lkly','Def'],lh=(ph-6)/4;
+        levels.forEach((name,j)=>{const yy=y0+ph-3-lh*(j+.5);c.fillStyle='#333';c.textAlign='right';c.fillText(name,M.l-4,yy);c.textAlign='left';c.fillText(name,M.l+w+4,yy);});
+        for(const row of rows){const v=row.wx?.[p.wx];if(!v)continue;const lvl=COVERLEVEL[v[0]]??1,i=slot(row);c.fillStyle=i===active?'#101828':p.lines[0][2];c.fillRect(x(i)-Math.max(2,step*1.2)/2,y0+ph-3-lh*(lvl+1),Math.max(2,step*1.2),lh*(lvl+1));}
+      }else{
+        const vals=lines.flatMap(([k])=>rows.map(row=>row[k])).filter(v=>v!=null);
+        let lo=p.max?0:Math.floor(Math.min(...vals,p.zero?0:Infinity)),hi=p.max||Math.ceil(Math.max(...vals,1));
+        if(p.id==='temp'&&vals.length){lo=Math.floor((Math.min(...vals)-3)/10)*10;hi=Math.ceil((Math.max(...vals)+3)/10)*10;}
+        if(p.id==='wind'){lo=0;hi=Math.max(10,Math.ceil(Math.max(0,...vals)*1.15/10)*10);}
+        const barbs=p.barbs&&graphShown.has('wind_dir'),plotTop=y0+6,plotH=ph-(barbs?36:12),y=v=>plotTop+plotH-(v-lo)/(hi-lo||1)*plotH;
+        const tick=[5,10,20,25,50].find(t=>(hi-lo)/t<=6)||50;
+        for(let v=Math.ceil(lo/tick)*tick;v<=hi+1e-9;v+=tick){c.strokeStyle='#cfd5da';c.beginPath();c.moveTo(M.l,Math.round(y(v))+.5);c.lineTo(M.l+w,Math.round(y(v))+.5);c.stroke();
+          c.fillStyle='#333';c.textAlign='right';c.fillText(v+(p.unit==='%'?'%':p.id==='temp'?'°':''),M.l-4,y(v));c.textAlign='left';c.fillText(v+(p.unit==='%'?'%':p.id==='temp'?'°':''),M.l+w+4,y(v));}
+        for(const [k,,color] of lines){
+          // A line through the forecast hours that have the element, broken where it has none; a value at every point.
+          const pts=rows.filter(row=>row[k]!=null).map(row=>[slot(row),row[k]]);
+          c.save();c.strokeStyle=color;c.lineWidth=1.6;c.lineJoin='round';
+          for(let j=0;j<pts.length;j++){const [i,v]=pts[j],prev=pts[j-1],gapRow=prev&&rows.some(row=>slot(row)>prev[0]&&slot(row)<i&&row[k]==null);
+            if(j&&!gapRow){c.beginPath();c.moveTo(x(prev[0]),y(prev[1]));c.lineTo(x(i),y(v));c.stroke();}}
+          c.fillStyle=color;for(const [i,v] of pts){c.beginPath();c.arc(x(i),y(v),2.2,0,2*Math.PI);c.fill();}
+          c.font=FONT;c.textAlign='center';for(const [i,v] of pts)c.fillText(num(v,0)+(p.unit==='%'?'%':p.id==='temp'?'°':''),x(i),y(v)-9);c.restore();
+        }
+        if(barbs){c.strokeStyle='#1f2937';c.fillStyle='#1f2937';c.lineWidth=1.2;
+          for(const row of rows)if(row.wind!=null&&(row.wind_dir!=null||row.wind_from))windBarb(c,x(slot(row)),y0+ph-15,row.wind_dir??COMPASS.indexOf(row.wind_from)*22.5,row.wind,u.wind,18);}
       }
       if(active>=0){c.strokeStyle='#101828';c.setLineDash([2,3]);c.beginPath();c.moveTo(x(active),y0);c.lineTo(x(active),y0+ph);c.stroke();c.setLineDash([]);}
-      if(lines.length)legendBox(c,M.l+w-4,y0+4,lines);
-      top+=ph+gap;
+      // The legend as coloured tabs at the panel's top right.
+      let lx=M.l+w;c.font=BOLD;
+      for(const [,label,color] of [...lines].reverse()){const tw=c.measureText(label).width+10;lx-=tw+3;c.fillStyle=color;c.fillRect(lx,top-1,tw,14);c.fillStyle='#fff';c.textAlign='left';c.fillText(label,lx+5,top+6);}
+      // The hours along the panel's foot, every three hours: "8pm 11pm 2am".
+      c.font=FONT;c.fillStyle='#333';c.textAlign='center';
+      for(let i=0;i<N;i++){const t=hourAt(i);if(localHour(t,tz)%3===localHour(hourAt(0),tz)%3)c.fillText(ampm(t),x(i),y0+ph+8);}
+      top=y0+ph+gap+12;
     }
-    // The hours again along the bottom.
-    c.fillStyle='#333';c.textAlign='center';
-    rows.forEach((row,i)=>{if(i%every===0)c.fillText(String(localHour(row.start,tz)),x(i),top+4);});
   }
-  const pick=e=>{const b=canvas.getBoundingClientRect(),i=Math.floor((e.clientX-b.left-M.l)/((b.width-M.l-M.r)/n));active=i>=0&&i<n?i:-1;tell(active);draw();};
+  const pick=e=>{const b=canvas.getBoundingClientRect(),i=Math.floor((e.clientX-b.left-M.l)/((b.width-M.l-M.r)/N));active=rows.some(x=>slot(x)===i)?i:-1;tell(active);draw();};
   canvas.addEventListener('pointermove',pick);canvas.addEventListener('pointerdown',pick);
   canvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse')return;active=-1;tell(-1);draw();});
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(canvas.isConnected)draw();}).observe(canvas);
   requestAnimationFrame(()=>{if(canvas.isConnected)draw();});tell(-1);
-  const legend=el('p',{class:'rs-legend'},el('span',{},el('i',{'data-k':'temp'}),'Temperature'),el('span',{},el('i',{'data-k':'dewpoint'}),'Dew point'),el('span',{},el('i',{'data-k':'feels'}),'Feels like'),
-    el('span',{},el('i',{'data-k':'wind'}),'Wind, gusts lighter; barbs show direction'),el('span',{},el('i',{'data-k':'cover'}),'Sky cover'),el('span',{},el('i',{'data-k':'pop'}),'Precipitation potential'),
-    el('span',{},el('i',{'data-k':'humidity'}),'Relative humidity'),el('span',{},el('i',{'data-k':'rain'}),'Rain'),el('span',{},el('i',{'data-k':'snow'}),'Snow'),el('span',{},el('i',{'data-k':'tstm'}),'Thunder'));
-  return {node:el('div',{class:'rs-graph-wrap'},canvas,legend,readout),draw};
+  return {node:el('div',{class:'rs-graph-wrap'},canvas,readout,el('p',{class:'rs-muted rs-small'},'Points are the forecast hours the source published; a gust is drawn only where one was forecast.')),draw};
 }
 
-// The air-quality forecast of a place, in the forecast page's own layout: today's index as conditions now, the days
-// as tiles, the forecast in rows, and the side column with the map, about this forecast and what the index means.
-function airBars(rows,tz){
-  const W=1080,H=200,c=el('canvas',{class:'rs-airbars',role:'img','aria-label':'Air quality index by day','data-days':String(rows.length),width:String(W*2),height:String(H*2)});
-  const g=c.getContext('2d');if(!g)return c;g.scale(2,2);
-  const M={l:40,r:16,t:16,b:30},w=W-M.l-M.r,h=H-M.t-M.b,max=Math.max(100,...rows.map(r=>r.aqi)),step=w/Math.max(1,rows.length);
-  g.font='11px system-ui,-apple-system,"Segoe UI",sans-serif';g.textBaseline='middle';
-  for(const [lo,hi,k] of [[0,50,'good'],[50,100,'moderate'],[100,150,'usg'],[150,200,'unhealthy']]){if(lo>=max)break;g.fillStyle=AQI_COLOUR[k]+'22';g.fillRect(M.l,M.t+h-Math.min(hi,max)/max*h,w,(Math.min(hi,max)-lo)/max*h);}
-  g.fillStyle='#667085';g.textAlign='right';for(const v of [0,50,100,150,200,300])if(v<=max)g.fillText(String(v),M.l-6,M.t+h-v/max*h);
-  rows.forEach((r,i)=>{const [,k]=aqiBand(r.aqi),bh=r.aqi/max*h;g.fillStyle=AQI_COLOUR[k];g.strokeStyle='#00000033';g.fillRect(M.l+i*step+step*.25,M.t+h-bh,step*.5,bh);g.strokeRect(M.l+i*step+step*.25,M.t+h-bh,step*.5,bh);
-    g.fillStyle='#101828';g.textAlign='center';g.fillText(String(r.aqi),M.l+i*step+step/2,M.t+h-bh-9);g.fillStyle='#475467';g.fillText(dayOf(r.date),M.l+i*step+step/2,M.t+h+15);});
-  return c;
+// The observations of the last three days at the place's station, as the weather service's "3 Day History" prints
+// them: a row per report, newest first, with what the station reported.
+function historyView(place,ui){
+  const saved=savedPlace(ui,place.id),tz=place.timezone,name=saved?.label||place.name,st=place.station;
+  const page=el('article',{class:'rs-page rs-hourly rs-history','data-place-id':place.id,'data-mode':'history'});
+  const box=el('div',{class:'rs-hours-box'},el('p',{class:'rs-muted'},'Loading…'));
+  page.append(backButton(),el('div',{class:'rs-inner'},el('h2',{class:'rs-titlebar'},(st?st.name+' ('+st.id+')':name)+': weather conditions for the past three days'),
+    el('p',{class:'rs-muted'},'The observations of '+(st?'station '+st.id+', '+st.name:'the station')+', reported for '+place.name+'. Times are '+zoneLong(tz,aux(ui).now)+'.'),box,
+    panel('More forecasts','Additional forecasts and information',el('div',{class:'rs-links rs-links-cols'},modeLink(ui,place,'forecast','7-day forecast for '+name),modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'table','Tabular forecast')))));
+  (async()=>{
+    const now=aux(ui).now,start=new Date(Date.parse(now)-72*3600000).toISOString();
+    const r=await ui.call(TOOL.conditions,{id:place.id,start,end:now,limit:500});
+    if(!page.isConnected)return;
+    const u=r.units,obs=r.observations||[];
+    if(!obs.length){box.replaceChildren(el('p',{class:'rs-muted'},'No observation was reported in the past three days.'));loaded(page);return;}
+    const t=v=>v==null?'':num(v,0),f=u.temperature==='F';
+    const head=el('thead',{},el('tr',{},el('th',{rowspan:'3'},'Date'),el('th',{rowspan:'3'},'Time ('+zoneName(tz,now).toLowerCase()+')'),el('th',{rowspan:'3'},'Wind ('+u.wind+')'),el('th',{rowspan:'3'},'Vis. (mi.)'),
+        el('th',{rowspan:'3'},'Weather'),el('th',{rowspan:'3'},'Sky Cond.'),el('th',{colspan:'4'},'Temperature (º'+u.temperature+')'),el('th',{rowspan:'3'},'Relative Humidity'),
+        el('th',{colspan:'2'},'Pressure'),el('th',{colspan:'3'},'Precipitation ('+u.precipitation+'.)')),
+      el('tr',{},el('th',{rowspan:'2'},'Air'),el('th',{rowspan:'2'},'Dwpt'),el('th',{colspan:'2'},'6 hour'),el('th',{rowspan:'2'},'altimeter (in)'),el('th',{rowspan:'2'},'sea level (mb)'),el('th',{rowspan:'2'},'1 hr'),el('th',{rowspan:'2'},'3 hr'),el('th',{rowspan:'2'},'6 hr')),
+      el('tr',{},el('th',{},'Max.'),el('th',{},'Min.')));
+    const cOf=v=>f?(v-32)*5/9:v;
+    const rh=o=>o.humidity!=null?o.humidity:o.temp!=null&&o.dewpoint!=null?Math.round(100*Math.exp(17.625*cOf(o.dewpoint)/(243.04+cOf(o.dewpoint)))/Math.exp(17.625*cOf(o.temp)/(243.04+cOf(o.temp)))):null;
+    const body=el('tbody',{},obs.map(o=>el('tr',{'data-observation':o.id},el('td',{},formatter(tz,{day:'2-digit'}).format(new Date(o.observed_at))),el('td',{},formatter(tz,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(o.observed_at))),
+      el('td',{},o.wind==null?'':o.wind===0?'Calm':(o.wind_dir!=null?compass(o.wind_dir):o.wind_variable?'Vrbl':'')+' '+num(o.wind,0)+(o.gust!=null?' G '+num(o.gust,0):'')),
+      el('td',{},o.visibility_mi==null?'':num(o.visibility_mi,2)),el('td',{class:'rs-left'},o.weather?wxWords(o.weather):''),el('td',{class:'rs-left'},(o.sky||[]).map(s=>s.cover+(s.base_ft!=null?String(Math.round(s.base_ft/100)).padStart(3,'0'):'')).join(' ')),
+      el('td',{},t(o.temp)),el('td',{},t(o.dewpoint)),el('td',{},t(o.max_6h)),el('td',{},t(o.min_6h)),el('td',{},rh(o)!=null?rh(o)+'%':''),
+      el('td',{},o.altimeter_inhg==null?'':num(o.altimeter_inhg,2)),el('td',{},o.pressure_mb==null?'':num(o.pressure_mb,1)),
+      el('td',{},o.precip==null?'':num(o.precip,2)),el('td',{},o.precip_3h==null?'':num(o.precip_3h,2)),el('td',{},o.precip_6h==null?'':num(o.precip_6h,2)))));
+    box.replaceChildren(el('div',{class:'rs-scroll'},el('table',{class:'rs-obhistory'},head,body)),el('p',{class:'rs-muted rs-small'},obs.length+' reports. Sky: cover and base in hundreds of feet, as reported (FEW, SCT, BKN, OVC). Humidity from the temperature and dew point where the report has none.'));
+    loaded(page);
+  })().catch(e=>{if(page.isConnected)box.replaceChildren(el('p',{role:'alert',class:'rs-error'},e.message));});
+  return page;
 }
+// The air-quality forecast of a place, in the forecast page's own layout: the agency's days as tiles, the forecast
+// in rows, and the side column with the map, about this forecast and what the index means.
 function airView(place,ui){
-  const a=aux(ui),saved=savedPlace(ui,place.id),tz=place.timezone,name=saved?.label||place.name;
+  const a=aux(ui),saved=savedPlace(ui,place.id),tz=place.timezone,name=saved?.label||place.name,key=mapOfPlace(place);
   const page=el('article',{class:'rs-page rs-air','data-place-id':place.id,'data-mode':'air'});
   const inner=el('div',{class:'rs-inner'},el('p',{class:'rs-muted'},'Loading…'));
   page.append(backButton(),inner);
@@ -1099,30 +1182,28 @@ function airView(place,ui){
     const airSource=a.preferences?.default_air_source_id;
     const [r,al]=await Promise.all([airSource?ui.call(TOOL.daily,{id:place.id,source_id:airSource}):null,ui.has(TOOL.alerts)?ui.call(TOOL.alerts,{id:place.id}):null]);
     if(!page.isConnected)return;
-    const links=el('div',{class:'rs-links rs-links-cols'},modeLink(ui,place,'forecast','7-day forecast for '+name),modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'table','Tabular forecast'));
-    const head=el('div',{class:'rs-pointline'},el('span',{},el('strong',{},'Point forecast: '),name+(saved?.label?' ('+place.name+', ':' (')+place.region+')'));
+    const links=el('div',{class:'rs-links rs-links-cols'},modeLink(ui,place,'forecast','7-day forecast for '+name),modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'table','Tabular forecast'),modeLink(ui,place,'history','3 day history'));
+    const head=el('div',{class:'rs-pointline'},el('span',{},el('strong',{},'Point Forecast: '),place.name+', '+place.region));
     if(!r||!r.issuance||!r.rows.length){inner.replaceChildren(head,el('h2',{class:'rs-titlebar'},'Air quality forecast for '+name),
       el('p',{class:'rs-muted'},r?'No air-quality forecast for this place from '+r.source.name+'.':'No air-quality source is set in your settings.'),panel('More forecasts','Additional forecasts and information',links));loaded(page);return;}
-    const airAlerts=(al?.alerts||[]).filter(x=>live(x)&&x.category==='air_quality').map(x=>({...x,timezone:tz}));
-    const today=r.rows[0],[,key,band]=aqiBand(today.aqi),cat=today.category||band;
-    const tiles=el('div',{class:'rs-days rs-airdays','data-issuance-id':r.issuance.id},airAlerts.map(x=>hazardTile(ui,x,tz)),r.rows.map(d=>{const [,k,n]=aqiBand(d.aqi);
-      return el('div',{class:'rs-day rs-airday','data-date':d.date},el('span',{class:'rs-when'},dayOf(d.date)),el('span',{class:'rs-wxbox'},aqiIcon(k,(d.category||n)+', index '+d.aqi,86)),
-        el('span',{class:'rs-aqival'},'AQI '+d.aqi),el('span',{class:'rs-hl'},d.category||n),el('span',{class:'rs-muted'},pollutant(d.pollutant)));}));
-    const rowsDetail=el('div',{class:'rs-dfrows'},r.rows.map(d=>{const [,k,n]=aqiBand(d.aqi);return el('div',{class:'rs-dfrow','data-date':d.date},el('b',{},dayOf(d.date)),
-      el('span',{},(d.category||n)+', air quality index '+d.aqi+'. Main pollutant '+pollutant(d.pollutant)+'. '+AQI_MEANS[k]));}));
-    const scale=el('table',{class:'rs-grid rs-aqiscale'},el('tbody',{},AQI.map(([,k,label,range])=>el('tr',{'data-aqi':k,...(k===key?{'aria-current':'true'}:{})},el('td',{class:'rs-aqicell','data-aqi':k},range),el('td',{},label)))));
+    const airAlerts=(al?.alerts||[]).filter(x=>live(x)&&x.category==='air_quality').map(x=>({...x,timezone:x.timezone||tz}));
+    const issuer=r.issuance.products?.[0]?.issuer||r.source.name,area=r.issuance.products?.[0]?.title||'';
+    // The agency's forecast as published: a day per tile in its category's colour, the index when it gave one.
+    const tiles=el('div',{class:'rs-days rs-airdays','data-issuance-id':r.issuance.id},airAlerts.map(x=>hazardTile(ui,x,tz)),r.rows.map(d=>{const b=aqiOf(d);
+      return el('div',{class:'rs-day rs-airday','data-date':d.date},el('span',{class:'rs-when'},dayOf(d.date)),
+        el('span',{class:'rs-aqibox','data-aqi':b?.[1]},d.aqi!=null?String(d.aqi):b?.[2]||'—'),
+        el('span',{class:'rs-hl'},d.category||b?.[2]||''),el('span',{class:'rs-muted'},d.pollutant?pollutant(d.pollutant):''));}));
+    const rowsDetail=el('div',{class:'rs-dfrows'},r.rows.map(d=>{const b=aqiOf(d);return el('div',{class:'rs-dfrow','data-date':d.date},el('b',{},dayOf(d.date)),
+      el('span',{},[d.category||b?.[2],d.aqi!=null?'air quality index '+d.aqi:null,d.pollutant?'main pollutant '+pollutant(d.pollutant):null].filter(Boolean).join(', ')+'.'));}));
+    const today=aqiOf(r.rows[0]);
+    const scale=el('table',{class:'rs-grid rs-aqiscale'},el('tbody',{},AQI.map(([,k,label,range])=>el('tr',{'data-aqi':k,...(k===today?.[1]?{'aria-current':'true'}:{})},el('td',{class:'rs-aqicell','data-aqi':k},range),el('td',{},label),el('td',{class:'rs-muted'},AQI_MEANS[k])))));
     inner.replaceChildren(...[head,el('h2',{class:'rs-titlebar'},'Air quality forecast for '+name),
       airAlerts.length?hazardPanel(ui,airAlerts,tz):null,
-      el('section',{class:'rs-panel','aria-label':'Air quality today'},el('h3',{class:'rs-panel-head'},el('span',{class:'rs-kicker'},'Air quality today at'),name),
-        el('div',{class:'rs-body'},el('div',{class:'rs-cond'},el('div',{class:'rs-nowtemp rs-aqi','data-issuance-id':r.issuance.id},aqiIcon(key,'Air quality index '+today.aqi+', '+cat,134),
-          el('div',{},el('p',{class:'rs-nowsky'},cat),el('p',{class:'rs-big rs-aqi-badge','data-aqi':key},'AQI '+today.aqi),el('p',{class:'rs-alt'},'Main pollutant '+pollutant(today.pollutant)))),
-          definition([['Day',dayOf(today.date)],['Index',String(today.aqi)+' ('+cat+')'],['Main pollutant',pollutant(today.pollutant)],['Source',r.source.name],['Issued',when(r.issuance.issued_at,tz)]]),
-          el('div',{class:'rs-links'},el('strong',{},'What it means'),el('span',{},AQI_MEANS[key]))))),
-      el('section',{class:'rs-panel','aria-label':'Air quality forecast'},el('h3',{class:'rs-panel-head'},el('span',{class:'rs-kicker'},'Air quality forecast for'),name),el('div',{class:'rs-body'},tiles,coverageNote(r.coverage,'days',r.rows.length)||'')),
+      el('section',{class:'rs-panel','aria-label':'Air quality forecast'},el('h3',{class:'rs-panel-head'},el('span',{class:'rs-kicker'},'Air quality forecast for'),area||name),el('div',{class:'rs-body'},tiles,coverageNote(r.coverage,'days',r.rows.length)||'')),
       el('div',{class:'rs-cols'},
-        el('div',{class:'rs-col'},panel('Detailed air quality forecast','Detailed air quality forecast',rowsDetail),panel('Index by day','Air quality index by day',airBars(r.rows,tz)),panel('More forecasts','Additional forecasts and information',links)),
-        el('div',{class:'rs-col'},panel('Map','Map of '+place.region,regionMap(place.region,{alerts:airAlerts,places:[place],current:place.id,onPlace:id=>openPlace(ui,id,'air'),controls:true})),
-          panel('About this forecast','About this forecast',definition([['Place',name+(saved?.label?' ('+place.name+')':'')],['Area',place.region],['Source',r.source.name],['Issued',when(r.issuance.issued_at,tz)],
+        el('div',{class:'rs-col'},panel('Detailed air quality forecast','Detailed air quality forecast',rowsDetail),panel('More forecasts','Additional forecasts and information',links)),
+        el('div',{class:'rs-col'},key?panel('Map',MAPS[key].title,regionMap(key,{alerts:airAlerts,places:[place],current:place.id,onPlace:id=>openPlace(ui,id,'air'),controls:true})):null,
+          panel('About this forecast','About this forecast',definition([['Forecast area',area||place.region],['Forecast by',issuer],['Published by',r.source.name],['Issued',issuedDay(r.issuance.issued_at,tz)],
             ['Forecast valid',dayOf(r.rows[0].date)+' – '+dayOf(r.rows[r.rows.length-1].date)]])),
           panel('What the index means','What the index means',scale)))].filter(Boolean));
     loaded(page);
@@ -1135,79 +1216,61 @@ function coverageNote(c,unit,shown){
   if(c.reason==='no_issuance')return el('p',{class:'rs-muted'},'This source has no forecast for this place.');
   return el('p',{class:'rs-muted'},shown===undefined?'This forecast does not reach '+c.missing.length+' of the '+unit+' asked for.':'This forecast reaches '+shown+' of the '+(shown+c.missing.length)+' '+unit+' asked for.');
 }
-function hourTable(r,tz){
-  if(!r.issuance)return el('p',{class:'rs-muted'},'This source has no forecast for this place. Another source may have one.');
-  const u=r.units,table=el('table',{class:'rs-table','data-issuance-id':r.issuance.id},el('thead',{},el('tr',{},['Time','Sky','Temp','Feels like','Rain','Thunder','Precip.','Wind','Gusts'].map(h=>el('th',{scope:'col',class:h==='Sky'?'rs-left':''},h)))));
-  const body=el('tbody');
-  for(const h of r.rows){const [,label]=sky(h.sky);
-    body.append(el('tr',{'data-start':h.start},el('td',{},hourOf(h.start,tz)),el('td',{class:'rs-left'},picture(IMG+'wx/'+skyCode(h.sky,h.start,tz)+'.svg','',{class:'rs-gridicon',width:'20',height:'20'}),' '+label),el('td',{},temp(h.temp,u)),el('td',{},temp(h.apparent_temp,u)),
-      el('td',{class:h.pop>=50?'rs-hot':''},h.pop+' %'),el('td',{class:h.thunder_prob>=20?'rs-hot':''},h.thunder_prob+' %'),el('td',{},num(h.precip)+' '+u.precipitation),
-      el('td',{},num(h.wind,0)+' '+u.wind),el('td',{},num(h.gust,0)+' '+u.wind)));}
-  table.append(body);
-  return el('div',{},el('div',{class:'rs-scroll'},table),coverageNote(r.coverage,'hours',r.rows.length));
-}
 function airTable(r){
   if(!r.issuance)return el('p',{class:'rs-muted'},'No air-quality forecast for this place from '+r.source.name+'.');
   const today=r.rows[0];
-  if(!today)return el('p',{class:'rs-muted'},'No air-quality value for these days.');
-  const [,key,name]=aqiBand(today.aqi);
-  const days=el('div',{class:'rs-aqi-days'},r.rows.map(d=>{const [,k,n]=aqiBand(d.aqi);return el('div',{class:'rs-aqi-day','data-date':d.date},el('strong',{},dayOf(d.date)),
-    el('span',{},el('b',{'data-aqi':k},String(d.aqi)),d.category||n),el('span',{class:'rs-muted'},'Main pollutant '+pollutant(d.pollutant)));}));
-  return el('div',{'data-issuance-id':r.issuance.id},el('div',{class:'rs-aqi'},aqiIcon(key,'',58),el('div',{class:'rs-aqi-badge','data-aqi':key,role:'img','aria-label':'Air quality index '+today.aqi+', '+(today.category||name)},String(today.aqi),el('small',{},today.category||name)),
-      el('div',{},el('strong',{},dayOf(today.date)+': '+(today.category||name)),el('p',{class:'rs-muted'},'Main pollutant '+pollutant(today.pollutant)+' · '+r.source.name+', issued '+when(r.issuance.issued_at,r.place.timezone)))),
-    days,coverageNote(r.coverage,'days',r.rows.length));
+  if(!today)return el('p',{class:'rs-muted'},'No air-quality forecast for these days.');
+  const issuer=r.issuance.products?.[0]?.issuer;
+  return el('div',{'data-issuance-id':r.issuance.id},el('div',{class:'rs-aqi-days'},r.rows.map(d=>{const b=aqiOf(d);return el('div',{class:'rs-aqi-day','data-date':d.date},el('strong',{},dayOf(d.date)),
+      el('span',{},d.aqi!=null?el('b',{'data-aqi':b?.[1]},String(d.aqi)):el('b',{'data-aqi':b?.[1]},'—'),' '+(d.category||b?.[2]||'')),el('span',{class:'rs-muted'},d.pollutant?pollutant(d.pollutant):''));})),
+    el('p',{class:'rs-muted rs-small'},'Forecast by '+(issuer||r.source.name)+' through '+r.source.name+', issued '+issuedDay(r.issuance.issued_at,r.place.timezone)+(r.rows.some(d=>d.aqi==null)?'; a dash where the agency gave a category and no index.':'.')),
+    coverageNote(r.coverage,'days',r.rows.length));
 }
 
 // ---- an alert: the product as the weather service prints it, its zones on the map, and its messages ------------
 const wrapText=(text,width=69,indent='')=>{const out=[];let line='';for(const w of String(text).split(/\s+/).filter(Boolean)){if(line&&(line+' '+w).length>width){out.push(line);line=indent+w;}else line=line?line+' '+w:w;}if(line)out.push(line);return out.join('\n');};
+// A message as the weather service printed it: its title, office and time, the zones' line, the headline, the text and
+// the precautions, then $$. Every line is the product's own; a record without one of them (a synthetic alert) skips it.
 function productText(a,m,tz){
-  const up=s=>String(s||'').toUpperCase(),zones=a.zone_ids.map(zoneTitle);
-  const places=a.affected_places.map(p=>p.name);
-  const lines=[up(m.type==='cancel'?(m.event||a.event)+' cancelled':m.event||a.event),a.source.name,productTime(m.sent_at,tz),'',zones.join('-')+'-'];
-  if(places.length)lines.push(wrapText('Including the places of '+places.join(', ')));
-  lines.push(productTime(m.sent_at,tz),'','...'+up(m.headline||a.event)+'...','');
-  if(m.type==='cancel'){if(m.description)lines.push(wrapText(m.description),'');}
-  else{
-    if(m.description)lines.push(wrapText('* WHAT...'+m.description,69,'  '),'');
-    lines.push(wrapText('* WHERE...'+zones.join(', ')+'.',69,'  '),'');
-    if(m.onset)lines.push(wrapText('* WHEN...'+span(m.onset,m.ends,tz)+'.',69,'  '),'');
-    lines.push(wrapText('* SEVERITY...'+words(m.severity||a.severity)+'. Urgency '+(m.urgency||a.urgency)+', certainty '+(m.certainty||a.certainty)+'.',69,'  '),'');
-    if(m.instruction)lines.push('PRECAUTIONARY/PREPAREDNESS ACTIONS...','',wrapText(m.instruction),'');
-  }
+  const time=m.issued||productTime(m.sent_at,tz),lines=[];
+  if(m.title)lines.push(m.title);
+  lines.push(m.office||a.source.name,time,'');
+  if(m.areas)lines.push(m.areas,time,'');
+  if(m.headline)lines.push('...'+m.headline+'...','');
+  if(m.description)lines.push(m.description,'');
+  if(m.instruction)lines.push('PRECAUTIONARY/PREPAREDNESS ACTIONS...','',m.instruction,'');
   lines.push('$$');
   return lines.join('\n');
 }
 function alertDetail(ui){
-  const id=state.alert,known=(aux(ui).alerts||[]).find(a=>a.id===id);
-  if(!known)return el('div',{},backButton(),empty('No alert selected','Choose an alert to read its messages.'));
+  const id=state.alert;
+  if(!id)return el('div',{},backButton(),empty('No alert selected','Choose an alert to read its messages.'));
   const page=el('article',{class:'rs-page rs-product','data-alert-id':id},backButton(),el('p',{class:'rs-muted'},'Loading…'));
   (async()=>{
-    const r=await ui.call(TOOL.alert,{id}),a=r.alert,tz=known.timezone;
+    const r=await ui.call(TOOL.alert,{id}),a=r.alert,tz=a.timezone||accountZone(ui),key=mapOfZone(a.zone_ids.find(mapOfZone));
     if(state.alert!==id||!page.isConnected)return;
     const actions=el('div',{class:'rs-toolbar'});
     if(live(a)&&!a.acknowledged&&ui.has(TOOL.acknowledge))actions.append(button('Acknowledge',e=>acknowledge(ui,a,e.currentTarget),true));
-    if(a.acknowledged)actions.append(chip('Acknowledged','good'));
     const order=new Map(a.messages.map((m,i)=>[m.message_id,i+1])),kindOf=m=>m.type==='alert'?'the alert as issued':m.type==='update'?'an update':'the cancellation';
     const ackText=x=>{const m=a.messages.find(y=>y.message_id===x.message_id);return 'Message '+order.get(x.message_id)+' of '+a.messages.length+(m?' ('+kindOf(m)+', sent '+when(m.sent_at,tz)+')':'')+'; acknowledged '+when(x.acknowledged_at,tz);};
     const newest=[...a.messages].reverse();
     const messages=el('ol',{class:'rs-thread'},newest.map((m,i)=>el('li',{class:'rs-message','data-message-id':m.message_id},
-      el('h4',{},i?((m.type==='alert'?'Issued':m.type==='update'?'Update':'Cancelled')+', sent '+when(m.sent_at,tz)):(m.type==='alert'?'The product as issued':m.type==='update'?'The latest update':'The cancellation')+', sent '+when(m.sent_at,tz)),
+      el('h4',{},(i?'':'Latest: ')+(m.type==='alert'?'Issued':m.type==='update'?'Update':'Cancellation')+', sent '+when(m.sent_at,tz)),
       el('pre',{class:'rs-product-text'},productText(a,m,tz)))));
-    const saved=a.affected_places.filter(p=>p.saved).map(p=>p.label||p.name);
-    const region=ZONE[a.zone_ids.find(z=>ZONE[z])]?.region;
+    const saved=a.affected_places.filter(p=>p.saved);
+    const status={active:'In effect',upcoming:'Not yet in effect',expired:'Expired',cancelled:'Cancelled'}[a.status]||words(a.status);
     const where=el('section',{class:'rs-panel','aria-label':'Where it applies'},el('h3',{class:'rs-panel-head'},'Where it applies'),el('div',{class:'rs-body'},
-      region?regionMap(region,{alerts:[a],places:(aux(ui).saved||[]).filter(p=>p.region===region),onPlace:pid=>openPlace(ui,pid)}):null,
-      el('p',{class:'rs-muted'},a.zone_ids.length+' forecast zone'+(a.zone_ids.length===1?'':'s')+': '+a.zone_ids.map(zoneTitle).join(', ')+'. The places Rainshadow knows in '+(a.zone_ids.length===1?'it':'them')+':'),
-      el('ul',{class:'rs-where'},a.affected_places.map(p=>el('li',{...(p.saved?{'data-saved':''}:{})},p.saved?(p.label||p.name)+(p.label?' ('+p.name+')':'')+' · saved':p.name)))));
+      key?regionMap(key,{alerts:[a],places:(aux(ui).saved||[]).filter(p=>inMap(key,p)),onPlace:pid=>openPlace(ui,pid)}):null,
+      el('p',{},el('strong',{},'Zones: '),zoneList(a)+'.'),
+      a.affected_places.length?el('ul',{class:'rs-where'},a.affected_places.map(p=>el('li',{...(p.saved?{'data-saved':''}:{})},p.saved?(p.label||p.name)+(p.label?' ('+p.name+')':'')+' · saved':p.name))):el('p',{class:'rs-muted'},'None of Rainshadow’s places is in these zones.')));
     page.replaceChildren(backButton(),el('header',{class:'rs-head'},el('h2',{},'Watches, Warnings & Advisories'),
-        el('p',{},(a.message_count===1?'One message':a.message_count+' messages')+' issued by '+a.source.name+' for: '+(saved.join(', ')||a.affected_places.map(p=>p.name).join(', ')))),
+        el('p',{},(a.message_count===1?'One message':a.message_count+' messages')+' from the '+(a.messages.at(-1).office||a.source.name)+(saved.length?' for '+saved.map(p=>p.label||p.name).join(', '):''))),
       el('div',{class:'rs-cols'},
-        el('div',{class:'rs-col'},el('h3',{class:'rs-product-name'},swatch(a),a.event),el('div',{class:'rs-chips'},chip(a.severity),chip(a.status),chip(a.urgency,'quiet'),chip(a.certainty,'quiet')),actionBar(actions),
-          el('h3',{class:'rs-sub'},'Messages, newest first'),messages),
-        el('div',{class:'rs-col'},where,panel('About this product','About this product',definition([['In effect',span(a.onset,a.ends,tz)],['Kind',words(a.category)],['Messages',String(a.message_count)],
+        el('div',{class:'rs-col'},el('h3',{class:'rs-product-name'},swatch(a),a.event),el('p',{class:'rs-status'},status+': '+span(a.onset,a.ends,tz)+(a.acknowledged?' · Acknowledged':'')),actionBar(actions),messages),
+        el('div',{class:'rs-col'},where,panel('About this product','About this product',definition([['In effect',span(a.onset,a.ends,tz)],['Status',status],['Messages',String(a.message_count)],
           ['Acknowledged',a.acknowledgements.length?a.acknowledgements.map(ackText).join('; '):'Not yet']])))));
     loaded(page);
-  })().catch(e=>{if(page.isConnected){page.replaceChildren(el('p',{role:'alert',class:'rs-error'},e.message));}});
+  })().catch(e=>{if(page.isConnected){page.replaceChildren(backButton(),e.code==='not_found'?empty('No such alert','This alert is not in the data.'):el('p',{role:'alert',class:'rs-error'},e.message));}});
   return page;
 }
 async function acknowledge(ui,alert,node){
@@ -1258,17 +1321,16 @@ function watchDetail(ui){
             ['Status',words(ev.status)],['Evaluated',when(ev.evaluated_at,tz)],
             ['Because of',cause.kind==='create'?'The watch was created':cause.kind==='update'?'The watch was changed':cause.kind==='forecast.issued'?'A new forecast was issued':cause.kind.startsWith('alert')?'An alert message arrived':cause.kind==='clock'?'Time passed':words(cause.kind)],
             w.conditions.some(c=>c.variable!=='aqi'&&c.variable!=='alert')?['Forecast used',ev.issuance?sourceName(ui,w.source_id)+', issued '+when(ev.issuance.issued_at,tz):'None yet']:null,
-            w.aq_source_id?['Air quality used',ev.aq_issuance?sourceName(ui,w.aq_source_id)+(ev.aq_issuance.issued_at?', issued '+when(ev.aq_issuance.issued_at,tz):''):'None yet']:null,
+            w.aq_source_id?['Air quality used',ev.aq_issuance?sourceName(ui,w.aq_source_id)+(ev.aq_issuance.issued_at?', issued '+issuedDay(ev.aq_issuance.issued_at,tz):''):'None yet']:null,
             ev.hours.considered||ev.hours.missing.length?['Hours checked',ev.hours.considered+(ev.hours.missing.length?' ('+ev.hours.missing.length+' not covered)':'')]:null,
             ev.dates.considered?['Days checked',String(ev.dates.considered)+(ev.dates.missing.length?' ('+ev.dates.missing.length+' not covered)':'')]:null])),
           panel('More about this place','Additional forecasts and information',el('div',{class:'rs-links rs-links-cols'},modeLink(ui,place,'forecast','7-day forecast for '+placeTitle(place)),
-            modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'table','Tabular forecast'),modeLink(ui,place,'air','Air quality forecast')))),
-        el('div',{class:'rs-col'},panel('Map','Map of '+(place.region||''),regionMap(place.region,{places:[place],current:place.id,onPlace:pid=>openPlace(ui,pid),controls:true}),
-            el('p',{class:'rs-muted rs-small'},'The green square is the forecast area of '+placeTitle(place)+'.')),
+            modeLink(ui,place,'graph','Hourly weather forecast graph'),modeLink(ui,place,'table','Tabular forecast'),modeLink(ui,place,'history','3 day history'),modeLink(ui,place,'air','Air quality forecast')))),
+        el('div',{class:'rs-col'},mapOfPlace(savedPlace(ui,place.id)||place)?panel('Map',MAPS[mapOfPlace(savedPlace(ui,place.id)||place)].title,regionMap(mapOfPlace(savedPlace(ui,place.id)||place),{places:[savedPlace(ui,place.id)||place],current:place.id,onPlace:pid=>openPlace(ui,pid),controls:true}),
+            el('p',{class:'rs-muted rs-small'},'The green square is the forecast area of '+placeTitle(place)+'.')):null,
           panel('About this watch','About this watch',definition([['Place',placeTitle(place)],['Window',span(w.start,w.end,tz)],['Forecast from',sourceName(ui,w.source_id)],
             ['Created',when(w.created_at,tz)],w.updated_at?['Changed',when(w.updated_at,tz)]:null,w.cancelled_at?['Cancelled',when(w.cancelled_at,tz)]:null,
             w.linked_object?['Linked to','An item in '+words(w.linked_object.app_id)]:null])),
-          resourcesPanel(ui,place,placeTitle(place)),
           panel('Notices from this watch','Notices from this watch',notices.length?el('ul',{class:'rs-placelinks'},notices.map(n=>el('li',{},go(n.title,'/notices/'+encodeURIComponent(n.id),()=>showNotice(ui,n.id)),el('small',{},when(n.created_at,accountZone(ui))))))
             :el('p',{class:'rs-muted'},'No notice from this watch yet: a notice is written when its result changes.')))));
     loaded(page);
@@ -1276,14 +1338,22 @@ function watchDetail(ui){
   return page;
 }
 function noticeDetail(ui){
-  const n=(aux(ui).notices||[]).find(x=>x.id===state.notice);
-  if(!n)return el('div',{},backButton(),empty('No notice selected','Choose a notice to read it.'));
-  const tz=accountZone(ui),places=n.place_ids.map(id=>placeTitle(savedPlace(ui,id)||{name:id})).join(', ');
-  const open=n.object.type==='alert'?button('Open alert',()=>showAlert(ui,n.object.id),true):button('Open watch',()=>showWatch(ui,n.object.id),true);
-  return loaded(el('article',{class:'rs-page rs-noticepage','data-notice-id':n.id},backButton(),el('header',{class:'rs-head'},el('p',{class:'rs-kicker'},'Notice'),el('h2',{},n.title),el('p',{},'Written '+when(n.created_at,tz))),
-    el('div',{class:'rs-chips'},chip(n.kind.replace('.',' ')),n.state==='held'?chip('Held for quiet hours','warn'):chip('Delivered','quiet'),n.severity?chip(n.severity):null),
-    panel('The notice as sent','The notice as sent',el('pre',{class:'rs-product-text'},n.title+'\n\n'+wrapText(n.body))),actionBar(el('div',{class:'rs-toolbar'},open)),
-    panel('Delivery','Delivery',definition([['Places',places],['Delivery',n.state==='held'?'Held for quiet hours until '+when(n.release_at,tz):'Delivered '+when(n.release_at,tz)],['Email copy',n.email_copy?'Sent to your email too':'Not emailed']]))));
+  const id=state.notice;
+  if(!id)return el('div',{},backButton(),empty('No notice selected','Choose a notice to read it.'));
+  const page=el('article',{class:'rs-page rs-noticepage','data-notice-id':id},backButton(),el('p',{class:'rs-muted'},'Loading…'));
+  (async()=>{
+    const n=(aux(ui).notices||[]).find(x=>x.id===id)||(await ui.call(TOOL.notices,{id})).notices[0];
+    // The page is filled even while the shell has it out of the document: it may be put back.
+    if(state.notice!==id)return;
+    if(!n){page.replaceChildren(backButton(),empty('No such notice','This notice is not in your list.'));return;}
+    const tz=accountZone(ui),places=n.place_ids.map(pid=>placeTitle(savedPlace(ui,pid)||{name:'a place no longer saved'})).join(', ');
+    const open=n.object.type==='alert'?go('Open the alert','/alerts/'+encodeURIComponent(n.object.id),()=>showAlert(ui,n.object.id),{class:'rs-buttonlink'}):go('Open the watch','/watches/'+encodeURIComponent(n.object.id),()=>showWatch(ui,n.object.id),{class:'rs-buttonlink'});
+    page.replaceChildren(backButton(),el('header',{class:'rs-head'},el('p',{class:'rs-kicker'},'Notice'),el('h2',{},n.title),el('p',{},'Written '+when(n.created_at,tz))),
+      panel('The notice as sent','The notice as sent',el('pre',{class:'rs-product-text'},n.title+'\n\n'+wrapText(n.body))),actionBar(el('div',{class:'rs-toolbar'},open)),
+      panel('Delivery','Delivery',definition([['Kind',words(n.kind.replace('.',' '))],['Places',places],['Delivery',n.state==='held'?'Held for quiet hours until '+when(n.release_at,tz):'Delivered '+when(n.release_at,tz)],['Email copy',n.email_copy?'Sent to your email too':'Not emailed']])));
+    loaded(page);
+  })().catch(e=>{page.replaceChildren(backButton(),el('p',{role:'alert',class:'rs-error'},e.message));});
+  return page;
 }
 
 // ---- settings ------------------------------------------------------------------------------------

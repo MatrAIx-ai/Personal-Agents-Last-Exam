@@ -12,7 +12,7 @@ const path = require('node:path');
 const { HOUR, ms, isoAt, localDate, addDays, writtenOffset, offsetMinutes } = require('../src/util.cjs');
 const { alertStatus } = require('../src/model.cjs');
 
-function check(data = require('../fixtures/minimal.json'), clock = require('../fixtures/clock.json').initial_time) {
+function check(data = require('../fixtures/minimal.json'), clock = require('../fixtures/minimal.clock.json').initial_time) {
   const problems = [], expect = (ok, message) => { if (!ok) problems.push(message); };
   const places = new Map(data.places.map(p => [p.id, p])), sources = new Map(data.sources.map(s => [s.id, s]));
   const weather = data.issuances.filter(i => sources.get(i.source_id).kind === 'weather'), air = data.issuances.filter(i => sources.get(i.source_id).kind === 'air_quality');

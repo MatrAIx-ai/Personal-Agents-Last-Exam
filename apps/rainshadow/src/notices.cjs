@@ -89,9 +89,9 @@ function list(ctx, data, args) {
   if (args.cursor !== undefined && !/^\d{1,6}$/.test(args.cursor)) fail('invalid_arguments', 'cursor must be a next_cursor value from an earlier page.');
   const offset = args.cursor === undefined ? 0 : Number(args.cursor), limit = args.limit ?? 20;
   const all = data.notices.map((n, order) => ({ n, order }))
-    .filter(({ n }) => (args.kind === undefined || n.kind === args.kind) && (args.state === undefined || noticeState(n, now) === args.state) && (args.since === undefined || ms(n.created_at) >= ms(args.since)))
+    .filter(({ n }) => (args.id === undefined || n.id === args.id) && (args.kind === undefined || n.kind === args.kind) && (args.state === undefined || noticeState(n, now) === args.state) && (args.since === undefined || ms(n.created_at) >= ms(args.since)))
     .sort((a, b) => ms(b.n.created_at) - ms(a.n.created_at) || b.order - a.order);
-  return { notices: all.slice(offset, offset + limit).map(({ n }) => presentNotice(n, now)), next_cursor: offset + limit < all.length ? String(offset + limit) : null };
+  return { notices: all.slice(offset, offset + limit).map(({ n }) => presentNotice(n, now)), total: all.length, next_cursor: offset + limit < all.length ? String(offset + limit) : null };
 }
 
 module.exports = { record, inQuietHours, quietEnd, wireMessage, createNotice, presentNotice, list };

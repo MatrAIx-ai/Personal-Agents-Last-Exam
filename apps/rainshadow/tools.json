@@ -95,6 +95,61 @@
                     "maxItems": 8,
                     "uniqueItems": true
                   },
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "elevation_ft": {
+                    "type": "number",
+                    "minimum": -1500,
+                    "maximum": 30000
+                  },
+                  "office": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "station": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lon": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "elevation_m": {
+                        "type": "number",
+                        "minimum": -500,
+                        "maximum": 9000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
                   "saved": {
                     "type": "boolean"
                   },
@@ -278,6 +333,61 @@
                     "minItems": 1,
                     "maxItems": 8,
                     "uniqueItems": true
+                  },
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "elevation_ft": {
+                    "type": "number",
+                    "minimum": -1500,
+                    "maximum": 30000
+                  },
+                  "office": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "station": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lon": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "elevation_m": {
+                        "type": "number",
+                        "minimum": -500,
+                        "maximum": 9000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
                   },
                   "label": {
                     "type": "string",
@@ -584,7 +694,7 @@
   },
   {
     "name": "rainshadow.forecast.issuances",
-    "description": "List the forecast issuances stored for a place, newest first. Each issuance is one source's forecast at one issue time. id is the place ID. No side effects.",
+    "description": "List the forecast issuances stored for a place, newest first, a page at a time (total counts them all). Each issuance is one source's forecast at one issue time, with the products it was read from when the source names them. id is the place ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "place",
     "read_only": true,
@@ -772,6 +882,39 @@
                         "additionalProperties": false
                       }
                     ]
+                  },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "issued_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "issuer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        }
+                      },
+                      "required": [
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 8
                   }
                 },
                 "required": [
@@ -785,6 +928,10 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
             },
             "next_cursor": {
               "anyOf": [
@@ -805,6 +952,7 @@
             "version",
             "place",
             "issuances",
+            "total",
             "next_cursor"
           ],
           "additionalProperties": false
@@ -871,7 +1019,7 @@
   },
   {
     "name": "rainshadow.forecast.hourly",
-    "description": "Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source; issuance_id returns an earlier one. The result always names the issuance (id, issued_at, is_latest). Rows are returned as issued, in the account units; coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.",
+    "description": "Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source, read from the current hour; issuance_id returns an earlier one, read from its own first hour unless start is given. The result always names the issuance (id, issued_at, is_latest, and its products and the elements it forecasts when the source names them). Rows are returned as issued, in the account units, with only what the source published: a source that forecasts every third hour has a row every third hour, a row without gust forecasts none, and pop, precip and thunder_prob cover pop_hours, precip_hours and thunder_hours hours when the source gives them for a period (a 12-hour chance of precipitation). clouds and wx are the source's own codes. coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "place",
     "read_only": true,
@@ -1034,6 +1182,75 @@
                     },
                     "is_latest": {
                       "type": "boolean"
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "issued_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "issuer": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          }
+                        },
+                        "required": [
+                          "title"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 8
+                    },
+                    "elements": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "temp",
+                          "dewpoint",
+                          "humidity",
+                          "apparent_temp",
+                          "wind_chill",
+                          "heat_index",
+                          "wind",
+                          "gust",
+                          "pop",
+                          "precip",
+                          "thunder",
+                          "sky"
+                        ]
+                      },
+                      "uniqueItems": true
+                    },
+                    "first_hour": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "last_hour": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "first_date": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "last_date": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
                     }
                   },
                   "required": [
@@ -1097,24 +1314,89 @@
                   "apparent_temp": {
                     "type": "number"
                   },
+                  "dewpoint": {
+                    "type": "number"
+                  },
+                  "wind_chill": {
+                    "type": "number"
+                  },
+                  "heat_index": {
+                    "type": "number"
+                  },
+                  "humidity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 110
+                  },
+                  "wind": {
+                    "type": "number"
+                  },
+                  "wind_dir": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  "wind_from": {
+                    "enum": [
+                      "N",
+                      "NNE",
+                      "NE",
+                      "ENE",
+                      "E",
+                      "ESE",
+                      "SE",
+                      "SSE",
+                      "S",
+                      "SSW",
+                      "SW",
+                      "WSW",
+                      "W",
+                      "WNW",
+                      "NW",
+                      "NNW"
+                    ]
+                  },
+                  "wind_char": {
+                    "enum": [
+                      "LT",
+                      "GN",
+                      "BZ",
+                      "WY",
+                      "VW",
+                      "SD",
+                      "HF"
+                    ]
+                  },
+                  "gust": {
+                    "type": "number"
+                  },
                   "pop": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100
                   },
+                  "pop_hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 24
+                  },
                   "precip": {
                     "type": "number"
                   },
-                  "wind": {
-                    "type": "number"
-                  },
-                  "gust": {
-                    "type": "number"
+                  "precip_hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 24
                   },
                   "thunder_prob": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100
+                  },
+                  "thunder_hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 24
                   },
                   "sky": {
                     "enum": [
@@ -1134,34 +1416,87 @@
                       "snow"
                     ]
                   },
-                  "dewpoint": {
-                    "type": "number"
-                  },
-                  "humidity": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100
-                  },
                   "sky_cover": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100
                   },
-                  "wind_dir": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 360
+                  "clouds": {
+                    "enum": [
+                      "CL",
+                      "FW",
+                      "SC",
+                      "B1",
+                      "B2",
+                      "BK",
+                      "OV"
+                    ]
+                  },
+                  "wx": {
+                    "type": "object",
+                    "properties": {
+                      "rain": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "rain_showers": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "snow": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "snow_showers": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "tstms": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "drizzle": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "freezing_rain": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "freezing_drizzle": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "sleet": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "obvis": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      },
+                      "precip_type": {
+                        "type": "string",
+                        "pattern": "^[A-Z+]{1,3}$",
+                        "description": "A category as the source writes it."
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "start",
-                  "temp",
-                  "apparent_temp",
-                  "pop",
-                  "precip",
-                  "wind",
-                  "gust",
-                  "thunder_prob",
                   "sky"
                 ],
                 "additionalProperties": false
@@ -1301,7 +1636,7 @@
   },
   {
     "name": "rainshadow.forecast.daily",
-    "description": "Read daily forecast rows for a place from one issuance: headline, summary, high, low and day and night precipitation probability for a weather source, or the air-quality index and its category for an air-quality source. The headline describes the whole day exactly as issued. The window selects the local dates it touches. id is the place ID. No side effects.",
+    "description": "Read daily forecast rows for a place from one issuance: for a weather source the day and night periods as the source names and words them (day_name, headline, summary; night_name, night_headline, night_summary), the high, the low and the day and night chances of precipitation, each only when the source gives it; for an air-quality source the air-quality index and its category. The headline is the first sentence of the period's words. The window selects the local dates it touches; without a start an earlier issuance is read from its own first day. id is the place ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "place",
     "read_only": true,
@@ -1453,6 +1788,75 @@
                     },
                     "is_latest": {
                       "type": "boolean"
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "issued_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "issuer": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          }
+                        },
+                        "required": [
+                          "title"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 8
+                    },
+                    "elements": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "temp",
+                          "dewpoint",
+                          "humidity",
+                          "apparent_temp",
+                          "wind_chill",
+                          "heat_index",
+                          "wind",
+                          "gust",
+                          "pop",
+                          "precip",
+                          "thunder",
+                          "sky"
+                        ]
+                      },
+                      "uniqueItems": true
+                    },
+                    "first_hour": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "last_hour": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "first_date": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "last_date": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
                     }
                   },
                   "required": [
@@ -1512,6 +1916,11 @@
                         "type": "string",
                         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
                       },
+                      "day_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
                       "headline": {
                         "type": "string",
                         "minLength": 1,
@@ -1520,7 +1929,22 @@
                       "summary": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 600
+                        "maxLength": 1200
+                      },
+                      "night_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "night_headline": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "night_summary": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1200
                       },
                       "high": {
                         "type": "number"
@@ -1537,26 +1961,10 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 100
-                      },
-                      "night_headline": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 160
-                      },
-                      "night_summary": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 600
                       }
                     },
                     "required": [
-                      "date",
-                      "headline",
-                      "summary",
-                      "high",
-                      "low",
-                      "pop_day",
-                      "pop_night"
+                      "date"
                     ],
                     "additionalProperties": false
                   },
@@ -1732,7 +2140,7 @@
   },
   {
     "name": "rainshadow.conditions.get",
-    "description": "Read the newest observation for a place and its age in minutes. observation is null when the place has none. id is the place ID. No side effects.",
+    "description": "Read the newest observation for a place and its age in minutes, with what the station reported (temperature, dew point, wind, gusts when reported, visibility, pressure, sky, weather and the report itself). observation is null when the place has none. With start or end it also lists the observations in that window, newest first, a page at a time (by default the three days before end). id is the place ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "place",
     "read_only": true,
@@ -1750,6 +2158,27 @@
           "minLength": 1,
           "maxLength": 100,
           "description": "Only observations from this source."
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Window start, ISO 8601 with a UTC offset."
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Window end (exclusive), ISO 8601 with a UTC offset; defaults to now."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Opaque value from next_cursor of the previous page."
         }
       },
       "required": [
@@ -1814,13 +2243,79 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 64
+                },
+                "zone_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "uniqueItems": true
+                },
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "elevation_ft": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 30000
+                },
+                "office": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "station": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    "elevation_m": {
+                      "type": "number",
+                      "minimum": -500,
+                      "maximum": 9000
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
                 "id",
                 "name",
                 "region",
-                "timezone"
+                "timezone",
+                "zone_ids"
               ],
               "additionalProperties": false
             },
@@ -1880,8 +2375,19 @@
                     "temp": {
                       "type": "number"
                     },
+                    "dewpoint": {
+                      "type": "number"
+                    },
                     "wind": {
                       "type": "number"
+                    },
+                    "wind_dir": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 360
+                    },
+                    "wind_variable": {
+                      "type": "boolean"
                     },
                     "gust": {
                       "type": "number"
@@ -1915,6 +2421,88 @@
                           "maximum": 100
                         }
                       ]
+                    },
+                    "visibility_mi": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "altimeter_inhg": {
+                      "type": "number",
+                      "minimum": 25,
+                      "maximum": 35
+                    },
+                    "pressure_mb": {
+                      "type": "number",
+                      "minimum": 850,
+                      "maximum": 1100
+                    },
+                    "sky": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "cover": {
+                            "enum": [
+                              "SKC",
+                              "CLR",
+                              "FEW",
+                              "SCT",
+                              "BKN",
+                              "OVC",
+                              "VV",
+                              "NSC",
+                              "NCD"
+                            ]
+                          },
+                          "base_ft": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000
+                          }
+                        },
+                        "required": [
+                          "cover"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    },
+                    "weather": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "max_6h": {
+                      "type": "number"
+                    },
+                    "min_6h": {
+                      "type": "number"
+                    },
+                    "precip": {
+                      "type": "number"
+                    },
+                    "precip_3h": {
+                      "type": "number"
+                    },
+                    "precip_6h": {
+                      "type": "number"
+                    },
+                    "station": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    "report_type": {
+                      "enum": [
+                        "routine",
+                        "special"
+                      ]
+                    },
+                    "metar": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 400
                     }
                   },
                   "required": [
@@ -1922,13 +2510,199 @@
                     "source_id",
                     "observed_at",
                     "age_minutes",
-                    "temp",
-                    "wind",
-                    "gust",
                     "conditions",
                     "humidity"
                   ],
                   "additionalProperties": false
+                }
+              ]
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "source_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "observed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "age_minutes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "temp": {
+                    "type": "number"
+                  },
+                  "dewpoint": {
+                    "type": "number"
+                  },
+                  "wind": {
+                    "type": "number"
+                  },
+                  "wind_dir": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  "wind_variable": {
+                    "type": "boolean"
+                  },
+                  "gust": {
+                    "type": "number"
+                  },
+                  "conditions": {
+                    "enum": [
+                      "clear",
+                      "mostly_clear",
+                      "partly_cloudy",
+                      "mostly_cloudy",
+                      "cloudy",
+                      "fog",
+                      "haze",
+                      "smoke",
+                      "drizzle",
+                      "rain",
+                      "heavy_rain",
+                      "thunderstorm",
+                      "sleet",
+                      "snow"
+                    ]
+                  },
+                  "humidity": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      }
+                    ]
+                  },
+                  "visibility_mi": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "altimeter_inhg": {
+                    "type": "number",
+                    "minimum": 25,
+                    "maximum": 35
+                  },
+                  "pressure_mb": {
+                    "type": "number",
+                    "minimum": 850,
+                    "maximum": 1100
+                  },
+                  "sky": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "cover": {
+                          "enum": [
+                            "SKC",
+                            "CLR",
+                            "FEW",
+                            "SCT",
+                            "BKN",
+                            "OVC",
+                            "VV",
+                            "NSC",
+                            "NCD"
+                          ]
+                        },
+                        "base_ft": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "cover"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 6
+                  },
+                  "weather": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "max_6h": {
+                    "type": "number"
+                  },
+                  "min_6h": {
+                    "type": "number"
+                  },
+                  "precip": {
+                    "type": "number"
+                  },
+                  "precip_3h": {
+                    "type": "number"
+                  },
+                  "precip_6h": {
+                    "type": "number"
+                  },
+                  "station": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8
+                  },
+                  "report_type": {
+                    "enum": [
+                      "routine",
+                      "special"
+                    ]
+                  },
+                  "metar": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "id",
+                  "source_id",
+                  "observed_at",
+                  "age_minutes",
+                  "conditions",
+                  "humidity"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "next_cursor": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
                 }
               ]
             }
@@ -2005,7 +2779,7 @@
   },
   {
     "name": "rainshadow.alerts.list",
-    "description": "List the alerts that affect a place (they share an alert zone) and overlap the window. Cancelled and expired alerts are hidden unless include_closed is true. Status is upcoming before onset, active until ends, then expired; cancelled after a cancel message. id is the place ID. No side effects.",
+    "description": "List the alerts that affect a place (they share an alert zone), or without id the alerts of every zone, that overlap the window (by default the next 7 days), oldest onset first, a page at a time. Cancelled and expired alerts are hidden unless include_closed is true; with it, a window in the past reads the archive. Status is upcoming before onset, active until ends, then expired; cancelled after a cancel message. id is the place ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "place",
     "read_only": true,
@@ -2016,7 +2790,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Place ID."
+          "description": "Place ID; omit it for every zone."
+        },
+        "zone_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Only alerts for this zone."
         },
         "start": {
           "type": "string",
@@ -2030,11 +2810,20 @@
         },
         "include_closed": {
           "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Opaque value from next_cursor of the previous page."
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": [],
       "additionalProperties": false
     },
     "outputSchema": {
@@ -2197,7 +2986,7 @@
                   "headline": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 200
+                    "maxLength": 300
                   },
                   "latest_message_id": {
                     "type": "string",
@@ -2216,6 +3005,34 @@
                   },
                   "acknowledged": {
                     "type": "boolean"
+                  },
+                  "zones": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 100
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
                   }
                 },
                 "required": [
@@ -2234,20 +3051,39 @@
                   "latest_message_id",
                   "latest_message_type",
                   "message_count",
-                  "acknowledged"
+                  "acknowledged",
+                  "zones",
+                  "timezone"
                 ],
                 "additionalProperties": false
               }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "next_cursor": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              ]
             }
           },
           "required": [
             "status",
             "app_id",
             "version",
-            "place",
             "start",
             "end",
-            "alerts"
+            "alerts",
+            "total",
+            "next_cursor"
           ],
           "additionalProperties": false
         },
@@ -2451,7 +3287,7 @@
                 "headline": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 200
+                  "maxLength": 300
                 },
                 "latest_message_id": {
                   "type": "string",
@@ -2470,6 +3306,34 @@
                 },
                 "acknowledged": {
                   "type": "boolean"
+                },
+                "zones": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 100
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
                 },
                 "source": {
                   "type": "object",
@@ -2559,14 +3423,58 @@
                       "headline": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 200
+                        "maxLength": 300
                       },
                       "description": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 4000
+                        "maxLength": 8000
                       },
                       "instruction": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "action": {
+                        "enum": [
+                          "NEW",
+                          "CON",
+                          "EXT",
+                          "EXA",
+                          "EXB",
+                          "UPG",
+                          "CAN",
+                          "EXP",
+                          "COR",
+                          "ROU"
+                        ]
+                      },
+                      "vtec": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "office": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "issued": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "areas": {
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 2000
@@ -2664,6 +3572,8 @@
                 "latest_message_type",
                 "message_count",
                 "acknowledged",
+                "zones",
+                "timezone",
                 "source",
                 "messages",
                 "acknowledgements",
@@ -3950,13 +4860,19 @@
   },
   {
     "name": "rainshadow.notices.list",
-    "description": "List the notices Rainshadow wrote for this account, newest first: alert notices for saved places and watch notices. Every notice has a release time: the time it was written, or the end of the quiet period it was written in. It reads held before that time and released from then on. No side effects.",
+    "description": "List the notices Rainshadow wrote for this account, newest first: alert notices for saved places and watch notices. Every notice has a release time: the time it was written, or the end of the quiet period it was written in. It reads held before that time and released from then on. With id, only that notice is listed (an empty list when there is none). total counts the notices that match. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "current account",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Only this notice."
+        },
         "kind": {
           "enum": [
             "alert.issued",
@@ -4146,6 +5062,11 @@
                 "additionalProperties": false
               }
             },
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
             "next_cursor": {
               "anyOf": [
                 {
@@ -4164,6 +5085,7 @@
             "app_id",
             "version",
             "notices",
+            "total",
             "next_cursor"
           ],
           "additionalProperties": false
@@ -4604,6 +5526,61 @@
                   "maxItems": 8,
                   "uniqueItems": true
                 },
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "elevation_ft": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 30000
+                },
+                "office": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "station": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    "elevation_m": {
+                      "type": "number",
+                      "minimum": -500,
+                      "maximum": 9000
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
                 "label": {
                   "type": "string",
                   "minLength": 1,
@@ -4907,6 +5884,61 @@
                   "minItems": 1,
                   "maxItems": 8,
                   "uniqueItems": true
+                },
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "elevation_ft": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 30000
+                },
+                "office": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "station": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    "elevation_m": {
+                      "type": "number",
+                      "minimum": -500,
+                      "maximum": 9000
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
                 },
                 "label": {
                   "type": "string",
@@ -5798,7 +6830,7 @@
           },
           "minItems": 1,
           "maxItems": 6,
-          "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in per hour), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
+          "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in, over the hours the source gives it for: precip_hours), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). An hour counts when the issuance forecasts the variable for it; an hour without a gust in a forecast that gives gusts has none. unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
         },
         "source_id": {
           "type": "string",
@@ -6584,7 +7616,7 @@
               },
               "minItems": 1,
               "maxItems": 6,
-              "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in per hour), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
+              "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in, over the hours the source gives it for: precip_hours), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). An hour counts when the issuance forecasts the variable for it; an hour without a gust in a forecast that gives gusts has none. unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
             },
             "source_id": {
               "type": "string",

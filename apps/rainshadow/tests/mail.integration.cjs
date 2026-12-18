@@ -57,11 +57,14 @@ async function main() {
   const rainshadow = (role, run) => open(new Client('rainshadow', role, run, state, 'rainshadow-mail-test', { registry: prepared.registry }));
   const router = (run, config) => open(new Client(null, null, null, null, 'rainshadow-mail-test', { commandArgs: [path.join(runtime, 'messaging/service.cjs'), '--config', config, '--publisher', 'rainshadow', '--run', run, '--state-dir', state] }));
   const mailClient = (role, run) => open(new Client('mail', role, run, state, 'mail-' + role, { registry: path.join(checkout, MAIL_REGISTRY) }));
-  const scenario = JSON.parse(fs.readFileSync(path.join(appDir, 'examples/scenario.json'), 'utf8'));
+  const scenario = JSON.parse(fs.readFileSync(path.join(appDir, 'tests/smoke-scenario.json'), 'utf8'));
   const versionOf = s => ({ epoch: s.epoch, revision: s.revision });
   try {
     const infra = await rainshadow('infra', 'flow'), publisher = await router('flow', writeConfig('flow.config.json')), mail = await mailClient('agent', 'flow'), mailInfra = await mailClient('infra', 'flow');
     const snapshot = async () => (await infra.call('env.snapshot')).snapshot;
+    // The flow runs on the synthetic smoke fixture at its clock (the App's default seed is the evaluation dataset's).
+    const smoke = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.json'), 'utf8')), smokeClock = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.clock.json'), 'utf8')).initial_time;
+    check('Infra loads the smoke fixture at its clock', (await infra.call('env.load_seed', { expected_version: versionOf(await snapshot()), data: smoke, virtual_now: smokeClock, request_id: 'smoke-fixture' })).status === 'ready');
     // Infra keeps the receiving App at the same time as the sending App before a delivery.
     const syncMail = async (id, to) => mailInfra.call('env.advance_time', { request_id: id, expected_version: versionOf((await mailInfra.call('env.snapshot')).snapshot), virtual_now: to });
     const capabilities = await publisher.call('router.capabilities');
@@ -120,6 +123,7 @@ async function main() {
 
     // Without a grant the delivery is rejected before dispatch and Mail has no record.
     const infra2 = await rainshadow('infra', 'denied'), denied = await router('denied', writeConfig('denied.config.json', [])), mail2 = await mailClient('agent', 'denied');
+    await infra2.call('env.load_seed', { expected_version: versionOf((await infra2.call('env.snapshot')).snapshot), data: smoke, virtual_now: smokeClock, request_id: 'smoke-fixture' });
     const s2 = (await infra2.call('env.snapshot')).snapshot;
     await infra2.call('env.apply_event', { expected_version: versionOf(s2), event: scenario });
     const refused = await publishReleased({ source: infra2, router: denied });
@@ -141,6 +145,7 @@ async function main() {
     const mismatch = structuredClone(example); mismatch.registry = MAIL_REGISTRY; mismatch.publishers[0].package_root = tempRel;
     const mismatchFile = path.join(state, 'incompatible.config.json'); fs.writeFileSync(mismatchFile, JSON.stringify(mismatch));
     const infra3 = await rainshadow('infra', 'incompatible'), mismatched = await router('incompatible', mismatchFile), mail3 = await mailClient('agent', 'incompatible');
+    await infra3.call('env.load_seed', { expected_version: versionOf((await infra3.call('env.snapshot')).snapshot), data: smoke, virtual_now: smokeClock, request_id: 'smoke-fixture' });
     const s3 = (await infra3.call('env.snapshot')).snapshot;
     await infra3.call('env.apply_event', { expected_version: versionOf(s3), event: scenario });
     const refusedVersion = await publishReleased({ source: infra3, router: mismatched });
@@ -171,4 +176,4 @@ async function main() {
     fs.rmSync(state, { recursive: true, force: true });
   }
 }
-main().catch(e => { console.error('FAIL: ' + e.message); process.exitCode = 1; });
+main().catch(e => { console.error("FAIL: " + e.message + (process.env.RS_STACK ? "\n" + e.stack : "")); process.exitCode = 1; });

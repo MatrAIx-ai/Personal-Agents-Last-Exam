@@ -5,9 +5,9 @@
 // issuance from one of its two sources for its place, or an alert message for its zones).
 // Time alone only ends it, and that is never stored: a watch is open while the supplied
 // time is before its window end (model.watchOpen).
-const { DAY, fail, ms, isoAt, hoursBetween, datesBetween, nextId } = require('./util.cjs');
+const { DAY, fail, ms, isoAt, hoursBetween, datesBetween, spoken, nextId } = require('./util.cjs');
 const { index, objects, issuancesOf, latestMessage, effectiveMessage, alertOpen, sharesZone, watchOpen, watchStatus } = require('./model.cjs');
-const { VARIABLES, defaultUnit, inUnit, meets, round, severityRank } = require('./units.cjs');
+const { VARIABLES, variableValue, defaultUnit, meets, round, severityRank } = require('./units.cjs');
 const { record, createNotice } = require('./notices.cjs');
 const { placeRef, needSaved, needSource, cleanLabel } = require('./places.cjs');
 
@@ -47,13 +47,20 @@ function evaluate(data, watch, at, cause, previous) {
       const covered = remaining.filter(h => rows.has(h));
       if (issuance) issuanceRef = { id: issuance.id, issued_at: issuance.issued_at };
       hours = { considered: covered.length, missing: remaining.filter(h => !rows.has(h)).map(h => isoAt(h, tz)) };
+      // An hour counts for a condition when its row has the variable. A row without a gust, from
+      // an issuance that forecasts gusts, forecasts none; a variable the issuance does not
+      // forecast at all (thunder in categories only, say) leaves the condition unevaluated.
       for (const i of hourlyIdx) {
-        const c = watch.conditions[i], r = results[i];
-        r.evaluable = covered.length > 0;
+        const c = watch.conditions[i], r = results[i], v = VARIABLES[c.variable];
+        const forecasts = !issuance?.elements || issuance.elements.includes(v.element);
+        let counted = 0;
         for (const h of covered) {
-          const row = rows.get(h), value = inUnit(c.variable, row[VARIABLES[c.variable].field], c.unit);
+          const row = rows.get(h), value = variableValue(row, c.variable, c.unit);
+          if (value === null) { if (forecasts && v.none) counted++; continue; }
+          counted++;
           if (meets(c.op, value, c.value)) r.matches.push({ start: row.start, value: round(value, 2), unit: c.unit });
         }
+        r.evaluable = counted > 0;
         r.met = r.matches.length > 0;
       }
     }
@@ -188,11 +195,17 @@ function cancel(ctx, data, args) {
   return { id: watch.id, watch: present(data, ix, watch, now) };
 }
 
-function describe(watch, result) {
+// What met a condition, in words: "gusts of 41 mph at Fri Dec 5 2025, 3:00 PM MST meet gusts >= 40 mph".
+const WORDS = { pop: 'chance of precipitation', thunder_prob: 'chance of thunder', precip: 'precipitation', wind_gust: 'gusts', wind_speed: 'wind', temp: 'temperature', apparent_temp: 'feels-like temperature', aqi: 'air quality index' };
+function describe(data, watch, result, tz) {
   const c = watch.conditions[result.index], m = result.matches[0];
-  if (c.variable === 'alert') return 'alert ' + m.alert_id + ' (' + m.severity + ' ' + m.category + ') overlaps the watch window';
+  if (c.variable === 'alert') {
+    const thread = data.alerts.find(a => a.id === m.alert_id), eff = thread ? effectiveMessage(thread) : null;
+    return 'the ' + (eff ? eff.event : 'alert') + ' (' + m.severity + ' ' + m.category.replace('_', ' ') + ') overlaps the watch window';
+  }
   const unit = c.unit === 'index' ? '' : c.unit === '%' ? '%' : ' ' + c.unit;
-  return c.variable + ' ' + m.value + unit + ' ' + (m.start ? 'at ' + m.start : 'on ' + m.date) + ' meets ' + c.variable + (c.op === 'lte' ? ' <= ' : ' >= ') + c.value + unit;
+  const when = m.start ? 'at ' + spoken(m.start, tz) : 'on ' + m.date;
+  return WORDS[c.variable] + ' of ' + m.value + unit + ' ' + when + ' meets ' + WORDS[c.variable] + (c.op === 'lte' ? ' <= ' : ' >= ') + c.value + unit;
 }
 
 // New information arrived for this watch at event time `at`. A change into `triggered`, or
@@ -205,14 +218,15 @@ function reevaluate(data, watch, at, kind, eventId, news) {
   watch.evaluation = next;
   if (next.status === previous.status) return;
   record(data, { at, actor: 'event', action: 'watch.status_changed', object_id: watch.id, event_id: eventId, details: { from: previous.status, to: next.status } });
-  const ix = index(data), place = ix.places.get(watch.place_id);
+  const ix = index(data), place = ix.places.get(watch.place_id), tz = place.timezone;
   // The notice names the information the evaluation used from the source that just spoke.
   let basis = 'Latest information';
-  if (news.alert) basis = ix.sources.get(news.alert.source_id).name + ' alert message ' + latestMessage(news.alert).message_id;
+  if (news.alert) basis = ix.sources.get(news.alert.source_id).name + ' ' + effectiveMessage(news.alert).event + ' message of ' + spoken(latestMessage(news.alert).sent_at, tz);
   else {
     const used = news.source_id === watch.aq_source_id ? next.aq_issuance : next.issuance;
-    if (used) basis = ix.sources.get(news.source_id).name + ' forecast issued ' + used.issued_at;
+    if (used) basis = ix.sources.get(news.source_id).name + ' forecast issued ' + spoken(used.issued_at, tz);
   }
+  const span = spoken(watch.start, tz) + ' to ' + spoken(watch.end, tz);
   if (next.status === 'triggered') {
     const met = next.conditions.filter(r => r.met), all = met.flatMap(r => r.matches);
     const tally = [['hour', 'start'], ['day', 'date'], ['alert', 'alert_id']].map(([word, key]) => [word, new Set(all.filter(m => m[key] !== undefined).map(m => m[key])).size])
@@ -221,13 +235,13 @@ function reevaluate(data, watch, at, kind, eventId, news) {
     createNotice(data, at, {
       kind: 'watch.triggered', object: { type: 'watch', id: watch.id }, place_ids: [place.id],
       title: 'Watch triggered: ' + watch.label + ' (' + place.name + ')',
-      body: basis + ': ' + describe(watch, met[0]) + '. In all, ' + tally + ' in the watch window (' + watch.start + ' to ' + watch.end + ')' + verb + ' a condition. Open Rainshadow for details.',
+      body: basis + ': ' + describe(data, watch, met[0], tz) + '. In all, ' + tally + ' in the watch window (' + span + ')' + verb + ' a condition. Open Rainshadow for details.',
     }, eventId);
   } else if (previous.status === 'triggered' && next.status === 'clear') {
     createNotice(data, at, {
       kind: 'watch.cleared', object: { type: 'watch', id: watch.id }, place_ids: [place.id],
       title: 'Watch cleared: ' + watch.label + ' (' + place.name + ')',
-      body: basis + ': no condition of this watch is met any more in the window ' + watch.start + ' to ' + watch.end + '.',
+      body: basis + ': no condition of this watch is met any more in the window ' + span + '.',
     }, eventId);
   }
 }

@@ -1,19 +1,20 @@
 'use strict';
-// Local walkthrough with the App's real business functions and the package fixture.
-// It shows one declared event changing business state: a newer forecast issuance for
-// Wren Lake moves Saturday's storms into the hours a saved watch covers.
+// Local walkthrough with the App's real business functions on the default seed (the evaluation dataset's December
+// 2026 seed at its clock, 17 December 2026 at 20:00 in Denver). It shows one declared event changing business state: a
+// newer forecast issuance for Copper Mountain (an example, not a weather service product) forecasts gusts of 48 mph in
+// the hours of the household's watch "Drive up Friday", which turns triggered and writes a notice.
 // Platform MCP, permissions, versions and persistence are verified separately.
+const fs = require('node:fs'), path = require('node:path');
 const { fixture } = require('../tests/harness.cjs');
-const app = fixture(), event = require('./scenario.json');
-const window = { id: 'pl-wren-lake', start: '2026-11-21T10:00:00-07:00', end: '2026-11-21T13:00:00-07:00' };
-// The one open watch at Wren Lake: Saturday's hike.
-const hike = app.call('watches.list', { place_id: 'pl-wren-lake' }).watches[0].id;
+const manifest = require('../app.json'), seed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', manifest.fixtures.seed), 'utf8'));
+const app = fixture({ seed, now: require('../fixtures/clock.json').initial_time, binding: require('../dev/build-fixture.cjs').binding }), event = require('./scenario.json');
+const window = { id: 'pl-copper-mountain', start: '2026-12-18T14:00:00-07:00', end: '2026-12-18T21:00:00-07:00' };
+const drive = app.call('watches.list', { place_id: 'pl-copper-mountain' }).watches.find(w => w.label === 'Drive up Friday').id;
 const brief = () => {
-  const f = app.call('forecast.hourly', window), w = app.call('watches.get', { id: hike }).watch;
+  const f = app.call('forecast.hourly', window), w = app.call('watches.get', { id: drive }).watch;
   return {
-    clock: app.now, issuance: f.issuance, hours: f.rows.map(r => ({ start: r.start, pop: r.pop, thunder_prob: r.thunder_prob })),
-    daily_headline: app.call('forecast.daily', window).rows[0].headline, watch: { id: w.id, label: w.label, status: w.status, issuance_used: w.evaluation.issuance },
-    notices: app.call('notices.list', { limit: 100 }).notices.length,
+    clock: app.now, issuance: f.issuance && { id: f.issuance.id, issued_at: f.issuance.issued_at }, hours: f.rows.map(r => ({ start: r.start, wind: r.wind, gust: r.gust ?? null })),
+    watch: { id: w.id, label: w.label, status: w.status, issuance_used: w.evaluation.issuance }, notices: app.call('notices.list', { limit: 100 }).total,
   };
 };
 const before = brief();
