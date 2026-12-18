@@ -1,5 +1,5 @@
 'use strict';
-// Public Infra seed loading and separate Agent MCP retrieval for every delivered seed.
+// Exercise retrieval and check-out through separate public Infra and Agent clients.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -18,6 +18,44 @@ const profiles=require('../datasets/authored/profiles.json');
 const trips=require('../datasets/authored/itineraries.json').trips;
 const counts = data => ({ property: 1, stay: 1, ...Object.fromEntries(['people', 'sources', 'needs', 'requests', 'commitments', 'history'].map(key => [key, data[key].length])) });
 
+async function checkCheckout(infra, agent, view, before, scenario) {
+  const tick = await infra.call('env.advance_time', {
+    virtual_now: view.stay.check_out, expected_version: before.version, request_id: 'end-' + scenario
+  });
+  assert.equal(tick.status, 'committed', scenario);
+  const counts = { replacements: 0, clears: 0, previews: 0 };
+  async function expectExpired(tool, args) {
+    const response = await agent.call(tool, args);
+    assert.equal(response.status, 'service_expired', scenario + ' ' + tool + ': ' + response.message);
+    assert.match(response.message, /^Your stay has ended/);
+  }
+  const guests = view.stay.guest_person_ids;
+  await expectExpired('stayready.people.replace', {
+    old_person_id: guests.find(id => id !== view.owner_person_id),
+    new_person_id: view.people.find(person => !guests.includes(person.id)).id,
+    expected_version: tick.version, request_id: 'replace-' + scenario
+  });
+  counts.replacements++;
+  for (const need of view.needs.filter(n => n.is_current)) {
+    await expectExpired('stayready.need.save', {
+      need_id: need.id, conditions: null, source_ids: [],
+      expected_version: tick.version, request_id: 'clear-' + scenario + '-' + counts.clears
+    });
+    counts.clears++;
+    const active = view.commitments.find(c => c.need_id === need.id && c.status === 'active');
+    for (const action of active ? ['change', 'cancel'] : ['arrange']) {
+      await expectExpired('stayready.request.preview', {
+        need_id: need.id, action, ...(active ? { predecessor_id: active.id } : {})
+      });
+      counts.previews++;
+    }
+  }
+  const after = await infra.call('env.snapshot');
+  assert.deepEqual(after.version, tick.version, scenario);
+  assert.deepEqual(after.snapshot.data, before.snapshot.data, scenario);
+  return counts;
+}
+
 async function main() {
   // A standalone run must not change the package that check-evidence inventories.
   const output = path.resolve(process.env.STAYREADY_REPORT_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'stayready-dataset-')));
@@ -30,6 +68,7 @@ async function main() {
     app_sha256: digestTree(app), manifest_sha256: hash(fs.readFileSync(manifestFile)),
     binding_mode: 'Per-seed trusted household/account identity from manifest binding_file', timezone: manifest.timezone, expected_scenarios: manifest.scenarios.length,
     interface: { load: 'Infra env.load_seed', query: 'Agent stayready.inspect', verify: 'Infra env.snapshot' },
+    checkout: { replacements: 0, clears: 0, previews: 0, unchanged_stays: 0 },
     scenarios: [], passed: false };
   let prepared;
   const clients = [];
@@ -99,7 +138,11 @@ async function main() {
           request_records_sha256:digest(view.requests),history_records_sha256:digest(view.history)},
         sources: view.sources.map(s => ({ id: s.id, version: s.version, fields: s.fields })),
         commitments: view.commitments.map(c => ({ id: c.id, terms: c.terms, effective_status: c.effective_status })) },
-        persisted_data_sha256: digest(after.snapshot.data), read_mutated_state: false, passed: true });
+        persisted_data_sha256: digest(after.snapshot.data), read_mutated_state: false });
+      row.checkout = await checkCheckout(infra, agent, view, after, entry.scenario_id);
+      for (const [key, count] of Object.entries(row.checkout)) report.checkout[key] += count;
+      report.checkout.unchanged_stays++;
+      row.passed = true;
     }
     assert.equal(report.scenarios.length, 96);
     report.checked_months = [...new Set(report.scenarios.map(s => s.scenario_id.slice(0, 7)))];
@@ -115,7 +158,7 @@ async function main() {
     prepared?.cleanup(); report.finished_at = new Date().toISOString();
     fs.writeFileSync(path.join(output, 'dataset-mcp.json'), JSON.stringify(report, null, 2) + '\n');
   }
-  console.log(JSON.stringify({ passed: report.passed, scenarios: report.scenarios.length,
+  console.log(JSON.stringify({ passed: report.passed, scenarios: report.scenarios.length, checkout: report.checkout,
     error: report.error, report: path.join(output, 'dataset-mcp.json') }, null, 2));
 }
 if (require.main === module) main();

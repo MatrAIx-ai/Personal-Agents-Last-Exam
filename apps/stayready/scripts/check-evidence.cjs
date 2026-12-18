@@ -31,6 +31,16 @@ const capture = read(layout, 'capture.json');
 const measured = read(layout, 'inputs.json');
 const browser = read(output, 'browser/report.json');
 const dataset = read(output, 'dataset-browser.json');
+const mcp = read(output, 'dataset-mcp.json');
+assert.equal(mcp.passed, true);
+assert.equal(mcp.scenarios.length, 96);
+assert.deepEqual(mcp.checkout, { replacements: 96, clears: 480, previews: 579, unchanged_stays: 96 });
+for (const row of mcp.scenarios) {
+  assert.equal(row.passed, true, row.scenario_id);
+  assert.equal(row.checkout.replacements, 1, row.scenario_id);
+  assert.equal(row.checkout.clears, 5, row.scenario_id);
+}
+assert.equal(mcp.scenarios.reduce((total, row) => total + row.checkout.previews, 0), mcp.checkout.previews);
 const reference = read(layout, 'reference.json');
 const candidate = read(layout, 'candidate.json');
 const expected = ['breakfast-options','hotel-details','hotel-map','hotel-mobile','hotel-photos'];
