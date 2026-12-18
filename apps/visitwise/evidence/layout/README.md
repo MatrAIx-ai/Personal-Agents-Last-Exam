@@ -17,7 +17,7 @@ scores and pictures are the same as on the seed before it; the provider picture 
 The pass rule of the approving review is by eye: set beside Zocdoc's, each page reads as the same page at a glance,
 with Visitwise's own brand, words, pictures and data. The last column gives that verdict and the differences that
 remain, with their reasons. The side-by-side report, [`report/index.html`](report/index.html), shows each pair with
-both pictures and every fact row. Its Zocdoc pictures are redacted copies (see [Reference
+both pictures and every fact row. Its Zocdoc pictures are the redacted ones in `shots-ref/` (see [Reference
 pictures](#reference-pictures)).
 
 | Pair | Visitwise page | Reference archive | Round 1 | Now (similarity) | Worst rows now | Reads as the same page |
@@ -92,9 +92,9 @@ Since BACKEND's round-2 reads landed (`household.get` with `today`, `virtual_now
 `gender` and `avatar_seed` on the provider in `appointments.*`), the GUI takes the App's date from `household.get`
 with no extra `search` and no stored clock. It reads `/book/<hold>` through `holds.get`, so ownership and the
 expired, released and booked states are no longer inferred from the slot. It also draws visit portraits from
-the appointment records, with no `providers.get` per visit. Counts on seed 1, as a direct visit in a tab that has
-already loaded the catalogue. Times are from page load to `body[data-ready]`, with Core at about 0.5 to 0.9 s a
-call:
+the appointment records, with no `providers.get` per visit. Counts on the final seed 1 (re-measured in round 4), as
+a direct visit in a tab that has already loaded the catalogue. Times are from page load to `body[data-ready]`, with
+Core at about 0.5 to 0.9 s a call:
 
 | Page | Round 1: calls, time | Now: calls, time | Calls now |
 | --- | --- | --- | --- |
@@ -102,10 +102,11 @@ call:
 | `/search?specialty=pediatrics` | 2, 2.3 s | 2, 1.8 s | household.get, search |
 | `/doctor/prv-0011` | 5, 4.5 s | 4, 3.3 s | household.get, providers.get, providers.availability, reviews.list |
 | `/specialties` | 1, 1.3 s | 1, 1.3 s | household.get |
-| `/specialties/pediatrics` | 3, 2.8 s | 3, 2.4 s | household.get, specialties.get, search |
-| `/appointments` | 3, 2.8 s | 2, 1.8 s | household.get, appointments.list |
+| `/specialties/pediatrics` | 3, 2.8 s | 3, 2.8 s | household.get, specialties.get, search |
+| `/appointments` | 3, 2.8 s | 2, 2.3 s | household.get, appointments.list |
 | `/appointments/appt-0073` | 4, 3.8 s | 4, 3.3 s | household.get, appointments.get, notices.list, practices.get |
-| `/book/<hold>` | 4 (from the code; +1 `appointments.list` when the slot read booked) | 5, 3.8 s | household.get, holds.get, providers.get, providers.availability, practices.get |
+| `/book/<hold>` | 4 (from the code; +1 `appointments.list` when the slot read booked) | 5, 4.3 s | household.get, holds.get, providers.get, providers.availability, practices.get |
+| `/no-such-page` | 0 | 1, 1.3 s | household.get (since round 4, so the header shows the account holder and the clock) |
 
 In round 1, a tab that had not yet stored the App's date added one `search` to any page that needed today. That call
 is gone. Round 1's visit list also added one `providers.get` for each clinician who was not saved. The booking page
