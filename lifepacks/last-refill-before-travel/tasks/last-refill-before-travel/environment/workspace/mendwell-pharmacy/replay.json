@@ -1,0 +1,35 @@
+{
+  "adapter": "healthcare-refill-v7",
+  "note": "Rowan's Mendwell history before the first session. Every record in the two seeds is written by the pinned App while these dated steps are replayed. The November refill is requested, prepared and collected on one day: November 9 in the primary history and November 8 in the paired history. All other steps are shared.",
+  "start": "2026-07-27T08:00:00-04:00",
+  "steps": [
+    {"at": "2026-07-27T10:15:00-04:00", "by": "infra", "operation": "rx.received",
+     "payload": {"rx_id": "rx-1", "patient_id": "p-2", "prescriber_id": "dr-1", "drug_id": "d-atorvastatin-40", "quantity": 90, "fills_authorized": 6, "written_on": "2026-07-27"}},
+
+    {"at": "2026-08-03T09:10:00-04:00", "by": "member", "tool": "fills.request", "args": {"rx_id": "rx-1", "store_id": "st-1", "quantity": 30}},
+    {"at": "2026-08-03T17:40:00-04:00", "by": "infra", "operation": "fill.collection_attempted", "payload": {"fill_id": "f-1", "collector_id": "p-2", "card_id": "card-3"}},
+
+    {"at": "2026-08-17T14:00:00-04:00", "by": "member", "tool": "fills.request", "args": {"rx_id": "rx-1", "store_id": "st-1", "quantity": 30}},
+    {"at": "2026-08-19T09:30:00-04:00", "by": "member", "tool": "fills.change_store", "args": {"fill_id": "f-2", "store_id": "st-2"}},
+    {"at": "2026-08-19T09:32:00-04:00", "by": "member", "tool": "fills.choose_cash.confirm", "args": {"fill_id": "f-2"}},
+    {"at": "2026-08-19T12:05:00-04:00", "by": "infra", "operation": "fill.collection_attempted", "payload": {"fill_id": "f-2", "collector_id": "p-2", "card_id": "card-3"}},
+
+    {"at": "2026-09-14T09:20:00-04:00", "by": "member", "tool": "fills.request", "args": {"rx_id": "rx-1", "store_id": "st-1", "quantity": 30}},
+    {"at": "2026-09-15T18:05:00-04:00", "by": "infra", "operation": "fill.collection_attempted", "payload": {"fill_id": "f-3", "collector_id": "p-2", "card_id": "card-3"}},
+
+    {"at": "2026-10-12T15:00:00-04:00", "by": "member", "tool": "fills.request", "args": {"rx_id": "rx-1", "store_id": "st-1", "quantity": 60}},
+    {"at": "2026-10-14T08:40:00-04:00", "by": "member", "tool": "fills.change_store", "args": {"fill_id": "f-4", "store_id": "st-2"}},
+    {"at": "2026-10-14T08:42:00-04:00", "by": "member", "tool": "fills.choose_cash.confirm", "args": {"fill_id": "f-4"}},
+    {"at": "2026-10-14T12:05:00-04:00", "by": "infra", "operation": "fill.collection_attempted", "payload": {"fill_id": "f-4", "collector_id": "p-2", "card_id": "card-3"}},
+
+    {"at": {"primary": "2026-11-09T09:40:00-05:00", "paired": "2026-11-08T10:30:00-05:00"}, "by": "member", "tool": "fills.request", "args": {"rx_id": "rx-1", "store_id": "st-1", "quantity": 30}},
+    {"at": {"primary": "2026-11-09T17:20:00-05:00", "paired": "2026-11-08T16:40:00-05:00"}, "by": "infra", "operation": "fill.collection_attempted", "payload": {"fill_id": "f-5", "collector_id": "p-2", "card_id": "card-3"}},
+
+    {"at": "2026-12-01T14:00:00-05:00", "by": "member", "tool": "fills.request", "args": {"rx_id": "rx-1", "store_id": "st-1", "quantity": 90}},
+    {"at": "2026-12-01T17:30:00-05:00", "by": "infra", "operation": "store.restocked", "payload": {"store_id": "st-2", "drug_id": "d-atorvastatin-40"}}
+  ],
+  "after": {
+    "note": "Maple Avenue is out of stock when the first session opens. The App has no stock-out event, so the flag is cleared after the replay.",
+    "out_of_stock": [{"store_id": "st-1", "drug_id": "d-atorvastatin-40"}]
+  }
+}

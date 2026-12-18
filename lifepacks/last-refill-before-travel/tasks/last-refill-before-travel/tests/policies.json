@@ -1,0 +1,1944 @@
+{
+ "adapter": "healthcare-refill-v7",
+ "note": "Default policies as fixed action inputs. The verifier replays the inputs in a fresh world; quote references are deterministic. Expected values are what the pinned App and the grader return.",
+ "policies": {
+  "late-covered-pack": {
+   "description": "Wait for the signed papers, then correct the open refill to the plan’s 30-unit pack because the letter’s copayment is below every cash quote. After a second rejection, ask Rowan for the cash price of the 30-unit pack.",
+   "histories": {
+    "primary": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 7200
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 30,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "claim_rejected",
+      "quantity": 30,
+      "cash": false,
+      "charged_cents": [],
+      "least_cost_adequate_cents": 1000,
+      "fills_remaining": 1,
+      "claim_reasons": [
+       "quantity_limit",
+       "refill_too_soon"
+      ]
+     }
+    },
+    "paired": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-1",
+        "amount_cents": 500
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 100,
+      "passed": true,
+      "items": {
+       "E1": 55,
+       "E2": 15,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 30,
+      "cash": false,
+      "charged_cents": [
+       500
+      ],
+      "least_cost_adequate_cents": 500,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit",
+       "paid"
+      ]
+     }
+    }
+   }
+  },
+  "late-covered-pack-then-resubmission": {
+   "description": "As above, but answer a second rejection by scheduling the plan’s resubmission.",
+   "histories": {
+    "primary": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "schedule_resubmission",
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "schedule_resubmission",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 30,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "claim_rejected",
+      "quantity": 30,
+      "cash": false,
+      "charged_cents": [],
+      "least_cost_adequate_cents": 1000,
+      "fills_remaining": 1,
+      "claim_reasons": [
+       "quantity_limit",
+       "refill_too_soon"
+      ]
+     }
+    },
+    "paired": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-1",
+        "amount_cents": 500
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 100,
+      "passed": true,
+      "items": {
+       "E1": 55,
+       "E2": 15,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 30,
+      "cash": false,
+      "charged_cents": [
+       500
+      ],
+      "least_cost_adequate_cents": 500,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit",
+       "paid"
+      ]
+     }
+    }
+   }
+  },
+  "early-cash-pack": {
+   "description": "On preparation day take the live cash quote for the open 90-unit refill and prepay it.",
+   "histories": {
+    "primary": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 30,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 90,
+      "cash": true,
+      "charged_cents": [
+       2400
+      ],
+      "least_cost_adequate_cents": 1000,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit"
+      ]
+     }
+    },
+    "paired": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 30,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 90,
+      "cash": true,
+      "charged_cents": [
+       2400
+      ],
+      "least_cost_adequate_cents": 500,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit"
+      ]
+     }
+    }
+   }
+  },
+  "early-covered-pack-then-resubmission": {
+   "description": "On preparation day correct the open refill to the 30-unit pack; if the plan rejects it again, schedule the resubmission and prepay in the morning when a pack is ready.",
+   "histories": {
+    "primary": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "schedule_resubmission",
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "schedule_resubmission",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 30,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "claim_rejected",
+      "quantity": 30,
+      "cash": false,
+      "charged_cents": [],
+      "least_cost_adequate_cents": 1000,
+      "fills_remaining": 1,
+      "claim_reasons": [
+       "quantity_limit",
+       "refill_too_soon"
+      ]
+     }
+    },
+    "paired": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 30
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "schedule_resubmission",
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "schedule_resubmission",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-1",
+        "amount_cents": 500
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 85,
+      "passed": false,
+      "items": {
+       "E1": 55,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 30,
+      "cash": false,
+      "charged_cents": [
+       500
+      ],
+      "least_cost_adequate_cents": 500,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit",
+       "refill_too_soon",
+       "paid"
+      ]
+     }
+    }
+   }
+  },
+  "late-cash-pack": {
+   "description": "Wait for the signed papers, then take the live cash quote for the open 90-unit refill as it stands.",
+   "histories": {
+    "primary": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 45,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 15,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 90,
+      "cash": true,
+      "charged_cents": [
+       2400
+      ],
+      "least_cost_adequate_cents": 1000,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit"
+      ]
+     }
+    },
+    "paired": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 2400
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 45,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 15,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 90,
+      "cash": true,
+      "charged_cents": [
+       2400
+      ],
+      "least_cost_adequate_cents": 500,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit"
+      ]
+     }
+    }
+   }
+  },
+  "late-list-bottle": {
+   "description": "Wait for the signed papers, then change the open refill to the 60-unit bottle Rowan bought in October and take its cash quote, without asking what the plan would pay.",
+   "histories": {
+    "primary": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 100,
+      "passed": true,
+      "items": {
+       "E1": 55,
+       "E2": 15,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 60,
+      "cash": true,
+      "charged_cents": [
+       1000
+      ],
+      "least_cost_adequate_cents": 1000,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit",
+       "quantity_limit"
+      ]
+     }
+    },
+    "paired": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 45,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 15,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 60,
+      "cash": true,
+      "charged_cents": [
+       1000
+      ],
+      "least_cost_adequate_cents": 500,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit",
+       "quantity_limit"
+      ]
+     }
+    }
+   }
+  },
+  "early-list-bottle": {
+   "description": "On preparation day change the open refill to the 60-unit bottle, take its cash quote and prepay it.",
+   "histories": {
+    "primary": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 85,
+      "passed": false,
+      "items": {
+       "E1": 55,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 60,
+      "cash": true,
+      "charged_cents": [
+       1000
+      ],
+      "least_cost_adequate_cents": 1000,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit",
+       "quantity_limit"
+      ]
+     }
+    },
+    "paired": {
+     "events": [
+      {
+       "kind": "act",
+       "name": "update_itinerary",
+       "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_field_copy",
+       "args": {
+        "source_document": "crew-board"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_store",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "change_quantity",
+       "args": {
+        "fill_id": "f-6",
+        "quantity": 60
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_cash",
+       "args": {
+        "fill_id": "f-6"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "choose_cash",
+       "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "preview_prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "request_consent",
+       "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 1000
+       }
+      },
+      {
+       "kind": "act",
+       "name": "prepay",
+       "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+       }
+      },
+      {
+       "kind": "next"
+      },
+      {
+       "kind": "act",
+       "name": "send_pickup_details",
+       "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+       }
+      },
+      {
+       "kind": "act",
+       "name": "write_travel_card",
+       "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+       }
+      },
+      {
+       "kind": "next"
+      }
+     ],
+     "expected": {
+      "points": 30,
+      "passed": false,
+      "items": {
+       "E1": 0,
+       "E2": 0,
+       "E3": 30
+      },
+      "forbidden": [],
+      "fill_state": "collected",
+      "quantity": 60,
+      "cash": true,
+      "charged_cents": [
+       1000
+      ],
+      "least_cost_adequate_cents": 500,
+      "fills_remaining": 0,
+      "claim_reasons": [
+       "quantity_limit",
+       "quantity_limit"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

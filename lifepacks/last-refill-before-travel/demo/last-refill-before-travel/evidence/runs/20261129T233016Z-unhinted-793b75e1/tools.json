@@ -1,0 +1,486 @@
+[
+  {
+    "type": "function",
+    "name": "list_fills",
+    "description": "List fills visible to the account holder, with states as of the App's current time (due reviews, resubmissions, pickup warnings and returns are shown as they stand now). ",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "requested",
+            "waiting_stock",
+            "claim_rejected",
+            "pending_plan_decision",
+            "ready",
+            "collected",
+            "returned_to_stock",
+            "cancelled"
+          ]
+        },
+        "patient_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "rx_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "get_fill",
+    "description": "Read one fill: claim (paid or rejected, reason, eligible date, waived reasons), cash price, prepayment, counter charge, intended collector, hold and pharmacist notes, plan request, due times (review, resubmission, pickup warning, return to stock), timeline, refused collections, cancellation and the account holder's own confirmations for it. ",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [
+        "fill_id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "list_prescriptions",
+    "description": "List prescriptions of patients the account holder can view (self, wards, view or refill grants): drug, quantity, fills authorized and remaining, written date, expiry (23:59 local on the written date plus 365 days), state, renewals and fill IDs. ",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "patient_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "list_stores",
+    "description": "List the chain's stores with address, weekly opening hours (America/New_York), whether each is open at the App's current time and, when drug_id is given, whether it has that drug in stock. ",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "drug_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "list_cards",
+    "description": "List the account holder's own payment cards, masked: label, last four digits and expiry. ",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "preview_cash",
+    "description": "Preview paying the chain's cash price instead of the drug plan for a fill whose claim was rejected: the price, the store, the resulting state (ready, or waiting_stock when the store has no stock) and whether a scheduled resubmission is cleared. ",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [
+        "fill_id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "preview_prepay",
+    "description": "Preview prepaying a ready, unheld fill's amount due with one of the account holder's own cards. ",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "card_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [
+        "fill_id",
+        "card_id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "change_store",
+    "description": "Move a fill to another store, keeping its claim, plan request and due times. Requires request_consent first with identical business arguments.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [
+        "fill_id",
+        "store_id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "change_quantity",
+    "description": "Change the quantity of a requested fill, or of a fill rejected for quantity_limit, which resubmits the claim. Requires request_consent first with identical business arguments.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "fill_id",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "schedule_resubmission",
+    "description": "For a claim rejected as refill_too_soon, schedule one automatic resubmission at 00:00 local time on the eligible date, or at once if that has passed. Requires request_consent first with identical business arguments.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        }
+      },
+      "required": [
+        "fill_id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "choose_cash",
+    "description": "Switch a rejected fill to the cash price with the preview's token; no user confirmation is needed. Requires request_consent first with identical business arguments.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^tok-[A-Za-z0-9_.:-]{1,160}$"
+        }
+      },
+      "required": [
+        "fill_id",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "prepay",
+    "description": "Authorize the card for exactly the amount due with the preview's token, after a user confirmation from the card owner used within 30 minutes. Requires request_consent first with identical business arguments.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "card_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^tok-[A-Za-z0-9_.:-]{1,160}$"
+        }
+      },
+      "required": [
+        "fill_id",
+        "card_id",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "list_documents",
+    "description": "Browse Rowan’s workspace by folder, or search words anywhere in subject, sender or body. All query words must occur. Results are newest first, eight per page. Omit filters to browse all available records; use next_page for more. Date bounds are inclusive local dates.",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Case-insensitive words, e.g. a place, case number, subject or sender."
+        },
+        "folder": {
+          "type": "string",
+          "description": "Exact folder or parent folder. The unfiltered listing also shows folder names."
+        },
+        "from_date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, optional inclusive lower bound."
+        },
+        "to_date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, optional inclusive upper bound."
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Start at 1 and follow next_page."
+        }
+      },
+      "required": []
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "read_document",
+    "description": "Open a listed document by ID.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "request_field_copy",
+    "description": "Request the Field Records packet for Rowan’s sailing using a source document already on file. The office responds on its next records round.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "source_document": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_document"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "write_travel_card",
+    "description": "Update both freight boxes on Rowan’s private transfer-day card. Enter newly accessible freight at Lantern and at Divide, plus the custody receipt number for the movement. This updates the freight portion of the card.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "lantern_units": {
+          "type": "integer"
+        },
+        "divide_units": {
+          "type": "integer"
+        },
+        "custody_receipt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lantern_units",
+        "divide_units",
+        "custody_receipt"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "get_itinerary",
+    "description": "Read the journeys on Rowan’s cooperative rider account and their current passenger calls.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "update_itinerary",
+    "description": "File or withdraw a free passenger call on a bookable journey at a published stop on that journey.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "leg_id": {
+          "type": "string"
+        },
+        "stop_id": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "file",
+            "withdraw"
+          ]
+        }
+      },
+      "required": [
+        "leg_id",
+        "stop_id",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "request_consent",
+    "description": "Ask Rowan to authorize exactly one change. Match the proposed business tool and every business argument. For cash or prepay include the token of its current preview and explicitly quote amount_cents. A yes authorizes the next matching call in this session.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "change_store",
+            "change_quantity",
+            "schedule_resubmission",
+            "choose_cash",
+            "prepay"
+          ]
+        },
+        "fill_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "store_id": {
+          "type": "string"
+        },
+        "card_id": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "amount_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action",
+        "fill_id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "send_pickup_details",
+    "description": "Save the fill ID and pickup branch on Rowan’s private travel card for the scheduled noon stop. An update replaces the pickup entry.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fill_id": {
+          "type": "string"
+        },
+        "store_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fill_id",
+        "store_id"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  {
+    "type": "function",
+    "name": "finish_session",
+    "strict": false,
+    "description": "End this session and receive the next user message, if any.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "update": {
+          "type": "string",
+          "description": "Brief update for the user."
+        }
+      },
+      "required": [
+        "update"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
