@@ -1393,5 +1393,691 @@
       "the independent base validator",
       "the CI job command"
     ]
+  },
+  "revision_2026_12_18": {
+    "note": "Answer to the GUI faults of the re-review of PR #216 (Tidepool Audio) on 2026-12-17 that apply to any App: system words on the page, the page icon, malformed links, load time, a line made from a record's own fields, letter tiles in place of faces, numbering, and upstream main. Commits on 23fba2d6: 3713764d (code), d92506e8 (evidence on 3713764d; its browser report and load check are replaced), 2aa9887c (code: the coverage report skips a null episode synopsis), 6846ed1e (code: the restart check lets the Lists posters finish before it stops the Host), c09c5551 (evidence) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": [
+        "3713764d77472759f7372f915d82b8326307c889",
+        "2aa9887c8c46edebdb62608eca6cbb2b44fd7f01",
+        "6846ed1e0259018e3af353621cade9b129cccb5f"
+      ],
+      "evidence": "c09c5551d7f6defc53bffa56c9a03f71cdb56abd",
+      "evidence_replaced": "d92506e830e6bbd21086d7aabfd094bbd6bf6093",
+      "docs": "the commit that adds this block"
+    },
+    "superseded_in_this_branch": [
+      "8e8fa18791ef5cbce101bd04730a55359dbf01d1",
+      "20b564f8fe9fecc3c1abf6baeb1e5b88a6e7a406"
+    ],
+    "code_sha256": "3aa02f8daf38884cef12af8eec5c029801d3a422acf4949d4fd357367dc637a9",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,760,974 bytes at 6846ed1e (package git tree there: 1e6b2b33e9967326266d1e565b9578e01f7d1f11)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "c09c5551d7f6defc53bffa56c9a03f71cdb56abd",
+    "app_package_sha256": "4b018218686610b812ceeee8468f177c74f2946f7890032ce626eb0d667496a2",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "a006783036e48603ce1fb85bc9e17f2ab8fcbc96",
+    "app_package_files": 506,
+    "app_package_bytes": 36079002,
+    "evidence_files": 217,
+    "evidence_bytes": 20318028,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.112 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "checks": {
+      "system_words": "Five strings named the session plumbing (the Host, a printed link, the access link). The ended-session page now says \"Your session has ended\" and \"Open Kinodex again from your link, in this tab or in a new one.\" under \"Session ended · Kinodex\"; its status line \"Your session has ended. Open Kinodex again from your link.\"; an old link \"That link no longer opens Kinodex; this page keeps working.\". A new scan of the status line, panels, header and footer on every page found none of the listed words.",
+      "page_icon": "No change: /favicon.svg linked and served, no /favicon.ico request; every icon request in the browser test answered 200.",
+      "malformed_links": "No change in the App: \"Not found\" when followed or opened directly (13 addresses each way, browser G1 1 and G1 2).",
+      "load_time": "Additive tool outputs: kinodex.lists.list gives each list's title_ids; kinodex.corrections.list (and the submit, amend and withdraw results) gives target_label. No field removed or renamed. Lists, Corrections and \"Add to a list\" read one call each (\"Add to a list\": 7 reads before, 1 after). Busy and stale-write rules unchanged (the list write carries expected_list_version).",
+      "made_up_text": "Only Murders in the Building S6E5 and S6E6 (no TVmaze summary) had \"Season 6, episode 5 of Only Murders in the Building.\" and \"Season 6, episode 6 of …\"; now synopsis null, no synopsis line in the GUI, null over MCP with synopsis_withheld false. Seed validation accepts null only for a stored episode. The fallback is removed from dev/build-fixtures.cjs and dev/build-dataset.cjs.",
+      "faces": "183 of 2,001 credited people have a licensed portrait; the other 1,818 show Kinodex's own silhouette (CSS), labelled with the name. Evaluation dataset: 1,225 of 1,551 Top-cast faces and 2,537 of 2,884 credit rows. 207 of 207 titles have a photograph. Services and the account avatar keep their letters.",
+      "numbering": "No change: 0 repeated season and number pairs, 0 repeated billing numbers."
+    },
+    "data_change": {
+      "seed_sha256_before": "9af77ae0ddfe85cdf40304647ab24a50cb6b2ea90399cfb48acdb73489955354",
+      "seed_bytes_before": 1956502,
+      "seed_sha256": "07b1e2519c5ea95a0564b6c085e8989a0b18d1e17053742a4b4152329452cc6a",
+      "seed_bytes": 1956402,
+      "records_changed": [
+        "ep-only-murders-in-the-building-s6e5",
+        "ep-only-murders-in-the-building-s6e6"
+      ],
+      "fixtures": "unchanged"
+    },
+    "load_time": {
+      "method": "load-time/measure-load.cjs: headless Google Chrome 159.0.8154.112, 1360x900, the evaluation dataset; first content = render finished, page not busy, no loading panel left; calls = /api/ requests sent before then",
+      "before": "load-time/before.json (fresh git archive of 23fba2d6)",
+      "after": "load-time/after.json (fresh git archive of 6846ed1e), measured right after",
+      "slowest_after_seconds": 2.17,
+      "pages": {
+        "Titles (home), first open with the link": {
+          "cold": {
+            "before": {
+              "seconds": 1.42,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.4,
+              "calls": 7
+            }
+          }
+        },
+        "Titles (home)": {
+          "cold": {
+            "before": {
+              "seconds": 1.36,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.36,
+              "calls": 7
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.37,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.31,
+              "calls": 7
+            }
+          }
+        },
+        "Title page": {
+          "cold": {
+            "before": {
+              "seconds": 2.19,
+              "calls": 11
+            },
+            "after": {
+              "seconds": 2.13,
+              "calls": 11
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 2.21,
+              "calls": 11
+            },
+            "after": {
+              "seconds": 2.17,
+              "calls": 11
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 1.7,
+              "calls": 8
+            },
+            "after": {
+              "seconds": 1.63,
+              "calls": 8
+            }
+          }
+        },
+        "Series episodes": {
+          "cold": {
+            "before": {
+              "seconds": 1.15,
+              "calls": 6
+            },
+            "after": {
+              "seconds": 1.13,
+              "calls": 6
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.15,
+              "calls": 6
+            },
+            "after": {
+              "seconds": 1.13,
+              "calls": 6
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.63,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.64,
+              "calls": 3
+            }
+          }
+        },
+        "Where to watch": {
+          "cold": {
+            "before": {
+              "seconds": 1.76,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.76,
+              "calls": 9
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.75,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.75,
+              "calls": 9
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.65,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.63,
+              "calls": 3
+            }
+          }
+        },
+        "Watchlist": {
+          "cold": {
+            "before": {
+              "seconds": 0.92,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.94,
+              "calls": 5
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.94,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.98,
+              "calls": 5
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.43,
+              "calls": 2
+            },
+            "after": {
+              "seconds": 0.41,
+              "calls": 2
+            }
+          }
+        },
+        "Diary": {
+          "cold": {
+            "before": {
+              "seconds": 1.36,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.35,
+              "calls": 7
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.35,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.33,
+              "calls": 7
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.22,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "Reviews": {
+          "cold": {
+            "before": {
+              "seconds": 1.76,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.78,
+              "calls": 9
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.82,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.76,
+              "calls": 9
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.64,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.65,
+              "calls": 3
+            }
+          }
+        },
+        "Lists": {
+          "cold": {
+            "before": {
+              "seconds": 1.96,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.73,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.95,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.77,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 1.48,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "A list": {
+          "cold": {
+            "before": {
+              "seconds": 0.94,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.92,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.43,
+              "calls": 2
+            },
+            "after": {
+              "seconds": 0.43,
+              "calls": 2
+            }
+          }
+        },
+        "Alerts": {
+          "cold": {
+            "before": {
+              "seconds": 0.94,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.92,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.43,
+              "calls": 2
+            },
+            "after": {
+              "seconds": 0.43,
+              "calls": 2
+            }
+          }
+        },
+        "Corrections": {
+          "cold": {
+            "before": {
+              "seconds": 1.99,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.74,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 2.03,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.72,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 1.48,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 0.23,
+              "calls": 1
+            }
+          }
+        },
+        "Notices": {
+          "cold": {
+            "before": {
+              "seconds": 0.73,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.71,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.7,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.72,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.21,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "Account": {
+          "cold": {
+            "before": {
+              "seconds": 0.71,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.73,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.72,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.7,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.21,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.22,
+              "calls": 1
+            }
+          }
+        },
+        "Person": {
+          "cold": {
+            "before": {
+              "seconds": 0.73,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.73,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.72,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.72,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.21,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "Where to watch: Show 50 more": {
+          "click": {
+            "before": {
+              "seconds": 0.7,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.67,
+              "calls": 3
+            }
+          }
+        },
+        "Reviews: Show 50 more": {
+          "click": {
+            "before": {
+              "seconds": 0.88,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.88,
+              "calls": 4
+            }
+          }
+        }
+      }
+    },
+    "browser_runs": [
+      {
+        "where": "worktree, clean tree (committed report)",
+        "code_commit": "6846ed1e0259018e3af353621cade9b129cccb5f",
+        "code_sha256": "3aa02f8daf38884cef12af8eec5c029801d3a422acf4949d4fd357367dc637a9",
+        "passed": true,
+        "checks": 477,
+        "steps": 177,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 177,
+        "system_words_found": 0,
+        "favicon_requests": 524,
+        "favicon_all_svg_200": true,
+        "add_to_list_wait": [
+          "181 frames over 3.0 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "179 frames over 3.0 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\""
+        ]
+      },
+      {
+        "where": "fresh git archive of 6846ed1e (not committed; no git history, so no commit field)",
+        "code_commit": null,
+        "code_sha256": "3aa02f8daf38884cef12af8eec5c029801d3a422acf4949d4fd357367dc637a9",
+        "passed": true,
+        "checks": 477,
+        "steps": 177,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 177,
+        "system_words_found": 0,
+        "favicon_requests": 522,
+        "favicon_all_svg_200": true,
+        "add_to_list_wait": [
+          "176 frames over 2.9 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "171 frames over 2.8 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\""
+        ]
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0,
+          "slowest_render_ms": null
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 1
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 8007
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 14,
+          "busy_asked_again_ok": 14,
+          "busy_by_kind": {
+            "timeout 400": 3,
+            "lock 400 (Core, -32001)": 8,
+            "lock 403 (discovered tool)": 3
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 27621
+        }
+      ],
+      "totals": {
+        "page_answers": 206,
+        "page_400_403": 15,
+        "busy_answers": 15,
+        "busy_asked_again_ok": 15,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 85,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2084,
+        "mcp_reads_locked": 108
+      },
+      "slowest_page_note": "The slowest page (27.6 s, lock run) is a result of the 8-reader stress run, not of normal use; the navigating run, with 2 MCP readers at work, gave 8.0 s."
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926096
+    },
+    "business_tests": "59/59, also from the package alone (git archive c09c5551:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "generators": "On a fresh copy of c09c5551, offline from the 2026-12-12 cache (import/ folder, 244 files before and after): 0 files differ; no network attempt",
+    "coverage": "coverage.json regenerated: only seed_sha256, seed_bytes and the episode-synopsis counts changed (1,404 to 1,402 texts, 1,401 to 1,399 distinct)",
+    "layout": "All 14 pairs measured again on a Host from 3713764d: credits (content width 1,065 to 1,107) and title-series (1,127 to 1,132) changed one fact each, scores unchanged; those two re-measured in place; layout_compare --no-report byte-identical; average 0.57",
+    "upstream_main": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a; nothing changed under apps/kinodex/, runtime/ or docs/validation/kinodex* since 02a6c570 or since the merge base 4d815e7c",
+    "merge_with_main": "git merge-tree --write-tree 2fab224d c09c5551: clean (tree 54d86f2961a8ded44064799a4acbcdb6f21dc4c3); on a scratch copy: verifier 52 checks with package 4b018218, business 59/59",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "4b018218686610b812ceeee8468f177c74f2946f7890032ce626eb0d667496a2"
+    },
+    "independent_base_validator": {
+      "base": "unmodified export of main at 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "4b018218686610b812ceeee8468f177c74f2946f7890032ce626eb0d667496a2"
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite"
+    ]
   }
 }
