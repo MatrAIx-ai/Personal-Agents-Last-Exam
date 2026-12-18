@@ -127,10 +127,10 @@ const tools = [
   write('profiles.delete', 'Delete a profile with its progress, history and watchlist. It cannot be undone; the result says how many rows were removed. The owner profile cannot be deleted. Read lanternbox.profiles.get first for the counts.' + PROFILE,
     {id: ID}, ['id'], {removed}),
   write('devices.sign_out', 'Sign a device out. id is the device; device IDs come from lanternbox.devices.list.', {id: ID}, ['id']),
-  write('plan.change', 'Move the account to another plan. id is the plan; plan IDs come from lanternbox.plans.list. An upgrade applies at once. A downgrade is stored as pending and takes effect by time at paid_through; it is refused while the account has more profiles than the cheaper plan allows. Only one change can be pending: a second downgrade replaces the first, choosing the current plan clears it, and while a cancellation is pending the call returns invalid_state until lanternbox.plan.resume undoes it.',
-    {id: ID}, ['id'], {effect: {enum: ['upgraded', 'downgrade_pending', 'pending_cleared']}, effective_at: TS}),
-  write('plan.cancel', 'Cancel the subscription. The account stays active until paid_through and then reads cancelled. A pending downgrade is replaced by the cancellation.', {}, [], {ends_at: TS}),
-  write('plan.resume', 'Undo a pending downgrade or cancellation while it is still pending.', {}, [], {cleared: {enum: ['downgrade', 'cancel']}})
+  write('plan.change', 'Move the account to another plan. id is the plan; plan IDs come from lanternbox.plans.list. An upgrade applies at once. A downgrade is stored as pending and takes effect by time at paid_through (effect downgrade_pending); once paid_through has passed it applies at once (effect downgraded); it is refused while the account has more profiles than the cheaper plan allows. Only one change can be pending: a second downgrade replaces the first, choosing the current plan clears it, and while a cancellation is pending the call returns invalid_state until lanternbox.plan.resume undoes it.',
+    {id: ID}, ['id'], {effect: {enum: ['upgraded', 'downgrade_pending', 'downgraded', 'pending_cleared']}, effective_at: TS}),
+  write('plan.cancel', 'Cancel the subscription. The account stays active until paid_through and then reads cancelled; once paid_through has passed, it ends at once and cannot be undone. Refused with account_inactive while the account is suspended. A pending downgrade is replaced by the cancellation.', {}, [], {ends_at: TS}),
+  write('plan.resume', 'Undo a pending downgrade or cancellation while it is still pending. A downgrade whose time has passed is already in effect and is not pending.', {}, [], {cleared: {enum: ['downgrade', 'cancel']}})
 ];
 
 const files = {'tools.json': tools, 'schemas/seed.schema.json': seed, 'schemas/events.schema.json': events};

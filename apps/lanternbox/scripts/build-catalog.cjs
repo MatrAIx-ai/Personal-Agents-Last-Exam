@@ -59,7 +59,7 @@ function runtime(row) {
   const all = list(row, 'durs').map(d => d.split(' ')), seconds = all.find(([, unit]) => unit === 'Q11574'), minutes = all.find(([, unit]) => unit === 'Q7727');
   if (seconds) return Math.round(Number(seconds[0])); if (minutes) return Math.round(Number(minutes[0]) * 60); return null;
 }
-// Why each picture may be shipped: the film is under a free licence, is a work of the United States government, or is in the public domain in the United States.
+// Why each picture may be shipped: the film is under a free license, is a work of the United States government, or is in the public domain in the United States.
 function rights(row, year, entry) {
   if (entry.license) return {status: entry.license.name, url: entry.license.url, credit: entry.license.credit, basis: 'Released by its makers under ' + entry.license.name + '.'};
   if (entry.rights_basis === 'us_government') return {status: 'public domain', url: null, credit: null, basis: 'Produced for the United States Army during the Second World War; a work of the United States government.'};
