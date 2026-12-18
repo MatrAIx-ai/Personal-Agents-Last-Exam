@@ -76,5 +76,5 @@ function historicalAccount(cutoff){
   sweep(d,iso(stop));
   return d;
 }
-module.exports={historicalAccount,usageHistoryAt:(at=require('./clock.json').initial_time)=>historicalAccount(at).usage};
+module.exports={historicalAccount,usageHistoryAt:(at=require('./january-clock.json').initial_time)=>historicalAccount(at).usage};
 if(require.main===module)console.log(JSON.stringify(module.exports.usageHistoryAt(process.argv[2]),null,2));

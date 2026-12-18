@@ -23,4 +23,4 @@ function coverage(data){
     undated_line_records:data.lines.length,invalid_or_outside:issues,first:sorted[0],last:sorted.at(-1),
     global_distinct_dates:dates.size,months,seed_sha256_compact_json:createHash('sha256').update(JSON.stringify(data)).digest('hex')};
 }
-console.log(JSON.stringify({smoke:coverage(require('./minimal.json')),evaluation:coverage(require('./year-end.json'))},null,2));
+console.log(JSON.stringify({startup:coverage(require("./default.json")),smoke:coverage(require('./minimal.json')),evaluation:coverage(require('./year-end.json'))},null,2));

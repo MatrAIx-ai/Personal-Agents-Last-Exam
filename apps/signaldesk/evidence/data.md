@@ -1,60 +1,47 @@
-# Source coverage and modelling decisions
+# Public data and household rules
 
-## Change against approval
+The default Host and App-only launchers open at **November 18, 2026, 17:00 UTC**, the upstream registry clock. The loadable default seed holds every collected snapshot available by that instant, covering January 2025 through November 2026. The November archive contains four price schedules, 218 covered destinations and 27 priced phones. December 8 facts first appear when the clock reaches their individual observation times. Infra can load the December 31 seed for the complete evaluation window.
 
-This revision follows the [submission evidence](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/40393ae0b3678ed39435542f184b6b4c48c08ea4/docs/submission-evidence.md) and [GUI standard](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/40393ae0b3678ed39435542f184b6b4c48c08ea4/docs/gui-standard.md) at `40393ae`.
+| Loadable snapshot | Real | Mixed | Synthetic | Real / all |
+| --- | ---: | ---: | ---: | ---: |
+| November default | 5,199 | 412 | 654 | 82.99% |
+| December year-end | 5,442 | 415 | 699 | 83.01% |
 
-The approved [proposal](../../../proposals/environment/signaldesk.md) at `9ddcff5` remains intact. Its “No crawling” restriction changed after the maintainer's [visual and collection review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/174#issuecomment-7519650089) and [data clarification](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/174#issuecomment-7523832720). The contributor collected public pages offline on December 8, 2026. Only normalised facts, provenance, licensed interface photographs and review screenshots ship. No sign-in, remote call or payment is needed at runtime. History begins January 1, 2025 and the task begins January 1, 2026 under the corrected timeline.
+Both counts include repeat monthly observations. In the full evaluation, 5,208 real rows are monthly destination listings with a shared cellular calling rule. The remaining real rows are 24 Flexible schedules and 210 device prices. The 415 mixed rows comprise 68 household plan schedules and 347 published phone models with an unavailable price. The checker also prints its combined real-plus-mixed share. The table above counts fully observed records in its numerator.
 
-## How to audit the numbers
+[Standard startup report](data/real-data-report.html) · [Standard full-window report](data/year-end-report.html) · [Record kinds](data/record-kinds.md) · [Per-record labels](data/labels.json) · [72 timestamped source pages and hashes](public-sources.json) · [Calendar and per-month counts](date-coverage.json)
 
-The December 31 evaluation bundle has **5,857 observed and 699 synthetic records** (89.34% observed). The January 1 smoke bundle has **2,899 observed and 361 synthetic** (88.93% observed). No household data came from customers. See [all source URLs, timestamps and original SHA-256 hashes](public-sources.json), [normalised observations](../src/observations.json) and [machine-readable counts](date-coverage.json). Both reports count only snapshots visible by the selected clock. The live December observation is dated December 8. Later household events remain simulated.
+## What each field means
 
-- **92 plan observations.** One tier per capture contains the full price vector for one through six people. Breakpoint duplicates and special offers are excluded. [November 1 tariffs](https://web.archive.org/web/20261101001142id_/https://fi.google.com/about/plans) give $135, $90 and $80 for three lines on Global, Family and Basic. Metered is $50 plus $10 per GB. The older premium and standard tiers map to Global and Family. Basic first appears in the May 2025 sample.
-- **5,208 destination observations.** One listed place per monthly capture, 215–219 per month. Counts include recurring observations of unchanged coverage. [November 7 coverage](https://web.archive.org/web/20261107202606id_/https://fi.google.com/about/international-rates) lists 218 places. The common cellular roaming rule on Global and Metered is 20 US cents per minute abroad with included texts. Calls in Canada and Mexico are included. These are coverage observations with a shared tariff, not thousands of different prices. Wi-Fi calling and international calls originating in the US are outside scope.
-- **210 phone list prices and 347 model-only observations.** [November 8 phones](https://web.archive.org/web/20261108210618id_/https://fi.google.com/about/phones) includes 27 priced models. The cards are joined to their public pricing payload by family key. USD micros are converted to cents. The archived documents through April 2026 supply model names but omit the separate pricing response. Those records have null prices. Only 210 of 557 model observations (37.7%) carry a price. No current price is copied backwards.
-- **699 synthetic records.** One household, three lines, two pass products, 544 usage events, 36 charges, 12 booked passes, 84 notices and 17 receipts. Undated objects appear once in their own bucket. Statements aggregate charges and have no extra count. The real share for each of these kinds is zero. All available public record kinds have a 100% observed share. Zero denominators are null. The separate activity calendar counts 425 distinct UTC dates and checks the household timestamps.
+Every plan retains the source name, six monthly group prices, the published per-person data ceiling and hotspot figure in `source`. Simply Unlimited and Unlimited Plus precede Unlimited Standard and Unlimited Premium in the archive. Unlimited Essentials first appears in the May 2025 sample. Internal tier keys keep existing events and saved accounts compatible. Phone model names, including manufacturer and model, follow the public cards as requested in the December 17 review. The three subscriber-device assignments are fictional.
 
-The denominator is a monthly catalogue observation or a household record. Excluding all 347 unpriced listings still leaves 5,510 observed rows out of 6,209 (88.74%). Counting a destination again in a later month reflects another archived listing, even if its rate stayed the same. No subscriber records enter the public count.
+| Field | Published fact | SignalDesk entitlement and reason |
+| --- | --- | --- |
+| `household.domestic_mb` | High-speed data per person, e.g. 100 GB on Unlimited Premium | The same numerical ceiling in MB forms one pool shared by the three lines, as approved. |
+| `household.hotspot_mb` | Per-person hotspot limit where separately stated | The simulator deducts usage from both that line and the shared pool. Where a separate numeric limit is unavailable, the simulated limit equals the high-speed allowance. |
+| `household.roaming_mb` | The plan source describes included service abroad. Unlimited Standard includes Canada and Mexico without a separate published bucket. | Per-line buckets of 50 GB, 500 MB or zero allow included data to be used before a pass. |
+| `household.coverage` | The dated destination list for the premium and metered plans includes 218 places in November 2026. | The operational premium plan supports CA, MX, FR, DE, JP and KR. Standard supports CA and MX, and Essentials is domestic. All published places remain available in the archive. |
+| Phone `cents` | 210 published list prices across May–December 2026 | For January 2025–April 2026 the archived pages retain model names. Their separately loaded price data is unavailable. Each affected row is mixed with a null price. |
 
-## Monthly counts
+The two simulated pass products belong to the benchmark household. Regional costs $12 for 1.5 GB over three days and World costs $28 for 5 GB over seven days. Account lines, traffic, receipts, statements and bookings contain fictional subscriber activity. The first January 2025 simulated bill uses that month's first archived tariff as a proxy. Later bills and previews use the latest applicable published schedule.
 
-Each public column counts observed rows. Household columns count synthetic rows. The final percentage includes dated rows only. The six undated synthetic objects are included in overall totals. For a full month-by-kind breakdown, see `evaluation.catalog_and_household.months` in the [JSON report](date-coverage.json).
+## Provenance and reproduction
 
-| Month | Plans | Destinations | Priced phones | Models without price | Usage | Charges | Trips | Notices | Receipts | Observed share |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 3 | 219 | 0 | 27 | 23 | 2 | 1 | 4 | 1 | 88.93% |
-| 2025-02 | 3 | 219 | 0 | 17 | 23 | 2 | 1 | 4 | 1 | 88.52% |
-| 2025-03 | 3 | 219 | 0 | 17 | 20 | 1 | 0 | 1 | 0 | 91.57% |
-| 2025-04 | 3 | 219 | 0 | 18 | 20 | 1 | 0 | 1 | 0 | 91.60% |
-| 2025-05 | 4 | 219 | 0 | 18 | 24 | 2 | 1 | 6 | 2 | 87.32% |
-| 2025-06 | 4 | 216 | 0 | 19 | 28 | 2 | 1 | 9 | 1 | 85.36% |
-| 2025-07 | 4 | 216 | 0 | 19 | 21 | 1 | 0 | 7 | 0 | 89.18% |
-| 2025-08 | 4 | 216 | 0 | 20 | 23 | 2 | 1 | 11 | 2 | 86.02% |
-| 2025-09 | 4 | 216 | 0 | 24 | 18 | 1 | 0 | 1 | 0 | 92.42% |
-| 2025-10 | 4 | 216 | 0 | 23 | 18 | 1 | 0 | 1 | 0 | 92.40% |
-| 2025-11 | 4 | 216 | 0 | 23 | 22 | 2 | 1 | 5 | 2 | 88.36% |
-| 2025-12 | 4 | 216 | 0 | 23 | 29 | 1 | 0 | 1 | 0 | 88.69% |
-| 2026-01 | 4 | 216 | 0 | 23 | 27 | 1 | 0 | 2 | 0 | 89.01% |
-| 2026-02 | 4 | 216 | 0 | 23 | 23 | 2 | 1 | 4 | 1 | 88.69% |
-| 2026-03 | 4 | 216 | 0 | 27 | 19 | 1 | 0 | 2 | 1 | 91.48% |
-| 2026-04 | 4 | 215 | 0 | 26 | 23 | 2 | 1 | 4 | 1 | 88.77% |
-| 2026-05 | 4 | 215 | 26 | 0 | 18 | 1 | 0 | 1 | 0 | 92.45% |
-| 2026-06 | 4 | 215 | 27 | 0 | 26 | 1 | 0 | 1 | 0 | 89.78% |
-| 2026-07 | 4 | 218 | 27 | 0 | 28 | 3 | 2 | 7 | 2 | 85.57% |
-| 2026-08 | 4 | 218 | 24 | 0 | 18 | 1 | 0 | 2 | 1 | 91.79% |
-| 2026-09 | 4 | 218 | 28 | 0 | 24 | 2 | 1 | 3 | 1 | 88.97% |
-| 2026-10 | 4 | 218 | 27 | 0 | 19 | 1 | 0 | 2 | 0 | 91.88% |
-| 2026-11 | 4 | 218 | 27 | 0 | 19 | 1 | 0 | 1 | 0 | 92.22% |
-| 2026-12 | 4 | 218 | 24 | 0 | 31 | 2 | 1 | 4 | 1 | 86.32% |
+The [approved proposal](../../../proposals/environment/signaldesk.md) is at `9ddcff5`. The maintainer requested offline public collection on [December 8](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/174#issuecomment-7519650089) and record-level classification and published names on [December 17](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/174#issuecomment-7795297961). The scope now includes archived public collection alongside the approved household rules. No subscriber material was collected. Government region names and official product names are factual identifiers. Original HTML remains local. The source log records the original URL, retrieval URL, observation and retrieval dates, and SHA-256 of each uncompressed body. The December sources were captured on December 8. Source-derived material consists of factual fields. Photographs have the separate licence below.
 
-## Reproduction and limits
+From the repository root, `PRIVATE` is a folder holding `<plans|international-rates|phones>-YYYYMM.html.gz` and matching `.meta` files. Each metadata file is the corresponding object in the source log. `TOOLS` points to the scripts directory of upstream's env-real-data skill at `02a6c570be386b9b0fb52437439313efafc66eb5`. The submitted screenshots already cover the deterministic sample from each report.
 
-1. Use the recorded `download` URLs for 23 archived months plus the three December live pages. Store originals outside the checkout under `<kind>-YYYYMM.html.gz` and each matching manifest entry under `<kind>-YYYYMM.meta`. Kinds are `plans`, `international-rates` and `phones`. Use the original decoded HTTP body for SHA-256. The archive index was filtered for successful same-month captures. For April 2026 plans the first result was HTTP 503 and the next valid capture was used. Archives and live sites can change. An exact replay requires the local bytes with the recorded hashes.
-2. With Python, Beautiful Soup and lxml installed, run `python apps/signaldesk/fixtures/extract.py PRIVATE_DIRECTORY`. The extractor verifies hashes, source months, plan order, currency, model joins, unique destinations and complete monthly coverage. The runtime catalogue uses aliases for the carrier and manufacturers. Source names remain in provenance and review documentation. Plan and phone families use aliases. Household names, device assignments and non-dialable labels are fictional.
-3. Rebuild the ordinary and year-end JSON seeds with `fixtures/build.cjs`, then run `node apps/signaldesk/fixtures/inventory.cjs` and `node apps/signaldesk/fixtures/date-coverage.cjs`. The same record enumerator supplies the PALE bundle counts. The catalogue lives in the package and appears in the agent and GUI at the corresponding virtual time.
+```sh
+python apps/signaldesk/fixtures/extract.py "$PRIVATE"
+python apps/signaldesk/fixtures/real_data.py "$PRIVATE"
+for m in real-data year-end; do
+  python "$TOOLS/collect_stats.py" --app apps/signaldesk --manifest "evidence/data/$m.json" --raw "$PRIVATE" --parsed "$PRIVATE/signaldesk-parsed.jsonl" --write
+  python "$TOOLS/check_real_data.py" --app apps/signaldesk --manifest "evidence/data/$m.json" --json "$PRIVATE/$m-check.json" --html "apps/signaldesk/evidence/data/$m-report.html" > "apps/signaldesk/evidence/data/$m-report.md"
+done
+python apps/signaldesk/tests/source-examples.py "$PRIVATE" "$PRIVATE/real-data-check.json" "$PRIVATE/year-end-check.json"
+```
 
-Published rates set three-line prices in previews and billing. The first January 2025 bill uses the first available January tariff as a proxy. Later cycles use the most recent observation then available. The app pools the published per-person high-speed quantity across the household and keeps hotspot limits per line. Family has a simulated 500 MB travel bucket to exercise pass allocation. Global uses 50 GB of roaming and the service workflow supports six destinations. The reference archive has the full destination list. The two synthetic passes, Regional ($12 for 1.5 GB over three days) and World ($28 for 5 GB over seven days), preserve the approved workflow. Google Fi does not sell these products.
+Collection statistics count 24 distinct archived or live HTML captures per source kind. The comparison images render the exact local archived HTML with external assets and scripts disabled, beside the stored record. The legacy phone example includes the original card attributes containing its published model name. Archive URLs and page hashes identify the originals. Leak scans compare private parsed source URLs against the seed and check subscriber identifiers, links and phone numbers. Official product names appear intentionally.
 
 ## Photographs
 

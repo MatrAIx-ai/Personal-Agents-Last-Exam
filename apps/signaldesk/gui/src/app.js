@@ -8,7 +8,10 @@ function currentPage(){
   return Object.keys(pages).find(id=>pathFor(id)===path)||'account';
 }
 let page=currentPage(),csrf,version,allowed,locked=false,retry=null,navigationPending=false;
+const menu=document.querySelector('#menu');
+menu.onclick=()=>menu.setAttribute('aria-expanded',menu.getAttribute('aria-expanded')!=='true');
 function navigate(url){
+  menu.setAttribute('aria-expanded','false');
   if(locked){navigationPending=true;return;}
   run(async()=>{
     if(url)history.pushState(null,'',url);
@@ -68,7 +71,8 @@ async function run(fn){
   }
 }
 const button=(label,fn)=>el('button',{type:'button',onclick:()=>run(fn)},label);
-const title=s=>String(s).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
+const currentNames={global:'Unlimited Premium',family:'Unlimited Standard',basic:'Unlimited Essentials',metered:'Flexible'};
+const title=s=>currentNames[s]||String(s).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 const places=new Intl.DisplayNames('en',{type:'region'});
 const coverage=codes=>codes.map(c=>places.of(c)).join(', ')||'No included destinations';
 const volume=mb=>mb<1000?mb.toLocaleString('en-US')+' MB':new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(mb/1000)+' GB';
@@ -104,8 +108,9 @@ function pick(parent,label,values,format=title){
 }
 function accountView(d){
   const used=d.shared_allowance_mb-d.lines[0].domestic_remaining_mb;
-  content.append(banner(el('h2',{},monthName(d.cycle)+' · '+title(d.plan_id)+' plan'),
+  content.append(banner(el('h2',{},monthName(d.cycle)+' · '+d.plan_name+' plan'),
     el('strong',{class:'metric'},volume(used)+' used'),note('of '+volume(d.shared_allowance_mb)+' shared mobile data'),
+    note('Cycle ends '+stamp(new Date(Date.parse(d.next_cycle)-1000))),
     el('progress',{value:used,max:d.shared_allowance_mb,'aria-label':'Shared data used'}),note(volume(d.shared_allowance_mb-used)+' left this cycle')));
   const chart=el('div',{class:'chart'}),months=[];
   for(let i=-5;i<=0;i++){
@@ -125,7 +130,7 @@ function accountView(d){
     members.append(line);
   }
   members.append(el('div',{class:'actions'},routeLink('plan','View plan'),routeLink('passes','View travel passes')));
-  content.append(members);
+  content.insertBefore(members,content.children[1]);
   const history=el('div',{}),cycles=[...new Set([d.cycle,...d.usage.map(u=>u.occurred_at.slice(0,7))])].sort().reverse();
   const select=pick(history,'Usage month',cycles,monthName),list=el('div',{});
   function render(){list.replaceChildren(table(['When (UTC)','Line','Activity','Traffic','Outside allowance'],d.usage.filter(u=>u.occurred_at.startsWith(select.value)).slice().reverse().map(u=>
@@ -143,7 +148,7 @@ function observationsView(d){
     if(plans){
       rows.append(el('h3',{},'Monthly service · '+date(plans)),
         table(['Plan','Three lines','High-speed data per person'],Object.entries(plans.records).map(([id,p])=>
-          [title(id),money(p.cents[2])+(p.per_gb_cents?' + '+money(p.per_gb_cents)+'/GB':''),p.data_gb+' GB'])));
+          [p.name,money(p.cents[2])+(p.per_gb_cents?' + '+money(p.per_gb_cents)+'/GB':''),p.data_gb+' GB'])));
     }
     if(rates){
       const r=rates.records;
@@ -156,7 +161,7 @@ function observationsView(d){
       }
       place.onchange=showRate;showRate();
       rows.append(el('h3',{},'Roaming rates · '+date(rates)),field,answer,
-        el('small',{},'Cellular calls while abroad on Global and Metered. Scheduled passes cover six destinations only.'));
+        el('small',{},r.destinations.length+' published destinations. Cellular calls abroad on '+(plans?.records.global.name||'the premium plan')+' and Flexible. Scheduled passes cover six destinations only.'));
     }
     if(phones){
       const devices=Object.entries(phones.records);
@@ -168,7 +173,7 @@ function observationsView(d){
   choice.value=d.selected;
   choice.onchange=()=>run(async()=>{const data=await call('catalog',{month:choice.value});render(data);remember('observedMonth',choice.value);});
   render(d);
-  box.append(note('Public list prices before tax and promotions. Archived quotes do not change your service.'),rows);
+  box.append(note('Published Google Fi facts. Historical phone listings with an unavailable price retain the published model name.'),rows);
   return box;
 }
 function catalogView(d,active,canEdit){
@@ -176,10 +181,10 @@ function catalogView(d,active,canEdit){
   const tiers=el('div',{class:'grid tiers'});
   const comparison=panel('Which plan is right for you?');
   const compare=el('div',{class:'comparison'});
-  const choices=['left','right'].map((key,i)=>{
+  const choices=['first','second','third'].slice(0,d.plans.length).map((key,i)=>{
     const col=el('div',{class:'compare-plan'});
     const input=pick(col,'Compare plan '+(i+1),d.plans.map(p=>p.id));
-    input.value=i?'family':'global';restoreChoice(input,'compare-'+key);
+    input.value=d.plans[i].id;restoreChoice(input,'compare-'+key);
     const values=el('div',{});
     input.onchange=()=>redraw();
     col.append(values);compare.append(col);return {input,values};
@@ -195,18 +200,18 @@ function catalogView(d,active,canEdit){
         selected?el('b',{class:'active-plan'},'Your current plan'):
         canEdit?routeLink('plan','Select this plan','?choice='+p.id):el('small',{},'Owner access required');
       if(action.tagName==='A')action.setAttribute('aria-label','Choose '+title(p.id));
-      return el('article',{class:'card tier'},el('h3',{},title(p.id)),
-        el('strong',{},money(p.prices[count-1])),el('small',{},'per month for '+count+' '+unit),action,
+      return el('article',{class:'card tier'},el('h3',{},p.name),
+        el('strong',{},money(p.prices[count-1])),el('small',{},'per month for '+count+' '+unit+' · '+money(p.prices[count-1]/count)+' per line on average'),action,el('small',{},'Simulated household allowances'),
         el('ul',{},el('li',{},volume(p.domestic_mb)+' of shared mobile data'),
           el('li',{},p.hotspot_mb?volume(p.hotspot_mb)+' of hotspot data per line':'No hotspot data'),
           el('li',{},p.roaming_mb?volume(p.roaming_mb)+' of roaming per line':'Domestic service only')),
-        el('details',{},el('summary',{},'See full plan details'),note(coverage(p.coverage)),
+        el('details',{},el('summary',{},'See full plan details'),note('Published high-speed data: '+p.source.data_gb+' GB per person.'),note(p.id==='family'?'Google Fi includes Canada and Mexico without a separate allowance. SignalDesk allocates 500 MB per line.':p.id==='global'?'See the dated international list in Monthly price archive. SignalDesk offers roaming in six destinations.':'This household plan has domestic service only.'),note('Simulated coverage: '+coverage(p.coverage)),
           note('Your three-line monthly price is '+money(p.price)+'. Changes start next billing cycle.')));
     }));
     for(const {input,values} of choices){
       const p=d.plans.find(p=>p.id===input.value);
-      values.replaceChildren(...[['Monthly price',money(p.prices[count-1])],['Shared mobile data',volume(p.domestic_mb)],
-        ['Hotspot per line',volume(p.hotspot_mb)],['Roaming per line',volume(p.roaming_mb)],['Included destinations',coverage(p.coverage)]]
+      values.replaceChildren(...[['Published monthly price',money(p.prices[count-1])],['Published data per person',volume(p.source.data_gb*1000)],['Simulated shared data',volume(p.domestic_mb)],
+        ['Simulated hotspot per line',volume(p.hotspot_mb)],['Simulated roaming per line',volume(p.roaming_mb)],['Simulated destinations',coverage(p.coverage)]]
         .map(([key,value])=>el('div',{},el('small',{},key),note(value))));
     }
   }
@@ -214,14 +219,14 @@ function catalogView(d,active,canEdit){
   redraw();
   content.append(el('p',{class:'cycle-info'},title(active)+' · 3 lines · Next cycle begins '+stamp(d.effective)),banner(el('h2',{},'One plan for your household'),
     el('ul',{},el('li',{},'Share high-speed data across your lines.'),
-      el('li',{},'Stay connected in Canada and Mexico on Family and Global.'),
+      el('li',{},'Check the published rates for your destination.'),
       el('li',{},'Use your phone as a hotspot on eligible plans.'),
       el('li',{},'Add a travel pass for one line at a time.'),
       el('li',{},'Switch plans at your next billing cycle.'))),
     el('h2',{class:'section-title'},'How many people are on your plan?'),people,
     el('h2',{class:'section-title'},'Select a plan'),
     el('p',{class:'plan-context'},'Compare monthly rates for any group size. Select 3 people to change your household plan.'),
-    tiers,comparison,
+    tiers,button('Compare all features',()=>{comparison.scrollIntoView({block:'start'});choices[0].input.focus({preventScroll:true});}),comparison,
     panel('Travel passes',el('div',{class:'grid'},...d.products.map(p=>el('article',{class:'card'},el('h3',{},title(p.id)),
       note(money(p.price)+' · '+volume(p.data_mb)+' for '+p.days+' days'),note(coverage(p.coverage))))),routeLink('passes','Explore roaming passes')),
     observationsView(d));
@@ -259,7 +264,7 @@ async function show(){
     accountView(d);
   }else if(page==='catalog')catalogView(d,account.plan_id,canEdit);
   else if(page==='plan'){
-    content.append(banner(el('h2',{},title(d.active.id)+' plan'),el('strong',{class:'metric'},money(d.active.price)+' per month'),note('Next billing cycle begins '+stamp(d.effective)),note(d.pending?'Pending change to '+title(d.pending.plan_id):'No plan change scheduled.')));
+    content.append(banner(el('h2',{},d.active.name+' plan'),el('strong',{class:'metric'},money(d.active.price)+' per month'),note('Next billing cycle begins '+stamp(d.effective)),note(d.pending?'Pending change to '+title(d.pending.plan_id):'No plan change scheduled.')));
     if(canEdit&&!d.preview){const catalog=await call('catalog'),form=panel('Change your plan');
       const choice=pick(form,'New plan',catalog.plans.filter(p=>p.id!==d.active.id).map(p=>p.id));
       const requested=new URLSearchParams(location.search).get('choice');
@@ -310,7 +315,7 @@ async function show(){
     country.onchange=coverageResult;
     coverageResult();
     content.append(banner(el('h2',{},'Stay connected abroad'),
-      el('ul',{},el('li',{},'Schedule a pass for one mobile line.'),
+      el('ul',{},el('li',{},'Schedule a simulated pass for one mobile line.'),
         el('li',{},'Use your monthly roaming allowance first.'),
         el('li',{},'Pay once, when your pass activates.')),routeLink('catalog','Compare plan allowances')),
       el('h2',{class:'section-title'},'International data passes'),lookup,offers);
@@ -353,7 +358,7 @@ async function show(){
         const month=el('details',{class:'bill','data-month':m,open:m===selected},
           el('summary',{},monthName(m),el('strong',{},money(d.monthly_totals_cents[m]))),
           table(['Date','Service','Amount'],d.charges.filter(c=>c.at.startsWith(m)).map(c=>
-            [stamp(c.at),c.line_id?'Travel pass · '+lineName(c.line_id):title(c.source)+' monthly plan',money(c.cents)])));
+            [stamp(c.at),c.line_id?'Travel pass · '+lineName(c.line_id):(c.at<'2025-05'&&c.source==='family'?'Simply Unlimited':c.at<'2025-05'&&c.source==='global'?'Unlimited Plus':title(c.source))+' monthly plan',money(c.cents)])));
         month.querySelector('summary').onclick=event=>{
           // Persist before an immediate reload. Native toggle events are queued.
           event.preventDefault();

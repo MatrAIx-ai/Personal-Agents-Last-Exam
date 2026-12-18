@@ -8,7 +8,7 @@ const runtime=process.env.PALE_RUNTIME_ROOT||path.resolve(__dirname,'../../../ru
 const {start}=require(path.join(runtime,'web/server.cjs'));
 const views=[
   ['/','Account & usage','Mobile lines'],
-  ['/catalog','Compare plans','Choose Global'],
+  ['/catalog','Compare plans','Choose Unlimited Premium'],
   ['/plan','Manage plan','Preview plan change'],
   ['/passes','Roaming passes','Choose World'],
   ['/statement','Statements & notices','Service receipts']

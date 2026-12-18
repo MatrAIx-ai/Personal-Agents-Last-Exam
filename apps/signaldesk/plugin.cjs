@@ -1,5 +1,6 @@
 'use strict';
-const {plansAt,catalog,products}=require('./src/catalog.cjs');
+const {isDeepStrictEqual}=require('node:util');
+const {plansAt,catalog,products,seedCatalogue}=require('./src/catalog.cjs');
 const {sweep,find,iso,month,nextCycle,fail,stateOf,allocation,postUsage}=require('./src/billing.cjs');
 const {changeTerms,commitChange}=require('./src/changes.cjs');
 
@@ -9,7 +10,17 @@ function validateSeed(ctx,d) {
   if((d.role==='owner')!==(d.actor_id===d.owner_person_id)) fail('invalid_seed','Invalid actor role.');
   if(!d.lines.some(l=>l.person_id===d.actor_id) || d.lines.some(l=>!ctx.binding.people.some(p=>p.person_id===l.person_id))) fail('invalid_seed','Unbound line owner.');
   if(ctx.virtual_now && Date.parse(d.settled_at)>Date.parse(ctx.virtual_now)) fail('invalid_seed','Ledger settlement is ahead of the task clock.');
-  const plans=plansAt(d.settled_at);
+  if(d.catalogue){
+    const stamps=Object.values(d.catalogue).flatMap(rows=>rows.map(row=>row.at)).sort();
+    const last=stamps.at(-1);
+    if(!last || Date.parse(last)>Date.parse(d.settled_at) || !isDeepStrictEqual(d.catalogue,seedCatalogue(last)))
+      fail('invalid_seed','Catalogue must contain the complete published snapshots through its cutoff.');
+  }
+  if(d.accounts&&!isDeepStrictEqual(d.accounts,[{id:d.account_id,owner_person_id:d.owner_person_id}]))
+    fail('invalid_seed','Account record does not match the bound household.');
+  if(d.pass_products&&!isDeepStrictEqual(d.pass_products,products))
+    fail('invalid_seed','Pass terms differ from the household product catalogue.');
+  const plans=plansAt(d.settled_at,d.catalogue);
   find(plans,d.plan_id);
   if(d.pending) {
     find(plans,d.pending.plan_id);
@@ -31,13 +42,13 @@ function validateSeed(ctx,d) {
   }
 }
 function view(d,name,now,args){
-  const plans=plansAt(now);
+  const plans=plansAt(now,d.catalogue);
   const owner=d.role==='owner';
   const lines=d.lines.filter(l=>owner||l.person_id===d.actor_id);
   const visible=r=>owner||lines.some(l=>l.id===r.line_id);
   switch(name){
-    case 'account': return {account_id:d.account_id,role:d.role,cycle:month(now),plan_id:d.plan_id,shared_allowance_mb:find(plans,d.plan_id).domestic_mb,lines:lines.map(l=>({...l,label:'••• ••• ••'+l.id.slice(-2),device:({'line-01':'Orbit 9','line-02':'Orbit 9 Pro','line-03':'Nova A16 5G'})[l.id]||'Personal phone',...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
-    case 'catalog': return {...catalog(now,args.month),effective:nextCycle(now)};
+    case 'account': return {account_id:d.account_id,role:d.role,cycle:month(now),next_cycle:nextCycle(now),plan_id:d.plan_id,shared_allowance_mb:find(plans,d.plan_id).domestic_mb,plan_name:find(plans,d.plan_id).name,lines:lines.map(l=>({...l,label:'••• ••• ••'+l.id.slice(-2),device:({'line-01':'Google Pixel 9','line-02':'Google Pixel 9 Pro','line-03':'Samsung Galaxy A16 5G'})[l.id]||'Personal phone',...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
+    case 'catalog': return {...catalog(now,args.month,d.catalogue),effective:nextCycle(now)};
     case 'plan': return {active:find(plans,d.plan_id),pending:owner?d.pending:null,effective:nextCycle(now),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_plan')):null};
     case 'passes': return {passes:d.passes.filter(visible).map(p=>({...p,status:stateOf(p,now),coverage:find(products,p.product_id).coverage})),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_pass')):null};
     case 'statement': {

@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const app=require('../plugin.cjs'), {fixture}=require('../fixtures/build.cjs');
 const {sweep,allocation}=require('../src/billing.cjs');
-const baseline=require('../fixtures/clock.json').initial_time;
+const baseline=require('../fixtures/january-clock.json').initial_time;
 const binding=require('../fixtures/binding.json');
 function session(kind='ordinary'){
   let data=fixture(kind),revision=0,now=data.settled_at;
@@ -121,12 +121,12 @@ test('public observations follow the clock and preserve missing phone prices',()
   const s=session();
   assert.throws(()=>s.call('catalog',{month:'2026-11'}),{code:'invalid_arguments'});
   const early=s.call('catalog',{month:'2025-01'}).observations;
-  assert.equal(early.phones.records['Orbit 9'],null);
+  assert.equal(early.phones.records['Google Pixel 9'],null);
   assert.equal(early.plans.records.family.cents[2],9000);
   assert.equal(early.plans.records.basic,undefined);
   const full=session('year-end'),catalog=full.call('catalog',{month:'2026-11'});
   assert.equal(catalog.months.length,24);
-  assert.equal(catalog.observations.phones.records['Orbit 11'],89900);
+  assert.equal(catalog.observations.phones.records['Google Pixel 11'],89900);
   assert.equal(catalog.observations.rates.records.abroad_call_cents_per_minute,20);
   assert.deepEqual(catalog.observations.plans.records.global.cents,[6500,11000,13500,16000,20000,24000]);
   assert.deepEqual(catalog.plans.map(p=>p.price),[13500,9000,8000]);
@@ -140,10 +140,28 @@ test('source totals reconcile with both bundles without counting missing prices'
   const {report}=require('../src/records.cjs');
   for(const kind of ['ordinary','year-end']){
     const data=fixture(kind),r=report(data);
-    assert.equal(r.total.real+r.total.synthetic,app.records(data).length);
+    assert.equal(r.total.real+r.total.mixed+r.total.synthetic,app.records(data).length);
     assert(r.total.real>r.total.synthetic);
-    assert.equal(r.months['2025-01'].kinds.phone_prices.real_share,null);
+    assert.equal(r.months['2025-01'].kinds.phones.real_share,0);
     assert.equal(r.months['2025-01'].kinds.usage.real_share,0);
     assert.equal(r.months['2025-01'].kinds.rates.real_share,1);
   }
+});
+
+test('the default seed and both launch clocks expose November facts and labelled adaptations',()=>{
+  const data=require('../fixtures/default.json');
+  const clock=require('../registry.json').initial_time;
+  assert.equal(Date.parse(clock),Date.parse(require('../fixtures/clock.json').initial_time));
+  assert.equal(Date.parse(clock),Date.parse(data.settled_at));
+  assert.deepEqual(fixture('default'),data);
+  const c=app.handleTool({virtual_now:clock,binding},data,'signaldesk.catalog',{}).result.details;
+  assert.equal(c.selected,'2026-11');
+  assert.equal(Object.keys(c.observations.phones.records).length,27);
+  assert(c.plans.every(p=>p.label==='mixed'));
+  assert.equal(c.plans[0].source.name,'Unlimited Premium');
+  assert.equal(c.observations.rates.records.destinations.length,218);
+  assert.equal(c.plans[0].coverage.length,6);
+  assert.equal(c.observations.plans.records.global.data_gb,100);
+  assert.equal(c.plans[1].roaming_mb,500);
+  assert(!c.months.includes('2026-12'));
 });

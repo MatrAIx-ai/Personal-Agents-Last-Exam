@@ -8,10 +8,10 @@ function inventory(data){
     counts[key]={rows:rows.length,distinct_dates:dates.size,months:new Set([...dates].map(s=>s.slice(0,7))).size};
   }
   const {total,kinds}=report(data);
-  return {as_of:data.settled_at,synthetic_records:total.synthetic,real_records:total.real,real_share:total.real_share,kinds,by_collection:counts};
+  return {as_of:data.settled_at,synthetic_records:total.synthetic,real_records:total.real,mixed_records:total.mixed,real_share:total.real_share,kinds,by_collection:counts};
 }
 module.exports={inventory};
 if(require.main===module){
   const {fixture}=require('./build.cjs');
-  console.log(JSON.stringify(Object.fromEntries(['ordinary','year-end'].map(k=>[k,inventory(fixture(k))])),null,2));
+  console.log(JSON.stringify(Object.fromEntries(['default','ordinary','year-end'].map(k=>[k,inventory(fixture(k))])),null,2));
 }

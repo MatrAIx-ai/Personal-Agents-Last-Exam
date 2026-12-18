@@ -1,11 +1,13 @@
 {
   "schema_version": "pale.dataset.v1",
-  "dataset_id": "signaldesk-minimal",
+  "dataset_id": "signaldesk-startup-catalogue",
   "version": "1.0.0",
   "description": "Observed monthly public catalogue plus a simulated household. See evidence/date-coverage.json for both snapshot populations.",
   "record_source_ids": [
     "authored",
-    "public-catalog"
+    "fi-plans",
+    "fi-rates",
+    "fi-phones"
   ],
   "sources": [
     {
@@ -23,15 +25,41 @@
         "seed": null,
         "parameters": {
           "traffic_seed": 174,
-          "clock": "2026-01-01T00:00:00Z"
+          "clock": "2026-11-18T17:00:00.000Z"
         }
       }
     },
     {
-      "source_id": "public-catalog",
+      "source_id": "fi-plans",
       "kind": "collected",
-      "description": "Monthly Google Fi plan, destination and phone observations. Dated URLs and hashes are in evidence/public-sources.json.",
+      "description": "Monthly public plans observations. See evidence/public-sources.json for all retrieval times, URLs and hashes.",
       "uri": "https://fi.google.com/about/plans",
+      "license": "Public factual observations only. Source pages remain with their owners.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Local snapshots of official pages and their monthly Internet Archive captures. See fixtures/extract.py.",
+        "collected_at": "2026-12-08T21:36:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fi-rates",
+      "kind": "collected",
+      "description": "Monthly public rates observations. See evidence/public-sources.json for all retrieval times, URLs and hashes.",
+      "uri": "https://fi.google.com/about/international-rates",
+      "license": "Public factual observations only. Source pages remain with their owners.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Local snapshots of official pages and their monthly Internet Archive captures. See fixtures/extract.py.",
+        "collected_at": "2026-12-08T21:36:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fi-phones",
+      "kind": "collected",
+      "description": "Monthly public phones observations. See evidence/public-sources.json for all retrieval times, URLs and hashes.",
+      "uri": "https://fi.google.com/about/phones",
       "license": "Public factual observations only. Source pages remain with their owners.",
       "usage": "permitted",
       "collection": {
@@ -42,11 +70,11 @@
     }
   ],
   "transformations": [
-    "Remove manufacturer and carrier names from records. Normalize group prices and device list prices to USD cents. Retain unavailable prices as null.",
-    "Keep monthly observations separate from synthetic account activity."
+    "Preserve official product names and face-value USD prices. Keep subscriber identities fictional.",
+    "Operating allowances and archived models with missing prices are mixed. Each altered field is listed in evidence/data/labels.json."
   ],
   "expected_counts": {
-    "records": 3260,
+    "records": 6265,
     "assets": 0
   },
   "quality_policy": {

@@ -170,3 +170,15 @@ label,.grid > *, .comparison > *, .panel > * { min-width:0 }
   .section-title { font-size:1.45rem; max-width:285px }
   #content > .plan-context { width:84% }
 }
+
+#menu { display:none }
+.tiers .tier { align-items:flex-start; text-align:left }
+.tiers .tier a,.tiers .active-plan { align-self:flex-start }
+#content > button { width:auto }
+@media(min-width:681px){.comparison{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){
+  #menu{display:block;margin-left:auto;background:white;color:var(--blue);border:1px solid var(--edge);padding:8px 18px}
+  #menu[aria-expanded=false]+nav{display:none}
+  #menu[aria-expanded=true]+nav{display:grid;grid-template-columns:1fr 1fr}
+  .mast{min-height:60px;padding-block:8px}
+}

@@ -41,6 +41,8 @@ async function main(){
       await page.locator('.app-shell[aria-busy="false"]').waitFor();
     };
     const view=async name=>{
+      if(await page.locator('#menu').isVisible() && !await page.locator('nav').isVisible())
+        await page.getByRole('button',{name:'Menu',exact:true}).click();
       await page.getByRole('link',{name,exact:true}).click();
       await ready(name);
     };
@@ -48,8 +50,18 @@ async function main(){
     const snapshot=()=>infra.call('env.snapshot');
     const admin=async(name,args)=>{const r=await infra.call(name,{expected_version:(await snapshot()).version,...args});assert.ok(['ready','committed'].includes(r.status),JSON.stringify(r));return r;};
     await page.goto(host.accessUrl);await visible('Lee');
-    assert.equal((await read('account')).usage.length,require('../fixtures/minimal.json').usage.length);
-    await shot('account-smoke');await view('Compare plans');await visible('Global');await shot('catalog');
+    assert.equal((await read('account')).usage.length,require('../fixtures/default.json').usage.length);
+    await shot('account-smoke');await view('Compare plans');await visible('Unlimited Premium');await shot('catalog');
+    assert.equal(await page.getByLabel('Observation month').inputValue(),'2026-11');
+    for(const people of [1,2,3,4,5,6]){
+      await click(String(people));
+      assert.equal(await page.locator('.people [aria-pressed=true]').innerText(),String(people));
+    }
+    await page.locator('.tier summary').first().click();
+    await page.getByText('Published high-speed data: 100 GB per person.').waitFor();
+    await click('Compare all features');
+    await page.getByLabel('Compare plan 3').selectOption('global');
+    await page.getByLabel('Compare plan 2').selectOption('basic');
     await click('2');await visible('$110.00');await click('3');
     await page.getByLabel('Compare plan 1').selectOption('basic');
     await page.getByLabel('International destination').selectOption('France');
@@ -60,7 +72,7 @@ async function main(){
     await view('Manage plan');await page.getByLabel('New plan').selectOption('global');await shot('plan-01-select');await click('Preview plan change');await shot('plan-02-review');
     await page.reload();await ready('Manage plan');await visible('Review change');assert.equal((await read('plan')).pending,null);await click('Confirm change');
     await page.getByRole('status').filter({hasText:'Confirmed'}).waitFor();await shot('plan-03-confirmed');
-    await page.reload();await ready('Manage plan');await page.locator('p').filter({hasText:'Pending change to Global'}).waitFor();
+    await page.reload();await ready('Manage plan');await page.locator('p').filter({hasText:'Pending change to Unlimited Premium'}).waitFor();
     assert.equal((await read('plan')).pending.plan_id,'global');
     await shot('plan-04-reloaded');await view('Roaming passes');await shot('pass-01-empty');
     await page.getByLabel('Check coverage').selectOption('JP');
@@ -73,22 +85,22 @@ async function main(){
     await page.getByLabel('Mobile line').selectOption('line-02');
     await page.getByLabel('Destination').selectOption('JP');
     await click('Preview new pass');await visible('Choose a UTC start time.');await shot('pass-02-missing');
-    await page.getByLabel('Start (UTC)').fill('2026-01-03T00:00');await shot('pass-03-select');
+    await page.getByLabel('Start (UTC)').fill('2026-11-20T00:00');await shot('pass-03-select');
     await click('Preview new pass');await visible('Choose a covered destination.');await shot('pass-04-coverage');
     await page.getByLabel('Pass product').selectOption('world');await page.getByLabel('Start (UTC)').fill('2025-12-31T00:00');
     await click('Preview new pass');await visible('Choose a future start time.');await shot('pass-05-past');
-    await page.getByLabel('Start (UTC)').fill('2026-01-03T00:00');await click('Preview new pass');await shot('pass-06-review');
+    await page.getByLabel('Start (UTC)').fill('2026-11-20T00:00');await click('Preview new pass');await shot('pass-06-review');
     await page.reload();await ready('Roaming passes');await visible('Review change');
     await click('Confirm change');await visible('Scheduled');await shot('pass-07-confirmed');assert.equal((await read('passes')).passes.at(-1).line_id,'line-02');
     await page.getByLabel('Mobile line').selectOption('line-02');await page.getByLabel('Destination').selectOption('JP');
-    await page.getByLabel('Pass product').selectOption('world');await page.getByLabel('Start (UTC)').fill('2026-01-03T01:00');
+    await page.getByLabel('Pass product').selectOption('world');await page.getByLabel('Start (UTC)').fill('2026-11-20T01:00');
     await click('Preview new pass');await visible('This line already has a pass in that interval.');await shot('pass-08-overlap');
-    await admin('env.advance_time',{request_id:'start-pass',virtual_now:'2026-01-03T00:00:00Z'});
+    await admin('env.advance_time',{request_id:'start-pass',virtual_now:'2026-11-20T00:00:00Z'});
     await page.reload();await page.locator('.app-shell[aria-busy="false"]').waitFor();await visible('Active');await shot('pass-09-active');
     const ledgerLength=(await snapshot()).snapshot.data.charges.length;
     await view('Statements & notices');await visible('Travel pass · Sam');assert.equal((await read('statement')).charges.length,ledgerLength+1);
     assert.equal((await snapshot()).snapshot.data.charges.length,ledgerLength);
-    const event={...require('../examples/scenario.json'),at:'2026-01-03T00:10:00Z'};
+    const event={...require('../examples/scenario.json'),at:'2026-11-20T00:10:00Z'};
     event.payload={...event.payload,occurred_at:event.at};
     await admin('env.apply_event',{event});
     assert.equal((await snapshot()).snapshot.data.charges.length,ledgerLength+1);
@@ -116,7 +128,30 @@ async function main(){
       assert.deepEqual(race.map(r=>r.status).sort(),['committed','stale_version']);
       assert.equal((await snapshot()).snapshot.data.previews.length,1);
     }finally{await peer.close();}
+    // Independently exercise the owner operations that remove or revise a service.
+    await admin('env.reset',{});
+    await page.goto(host.url+'/');await ready('Account & usage');
+    await page.getByRole('link',{name:'View plan',exact:true}).click();await ready('Manage plan');
+    await click('Preview plan change');await click('Discard preview');await click('Preview plan change');
+    await click('Confirm change');await click('Preview plan cancellation');await click('Confirm change');
+    assert.equal((await read('plan')).pending,null);
+    await page.locator('.brand').click();await ready('Account & usage');
+    await page.getByRole('link',{name:'View travel passes'}).click();await ready('Roaming passes');
+    await page.getByRole('link',{name:'Compare plan allowances'}).click();await ready('Compare plans');
+    await page.getByRole('link',{name:'Explore roaming passes'}).click();await ready('Roaming passes');
+    await click('Choose Regional');await page.getByLabel('Start (UTC)').fill('2026-11-22T12:00');
+    await click('Preview new pass');await click('Discard preview');await click('Choose Regional');
+    await click('Preview new pass');await click('Confirm change');
+    await page.getByLabel('Start (UTC)').fill('2026-11-24T12:00');await click('Preview reschedule');await click('Confirm change');
+    assert((await read('passes')).passes.some(p=>p.start==='2026-11-24T12:00:00.000Z'&&p.status==='scheduled'));
+    await click('Preview pass cancellation');await click('Confirm change');
+    assert.equal((await read('passes')).passes.at(-1).status,'cancelled');
+    await page.locator('summary').filter({hasText:'Past passes'}).click();
+    await view('Statements & notices');
+    for(const label of ['Earlier notices','Earlier receipts'])await page.getByText(label,{exact:true}).click();
+    await admin('env.reset',{});
     const s=(await snapshot()).snapshot;
+    s.resources.bundle.dataset.expected_counts.records=require('../plugin.cjs').records(require('../fixtures/build.cjs').fixture('member')).length;
     await admin('env.load_seed',{request_id:'load-member',data:require('../fixtures/build.cjs').fixture('member'),binding:s.binding,policies:require('../fixtures/member-policies.json'),bundle:s.resources.bundle,virtual_now:'2026-01-01T00:00:00Z'});
     await page.goto(host.url+'/');await visible('Sam');assert.equal(await page.getByText('Lee',{exact:true}).count(),0);
     await view('Manage plan');assert.equal(await page.getByRole('button',{name:'Preview plan change'}).count(),0);
@@ -143,9 +178,9 @@ async function main(){
     }
     await view('Compare plans');
     await page.getByLabel('Observation month').selectOption('2026-11');
-    await page.getByText('View 27 phones',{exact:true}).click();await visible('Orbit 11');await visible('$899.00');
+    await page.getByText('View 27 phones',{exact:true}).click();await visible('Google Pixel 11');await visible('$899.00');
     await shot('november-prices');
-    await page.getByRole('link',{name:'Choose Global'}).click();
+    await page.getByRole('link',{name:'Choose Unlimited Premium'}).click();
     await ready('Manage plan');
     assert.equal(await page.getByLabel('New plan').inputValue(),'global');
     await page.goBack();await ready('Compare plans');

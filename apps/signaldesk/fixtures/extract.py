@@ -37,7 +37,11 @@ def plans(html, soup, text):
         assert re.search(rf'\b{data}\s*GB', text)
         if hotspot:
             assert re.search(rf'\b{hotspot}\s*GB', text)
-        out[key] = dict(cents=[round(p*100) for p in row], data_gb=data, hotspot_gb=hotspot)
+        names = {'global': 'Unlimited Plus' if len(ids)==3 else 'Unlimited Premium',
+                 'family': 'Simply Unlimited' if len(ids)==3 else 'Unlimited Standard',
+                 'basic': 'Unlimited Essentials', 'metered': 'Flexible'}
+        assert names[key] in text
+        out[key] = dict(name=names[key], cents=[round(p*100) for p in row], data_gb=data, hotspot_gb=hotspot)
     assert '$10/GB' in text
     out['metered']['per_gb_cents'] = 1000
     return out
@@ -56,16 +60,6 @@ def rates(html, soup, text):
                 included_calls=['Canada', 'Mexico'], text_cents=0)
 
 
-def alias(label):
-    for pattern, series in [(r'Google Pixel ', 'Orbit '), (r'Samsung Galaxy ', 'Nova '),
-                            (r'motorola razr ', 'Flip '), (r'moto g stylus ', 'Pen '),
-                            (r'moto g ', 'Everyday ')]:
-        name = re.sub('^'+pattern, series, ' '.join(label.split()), flags=re.I)
-        if name != ' '.join(label.split()):
-            return name
-    raise ValueError('Unmapped product '+label)
-
-
 def walk(item):
     if isinstance(item, list):
         yield item
@@ -77,7 +71,7 @@ def phones(html, soup, text):
     cards = soup.select('fi-device-card[label]')
     if cards:
         # The legacy page kept its pricing response outside the archived document.
-        return {alias(c['label']): None for c in cards}
+        return {c['label'].strip(): None for c in cards}
     raw = html.split("AF_initDataCallback({key: 'ds:0'", 1)[1].split('data:', 1)[1]
     data = json.JSONDecoder().raw_decode(raw)[0]
     if data[0] is None:
@@ -86,7 +80,7 @@ def phones(html, soup, text):
                   if isinstance(item, str) and '<fi-device-card ' in item
                   for c in BeautifulSoup(item, 'lxml').select('fi-device-card[label]')]
         assert labels
-        return {alias(label): None for label in labels}
+        return {label.strip(): None for label in labels}
     names = {}
     for part in walk(data[0]):
         if len(part) < 13 or not isinstance(part[6], list):
@@ -96,7 +90,7 @@ def phones(html, soup, text):
         except (IndexError, TypeError):
             continue
         if isinstance(key, str) and key.startswith('fam_') and isinstance(label, str):
-            names[key] = alias(label)
+            names[key] = label.strip()
     amounts = {}
     for item in data[2]:
         key = item[0][1][1]

@@ -1,12 +1,12 @@
 'use strict';
 const {historicalAccount}=require('./usage-history.cjs');
-const baseline=require('./clock.json').initial_time;
-const cutoff={'near-limit':'2026-01-17T22:00:00Z','year-end':'2026-12-31T18:00:00Z'};
+const baseline=require('./january-clock.json').initial_time;
+const cutoff={'default':require('../registry.json').initial_time,'near-limit':'2026-01-17T22:00:00Z','year-end':'2026-12-31T18:00:00Z'};
 function fixture(variant='ordinary'){
   const data=historicalAccount(cutoff[variant]||baseline);
   const pass={id:'pass-seeded',line_id:'line-02',product_id:'world',destination:'JP',remaining_mb:5000,cancelled:false};
   switch(variant){
-    case 'ordinary':case 'near-limit':case 'year-end':break;
+    case 'default':case 'ordinary':case 'near-limit':case 'year-end':break;
     case 'pending':data.pending={id:'pending-seeded',plan_id:'basic',effective:'2026-02-01T00:00:00.000Z'};break;
     case 'scheduled':data.passes.push({...pass,start:'2026-01-03T00:00:00.000Z',end:'2026-01-10T00:00:00.000Z'});break;
     case 'active-expired':
@@ -18,6 +18,11 @@ function fixture(variant='ordinary'){
       }break;
     case 'member':data.role='member';data.actor_id='person-sam';break;
     default:throw Error('Unknown fixture '+variant);
+  }
+  if(['default','year-end'].includes(variant)){
+    data.catalogue=require('../src/catalog.cjs').seedCatalogue(data.settled_at);
+    data.accounts=[{id:data.account_id,owner_person_id:data.owner_person_id}];
+    data.pass_products=structuredClone(require('../src/catalog.cjs').products);
   }
   return data;
 }
