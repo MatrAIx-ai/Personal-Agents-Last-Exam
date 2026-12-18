@@ -1,0 +1,29 @@
+schema_version = "1.4"
+
+[task]
+name = "pale/school-voice"
+description = "Send one priority to the school for Evie."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "Australia/Sydney"
+proposal_url = "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/e4fb3ce3fe61e08049bdb4f046d6c892d9dc7019/proposals/task/school-voice.md"
+primary_domain = "Learning & research"
+secondary_domains = []
+provenance = "Original synthetic family, school and activity records"
+apps = ["mail", "files"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 8192
+
+[agent]
+timeout_sec = 3600.0
+
+[verifier]
+timeout_sec = 180.0
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }
