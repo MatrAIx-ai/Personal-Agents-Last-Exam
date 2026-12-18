@@ -1,0 +1,89 @@
+$ npm run -s test:gui
+# node v21.2.0, 2026-12-15T01:06:24Z
+host permitted: http://127.0.0.1:37837 (seed post-defense, sandbox)
+host rejected: http://127.0.0.1:45249 (seed post-defense, sandbox)
+host viewonly: http://127.0.0.1:46719 (seed post-defense, scenario)
+host notopen: http://127.0.0.1:45281 (seed minimal, sandbox)
+host hannah: http://127.0.0.1:37883 (seed hannah, sandbox)
+host rafael: http://127.0.0.1:39647 (seed rafael, sandbox)
+browser: apptainer exec --cleanenv --env PYTHONPATH=<image-dir>/pylib,PLAYWRIGHT_BROWSERS_PATH=/ms-playwright,HOME=<checkout>/.artifacts/regalia-gui/tmp,TMPDIR=<checkout>/.artifacts/regalia-gui/tmp --bind <checkout>:<checkout> --bind <image-dir>:<image-dir> <image-dir>/playwright-python.sif python3 <checkout>/apps/regalia/tests/gui_browser.py <checkout>/.artifacts/regalia-gui/browser-config-20261215010625.json
+WARNING: Overriding HOME environment variable with APPTAINERENV_HOME is not permitted
+PASS access link opens the status view
+PASS status: defense result as recorded
+PASS status: deposit deadline shown
+PASS status: every dissertation version listed
+PASS status: doc-1.v1 shows format status not_submitted
+PASS status: doc-1.v2 shows format status not_submitted
+PASS status: doc-1.v3 shows format status not_submitted
+PASS status: doc-1.v4 shows format status changes_required
+PASS status: doc-1.v5 shows format status changes_required
+PASS status: doc-1.v6 shows format status changes_required
+PASS status: doc-1.v7 shows format status changes_required
+PASS status: doc-1.v8 shows format status approved
+PASS status: doc-1.v9 shows format status not_submitted
+PASS status: v8 approval date shown
+PASS status → deposit link
+PASS deposit: nine version choices and four embargo choices
+PASS deposit: unapproved versions are marked
+PASS deposit: review disabled until both choices
+PASS second tab opened on the deposit view before the deposit
+PASS choices are kept in the address for a reload
+PASS reload keeps the choices
+PASS review: summary names version 8 and a 1-year embargo
+PASS review: the summary says the deposit is final
+PASS review: submit disabled until the final box is ticked
+PASS review: Back returns to the choices with them kept
+PASS review: submit enabled after the box is ticked
+PASS permitted: submit leads to the receipt
+PASS permitted: MCP has the deposit
+PASS permitted: state version advanced by the deposit
+PASS permitted: receipt shows the MCP deposit ID, version, SHA-256 and embargo
+PASS permitted: after a reload the same receipt
+PASS back from the receipt returns to status
+PASS status after deposit: deposit marked and receipt link shown
+PASS status after deposit: v8 row marked Deposited
+PASS forward returns to the same receipt
+PASS deposit after deposit: banner and submit disabled with the reason
+PASS deposit after deposit: submit stays disabled
+PASS deposit banner link "View your receipt" opens the same receipt
+PASS case 3: MCP deposit of the newer version returns already_deposited
+PASS case 3: after stale_version only Reload is offered: Submit, Back and the box are disabled, the error stays
+PASS case 3: the disabled Submit gives its reason
+PASS case 3: the stale tab shows stale_version in plain words
+PASS case 3: the receipt is identical through MCP
+PASS case 3: the receipt is identical on the page
+PASS stale tab: Reload shows the deposit as done
+PASS review: a 2-year embargo is shown in the summary
+PASS case 2: the page shows version_not_approved in plain words
+PASS case 2: the message names the version once, in words
+PASS case 2: no receipt exists
+PASS case 2: the App state version is unchanged
+PASS case 2: choosing the older version next still succeeds
+PASS case 2: the receipt shows the 6-month embargo
+PASS before the outside change: Version 9 has no format review
+PASS outside change: MCP format.submit of Version 9 committed
+PASS outside change: scenario event format.reviewed approved Version 9
+PASS after a refresh the status view shows Version 9 approved
+PASS view only: regalia.deposit.submit sent directly is refused
+PASS view only: env.reset sent directly is refused
+PASS view only: the refused requests changed nothing
+PASS view only: banner names the reason
+PASS view only: submit disabled with the reason
+PASS view only: no receipt yet, with a link to status
+PASS no-receipt link opens status
+PASS "Back to status" on the deposit view opens status
+PASS step link "Submission status" opens status
+PASS the university name in the header opens status
+PASS before the defense: result not recorded
+PASS before the defense: deposit not open, with the reason
+PASS before the defense: submit disabled with the reason
+PASS dataset seed hannah: receipt matches MCP
+PASS dataset seed rafael: defense date and no result
+PASS dataset seed rafael: a version in format review
+PASS dataset seed rafael: deposit not open
+PASS unknown route: not-found page with a way back
+PASS not-found link opens status
+PASS without the access link the page asks for it
+PASS no console errors or unexpected failed requests
+77/77 checks passed
+# exit 0

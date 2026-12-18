@@ -1,0 +1,55 @@
+{
+  "versions": {
+    "regalia": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "regalia_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-15T01:06:12.207Z",
+  "case": "2-rejected-grant",
+  "title": "The publisher has no grant for the student's mailbox",
+  "passed": true,
+  "checks": [
+    "router.publish returns a rejection",
+    "the rejection does not halt the run and names no event",
+    "Mail records are unchanged",
+    "Mail received no event",
+    "the inbox still holds only the seeded message",
+    "Regalia's state stands: cp-1 approved, the notice recorded"
+  ],
+  "observed": {
+    "run_id": "rg-mail-no-grant",
+    "router_config": "examples/mail-workflow/router-config.other-grant.json",
+    "granted_recipients": [
+      {
+        "app_id": "mail",
+        "account_id": "mail-maya",
+        "channel": "channel.email"
+      }
+    ],
+    "notice_id": "regalia-402ce0be764d8ca6056afc248dc46427",
+    "receipt": {
+      "received_at": "2026-12-15T01:06:03.532Z",
+      "status": "rejected",
+      "code": "recipient_not_authorized"
+    },
+    "mail_messages_before": [
+      "welcome"
+    ],
+    "mail_messages_after": [
+      "welcome"
+    ],
+    "regalia_proposal": {
+      "proposal_id": "cp-1",
+      "status": "approved",
+      "decided_at": "2027-02-15T14:00:00-06:00",
+      "responses": 3
+    },
+    "regalia_notices_total": 2
+  }
+}

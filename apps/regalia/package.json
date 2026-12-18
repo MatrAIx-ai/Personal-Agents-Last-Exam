@@ -1,0 +1,30 @@
+{
+  "name": "@pale/app-regalia",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/business.test.cjs tests/rules.test.cjs tests/runtime.test.cjs",
+    "test:business": "node --test tests/business.test.cjs tests/rules.test.cjs",
+    "test:runtime": "node --test tests/runtime.test.cjs",
+    "test:all": "node --test tests/business.test.cjs tests/rules.test.cjs tests/runtime.test.cjs tests/mail-workflow.test.cjs tests/dataset.test.cjs",
+    "example": "node examples/run.cjs",
+    "contracts": "node scripts/generate-contracts.cjs",
+    "contracts:check": "node scripts/generate-contracts.cjs --check",
+    "fixtures": "node scripts/generate-fixtures.cjs",
+    "fixtures:check": "node scripts/generate-fixtures.cjs --check",
+    "test:mail": "node --test tests/mail-workflow.test.cjs",
+    "example:mail": "node examples/mail-workflow/run.cjs",
+    "evidence:mail": "node examples/mail-workflow/run.cjs --evidence evidence/mail-workflow",
+    "test:dataset": "node --test tests/dataset.test.cjs",
+    "dataset": "node scripts/generate-dataset.cjs",
+    "dataset:check": "node scripts/generate-dataset.cjs --check",
+    "dataset:report": "node scripts/dataset-report.cjs --write",
+    "dataset:report:check": "node scripts/dataset-report.cjs --check",
+    "gui": "node scripts/gui-host.cjs",
+    "test:gui": "node tests/gui-browser.cjs"
+  }
+}

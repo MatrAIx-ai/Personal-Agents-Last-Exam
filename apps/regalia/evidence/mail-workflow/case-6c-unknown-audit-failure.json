@@ -1,0 +1,95 @@
+{
+  "versions": {
+    "regalia": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "regalia_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-15T01:06:12.207Z",
+  "case": "6c-unknown-audit-failure",
+  "title": "Real stdio router: Mail commits, the router cannot write its receipt log: unknown result, run stopped",
+  "passed": true,
+  "checks": [
+    "router.publish returns unknown and stops the run",
+    "the unknown result keeps the attempted event ID",
+    "Mail's event status for the attempted event is committed",
+    "inspection concludes that Mail committed",
+    "Mail is NOT unchanged: one more message than before",
+    "the router is halted and the script's extra publish is not delivered",
+    "Mail holds the notice exactly once",
+    "router.halted.json records the stop",
+    "the host logic refuses any further action in the halted run",
+    "Regalia's state stands"
+  ],
+  "observed": {
+    "run_id": "rg-mail-audit-failure",
+    "mechanism": "unmodified router service over MCP stdio; <state>/<run>/messaging.receipts.jsonl replaced by a directory before the publish",
+    "notice_id": "regalia-402ce0be764d8ca6056afc248dc46427",
+    "receipt": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "rg-mail-audit-failure",
+      "stop_run": true,
+      "received_at": "2026-12-15T01:06:10.654Z",
+      "event_id": "router-89cb6ba7ad5792f5b4e1b21a2f71e696"
+    },
+    "inspection": {
+      "attempted_event_id": "router-89cb6ba7ad5792f5b4e1b21a2f71e696",
+      "event_status_queried": true,
+      "receiver_event_status": {
+        "status": "committed",
+        "event_id": "router-89cb6ba7ad5792f5b4e1b21a2f71e696",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "trace": {
+          "run_id": "rg-mail-audit-failure",
+          "app_id": "mail",
+          "event_id": "router-89cb6ba7ad5792f5b4e1b21a2f71e696",
+          "cloud_event": {
+            "source": "urn:pale:app:regalia:account:regalia-wen",
+            "id": "regalia-402ce0be764d8ca6056afc248dc46427",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2027-02-15T14:00:00-06:00"
+          },
+          "received_at": "2026-12-15T01:06:10.662Z",
+          "virtual_received_at": "2027-02-15T14:00:00-06:00",
+          "applied_at": "2027-02-15T14:00:00-06:00",
+          "processed_at": "2026-12-15T01:06:10.664Z"
+        }
+      },
+      "mail_records_for_notice": [
+        {
+          "id": "router-89cb6ba7ad5792f5b4e1b21a2f71e696",
+          "thread_id": "regalia-402ce0be764d8ca6056afc248dc46427",
+          "account_id": "mail-wen",
+          "from": "regalia@pale.example",
+          "to": [
+            "wen.zhao@mail.example"
+          ],
+          "subject": "Your committee is approved",
+          "body": "The Graduate Office approved your committee: Rachel Hale (chair), Grace Lin, Omar Haddad, Ada Okafor (external).",
+          "received_at": "2027-02-15T14:00:00-06:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        }
+      ],
+      "receiver_committed": true
+    },
+    "later_publish": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "rg-mail-audit-failure",
+      "stop_run": true,
+      "received_at": "2026-12-15T01:06:10.827Z"
+    },
+    "later_publish_note": "Not part of the host logic: an extra router.publish made by the script after the halt."
+  }
+}

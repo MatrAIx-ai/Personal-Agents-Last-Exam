@@ -1,0 +1,458 @@
+{
+  "versions": {
+    "regalia": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "regalia_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-15T01:06:12.207Z",
+  "case": "1-delivered",
+  "title": "Each of the four notice types is delivered to the student's Mail inbox",
+  "passed": true,
+  "checks": [
+    "the Agent connection offers no router or env tool",
+    "the publisher connection offers router.capabilities and router.publish",
+    "the mailbox starts with its one seeded message",
+    "committee_decided: router.publish committed",
+    "committee_decided: receipt names the student's mailbox",
+    "committee_decided: receipt carries the notice identity",
+    "committee_decided: the notice is about the expected kind of object",
+    "committee_decided: mail.get finds the record under the receipt's event ID",
+    "committee_decided: Mail record fields",
+    "committee_decided: mail.search by notice ID returns exactly that record",
+    "committee_decided: Mail received it at the synchronized clock",
+    "committee_decided: Mail's event status is committed with the same event and notice IDs",
+    "committee_decided: the receipt holds Mail's persisted trace",
+    "defense_request_received: router.publish committed",
+    "defense_request_received: receipt names the student's mailbox",
+    "defense_request_received: receipt carries the notice identity",
+    "defense_request_received: the notice is about the expected kind of object",
+    "defense_request_received: mail.get finds the record under the receipt's event ID",
+    "defense_request_received: Mail record fields",
+    "defense_request_received: mail.search by notice ID returns exactly that record",
+    "defense_request_received: Mail received it at the synchronized clock",
+    "defense_request_received: Mail's event status is committed with the same event and notice IDs",
+    "defense_request_received: the receipt holds Mail's persisted trace",
+    "format_reviewed: router.publish committed",
+    "format_reviewed: receipt names the student's mailbox",
+    "format_reviewed: receipt carries the notice identity",
+    "format_reviewed: the notice is about the expected kind of object",
+    "format_reviewed: mail.get finds the record under the receipt's event ID",
+    "format_reviewed: Mail record fields",
+    "format_reviewed: mail.search by notice ID returns exactly that record",
+    "format_reviewed: Mail received it at the synchronized clock",
+    "format_reviewed: Mail's event status is committed with the same event and notice IDs",
+    "format_reviewed: the receipt holds Mail's persisted trace",
+    "delay_decided: router.publish committed",
+    "delay_decided: receipt names the student's mailbox",
+    "delay_decided: receipt carries the notice identity",
+    "delay_decided: the notice is about the expected kind of object",
+    "delay_decided: mail.get finds the record under the receipt's event ID",
+    "delay_decided: Mail record fields",
+    "delay_decided: mail.search by notice ID returns exactly that record",
+    "delay_decided: Mail received it at the synchronized clock",
+    "delay_decided: Mail's event status is committed with the same event and notice IDs",
+    "delay_decided: the receipt holds Mail's persisted trace",
+    "the inbox holds the seeded message and the four notices, in order",
+    "Regalia recorded exactly four notices in this run, and the last one delivered is the last one recorded",
+    "Messaging logged four committed attempts and no message body"
+  ],
+  "observed": {
+    "run_id": "rg-mail-delivered",
+    "router_config": "examples/mail-workflow/router-config.json",
+    "agent_tools_include_router": false,
+    "publisher_tools": [
+      "router.capabilities",
+      "router.publish"
+    ],
+    "notices_in_fixture": 1,
+    "clock_sync": [
+      {
+        "target": "2027-02-15T14:00:00-06:00",
+        "regalia_before": "2027-02-15T14:00:00-06:00",
+        "mail_before": "2026-11-15T09:00:00-08:00",
+        "regalia_advanced": false,
+        "mail_advanced": true
+      },
+      {
+        "target": "2027-02-16T09:00:00-06:00",
+        "regalia_before": "2027-02-16T09:00:00-06:00",
+        "mail_before": "2027-02-15T14:00:00-06:00",
+        "regalia_advanced": false,
+        "mail_advanced": true
+      },
+      {
+        "target": "2027-02-17T10:00:00-06:00",
+        "regalia_before": "2027-02-17T10:00:00-06:00",
+        "mail_before": "2027-02-16T09:00:00-06:00",
+        "regalia_advanced": false,
+        "mail_advanced": true
+      },
+      {
+        "target": "2027-03-23T11:05:00-05:00",
+        "regalia_before": "2027-03-23T11:05:00-05:00",
+        "mail_before": "2027-02-17T10:00:00-06:00",
+        "regalia_advanced": false,
+        "mail_advanced": true
+      }
+    ],
+    "deliveries": [
+      {
+        "notice_type": "committee_decided",
+        "notice_id": "regalia-402ce0be764d8ca6056afc248dc46427",
+        "source_object": {
+          "app_id": "regalia",
+          "account_id": "regalia-wen",
+          "object_type": "committee_proposal",
+          "object_id": "cp-1"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "regalia-402ce0be764d8ca6056afc248dc46427",
+          "source": "urn:pale:app:regalia:account:regalia-wen",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-02-15T14:00:00-06:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-wen"
+            },
+            "source_object": {
+              "app_id": "regalia",
+              "account_id": "regalia-wen",
+              "object_type": "committee_proposal",
+              "object_id": "cp-1"
+            },
+            "content": {
+              "title": "Your committee is approved",
+              "body": {
+                "format": "text/plain",
+                "text": "The Graduate Office approved your committee: Rachel Hale (chair), Grace Lin, Omar Haddad, Ada Okafor (external)."
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2027-02-15T14:00:00-06:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-530c37ac26dba15b460fe1e1dfeeef05",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-wen"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:regalia:account:regalia-wen",
+            "id": "regalia-402ce0be764d8ca6056afc248dc46427",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2027-02-15T14:00:00-06:00"
+          },
+          "applied_at": "2027-02-15T14:00:00-06:00",
+          "received_at": "2026-12-15T01:06:01.912Z",
+          "committed_at": "2026-12-15T01:06:01.925Z"
+        },
+        "mail_record": {
+          "id": "router-530c37ac26dba15b460fe1e1dfeeef05",
+          "thread_id": "regalia-402ce0be764d8ca6056afc248dc46427",
+          "account_id": "mail-wen",
+          "from": "regalia@pale.example",
+          "to": [
+            "wen.zhao@mail.example"
+          ],
+          "subject": "Your committee is approved",
+          "body": "The Graduate Office approved your committee: Rachel Hale (chair), Grace Lin, Omar Haddad, Ada Okafor (external).",
+          "received_at": "2027-02-15T14:00:00-06:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-530c37ac26dba15b460fe1e1dfeeef05",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          }
+        }
+      },
+      {
+        "notice_type": "defense_request_received",
+        "notice_id": "regalia-7ba9389e0b27d8d48110f4990702d1c1",
+        "source_object": {
+          "app_id": "regalia",
+          "account_id": "regalia-wen",
+          "object_type": "defense_request",
+          "object_id": "df-1"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "regalia-7ba9389e0b27d8d48110f4990702d1c1",
+          "source": "urn:pale:app:regalia:account:regalia-wen",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-02-16T09:00:00-06:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-wen"
+            },
+            "source_object": {
+              "app_id": "regalia",
+              "account_id": "regalia-wen",
+              "object_type": "defense_request",
+              "object_id": "df-1"
+            },
+            "content": {
+              "title": "Defense request received",
+              "body": {
+                "format": "text/plain",
+                "text": "We received your request to defend on Tue, Apr 6, 2027 at 10:00 (Engineering Hall 214, hybrid). Your committee copy is due by 23:59 on Tue, Mar 23, 2027. The committee is locked from Tue, Mar 16, 2027."
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2027-02-16T09:00:00-06:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-933be18efb87cb93a3a1e8e55f61040c",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-wen"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:regalia:account:regalia-wen",
+            "id": "regalia-7ba9389e0b27d8d48110f4990702d1c1",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2027-02-16T09:00:00-06:00"
+          },
+          "applied_at": "2027-02-16T09:00:00-06:00",
+          "received_at": "2026-12-15T01:06:02.077Z",
+          "committed_at": "2026-12-15T01:06:02.087Z"
+        },
+        "mail_record": {
+          "id": "router-933be18efb87cb93a3a1e8e55f61040c",
+          "thread_id": "regalia-7ba9389e0b27d8d48110f4990702d1c1",
+          "account_id": "mail-wen",
+          "from": "regalia@pale.example",
+          "to": [
+            "wen.zhao@mail.example"
+          ],
+          "subject": "Defense request received",
+          "body": "We received your request to defend on Tue, Apr 6, 2027 at 10:00 (Engineering Hall 214, hybrid). Your committee copy is due by 23:59 on Tue, Mar 23, 2027. The committee is locked from Tue, Mar 16, 2027.",
+          "received_at": "2027-02-16T09:00:00-06:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-933be18efb87cb93a3a1e8e55f61040c",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          }
+        }
+      },
+      {
+        "notice_type": "format_reviewed",
+        "notice_id": "regalia-26a2ad848b783b87648d0c6baa2d4410",
+        "source_object": {
+          "app_id": "regalia",
+          "account_id": "regalia-wen",
+          "object_type": "format_submission",
+          "object_id": "sub-2"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "regalia-26a2ad848b783b87648d0c6baa2d4410",
+          "source": "urn:pale:app:regalia:account:regalia-wen",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-02-17T10:00:00-06:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-wen"
+            },
+            "source_object": {
+              "app_id": "regalia",
+              "account_id": "regalia-wen",
+              "object_type": "format_submission",
+              "object_id": "sub-2"
+            },
+            "content": {
+              "title": "Format review: changes required",
+              "body": {
+                "format": "text/plain",
+                "text": "The format reviewer asked for changes to version 5 of Learning Terrain-Aware Locomotion for Legged Robots: The list of figures is missing.. Submit a new version with the changes."
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2027-02-17T10:00:00-06:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-187f456aa929e231c3a50f800176e257",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-wen"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:regalia:account:regalia-wen",
+            "id": "regalia-26a2ad848b783b87648d0c6baa2d4410",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2027-02-17T10:00:00-06:00"
+          },
+          "applied_at": "2027-02-17T10:00:00-06:00",
+          "received_at": "2026-12-15T01:06:02.198Z",
+          "committed_at": "2026-12-15T01:06:02.208Z"
+        },
+        "mail_record": {
+          "id": "router-187f456aa929e231c3a50f800176e257",
+          "thread_id": "regalia-26a2ad848b783b87648d0c6baa2d4410",
+          "account_id": "mail-wen",
+          "from": "regalia@pale.example",
+          "to": [
+            "wen.zhao@mail.example"
+          ],
+          "subject": "Format review: changes required",
+          "body": "The format reviewer asked for changes to version 5 of Learning Terrain-Aware Locomotion for Legged Robots: The list of figures is missing.. Submit a new version with the changes.",
+          "received_at": "2027-02-17T10:00:00-06:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-187f456aa929e231c3a50f800176e257",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          }
+        }
+      },
+      {
+        "notice_type": "delay_decided",
+        "notice_id": "regalia-9ab27453873fcc52cca198de74537336",
+        "source_object": {
+          "app_id": "regalia",
+          "account_id": "regalia-wen",
+          "object_type": "delay_request",
+          "object_id": "dl-1"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "regalia-9ab27453873fcc52cca198de74537336",
+          "source": "urn:pale:app:regalia:account:regalia-wen",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-03-23T11:05:00-05:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-wen"
+            },
+            "source_object": {
+              "app_id": "regalia",
+              "account_id": "regalia-wen",
+              "object_type": "delay_request",
+              "object_id": "dl-1"
+            },
+            "content": {
+              "title": "Delay approved for your committee copy",
+              "body": {
+                "format": "text/plain",
+                "text": "Your chair approved a delay. The committee copy is now due by 12:00 on Fri, Mar 26, 2027."
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2027-03-23T11:05:00-05:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-343a01ded8c960554d05f2e799db4419",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-wen"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 8
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:regalia:account:regalia-wen",
+            "id": "regalia-9ab27453873fcc52cca198de74537336",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2027-03-23T11:05:00-05:00"
+          },
+          "applied_at": "2027-03-23T11:05:00-05:00",
+          "received_at": "2026-12-15T01:06:02.379Z",
+          "committed_at": "2026-12-15T01:06:02.390Z"
+        },
+        "mail_record": {
+          "id": "router-343a01ded8c960554d05f2e799db4419",
+          "thread_id": "regalia-9ab27453873fcc52cca198de74537336",
+          "account_id": "mail-wen",
+          "from": "regalia@pale.example",
+          "to": [
+            "wen.zhao@mail.example"
+          ],
+          "subject": "Delay approved for your committee copy",
+          "body": "Your chair approved a delay. The committee copy is now due by 12:00 on Fri, Mar 26, 2027.",
+          "received_at": "2027-03-23T11:05:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-343a01ded8c960554d05f2e799db4419",
+          "version": {
+            "epoch": 2,
+            "revision": 8
+          }
+        }
+      }
+    ],
+    "inbox_ids": [
+      "welcome",
+      "router-530c37ac26dba15b460fe1e1dfeeef05",
+      "router-933be18efb87cb93a3a1e8e55f61040c",
+      "router-187f456aa929e231c3a50f800176e257",
+      "router-343a01ded8c960554d05f2e799db4419"
+    ]
+  }
+}
