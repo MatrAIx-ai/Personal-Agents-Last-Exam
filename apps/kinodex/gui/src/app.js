@@ -311,9 +311,7 @@ const CSS2 = `
 .person-hero{display:flex;align-items:center;gap:20px}
 .person-hero .face{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:750;font-size:36px;flex-shrink:0}
 .face.photo{overflow:hidden;padding:0}.face.photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
-.face.silhouette{position:relative;overflow:hidden;padding:0}
-.face.silhouette::before{content:"";position:absolute;left:50%;top:20%;width:36%;height:36%;transform:translateX(-50%);border-radius:50%;background:#a9a7dc}
-.face.silhouette::after{content:"";position:absolute;left:50%;bottom:-22%;width:74%;height:50%;transform:translateX(-50%);border-radius:50% 50% 0 0/62% 62% 0 0;background:#a9a7dc}
+.face.silhouette{overflow:hidden;padding:0}.face.silhouette svg{display:block;width:100%;height:100%;fill:#a9a7dc}
 .result{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;padding:18px;border-bottom:1px solid var(--line)}
 .result:last-child{border-bottom:0}
 .result h3{font-size:19px;font-weight:700}.result h3 a{color:var(--ink);text-decoration:none}
@@ -601,11 +599,25 @@ async function loadPictures() {
   try { const res = await fetch('/img/index.json'); if (res.ok) {const j = await res.json(); pictures = j.titles || {}; portraits = j.people || {};} } catch { pictures = {}; portraits = {}; }
 }
 const caption = id => pictures[id] ? pictures[id][1].replace(/ \(photograph\)$/, '') : '';
-// A person's portrait when Kinodex has one, otherwise a neutral silhouette.
+// Kinodex's own neutral silhouette, drawn here as an inline SVG (a head and shoulders in the page's indigo): a person
+// without a licensed portrait shows it, never initials (round of 2026-12-18). An inline SVG is part of the page, not a
+// picture it loads.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function silhouette() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  for (const [k, v] of [['viewBox', '0 0 100 100'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(k, v);
+  for (const [tag, attrs] of [['circle', {cx: 50, cy: 38, r: 18}], ['ellipse', {cx: 50, cy: 97, rx: 37, ry: 25}]]) {
+    const shape = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) shape.setAttribute(k, String(v));
+    svg.append(shape);
+  }
+  return svg;
+}
+// A person's portrait when Kinodex has one, otherwise the silhouette.
 const face = (personId, name) => portraits[personId]
   ? el('span', {class: 'face photo'}, el('img', {src: '/img/' + portraits[personId][0], alt: portraits[personId][1], width: 360, height: 540, loading: 'lazy', decoding: 'async'}))
-  // No licensed portrait: Kinodex's own neutral silhouette (CSS), named for assistive tools, never initials (round of 2026-12-18).
-  : el('span', {class: 'face silhouette', role: 'img', 'aria-label': name || 'No photograph', 'data-silhouette': ''});
+  // No licensed portrait: the silhouette, named for assistive tools with the person's name.
+  : el('span', {class: 'face silhouette', role: 'img', 'aria-label': name || 'No photograph', 'data-silhouette': ''}, silhouette());
 const poster = (t, size = 'sm') => {
   const pic = pictures[t.title_id];
   return el('span', {class: 'poster ' + size, 'data-poster': t.title_id},
@@ -676,7 +688,7 @@ const MESSAGES = {
   busy_write: 'Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session has expired. Reload the page to continue.',
   access_link: 'Your session has ended. Open Kinodex again from your link.',
-  not_available: 'That action is not available in this run.',
+  not_available: 'That action isn\'t available here.',
   http: 'Kinodex could not answer that request. Try again in a moment.',
   refused: 'Kinodex could not do that just now. Try again in a moment.',
   sync_failed: 'Kinodex could not check this page for changes. It checks again every few seconds.',

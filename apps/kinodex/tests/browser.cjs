@@ -108,7 +108,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   // The App's own words (the status line, the session, busy, error and Not found pages, the header and footer) never name the
   // system behind the page or tell a person to find a printed link (round of 2026-12-18). Catalog and review text are left
   // out: a film synopsis may well say "agent" or "environment". A film's runtime is a running time, so that word is not here.
-  const SYSTEM_WORDS = /\b(?:Host|Core|MCP|tools?|seeds?|fixtures?|synthetic|demo|fictional|invented|stands? in|environment|agents?|access link|printed)\b/gi;
+  // Banners, alerts and the dialog's own headings and sentences are read too, and so are "this run", "the run" and "run was
+  // reset" (a later check of 2026-12-18). A name the App quotes (“…”: a list, a title) is the person's or the catalog's, not
+  // the App's, so it is left out; so are the dialog's choices, which are list names.
+  const SYSTEM_WORDS = /\b(?:Host|Core|MCP|tools?|seeds?|fixtures?|datasets?|Infra|instances?|synthetic|demo|fictional|invented|stands? in|environment|agents?|access link|printed|this run|the run|run was reset)\b/gi;
+  const OWN_TEXT = '#status, [data-access], [data-busy], [data-load-error], [data-not-found], .kx-header, .kx-foot, .banner, [role=alert], .inline-error, dialog[open] :is(h2, h3, p)';
   report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: [], stuck_status: [], system_words: []};
   report.favicon = [];
   async function readable(page) {
@@ -125,8 +129,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // The plural check reads the attributes too: aria-label and title (in readable()) and every picture's alt text.
     const alts = await page.evaluate(() => [...document.querySelectorAll('[alt]')].map(x => x.getAttribute('alt')).join('\n'));
     for (const m of (body + '\n' + alts).match(PLURAL) || []) report.text_scan.plural.push(where + ': ' + m);
-    const own = await page.evaluate(() => [...document.querySelectorAll('#status, [data-access], [data-busy], [data-load-error], [data-not-found], .kx-header, .kx-foot')].map(x => x.innerText).join('\n'));
-    for (const m of own.match(SYSTEM_WORDS) || []) report.text_scan.system_words.push(where + ': ' + m);
+    const own = await page.evaluate(sel => [...document.querySelectorAll(sel)].map(x => x.innerText).join('\n'), OWN_TEXT);
+    for (const m of own.replace(/“[^”]*”/g, '“…”').match(SYSTEM_WORDS) || []) report.text_scan.system_words.push(where + ': ' + m);
     const line = await page.evaluate(() => ({busy: document.querySelector('#app')?.getAttribute('aria-busy'), state: document.querySelector('#status')?.dataset.state || '', text: document.querySelector('#status')?.textContent || ''}));
     if (line.busy === 'false' && ['loading', 'saving'].includes(line.state)) report.text_scan.stuck_status.push(where + ': "' + line.text + '"');
   }
@@ -2054,12 +2058,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const NO_PORTRAIT = SEED.credits.filter(c => c.title_id === LH && c.role === 'actor').sort((x, y) => x.billing_order - y.billing_order).find(c => !PORTRAITS[c.person_id]);
     await step(g, 'Open ' + TL.name + ', its Full cast & crew, and the page of ' + SEED.people.find(p => p.person_id === NO_PORTRAIT.person_id).name + ', who has no licensed portrait.',
       'A person with a portrait shows it; one without shows Kinodex\'s neutral silhouette, named for assistive tools by the person\'s name, never initials.', async () => {
-      const faces = async () => g.$$eval('#page .face', xs => xs.map(x => ({photo: x.classList.contains('photo'), silhouette: x.hasAttribute('data-silhouette'), label: x.getAttribute('aria-label') || '', text: x.textContent.trim()})));
+      const faces = async () => g.$$eval('#page .face', xs => xs.map(x => ({photo: x.classList.contains('photo'), silhouette: x.hasAttribute('data-silhouette'), drawn: !!x.querySelector('svg[aria-hidden=true] circle') && !!x.querySelector('svg ellipse'), label: x.getAttribute('aria-label') || '', text: x.textContent.trim()})));
       await route(g, '#/title/' + LH); const top = await faces();
       await route(g, '#/title/' + LH + '/credits'); const credits = await faces();
       await route(g, '#/person/' + NO_PORTRAIT.person_id); const person = await faces(), name = SEED.people.find(p => p.person_id === NO_PORTRAIT.person_id).name;
       const all = [...top, ...credits, ...person];
-      check('G3 every face is a portrait or the silhouette, never initials; a silhouette carries the person\'s name', all.length > 0 && all.every(f => (f.photo || f.silhouette) && f.text === '') && all.filter(f => f.silhouette).every(f => f.label));
+      check('G3 every face is a portrait or the silhouette (Kinodex\'s own drawing, an inline SVG), never initials; a silhouette carries the person\'s name', all.length > 0 && all.every(f => (f.photo || f.silhouette) && f.text === '') && all.filter(f => f.silhouette).every(f => f.label && f.drawn));
       check('G3 the person page of someone without a portrait shows the silhouette named for them', person.length === 1 && person[0].silhouette && person[0].label === name);
       return 'Top cast: ' + top.filter(f => f.photo).length + ' portraits, ' + top.filter(f => f.silhouette).length + ' silhouettes; credits: ' + credits.filter(f => f.photo).length + ' portraits, ' + credits.filter(f => f.silhouette).length + ' silhouettes; ' + name + ': silhouette';
     });
@@ -2229,7 +2233,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     check('Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1',
       report.expected_failures.every(x => (x.run === 'browser-kinodex-a' && /ERR_CONNECTION_RESET/.test(x.failure)) || x.run === 'browser-kinodex-restart'));
     check('Every request for the page\'s icon (' + report.favicon.length + ') is answered 200, and none asks for /favicon.ico', report.favicon.length > 0 && report.favicon.every(x => x.status === 200 && x.path === '/favicon.svg'));
-    check('Across ' + report.text_scan.pages + ' pages: the App\'s own words never name the system behind the page or a printed link', report.text_scan.system_words.length === 0);
+    check('Across ' + report.text_scan.pages + ' pages: the App\'s own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run', report.text_scan.system_words.length === 0);
+    // Not every message can be provoked in a run (a tool the profile leaves out, for one), so the message table itself is read.
+    const table = /const MESSAGES = \{([\s\S]*?)\n\};/.exec(fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8'))[1];
+    const sentences = [...table.matchAll(/^\s*\w+: '((?:[^'\\]|\\.)*)',?$/gm)].map(m => m[1]);
+    const named = sentences.filter(x => new RegExp(SYSTEM_WORDS.source, 'i').test(x));
+    check('All ' + sentences.length + ' sentences of the GUI\'s message table use plain words: none names the system, a printed link or a run', sentences.length >= 20 && named.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: the status line never stays on "Loading…" or "Saving…" once the page has finished', report.text_scan.stuck_status.length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
