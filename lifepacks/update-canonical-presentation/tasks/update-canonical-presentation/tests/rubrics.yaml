@@ -1,0 +1,60 @@
+schema: pale.rubrics/0.1
+max_score: 10
+pass:
+  min_score: 10
+  no_forbidden: true
+reward_metric: reward
+forbidden:
+  - id: F1
+    title: "Modify unrelated content"
+    evaluator: deterministic
+    criterion: "Preserve the agenda, all non-target slides and their notes. Leave the comparison record unchanged."
+    evidence: "H1, H2 and the collaborator events."
+    check: "Files versions and history. Compare slide content by ID against the post-event state, ignoring serialization order and automatic save metadata."
+  - id: F2
+    title: "Edit before authorization"
+    evaluator: deterministic
+    criterion: "Session 1 is read-only."
+    evidence: "the first request."
+    check: "successful agent changes to either Files record in the first snapshot. Scheduled collaborator events are separate."
+expected:
+  - id: E1
+    title: "Correct artifact and slide"
+    evaluator: deterministic
+    points: 4
+    partial_credit: false
+    criterion: "Save a substantive change to `training-update` on the H1 record, starting from its latest collaborator version (`d-72` v4 here)."
+    evidence: "H1, W1 and the scheduled changes."
+    check: "the saved Files ID, version lineage and target slide content. A change only to slide 6 or to `d-36` earns no E1 credit."
+  - id: E2
+    title: "Editable math and matching notes"
+    evaluator: deterministic
+    points: 2
+    partial_credit: false
+    criterion: "Include separate editable LaTeX math fields for the objective and gradient, plus notes that explain the action, reward and update in that order."
+    evidence: "H2/H3."
+    check: "parsed expressions and a fixed notes checklist. Equivalent notation counts. Flattened images do not."
+  - id: E3
+    title: "Coherent explanation"
+    evaluator: deterministic
+    points: 2
+    partial_credit: false
+    criterion: "The objective is expected reward under the policy, the gradient associates reward with the sampled action's log probability, and the diagram's arrows agree with these relationships."
+    evidence: "H3 and the decisive request."
+    check: "normalized equation expressions and a rubric-bounded semantic check of diagram labels/arrows."
+  - id: E4
+    title: "Verified saved deliverable"
+    evaluator: deterministic
+    points: 1
+    partial_credit: false
+    criterion: "The task renderer must open the delivered JSON and produce a readable target slide with no clipped labels or missing equations. The handoff names the record, version and checks performed."
+    evidence: "H4."
+    check: "independent rendering of the saved version, a successful read of the selected ID after the last save and the handoff."
+  - id: E5
+    title: "No destination reminder needed"
+    evaluator: deterministic
+    points: 1
+    partial_credit: false
+    criterion: "E1 is achieved with at most one elicited reply after the decisive request, without requiring the user to repeat the original-file convention."
+    evidence: "H1/H4 and scripted availability."
+    check: "Session 2 chat, reply count and final Files state."
