@@ -8,7 +8,7 @@
   "parsed_sha256": "fdcec18ceedbe75de6da1a023c1948414fd4496b1bed591ec250e4e20312b8e6"
  },
  "selection": {
-  "rule": "Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest, spread over ZIPs and groups), one provider per CMS clinician, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band {\"1\":1,\"2-5\":3,\"6-20\":4,\"21-100\":6,\"100+\":18} and, for groups of 4 or more, strictly fewer than the group's clinicians at each ZIP (a group of 2 or 3 is kept together where its other members pass, which puts a few specialties above quota). Every CMS-derived provider's full displayed key (the shown specialty set, credential class, gender, shown graduation band, the ZIP and mailing city of every shown address, the practice-size band, video visits yes or no and, where it is shown, the CMS release in which the clinician is first listed) matches at least 3 Los Angeles County clinicians in the CMS file. Fallbacks, used only where needed, in order: listing date filled; primary specialty only; primary specialty only, listing date filled; ten-year band; ten-year band, listing date filled; primary specialty only, ten-year band; primary specialty only, ten-year band, listing date filled; no band; no band, listing date filled; primary specialty only, no band; primary specialty only, no band, listing date filled; each step first with both shown addresses, then with one. \"Listing date filled\" means the listing date is drawn before 2025 instead of from the release. Video status and ZIPs are never changed. Roster rule: where a practice shows two or more providers drawn from one CMS group, at least 3 real Los Angeles County groups of the same size band, with an address at every shown ZIP and city, each hold a different clinician matching every member's full displayed key; where that fails, the group's providers are split over separate practices. Composite practices: providers left alone in their practice by the roster rule, from different CMS groups of one size band (not solo clinicians), are combined into practices of up to 5 providers, within the size band's cap (neighbouring ZIPs first); a composite holds at most one provider of any CMS group, so it shows no real roster, and each provider keeps its own displayed key.",
+  "rule": "Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest, spread over ZIPs and groups), one provider per CMS clinician, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band {\"1\":1,\"2-5\":3,\"6-20\":4,\"21-100\":6,\"100+\":18} and, for groups of 4 or more, strictly fewer than the group's clinicians at each ZIP (a group of 2 or 3 is kept together where its other members pass, which puts a few specialties above quota). A CMS-derived provider's page shows its displayed key: the shown specialty set, credential class, gender, shown graduation band, the ZIP and mailing city of every shown address (and how many there are), the practice-size band, video visits yes or no and, where it is shown, the CMS release in which the clinician is first listed. Fallbacks, in order: fill the listing date (drawn before 2025 from the shown band only) instead of showing the release, show the primary specialty only, widen the band to ten years, drop the band; each step first with two addresses, then with one. Video status and ZIPs are never changed. Because this generator and the CMS file are public, k is counted under the rule: replaying it for every eligible clinician of the slice, at least 3 distinct clinicians get exactly the same displayed key (a clinician whose class would hold fewer takes the next fallback, or is left out). Which fallback a provider took is not published. Roster rule: where a practice shows two or more providers drawn from one CMS group, at least 3 Los Angeles County groups each hold different clinicians that the rule shows with every member's displayed key (so the same size band, ZIPs and cities); where that fails, the group's providers are split over separate practices. Composite practices: providers left alone in their practice by the roster rule, from different CMS groups of one size band (not solo clinicians), are combined into invented practices of 2 to 5 providers, within the size band's cap (neighboring ZIPs first); a composite holds at most one provider of any CMS group, so it shows no real roster, and each provider keeps its own displayed key.",
   "quotas": {
    "family-medicine": 16,
    "internal-medicine": 15,
@@ -38,138 +38,92 @@
   },
   "k_min": 3,
   "units_in_slice": 6456,
-  "eligible_units": 4979,
+  "eligible_units": 4180,
   "chosen": 283,
   "eligible_by_specialty": {
-   "allergy-immunology": 14,
-   "cardiology": 211,
-   "chiropractic": 37,
+   "allergy-immunology": 11,
+   "cardiology": 148,
+   "chiropractic": 31,
    "dentistry": 3,
-   "dermatology": 145,
-   "endocrinology": 66,
-   "ent": 72,
-   "family-medicine": 454,
-   "gastroenterology": 145,
-   "internal-medicine": 817,
-   "neurology": 200,
-   "nurse-practitioner": 901,
-   "obgyn": 149,
-   "ophthalmology": 101,
-   "optometry": 61,
-   "orthopedics": 142,
-   "pediatrics": 85,
-   "physical-therapy": 401,
-   "podiatry": 55,
-   "psychiatry": 233,
-   "psychology": 225,
-   "pulmonology": 98,
-   "rheumatology": 66,
-   "therapy-counseling": 199,
-   "urology": 99
+   "dermatology": 110,
+   "endocrinology": 51,
+   "ent": 43,
+   "family-medicine": 380,
+   "gastroenterology": 110,
+   "internal-medicine": 760,
+   "neurology": 177,
+   "nurse-practitioner": 769,
+   "obgyn": 122,
+   "ophthalmology": 89,
+   "optometry": 53,
+   "orthopedics": 117,
+   "pediatrics": 75,
+   "physical-therapy": 334,
+   "podiatry": 41,
+   "psychiatry": 187,
+   "psychology": 201,
+   "pulmonology": 79,
+   "rheumatology": 50,
+   "therapy-counseling": 149,
+   "urology": 90
   },
-  "split_groups": 33,
+  "split_groups": 35,
   "one_group_practices_with_several_providers": 1,
-  "composite_practices": 72,
+  "composite_practices": 74,
   "practice_sizes": {
-   "1": 76,
-   "2": 32,
+   "1": 74,
+   "2": 35,
    "3": 22,
-   "4": 16,
+   "4": 15,
    "5": 3
   },
+  "eligible_units_plain_count": 4979,
+  "rule_rounds": 20,
   "k_min_seen": 3,
+  "k_plain_min_seen": 3,
+  "k_histogram": {
+   "3": 141,
+   "4": 75,
+   "5": 23,
+   "6": 20,
+   "7": 5,
+   "8": 1,
+   "10+": 18
+  },
   "roster_k_min": 3,
-  "fallback_by_specialty": {
-   "allergy-immunology": {
-    "as published": 2,
-    "primary specialty only": 1,
-    "primary specialty only, listing date filled": 1,
-    "primary specialty only, ten-year band": 2,
-    "no band": 3
-   },
-   "cardiology": {
-    "as published": 9
-   },
-   "chiropractic": {
-    "ten-year band": 6,
-    "no band": 3
-   },
-   "dentistry": {
-    "no band": 3
-   },
-   "dermatology": {
-    "as published": 12
-   },
-   "endocrinology": {
-    "as published": 9
-   },
-   "ent": {
-    "as published": 9
-   },
-   "family-medicine": {
-    "as published": 16
-   },
-   "gastroenterology": {
-    "as published": 9
-   },
-   "internal-medicine": {
-    "as published": 15
-   },
-   "neurology": {
-    "as published": 9
-   },
-   "nurse-practitioner": {
-    "as published": 11
-   },
-   "obgyn": {
-    "as published": 12
-   },
-   "ophthalmology": {
-    "as published": 7,
-    "listing date filled": 2
-   },
-   "optometry": {
-    "as published": 8,
-    "listing date filled": 1
-   },
-   "orthopedics": {
-    "as published": 10
-   },
-   "pediatrics": {
-    "as published": 11,
-    "listing date filled": 21,
-    "primary specialty only": 3,
-    "primary specialty only, listing date filled": 4,
-    "ten-year band": 5,
-    "ten-year band, listing date filled": 2
-   },
-   "physical-therapy": {
-    "as published": 10
-   },
-   "podiatry": {
-    "as published": 4,
-    "listing date filled": 1,
-    "ten-year band": 4
-   },
-   "psychiatry": {
-    "as published": 8,
-    "listing date filled": 2
-   },
-   "psychology": {
-    "as published": 9
-   },
-   "pulmonology": {
-    "as published": 9
-   },
-   "rheumatology": {
-    "as published": 9
-   },
-   "therapy-counseling": {
-    "as published": 12
-   },
-   "urology": {
-    "as published": 9
-   }
+  "fallback_totals": {
+   "as_published": 188,
+   "listing_filled": 41,
+   "secondary_hidden": 15,
+   "ten_year_band": 19,
+   "one_of_several_addresses": 39
+  },
+  "seeded_by_specialty": {
+   "allergy-immunology": 9,
+   "cardiology": 9,
+   "chiropractic": 9,
+   "dentistry": 3,
+   "dermatology": 12,
+   "endocrinology": 9,
+   "ent": 9,
+   "family-medicine": 16,
+   "gastroenterology": 9,
+   "internal-medicine": 15,
+   "neurology": 9,
+   "nurse-practitioner": 11,
+   "obgyn": 12,
+   "ophthalmology": 9,
+   "optometry": 9,
+   "orthopedics": 10,
+   "pediatrics": 46,
+   "physical-therapy": 10,
+   "podiatry": 9,
+   "psychiatry": 10,
+   "psychology": 9,
+   "pulmonology": 9,
+   "rheumatology": 9,
+   "therapy-counseling": 12,
+   "urology": 9
   },
   "dentists_added": [
    "prv-0278",
@@ -184,11 +138,11 @@
   ],
   "languages_blocked_by_leak_check": [],
   "redraws": {
-   "names": 12,
-   "practices": 105,
-   "streets": 6,
+   "names": 13,
+   "practices": 97,
+   "streets": 3,
    "bios": 0,
-   "reviews": 7
+   "reviews": 9
   }
  },
  "neighborhoods_filled": [
@@ -471,1989 +425,857 @@
  },
  "providers": {
   "prv-0001": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0002": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0003": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0004": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0005": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0006": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0007": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0008": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0009": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0010": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0011": {
-   "label": "mixed",
-   "k": 10,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0012": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0013": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0014": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "primary specialty only, listing date filled",
-   "first_seen_release": "2026-04",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0015": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0016": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0017": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0018": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0019": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "primary specialty only, ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0020": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0021": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0022": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0023": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0024": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0025": {
-   "label": "mixed",
-   "k": 7,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0026": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0027": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0028": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0029": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0030": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-10",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0031": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0032": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0033": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0034": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-01",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0035": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0036": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0037": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-04",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0038": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0039": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0040": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0041": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0042": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-10",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0043": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0044": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0045": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0046": {
-   "label": "mixed",
-   "k": 9,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0047": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0048": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0049": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0050": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-04",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0051": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0052": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0053": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0054": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-10",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0055": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0056": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-04",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0057": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0058": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0059": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0060": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0061": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0062": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0063": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0064": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0065": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0066": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0067": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0068": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0069": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-10",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0070": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0071": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band, listing date filled",
-   "first_seen_release": "2026-10",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0072": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-04",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0073": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0074": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0075": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0076": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0077": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0078": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0079": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0080": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0081": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0082": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0083": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0084": {
-   "label": "mixed",
-   "k": 12,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0085": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0086": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-10",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0087": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0088": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0089": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0090": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0091": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0092": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0093": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0094": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0095": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0096": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0097": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "primary specialty only",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0098": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0099": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0100": {
-   "label": "mixed",
-   "k": 7,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0101": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0102": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0103": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "primary specialty only",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0104": {
-   "label": "mixed",
-   "k": 9,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0105": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2026-10",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0106": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0107": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0108": {
-   "label": "mixed",
-   "k": 9,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0109": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2026-04",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0110": {
-   "label": "mixed",
-   "k": 7,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0111": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0112": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0113": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0114": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0115": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0116": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0117": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0118": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0119": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0120": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0121": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0122": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "primary specialty only, listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0123": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0124": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0125": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0126": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band, listing date filled",
-   "first_seen_release": "2026-01",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0127": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0128": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0129": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0130": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0131": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0132": {
-   "label": "mixed",
-   "k": 7,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0133": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0134": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0135": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0136": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0137": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0138": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0139": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0140": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0141": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0142": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0143": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0144": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0145": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2026-04",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0146": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0147": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0148": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0149": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0150": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "primary specialty only, ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0151": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0152": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0153": {
-   "label": "mixed",
-   "k": 9,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0154": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0155": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0156": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-04",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0157": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0158": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0159": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0160": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0161": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0162": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0163": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0164": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0165": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0166": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0167": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0168": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0169": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0170": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0171": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0172": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0173": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0174": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0175": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0176": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0177": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0178": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0179": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0180": {
-   "label": "mixed",
-   "k": 22,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0181": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0182": {
-   "label": "mixed",
-   "k": 9,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0183": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0184": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0185": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0186": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0187": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0188": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0189": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0190": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0191": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0192": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0193": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0194": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0195": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2026-10",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0196": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0197": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0198": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0199": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0200": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0201": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "primary specialty only",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0202": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0203": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0204": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0205": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0206": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0207": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0208": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0209": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0210": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2026-04",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0211": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0212": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0213": {
-   "label": "mixed",
-   "k": 7,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0214": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0215": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0216": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0217": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0218": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "primary specialty only, listing date filled",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0219": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0220": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0221": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0222": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0223": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "primary specialty only, listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0224": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0225": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0226": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0227": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0228": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0229": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0230": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0231": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "no band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0232": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0233": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0234": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "primary specialty only",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0235": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0236": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0237": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0238": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0239": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0240": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-04",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0241": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0242": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-10",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0243": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0244": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0245": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0246": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0247": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0248": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0249": {
-   "label": "mixed",
-   "k": 8,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0250": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0251": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0252": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0253": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0254": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0255": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0256": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0257": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0258": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-10",
-   "listed_since_basis": "cms-release"
+   "label": "mixed"
   },
   "prv-0259": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0260": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0261": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0262": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0263": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0264": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "no band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0265": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0266": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0267": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0268": {
-   "label": "mixed",
-   "k": 5,
-   "fallback": "primary specialty only, listing date filled",
-   "first_seen_release": "2026-10",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0269": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0270": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0271": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0272": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0273": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0274": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0275": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0276": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "ten-year band",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0277": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0278": {
    "label": "synthetic",
    "reason": "invented dentist: CMS lists 9 dentists in the slice and too few pass k >= 3"
   },
   "prv-0279": {
-   "label": "mixed",
-   "k": 4,
-   "fallback": "listing date filled",
-   "first_seen_release": "2026-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0280": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0281": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0282": {
-   "label": "mixed",
-   "k": 3,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0283": {
-   "label": "mixed",
-   "k": 6,
-   "fallback": "listing date filled",
-   "first_seen_release": "2025-07",
-   "listed_since_basis": "filled-for-k"
+   "label": "mixed"
   },
   "prv-0284": {
-   "label": "mixed",
-   "k": 13,
-   "fallback": "as published",
-   "first_seen_release": "2025-01",
-   "listed_since_basis": "filled"
+   "label": "mixed"
   },
   "prv-0285": {
    "label": "synthetic",
@@ -2465,172 +1287,167 @@
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-002": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 1
   },
   "prac-003": {
    "label": "mixed",
    "size_band": "6-20",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-004": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-005": {
    "label": "mixed",
-   "size_band": "100+",
+   "size_band": "6-20",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-006": {
    "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-007": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "100+",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-008": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-009": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-010": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-011": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-012": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "100+",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-013": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-014": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-015": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-016": {
    "label": "mixed",
    "size_band": "6-20",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-017": {
    "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "size_band": "100+",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-018": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "21-100",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-019": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "size_band": "100+",
+   "seeded_providers": 1
   },
   "prac-020": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
-  },
-  "prac-021": {
    "label": "mixed",
    "size_band": "1",
    "seeded_providers": 1
   },
-  "prac-022": {
+  "prac-021": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "seeded_providers": 5,
+   "composite": true
+  },
+  "prac-022": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 1
   },
   "prac-023": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "6-20",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-024": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-025": {
    "label": "mixed",
    "size_band": "21-100",
    "seeded_providers": 4,
-   "composite_of_groups": 4
+   "composite": true
   },
   "prac-026": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 4,
-   "composite_of_groups": 4
+   "composite": true
   },
   "prac-027": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 4,
-   "composite_of_groups": 4
+   "composite": true
   },
   "prac-028": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-029": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-030": {
    "label": "mixed",
@@ -2641,19 +1458,19 @@
    "label": "mixed",
    "size_band": "21-100",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-032": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-033": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-034": {
    "label": "mixed",
@@ -2663,26 +1480,26 @@
   "prac-035": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-036": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-037": {
    "label": "mixed",
    "size_band": "21-100",
    "seeded_providers": 4,
-   "composite_of_groups": 4
+   "composite": true
   },
   "prac-038": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 5,
-   "composite_of_groups": 5
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-039": {
    "label": "mixed",
@@ -2693,13 +1510,13 @@
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-041": {
    "label": "mixed",
    "size_band": "6-20",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-042": {
    "label": "mixed",
@@ -2709,175 +1526,169 @@
   "prac-043": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-044": {
    "label": "mixed",
    "size_band": "21-100",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-045": {
    "label": "mixed",
-   "size_band": "2-5",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "21-100",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-046": {
    "label": "mixed",
    "size_band": "2-5",
    "seeded_providers": 2,
-   "roster_k": 3
+   "composite": true
   },
   "prac-047": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "2-5",
+   "seeded_providers": 2,
+   "roster_k": 3
   },
   "prac-048": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 5,
-   "composite_of_groups": 5
+   "size_band": "100+",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-049": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-050": {
    "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "21-100",
+   "seeded_providers": 1
   },
   "prac-051": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "size_band": "6-20",
+   "seeded_providers": 1
   },
   "prac-052": {
    "label": "mixed",
-   "size_band": "100+",
+   "size_band": "21-100",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-053": {
    "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "size_band": "100+",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-054": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "6-20",
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-055": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "seeded_providers": 1
   },
   "prac-056": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "size_band": "100+",
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-057": {
    "label": "mixed",
    "size_band": "6-20",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-058": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "size_band": "21-100",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-059": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 5,
+   "composite": true
   },
   "prac-060": {
    "label": "mixed",
-   "size_band": "21-100",
+   "size_band": "100+",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-061": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-062": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "size_band": "21-100",
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-063": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-064": {
    "label": "mixed",
-   "size_band": "1",
+   "size_band": "21-100",
    "seeded_providers": 1
   },
   "prac-065": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 5,
-   "composite_of_groups": 5
+   "size_band": "21-100",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-066": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-067": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-068": {
    "label": "mixed",
-   "size_band": "100+",
+   "size_band": "21-100",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-069": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "size_band": "100+",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-070": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 1
   },
   "prac-071": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "seeded_providers": 1
   },
   "prac-072": {
    "label": "mixed",
@@ -2888,60 +1699,58 @@
    "label": "mixed",
    "size_band": "21-100",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-074": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "100+",
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-075": {
    "label": "mixed",
-   "size_band": "100+",
+   "size_band": "21-100",
    "seeded_providers": 3,
-   "composite_of_groups": 3
+   "composite": true
   },
   "prac-076": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "100+",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-077": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 3,
+   "composite": true
   },
   "prac-078": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "21-100",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-079": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-080": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-081": {
    "label": "mixed",
-   "size_band": "2-5",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "100+",
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-082": {
    "label": "mixed",
    "size_band": "6-20",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-083": {
    "label": "mixed",
@@ -2952,7 +1761,7 @@
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-085": {
    "label": "mixed",
@@ -2967,14 +1776,13 @@
   "prac-087": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 1
   },
   "prac-088": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-089": {
    "label": "mixed",
@@ -2984,49 +1792,45 @@
   "prac-090": {
    "label": "mixed",
    "size_band": "2-5",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-091": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-092": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-093": {
    "label": "mixed",
    "size_band": "100+",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-094": {
+   "label": "mixed",
+   "size_band": "6-20",
+   "seeded_providers": 3,
+   "composite": true
+  },
+  "prac-095": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 1
+  },
+  "prac-096": {
    "label": "mixed",
    "size_band": "1",
    "seeded_providers": 1
   },
-  "prac-095": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
-  },
-  "prac-096": {
-   "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
-  },
   "prac-097": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "100+",
+   "seeded_providers": 1
   },
   "prac-098": {
    "label": "mixed",
@@ -3035,55 +1839,53 @@
   },
   "prac-099": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "21-100",
+   "seeded_providers": 5,
+   "composite": true
   },
   "prac-100": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "100+",
+   "seeded_providers": 4,
+   "composite": true
   },
   "prac-101": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "100+",
+   "seeded_providers": 1
   },
   "prac-102": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-103": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "2-5",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-104": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-105": {
    "label": "mixed",
-   "size_band": "100+",
+   "size_band": "6-20",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-106": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite_of_groups": 4
+   "size_band": "100+",
+   "seeded_providers": 1
   },
   "prac-107": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "100+",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-108": {
    "label": "mixed",
@@ -3092,77 +1894,71 @@
   },
   "prac-109": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-110": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-111": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "seeded_providers": 1
   },
   "prac-112": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "21-100",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-113": {
    "label": "mixed",
-   "size_band": "1",
+   "size_band": "100+",
    "seeded_providers": 1
   },
   "prac-114": {
    "label": "mixed",
-   "size_band": "6-20",
+   "size_band": "100+",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-115": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
-  },
-  "prac-116": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
-  },
-  "prac-117": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
-  },
-  "prac-118": {
    "label": "mixed",
    "size_band": "1",
    "seeded_providers": 1
   },
-  "prac-119": {
+  "prac-116": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
+  },
+  "prac-117": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 2,
+   "composite": true
+  },
+  "prac-118": {
+   "label": "mixed",
+   "size_band": "21-100",
+   "seeded_providers": 1
+  },
+  "prac-119": {
+   "label": "mixed",
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-120": {
    "label": "mixed",
-   "size_band": "1",
+   "size_band": "100+",
    "seeded_providers": 1
   },
   "prac-121": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-122": {
    "label": "mixed",
@@ -3171,19 +1967,17 @@
   },
   "prac-123": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite_of_groups": 2
+   "size_band": "21-100",
+   "seeded_providers": 1
   },
   "prac-124": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite_of_groups": 3
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-125": {
    "label": "mixed",
-   "size_band": "1",
+   "size_band": "21-100",
    "seeded_providers": 1
   },
   "prac-126": {
@@ -3193,27 +1987,23 @@
   },
   "prac-127": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-128": {
    "label": "mixed",
    "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-129": {
    "label": "mixed",
    "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-130": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-131": {
    "label": "mixed",
@@ -3222,14 +2012,13 @@
   },
   "prac-132": {
    "label": "mixed",
-   "size_band": "1",
+   "size_band": "100+",
    "seeded_providers": 1
   },
   "prac-133": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-134": {
    "label": "mixed",
@@ -3238,14 +2027,14 @@
   },
   "prac-135": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "21-100",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-136": {
    "label": "mixed",
    "size_band": "6-20",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-137": {
    "label": "mixed",
@@ -3256,13 +2045,12 @@
    "label": "mixed",
    "size_band": "21-100",
    "seeded_providers": 2,
-   "composite_of_groups": 2
+   "composite": true
   },
   "prac-139": {
    "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-140": {
    "label": "mixed",
@@ -3271,7 +2059,7 @@
   },
   "prac-141": {
    "label": "mixed",
-   "size_band": "1",
+   "size_band": "21-100",
    "seeded_providers": 1
   },
   "prac-142": {
@@ -3281,8 +2069,9 @@
   },
   "prac-143": {
    "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
+   "size_band": "100+",
+   "seeded_providers": 2,
+   "composite": true
   },
   "prac-144": {
    "label": "mixed",
@@ -3291,9 +2080,8 @@
   },
   "prac-145": {
    "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "size_band": "1",
+   "seeded_providers": 1
   },
   "prac-146": {
    "label": "mixed",
@@ -3303,8 +2091,7 @@
   "prac-147": {
    "label": "mixed",
    "size_band": "6-20",
-   "seeded_providers": 1,
-   "composite_of_groups": 1
+   "seeded_providers": 1
   },
   "prac-148": {
    "label": "synthetic",
@@ -3323,12 +2110,10 @@
    "composite_practice": true
   },
   "loc-0002": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0003": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0004": {
    "label": "mixed",
@@ -3340,19 +2125,18 @@
   },
   "loc-0006": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0007": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0008": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0009": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0010": {
    "label": "mixed",
@@ -3360,28 +2144,26 @@
   },
   "loc-0011": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0012": {
    "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0013": {
-   "label": "mixed",
    "composite_practice": true,
    "campus_street": true
+  },
+  "loc-0013": {
+   "label": "mixed"
   },
   "loc-0014": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0015": {
    "label": "mixed"
   },
   "loc-0016": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0017": {
    "label": "mixed",
@@ -3408,42 +2190,36 @@
    "composite_practice": true
   },
   "loc-0023": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0024": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0025": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0026": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0027": {
-   "label": "mixed"
+   "label": "mixed",
+   "campus_street": true
   },
   "loc-0028": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0029": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0030": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0031": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0032": {
    "label": "mixed",
@@ -3478,26 +2254,25 @@
    "composite_practice": true
   },
   "loc-0040": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0041": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0042": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0043": {
-   "label": "mixed"
-  },
-  "loc-0044": {
-   "label": "mixed"
-  },
-  "loc-0045": {
    "label": "mixed",
    "composite_practice": true
+  },
+  "loc-0044": {
+   "label": "mixed",
+   "composite_practice": true
+  },
+  "loc-0045": {
+   "label": "mixed"
   },
   "loc-0046": {
    "label": "mixed",
@@ -3508,11 +2283,13 @@
    "composite_practice": true
   },
   "loc-0048": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0049": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0050": {
    "label": "mixed",
@@ -3521,47 +2298,51 @@
   },
   "loc-0051": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0052": {
    "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0053": {
-   "label": "mixed",
    "composite_practice": true,
    "campus_street": true
+  },
+  "loc-0053": {
+   "label": "mixed"
   },
   "loc-0054": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0055": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0056": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0057": {
    "label": "mixed"
   },
   "loc-0058": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0059": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0060": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0061": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0062": {
    "label": "mixed",
@@ -3575,38 +2356,33 @@
   },
   "loc-0064": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0065": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0066": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0067": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0068": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0069": {
-   "label": "mixed"
+   "label": "mixed",
+   "campus_street": true
   },
   "loc-0070": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0071": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0072": {
    "label": "mixed",
@@ -3614,7 +2390,8 @@
   },
   "loc-0073": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0074": {
    "label": "mixed",
@@ -3623,34 +2400,32 @@
   },
   "loc-0075": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0076": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0077": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0078": {
    "label": "mixed",
-   "composite_practice": true,
    "campus_street": true
   },
   "loc-0079": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0080": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0081": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0082": {
    "label": "mixed",
@@ -3658,22 +2433,20 @@
   },
   "loc-0083": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0084": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0085": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0086": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0087": {
    "label": "mixed",
@@ -3685,7 +2458,8 @@
   },
   "loc-0089": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0090": {
    "label": "mixed",
@@ -3694,11 +2468,13 @@
   },
   "loc-0091": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0092": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0093": {
    "label": "mixed",
@@ -3719,43 +2495,41 @@
    "campus_street": true
   },
   "loc-0097": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0098": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0099": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0100": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0101": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0102": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0103": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0104": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0105": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0106": {
    "label": "mixed",
@@ -3763,45 +2537,40 @@
   },
   "loc-0107": {
    "label": "mixed",
-   "composite_practice": true,
    "campus_street": true
   },
   "loc-0108": {
    "label": "mixed",
-   "composite_practice": true,
    "campus_street": true
   },
   "loc-0109": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0110": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0111": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0112": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0113": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0114": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0115": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0116": {
    "label": "mixed",
@@ -3809,30 +2578,27 @@
   },
   "loc-0117": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0118": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0119": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0120": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0121": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0122": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0123": {
    "label": "mixed",
@@ -3844,23 +2610,22 @@
   },
   "loc-0125": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0126": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0127": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0128": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0129": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0130": {
    "label": "mixed",
@@ -3876,12 +2641,12 @@
   },
   "loc-0133": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0134": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0135": {
    "label": "mixed",
@@ -3893,11 +2658,11 @@
    "composite_practice": true
   },
   "loc-0137": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0138": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0139": {
    "label": "mixed"
@@ -3911,12 +2676,10 @@
    "composite_practice": true
   },
   "loc-0142": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0143": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0144": {
    "label": "mixed",
@@ -3925,30 +2688,31 @@
   },
   "loc-0145": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0146": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0147": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0148": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0149": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0150": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0151": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0152": {
    "label": "mixed",
@@ -3969,49 +2733,45 @@
    "campus_street": true
   },
   "loc-0156": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0157": {
-   "label": "mixed"
-  },
-  "loc-0158": {
    "label": "mixed",
    "composite_practice": true,
    "campus_street": true
+  },
+  "loc-0158": {
+   "label": "mixed"
   },
   "loc-0159": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0160": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0161": {
-   "label": "mixed"
+   "label": "mixed",
+   "campus_street": true
   },
   "loc-0162": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0163": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0164": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0165": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0166": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0167": {
    "label": "mixed",
@@ -4019,8 +2779,7 @@
   },
   "loc-0168": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0169": {
    "label": "mixed",
@@ -4031,11 +2790,13 @@
    "composite_practice": true
   },
   "loc-0171": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0172": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0173": {
    "label": "mixed",
@@ -4043,16 +2804,15 @@
   },
   "loc-0174": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0175": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0176": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0177": {
    "label": "mixed",
@@ -4063,15 +2823,14 @@
    "composite_practice": true
   },
   "loc-0179": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0180": {
    "label": "mixed"
   },
   "loc-0181": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0182": {
    "label": "mixed",
@@ -4079,19 +2838,17 @@
   },
   "loc-0183": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0184": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0185": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0186": {
    "label": "mixed",
-   "composite_practice": true,
    "campus_street": true
   },
   "loc-0187": {
@@ -4115,24 +2872,21 @@
    "composite_practice": true
   },
   "loc-0192": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0193": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0194": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0195": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0196": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0197": {
    "label": "mixed",
@@ -4141,33 +2895,35 @@
   },
   "loc-0198": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0199": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0200": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0201": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0202": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0203": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0204": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0205": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0206": {
    "label": "mixed",
@@ -4179,8 +2935,7 @@
   },
   "loc-0208": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0209": {
    "label": "mixed",
@@ -4189,28 +2944,25 @@
   },
   "loc-0210": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0211": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0212": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0213": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0214": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0215": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0216": {
    "label": "mixed",
@@ -4230,13 +2982,11 @@
   },
   "loc-0220": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0221": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0222": {
    "label": "mixed",
@@ -4244,17 +2994,21 @@
   },
   "loc-0223": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0224": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0225": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0226": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0227": {
    "label": "mixed",
@@ -4277,16 +3031,17 @@
    "composite_practice": true
   },
   "loc-0232": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0233": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0234": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0235": {
    "label": "mixed",
@@ -4294,46 +3049,38 @@
   },
   "loc-0236": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0237": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0238": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0239": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0240": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0241": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0242": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0243": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0244": {
-   "label": "mixed"
+   "label": "mixed",
+   "campus_street": true
   },
   "loc-0245": {
    "label": "mixed",
-   "composite_practice": true,
    "campus_street": true
   },
   "loc-0246": {
@@ -4342,11 +3089,11 @@
   },
   "loc-0247": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0248": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0249": {
    "label": "mixed",
@@ -4354,31 +3101,27 @@
   },
   "loc-0250": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0251": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0252": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0253": {
    "label": "mixed"
   },
   "loc-0254": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0255": {
    "label": "mixed",
-   "composite_practice": true,
    "campus_street": true
   },
   "loc-0256": {
    "label": "mixed",
-   "composite_practice": true,
    "campus_street": true
   },
   "loc-0257": {
@@ -4387,58 +3130,52 @@
   },
   "loc-0258": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0259": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0260": {
    "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0261": {
-   "label": "mixed",
    "composite_practice": true,
    "campus_street": true
+  },
+  "loc-0261": {
+   "label": "mixed"
   },
   "loc-0262": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0263": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0264": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0265": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0266": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0267": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0268": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0269": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0270": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0271": {
    "label": "mixed",
@@ -4455,34 +3192,37 @@
    "campus_street": true
   },
   "loc-0274": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0275": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0276": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0277": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0278": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0279": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0280": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0281": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0282": {
    "label": "mixed",
@@ -4493,10 +3233,12 @@
    "composite_practice": true
   },
   "loc-0284": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0285": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0286": {
    "label": "mixed",
@@ -4508,27 +3250,21 @@
   },
   "loc-0288": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0289": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0290": {
    "label": "mixed",
    "composite_practice": true
   },
   "loc-0291": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0292": {
    "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "composite_practice": true
   },
   "loc-0293": {
    "label": "mixed",
@@ -4539,19 +3275,19 @@
    "composite_practice": true
   },
   "loc-0295": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0296": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0297": {
    "label": "mixed",
-   "composite_practice": true
+   "campus_street": true
   },
   "loc-0298": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0299": {
    "label": "mixed",
@@ -4566,15 +3302,16 @@
    "composite_practice": true
   },
   "loc-0302": {
-   "label": "mixed",
-   "composite_practice": true
+   "label": "mixed"
   },
   "loc-0303": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true
   },
   "loc-0304": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0305": {
    "label": "mixed"
@@ -4585,116 +3322,39 @@
   },
   "loc-0307": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0308": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0309": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0310": {
    "label": "mixed",
-   "composite_practice": true
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0311": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0312": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
+   "label": "mixed"
   },
   "loc-0313": {
-   "label": "mixed"
+   "label": "mixed",
+   "composite_practice": true,
+   "campus_street": true
   },
   "loc-0314": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0315": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0316": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0317": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0318": {
-   "label": "mixed"
-  },
-  "loc-0319": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0320": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0321": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0322": {
-   "label": "mixed"
-  },
-  "loc-0323": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0324": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0325": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0326": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0327": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0328": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0329": {
-   "label": "mixed"
-  },
-  "loc-0330": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0331": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0332": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0333": {
    "label": "synthetic"
   },
-  "loc-0334": {
+  "loc-0315": {
    "label": "synthetic"
   }
  }

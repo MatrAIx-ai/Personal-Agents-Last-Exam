@@ -10,13 +10,18 @@
 // byte for byte, so each picture shows the committed seed. For each record (a provider prv-…, a practice prac-… or a
 // location loc-…) it finds the CMS rows behind it: the de-identified rows of providers.deid.jsonl that the generator
 // chose, and, by their row, group and location keys, the rows of cms/parsed.jsonl. It writes two files to <work>:
-//   <id>.html  the CMS side. It holds only the facts Visitwise keeps (specialty, credential, gender, graduation band,
-//              telehealth, state, ZIP and city, group size as a band). Each identifying field (name, NPI, PAC and
-//              enrollment IDs, medical school, group or facility name, street, suite, phone) is a black box labeled
-//              "redacted": its value is never written, so the picture cannot show it. A field CMS leaves blank reads
-//              "blank".
+//   <id>.html  the CMS side. Every committed file is public, so it shows only what the Visitwise page shows of the
+//              record: the specialty (in CMS's words where Visitwise's specialty stands for one CMS specialty, else
+//              Visitwise's name for it), the credential class, gender, the graduation band Visitwise shows (no row
+//              when it shows none), telehealth, state, ZIP, the city Visitwise names for the ZIP, and the group size
+//              as its band. Each identifying field (name, NPI, PAC and enrollment IDs, medical school, group or
+//              facility name, street, suite, phone) is a black box labeled "redacted" whether or not CMS has a value,
+//              since a blank field is itself a CMS fact. Its value is never written, so the picture cannot show it.
+//              tools/generate-seeds.cjs --check runs this script on every CMS-derived provider and location and
+//              fails on any other value.
 //   <id>.json  the Visitwise page and sections to shoot (fit: shot at the width of its text, not of its column),
-//              and the caption: which facts match.
+//              and the caption: which facts match. A shown fact that does not match the CMS row is reported on
+//              stderr and the script exits 1; the caption then names only the facts that match.
 // Step 2, example-pictures.py, shoots the Visitwise side on a seed-1 Host and the finished picture.
 // <raw dir> (default ../raw next to the repository, or $VISITWISE_RAW) holds cms/parsed.jsonl and
 // visitwise-work/providers.deid.jsonl, the contributor's local files. Keep <work> outside the repository.
@@ -35,13 +40,11 @@ function usage(msg) {
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const dash = band => String(band).replace('-', '–');
+// An identifying field is always a black box: whether CMS has a value is not shown either, and the value is never read.
 const REDACTED = '<span class="redacted">redacted</span>';
-// An identifying field: a black box when CMS has a value, "blank" when it has none. The value itself is never used.
-const hidden = v => (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length) ? '<span class="blank">blank</span>' : REDACTED);
-const shown = v => (v === null || v === undefined || v === '' ? '<span class="blank">blank</span>' : esc(v));
 const table = (title, rows) => `<table><caption>${esc(title)}</caption>${rows.map(([k, v]) =>
   `<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</table>`;
-const yesNo = b => (b === true ? 'yes' : b === false ? 'no' : 'blank');
+const yesNo = b => (b === true ? 'yes' : 'no');
 
 async function parsedRows(file, rowKeys, groupKeys, locKeys) {
   const providers = new Map(), practices = new Map(), locations = new Map();
@@ -69,7 +72,6 @@ caption{text-align:left;font-weight:600;padding:0 0 4px;font-size:13.5px}
 th{width:44%;text-align:left;font-weight:500;color:#41545a;padding:5px 8px;border-top:1px solid #e3e8e9;vertical-align:top}
 td{padding:5px 8px;border-top:1px solid #e3e8e9}
 .redacted{display:inline-block;background:#000;color:#fff;font-size:11.5px;letter-spacing:.04em;padding:1px 10px;border-radius:2px}
-.blank{color:#8a989c}
 .right img{display:block;max-width:100%;border:1px solid #e3e8e9;border-radius:6px;margin:0 0 10px}
 .foot{margin-top:8px;color:#5b6b70;font-size:12.5px}
 </style></head><body><div class="sheet">
@@ -77,8 +79,10 @@ td{padding:5px 8px;border-top:1px solid #e3e8e9}
 <div class="cols"><section class="left"><h2>CMS source</h2><p class="src">${esc(source)}</p>${left}</section>
 <section class="right"><h2>Visitwise, seed 1</h2><p class="src">${esc(route)} on a seed-1 Host</p><div id="shots"></div></section></div>
 <p class="foot">Black boxes are fields withheld from this picture: name, NPI, PAC and enrollment IDs, medical school, group or
-facility name, street, suite and phone. Their values were never written into it. The graduation year is shown as its five-year
-band (Visitwise shows that band or, for some clinicians, the decade that holds it) and the group size as its band.</p>
+facility name, street, suite and phone. Each is a black box whether or not CMS has a value, and no value was written into it.
+The other fields hold only what the Visitwise page shows: the specialty (in CMS's words where Visitwise's specialty stands for
+one CMS specialty, otherwise Visitwise's name for it), the credential class, the graduation years as the band the page shows
+(no row when it shows none), the city Visitwise names for the ZIP, and the group size as its band.</p>
 </div></body></html>
 `;
 }
@@ -141,6 +145,7 @@ async function main() {
       if (pr.synthetic) usage(id + ' is invented: it has no CMS group');
       for (const u of pr.units) for (const r of u.option.locs) rowKeys.add(r.row_key);
       if (pr.group) groupKeys.add(pr.group);
+      for (const u of pr.units) if (u.group) groupKeys.add(u.group);
       plan.push({id, kind: 'practice', pr});
     }
   }
@@ -150,48 +155,58 @@ async function main() {
     ' (cms/parsed.jsonl and visitwise-work/providers.deid.jsonl, local and not committed)';
   fs.mkdirSync(work, {recursive: true});
 
+  // What the CMS side may show of a clinician: only what the Visitwise page shows of them (see the header).
+  const specById = new Map(pkg.specialties.map(s => [s.id, s]));
+  const specText = (f, prov) => {
+    const sp = specById.get(prov.primary_specialty_id);
+    return sp.cms_pri_spec.length === 1 && f.pri_spec === sp.cms_pri_spec[0] ? esc(f.pri_spec) : esc(sp.label);
+  };
+  // A psychologist's PhD or PsyD is drawn by Visitwise (CMS gives only the specialty), so that credential class (PSYCH)
+  // gets no row of its own: the specialty row says it.
+  const credClassOf = c => (c === 'PhD' || c === 'PsyD' ? 'PSYCH' : c);
+  const credRow = prov => (credClassOf(prov.credential) === prov.credential ? [['Credential class', esc(prov.credential)]] : []);
+  const credOk = (prov, f) => G.credClass(prov.primary_specialty_id, f.credential, f.pri_spec) === credClassOf(prov.credential);
+  const groupRows = g => g ? [['Group or facility name', REDACTED], ['Group PAC ID', REDACTED],
+    ['Group size (band)', esc(dash(G.sizeBand(g.group_size)))]] : [['Group', 'none: one clinician who bills alone'], ['Group size (band)', '1']];
+  // A CMS row's graduation band lies in the band the page shows: the same five years, or the decade that holds them.
+  const bandIn = (cms, shownBand) => Boolean(cms && shownBand) && (cms === shownBand || shownBand === cms.slice(0, 3) + '0-' + cms.slice(0, 3) + '9');
+  const sameCity = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
   for (const item of plan) {
     let left = '', caption, route, shots, title;
+    const m = [], d = [];
+    // A fact that matches goes into the caption; one that does not is reported on stderr (and the script exits 1).
+    const check = (ok, yes, no) => (ok ? m : d).push(ok ? yes : no);
     if (item.kind === 'provider') {
       const {p, id} = item, s = seedProv.get(id), pracSeed = seedPrac.get(s.practice_id);
       const rows = p.unit.option.locs.map(r => need(parsed.providers, r.row_key, 'clinician row'));
       const f = rows[0];
       left += table('Clinician', [
-        ['Name', hidden(f.full_name)], ['NPI', hidden(f.npi)], ['Individual PAC ID', hidden(f.ind_pac_id)],
-        ['Enrollment IDs', hidden(f.ind_enrl_ids)], ['Primary specialty', shown(f.pri_spec)],
-        ['Credential', shown(f.credential)], ['Gender', shown(f.gender)],
-        ['Graduation (five-year band)', f.grad_year_band ? esc(dash(f.grad_year_band)) : '<span class="blank">blank</span>'],
-        ['Medical school', hidden(f.med_school)], ['Telehealth', yesNo(f.telehealth)]]);
-      left += table('Group', p.unit.group ? [
-        ['Group or facility name', hidden(f.practice_name)], ['Group PAC ID', hidden(f.org_pac_id)],
+        ['Name', REDACTED], ['NPI', REDACTED], ['Individual PAC ID', REDACTED], ['Enrollment IDs', REDACTED],
+        ['Primary specialty', specText(f, s)], ...credRow(s), ['Gender', esc(f.gender)],
+        ...(s.grad_year_band ? [['Graduation (the band Visitwise shows)', esc(dash(s.grad_year_band))]] : []),
+        ['Medical school', REDACTED], ['Telehealth', yesNo(f.telehealth)]]);
+      left += table('Group', p.unit.group ? [['Group or facility name', REDACTED], ['Group PAC ID', REDACTED],
         ['Group size (band)', esc(dash(G.sizeBand(f.group_size)))]] : [['Group', 'none: bills alone'], ['Group size (band)', '1']]);
-      rows.forEach((r, i) => { left += table('Address' + (rows.length > 1 ? ' ' + (i + 1) : ''), [
-        ['Street', hidden(r.address_line_1)], ['City', shown(r.city)], ['ZIP', shown(r.zip)], ['Phone', hidden(r.phone)]]); });
-      // Which facts match.
-      const m = [], d = [];
-      const check = (ok, yes, no) => (ok ? m : d).push(ok ? yes : no);
+      // The city of each address is the one the generator keys it by, which the page shows.
+      p.unit.option.locs.forEach((r, i, all) => { left += table('Address' + (all.length > 1 ? ' ' + (i + 1) : ''), [
+        ['Street', REDACTED], ['City', esc(cityOf(r))], ['ZIP', esc(rows[i].zip)], ['Phone', REDACTED]]); });
       check(f.primary_specialty_id === s.primary_specialty_id, 'specialty (' + specLabel.get(s.primary_specialty_id) + ')', 'specialty');
-      // A credential CMS leaves blank is the one the specialty implies (a chiropractor is a DC); the caption says so.
-      check(G.credClass(s.primary_specialty_id, f.credential, f.pri_spec) === s.credential,
-        'credential ' + s.credential + (f.credential ? '' : ' (blank in CMS; Visitwise takes it from the specialty)'), 'credential');
-      check(f.gender === s.gender, 'gender', 'gender');
-      const bandOk = s.grad_year_band === f.grad_year_band || (s.grad_year_band && f.grad_year_band && s.grad_year_band === f.grad_year_band.slice(0, 3) + '0-' + f.grad_year_band.slice(0, 3) + '9');
-      // Visitwise widens some five-year bands to their decade ("in the 1990s"); the caption says so, as the page does.
-      const widened = bandOk && s.grad_year_band !== f.grad_year_band;
-      if (s.grad_year_band) check(bandOk, widened ? 'graduation years (CMS ' + dash(f.grad_year_band) + ', inside the ' + s.grad_year_band.slice(0, 4) + 's that Visitwise shows)'
-        : 'graduation band ' + dash(s.grad_year_band), 'graduation band');
+      check(credOk(s, f), credClassOf(s.credential) === s.credential ? 'credential class ' + s.credential
+        : 'credential class (a psychologist; Visitwise shows ' + s.credential + ')', 'credential class');
+      check(f.gender === s.gender || f.gender === s.gender[0].toUpperCase(), 'gender', 'gender');
+      if (s.grad_year_band) check(bandIn(f.grad_year_band, s.grad_year_band), 'graduation band ' + dash(s.grad_year_band), 'graduation band');
       check(f.telehealth === s.telehealth, 'telehealth (' + yesNo(s.telehealth) + ')', 'telehealth');
-      const zipsC = [...new Set(rows.map(r => r.zip))].sort(), zipsS = [...new Set(s.location_ids.map(l => seedLoc.get(l).zip))].sort();
-      check(zipsC.join() === zipsS.join(), 'ZIP ' + zipsS.join(', '), 'ZIP');
+      // The caption names ZIPs and cities in the page's order of addresses.
+      const zipsC = [...new Set(rows.map(r => r.zip))], zipsS = [...new Set(s.location_ids.map(l => seedLoc.get(l).zip))];
+      check(zipsC.sort().join() === [...zipsS].sort().join(), 'ZIP ' + zipsS.join(', '), 'ZIP');
       const citiesS = [...new Set(s.location_ids.map(l => seedLoc.get(l).city))];
-      const cityOk = rows.every(r => citiesS.some(c => c.toLowerCase() === String(r.city).toLowerCase()));
-      (cityOk ? m : d).push(cityOk ? 'city ' + citiesS.join(', ') : 'city (Visitwise shows the ZIP\'s mailing city, ' + citiesS.join(', ') + ')');
+      check(p.unit.option.locs.every(r => citiesS.some(c => sameCity(c, cityOf(r)))), 'city ' + citiesS.join(', '), 'city');
       check(G.sizeBand(p.unit.group ? f.group_size : 1) === pracSeed.size_band, 'group size band ' + dash(pracSeed.size_band), 'group size band');
-      caption = 'Matches: ' + m.join(', ') + '.' + (d.length ? ' Differs: ' + d.join(', ') + '.' : '');
+      caption = 'Matches: ' + m.join(', ') + '.';
       title = id + ', a provider: the CMS row behind it and its Visitwise profile';
       route = '/doctor/' + id;
       shots = [{sel: '.profile-head'}, {sel: '#highlights .highlights'}, {sel: '#about .psec-meta', fit: true}, {sel: '#locations .loc-info', fit: true}];
-      item.matches = m; item.differs = d;
     } else if (item.kind === 'location') {
       // One CMS address per clinician here. In a practice built on one CMS group they are the same address; in a
       // composite practice each clinician brings the address of their own group in this ZIP and city.
@@ -200,69 +215,70 @@ async function main() {
       const addrs = keys.map(k => need(parsed.locations, k, 'address row'));
       const cms = rows.map(r => need(parsed.providers, r.row_key, 'clinician row'));
       const groups = members.map(x => x.unit.group ? need(parsed.practices, x.unit.group, 'group row') : null);
-      addrs.forEach((f, i) => { left += table('Address' + (addrs.length > 1 ? ' ' + (i + 1) + ' of ' + addrs.length : ''), [['Street', hidden(f.address_line_1)],
-        ['Suite', hidden(f.address_line_2)], ['City', shown(f.city)], ['State', shown(f.state)], ['ZIP', shown(f.zip)], ['Phone', hidden(f.phones)]]); });
-      const groupRows = g => g ? [['Group or facility name', hidden(g.practice_name)], ['Group PAC ID', hidden(g.org_pac_id)],
-        ['Group size (band)', esc(dash(G.sizeBand(g.group_size)))]] : [['Group', 'none: one clinician who bills alone'], ['Group size (band)', '1']];
+      addrs.forEach((f, i) => { left += table('Address' + (addrs.length > 1 ? ' ' + (i + 1) + ' of ' + addrs.length : ''), [['Street', REDACTED],
+        ['Suite', REDACTED], ['City', esc(s.city)], ['State', esc(f.state)], ['ZIP', esc(f.zip)], ['Phone', REDACTED]]); });
       if (!pr.composite) left += table('Group at this address', groupRows(groups[0]));
-      cms.forEach((c, i) => { left += table('Clinician at this office in Visitwise ' + (i + 1) + ' of ' + cms.length, [['Name', hidden(c.full_name)],
-        ['NPI', hidden(c.npi)], ['Primary specialty', shown(c.pri_spec)], ['Credential', shown(c.credential)]]);
+      cms.forEach((c, i) => { const sp = seedProv.get(members[i].id);
+        left += table('Clinician at this office in Visitwise ' + (i + 1) + ' of ' + cms.length, [['Name', REDACTED],
+          ['NPI', REDACTED], ['Primary specialty', specText(c, sp)], ...credRow(sp)]);
         if (pr.composite) left += table('Their group', groupRows(groups[i])); });
-      const m = [], d = [];
-      const check = (ok, yes, no) => (ok ? m : d).push(ok ? yes : no);
       check(addrs.every(f => f.state === s.state), 'state ' + s.state, 'state');
       check(addrs.every(f => f.zip === s.zip), 'ZIP ' + s.zip, 'ZIP');
-      const cityOk = addrs.every(f => String(f.city).toLowerCase() === String(s.city).toLowerCase());
-      (cityOk ? m : d).push(cityOk ? 'city ' + s.city : 'city (Visitwise shows the ZIP\'s mailing city, ' + s.city + ')');
+      check(rows.every(r => sameCity(cityOf(r), s.city)), 'city ' + s.city, 'city');
       check(members.every((x, i) => !groups[i] || (need(parsed.locations, rows[i].location_key, 'address row').group_keys || []).includes(x.unit.group)),
         members.length > 1 && pr.composite ? 'each clinician\'s group billing at their address' : 'the group billing at this address', 'group');
       check(groups.every(g => G.sizeBand(g ? g.group_size : 1) === pracSeed.size_band), (pr.composite && members.length > 1 ? 'their groups\' size band ' : 'its size band ') + dash(pracSeed.size_band), 'size band');
       const specOk = members.every((x, i) => cms[i].primary_specialty_id === seedProv.get(x.id).primary_specialty_id);
       check(specOk, 'the ' + (members.length > 1 ? members.length + ' clinicians\' specialties' : 'clinician\'s specialty') + ' (' +
         [...new Set(members.map(x => specLabel.get(seedProv.get(x.id).primary_specialty_id)))].join(', ') + ')', 'clinicians\' specialties');
-      caption = 'Matches: ' + m.join(', ') + '.' + (d.length ? ' Differs: ' + d.join(', ') + '.' : '') +
-        ' Visitwise\'s street, suite, phone and map point are invented.' + (pr.composite
-          ? ' Its practice ' + s.practice_id + ' joins single clinicians of different CMS groups of one size band, so no real group\'s roster is shown.' : '');
+      check(members.every((x, i) => credOk(seedProv.get(x.id), cms[i])),
+        members.length > 1 ? 'their credential classes' : 'the credential class', 'credential class');
+      caption = 'Matches: ' + m.join(', ') + '. Visitwise\'s street, suite, phone and map point are invented.' + (pr.composite
+        ? ' Its practice ' + s.practice_id + ' joins single clinicians of different CMS groups of one size band, so no real group\'s roster is shown.' : '');
       title = id + ', a location: the CMS address behind it and its office in Visitwise';
       route = '/doctor/' + members[0].id + '?loc=' + id;
       shots = [{sel: '.profile-head'}, {sel: '#locations .loc-grid'}];
-      item.matches = m; item.differs = d;
     } else {
       const {pr, id} = item, s = seedPrac.get(id);
       const members = pr.providers.map(x => ({cat: x, seed: seedProv.get(x.id)}));
+      // A composite practice (single clinicians of several CMS groups) has no group of its own: each clinician's
+      // group follows them.
       const g = pr.group ? need(parsed.practices, pr.group, 'group row') : null;
-      left += table('Group', g ? [['Group or facility name', hidden(g.practice_name)], ['Group PAC ID', hidden(g.org_pac_id)],
-        ['Group size (band)', esc(dash(G.sizeBand(g.group_size)))]] : [['Group', 'none: one clinician who bills alone'], ['Group size (band)', '1']]);
+      const theirGroups = members.map(x => x.cat.unit.group ? need(parsed.practices, x.cat.unit.group, 'group row') : null);
+      if (!pr.composite) left += table('Group', groupRows(g));
+      // One table per CMS address of the practice, with the city the generator keys it by.
       const locRows = new Map();
-      for (const u of pr.units) for (const r of u.option.locs) if (!locRows.has(r.location_key)) locRows.set(r.location_key, need(parsed.providers, r.row_key, 'clinician row'));
+      for (const u of pr.units) for (const r of u.option.locs) if (!locRows.has(r.location_key)) locRows.set(r.location_key, r);
       [...locRows.values()].forEach((r, i, all) => { left += table('Address' + (all.length > 1 ? ' ' + (i + 1) : ''), [
-        ['Street', hidden(r.address_line_1)], ['City', shown(r.city)], ['ZIP', shown(r.zip)], ['Phone', hidden(r.phone)]]); });
+        ['Street', REDACTED], ['City', esc(cityOf(r))], ['ZIP', esc(need(parsed.providers, r.row_key, 'clinician row').zip)], ['Phone', REDACTED]]); });
+      const firstRow = x => need(parsed.providers, x.cat.unit.option.locs[0].row_key, 'clinician row');
       members.forEach((x, i) => {
-        const f = need(parsed.providers, x.cat.unit.option.locs[0].row_key, 'clinician row');
-        left += table('Clinician in Visitwise ' + (i + 1) + ' of ' + members.length, [['Name', hidden(f.full_name)], ['NPI', hidden(f.npi)],
-          ['Primary specialty', shown(f.pri_spec)], ['Credential', shown(f.credential)]]);
+        left += table('Clinician in Visitwise ' + (i + 1) + ' of ' + members.length, [['Name', REDACTED], ['NPI', REDACTED],
+          ['Primary specialty', specText(firstRow(x), x.seed)], ...credRow(x.seed)]);
+        if (pr.composite) left += table('Their group', groupRows(theirGroups[i]));
       });
-      const m = [], d = [];
-      const check = (ok, yes, no) => (ok ? m : d).push(ok ? yes : no);
-      check(G.sizeBand(g ? g.group_size : 1) === s.size_band, 'size band ' + dash(s.size_band), 'size band');
-      const zipsC = [...new Set([...locRows.values()].map(r => r.zip))].sort(), zipsS = [...new Set(s.location_ids.map(l => seedLoc.get(l).zip))].sort();
-      check(zipsC.join() === zipsS.join(), 'ZIP ' + zipsS.join(', '), 'ZIP');
+      check((pr.composite ? theirGroups : [g]).every(x => G.sizeBand(x ? x.group_size : 1) === s.size_band),
+        (pr.composite && members.length > 1 ? 'their groups\' size band ' : 'size band ') + dash(s.size_band), 'size band');
+      const zipsC = [...new Set([...locRows.values()].map(r => need(parsed.providers, r.row_key, 'clinician row').zip))],
+        zipsS = [...new Set(s.location_ids.map(l => seedLoc.get(l).zip))];
+      check(zipsC.sort().join() === [...zipsS].sort().join(), 'ZIP ' + zipsS.join(', '), 'ZIP');
       const citiesS = [...new Set(s.location_ids.map(l => seedLoc.get(l).city))];
-      const cityOk = [...locRows.values()].every(r => citiesS.some(c => c.toLowerCase() === String(r.city).toLowerCase()));
-      (cityOk ? m : d).push(cityOk ? 'city ' + citiesS.join(', ') : 'city (Visitwise shows the ZIP\'s mailing city, ' + citiesS.join(', ') + ')');
-      const specOk = members.every(x => need(parsed.providers, x.cat.unit.option.locs[0].row_key, 'clinician row').primary_specialty_id === x.seed.primary_specialty_id);
-      check(specOk, 'the ' + (members.length > 1 ? members.length + ' clinicians\' specialties' : 'clinician\'s specialty') + ' (' +
+      check([...locRows.values()].every(r => citiesS.some(c => sameCity(c, cityOf(r)))), 'city ' + citiesS.join(', '), 'city');
+      check(members.every(x => firstRow(x).primary_specialty_id === x.seed.primary_specialty_id), 'the ' + (members.length > 1 ? members.length + ' clinicians\' specialties' : 'clinician\'s specialty') + ' (' +
         [...new Set(members.map(x => specLabel.get(x.seed.primary_specialty_id)))].join(', ') + ')', 'clinicians\' specialties');
-      caption = 'Matches: ' + m.join(', ') + '.' + (d.length ? ' Differs: ' + d.join(', ') + '.' : '');
+      check(members.every(x => credOk(x.seed, firstRow(x))),
+        members.length > 1 ? 'their credential classes' : 'the credential class', 'credential class');
+      caption = 'Matches: ' + m.join(', ') + '.' + (pr.composite
+        ? ' It joins single clinicians of different CMS groups of one size band, so no real group\'s roster is shown.' : '');
       title = id + ', a practice: the CMS group behind it and its practice section in Visitwise';
       route = '/doctor/' + members[0].seed.id;
       shots = [{sel: '.profile-head'}, {sel: '#locations .loc-info', fit: true}];
-      item.matches = m; item.differs = d;
     }
+    item.matches = m; item.differs = d;
     fs.writeFileSync(path.join(work, item.id + '.html'), page({id: item.id, title, source: release, left, path: route, caption}));
     fs.writeFileSync(path.join(work, item.id + '.json'), JSON.stringify({id: item.id, path: route, shots, caption}, null, 1) + '\n');
     console.log(item.id + ': ' + caption);
-    if (item.differs.length) process.exitCode = 1;
+    if (item.differs.length) { console.error(item.id + ': does not match the CMS row on ' + item.differs.join(', ')); process.exitCode = 1; }
   }
 }
 

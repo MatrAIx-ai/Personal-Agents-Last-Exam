@@ -95,16 +95,17 @@ function countSeed(seed, side, labels) {
     return [m, {appointments: appts.length, by_status: tally(appts, a => a.status), by_patient: tally(appts, a => a.patient_id),
       fees: seed.fees.filter(f => day(f.created_at).startsWith(m)).length, notices: seed.notices.filter(n => day(n.created_at).startsWith(m)).length}];
   }));
-  // Providers listed in each month: CMS-observed (from the release that first lists the clinician), filled
-  // (listed before the first release that shows it: before 2025-01, or between two releases), synthetic.
+  // Providers listed in each month, by what the page shows: a listing date from the CMS release that first lists the
+  // clinician (any date after the first archived release, 2025-01-16), a filled date (before 2025), or synthetic.
+  // Nothing hidden (the release behind a filled date) is counted.
   const presence = Object.fromEntries(months.map(m => {
-    const end = monthEnd(m), row = {listed: 0, observed_in_cms: 0, filled: 0, synthetic: 0};
+    const end = monthEnd(m), row = {listed: 0, from_cms_release: 0, filled: 0, synthetic: 0};
     for (const p of seed.providers) {
       if (p.listed_since > end) continue;
       row.listed++;
       const s = side.providers[p.id];
       if (s.label === 'synthetic') row.synthetic++;
-      else if (m >= s.first_seen_release) row.observed_in_cms++;
+      else if (p.listed_since > '2025-01-16') row.from_cms_release++;
       else row.filled++;
     }
     return [m, row];
@@ -265,20 +266,15 @@ function planState(seed, side, a) {
   };
 }
 
-// Providers by the fallback step that made k >= 3 (a provider can take more than one step: listing date filled with
-// any of the others).
-const STEPS = {as_published: f => f === 'as published', listing_filled: f => /listing date filled/.test(f), secondary_hidden: f => /primary specialty only/.test(f),
-  ten_year_band: f => /ten-year band/.test(f), no_band: f => /no band/.test(f)};
-const stepCounts = v => Object.fromEntries(Object.entries(STEPS).map(([k, test]) => [k, Object.entries(v).filter(([f]) => test(f)).reduce((t, [, n]) => t + n, 0)]));
+// Fallback totals over all CMS-derived providers (the sidecar publishes no per-provider or per-specialty step).
+const STEPS = [['as_published', 'as published'], ['listing_filled', 'listing date filled'], ['secondary_hidden', 'secondary specialties hidden'],
+  ['ten_year_band', 'ten-year band'], ['one_of_several_addresses', 'one of several addresses shown']];
 function report(seedFile, text, seed, side, s, a, checks) {
   const c = side.cms_counts, ps = planState(seed, side, a);
-  const fb = side.selection.fallback_by_specialty;
   const specialties = a.specialties.map(x => {
-    const v = fb[x.id] || {}, n = v2 => (v[v2] || 0);
     return {id: x.id, label: x.label, seeded_primary: seed.providers.filter(p => p.primary_specialty_id === x.id).length, shown_in_specialty: x.provider_count,
       search_default: a.search[x.id].total, search_with_house_plan: a.search[x.id].with_house_plan,
       cms_slice_primary: c.specialties[x.id].slice_primary, cms_slice_any: c.specialties[x.id].slice_any, cms_county_primary: c.specialties[x.id].la_county_primary,
-      k_steps: stepCounts(v),
       synthetic: seed.providers.filter(p => p.primary_specialty_id === x.id && side.providers[p.id].label === 'synthetic').length};
   });
   const json = {
@@ -298,7 +294,8 @@ function report(seedFile, text, seed, side, s, a, checks) {
     provider_presence_by_month: s.presence,
     specialties,
     against_plan: realData.planCounts(seed),
-    reidentification: {k_min: side.selection.k_min, rule: side.selection.rule, fallback_by_specialty: fb, dentists_added: side.selection.dentists_added},
+    reidentification: {k_min: side.selection.k_min, rule: side.selection.rule, k_min_seen: side.selection.k_min_seen, k_plain_min_seen: side.selection.k_plain_min_seen,
+      k_histogram: side.selection.k_histogram, fallback_totals: side.selection.fallback_totals, roster_k_min: side.selection.roster_k_min, dentists_added: side.selection.dentists_added},
     plan_state: ps,
     cms: c,
     gaps: {
@@ -364,7 +361,13 @@ function report(seedFile, text, seed, side, s, a, checks) {
   L.push('');
   L.push('The total equals Core\'s `loaded` (' + fmt(a.loaded.loaded) + '). Real-derived share: ' + Math.round(sum(s.kinds, 'mixed') / sum(s.kinds, 'records') * 1000) / 10 +
     '% of all records; ' + Math.round((k.providers.mixed + k.practices.mixed + k.locations.mixed) / (k.providers.records + k.practices.records + k.locations.records) * 1000) / 10 +
-    '% of the directory kinds (providers, practices, locations).', '');
+    '% of the directory kinds (providers, practices, locations): providers ' + k.providers.mixed + ' of ' + k.providers.records + ', practices ' + k.practices.mixed + ' of ' +
+    k.practices.records + ', locations ' + k.locations.mixed + ' of ' + k.locations.records + '.', '');
+  const labels = realData.labelsFor(seed, side);
+  const practiceKinds = {group: seed.practices.filter(pr => labels[pr.id].label === 'mixed'), composite: seed.practices.filter(pr => side.practices[pr.id]?.composite)};
+  L.push('Practices: ' + practiceKinds.group.length + ' of one CMS group, or a clinician who bills alone (`mixed`; ' + practiceKinds.group.filter(pr => side.practices[pr.id].seeded_providers === 1).length +
+    ' of them show one provider), ' + practiceKinds.composite.length + ' composite practices (`synthetic`: invented groupings of single providers from different CMS groups, whose only ' +
+    'CMS-derived fact is the size band those groups share) and ' + (seed.practices.length - practiceKinds.group.length - practiceKinds.composite.length) + ' invented dentists\' practices.', '');
 
   L.push('## By month (local dates, ' + ZONE + ')', '');
   L.push('One date field per source. Columns: providers listed (`listed_since`), plan acceptance starts (`accepted_plans[].from`), household coverage starts, practice policy versions, hours templates (`from`), closures and extra hours (`date`), reviews (`submitted_at`), household visits (`start`), fees and notices (`created_at`).', '');
@@ -388,23 +391,25 @@ function report(seedFile, text, seed, side, s, a, checks) {
   }
   row(['**Total**', seed.appointments.length, '', '', seed.fees.length, seed.notices.length]);
   L.push('');
-  L.push('## Providers listed, by month: observed in CMS, filled, synthetic', '');
-  L.push('A provider counts from its `listed_since`. "Observed" months are those from the CMS release that first lists the clinician in Los Angeles County (quarterly archives 2025-01-16 to 2026-10-15; "2025-01" means January 2025 or earlier); "filled" months are before that release; the 2 invented dentists are synthetic.', '');
-  row(['Month', 'Listed', 'Observed in CMS', 'Filled', 'Synthetic']); row([':---', '---:', '---:', '---:', '---:']);
-  for (const m of months) { const p = s.presence[m]; row([m, p.listed, p.observed_in_cms, p.filled, p.synthetic]); }
+  L.push('## Providers listed, by month: listing date from a CMS release, filled, synthetic', '');
+  L.push('A provider counts from its `listed_since`, as the page shows it. A date after 2025-01-16 comes from the CMS release that first lists the clinician in Los Angeles County (quarterly archives 2025-01-16 to 2026-10-15); a date before 2025 is filled (drawn from the shown graduation band); the 2 invented dentists are synthetic. Nothing hidden, such as the release behind a filled date, is counted.', '');
+  row(['Month', 'Listed', 'From a CMS release', 'Filled', 'Synthetic']); row([':---', '---:', '---:', '---:', '---:']);
+  for (const m of months) { const p = s.presence[m]; row([m, p.listed, p.from_cms_release, p.filled, p.synthetic]); }
   L.push('');
   L.push('## Specialties', '');
   L.push('Seeded = providers whose primary specialty it is; shown = `specialties.list` `provider_count` (primary or shown secondary specialty); search = `visitwise.search` with the specialty only (home ZIP 90034, the next 7 days) and with the household plan ' + HOUSE_PLAN +
-    '; CMS = distinct clinicians in the slice (primary / any) and in Los Angeles County (primary), release 2026-12-04. The k columns count the CMS-derived providers by the step that made k >= ' + side.selection.k_min +
-    ' on the full displayed key (a provider can take more than one step: the listing date filled with any of the others).', '');
-  row(['Specialty', 'Seeded', 'Shown', 'Search', 'With plan', 'CMS slice', 'CMS county', 'As published', 'Listing date filled', 'Secondary hidden', 'Ten-year band', 'No band', 'Invented']);
-  row([':---', ...Array(12).fill('---:')]);
+    '; CMS = distinct clinicians in the slice (primary / any) and in Los Angeles County (primary), release 2026-12-04.', '');
+  row(['Specialty', 'Seeded', 'Shown', 'Search', 'With plan', 'CMS slice', 'CMS county', 'Invented']);
+  row([':---', ...Array(7).fill('---:')]);
   for (const x of specialties) row(['`' + x.id + '`', x.seeded_primary, x.shown_in_specialty, x.search_default, x.search_with_house_plan, fmt(x.cms_slice_primary) + ' / ' + fmt(x.cms_slice_any),
-    fmt(x.cms_county_primary), x.k_steps.as_published, x.k_steps.listing_filled, x.k_steps.secondary_hidden, x.k_steps.ten_year_band, x.k_steps.no_band, x.synthetic]);
-  const tot = key => specialties.reduce((t, x) => t + x.k_steps[key], 0);
-  row(['**All**', seed.providers.length, '', '', '', fmt(c.slice.clinicians_in_a_25_specialty), '', tot('as_published'), tot('listing_filled'), tot('secondary_hidden'), tot('ten_year_band'), tot('no_band'), side.selection.dentists_added.length]);
+    fmt(x.cms_county_primary), x.synthetic]);
+  row(['**All**', seed.providers.length, '', '', '', fmt(c.slice.clinicians_in_a_25_specialty), '', side.selection.dentists_added.length]);
   L.push('');
-  L.push('Re-identification rule: ' + side.selection.rule + ' Smallest k over the full displayed key: ' + side.selection.k_min_seen + '; smallest roster k: ' + side.selection.roster_k_min +
+  const ft = side.selection.fallback_totals;
+  L.push('Re-identification rule: ' + side.selection.rule + ' Fallback totals over the ' + (seed.providers.length - side.selection.dentists_added.length) +
+    ' CMS-derived providers (never per provider or per specialty; a provider can take more than one step): ' + STEPS.map(([key, name]) => name + ' ' + ft[key]).join(', ') +
+    '. Smallest k under the rule: ' + side.selection.k_min_seen + ' (providers by k: ' + Object.entries(side.selection.k_histogram).map(([key, n]) => key + ': ' + n).join(', ') +
+    '); smallest plain county k: ' + side.selection.k_plain_min_seen + '; smallest roster k: ' + side.selection.roster_k_min +
     '. No Zocdoc count was recorded (part of the exception we proposed in the PR, which the reviewer has not yet answered); the CMS slice count stands in.', '');
   L.push('## Plan §2 state at the clock and layout states', '');
   L.push('- Upcoming visits: ' + ps.upcoming_visits.map(x => '`' + x.id + '` (' + x.patient_id + ', ' + x.provider_id + ', ' + x.start + ')').join('; ') + '.');

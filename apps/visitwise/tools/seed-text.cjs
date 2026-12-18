@@ -8,8 +8,8 @@
 // The generator scans every finished string against the local CMS identifiers and re-draws on any hit, so a phrase
 // here can never assemble into a real clinician's name or a real street address.
 
-// ---- neighbourhoods (hand-authored, labelled `filled` in labels.json) ---------------------------------------------
-// Census has no names for neighbourhoods inside the City of Los Angeles; these are the names people commonly use for
+// ---- neighborhoods (hand-authored, labeled `filled` in labels.json) ---------------------------------------------
+// Census has no names for neighborhoods inside the City of Los Angeles; these are the names people commonly use for
 // each slice ZIP. null where the city name is what people say (Beverly Hills, Culver City).
 const NEIGHBORHOODS = {
   '90008': 'Baldwin Hills', '90016': 'West Adams', '90019': 'Mid-City', '90024': 'Westwood', '90025': 'Sawtelle',
@@ -28,7 +28,7 @@ const CITY_FIXES = {'marina dl rey': 'Marina del Rey', 'marina del ray': 'Marina
 // Street names that do not exist on the Westside, with the street types of commercial frontage (no Court, Lane or
 // Place); combined with a house number and a suite, in the real ZIP. The UCLA campus ZIP has no ordinary streets, so
 // a location there takes one of the campus's own street names with an invented building number. The generator
-// rejects any result that is, after normalising abbreviations, a CMS address.
+// rejects any result that is, after normalizing abbreviations, a CMS address.
 const STREET_NAMES = ['Alderbrook', 'Amberline', 'Ashgrove', 'Baywood', 'Birchmont', 'Briarvale', 'Brookhollow', 'Calloway',
   'Carrowmore', 'Clearbrook', 'Coralwood', 'Corliss', 'Cotterell', 'Delmore', 'Driftstone', 'Elmhaven', 'Emberly', 'Fairhaven',
   'Fallowfield', 'Fernleigh', 'Foxmoor', 'Galewood', 'Glenmarra', 'Hartwell', 'Hazelmere', 'Hollins', 'Ivybridge', 'Kestrel',
@@ -41,7 +41,7 @@ const SUITE_FORMS = [['Suite {n}', 64], ['Suite {n}{l}', 10], ['Floor {f}', 6], 
 const CAMPUS_STREETS = {'90095': [['Westwood Plaza', 100, 999], ['Medical Plaza', 100, 999], ['Le Conte Avenue', 10800, 10999]]};
 
 // ---- practice names -----------------------------------------------------------------------------------------------
-// A practice name names a place only where its locations are: the neighbourhood or city they share, or "Westside"
+// A practice name names a place only where its locations are: the neighborhood or city they share, or "Westside"
 // (the generator draws {p} from those). PLACE_WORDS lists the place names the generator's check looks for in a name,
 // to catch a practice named after somewhere else. Brand words are invented and name no place.
 const PLACE_WORDS = ['Westside', 'Palms', 'Mar Vista', 'Rancho Park', 'Overland', 'Ocean Park', 'Sawtelle', 'Beverlywood',
@@ -50,11 +50,11 @@ const PLACE_WORDS = ['Westside', 'Palms', 'Mar Vista', 'Rancho Park', 'Overland'
   'Silver Lake', 'Silverlake', 'Echo Park', 'Los Feliz', 'Hollywood', 'Koreatown', 'Downtown', 'Pasadena', 'Burbank', 'Glendale',
   'Santa Monica', 'Beverly Hills', 'Beverly Grove', 'Beverly Crest', 'Culver City', 'Miracle Mile', 'Baldwin Hills', 'West Adams',
   'Century City', 'Playa Vista', 'Marina del Rey', 'Montana', 'Inglewood', 'Torrance', 'Morningside', 'Hillcrest', 'Ojai', 'Pacifica'];
-const BRAND_WORDS = ['Juniper', 'Sycamore', 'Bluebird', 'Seabright', 'Lantern', 'Driftwood', 'Amberleaf',
+const BRAND_WORDS = ['Bayberry', 'Sycamore', 'Bluebird', 'Seabright', 'Lantern', 'Driftwood', 'Amberleaf',
   'Willowmere', 'Saltgrass', 'Tidepool', 'Sandpiper', 'Magnolia', 'Fernway', 'Brightline', 'Northstar', 'Meridian',
-  'Wavecrest', 'Sunbeam', 'Greenleaf', 'Arbor', 'Cypress', 'Kindred', 'Evergreen', 'Lighthouse',
+  'Wavecrest', 'Sunbeam', 'Greenleaf', 'Arbor', 'Cypress', 'Quailbrush', 'Evergreen', 'Lighthouse',
   'Compass', 'Clearview', 'Cornerstone', 'Halcyon', 'Alder', 'Wren', 'Heron', 'Starling', 'Firefly', 'Linden', 'Larkin',
-  'Sage', 'Terrace', 'Cobblestone', 'Riverstone', 'Bramble', 'Kestrel', 'Lumen', 'Tamarind', 'Thistle', 'Copperleaf'];
+  'Sage', 'Terrace', 'Cobblestone', 'Riverstone', 'Bramble', 'Kestrel', 'Lumen', 'Tamarind', 'Thistle', 'Larchwood'];
 // Nouns by specialty, for one-specialty practices. {p} is a place word, {b} a brand word, {s} a provider's surname.
 const PRACTICE_FORMS = {
   'family-medicine': ['{p} Family Medicine', '{b} Family Practice', '{p} Primary Care', '{b} Family Health', '{s} Family Medicine', '{p} Family Doctors'],
@@ -66,7 +66,7 @@ const PRACTICE_FORMS = {
   psychiatry: ['{b} Psychiatry', '{p} Psychiatric Associates', '{s} Psychiatry', '{b} Mind & Mood Clinic'],
   psychology: ['{b} Psychological Services', '{p} Psychology Group', '{s} Psychology', '{b} Counseling & Assessment'],
   'therapy-counseling': ['{b} Counseling', '{p} Therapy Collective', '{b} Family Therapy', '{s} Counseling', '{b} Wellness Therapy'],
-  ophthalmology: ['{p} Eye Institute', '{b} Eye Associates', '{s} Eye Care', '{p} Ophthalmology'],
+  ophthalmology: ['{p} Eye Physicians', '{b} Eye Associates', '{s} Eye Care', '{p} Ophthalmology'],
   optometry: ['{p} Optometry', '{b} Eye Care', '{s} Optometry', '{b} Vision Center', '{p} Family Eye Care'],
   cardiology: ['{p} Cardiology', '{b} Heart Center', '{s} Cardiology', '{b} Cardiovascular Associates'],
   orthopedics: ['{p} Orthopedics', '{b} Bone & Joint', '{s} Orthopaedic Surgery', '{b} Sports & Spine Orthopedics'],
@@ -84,12 +84,19 @@ const PRACTICE_FORMS = {
   'nurse-practitioner': ['{b} Health Clinic', '{p} Primary Care', '{b} Care Clinic', '{s} Health Services', '{p} Walk-In Clinic']
 };
 // Practices with several specialties (most CMS groups of 4 or more).
-const MULTI_FORMS = ['{p} Medical Group', '{b} Health Partners', '{p} Health Center', '{b} Medical Associates',
-  '{p} Multispecialty Clinic', '{b} Medical Group', '{p} Physicians Group', '{b} Health', '{p} Community Health',
-  '{b} Care Network', '{p} Medical Center Clinics', '{b} Physicians'];
-// Large systems' words that must not appear in an invented practice name (they read as real hospitals).
+const MULTI_FORMS = ['{p} Medical Group', '{b} Health Partners', '{p} Health Associates', '{b} Medical Associates',
+  '{p} Multispecialty Clinic', '{b} Medical Group', '{p} Physicians Group', '{b} Health', '{p} Specialty Care',
+  '{b} Care Network', '{p} Medical Offices', '{b} Physicians'];
+// Words and phrases that must not appear in an invented practice name: large systems' names and words that make a
+// name read as a hospital, a public or community health center or an institute (Westwood and Santa Monica have real
+// medical centers), and the invented carriers' names (a practice must not read as an insurer). A phrase matches whole
+// words in order.
 const DENY_PRACTICE_WORDS = ['ucla', 'cedars', 'sinai', 'kaiser', 'providence', 'keck', 'usc', 'dignity', 'optum', 'regal',
-  'heritage', 'facey', 'saint', 'st', 'john', 'johns', 'one medical', 'carbon', 'permanente', 'cobalt', 'harborline', 'sunmesa'];
+  'heritage', 'facey', 'saint', 'st', 'john', 'johns', 'one medical', 'carbon', 'permanente', 'kindred', 'adventist',
+  'methodist', 'presbyterian', 'samaritan', 'memorial', 'hospital', 'hospitals', 'medical center', 'medical centers',
+  'health center', 'health centers', 'community health', 'community clinic', 'family clinic', 'medical plaza', 'institute',
+  'cobalt', 'cobaltcare', 'harborline', 'sunmesa', 'juniper', 'larkspur', 'tidewell', 'copperleaf', 'lumenwell', 'saltbrook',
+  'fernhollow', 'poppyfield', 'kestrelpoint'];
 
 // ---- bios ---------------------------------------------------------------------------------------------------------
 // One focus line per specialty (what the provider sees most), then a sentence about approach, an optional sentence

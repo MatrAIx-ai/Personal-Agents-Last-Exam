@@ -159,7 +159,9 @@ export async function providerPage(ctx) {
       sum.count ? h('span', {class: 'rating-count'}, count(sum.count, 'rating')) : null),
     quoteRev ? h('div', {},
       h('p', {class: 'quote'}, '“' + quoteRev.text.trim() + '”'),
-      h('div', {class: 'quote-by'}, h('span', {}, quoteRev.author_label, h('span', {class: 'dot-sep'}), dateLong(localDate(quoteRev.submitted_at)).replace(/^\w+, /, '')),
+      // The quote's byline reads as the review list's does (author, then the month of the visit), in text, so it is
+      // read as said and is not run together with the author's initial.
+      h('div', {class: 'quote-by'}, h('span', {}, quoteRev.author_label + ' · visited ' + monthYear(quoteRev.visit_month + '-01')),
         listed ? readAll() : null))
       : listed ? h('div', {class: 'quote-by'}, h('span', {}, 'No written review yet'), readAll())
       : h('div', {}, h('p', {class: 'quote muted'}, (sum.count ? 'No reviews to read yet for ' : 'No reviews yet for ') + shortName + '.')));

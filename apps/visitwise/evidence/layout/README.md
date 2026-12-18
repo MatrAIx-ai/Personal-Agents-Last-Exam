@@ -2,16 +2,17 @@
 
 Five Visitwise pages were measured against five saved Zocdoc pages with the `gui-layout-compare` skill
 (`skills/env/skills/gui-layout-compare`). The result on seed 1 is **average 0.94 over 5 pages, pass mark 0.50:
-pass** (round 1: 0.89; 0.93 on the previous seed 1, before the map hid its stray labels). The provider pair went
+pass** (round 1: 0.89; 0.93 on an earlier seed 1, before the map hid its stray labels). The provider pair went
 from 0.51 to 0.76 after the profile's backdrop was rebuilt the way the reference builds its own (below).
 
 The measurements were taken on `seeds/seed-1.json` (sha256
-`4ec5615d121607162073dbe8791ffbe47cb19afaa6e1c9ba05debd38344ec6be`, 1,587,409 bytes), loaded through the Infra MCP on
+`c9a0391fd04d679ec99e8efe6b3ce8f073ecbb8cc57fae4c5d51912f97b00e15`, 1,590,912 bytes), loaded through the Infra MCP on
 fresh state with `node apps/visitwise/gui/serve.cjs`, in Chromium at 1920 × 1080. The profile measured is
 `prv-0011`; the results and specialty pages are for pediatrics near the household's ZIP, 90034. Each page is in its
 natural state: nothing was typed or filtered to stage a comparison. Seed 1 has been rebuilt several times since round
-1, and the last rebuild changed most clinicians under the same ids. `prv-0011` was a family doctor in round 1; it is
-a pediatrician now, with two offices. Neither profile is a special case.
+1: one rebuild changed most clinicians under the same ids, a later one renumbered the locations, and the last one
+renamed invented practices that read like real institutions. `prv-0011` was a family doctor in round 1; it is a
+pediatrician now, with two offices. Neither profile is a special case.
 
 The pass rule set for this comparison is by eye: set beside Zocdoc's, each page reads as the same page at a glance,
 with Visitwise's own brand, words, pictures and data. The last column gives that verdict and the differences that
@@ -22,10 +23,10 @@ pictures](#reference-pictures)).
 | Pair | Visitwise page | Reference archive | Round 1 | Now (similarity) | Worst rows now | Reads as the same page |
 | --- | --- | --- | --- | --- | --- | --- |
 | home | `/` | `home.mhtml` | 1.00 | 1.00 (0.999) | none below 99% | **Yes.** The same hero with a three-part search bar (care, ZIP, plan), carrier tiles, two carousels of six clinician cards, popular specialties. Still differs: the household's next visits and saved clinicians (the plan's household scope); no app-download or practice-marketing bands. |
-| results | `/search?specialty=pediatrics` | `results.mhtml` | 0.99 | 0.99 (0.956) | picture share 79%, cells per row 85% | **Yes.** The same filter chips, list of provider rows (portrait, name, rating, address, facts, a day grid of open-slot counts with More) and a map column with numbered pins. Pins at one address fan out side by side in list order (no two of the ten on this page share an address on the current seed 1). Still differs: 13 day cells and More per row, each the count of open slots on that day, where the capture shows times. |
+| results | `/search?specialty=pediatrics` | `results.mhtml` | 0.99 | 0.99 (0.956) | picture share 79%, cells per row 85% | **Yes.** The same filter chips, list of provider rows (portrait, name, rating, address, facts, a day grid of open-slot counts with More) and a map column with numbered pins. Pins that would overlap (one address, or nearby addresses on a narrow map) stand side by side with a stem to each address. Still differs: 13 day cells and More per row, each the count of open slots on that day, where the capture shows times. |
 | provider | `/doctor/prv-0011` | `provider.mhtml` | 0.51 | 0.76 (0.736) | cells per row 0%, list row height 33%, picture share 60% | **Yes.** A wide sheet over a dimmed results page, built as Zocdoc builds it: back link and mark on top, header row with portrait, name, specialty, address, Share and Save, rating box with a quoted review, tabs, highlights, and the booking card (reason, plan, new or returning, location, a two-week day grid); then About, the plan check, accepted plans in two columns of carrier marks, visit reasons, locations with a map and reviews. The three low rows are explained below; none is visible as a difference. |
 | specialties | `/specialties` | `specialties.mhtml` | 0.99 | 0.99 (0.961) | picture share 89%, content width 95% | **Yes.** The same hero with art on the right and a wide search bar, then an A to Z list of specialties. |
-| specialty-city | `/specialties/pediatrics` | `specialty-city.mhtml` | 0.96 | 0.96 (0.935) | cells per row 58%, list row height 95% | **Yes.** The same "N clinicians in place" hero with carrier tiles and a plan picker, rows with a 7-day grid and a map, a pager, then places and visit reasons. Still differs: 7 day cells and More per row where the capture shows 12 time cells. |
+| specialty-city | `/specialties/pediatrics` | `specialty-city.mhtml` | 0.96 | 0.96 (0.929) | cells per row 58%, picture share 89%, content width 93% | **Yes.** The same "N clinicians in place" hero with carrier tiles and a plan picker, rows with a 7-day grid and a map, a pager, then places and visit reasons. Still differs: 7 day cells and More per row where the capture shows 12 time cells. |
 
 ## The provider pair
 
@@ -79,18 +80,20 @@ By eye, the two read as the same page: a dimmed results page with its header beh
 in the same places.
 
 **Specialty-city content width.** The map's first view is fitted to its pins in the map box's own shape, so pins
-near the left and right edges are no longer cut off. On the previous seed, that wider view drew a few more place
+near the left and right edges are no longer cut off. On an earlier seed, that wider view drew a few more place
 labels near the map's right edge, and the tool counts SVG label text as page text: the 95th percentile of text edges
 moved right (content width 1,475 against the reference's 1,150, 78%). The map now leaves out a label that would run
-off the map or cover a pin, a control or another label, and the content width is 1,160 (99%). The reference's map
-labels sit inside tile pictures, which the tool does not read.
+off the map or cover a pin, a control or another label, and the content width was 1,160 (99%) on that seed. On the
+current seed it is 1,236 (93%). The tool also reads the pins' numbers as page text, and on this seed the map's text
+reaches further right; without the map's text the page's content width is 1,160 (99%). The reference's map labels sit
+inside tile pictures, which the tool does not read.
 
 ## App calls per page
 
-A page's time is mostly its App calls. Through the Host, a call on the previous seed 1 took about 0.7 s: Core takes
+A page's time is mostly its App calls. Through the Host, a call on an earlier seed 1 took about 0.7 s: Core takes
 about 0.45 s, and the Host lists the tools before every call. The Host serves one call at a time, so calls sent
 together take as long as the same calls one after another (three `household.get`: 2,068 ms one after another,
-2,071 ms together). On the current seed 1, which is 16% larger, a call takes about 0.8 s (2,406 ms and 2,378 ms).
+2,071 ms together). On the current seed 1, which is 17% larger, a call takes about 0.8 s (2,380 ms and 2,399 ms).
 The GUI therefore saves time by making fewer calls:
 
 - every page takes the App's date from `household.get` (`today`, `virtual_now`), with no extra `search` and no
@@ -102,25 +105,25 @@ The GUI therefore saves time by making fewer calls:
 - visit portraits come from the appointment records, with no `providers.get` per visit;
 - a profile opened from a search row's link, which names the office, sends its reads together.
 
-"Before this round" and "Now" were measured on the previous seed 1 (sha256
+"Before this round" and "Now" were measured on an earlier seed 1 (sha256
 `f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`), so this round's change is compared on one seed.
-"Now, current seed" is the same GUI on the current seed 1 (sha256 `4ec5615d…`): every page makes the same calls and
-takes 5 to 19% longer. All are direct visits in a tab that has already loaded the catalog: the median of 3, in
+"Now, current seed" is the same GUI on the current seed 1 (sha256 `c9a0391f…`): every page makes the same calls and
+takes 13 to 16% longer. All are direct visits in a tab that has already loaded the catalog: the median of 3, in
 Chromium at 1600 × 1000, from navigation to `body[data-ready="true"]` (which, on a page with a map, also waits for
 the map's first fit):
 
 | Page | Round 1: calls, time | Before this round | Now | Now, current seed | Calls now |
 | --- | --- | --- | --- | --- | --- |
-| `/` | 4, 3.8 s | 4, 3.10 s | 4, 3.09 s | 4, 3.69 s | household.get, search, search, appointments.list |
-| `/search?specialty=pediatrics&zip=90034` | 2, 2.3 s | 2, 1.74 s | 2, 1.74 s | 2, 2.01 s | household.get, search |
-| `/doctor/prv-0011` | 5, 4.5 s | 4, 3.10 s | 4, 3.10 s | 4, 3.60 s | household.get, providers.get, reviews.list, providers.availability |
-| `/doctor/prv-0011?loc=…` (a search row's link: `loc-0011` on the previous seed, `loc-0032` now) | | | 4, 3.11 s | 4, 3.62 s | household.get, then providers.get, providers.availability and reviews.list together |
+| `/` | 4, 3.8 s | 4, 3.10 s | 4, 3.09 s | 4, 3.58 s | household.get, search, search, appointments.list |
+| `/search?specialty=pediatrics&zip=90034` | 2, 2.3 s | 2, 1.74 s | 2, 1.74 s | 2, 2.02 s | household.get, search |
+| `/doctor/prv-0011` | 5, 4.5 s | 4, 3.10 s | 4, 3.10 s | 4, 3.59 s | household.get, providers.get, reviews.list, providers.availability |
+| `/doctor/prv-0011?loc=…` (a search row's link: `loc-0011` on that seed, `loc-0030` now) | | | 4, 3.11 s | 4, 3.60 s | household.get, then providers.get, providers.availability and reviews.list together |
 | `/specialties` | 1, 1.3 s | 1, 0.98 s | 1, 1.00 s | 1, 1.13 s | household.get |
 | `/specialties/pediatrics` | 3, 2.8 s | 3, 2.44 s | 3, 2.47 s | 3, 2.81 s | household.get, specialties.get, search |
-| `/book/<hold>` (an active hold) | 4 | 5, 3.75 s | 3, 2.38 s | 3, 2.71 s | household.get, providers.get, practices.get |
-| `/appointments` | 3, 2.8 s | 2, 1.70 s | 2, 1.83 s | 2, 1.92 s | household.get, appointments.list |
-| `/appointments/appt-0073` (3 answers) | 4, 3.8 s | 4, 3.07 s | 4, 3.09 s | 4, 3.54 s | household.get, appointments.get, notices.list, practices.get |
-| `/no-such-page` | 0 | 1, 0.98 s | 1, 0.98 s | 1, 1.14 s | household.get, so the header shows the account holder and the clock |
+| `/book/<hold>` (an active hold) | 4 | 5, 3.75 s | 3, 2.38 s | 3, 2.75 s | household.get, providers.get, practices.get |
+| `/appointments` | 3, 2.8 s | 2, 1.70 s | 2, 1.83 s | 2, 2.07 s | household.get, appointments.list |
+| `/appointments/appt-0073` (3 answers) | 4, 3.8 s | 4, 3.07 s | 4, 3.09 s | 4, 3.55 s | household.get, appointments.get, notices.list, practices.get |
+| `/no-such-page` | 0 | 1, 0.98 s | 1, 0.98 s | 1, 1.13 s | household.get, so the header shows the account holder and the clock |
 
 On the booking form, choosing a reason or a way to pay draws the form again from the reads it holds: 0 calls and
 about 0.1 s, where each choice used to read the page again (5 calls, about 3.7 s). An answer updates the count of

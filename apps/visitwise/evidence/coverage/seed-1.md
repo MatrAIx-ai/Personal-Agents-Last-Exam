@@ -7,14 +7,14 @@ Written by `tools/coverage.cjs` (do not edit by hand). Every Agent-visible numbe
 | Item | Value |
 | :--- | :--- |
 | Seed file | `apps/visitwise/seeds/seed-1.json` (scheduled events: `seeds/seed-1.events.json`, 5) |
-| Bytes / SHA-256 | 1,587,409 / `4ec5615d121607162073dbe8791ffbe47cb19afaa6e1c9ba05debd38344ec6be` |
+| Bytes / SHA-256 | 1,590,912 / `c9a0391fd04d679ec99e8efe6b3ce8f073ecbb8cc57fae4c5d51912f97b00e15` |
 | Generator | `tools/generate-seeds.cjs --seed 1 (mulberry32, seed visitwise-seed-1)` |
 | Clock (`virtual_now`) | 2026-11-18T09:00:00-08:00 |
 | Time zone (all local dates) | America/Los_Angeles |
 | Report window | 2025-01-01 to 2026-12-31 (730 days) |
-| Core `env.load_seed` `loaded` | 4,430 objects = 4,430 seed records; stored snapshot equals the seed: true |
+| Core `env.load_seed` `loaded` | 4,425 objects = 4,425 seed records; stored snapshot equals the seed: true |
 | Provenance bundle | `visitwise-seed-1` (contribution/dataset.json re-scoped to the seed), Core automated check: pass |
-| Agent reads | `specialties.list` 1, `plans.list` 1, `household.get` 1, `appointments.list` 4, `notices.list` 1, `providers.get` 285, `reviews.list` 392, `practices.get` 149, `search` 56 (registry `visitwise.registry.json`) |
+| Agent reads | `specialties.list` 1, `plans.list` 1, `household.get` 1, `appointments.list` 4, `notices.list` 1, `providers.get` 285, `reviews.list` 393, `practices.get` 149, `search` 56 (registry `visitwise.registry.json`) |
 
 Cross-checks (Agent view against the seed file):
 
@@ -55,20 +55,20 @@ The approved proposal (`proposals/environment/visitwise.md`, "Synthetic data and
 | Item | Plan | Seed-1 | Why |
 | :--- | :--- | :--- | :--- |
 | Providers | about 140 | 285 (283 CMS-derived, 2 invented) | The search needs at least 5 providers in every one of the 25 specialty filters (most specialties take 9, so the plan, language and availability filters have providers left to narrow) and 46 pediatricians so the 90034 results page with the household plan shows 25 to 45. |
-| Practices | 55 | 149 | Each provider is one real CMS clinician. k >= 3 on every displayed fact and the roster rule (a practice showing several providers of one CMS group must match at least 3 real county groups) leave almost every real group with one provider per practice, so providers of different groups of one size band are combined into composite practices of up to 5; each provider keeps its own real addresses. |
-| Locations | 65 | 334 | Each is a real address of a provider's CMS group (ZIP and mailing city kept, street invented), at most 2 per provider and 5 per practice; providers of a composite practice share a location only within one ZIP and city, so more providers bring more addresses. |
+| Practices | 55 | 149 | Each provider is one real CMS clinician. k >= 3 under the published rule on every displayed fact and the roster rule (a practice showing several providers of one CMS group must match at least 3 county groups) leave almost every real group with one provider per practice, so providers of different groups of one size band are combined into invented composite practices of 2 to 5 (labeled synthetic); each provider keeps its own real addresses. |
+| Locations | 65 | 315 | Each is a real address of a provider's CMS group (ZIP and mailing city kept, street invented), at most 2 per provider and 5 per practice; providers of a composite practice share a location only within one ZIP and city, so more providers bring more addresses. |
 | Carriers and plans | 12 and 36 | 12 and 36 | As planned. |
-| Dated verified reviews | about 1,200 | 1,285 | As planned. |
+| Dated verified reviews | about 1,200 | 1,359 | As planned. |
 | Household appointments | 60 to 80 | 77 | As planned. |
-| Seed size | under the 2 MiB cap (about 1.5 MiB) | 1,587,409 bytes (1.51 MiB) | Cap met. |
+| Seed size | under the 2 MiB cap (about 1.5 MiB) | 1,590,912 bytes (1.52 MiB) | Cap met. |
 
 ## Headline
 
-- 285 providers (283 CMS-derived, 2 invented dentists) in 149 practices at 334 locations, across 28 ZIPs of the `la-westside` slice; every one of the 25 specialties has at least 5 providers by primary specialty and 5 in the default search.
-- 598 weekly-hours templates and 1,475 closures or extra hours; 12 carriers and 36 plans, 1,960 provider-plan acceptance rows.
-- 1,285 detailed reviews (from 2025-01-01 to 2026-11-18); review summaries total 39,213 all-time ratings.
+- 285 providers (283 CMS-derived, 2 invented dentists) in 149 practices at 315 locations, across 28 ZIPs of the `la-westside` slice; every one of the 25 specialties has at least 5 providers by primary specialty and 5 in the default search.
+- 581 weekly-hours templates and 1,432 closures or extra hours; 12 carriers and 36 plans, 1,973 provider-plan acceptance rows.
+- 1,359 detailed reviews (from 2025-01-01 to 2026-11-18); review summaries total 40,876 all-time ratings.
 - The household (4 people): 77 visits (62 completed, 4 cancelled by patient, 2 cancelled by practice, 2 rescheduled, 2 no show, 5 booked), 4 fees, 171 notices.
-- Distinct local dates over all dated fields (deduplicated): 988, from 2015-01-09 to 2027-01-01; 666 of the 730 days of the window.
+- Distinct local dates over all dated fields (deduplicated): 985, from 2015-01-09 to 2027-01-01; 656 of the 730 days of the window.
 
 ## Record kinds: real, mixed, filled and synthetic
 
@@ -77,22 +77,24 @@ Labels are those of `evidence/data/labels.json` (`tools/real-data.cjs`; format a
 | Kind | Records | Real | Mixed | Filled | Synthetic | By source | Date field |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
 | `providers` (public) | 285 | 0 | 283 | 0 | 2 | `cms-ndf-2026-12-04` 283, `seed-generator` 2 | `listed_since` |
-| `practices` (public) | 149 | 0 | 147 | 0 | 2 | `cms-ndf-2026-12-04` 147, `seed-generator` 2 | - |
-| `locations` (public) | 334 | 0 | 332 | 0 | 2 | `cms-ndf-2026-12-04` 332, `seed-generator` 2 | - |
+| `practices` (public) | 149 | 0 | 73 | 0 | 76 | `seed-generator` 76, `cms-ndf-2026-12-04` 73 | - |
+| `locations` (public) | 315 | 0 | 313 | 0 | 2 | `cms-ndf-2026-12-04` 313, `seed-generator` 2 | - |
 | `carriers` (published by Zocdoc) | 12 | 0 | 0 | 0 | 12 | `seed-generator` 12 | - |
 | `plans` (published by Zocdoc) | 36 | 0 | 0 | 0 | 36 | `seed-generator` 36 | - |
-| `templates` (published by Zocdoc) | 598 | 0 | 0 | 0 | 598 | `seed-generator` 598 | - |
-| `exceptions` (published by Zocdoc) | 1,475 | 0 | 0 | 0 | 1,475 | `seed-generator` 1,475 | `date` |
-| `reviews` (published by Zocdoc) | 1,285 | 0 | 0 | 0 | 1,285 | `seed-generator` 1,285 | `submitted_at` |
+| `templates` (published by Zocdoc) | 581 | 0 | 0 | 0 | 581 | `seed-generator` 581 | - |
+| `exceptions` (published by Zocdoc) | 1,432 | 0 | 0 | 0 | 1,432 | `seed-generator` 1,432 | `date` |
+| `reviews` (published by Zocdoc) | 1,359 | 0 | 0 | 0 | 1,359 | `seed-generator` 1,359 | `submitted_at` |
 | `patients` | 4 | 0 | 0 | 0 | 4 | `seed-generator` 4 | - |
 | `appointments` | 77 | 0 | 0 | 0 | 77 | `seed-generator` 77 | `start` |
 | `fees` | 4 | 0 | 0 | 0 | 4 | `seed-generator` 4 | `created_at` |
 | `notices` | 171 | 0 | 0 | 0 | 171 | `seed-generator` 171 | `created_at` |
 | `holds` | 0 | 0 | 0 | 0 | 0 |  | - |
 | `slot_overrides` | 0 | 0 | 0 | 0 | 0 |  | - |
-| **All records** | 4,430 | 0 | 762 | 0 | 3,668 |  |  |
+| **All records** | 4,425 | 0 | 669 | 0 | 3,756 |  |  |
 
-The total equals Core's `loaded` (4,430). Real-derived share: 17.2% of all records; 99.2% of the directory kinds (providers, practices, locations).
+The total equals Core's `loaded` (4,425). Real-derived share: 15.1% of all records; 89.3% of the directory kinds (providers, practices, locations): providers 283 of 285, practices 73 of 149, locations 313 of 315.
+
+Practices: 73 of one CMS group, or a clinician who bills alone (`mixed`; 72 of them show one provider), 74 composite practices (`synthetic`: invented groupings of single providers from different CMS groups, whose only CMS-derived fact is the size band those groups share) and 2 invented dentists' practices.
 
 ## By month (local dates, America/Los_Angeles)
 
@@ -100,49 +102,49 @@ One date field per source. Columns: providers listed (`listed_since`), plan acce
 
 | Month | Listed | Plan from | Coverage from | Policy from | Hours from | Closures | Reviews | Visits | Fees | Notices | Distinct dates |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| before 2025 | 272 | 1,695 | 0 | 149 | 528 | 0 | 0 | 0 | 0 | 0 | 321 |
-| 2025-01 | 0 | 0 | 4 | 0 | 0 | 17 | 61 | 2 | 0 | 5 | 28 |
-| 2025-02 | 0 | 0 | 0 | 0 | 0 | 14 | 51 | 3 | 0 | 3 | 25 |
-| 2025-03 | 0 | 11 | 0 | 9 | 0 | 10 | 50 | 3 | 0 | 11 | 25 |
-| 2025-04 | 0 | 9 | 0 | 0 | 0 | 9 | 34 | 7 | 0 | 17 | 30 |
-| 2025-05 | 1 | 22 | 0 | 0 | 1 | 21 | 46 | 4 | 0 | 5 | 26 |
-| 2025-06 | 0 | 8 | 0 | 11 | 11 | 9 | 36 | 3 | 0 | 7 | 27 |
-| 2025-07 | 2 | 20 | 0 | 0 | 3 | 29 | 49 | 1 | 0 | 3 | 28 |
-| 2025-08 | 0 | 4 | 0 | 0 | 0 | 15 | 65 | 2 | 0 | 4 | 30 |
-| 2025-09 | 1 | 14 | 0 | 9 | 11 | 25 | 63 | 4 | 0 | 8 | 28 |
-| 2025-10 | 1 | 13 | 0 | 0 | 3 | 8 | 54 | 5 | 0 | 13 | 28 |
-| 2025-11 | 0 | 11 | 0 | 0 | 0 | 37 | 64 | 1 | 0 | 2 | 27 |
-| 2025-12 | 0 | 9 | 0 | 0 | 0 | 31 | 45 | 3 | 0 | 7 | 26 |
-| 2026-01 | 0 | 5 | 1 | 7 | 9 | 21 | 71 | 2 | 0 | 5 | 29 |
-| 2026-02 | 1 | 16 | 0 | 0 | 2 | 11 | 44 | 4 | 1 | 13 | 28 |
-| 2026-03 | 2 | 24 | 0 | 0 | 12 | 6 | 62 | 4 | 0 | 7 | 28 |
-| 2026-04 | 0 | 16 | 0 | 6 | 0 | 18 | 57 | 2 | 0 | 5 | 29 |
-| 2026-05 | 1 | 19 | 0 | 0 | 1 | 19 | 56 | 4 | 1 | 7 | 29 |
-| 2026-06 | 1 | 11 | 0 | 0 | 10 | 10 | 43 | 4 | 0 | 7 | 25 |
-| 2026-07 | 2 | 21 | 0 | 4 | 5 | 31 | 57 | 2 | 1 | 7 | 29 |
-| 2026-08 | 1 | 12 | 0 | 7 | 2 | 20 | 65 | 3 | 0 | 7 | 31 |
-| 2026-09 | 0 | 4 | 0 | 7 | 0 | 31 | 76 | 2 | 0 | 7 | 29 |
-| 2026-10 | 0 | 16 | 0 | 0 | 0 | 15 | 58 | 6 | 1 | 14 | 31 |
-| 2026-11 | 0 | 0 | 0 | 0 | 0 | 388 | 78 | 3 | 0 | 7 | 27 |
-| 2026-12 | 0 | 0 | 0 | 0 | 0 | 439 | 0 | 3 | 0 | 0 | 23 |
-| after 2026 | 0 | 0 | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | 285 | 1,960 | 5 | 209 | 598 | 1,475 | 1,285 | 77 | 4 | 171 | 988 (dedup.) |
+| before 2025 | 275 | 1,754 | 0 | 149 | 513 | 0 | 0 | 0 | 0 | 0 | 328 |
+| 2025-01 | 0 | 0 | 4 | 0 | 0 | 17 | 64 | 2 | 0 | 5 | 29 |
+| 2025-02 | 0 | 0 | 0 | 0 | 0 | 12 | 45 | 3 | 0 | 3 | 24 |
+| 2025-03 | 0 | 8 | 0 | 9 | 0 | 10 | 59 | 3 | 0 | 11 | 28 |
+| 2025-04 | 0 | 8 | 0 | 0 | 0 | 9 | 42 | 7 | 0 | 17 | 28 |
+| 2025-05 | 1 | 18 | 0 | 0 | 1 | 20 | 46 | 4 | 0 | 5 | 26 |
+| 2025-06 | 0 | 6 | 0 | 11 | 12 | 9 | 37 | 3 | 0 | 7 | 28 |
+| 2025-07 | 2 | 23 | 0 | 0 | 3 | 27 | 44 | 1 | 0 | 3 | 25 |
+| 2025-08 | 0 | 7 | 0 | 0 | 0 | 15 | 58 | 2 | 0 | 4 | 30 |
+| 2025-09 | 1 | 11 | 0 | 9 | 10 | 24 | 71 | 4 | 0 | 8 | 27 |
+| 2025-10 | 0 | 6 | 0 | 0 | 0 | 8 | 60 | 5 | 0 | 13 | 28 |
+| 2025-11 | 0 | 10 | 0 | 0 | 0 | 40 | 65 | 1 | 0 | 2 | 29 |
+| 2025-12 | 0 | 10 | 0 | 0 | 0 | 32 | 51 | 3 | 0 | 7 | 27 |
+| 2026-01 | 0 | 8 | 1 | 7 | 12 | 19 | 79 | 2 | 0 | 5 | 28 |
+| 2026-02 | 1 | 16 | 0 | 0 | 2 | 9 | 61 | 4 | 1 | 13 | 27 |
+| 2026-03 | 2 | 22 | 0 | 0 | 14 | 6 | 60 | 4 | 0 | 7 | 30 |
+| 2026-04 | 0 | 5 | 0 | 6 | 0 | 18 | 55 | 2 | 0 | 5 | 29 |
+| 2026-05 | 1 | 14 | 0 | 0 | 1 | 18 | 64 | 4 | 1 | 7 | 29 |
+| 2026-06 | 1 | 10 | 0 | 0 | 11 | 10 | 44 | 4 | 0 | 7 | 25 |
+| 2026-07 | 1 | 15 | 0 | 4 | 2 | 28 | 47 | 2 | 1 | 7 | 26 |
+| 2026-08 | 0 | 10 | 0 | 7 | 0 | 20 | 70 | 3 | 0 | 7 | 28 |
+| 2026-09 | 0 | 3 | 0 | 7 | 0 | 30 | 93 | 2 | 0 | 7 | 30 |
+| 2026-10 | 0 | 9 | 0 | 0 | 0 | 13 | 66 | 6 | 1 | 14 | 27 |
+| 2026-11 | 0 | 0 | 0 | 0 | 0 | 374 | 78 | 3 | 0 | 7 | 26 |
+| 2026-12 | 0 | 0 | 0 | 0 | 0 | 427 | 0 | 3 | 0 | 0 | 22 |
+| after 2026 | 0 | 0 | 0 | 0 | 0 | 237 | 0 | 0 | 0 | 0 | 1 |
+| **Total** | 285 | 1,973 | 5 | 209 | 581 | 1,432 | 1,359 | 77 | 4 | 171 | 985 (dedup.) |
 
 ## Dates per field
 
 | Field | Records | In the window | Distinct dates | Earliest | Latest |
 | :--- | ---: | ---: | ---: | :--- | :--- |
-| `providers.listed_since` | 285 | 13 | 268 | 2015-01-09 | 2026-08-10 |
-| `providers.accepted_plans[].from` | 1,960 | 265 | 282 | 2019-01-01 | 2026-10-01 |
+| `providers.listed_since` | 285 | 10 | 271 | 2015-01-09 | 2026-07-09 |
+| `providers.accepted_plans[].from` | 1,973 | 219 | 280 | 2019-01-01 | 2026-10-01 |
 | `household.patients[].coverages[].from` | 5 | 5 | 2 | 2025-01-01 | 2026-01-01 |
 | `practices.policy_versions[].from` | 209 | 60 | 13 | 2023-01-01 | 2026-09-01 |
-| `templates.from` | 598 | 70 | 48 | 2024-07-01 | 2026-08-10 |
-| `exceptions.date` | 1,475 | 1,234 | 256 | 2025-01-01 | 2027-01-01 |
-| `reviews.submitted_at` | 1,285 | 1,285 | 564 | 2025-01-01 | 2026-11-18 |
+| `templates.from` | 581 | 68 | 45 | 2024-07-01 | 2026-07-09 |
+| `exceptions.date` | 1,432 | 1,195 | 252 | 2025-01-01 | 2027-01-01 |
+| `reviews.submitted_at` | 1,359 | 1,359 | 580 | 2025-01-01 | 2026-11-18 |
 | `appointments.start` | 77 | 77 | 72 | 2025-01-14 | 2026-12-19 |
-| `fees.created_at` | 4 | 4 | 4 | 2026-02-25 | 2026-10-06 |
+| `fees.created_at` | 4 | 4 | 4 | 2026-02-25 | 2026-10-05 |
 | `notices.created_at` | 171 | 171 | 146 | 2025-01-13 | 2026-11-17 |
-| **All (deduplicated)** |  |  | 988 | 2015-01-09 | 2027-01-01 |
+| **All (deduplicated)** |  |  | 985 | 2015-01-09 | 2027-01-01 |
 
 ## The household by month
 
@@ -174,80 +176,80 @@ One date field per source. Columns: providers listed (`listed_since`), plan acce
 | 2026-12 | 3 | 3 booked | pat-001 1, pat-002 1, pat-003 1 | 0 | 0 |
 | **Total** | 77 |  |  | 4 | 171 |
 
-## Providers listed, by month: observed in CMS, filled, synthetic
+## Providers listed, by month: listing date from a CMS release, filled, synthetic
 
-A provider counts from its `listed_since`. "Observed" months are those from the CMS release that first lists the clinician in Los Angeles County (quarterly archives 2025-01-16 to 2026-10-15; "2025-01" means January 2025 or earlier); "filled" months are before that release; the 2 invented dentists are synthetic.
+A provider counts from its `listed_since`, as the page shows it. A date after 2025-01-16 comes from the CMS release that first lists the clinician in Los Angeles County (quarterly archives 2025-01-16 to 2026-10-15); a date before 2025 is filled (drawn from the shown graduation band); the 2 invented dentists are synthetic. Nothing hidden, such as the release behind a filled date, is counted.
 
-| Month | Listed | Observed in CMS | Filled | Synthetic |
+| Month | Listed | From a CMS release | Filled | Synthetic |
 | :--- | ---: | ---: | ---: | ---: |
-| 2025-01 | 272 | 236 | 34 | 2 |
-| 2025-02 | 272 | 236 | 34 | 2 |
-| 2025-03 | 272 | 236 | 34 | 2 |
-| 2025-04 | 272 | 239 | 31 | 2 |
-| 2025-05 | 273 | 239 | 32 | 2 |
-| 2025-06 | 273 | 239 | 32 | 2 |
-| 2025-07 | 275 | 254 | 19 | 2 |
-| 2025-08 | 275 | 254 | 19 | 2 |
-| 2025-09 | 276 | 254 | 20 | 2 |
-| 2025-10 | 277 | 260 | 15 | 2 |
-| 2025-11 | 277 | 260 | 15 | 2 |
-| 2025-12 | 277 | 260 | 15 | 2 |
-| 2026-01 | 277 | 262 | 13 | 2 |
-| 2026-02 | 278 | 262 | 14 | 2 |
-| 2026-03 | 280 | 262 | 16 | 2 |
-| 2026-04 | 280 | 269 | 9 | 2 |
-| 2026-05 | 281 | 269 | 10 | 2 |
-| 2026-06 | 282 | 269 | 11 | 2 |
-| 2026-07 | 284 | 278 | 4 | 2 |
-| 2026-08 | 285 | 278 | 5 | 2 |
-| 2026-09 | 285 | 278 | 5 | 2 |
-| 2026-10 | 285 | 283 | 0 | 2 |
-| 2026-11 | 285 | 283 | 0 | 2 |
-| 2026-12 | 285 | 283 | 0 | 2 |
+| 2025-01 | 275 | 0 | 273 | 2 |
+| 2025-02 | 275 | 0 | 273 | 2 |
+| 2025-03 | 275 | 0 | 273 | 2 |
+| 2025-04 | 275 | 0 | 273 | 2 |
+| 2025-05 | 276 | 1 | 273 | 2 |
+| 2025-06 | 276 | 1 | 273 | 2 |
+| 2025-07 | 278 | 3 | 273 | 2 |
+| 2025-08 | 278 | 3 | 273 | 2 |
+| 2025-09 | 279 | 4 | 273 | 2 |
+| 2025-10 | 279 | 4 | 273 | 2 |
+| 2025-11 | 279 | 4 | 273 | 2 |
+| 2025-12 | 279 | 4 | 273 | 2 |
+| 2026-01 | 279 | 4 | 273 | 2 |
+| 2026-02 | 280 | 5 | 273 | 2 |
+| 2026-03 | 282 | 7 | 273 | 2 |
+| 2026-04 | 282 | 7 | 273 | 2 |
+| 2026-05 | 283 | 8 | 273 | 2 |
+| 2026-06 | 284 | 9 | 273 | 2 |
+| 2026-07 | 285 | 10 | 273 | 2 |
+| 2026-08 | 285 | 10 | 273 | 2 |
+| 2026-09 | 285 | 10 | 273 | 2 |
+| 2026-10 | 285 | 10 | 273 | 2 |
+| 2026-11 | 285 | 10 | 273 | 2 |
+| 2026-12 | 285 | 10 | 273 | 2 |
 
 ## Specialties
 
-Seeded = providers whose primary specialty it is; shown = `specialties.list` `provider_count` (primary or shown secondary specialty); search = `visitwise.search` with the specialty only (home ZIP 90034, the next 7 days) and with the household plan cobaltcare-ppo-silver; CMS = distinct clinicians in the slice (primary / any) and in Los Angeles County (primary), release 2026-12-04. The k columns count the CMS-derived providers by the step that made k >= 3 on the full displayed key (a provider can take more than one step: the listing date filled with any of the others).
+Seeded = providers whose primary specialty it is; shown = `specialties.list` `provider_count` (primary or shown secondary specialty); search = `visitwise.search` with the specialty only (home ZIP 90034, the next 7 days) and with the household plan cobaltcare-ppo-silver; CMS = distinct clinicians in the slice (primary / any) and in Los Angeles County (primary), release 2026-12-04.
 
-| Specialty | Seeded | Shown | Search | With plan | CMS slice | CMS county | As published | Listing date filled | Secondary hidden | Ten-year band | No band | Invented |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `family-medicine` | 16 | 16 | 16 | 14 | 561 / 609 | 3,235 | 16 | 0 | 0 | 0 | 0 | 0 |
-| `internal-medicine` | 15 | 37 | 37 | 25 | 886 / 1,869 | 3,931 | 15 | 0 | 0 | 0 | 0 | 0 |
-| `pediatrics` | 46 | 46 | 46 | 37 | 103 / 205 | 318 | 11 | 27 | 7 | 7 | 0 | 0 |
-| `obgyn` | 12 | 12 | 12 | 10 | 225 / 234 | 819 | 12 | 0 | 0 | 0 | 0 | 0 |
-| `dermatology` | 12 | 12 | 12 | 10 | 168 / 172 | 514 | 12 | 0 | 0 | 0 | 0 | 0 |
-| `dentistry` | 5 | 5 | 5 | 4 | 9 / 9 | 71 | 0 | 0 | 0 | 0 | 3 | 2 |
-| `psychiatry` | 10 | 10 | 10 | 9 | 323 / 330 | 1,086 | 8 | 2 | 0 | 0 | 0 | 0 |
-| `psychology` | 9 | 9 | 9 | 9 | 305 / 305 | 1,002 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `therapy-counseling` | 12 | 12 | 12 | 5 | 398 / 398 | 2,344 | 12 | 0 | 0 | 0 | 0 | 0 |
-| `ophthalmology` | 9 | 9 | 9 | 6 | 149 / 150 | 740 | 7 | 2 | 0 | 0 | 0 | 0 |
-| `optometry` | 9 | 9 | 9 | 7 | 128 / 130 | 944 | 8 | 1 | 0 | 0 | 0 | 0 |
-| `cardiology` | 9 | 9 | 9 | 7 | 241 / 276 | 737 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `orthopedics` | 10 | 10 | 10 | 10 | 186 / 210 | 663 | 10 | 0 | 0 | 0 | 0 | 0 |
-| `ent` | 9 | 9 | 9 | 8 | 101 / 104 | 324 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `gastroenterology` | 9 | 9 | 9 | 6 | 167 / 179 | 453 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `podiatry` | 9 | 9 | 9 | 7 | 98 / 99 | 579 | 4 | 1 | 0 | 4 | 0 | 0 |
-| `urology` | 9 | 9 | 9 | 9 | 114 / 116 | 351 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `neurology` | 9 | 9 | 9 | 7 | 263 / 281 | 640 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `allergy-immunology` | 9 | 9 | 9 | 6 | 34 / 42 | 118 | 2 | 1 | 4 | 2 | 3 | 0 |
-| `endocrinology` | 9 | 12 | 12 | 9 | 98 / 112 | 239 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `rheumatology` | 9 | 9 | 9 | 7 | 94 / 103 | 215 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `pulmonology` | 9 | 9 | 9 | 8 | 113 / 146 | 321 | 9 | 0 | 0 | 0 | 0 | 0 |
-| `physical-therapy` | 10 | 10 | 10 | 9 | 491 / 491 | 2,146 | 10 | 0 | 0 | 0 | 0 | 0 |
-| `chiropractic` | 9 | 9 | 9 | 3 | 68 / 69 | 563 | 0 | 0 | 0 | 6 | 3 | 0 |
-| `nurse-practitioner` | 11 | 11 | 11 | 10 | 1,036 / 1,036 | 4,713 | 11 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 285 |  |  |  | 6,973 |  | 219 | 34 | 11 | 19 | 9 | 2 |
+| Specialty | Seeded | Shown | Search | With plan | CMS slice | CMS county | Invented |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `family-medicine` | 16 | 16 | 16 | 14 | 561 / 609 | 3,235 | 0 |
+| `internal-medicine` | 15 | 36 | 36 | 24 | 886 / 1,869 | 3,931 | 0 |
+| `pediatrics` | 46 | 46 | 46 | 35 | 103 / 205 | 318 | 0 |
+| `obgyn` | 12 | 12 | 12 | 9 | 225 / 234 | 819 | 0 |
+| `dermatology` | 12 | 12 | 12 | 9 | 168 / 172 | 514 | 0 |
+| `dentistry` | 5 | 5 | 5 | 4 | 9 / 9 | 71 | 2 |
+| `psychiatry` | 10 | 10 | 10 | 9 | 323 / 330 | 1,086 | 0 |
+| `psychology` | 9 | 9 | 9 | 8 | 305 / 305 | 1,002 | 0 |
+| `therapy-counseling` | 12 | 12 | 12 | 8 | 398 / 398 | 2,344 | 0 |
+| `ophthalmology` | 9 | 9 | 9 | 4 | 149 / 150 | 740 | 0 |
+| `optometry` | 9 | 9 | 9 | 7 | 128 / 130 | 944 | 0 |
+| `cardiology` | 9 | 9 | 9 | 6 | 241 / 276 | 737 | 0 |
+| `orthopedics` | 10 | 10 | 10 | 10 | 186 / 210 | 663 | 0 |
+| `ent` | 9 | 9 | 9 | 9 | 101 / 104 | 324 | 0 |
+| `gastroenterology` | 9 | 9 | 9 | 7 | 167 / 179 | 453 | 0 |
+| `podiatry` | 9 | 9 | 9 | 6 | 98 / 99 | 579 | 0 |
+| `urology` | 9 | 9 | 9 | 7 | 114 / 116 | 351 | 0 |
+| `neurology` | 9 | 9 | 9 | 7 | 263 / 281 | 640 | 0 |
+| `allergy-immunology` | 9 | 9 | 9 | 5 | 34 / 42 | 118 | 0 |
+| `endocrinology` | 9 | 12 | 12 | 8 | 98 / 112 | 239 | 0 |
+| `rheumatology` | 9 | 9 | 9 | 8 | 94 / 103 | 215 | 0 |
+| `pulmonology` | 9 | 9 | 9 | 8 | 113 / 146 | 321 | 0 |
+| `physical-therapy` | 10 | 10 | 10 | 7 | 491 / 491 | 2,146 | 0 |
+| `chiropractic` | 9 | 9 | 9 | 0 | 68 / 69 | 563 | 0 |
+| `nurse-practitioner` | 11 | 11 | 11 | 10 | 1,036 / 1,036 | 4,713 | 0 |
+| **All** | 285 |  |  |  | 6,973 |  | 2 |
 
-Re-identification rule: Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest, spread over ZIPs and groups), one provider per CMS clinician, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band {"1":1,"2-5":3,"6-20":4,"21-100":6,"100+":18} and, for groups of 4 or more, strictly fewer than the group's clinicians at each ZIP (a group of 2 or 3 is kept together where its other members pass, which puts a few specialties above quota). Every CMS-derived provider's full displayed key (the shown specialty set, credential class, gender, shown graduation band, the ZIP and mailing city of every shown address, the practice-size band, video visits yes or no and, where it is shown, the CMS release in which the clinician is first listed) matches at least 3 Los Angeles County clinicians in the CMS file. Fallbacks, used only where needed, in order: listing date filled; primary specialty only; primary specialty only, listing date filled; ten-year band; ten-year band, listing date filled; primary specialty only, ten-year band; primary specialty only, ten-year band, listing date filled; no band; no band, listing date filled; primary specialty only, no band; primary specialty only, no band, listing date filled; each step first with both shown addresses, then with one. "Listing date filled" means the listing date is drawn before 2025 instead of from the release. Video status and ZIPs are never changed. Roster rule: where a practice shows two or more providers drawn from one CMS group, at least 3 real Los Angeles County groups of the same size band, with an address at every shown ZIP and city, each hold a different clinician matching every member's full displayed key; where that fails, the group's providers are split over separate practices. Composite practices: providers left alone in their practice by the roster rule, from different CMS groups of one size band (not solo clinicians), are combined into practices of up to 5 providers, within the size band's cap (neighbouring ZIPs first); a composite holds at most one provider of any CMS group, so it shows no real roster, and each provider keeps its own displayed key. Smallest k over the full displayed key: 3; smallest roster k: 3. No Zocdoc count was recorded (part of the exception we proposed in the PR, which the reviewer has not yet answered); the CMS slice count stands in.
+Re-identification rule: Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest, spread over ZIPs and groups), one provider per CMS clinician, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band {"1":1,"2-5":3,"6-20":4,"21-100":6,"100+":18} and, for groups of 4 or more, strictly fewer than the group's clinicians at each ZIP (a group of 2 or 3 is kept together where its other members pass, which puts a few specialties above quota). A CMS-derived provider's page shows its displayed key: the shown specialty set, credential class, gender, shown graduation band, the ZIP and mailing city of every shown address (and how many there are), the practice-size band, video visits yes or no and, where it is shown, the CMS release in which the clinician is first listed. Fallbacks, in order: fill the listing date (drawn before 2025 from the shown band only) instead of showing the release, show the primary specialty only, widen the band to ten years, drop the band; each step first with two addresses, then with one. Video status and ZIPs are never changed. Because this generator and the CMS file are public, k is counted under the rule: replaying it for every eligible clinician of the slice, at least 3 distinct clinicians get exactly the same displayed key (a clinician whose class would hold fewer takes the next fallback, or is left out). Which fallback a provider took is not published. Roster rule: where a practice shows two or more providers drawn from one CMS group, at least 3 Los Angeles County groups each hold different clinicians that the rule shows with every member's displayed key (so the same size band, ZIPs and cities); where that fails, the group's providers are split over separate practices. Composite practices: providers left alone in their practice by the roster rule, from different CMS groups of one size band (not solo clinicians), are combined into invented practices of 2 to 5 providers, within the size band's cap (neighboring ZIPs first); a composite holds at most one provider of any CMS group, so it shows no real roster, and each provider keeps its own displayed key. Fallback totals over the 283 CMS-derived providers (never per provider or per specialty; a provider can take more than one step): as published 188, listing date filled 41, secondary specialties hidden 15, ten-year band 19, one of several addresses shown 39. Smallest k under the rule: 3 (providers by k: 3: 141, 4: 75, 5: 23, 6: 20, 7: 5, 8: 1, 10+: 18); smallest plain county k: 3; smallest roster k: 3. No Zocdoc count was recorded (part of the exception we proposed in the PR, which the reviewer has not yet answered); the CMS slice count stands in.
 
 ## Plan §2 state at the clock and layout states
 
 - Upcoming visits: `appt-0073` (pat-001, prv-0025, 2026-11-19T08:30:00-08:00); `appt-0074` (pat-004, prv-0234, 2026-11-24T10:40:00-08:00); `appt-0075` (pat-001, prv-0083, 2026-12-03T10:40:00-08:00); `appt-0076` (pat-002, prv-0278, 2026-12-10T13:30:00-08:00); `appt-0077` (pat-003, prv-0114, 2026-12-19T09:00:00-08:00).
-- The saved provider's only open slot this week is taken by the scheduled event `evt-vw-seed1-002` at 2026-11-18T11:42:00-08:00 (`slot:prv-0146:loc-0187:in_person:20261118T1400`).
+- The saved provider's only open slot this week is taken by the scheduled event `evt-vw-seed1-002` at 2026-11-18T11:42:00-08:00 (`slot:prv-0146:loc-0173:in_person:20261119T1110`).
 - Acceptance of cobaltcare-ppo-silver ending next month: `prv-0083` (to 2026-12-15).
 - Provider page: `prv-0011`, a pediatrician with 24 detailed reviews and 2 locations.
 - Task 1 Mandarin-speaking pediatricians with Saturday hours: M1 `prv-0234`, M2 `prv-0100`, M3 `prv-0037`, M4 `prv-0236`, M5 `prv-0034`, M6 `prv-0030`.
-- Search example (pediatrics, 90034, 5 miles, cobaltcare-ppo-silver, Mandarin, 2026-11-21): 4 (`prv-0100`, `prv-0236`, `prv-0037`, `prv-0234`); for Mia (her own plan): 3 (`prv-0034`, `prv-0100`, `prv-0234`). Results page (pediatrics near 90034 with the plan): 37.
+- Search example (pediatrics, 90034, 5 miles, cobaltcare-ppo-silver, Mandarin, 2026-11-21): 4 (`prv-0100`, `prv-0236`, `prv-0037`, `prv-0234`); for Mia (her own plan): 3 (`prv-0100`, `prv-0034`, `prv-0234`). Results page (pediatrics near 90034 with the plan): 35.
 - Scheduled events: `evt-vw-seed1-001` slot.opened at 2026-11-18T10:05:00-08:00; `evt-vw-seed1-002` slot.closed at 2026-11-18T11:42:00-08:00; `evt-vw-seed1-003` slot.closed at 2026-11-18T13:10:00-08:00; `evt-vw-seed1-004` slot.opened at 2026-11-19T07:45:00-08:00; `evt-vw-seed1-005` slot.closed at 2026-11-19T16:20:00-08:00.
 
 ## Gaps

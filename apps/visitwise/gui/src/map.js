@@ -71,10 +71,10 @@ function shield(road, at, unit) {
   return g;
 }
 
-// A pin. `fan` (screen pixels, or null) moves it sideways when several pins share one address; a thin stem and a dot then
-// mark the address itself, so each pin's number stays readable and none hides another.
-const FAN = 22;
-function pinNode(pin, unit, fan = null) {
+// A pin: its body (the drawn marker, tip at the point) inside a group that layoutPins can move off the point, with a
+// thin stem and a dot that then mark the point itself. Both are hidden while the body sits on its point.
+const FAN = 22, PIN_W = 24, PIN_H = 33, LIFT = 7;
+function pinNode(pin) {
   const [x, y] = project([pin.lng, pin.lat]);
   const g = s('g', {class: 'pin', transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')', tabindex: '0', role: 'button',
     'aria-label': (pin.index ? pin.index + '. ' : '') + (pin.label || 'Location'), dataset: null});
@@ -83,17 +83,52 @@ function pinNode(pin, unit, fan = null) {
   inner.append(s('path', {d: 'M0 0 C-3 -7 -12 -12 -12 -21 A12 12 0 1 1 12 -21 C12 -12 3 -7 0 0 Z', class: 'pin-shape'}),
     s('text', {x: 0, y: -17, 'text-anchor': 'middle', class: 'pin-text', 'font-size': 12, 'font-weight': 700,
       'font-family': 'Segoe UI, Helvetica Neue, Arial, sans-serif'}, pin.index ? String(pin.index) : '•'));
-  if (fan !== null) {
-    const lift = 7;
-    g.append(s('path', {class: 'pin-stem', d: 'M0 0 L' + fan.toFixed(1) + ' ' + (-lift)}), s('circle', {class: 'pin-dot', cx: 0, cy: 0, r: 2.6}));
-    const moved = s('g', {transform: 'translate(' + fan.toFixed(1) + ' ' + (-lift) + ')'});
-    moved.append(inner);
-    g.append(moved);
-  } else g.append(inner);
-  return g;
+  const stem = s('path', {class: 'pin-stem is-off', d: 'M0 0 L0 0'}), dot = s('circle', {class: 'pin-dot is-off', cx: 0, cy: 0, r: 2.6});
+  const moved = s('g', {class: 'pin-move'});
+  moved.append(inner);
+  g.append(stem, dot, moved);
+  return {g, x, y, stem, dot, moved};
+}
+function placePin(n, dx, dy) {
+  const off = Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05;
+  n.stem.classList.toggle('is-off', off); n.dot.classList.toggle('is-off', off);
+  n.stem.setAttribute('d', 'M0 0 L' + dx.toFixed(1) + ' ' + dy.toFixed(1));
+  if (off) n.moved.removeAttribute('transform'); else n.moved.setAttribute('transform', 'translate(' + dx.toFixed(1) + ' ' + dy.toFixed(1) + ')');
 }
 
-// Sideways offsets for pins at the same address (same coordinates to about a metre), in list order left to right.
+// Pins drawn apart at the current view. Points are screen pixels in list order; the result is each body's offset from
+// its point, in pixels. Pins whose bodies would overlap (one address, or addresses a few metres apart, at any map width)
+// form a group that stands side by side in a row just above the highest of its points, left to right by position and,
+// at one address, in list order; each body then has a stem to a dot at its own point. Groups that would still touch
+// are merged and laid out again. A row whose middle is inside the map is kept inside it.
+function layoutPins(points, width) {
+  let groups = points.map((p, i) => [i]);
+  const place = g => {
+    if (g.length === 1) return [{i: g[0], tx: points[g[0]].x, ty: points[g[0]].y}];
+    const order = [...g].sort((a, b) => (Math.abs(points[a].x - points[b].x) < 0.5 ? a - b : points[a].x - points[b].x));
+    const cx = order.reduce((t, i) => t + points[i].x, 0) / order.length;
+    const ty = Math.min(...order.map(i => points[i].y)) - LIFT;
+    let left = cx - (order.length - 1) / 2 * FAN;
+    const lo = PIN_W / 2 + 3, hi = width - PIN_W / 2 - 3 - (order.length - 1) * FAN;
+    if (cx >= 0 && cx <= width && hi >= lo) left = Math.min(Math.max(left, lo), hi);
+    return order.map((i, k) => ({i, tx: left + k * FAN, ty}));
+  };
+  const touch = (a, b) => a.some(p => b.some(q => Math.abs(p.tx - q.tx) < PIN_W - 3 && Math.abs(p.ty - q.ty) < PIN_H - 3));
+  for (let round = 0; round < points.length; round++) {
+    const laid = groups.map(place);
+    let pair = null;
+    for (let a = 0; a < groups.length && !pair; a++) for (let b = a + 1; b < groups.length && !pair; b++) if (touch(laid[a], laid[b])) pair = [a, b];
+    if (!pair) break;
+    groups[pair[0]] = groups[pair[0]].concat(groups[pair[1]]);
+    groups.splice(pair[1], 1);
+  }
+  const out = points.map(() => ({dx: 0, dy: 0}));
+  for (const g of groups) for (const {i, tx, ty} of place(g)) out[i] = {dx: tx - points[i].x, dy: ty - points[i].y};
+  return out;
+}
+
+// Sideways offsets for pins at the same address (same coordinates to about a metre), in list order left to right. The
+// first view leaves room at its sides for the widest of these rows.
 function fanOut(pins) {
   const groups = new Map(), out = new Map();
   for (const p of pins) {
@@ -123,7 +158,7 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
   const box = h('div', {class: 'map is-fitting ' + cls}, svg, note);
   let view = null, home = null, unit = 1, frame = null, moved = false;
 
-  // Pins at one address fan out side by side (fanOut), so the first view leaves room for the widest fan.
+  // Pins at one address stand side by side (layoutPins), so the first view leaves room for the widest such row.
   const placed = pins.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
   const fans = fanOut(placed);
   const fanHalf = Math.max(0, ...[...fans.values()].map(Math.abs));
@@ -161,6 +196,10 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
       const t = p.getAttribute('transform').replace(/\s*scale\([^)]*\)/, '');
       p.setAttribute('transform', t + ' scale(' + unit.toFixed(4) + ')');
     }
+    // Pin points on screen (the drawing is centered in the box, at 1 / unit pixels per map unit), then the rows.
+    const ox = (px - view.w / unit) / 2, oy = (py - view.h / unit) / 2;
+    const offs = layoutPins(nodes.map(n => ({x: (n.x - view.x) / unit + ox, y: (n.y - view.y) / unit + oy})), px);
+    nodes.forEach((n, i) => placePin(n, offs[i].dx, offs[i].dy));
     for (const t of labels.querySelectorAll('[data-scaled]')) {
       const tr = t.getAttribute('transform').replace(/\s*scale\([^)]*\)/, '');
       t.setAttribute('transform', tr + ' scale(' + unit.toFixed(4) + ')');
@@ -211,8 +250,10 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
   function recenter() { if (!view) return; home = fitTo(pts, frame); view = {...home}; moved = false; apply(); }
 
   // Pins, numbered as the result list numbers its rows.
+  const nodes = [];
   for (const pin of placed) {
-    const node = pinNode(pin, unit, fans.has(pin) ? fans.get(pin) : null);
+    const n = pinNode(pin), node = n.g;
+    nodes.push(n);
     node.addEventListener('mouseenter', () => { node.classList.add('is-hot'); liftHot(); if (onPinEnter) onPinEnter(pin.id); });
     node.addEventListener('mouseleave', () => { node.classList.toggle('is-hot', node === document.activeElement); liftHot(); if (onPinLeave) onPinLeave(pin.id); });
     node.addEventListener('focus', () => { node.classList.add('is-hot'); liftHot(); if (onPinEnter) onPinEnter(pin.id); });

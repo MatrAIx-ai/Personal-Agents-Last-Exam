@@ -52,7 +52,7 @@ and a CSRF token protect `/api/call`.
 - The Host's CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:`. Every style is
   a class in `style.css`, with no inline style. Portraits, practice and carrier marks and maps are SVG elements built
   in code. Icons are files in `public/icons/`.
-- Each call costs about 0.8 s through the Host on seed 1 (0.7 s on the previous, smaller seed 1): Core takes about
+- Each call costs about 0.8 s through the Host on seed 1 (0.7 s on an earlier, smaller seed 1): Core takes about
   0.45 s of it, and the Host lists the tools before every call. The Host serves one call at a time, so `src/bridge.js` queues them and reads sent together
   finish no sooner. Pages therefore make as few calls as they can (see the table in
   [`../evidence/layout/README.md`](../evidence/layout/README.md)), and nothing calls the App per keystroke: search
@@ -152,8 +152,10 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
   leaves room around the pins for their fans, the zoom buttons and Re-center, so every pin is on the first view.
   Until the map is panned or zoomed it fits again when its box changes size; Re-center fits it again. A place or
   road label that would leave the map, or cover a pin, a control or another label, is not drawn; larger places
-  and freeway shields come first. Pins at one address fan out side by side in list order, with a stem to a dot at the
-  address, so each number stays readable. For assistive technology a map is a group named for what it shows ("Map of
+  and freeway shields come first. Pins that would overlap at the current view (one address, or addresses a few
+  meters apart on a narrow map) stand side by side in a row just above their points, left to right by position and,
+  at one address, in list order, each with a stem to a dot at its own address, so each number stays readable at
+  every width and zoom. A row is kept inside the map. For assistive technology a map is a group named for what it shows ("Map of
   the 10 providers on this page"), holding a list of pin buttons ("1. Dr. …") in list order; the drawing itself is
   hidden. That order never changes: the pin of a hovered row, or a hovered or focused pin, is lifted by an
   `aria-hidden` copy in a top layer that takes no pointer events, so the page, screen-reader and Tab order stay the
@@ -174,10 +176,10 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
   ("Today, Nov 18 – Tue, Dec 1").
 - **Reviews.** The rating box counts ratings ("177 ratings" for `prv-0011` on seed 1), and its link counts the
   reviews in the list it opens ("Read all 24 reviews"; 21 of them have text): most ratings come without a review.
-  A review that is a rating only shows its stars, date
-  and author: no sub-ratings, quote marks or empty paragraph. The rating box quotes a written review, a good one when the newest page has one. It takes
-  the quote from the newest first page even when the list is paged or sorted, so the quote does not change as
-  the list moves. Those views make one more `reviews.list` call.
+  A review that is a rating only shows its stars, date and author: no sub-ratings, quote marks or empty paragraph.
+  The rating box quotes a written review, a good one when the newest page has one, under the list's byline (author
+  and month of the visit). It takes the quote from the newest first page even when the list is paged or sorted, so
+  the quote does not change as the list moves. Those views make one more `reviews.list` call.
 - **Keyboard.** Every control shows a teal focus ring. A search field rings as a whole, label and box, in the hero
   and in the compact bar. Rows in menus and pickers draw their ring inside themselves, where the box cannot clip it.
   When a page redraws in place (a day picked on a profile, a reason chosen on the booking form), focus stays on the same

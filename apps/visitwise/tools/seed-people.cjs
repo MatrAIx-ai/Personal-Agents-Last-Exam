@@ -2,13 +2,13 @@
 // Hand-authored name and language bank for tools/generate-seeds.cjs (build time only).
 //
 // Every provider name in a Visitwise seed is invented: a first name and a surname drawn from one of the
-// pools below, weighted by the Westside neighbourhood of the provider's practice so the mix reads like Los
+// pools below, weighted by the Westside neighborhood of the provider's practice so the mix reads like Los
 // Angeles. The generator rejects any combination that is a real clinician's name in the local CMS parse
 // (and any rare real surname) with tools/leak-check.cjs, so a pool word may be common but a full name never
-// points at a real person. Languages follow the name's origin and the neighbourhood, always with English.
+// points at a real person. Languages follow the name's origin and the neighborhood, always with English.
 //
 // Pools are plain lists so a reviewer can read them; no word here comes from the CMS file. Words that are rare
-// real surnames, and neighbours on one line that would read as a real full name, were removed or reordered so this
+// real surnames, and neighbors on one line that would read as a real full name, were removed or reordered so this
 // file passes tools/leak-check.cjs.
 
 const POOLS = {
