@@ -149,7 +149,8 @@ const happenedDates = [...new Set(counted.filter(r => !['scheduled', 'descriptiv
 const PROSE = [
   ['Public review text', seed.public_reviews.map(r => [r.review_id, r.text])],
   ['Diary review text', seed.diary.filter(e => e.review).map(e => [e.entry_id, e.review.text])],
-  ['Episode synopsis', seed.episodes.map(e => [e.episode_id, e.synopsis])],
+  // An episode whose source publishes no summary has none (synopsis null), so it adds no text here.
+  ['Episode synopsis', seed.episodes.filter(e => e.synopsis !== null).map(e => [e.episode_id, e.synopsis])],
   ['Title synopsis', seed.titles.map(t => [t.title_id, t.synopsis])],
   ['Correction evidence', seed.corrections.map(co => [co.correction_id, co.evidence])],
   ['Decision note', seed.corrections.flatMap(co => co.decisions.filter(d => d.note).map(d => [co.correction_id + ':' + d.decided_at, d.note]))],
