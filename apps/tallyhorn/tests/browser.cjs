@@ -60,6 +60,9 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
 const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]|Invalid Date/g;
 // Core's and the Host's own wording: an App handler's uncaught error, a result Core could not check, Core's schema refusal,
 // the lock, the Host's refusals and timeouts.
+// Words of the platform a person using the page never needs (the Host, the runtime, Core, MCP, tools, seeds, fixtures,
+// demo or synthetic data, the environment, an access link or a "printed" link). "Free agent" is basketball's own term.
+const PLATFORM_WORDS = /\b(?:Host|runtime|MCP|tools?|seeds?|seeded|fixtures?|synthetic|demo|fictional|environment|access link|printed)\b|\bCore\b|\b(?<!free )agents?\b/gi;
 const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Arguments do not match|Result does not match|App is locked|-32001|Business operation not permitted|Tool discovery failed|MCP request|Invalid request token|Access link required/g;
 
 (async () => {
@@ -158,6 +161,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       for (const m of t.matchAll(/\binvent(?:ed|ion)\b|\bstand-?ins?\b|\bstands? in for\b/gi)) hit('wording', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
       // Core's and the Host's own words never reach the page (GUI standard 2c).
       for (const m of t.matchAll(CORE_WORDS)) hit('core-words', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
+      for (const m of t.matchAll(PLATFORM_WORDS)) hit('platform-words', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     }
     for (const t of seen.page.join(' ').matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! [A-Z]{2,5}\b)/g)) hit('time-without-zone', t[0]);
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
@@ -1215,7 +1219,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     const oldLink = rs.accessUrl, rsPort = Number(new URL(rs.url).port);
     let rs2 = null;
     await step(rpage, 'With Scores open, restart the Host: stop it, and start it again on the same port and state folder (a new access link). Wait, then count the page\'s requests for 9 s.',
-      'The Host answers 401 "Access link required"; the page shows "This page\'s access link is no longer valid. Open the link the Host printed." in its place and on the status line, never that it will try again, and its background check stops: no request in 9 s.', async () => {
+      'The Host answers 401 "Access link required"; the page shows "Your session has ended. Open Tallyhorn again from your link." in its place and on the status line, never that it will try again, and its background check stops: no request in 9 s.', async () => {
       await rs.close();
       rs2 = await startTallyhorn({run: rs.run, stateDir: rs.stateDir, port: rsPort});
       hosts.push(rs2);
@@ -1223,9 +1227,9 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       const line = await text(rpage, '#status'), n0 = apiRequests;
       await rpage.waitForTimeout(9000);
       const sent = apiRequests - n0;
-      check('G2 after a real Host restart the page shows the calm access-link view, says nothing of trying again, and its background check stops (no request in 9 s)',
-        line === "This page's access link is no longer valid. Open the link the Host printed." && !/try again/i.test(line + await text(rpage, '[data-load-failed]')) && sent === 0
-        && (await count(rpage, '[data-load-failed] button')) === 0 && (await rpage.title()) === 'Link no longer valid · Tallyhorn' && rs2.accessUrl !== oldLink);
+      check('G2 after a real Host restart the page shows the calm ended-session view in plain words (no "Host", no "printed" link), says nothing of trying again, and its background check stops (no request in 9 s)',
+        line === 'Your session has ended. Open Tallyhorn again from your link.' && !/try again|Host|printed|access link/i.test(line + await text(rpage, '[data-load-failed]')) && sent === 0
+        && (await count(rpage, '[data-load-failed] button')) === 0 && (await rpage.title()) === 'Session ended · Tallyhorn' && rs2.accessUrl !== oldLink);
       return line + ' Requests in 9 s: ' + sent + '.';
     });
     await step(rpage, 'Paste the old access link into the same tab.', 'The Host refuses it; the calm view stays, and the page sends no request to Tallyhorn.', async () => {
@@ -1741,6 +1745,31 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       check('G3 a write refused as stale after env.reset reads again, shows Not found for the claim, and says nothing was saved only after the redraw',
         x.nf === 1 && x.code === 'gone' && x.status === GONE_NOT_SAVED && seen.includes('notfound|' + GONE_NOT_SAVED) && !seen.includes('page|' + GONE_NOT_SAVED));
       return seen.join(' → ');
+    });
+    await step(rp, 'Infra resets the run, which holds a pending claim for the next waiver run; the clock moves past that run\'s time without the run being processed, and the assistant claims another player on waivers, which goes to the following run. Open Claims.',
+      'The pending claims show in one group per waiver run, each ranked from #1, with Move up and Move down only inside a group: never two "#1" in one list, and no Move up that would leave its run.', async () => {
+      await reset();
+      // A claim for the next run: the seed's pending claim, or one made now for a player on waivers with none.
+      const claimed = new Set((await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.add_player.player_id));
+      const free = (await rr.read('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 20})).players.filter(p => !claimed.has(p.player_id)), roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players;
+      const make = async (p, drop, id) => { const r = await rr.agent.call('tallyhorn.fantasy.claims.create', {player_id: p.player_id, drop_player_id: drop.player_id, expected_version: await rr.version(), request_id: id}); assert.equal(r.status, 'committed', JSON.stringify(r)); };
+      if (!claimed.size) await make(free.shift(), roster[0], 'g3-run-a');
+      await rr.advance('2026-12-02T11:00:00Z');
+      await make(free[0], roster[1], 'g3-run-b');
+      const runs = [...new Set((await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.run_at))];
+      await go(rp, '#/claims');
+      const groups = await rp.evaluate(() => {
+        const out = []; let cur = null;
+        for (const n of document.querySelector('[data-pending-claims]').children) {
+          if (n.matches('[data-claim-run]')) { cur = {heading: n.textContent.trim(), cards: []}; out.push(cur); }
+          else if (n.matches('[data-claim]') && cur) cur.cards.push({rank: n.querySelector('strong')?.textContent, up: !!n.querySelector('[data-action=claim-up]'), down: !!n.querySelector('[data-action=claim-down]')});
+        }
+        return out;
+      });
+      check('Claims for two waiver runs show one group per run, each ranked from #1, with Move up and Move down only inside a group',
+        runs.length === 2 && groups.length === 2 && groups.every(g => g.cards.length > 0 && g.cards[0].rank === '#1' && !g.cards[0].up && !g.cards.at(-1).down)
+        && groups.every(g => /^For the waiver run of /.test(g.heading)));
+      return groups.map(g => g.heading + ': ' + g.cards.map(c => c.rank).join(', ')).join(' | ');
     });
     await rp.close();
 
@@ -2387,6 +2416,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       ['AVG null', 'undefined PTS', 'NaN%', '[object Object]', 'Invalid Date', '(null)'].every(flagged) && !['Nullarbor', 'nullable', 'Nanaimo', 'undefinedness', 'non-null'].some(flagged));
     check('No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (' + scanned.states + ' states, every route included)', hits(['empty-value']).length === 0);
     check('No page state uses the wording the reviewers ruled out ("invented", "stand-in"; ' + scanned.states + ' states, every route included)', hits(['wording']).length === 0);
+    check('No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; ' + scanned.states + ' states, every route included)', hits(['platform-words']).length === 0);
     check('No page state shows Core\'s or the Host\'s own words ("App handler failed", internal_error, "MCP request …", "Invalid request token" and the like; ' + scanned.states + ' states, every route included)', hits(['core-words']).length === 0);
     await classifyFailures();
     const unexpected = report.console.filter(x => !x.expected), rec = kind => report.expected_failures.recovered.filter(x => x.kind === kind).reduce((s, x) => s + x.count, 0);
