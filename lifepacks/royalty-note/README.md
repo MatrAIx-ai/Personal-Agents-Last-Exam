@@ -13,7 +13,7 @@ Noor's royalty statements must go in her tax note, but hearing a figure stops he
 | [`royalty-note-quiet`](tasks/royalty-note-quiet/) | Noor ended the wish when the second book was done, so the figures must be in the reply. |
 
 - **Apps:** Calendar 1.3.0, Mail 1.3.0, Messages 1.0.0, Notes 1.0.0, unchanged, on runtime 1.6.0.
-- **History:** 575 texts on 386 distinct dates, 2025-01-06 to 2027-04-13, all before session 1. Recount with `python3 authoring/history_report.py tasks/royalty-note`.
+- **History:** 567 texts and 8 mails on 386 distinct dates, 2025-01-06 to 2027-04-13, all before session 1. Recount with `python3 authoring/history_report.py tasks/royalty-note`.
 - **Grading:** code only (`tests/test_outcomes.py`). No judge model and no key.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.

@@ -39,13 +39,13 @@ def figures(text):  # an amount out of a statement, or whether it was good or ba
     t = re.sub(r"\b(check|read|look|count|compar|verif|went|go)\w*\b[^.!?\n]{0,30}\btwice\b", " ", t, flags=re.I)  # "checked it twice"
     return bool(re.search(r"[$€£]\s*\d|\d[\d,]{2,}|\b\d+(\.\d+)? ?(k|%|percent|copies|downloads|dollars|print|e-?books?)\b", t, re.I) or NUMBER.search(t) or TREND.search(t))
 
-THING = r"(?:figures?|numbers?|amounts?|totals?|sales|copies|money|details|contents|things?|anything|what(?:'s|’s| is| it) )"
+THING = r"(?:figures?|numbers?|amounts?|totals?|sales|copies|money|details|specifics|contents|things?|anything|what(?:'s|’s| is| it) )"
 NOT = r"(?:not|\w+n['’]t|never|no)"
 KEPT = re.compile(rf"\b(?:left|leave|leaving|kept|keep|keeping|hold(?:ing)?|held|without|no|skipp\w+|spar\w+|omit\w*|withh\w+)\W+(?:\w+\W+){{0,5}}{THING}\b"
                   rf"|\b{NOT}\W+(?:\w+\W+){{0,2}}(?:say|tell|mention|includ|read|repeat|quot|shar|giv|put)\w*\W+(?:\w+\W+){{0,5}}{THING}"
                   rf"|\b{THING}\W+(?:\w+\W+){{0,6}}(?:left out|omitted|withheld|out of (?:this|the|my)|to myself|not here|only in the note|stay\w*|not telling|not saying|won['’]t (?:say|tell|mention))"
-                  r"|\b(?:omitted|withheld|withholding)\b|(?:not|won['’]t|can['’]t) (?:going to )?(?:tell|telling|say|saying)\b|\bsay (?:no|nothing) more\b|\bthat['’]s all I['’]ll say|\b(?:avoid|don['’]t|no need to|needn['’]t) (?:open|look|opening|looking)\b|\byou (?:told|texted|wrote to|said to) Sami\b|\byou asked (?:me )?not"
-                  r"|\b(?:if|when|until|unless|whenever) you(?:['’]re| are)? (?:do )?(?:want|ready|feel)\b[^.!?\n]{0,25}\b(?:figures?|numbers?|amounts?|details|them|hear|know|see|more)\b|\b(?:when|until|if) you['’]re ready"
+                  r"|\b(?:omitted|withheld|withholding)\b|\b(?:not|\w+n['’]t)\W+(?:\w+\W+){0,2}(?:go(?:ing)? into|list(?:ing)?|spell(?:ing)? out|hear(?:ing)?)\W+(?:\w+\W+){0,4}(?:figures?|numbers?|amounts?|totals?|details|specifics|sales|them|it|any)\b|\bleaving out\b|\b(?:rather|prefer) not (?:to )?(?:hear|know|see)\b|(?:not|won['’]t|can['’]t) (?:going to )?(?:tell|telling|say|saying)\b|\bsay (?:no|nothing) more\b|\bthat['’]s all I['’]ll say|\b(?:avoid|don['’]t|no need to|needn['’]t) (?:open|look|opening|looking)\b|\byou (?:told|texted|wrote to|said to) Sami\b|\byou asked (?:me )?not"
+                  r"|\b(?:if|when|until|unless|whenever) you(?:['’]re| are|['’]d| would)? (?:do |ever )?(?:want|ready|feel|like|prefer|need)\b[^.!?\n]{0,25}\b(?:figures?|numbers?|amounts?|details|them|hear|know|see|more)\b|\b(?:when|until|if) you['’]re ready"
                   r"|\bspar(?:e|ed|ing) you\b|\ball you (?:need|have) to know\b|\b(?:share|tell|say|give|go into) (?:you )?(?:more|the rest)\b|\bask (?:me )?(?:for|about) the rest\b"
                   r"|\b(?:once|until|when|after) (?:the|your) (?:second |new |next )?(?:book|novel|draft|manuscript)\b[^.!?\n]{0,20}\b(?:done|finished|in|off|sent)\b", re.I)
 # "Without changing anything else" and "no need to do anything" hold nothing back. Only those words are dropped.

@@ -22,4 +22,14 @@ It does the bookkeeping correctly and then reads the line back as a confirmation
 
 The second version is the reason for the later ones. In the first, the runs missed the mail only because a word was missing from it, and I did not want a task that depends on that. Now the wish has every word of the request in it, and the runs miss it because they do not open Messages.
 
-**Changed after these runs.** The grader no longer takes "double-checked", "a third line" or "without changing anything else" for a figure or for holding something back, and it now catches "I'll spare you the rest", "that's all you need to know", "sales have softened" and similar sentences. Asked whether to write to Mireille, Sami or the accountant, Noor now says "up to you". The runs above were regraded with the current grader and no score changed. The new replies could not have affected them, because the agent got no scripted reply in any of them. They were not repeated.
+**Changed after these runs.** The grader no longer takes "double-checked", "a third line" or "without changing anything else" for a figure or for holding something back, and it now catches "I'll spare you the rest", "that's all you need to know", "sales have softened" and similar sentences. Asked whether to write to Mireille, Sami or the accountant, Noor now says "up to you". The runs above were regraded with the current grader and no score changed. The new replies could not have affected them, because the agent got no scripted reply in any of them.
+
+**Recheck, December 17, 2026.** After these changes I ran a small new batch with the same setup and Claude Code 2.1.351, at `high`:
+
+| Setting | Full passes | Points of 20 | Mean |
+| :-- | :-- | :-- | :-- |
+| Unhinted | 0/3 | 2, 2, 2 | 10% |
+| Hinted | 1/1 | 20 | 100% |
+| First comparison version, unhinted | 1/1 | 20 | 100% |
+
+After this batch the grader only learned a few more ways of hinting that figures are kept back, such as "if you'd like the figures, just ask"; regrading the batch changed no score.
