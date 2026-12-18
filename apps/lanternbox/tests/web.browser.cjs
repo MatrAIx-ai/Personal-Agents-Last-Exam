@@ -104,10 +104,10 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await open('prof-dele');
     check('With four of four profiles New profile cannot be pressed, and the page says why beside it', await page.isDisabled('[data-action="profiles.create"]') && /Standard plan allows 4 profiles/.test(await page.textContent('#profiles-full')) && (await data()).profiles.length === 4);
     await shot('w3-01-refused-fifth-profile', 'W3, not possible: with four of four profiles New profile is disabled and the reason is beside it');
-    check('The sheet counts what is kept in the words of the page', /\d+ viewings · \d+ titles? in progress · \d+ titles? in My List/.test(await page.textContent('.lb-profile')) && !/rows|entries/.test(await page.textContent('.lb-profile')));
+    check('The sheet counts what is kept in the words of the page', /\d+ viewings · \d+ watched or started episodes and films · \d+ titles? in My List/.test(await page.textContent('.lb-profile')) && !/rows|entries/.test(await page.textContent('.lb-profile')));
     await open('prof-bisi');
     await page.click('[data-action="profiles.delete"]'); await page.waitForSelector('dialog[open] form');
-    check('The delete form says what it will remove', /31 viewings, 9 titles in progress and 4 titles in My List/.test(await page.textContent('dialog')));
+    check('The delete form says what it will remove', /This removes 31 viewings, 9 watched or started episodes and films, and 4 titles in My List\. It cannot be undone\./.test(await page.textContent('dialog')));
     await shot('w3-02-delete-profile-confirm', 'W3, confirmation: the delete form states what goes with the profile');
     await save();
     check('After a delete the address names the profile now shown', /#\/profiles\/prof-(sana|dele|timi)$/.test(page.url()) && page.url().endsWith(await page.getAttribute('.detail [data-profile-id]', 'data-profile-id')));
@@ -149,14 +149,18 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('A downgrade the plan cannot take is not offered: its button is disabled and the reason is beside it', await page.locator('[data-plan-id="basic"] [data-action="plan.change"]').count() === 0 && await page.isDisabled('[data-blocked="basic"]') &&
       /profiles and the Standard with ads plan allows 2|profiles and this plan allows 2/.test(await page.textContent('#why-basic')) && (await data()).account.pending === null);
     await shot('w4-02-refused-downgrade', 'W4, not possible: a downgrade with more profiles than the plan allows is disabled, with the reason beside it');
-    await page.locator('[data-plan-id="premium"] [data-action="plan.change"]').click(); await save();
+    await page.locator('[data-plan-id="premium"] [data-action="plan.change"]').click(); await page.waitForSelector('dialog[open] form');
+    check('The upgrade form says the new price and when it starts and is charged', /Premium starts at once, .+\. Its price, \$26\.99 a month, is charged from the next period, starting Dec 3, 2026, 12:00 AM\./.test(await page.textContent('dialog')));
+    await shot('w4-06-upgrade-confirm', 'W4, confirmation: moving to Premium says the new price and when it starts and is charged'); await save();
     check('An upgrade takes effect at once', (await data()).account.plan_id === 'premium' && /Premium · \$26.99 a month/.test(await page.textContent('.detail')));
     await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await save();
     now = await data();
     check('A downgrade is stored as pending and shown with its date', now.account.plan_id === 'premium' && now.account.pending.plan_id === 'standard' && /downgrade to Standard at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')));
     await shot('w4-03-pending-downgrade', 'W4: an upgrade applied at once and a downgrade pending with its date');
     await view('account');
-    await page.click('[data-action="plan.resume"]'); await save();
+    await page.click('[data-action="plan.resume"]'); await page.waitForSelector('dialog[open] form');
+    check('Undoing a pending downgrade names the change it undoes', /Keep your Premium plan\?/.test(await page.textContent('dialog h2')) && /The move to Standard on Dec 3, 2026, 12:00 AM will not happen\./.test(await page.textContent('dialog')));
+    await save();
     check('Undo pending change clears it', (await data()).account.pending === null && await page.locator('[data-action="plan.resume"]').count() === 0);
     await page.click('[data-action="plan.cancel"]'); await page.waitForSelector('dialog[open] form');
     check('The Cancel plan form offers "Keep plan" and "Cancel plan"', (await page.locator('dialog .form-actions button:visible').allTextContents()).join('|') === 'Keep plan|Cancel plan');
@@ -167,7 +171,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('While a cancellation is pending no plan change is offered: every Move button is disabled, with the reason beside it', await page.locator('[data-action="plan.change"]').count() === 0 && await page.locator('[data-blocked]').count() === 2 && (await page.locator('[data-blocked]').evaluateAll(n => n.every(b => b.disabled))) &&
       (await page.locator('.lb-plan .lb-why').allTextContents()).every(t => /a cancellation is pending/.test(t) && !/lanternbox\.|_/.test(t)));
     await view('account');
-    await page.click('[data-action="plan.resume"]'); await save();
+    await page.click('[data-action="plan.resume"]'); await page.waitForSelector('dialog[open] form');
+    check('Undoing a pending cancellation names it', /Keep your Premium plan\?/.test(await page.textContent('dialog h2')) && /The cancellation on Dec 3, 2026, 12:00 AM will not happen\./.test(await page.textContent('dialog')));
+    await shot('w4-07-undo-confirm', 'W4, confirmation: undoing a pending cancellation names the change'); await save();
 
     // Reload keeps committed state; an Infra event appears after Refresh.
     await page.reload(); await settle();
