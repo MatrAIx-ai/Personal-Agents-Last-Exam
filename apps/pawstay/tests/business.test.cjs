@@ -231,7 +231,7 @@ test("rejected and pending extensions retain original dates; confirmed extension
   const after = f.data.bookings.find((b) => b.id === "stay-1");
   assert.equal(after.start_at, before.start_at);
   assert.equal(after.end_at, "2026-01-08T12:00:00Z");
-  assert.equal(after.total_cents, before.total_cents + 12400);
+  assert.equal(after.total_cents, before.total_cents + 13764);
 });
 test("capability change invalidates effective offer compatibility without a partial reservation or charge", () => {
   const f = fixture(),
@@ -252,7 +252,8 @@ test("cancellation preview exposes fees and uncovered intervals; cancellation do
     action: "cancel_booking",
     parameters: { id: "stay-1" },
   }).preview;
-  assert.equal(p.cost_cents, 1500);
+  assert.equal(p.cost_cents, 11346);
+  assert.equal(p.refund_cents, 9300);
   assert.ok(p.uncovered[0].gaps.length);
   f.act("cancel_booking", { id: "stay-1" });
   assert.equal(
@@ -263,7 +264,7 @@ test("cancellation preview exposes fees and uncovered intervals; cancellation do
     f.data.charges
       .filter((c) => c.booking_id === "stay-1")
       .reduce((n, c) => n + c.amount_cents, 0),
-    1500,
+    11346,
   );
   const live = fixture();
   live.event(
@@ -492,4 +493,69 @@ test("seed validation rejects future history, foreign accounts and cross-pet car
     mutate(d);
     code(() => plugin.validateSeed(ctx, d), "invalid_seed");
   }
+});
+test("search, preview, offer and receipt agree on the booking fee", () => {
+  const f = fixture();
+  const quote = f
+    .call("pawstay.provider_search", { ...interval, pet_ids: ["pet-01"] })
+    .providers.find((p) => p.id === "provider-05");
+  assert.equal(quote.subtotal_cents, 13600);
+  assert.equal(quote.booking_fee_cents, 1496);
+  assert.equal(quote.price_cents, 15096);
+  const id = offer(f, request(f));
+  const plan = f.call("pawstay.preview", {
+    action: "confirm_offer",
+    parameters: { id },
+  }).preview;
+  assert.equal(plan.cost_cents, quote.price_cents);
+  const receipt = f.act("confirm_offer", { id }).receipt;
+  assert.equal(receipt.booking_fee_cents, 1496);
+  assert.equal(receipt.cost_cents, 15096);
+  assert.equal(f.data.charges.at(-1).amount_cents, 15096);
+});
+test("the $50 cap covers all dogs and incremental extensions", () => {
+  const p = { nightly_cents: 12000, cancellation_days: 7 };
+  const prior = D.quote(p, 2, interval.start_at, interval.end_at);
+  assert.equal(prior.booking_fee_cents, 5000);
+  assert.equal(
+    D.quote(p, 2, interval.start_at, interval.end_at, prior).booking_fee_cents,
+    0,
+  );
+  assert.equal(
+    D.quote(p, 2, interval.start_at, interval.end_at, { subtotal_cents: 42000 })
+      .booking_fee_cents,
+    380,
+  );
+  assert.equal(D.bookingFee(105), 12);
+});
+test("sitter cancellation cutoffs include noon and limit penalties to seven nights", () => {
+  for (const days of [0, 1, 3, 7]) {
+    const stay = {
+      cancellation_days: days,
+      start_at: "2027-01-12T12:00:00Z",
+      end_at: "2027-01-22T12:00:00Z",
+      total_cents: 55000,
+      subtotal_cents: 50000,
+    };
+    const deadline = Date.parse(stay.start_at) - days * D.DAY;
+    assert.equal(
+      D.cancellation(stay, new Date(deadline).toISOString()).refund_cents,
+      55000,
+    );
+    if (days)
+      assert.equal(
+        D.cancellation(stay, new Date(deadline + 1).toISOString()).refund_cents,
+        32500,
+      );
+  }
+});
+test("provider cancellation returns the entire booking fee and unused nights", () => {
+  const f = fixture();
+  f.event("pawstay.provider_cancel", {
+    provider_id: "provider-02",
+    booking_id: "stay-1",
+    affected_from: "2026-01-04T12:00:00Z",
+    reason: "Home unavailable.",
+  });
+  assert.equal(f.data.charges.at(-1).amount_cents, -14446);
 });

@@ -184,11 +184,33 @@ async function run() {
     await page
       .getByRole("button", { name: "Search providers", exact: true })
       .click();
+    await page.locator(".listing").first().waitFor();
+    await shot(
+      page,
+      "05-search-results",
+      "Search for boarding in Cedar Bay",
+      "Six numbered results and the fee note appear.",
+    );
+    await page.locator('[data-record-id="provider-05"]').click();
     await page
       .locator(".detail")
       .getByText("Stay estimate", { exact: true })
       .waitFor();
-    await page.locator('[data-record-id="provider-05"]').click();
+    await page.reload();
+    await page.locator(".months").waitFor();
+    check(
+      "Dedicated sitter URL restores both calendar months",
+      [page.url().includes("#/sitter?"), await page.locator(".dates").count()],
+      [true, 2],
+    );
+    check(
+      "Sitter price card includes the fee and total",
+      await page
+        .locator(".detail")
+        .innerText()
+        .then((t) => t.includes("$14.96") && t.includes("$150.96")),
+      true,
+    );
     await shot(
       page,
       "05-search-provider",
@@ -234,7 +256,8 @@ async function run() {
       },
       "browser-provider-offer",
     );
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
     await page.locator('[data-record-id="browser-offer"]').click();
     await shot(
       page,
@@ -326,7 +349,8 @@ async function run() {
       },
       "browser-care-accept",
     );
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
     await page
       .locator(".detail")
       .locator(`[data-accepted-revision="${revision}"]`)
@@ -380,7 +404,8 @@ async function run() {
       },
       "browser-extension-rejected",
     );
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
     await page.locator('[data-record-id="' + extension.id + '"]').click();
     await shot(
       page,
@@ -404,7 +429,7 @@ async function run() {
       page,
       "18-cancel-preview",
       "Cancel reservation",
-      "Synthetic fee, refund and uncovered interval are visible.",
+      "Cancellation cutoff, retained amount, refund and uncovered interval are visible.",
     );
     await page.getByRole("button", { name: "Close", exact: true }).click();
     check(
@@ -466,7 +491,8 @@ async function run() {
       "Independent MCP update wins.",
     );
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
     await page
       .getByRole("button", { name: "Edit care profile", exact: true })
       .click();
@@ -503,7 +529,8 @@ async function run() {
       "browser-care-note",
       "2027-01-10T13:00:00Z",
     );
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
     await page
       .getByRole("status")
       .filter({ hasText: /Jan 10, 2027, 13:00/ })
@@ -536,7 +563,8 @@ async function run() {
       "browser-checkout",
       "2027-01-12T12:00:00Z",
     );
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
     await page
       .getByRole("status")
       .filter({ hasText: /Jan 12, 2027/ })
@@ -657,7 +685,19 @@ async function run() {
         timeline: "Timeline",
       })) {
         await nav(routes, label);
-        await routes.locator(".detail h2").waitFor();
+        await routes.locator(".detail h2").first().waitFor();
+        if (slug === "boarding") {
+          await shot(
+            routes,
+            "home-" + width,
+            "Open the home search",
+            "Service, city, dates and dog controls are available.",
+          );
+          await routes
+            .getByRole("button", { name: "Search providers" })
+            .click();
+          await routes.locator(".listing").first().waitFor();
+        }
         await shot(
           routes,
           slug + "-" + width,
@@ -680,6 +720,45 @@ async function run() {
         );
       }
     }
+    await nav(routes, "Find boarding");
+    await routes.getByRole("button", { name: "Search providers" }).click();
+    await routes.getByText("Filters", { exact: true }).click();
+    await routes.getByLabel("No resident dogs").check();
+    check(
+      "Resident-dog filter removes Willow House",
+      await routes.locator('[data-record-id="provider-01"]').count(),
+      0,
+    );
+    await routes.locator('[data-record-id="provider-02"]').click();
+    await routes.locator(".months").waitFor();
+    await routes.setViewportSize({ width: 1280, height: 900 });
+    await shot(
+      routes,
+      "sitter-1280",
+      "Inspect the sitter on desktop",
+      "Calendar and price card fit at 1280px.",
+    );
+    await routes.setViewportSize({ width: 390, height: 844 });
+    await shot(
+      routes,
+      "sitter-390",
+      "Open a sitter from filtered results",
+      "Standalone page includes calendar, terms and price.",
+    );
+    check(
+      "Sitter page fits a phone",
+      await routes.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      true,
+    );
+    await routes.goBack();
+    await routes.locator(".listing").first().waitFor();
+    check(
+      "Back preserves the filter",
+      await routes.getByLabel("No resident dogs").isChecked(),
+      true,
+    );
     const restricted = await setup("browser-denied", "scenario");
     await nav(restricted.page, "My pets");
     await restricted.page

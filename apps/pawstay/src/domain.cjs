@@ -347,6 +347,46 @@ const hash = (v) =>
     .createHash("sha256")
     .update(JSON.stringify(canonical(v)))
     .digest("hex");
+function bookingFee(subtotal) {
+  return Math.min(5000, Math.round((subtotal * 11) / 100));
+}
+
+// Extensions share the original reservation's cap and rounding boundary.
+function quote(provider, dogs, start, end, booking) {
+  const subtotal =
+    provider.nightly_cents * dogs * ((ms(end) - ms(start)) / DAY);
+  const prior = booking?.subtotal_cents ?? booking?.total_cents ?? 0;
+  const fee = bookingFee(prior + subtotal) - bookingFee(prior);
+  return {
+    subtotal_cents: subtotal,
+    booking_fee_cents: fee,
+    price_cents: subtotal + fee,
+    cancellation_days:
+      booking?.cancellation_days ?? provider.cancellation_days ?? 0,
+  };
+}
+function cancellation(booking, now) {
+  const days = booking.cancellation_days ?? 0;
+  const deadline = ms(booking.start_at) - days * DAY;
+  const late = ms(now) > deadline;
+  const nights = (ms(booking.end_at) - ms(booking.start_at)) / DAY;
+  const subtotal = booking.subtotal_cents ?? booking.total_cents;
+  const fee = booking.total_cents - subtotal;
+  const penalty = late
+    ? Math.round((subtotal * Math.min(7, nights)) / (2 * nights))
+    : 0;
+  const retained = late ? fee + penalty : 0;
+  return {
+    cancellation_days: days,
+    cancellation_deadline: new Date(deadline).toISOString(),
+    late,
+    subtotal_cents: subtotal,
+    booking_fee_cents: fee,
+    penalty_cents: penalty,
+    cost_cents: retained,
+    refund_cents: booking.total_cents - retained,
+  };
+}
 function preview(ctx, d, action, p) {
   const now = ctx.virtual_now,
     plan = {
@@ -390,11 +430,11 @@ function preview(ctx, d, action, p) {
     plan.target = provider.name;
     plan.start_at = p.start_at;
     plan.end_at = p.end_at;
-    plan.cost_cents =
-      (provider.nightly_cents *
-        p.pet_ids.length *
-        (ms(p.end_at) - ms(p.start_at))) /
-      DAY;
+    Object.assign(
+      plan,
+      quote(provider, p.pet_ids.length, p.start_at, p.end_at),
+    );
+    plan.cost_cents = plan.price_cents;
     plan.warnings.push(
       "A request is not a reservation or a charge. Wait for a provider offer, then confirm it.",
     );
@@ -463,6 +503,9 @@ function preview(ctx, d, action, p) {
         "capacity_unavailable",
       );
       plan.cost_cents = o.price_cents;
+      plan.subtotal_cents = o.subtotal_cents ?? o.price_cents;
+      plan.booking_fee_cents = o.booking_fee_cents ?? 0;
+      plan.cancellation_days = o.cancellation_days ?? 0;
     }
   } else if (action === "withdraw_request") {
     r = find(d, "requests", p.id);
@@ -522,11 +565,11 @@ function preview(ctx, d, action, p) {
     plan.target = b.id;
     plan.start_at = b.end_at;
     plan.end_at = p.end_at;
-    plan.cost_cents =
-      (provider.nightly_cents *
-        b.pet_ids.length *
-        (ms(p.end_at) - ms(b.end_at))) /
-      DAY;
+    Object.assign(
+      plan,
+      quote(provider, b.pet_ids.length, b.end_at, p.end_at, b),
+    );
+    plan.cost_cents = plan.price_cents;
     plan.warnings.push(
       "Pending or rejected extension leaves the original stay and its checkout date unchanged.",
     );
@@ -541,11 +584,7 @@ function preview(ctx, d, action, p) {
     plan.target = b.id;
     plan.start_at = b.start_at;
     plan.end_at = b.end_at;
-    plan.cost_cents = Math.min(
-      d.settings.cancellation_fee_cents,
-      b.total_cents,
-    );
-    plan.refund_cents = b.total_cents - plan.cost_cents;
+    Object.assign(plan, cancellation(b, now));
     plan.uncovered = b.pet_ids.map((id) => {
       const future = copy(d);
       find(future, "bookings", b.id).status = "cancelled";
@@ -583,5 +622,8 @@ module.exports = {
   coverage,
   bookingView,
   hash,
+  bookingFee,
+  quote,
+  cancellation,
   preview,
 };

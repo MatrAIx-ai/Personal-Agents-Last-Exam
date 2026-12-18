@@ -130,11 +130,15 @@ function applyEvent(ctx, data, event) {
         plans: D.copy(r.plans),
         start_at: r.start_at,
         end_at: r.end_at,
-        price_cents:
-          (provider.nightly_cents *
-            r.pet_ids.length *
-            (D.ms(r.end_at) - D.ms(r.start_at))) /
-          D.DAY,
+        ...D.quote(
+          provider,
+          r.pet_ids.length,
+          r.start_at,
+          r.end_at,
+          r.kind === "extension"
+            ? D.find(data, "bookings", r.booking_id)
+            : null,
+        ),
         expires_at: p.expires_at,
         status: "offered",
       });
@@ -202,14 +206,16 @@ function applyEvent(ctx, data, event) {
     b.affected_from = p.affected_from;
     const nights = (D.ms(b.end_at) - D.ms(b.start_at)) / D.DAY,
       unserved = (D.ms(b.end_at) - D.ms(p.affected_from)) / D.DAY,
-      refund = Math.floor((b.total_cents * unserved) / nights);
+      subtotal = b.subtotal_cents ?? b.total_cents,
+      refund =
+        b.total_cents - subtotal + Math.floor((subtotal * unserved) / nights);
     D.charge(
       data,
       at,
       b.id,
       "refund",
       -refund,
-      "Provider cancellation: unserved interval refunded",
+      "Provider cancellation · unserved care and booking fee refunded",
     );
     for (const r of data.requests.filter(
       (r) =>

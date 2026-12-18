@@ -48,14 +48,21 @@ const pet = obj({
   instructions,
   updated_at: dt,
 });
-const provider = obj({
-  id,
-  name: str,
-  description: { type: "string", maxLength: 2000 },
-  nightly_cents: integer(100, 100000),
-  capabilities: caps,
-  updated_at: dt,
-});
+// Older saved runs predate itemized prices and sitter policies.
+const withPricing = (base, extra) =>
+  obj({ ...base, ...extra }, Object.keys(base));
+const cancellationDays = enm(0, 1, 3, 7);
+const provider = withPricing(
+  {
+    id,
+    name: str,
+    description: { type: "string", maxLength: 2000 },
+    nightly_cents: integer(100, 100000),
+    capabilities: caps,
+    updated_at: dt,
+  },
+  { cancellation_days: cancellationDays, area: str, sitter: str },
+);
 const revision = obj({
   ...stamp,
   booking_id: id,
@@ -83,32 +90,42 @@ const request = obj({
   ),
   reason: { type: "string", maxLength: 1000 },
 });
-const offer = obj({
-  ...stamp,
-  request_id: id,
-  provider_id: id,
-  plans: arr(plan, 2),
-  start_at: dt,
-  end_at: dt,
-  price_cents: integer(0),
-  expires_at: dt,
-  status: enm("offered", "confirmed", "declined", "withdrawn", "expired"),
-});
+const offer = withPricing(
+  {
+    ...stamp,
+    request_id: id,
+    provider_id: id,
+    plans: arr(plan, 2),
+    start_at: dt,
+    end_at: dt,
+    price_cents: integer(0),
+    expires_at: dt,
+    status: enm("offered", "confirmed", "declined", "withdrawn", "expired"),
+  },
+  {
+    subtotal_cents: integer(0),
+    booking_fee_cents: integer(0, 5000),
+    cancellation_days: cancellationDays,
+  },
+);
 const visit = obj({ pet_id: id, at: dt, event_id: id });
-const booking = obj({
-  ...stamp,
-  provider_id: id,
-  pet_ids: { ...arr(id, 2), minItems: 1, uniqueItems: true },
-  start_at: dt,
-  end_at: dt,
-  accepted_plans: arr(plan, 2),
-  total_cents: integer(0),
-  status: enm("confirmed", "completed", "cancelled", "provider_cancelled"),
-  cancelled_at: nullable(dt),
-  affected_from: nullable(dt),
-  check_ins: arr(visit, 2),
-  check_outs: arr(visit, 2),
-});
+const booking = withPricing(
+  {
+    ...stamp,
+    provider_id: id,
+    pet_ids: { ...arr(id, 2), minItems: 1, uniqueItems: true },
+    start_at: dt,
+    end_at: dt,
+    accepted_plans: arr(plan, 2),
+    total_cents: integer(0),
+    status: enm("confirmed", "completed", "cancelled", "provider_cancelled"),
+    cancelled_at: nullable(dt),
+    affected_from: nullable(dt),
+    check_ins: arr(visit, 2),
+    check_outs: arr(visit, 2),
+  },
+  { subtotal_cents: integer(0), cancellation_days: cancellationDays },
+);
 const activity = obj({
   id,
   sequence: integer(1),
@@ -160,17 +177,19 @@ const handover = obj({
 const seed = obj({
   account_id: id,
   owner_person_id: id,
-  settings: obj({
-    city: str,
-    timezone: { const: "Etc/UTC" },
-    currency: { const: "USD" },
-    hold_minutes: integer(1, 1440),
-    cancellation_fee_cents: integer(0, 100000),
-    availability_start: dt,
-    availability_end: dt,
-  }),
+  settings: withPricing(
+    {
+      city: str,
+      timezone: { const: "Etc/UTC" },
+      currency: { const: "USD" },
+      hold_minutes: integer(1, 1440),
+      availability_start: dt,
+      availability_end: dt,
+    },
+    { cancellation_fee_cents: integer(0, 100000) },
+  ),
   pets: arr(pet, 2),
-  providers: arr(provider, 6),
+  providers: arr(provider, 500),
   usage: arr(usage),
   care_revisions: arr(revision),
   requests: arr(request),
@@ -520,7 +539,14 @@ write("contribution/gui.json", {
     adapter: "pale.mcp_bridge",
     authoritative_state: "app_runtime",
   },
-  routes: ["find-boarding", "my-pets", "stays-care", "timeline"].map((route_id) => ({
+  routes: [
+    "find-boarding",
+    "search",
+    "sitter",
+    "my-pets",
+    "stays-care",
+    "timeline",
+  ].map((route_id) => ({
     route_id,
     path: "/#/" + route_id,
     asset_bindings: [],

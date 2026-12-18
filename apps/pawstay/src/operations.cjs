@@ -1,5 +1,27 @@
 "use strict";
 const D = require("./domain.cjs");
+function availabilityCalendar(data, provider, now) {
+  const first = D.ms(data.settings.availability_start);
+  const end = Math.min(
+    D.ms(data.settings.availability_end),
+    first + 62 * D.DAY,
+  );
+  const days = {};
+  for (let t = first; t < end; t += D.DAY) {
+    const start = new Date(t).toISOString();
+    days[start.slice(0, 10)] =
+      t < D.ms(now)
+        ? 0
+        : D.available(
+            data,
+            provider,
+            start,
+            new Date(t + D.DAY).toISOString(),
+            now,
+          );
+  }
+  return days;
+}
 function handleTool(ctx, data, name, args) {
   const now = ctx.virtual_now;
   if (name === "pawstay.overview")
@@ -53,6 +75,7 @@ function handleTool(ctx, data, name, args) {
           return {
             ...D.copy(p),
             available_places: places,
+            calendar: availabilityCalendar(data, p, now),
             compatible: !reasons.length && places >= pets.length,
             reasons: [
               ...reasons,
@@ -60,11 +83,7 @@ function handleTool(ctx, data, name, args) {
                 ? ["Insufficient available places"]
                 : []),
             ],
-            price_cents:
-              (p.nightly_cents *
-                pets.length *
-                (D.ms(args.end_at) - D.ms(args.start_at))) /
-              D.DAY,
+            ...D.quote(p, pets.length, args.start_at, args.end_at),
           };
         }),
       },
@@ -246,6 +265,8 @@ function handleTool(ctx, data, name, args) {
         end_at: o.end_at,
         accepted_plans: D.copy(o.plans),
         total_cents: o.price_cents,
+        subtotal_cents: plan.subtotal_cents,
+        cancellation_days: plan.cancellation_days,
         status: "confirmed",
         cancelled_at: null,
         affected_from: null,
@@ -255,6 +276,8 @@ function handleTool(ctx, data, name, args) {
     } else {
       const b = D.find(data, "bookings", id);
       b.end_at = o.end_at;
+      b.subtotal_cents =
+        (b.subtotal_cents ?? b.total_cents) + plan.subtotal_cents;
       b.total_cents += o.price_cents;
       b.accepted_plans = D.copy(o.plans);
     }
@@ -264,9 +287,10 @@ function handleTool(ctx, data, name, args) {
       id,
       r.kind === "new" ? "reservation" : "extension",
       o.price_cents,
-      r.kind === "new"
-        ? "Confirmed overnight boarding"
-        : "Confirmed additional boarding interval",
+      (r.kind === "new" ? "Boarding" : "Extension") +
+        " · includes $" +
+        (plan.booking_fee_cents / 100).toFixed(2) +
+        " booking fee",
     );
   } else if (action === "decline_offer") {
     const o = D.find(data, "offers", p.id);
@@ -313,7 +337,7 @@ function handleTool(ctx, data, name, args) {
         id,
         "cancellation_fee",
         plan.cost_cents,
-        "Synthetic flat pre-arrival cancellation fee",
+        "Late cancellation · half of first seven nights or fewer, plus booking fee",
       );
     for (const r of data.requests.filter(
       (r) => r.booking_id === id && ["requested", "offered"].includes(r.status),
@@ -352,6 +376,13 @@ function handleTool(ctx, data, name, args) {
           ? 0
           : plan.cost_cents,
         quoted_cents: plan.cost_cents,
+        ...(plan.subtotal_cents !== undefined
+          ? {
+              subtotal_cents: plan.subtotal_cents,
+              booking_fee_cents: plan.booking_fee_cents,
+              cancellation_days: plan.cancellation_days,
+            }
+          : {}),
         refund_cents: plan.refund_cents,
         currency: data.settings.currency,
         care_revisions: plan.care_revisions || [],

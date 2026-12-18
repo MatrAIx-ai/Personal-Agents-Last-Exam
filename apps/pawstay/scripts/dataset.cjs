@@ -22,7 +22,6 @@ function base() {
       timezone: "Etc/UTC",
       currency: "USD",
       hold_minutes: 1440,
-      cancellation_fee_cents: 1500,
       availability_start: "2026-01-01T12:00:00Z",
       availability_end: "2026-01-15T12:00:00Z",
     },
@@ -56,6 +55,9 @@ function base() {
         description:
           "Quiet household with a resident dog; private resting room available.",
         nightly_cents: 4800,
+        cancellation_days: 1,
+        sitter: "Maya R.",
+        area: "Willow Park",
         capabilities: {
           capacity: 3,
           resident_dogs: true,
@@ -71,6 +73,9 @@ function base() {
         description:
           "One household at a time, no resident animals, long walks and a calm routine.",
         nightly_cents: 6200,
+        cancellation_days: 3,
+        sitter: "Eli T.",
+        area: "Cedar Hill",
         capabilities: {
           capacity: 2,
           resident_dogs: false,
@@ -85,6 +90,9 @@ function base() {
         name: "Meadow Rooms",
         description: "Two separate guest rooms with fenced play time.",
         nightly_cents: 5500,
+        cancellation_days: 7,
+        sitter: "Nia B.",
+        area: "South Meadow",
         capabilities: {
           capacity: 2,
           resident_dogs: false,
@@ -100,6 +108,9 @@ function base() {
         description:
           "Social boarding with a resident dog and shared resting space.",
         nightly_cents: 4200,
+        cancellation_days: 0,
+        sitter: "Jon K.",
+        area: "Harbor Point",
         capabilities: {
           capacity: 4,
           resident_dogs: true,
@@ -114,6 +125,9 @@ function base() {
         name: "Fern Cottage",
         description: "One quiet guest place, no other dogs.",
         nightly_cents: 6800,
+        cancellation_days: 3,
+        sitter: "Leah S.",
+        area: "Fern Hill",
         capabilities: {
           capacity: 1,
           resident_dogs: false,
@@ -129,6 +143,9 @@ function base() {
         description:
           "Small boarding home with private rooms and short absences.",
         nightly_cents: 5900,
+        cancellation_days: 1,
+        sitter: "Sam W.",
+        area: "Birch Grove",
         capabilities: {
           capacity: 2,
           resident_dogs: false,
@@ -149,6 +166,27 @@ function base() {
     activity: [],
     charges: [],
     notices: [],
+  };
+}
+function tripInstructions(pet, index, nights) {
+  const routines =
+    pet.id === "pet-01"
+      ? [
+          "Split the marked portions between breakfast and supper. Pack a few pieces for the afternoon walk.",
+          "Offer breakfast after the morning loop and dinner at 6. Keep the blue bowl on the mat.",
+          "Use the labelled scoop twice daily. Save the crunchy treats for recall practice.",
+          "Serve a smaller meal before the early walk and the rest after settling back in.",
+        ]
+      : [
+          "Use the slow feeder in a quiet room at 7:30 and 18:30. Pick it up before opening the door.",
+          "Feed separately behind the gate. Divide dinner into two small slow-feeder servings.",
+          "Breakfast after the short walk, dinner by 6 pm. Keep the slow feeder away from visiting dogs.",
+          "Use the slow feeder and the pre-portioned bags. Give Otis ten quiet minutes after meals.",
+        ];
+  return {
+    ...pet.instructions,
+    feeding: routines[(index + nights) % routines.length],
+    exercise_minutes: 30 + ((index * 3 + nights) % 3) * 5,
   };
 }
 // Keep the sequence stable across Node versions. A month is divided into
@@ -205,8 +243,9 @@ function fullDataset() {
       );
       const id = "history-stay-" + monthId + "-" + trip;
       const pet = d.pets[choose(d.pets.length)];
+      const care = tripInstructions(pet, index + trip, nights);
       const compatible = d.providers.filter(
-        (p) => !D.compatibility(p, pet.instructions).length,
+        (p) => !D.compatibility(p, care).length,
       );
       const provider = compatible[choose(compatible.length)];
       const careid = "history-care-" + monthId + "-" + trip;
@@ -218,11 +257,12 @@ function fullDataset() {
         pet_id: pet.id,
         number: 1,
         profile_fingerprint: D.hash(pet.instructions),
-        instructions: copy(pet.instructions),
+        instructions: care,
       });
       const arrival = iso(year, month, day, 12, choose(50));
       const departure = iso(year, month, day + nights, 11, 15 + choose(45));
-      const total = provider.nightly_cents * nights;
+      const price = D.quote(provider, 1, start, end);
+      const total = price.price_cents;
       spent += total;
       d.bookings.push({
         id,
@@ -234,6 +274,8 @@ function fullDataset() {
         end_at: end,
         accepted_plans: [{ pet_id: pet.id, care_revision_id: careid }],
         total_cents: total,
+        subtotal_cents: price.subtotal_cents,
+        cancellation_days: price.cancellation_days,
         status: "completed",
         cancelled_at: null,
         affected_from: null,
@@ -249,7 +291,12 @@ function fullDataset() {
         id,
         "reservation",
         total,
-        duration + " at " + provider.name,
+        duration +
+          " at " +
+          provider.name +
+          " · includes $" +
+          (price.booking_fee_cents / 100).toFixed(2) +
+          " booking fee",
       );
       D.activity(
         d,
@@ -304,7 +351,11 @@ function fullDataset() {
       "system",
       "monthly_receipt_review",
       "household-01",
-      monthId +
+      new Date(Date.UTC(year, month, 1)).toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }) +
         " · $" +
         (spent / 100).toFixed(2) +
         " for " +
@@ -313,7 +364,19 @@ function fullDataset() {
     );
   }
   d.settings.availability_start = "2027-01-01T12:00:00Z";
-  d.settings.availability_end = "2027-01-15T12:00:00Z";
+  d.settings.availability_end = "2027-03-01T12:00:00Z";
+  for (const p of d.providers) {
+    for (const month of [0, 1]) {
+      const day = (month ? 1 : 15) + choose(11);
+      d.usage.push({
+        id: "capacity-" + p.id + "-" + month,
+        provider_id: p.id,
+        start_at: iso(2027, month, day),
+        end_at: iso(2027, month, day + 1 + choose(3)),
+        places: p.capabilities.capacity,
+      });
+    }
+  }
   return d;
 }
 function before(full, cutoff) {
@@ -331,6 +394,7 @@ function before(full, cutoff) {
   d.charges = d.charges.filter(
     (r) => ids.has(r.booking_id) && D.ms(r.at) < limit,
   );
+  d.usage = [];
   d.settings.availability_start = "2026-01-01T12:00:00Z";
   d.settings.availability_end = "2026-01-15T12:00:00Z";
   return d;
@@ -541,12 +605,28 @@ function main() {
     datasetText = JSON.stringify(full, null, 2) + "\n";
   report.source_sha256 = sha(Buffer.from(datasetText));
   outputs["evidence/dataset-coverage.json"] = report;
+  const labels = {};
+  for (const [kind, rows] of Object.entries(full)) {
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      if (!row.id || Object.hasOwn(labels, row.id))
+        throw Error("Missing or duplicate record ID: " + row.id);
+      labels[row.id] = {
+        label: "synthetic",
+        source_id: "authored",
+        reason: ["providers", "usage"].includes(kind)
+          ? "Demo fixture pending permitted directory and calendar data."
+          : "Private household simulation.",
+      };
+    }
+  }
+  outputs["evidence/data/labels.json"] = labels;
   outputs["contribution/dataset.json"] = {
     schema_version: "pale.dataset.v1",
     dataset_id: "pawstay-synthetic-v1",
     version: "1.0.0",
     description:
-      "Two-year wholly synthetic boarding history, with smaller cutoff-safe smoke fixtures. See evidence/dataset-coverage.json.",
+      "Revised scope 2026-12-17 (PR #250, comment 7826504080): permitted anonymized public sitter directory, individual cancellation terms and 11% booking fee capped at $50. The current six sitter fixtures remain synthetic pending licensed records. Household data is private and simulated. Nine original JPEGs generated with OpenAI ImageGen on 2026-12-07 are distributed under MIT to the extent of contributor rights.",
     record_source_ids: ["authored"],
     sources: [
       {
@@ -587,7 +667,7 @@ function main() {
       status: "pending",
       reviewer: null,
       notes:
-        "Automated generation/counts do not replace human review of realism. The historical price comparison is documented in evidence/references/november-prices.json.",
+        "Public catalog coverage is pending. See evidence/data/record-kinds.md for provenance and limits.",
     },
   };
   for (const [file, value] of Object.entries(outputs)) {
@@ -597,7 +677,10 @@ function main() {
     const text = JSON.stringify(value, null, compact ? 0 : 2) + "\n",
       abs = path.join(root, file);
     if (process.argv.includes("--check")) {
-      if (!fs.existsSync(abs) || fs.readFileSync(abs, "utf8") !== text)
+      if (
+        !fs.existsSync(abs) ||
+        fs.readFileSync(abs, "utf8").replace(/\r\n/g, "\n") !== text
+      )
         throw Error("Generated dataset drift: " + file);
     } else {
       fs.mkdirSync(path.dirname(abs), { recursive: true });

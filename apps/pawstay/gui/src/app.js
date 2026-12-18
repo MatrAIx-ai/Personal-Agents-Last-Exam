@@ -55,7 +55,11 @@ form.append(
 );
 dialog.append(form);
 document.body.append(dialog);
+const feeNote = "An 11% booking fee applies, up to $50 per reservation.";
+const options = new Set();
 const routes = {
+  search: "Search results",
+  sitter: "Sitter",
   "find-boarding": "Find boarding",
   "my-pets": "My pets",
   "stays-care": "Stays & care",
@@ -65,17 +69,7 @@ const sidebar = el("aside", { class: "filters" });
 const main = el(
   "main",
   {},
-  el(
-    "header",
-    { class: "toolbar" },
-    heading,
-    search,
-    el(
-      "button",
-      { type: "button", onclick: () => refresh().catch(showError) },
-      "Refresh",
-    ),
-  ),
+  el("header", { class: "toolbar" }, heading, search),
   status,
   el(
     "div",
@@ -103,6 +97,39 @@ root.append(
     ),
   ),
   main,
+  el(
+    "footer",
+    {},
+    el(
+      "div",
+      {},
+      el("strong", {}, "PawStay"),
+      el("a", { href: "#/find-boarding" }, "Find boarding"),
+      el("a", { href: "#/my-pets" }, "My pets"),
+    ),
+    el(
+      "details",
+      {},
+      el("summary", {}, "How booking works"),
+      el(
+        "p",
+        {},
+        "Send a request, review your sitter’s offer, then confirm to reserve your dates. " +
+          feeNote,
+      ),
+    ),
+    el(
+      "details",
+      {},
+      el("summary", {}, "Help with a stay"),
+      el(
+        "p",
+        {},
+        "Open Stays & care to update instructions, review receipts or cancel before arrival.",
+      ),
+      el("a", { href: "#/stays-care" }, "Manage stays"),
+    ),
+  ),
 );
 function photo(id, alt = "") {
   const safe = /^(provider-0[1-6]|pet-0[12])$/.test(id) ? id : "boarding";
@@ -129,13 +156,17 @@ function displayText(text) {
     .replace(/\b(?:stay|request|offer)-[\w-]+\b/g, recordName)
     .replace(/\bcare-(\d+)\b/g, "care instructions");
 }
+function inResults() {
+  return view === "Search results" || view === "Sitter";
+}
 function address() {
   const slug = Object.keys(routes).find((key) => routes[key] === view);
   const query = new URLSearchParams();
   if (selected) query.set("item", selected);
   if (searchText) query.set("q", search.value);
   if (view === "Timeline" && pageNumber) query.set("page", pageNumber + 1);
-  if (view === "Find boarding" && searchResults) {
+  if (inResults() && searchResults) {
+    if (options.size) query.set("filters", [...options].join(","));
     query.set("dogs", filters.pet_ids.join(","));
     query.set("from", filters.start_at.slice(0, 10));
     query.set("to", filters.end_at.slice(0, 10));
@@ -145,6 +176,7 @@ function address() {
 function navigate(next, id = null) {
   if (dialog.open) dialog.close();
   view = next;
+  if (view === "Find boarding") options.clear();
   selected = id;
   pageNumber = 0;
   search.value = searchText = "";
@@ -163,7 +195,12 @@ async function readRoute() {
   pageNumber = Math.max(0, parseInt(params.get("page"), 10) - 1 || 0);
   searchResults = null;
   filters = defaultFilters();
-  if (view === "Find boarding" && params.has("dogs")) {
+  options.clear();
+  for (const key of (params.get("filters") || "").split(","))
+    if (["privateRoom", "noDogs", "compatible"].includes(key)) options.add(key);
+  if (view === "Find boarding" && params.has("dogs")) view = "Search results";
+  if (inResults() && !params.has("dogs")) await findBoarding(filters, false);
+  else if (inResults()) {
     await findBoarding(
       {
         pet_ids: params.get("dogs").split(","),
@@ -304,11 +341,11 @@ async function refresh() {
   const firstLoad = !data;
   data = await call("pawstay.overview");
   version = data.version;
+  status.dataset.loaded = "true";
   status.textContent = "Updated · " + date(data.virtual_now) + " · Cedar Bay";
   delete status.dataset.error;
   if (firstLoad) await readRoute();
-  else if (view === "Find boarding" && searchResults)
-    await findBoarding(filters, false);
+  else if (inResults() && searchResults) await findBoarding(filters, false);
   else {
     searchResults = null;
     render();
@@ -318,54 +355,80 @@ function render() {
   renderGeneration++;
   main.dataset.view = view;
   nav.replaceChildren(
-    ...Object.values(routes).map((label) =>
-      el(
-        "button",
-        {
-          type: "button",
-          "aria-current": view === label ? "page" : false,
-          onclick: () => navigate(label),
-        },
-        label,
+    ...Object.values(routes)
+      .filter((label) => !["Search results", "Sitter"].includes(label))
+      .map((label) =>
+        el(
+          "button",
+          {
+            type: "button",
+            "aria-current": view === label ? "page" : false,
+            onclick: () => navigate(label),
+          },
+          label,
+        ),
       ),
-    ),
   );
   heading.textContent = view;
   list.replaceChildren();
   sidebar.replaceChildren();
   detail.replaceChildren();
-  if (view === "Find boarding") renderSearch();
+  main.dataset.market = String(view === "Find boarding" || inResults());
+  if (view === "Find boarding") renderHome();
+  else if (view === "Search results") {
+    sidebar.append(boardingForm(false));
+    renderResults();
+  } else if (view === "Sitter") renderSitter();
   else if (view === "My pets") renderPets();
   else if (view === "Stays & care") renderStays();
   else renderTimeline();
   history.replaceState(null, "", address());
 }
-async function findBoarding(next, push) {
+async function findBoarding(next, push, sitter = null) {
   const generation = ++renderGeneration;
   try {
     if (!next.pet_ids.length) throw Error("Select at least one dog.");
     const r = await call("pawstay.provider_search", next);
-    if (generation !== renderGeneration || view !== "Find boarding") return;
+    if (generation !== renderGeneration) return;
     filters = next;
     searchResults = r.providers;
     version = r.version;
     if (push) {
-      selected = null;
+      selected = sitter;
+      view = sitter ? "Sitter" : "Search results";
+      window.scrollTo(0, 0);
       history.pushState(null, "", address());
     }
     delete status.dataset.error;
+    status.dataset.loaded = "true";
     status.textContent = "Updated · " + date(r.virtual_now) + " · Cedar Bay";
     render();
   } catch (e) {
     if (generation !== renderGeneration) return;
-    if (!push) render();
+    if (!push) {
+      view = "Find boarding";
+      selected = null;
+      filters = defaultFilters();
+      render();
+    }
     showError(e);
   }
 }
-function renderSearch() {
-  const form = el("form", { class: "fields", "aria-label": "Search boarding" });
+function policy(days = 0) {
+  return days
+    ? "Full refund by noon " +
+        days +
+        (days === 1 ? " day" : " days") +
+        " before arrival"
+    : "Full refund before arrival";
+}
+function boardingForm(home) {
+  const form = el("form", {
+    class: "booking-bar",
+    "aria-label": "Search boarding",
+  });
   const dogs = el("fieldset", {}, el("legend", {}, "Who is staying?"));
-  for (const p of data.pets) {
+  for (const p of data.pets)
     dogs.append(
       el(
         "label",
@@ -379,34 +442,80 @@ function renderSearch() {
         }),
       ),
     );
-  }
-  function dateControl(label, value) {
-    return el("input", {
+  const dateControl = (label, value) =>
+    el("input", {
       type: "date",
       "aria-label": label,
       value: value.slice(0, 10),
+      min: data.settings.availability_start.slice(0, 10),
+      max: data.settings.availability_end.slice(0, 10),
       required: true,
     });
-  }
-  const start = dateControl("Drop-off date", filters.start_at);
-  const end = dateControl("Pick-up date", filters.end_at);
+  const start = dateControl("Drop-off date", filters.start_at),
+    end = dateControl("Pick-up date", filters.end_at);
+  const location = el("input", {
+    value: data.settings.city,
+    required: true,
+    "aria-label": "City",
+    list: "cities",
+  });
+  const service = el(
+    "select",
+    { "aria-label": "Service" },
+    el("option", {}, "Dog boarding"),
+  );
   form.append(
-    el("h3", {}, "Boarding in Cedar Bay"),
-    dogs,
+    el("label", { class: "field" }, "Service", service),
+    el(
+      "label",
+      { class: "field" },
+      "Where",
+      location,
+      el(
+        "datalist",
+        { id: "cities" },
+        el("option", { value: data.settings.city }),
+      ),
+    ),
     el("label", { class: "field" }, "Drop-off", start),
     el("label", { class: "field" }, "Pick-up", end),
-    el(
-      "small",
-      {},
-      "Noon UTC · " +
-        shortDate(data.settings.availability_start) +
-        " – " +
-        shortDate(data.settings.availability_end),
-    ),
+    dogs,
     el("button", { class: "primary", type: "submit" }, "Search providers"),
   );
+  if (!home) {
+    const opts = el(
+      "details",
+      { class: "options" },
+      el("summary", {}, "Filters"),
+    );
+    for (const [key, label] of [
+      ["compatible", "Available for my dogs"],
+      ["privateRoom", "Private room"],
+      ["noDogs", "No resident dogs"],
+    ]) {
+      const box = el("input", { type: "checkbox", checked: options.has(key) });
+      box.onchange = () => {
+        if (box.checked) options.add(key);
+        else options.delete(key);
+        renderResults();
+        history.replaceState(null, "", address());
+      };
+      opts.append(el("label", {}, box, label));
+    }
+    form.append(opts);
+  }
+  location.oninput = () => location.setCustomValidity("");
   form.onsubmit = (e) => {
     e.preventDefault();
+    if (
+      location.value.trim().toLowerCase() !== data.settings.city.toLowerCase()
+    ) {
+      location.setCustomValidity(
+        "Boarding is available in " + data.settings.city + " only.",
+      );
+      location.reportValidity();
+      return;
+    }
     findBoarding(
       {
         pet_ids: [...dogs.querySelectorAll("input:checked")].map(
@@ -418,48 +527,233 @@ function renderSearch() {
       true,
     );
   };
-  sidebar.append(form);
-  const providers = (searchResults || data.providers).filter((p) =>
-    (p.name + " " + p.description).toLowerCase().includes(searchText),
-  );
-  const p = providers.find((p) => p.id === selected) || providers[0];
-  if (!p) return empty("Try a different home or feature.");
-  selected = p.id;
-  list.append(
+  return form;
+}
+function renderHome() {
+  detail.append(
     el(
-      "h3",
-      { class: "result-count" },
-      providers.length +
-        (providers.length === 1 ? " boarding home" : " boarding homes"),
+      "section",
+      { class: "welcome" },
+      photo("boarding", "Sunlit room ready for a dog’s stay"),
+      el(
+        "div",
+        {},
+        el("span", { class: "kicker" }, "Overnight care in Cedar Bay"),
+        el("h1", {}, "Find a home for your dog"),
+        el(
+          "p",
+          {},
+          "Choose dates, compare sitters and share the routines your dog knows.",
+        ),
+      ),
+    ),
+    boardingForm(true),
+    el(
+      "p",
+      { class: "window-note" },
+      "Noon drop-off and pick-up · " +
+        shortDate(data.settings.availability_start) +
+        " – " +
+        shortDate(data.settings.availability_end),
+    ),
+    el("h2", {}, "Meet the sitters"),
+    el(
+      "div",
+      { class: "host-strip" },
+      ...data.providers.map((p) =>
+        el(
+          "button",
+          { type: "button", onclick: () => findBoarding(filters, true, p.id) },
+          photo(p.id),
+          el("strong", {}, p.sitter || p.name),
+          el("small", {}, p.area || p.name),
+        ),
+      ),
     ),
   );
-  for (const home of providers) {
-    const traits = home.capabilities;
-    const rates = el(
-      "span",
+}
+function renderResults() {
+  list.replaceChildren();
+  detail.replaceChildren();
+  const homes = (searchResults || []).filter(
+    (p) =>
+      (!options.has("compatible") || p.compatible) &&
+      (!options.has("privateRoom") || p.capabilities.separate_room) &&
+      (!options.has("noDogs") || !p.capabilities.resident_dogs),
+  );
+  list.append(
+    el(
+      "h2",
+      {},
+      homes.length +
+        " boarding " +
+        (homes.length === 1 ? "sitter" : "sitters") +
+        " in Cedar Bay",
+    ),
+    el("small", {}, feeNote),
+  );
+  if (!homes.length)
+    list.append(
+      el(
+        "p",
+        { class: "empty" },
+        "No matches. Try different dates or clear your filters.",
+      ),
+      button("Clear filters", () => {
+        options.clear();
+        render();
+      }),
+    );
+  for (const [i, p] of homes.entries()) {
+    const rate = el(
+      "div",
       { class: "rate" },
-      money(home.nightly_cents),
-      el("small", {}, " / night"),
+      el("small", {}, "from"),
+      el("strong", {}, money(p.nightly_cents)),
+      el("small", {}, "per night"),
     );
-    const line = el("span", { class: "headline" }, home.name, rates);
-    const features = el(
-      "span",
-      { class: "features" },
-      home.available_places === undefined
-        ? traits.separate_room
-          ? "Private room"
-          : "Shared space"
-        : home.compatible
-          ? home.available_places +
-            (home.available_places === 1
-              ? " place available"
-              : " places available")
-          : "Unavailable for this stay",
-      " · " + traits.exercise_minutes + " min walks",
+    list.append(
+      el(
+        "button",
+        {
+          type: "button",
+          class: "listing",
+          "data-record-id": p.id,
+          onclick: () => navigate("Sitter", p.id),
+        },
+        el("div", { class: "portrait" }, photo(p.id), el("span", {}, i + 1)),
+        el(
+          "div",
+          { class: "copy" },
+          el("strong", {}, p.sitter || p.name),
+          el("small", {}, [p.name, p.area].filter(Boolean).join(" · ")),
+          el("p", {}, p.description),
+          el(
+            "small",
+            { class: "availability" },
+            p.compatible
+              ? "Available · " + money(p.price_cents) + " total"
+              : p.reasons.join(" · "),
+          ),
+          el("small", {}, policy(p.cancellation_days)),
+        ),
+        rate,
+      ),
     );
-    list.append(row(home.id, line, home.description, home.id, features));
+  }
+  detail.append(
+    el(
+      "div",
+      { class: "result-guide" },
+      photo("boarding", "Boarding room"),
+      el(
+        "div",
+        {},
+        el("h2", {}, "Your stay in Cedar Bay"),
+        el(
+          "p",
+          {},
+          filters.pet_ids.map(petName).join(" & ") +
+            " · " +
+            shortDate(filters.start_at) +
+            " – " +
+            shortDate(filters.end_at),
+        ),
+        el("h3", {}, "Available by neighborhood"),
+        ...homes
+          .filter((p) => p.compatible)
+          .map((p) =>
+            button(
+              (p.area || p.name) + " · " + money(p.nightly_cents) + " / night",
+              () => navigate("Sitter", p.id),
+            ),
+          ),
+        el(
+          "small",
+          {},
+          "Select a sitter to check their calendar and cancellation terms.",
+        ),
+      ),
+    ),
+  );
+}
+function calendar(p) {
+  const first = new Date(filters.start_at);
+  const months = el("div", { class: "months" });
+  for (let offset = 0; offset < 2; offset++) {
+    const begin = new Date(
+      Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + offset, 1),
+    );
+    const grid = el(
+      "div",
+      { class: "dates" },
+      ...["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((label) =>
+        el("small", {}, label),
+      ),
+    );
+    for (let i = 0; i < begin.getUTCDay(); i++) grid.append(el("span"));
+    for (
+      let d = new Date(begin);
+      d.getUTCMonth() === begin.getUTCMonth();
+      d.setUTCDate(d.getUTCDate() + 1)
+    ) {
+      const day = d.toISOString().slice(0, 10),
+        places = p.calendar[day];
+      const available = places >= filters.pet_ids.length;
+      const selected =
+        day >= filters.start_at.slice(0, 10) &&
+        day < filters.end_at.slice(0, 10);
+      const state =
+        places == null
+          ? "Outside calendar"
+          : available
+            ? "Available"
+            : "Unavailable";
+      grid.append(
+        el(
+          "span",
+          {
+            class: (available ? "free " : "") + (selected ? "chosen" : ""),
+            title: day + " · " + state,
+            "aria-label": day + " · " + state,
+          },
+          d.getUTCDate(),
+        ),
+      );
+    }
+    months.append(
+      el(
+        "div",
+        {},
+        el(
+          "h3",
+          {},
+          begin.toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }),
+        ),
+        grid,
+      ),
+    );
+  }
+  return months;
+}
+function renderSitter() {
+  const p = searchResults?.find((p) => p.id === selected);
+  const back = button("Back to results", () => navigate("Search results"));
+  if (!p) {
+    detail.append(back, el("h2", {}, "Sitter unavailable"));
+    return;
   }
   const c = p.capabilities;
+  const gallery = el(
+    "div",
+    { class: "gallery" },
+    photo(p.id, p.sitter || p.name),
+    photo("boarding", "Illustrative boarding space"),
+  );
   const requestStay = button(
     "Request this stay",
     () =>
@@ -470,48 +764,76 @@ function renderSearch() {
       ),
     true,
   );
-  form.oninput = () => {
-    requestStay.disabled = true;
-    requestStay.textContent = "Search to update dates and dogs";
-  };
+  requestStay.disabled = !p.compatible;
+  const size =
+    (Date.parse(filters.end_at) - Date.parse(filters.start_at)) / 86400000;
+  list.append(
+    back,
+    el("h1", {}, p.sitter || p.name),
+    el(
+      "p",
+      {},
+      [p.name, p.area, data.settings.city].filter(Boolean).join(" · "),
+    ),
+    gallery,
+    el("h2", {}, "About this home"),
+    el("p", {}, p.description),
+    el(
+      "ul",
+      { class: "traits" },
+      ...[
+        c.resident_dogs ? "Resident dog" : "No resident dogs",
+        c.other_guests ? "Other guests welcome" : "One household at a time",
+        c.separate_room ? "Private sleeping space" : "Shared sleeping space",
+        c.exercise_minutes + " minutes of walks daily",
+        c.capacity + " dog capacity",
+        c.max_alone_hours +
+          (c.max_alone_hours === 1 ? " hour" : " hours") +
+          " alone at most",
+      ].map((t) => el("li", {}, t)),
+    ),
+    el("h2", {}, "Availability"),
+    el(
+      "small",
+      {},
+      "Green dates have space. Outlined dates are the nights you selected. Gray dates are unavailable or unpublished.",
+    ),
+    calendar(p),
+  );
   detail.append(
     article(
-      photo(p.id, p.name + " boarding host"),
-      el("h2", {}, p.name),
-      el("p", {}, p.description),
-      facts(
-        [money(p.nightly_cents), "Per dog / night"],
-        [c.capacity, "Dog capacity"],
-        [c.max_alone_hours + " hr", "Max time alone"],
-      ),
-      el("h3", {}, "At this home"),
+      el("span", { class: "kicker" }, "Overnight boarding"),
+      el("h2", {}, money(p.nightly_cents) + " per night"),
+      el("p", {}, filters.pet_ids.map(petName).join(" & ")),
       el(
         "p",
         {},
-        (c.resident_dogs ? "Lives with a dog" : "No resident dogs") +
-          " · " +
-          (c.other_guests
-            ? "Welcomes other guests"
-            : "One household at a time"),
+        shortDate(filters.start_at) + " – " + shortDate(filters.end_at),
       ),
-      el(
-        "p",
-        {},
-        (c.separate_room ? "Private room available" : "Shared sleeping space") +
-          " · " +
-          c.exercise_minutes +
-          " minutes of daily exercise",
+      metadata(
+        size +
+          (size === 1 ? " night" : " nights") +
+          " × " +
+          filters.pet_ids.length +
+          " dog" +
+          (filters.pet_ids.length === 1 ? "" : "s"),
+        money(p.subtotal_cents),
       ),
-      p.price_cents !== undefined
-        ? metadata("Stay estimate", money(p.price_cents))
+      metadata("Booking fee", money(p.booking_fee_cents)),
+      metadata("Stay estimate", money(p.price_cents)),
+      el("small", {}, feeNote),
+      requestStay,
+      button("Change dates or pets", () => navigate("Search results")),
+      ...p.reasons.map((r) => el("p", { class: "form-error" }, r)),
+      el("h3", {}, "Cancellation policy"),
+      el("p", {}, policy(p.cancellation_days) + " (UTC)."),
+      p.cancellation_days
+        ? el(
+            "small",
+            {},
+            "Later cancellations retain the booking fee and half of the first seven nights or fewer.",
+          )
         : null,
-      ...(p.reasons || []).map((r) => el("p", { class: "form-error" }, r)),
-      actions(requestStay),
-      el(
-        "small",
-        {},
-        "Review the provider’s offer before confirming. You pay only at confirmation.",
-      ),
     ),
   );
 }
@@ -676,6 +998,8 @@ function renderStays() {
           [shortDate(o.end_at), "Pick-up · noon"],
           [money(o.price_cents), "Offer total"],
         ),
+        metadata("Booking fee included", money(o.booking_fee_cents ?? 0)),
+        el("small", {}, policy(o.cancellation_days) + " (UTC)"),
         metadata("Confirm by", date(o.expires_at)),
         ...o.plans.map((ref) =>
           el(
@@ -864,7 +1188,15 @@ function renderStays() {
       : "",
   );
   if (data.charges.some((c) => c.booking_id === b.id)) {
-    body.append(el("h3", {}, "Charges and receipts"));
+    body.append(
+      el("h3", {}, "Charges and receipts"),
+      metadata("Boarding", money(b.subtotal_cents ?? b.total_cents)),
+      metadata(
+        "Booking fee included",
+        money(b.total_cents - (b.subtotal_cents ?? b.total_cents)),
+      ),
+      el("small", {}, policy(b.cancellation_days) + " (UTC)"),
+    );
     for (const c of data.charges.filter((c) => c.booking_id === b.id))
       body.append(
         metadata(
@@ -1097,9 +1429,24 @@ async function review(action, parameters, title) {
         metadata(
           action === "booking_request" || action === "extension_request"
             ? "Estimated cost · no charge yet"
-            : "Simulated cost",
+            : action === "cancel_booking"
+              ? "Total retained"
+              : "Simulated cost",
           money(plan.cost_cents),
         ),
+        ...(plan.subtotal_cents === undefined
+          ? []
+          : [
+              metadata("Boarding", money(plan.subtotal_cents)),
+              metadata("Booking fee", money(plan.booking_fee_cents)),
+              el("small", {}, policy(plan.cancellation_days) + " (UTC)"),
+            ]),
+        plan.cancellation_deadline
+          ? metadata("Refund cutoff", date(plan.cancellation_deadline))
+          : null,
+        plan.late
+          ? metadata("Late cancellation penalty", money(plan.penalty_cents))
+          : null,
         metadata("Refund", money(plan.refund_cents)),
         ...(plan.care_revisions || []).map((ref) =>
           metadata(
@@ -1153,6 +1500,7 @@ async function review(action, parameters, title) {
           selected = previous;
           render();
         }
+        delete status.dataset.loaded;
         status.textContent =
           "Saved · " + title + " · " + money(result.receipt.cost_cents);
       } catch (e) {

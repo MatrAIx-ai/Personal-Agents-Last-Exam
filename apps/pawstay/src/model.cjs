@@ -80,6 +80,14 @@ function validateSeed(ctx, d) {
       invalid(bookings.has(r.booking_id), "Extension stay does not exist.");
   }
   for (const o of d.offers) {
+    if (o.subtotal_cents !== undefined || o.booking_fee_cents !== undefined)
+      invalid(
+        o.price_cents === o.subtotal_cents + o.booking_fee_cents &&
+          // A marginal fee may round one cent above the standalone fee.
+          o.booking_fee_cents <=
+            Math.min(5000, D.bookingFee(o.subtotal_cents) + 1),
+        "Inconsistent offer price.",
+      );
     const r = d.requests.find((r) => r.id === o.request_id);
     invalid(
       r &&
@@ -97,6 +105,12 @@ function validateSeed(ctx, d) {
     validPlans(o.plans, r.pet_ids, r.booking_id);
   }
   for (const b of d.bookings) {
+    if (b.subtotal_cents !== undefined)
+      invalid(
+        b.total_cents >= b.subtotal_cents &&
+          b.total_cents - b.subtotal_cents <= D.bookingFee(b.subtotal_cents),
+        "Inconsistent reservation price.",
+      );
     invalid(
       providers.has(b.provider_id) && b.pet_ids.every((p) => pets.has(p)),
       "Stay provider/pet does not exist.",

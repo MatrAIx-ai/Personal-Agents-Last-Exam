@@ -28,11 +28,6 @@
           "minimum": 1,
           "maximum": 1440
         },
-        "cancellation_fee_cents": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100000
-        },
         "availability_start": {
           "type": "string",
           "format": "date-time"
@@ -40,6 +35,11 @@
         "availability_end": {
           "type": "string",
           "format": "date-time"
+        },
+        "cancellation_fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
         }
       },
       "required": [
@@ -47,7 +47,6 @@
         "timezone",
         "currency",
         "hold_minutes",
-        "cancellation_fee_cents",
         "availability_start",
         "availability_end"
       ],
@@ -196,6 +195,24 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "cancellation_days": {
+            "enum": [
+              0,
+              1,
+              3,
+              7
+            ]
+          },
+          "area": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sitter": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           }
         },
         "required": [
@@ -208,7 +225,7 @@
         ],
         "additionalProperties": false
       },
-      "maxItems": 6
+      "maxItems": 500
     },
     "usage": {
       "type": "array",
@@ -505,6 +522,23 @@
               "withdrawn",
               "expired"
             ]
+          },
+          "subtotal_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "booking_fee_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "cancellation_days": {
+            "enum": [
+              0,
+              1,
+              3,
+              7
+            ]
           }
         },
         "required": [
@@ -672,6 +706,18 @@
               "additionalProperties": false
             },
             "maxItems": 2
+          },
+          "subtotal_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancellation_days": {
+            "enum": [
+              0,
+              1,
+              3,
+              7
+            ]
           }
         },
         "required": [

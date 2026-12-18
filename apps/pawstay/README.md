@@ -14,7 +14,7 @@ From the repository root (Node 18+; no install needed for the App):
 node runtime/web/server.cjs --app pawstay --registry apps/pawstay/registry.json --run pawstay-demo --profile sandbox
 ```
 
-Open the loopback access link printed by the shared Host. The four views are Find boarding, My pets, Stays & care and Timeline. The initial virtual clock is 2027-01-01 UTC. Fixture availability runs from January 1 to January 15. The initial household has a confirmed Maple stay and an unconfirmed Otis offer. Use a new run name for a fresh demo. `scenario` is a read-only policy sample; `sandbox` permits household writes.
+Open the loopback access link printed by the shared Host. The four views are Find boarding, My pets, Stays & care and Timeline. The initial virtual clock is 2027-01-01 UTC. Fixture availability runs from January 1 through February 28, with checkout on March 1. Search opens a separate results route. Each sitter has a linkable page with a two-month calendar. The initial household has a confirmed Maple stay and an unconfirmed Otis offer. Use a new run name for a fresh demo. `scenario` is a read-only policy sample; `sandbox` permits household writes.
 
 ```sh
 cd apps/pawstay
@@ -37,8 +37,8 @@ See [delivery evidence](evidence/README.md), [business and event contract](docs/
 
 Core owns persistence, policy, concurrency, retries, audit and clock. `reset_scope: app_instance`: reset restores only the selected PawStay run/App baseline, including virtual time, business records, resources, receipts and audit. It does not alter another App or run. Export evidence before reset. An Infra snapshot is inspection evidence, not arbitrary restore support.
 
-M1 defaults for this runnable version: timezone **Etc/UTC**, half-open noon-to-noon intervals, whole overnight nights, per-dog nightly prices in integer USD cents, a 24-hour maximum offer hold, a $15 pre-arrival owner cancellation fee capped by the reservation charge, and proportional unserved-time refunds on provider cancellation. These are synthetic business rules for reviewer inspection; they are not Rover policies. Full details and boundary tests are in the contract and evidence index.
+M1 defaults for this runnable version: timezone **Etc/UTC**, half-open noon-to-noon intervals, whole overnight nights, per-dog nightly prices in integer USD cents, a 24-hour maximum offer hold, a capped 11% fee, and a cancellation deadline at noon on arrival day or 1, 3 or 7 days before arrival. Late cancellation retains the fee pending clarification. Full details and boundary tests are in the contract and evidence index.
 
 The full evaluation dataset (`fixtures/dataset.json`) covers 2025-01-01 through 2026-12-31. Fresh runs load this history by default. For a January 2026 task, load the `data` and `virtual_now` from one of the six files under `fixtures/snapshots/` through Infra `env.load_seed`. Each contains history from before its cutoff.
 
-The [December 3 validation follow-up](evidence/dec03-review.md) includes two author-side Agent smoke trials and their receipts. [Jasonya reproduced the December 3 build](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7456035306). The [layout index](evidence/layout/README.md) tracks the outstanding Rover search comparison.
+The [December 3 validation follow-up](evidence/dec03-review.md) includes two author-side Agent smoke trials and their receipts. [Jasonya reproduced the December 3 build](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7456035306). The [layout index](evidence/layout/README.md) tracks the two outstanding Rover comparisons. The [standard data report](evidence/data/real-data-report.md) identifies the six synthetic sitters and twelve simulated availability blocks. No authorized public directory has been imported.

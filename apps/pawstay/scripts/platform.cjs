@@ -6,6 +6,8 @@ const fs = require("node:fs"),
   repo = path.resolve(app, "../..");
 const put = (p, v) =>
   fs.writeFileSync(path.join(app, p), JSON.stringify(v, null, 2) + "\n");
+const copyText = (src, dest) =>
+  fs.writeFileSync(dest, fs.readFileSync(src, "utf8").replace(/\r\n/g, "\n"));
 for (const name of [
   "asset-catalog",
   "asset-descriptor",
@@ -17,7 +19,7 @@ for (const name of [
   "binding",
   "policies",
 ])
-  fs.copyFileSync(
+  copyText(
     path.join(repo, "runtime/contracts/schemas", name + ".schema.json"),
     path.join(app, "schemas", name + ".schema.json"),
   );
@@ -56,4 +58,4 @@ c.interfaces.find((i) => i.audience[0] === "infra").operations = require(
   path.join(repo, "runtime/core/admin-tools.cjs"),
 ).baseline.map((name) => ({ name, effect: "admin", caller: "infra" }));
 put("contribution/contribution.json", c);
-fs.copyFileSync(path.join(repo, "LICENSE"), path.join(app, "LICENSE"));
+copyText(path.join(repo, "LICENSE"), path.join(app, "LICENSE"));
