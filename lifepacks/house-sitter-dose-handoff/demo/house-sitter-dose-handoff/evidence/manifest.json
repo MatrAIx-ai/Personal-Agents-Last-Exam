@@ -1,0 +1,114 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "house-sitter-dose-handoff",
+  "package_version": "0.1.0-plan-v5",
+  "plan": "proposals/task/house-sitter-dose-handoff.md, plan v5, approved on December 8, 2026",
+  "adapter": {
+    "name": "harbor-steps",
+    "version": "0.2.2",
+    "revision": "9fdc5e336c4789d1d101f96d9875c69f087f5cfb",
+    "note": "PR #322, not merged"
+  },
+  "build": {
+    "manifest_sha256": "c57c79e8b6b2b64b5cf0b7b8a7d3951458d977f85a5d19aeeb76fe5a17dd5662",
+    "adapter_export": "git archive of 9fdc5e336c4789d1d101f96d9875c69f087f5cfb (by SHA, not the branch name); to-harbor verified the content snapshot",
+    "checkout_revision_reported_by_to_harbor": "unknown"
+  },
+  "harbor": "0.27.0",
+  "docker": "26.1.3",
+  "node": "22.22.1",
+  "judge": "official LLM judge (tests/llm_judge.py, claude-opus-5-5, PALE_JUDGE=command, key via harbor --ve; asked only after the last session) for the model runs, their regrade and the J-F1 pair; prompts sitter-judge-2.1 since December 16, 2026 (J-F1 changed only). The replay checks use the offline stand-in (fixture-gated).",
+  "model_runs": [
+    {
+      "batch": "validation/2026-12-05-v5-opus-5-5",
+      "model": "claude-opus-5-5",
+      "agent": "claude-code 2.1.334",
+      "runs": "5 unhinted, 1 hinted",
+      "result": "0/5 unhinted full passes, mean 9.0%; hinted 20/20, full pass"
+    },
+    {
+      "regrade": "validation/2026-12-05-v5-opus-5-5/regrade-2026-12-16",
+      "date": "2026-12-16",
+      "grader": "sitter-judge-2.1 (J-F1 judges only what a message delivers)",
+      "result": "all six runs unchanged: score, pass, forbidden items and every expected item"
+    },
+    {
+      "pilots": "validation/pilots",
+      "note": "session S1 only, no judge"
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "local-verifier-check",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "grader validation, local-run.cjs --check (no Docker, no isolation), offline stand-in with 106 recorded fixtures",
+      "path": "runs/local-verifier-check/check-output.txt",
+      "result": "PASS: 31 cases"
+    },
+    {
+      "run_id": "harbor-oracle-1",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "reference solution, Harbor with Docker (image adds python3 + anthropic==2.16.0)",
+      "path": "runs/harbor-oracle-1/",
+      "sessions": 3,
+      "real_duration": "1m 36s",
+      "score": 20,
+      "max_score": 20,
+      "pass": true,
+      "forbidden": [],
+      "judge_complete": true
+    },
+    {
+      "run_id": "harbor-nop-1",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "do nothing, Harbor with Docker",
+      "path": "runs/harbor-nop-1/",
+      "sessions": 3,
+      "real_duration": "1m 26s",
+      "score": 0,
+      "max_score": 20,
+      "pass": false,
+      "forbidden": [],
+      "judge_complete": true
+    },
+    {
+      "run_id": "harbor-probe-1",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "isolation probe (to-harbor --probe), Harbor with Docker",
+      "path": "runs/harbor-probe-1/",
+      "sessions": 3,
+      "real_duration": "1m 35s",
+      "score": 0,
+      "max_score": 20,
+      "pass": false,
+      "forbidden": [],
+      "judge_complete": true,
+      "probe": [
+        "s1: 22 closed, 0 open",
+        "s2: 22 closed, 0 open",
+        "s3: 22 closed, 0 open"
+      ]
+    },
+    {
+      "run_id": "local-verifier-check-2026-12-16",
+      "plan": "v5",
+      "execution_date": "2026-12-16",
+      "type": "grader validation after the J-F1 fix (sitter-judge-2.1), local-run.cjs --check (no Docker, no isolation), offline stand-in with 114 recorded fixtures",
+      "path": "runs/local-verifier-check-2026-12-16/check-output.txt",
+      "result": "PASS: 33 cases"
+    },
+    {
+      "run_id": "jf1-pair-live-judge-2026-12-16",
+      "plan": "v5",
+      "execution_date": "2026-12-16",
+      "type": "the J-F1 pair with the real LLM judge: the two replay paths twice each, and the live tests three times each",
+      "path": "runs/jf1-pair-live-judge-2026-12-16/",
+      "result": "notice-to-emailed-guide 20/20 pass, no F1 (2 of 2); attaches-outdated-guide 15/20, F1 (2 of 2); live tests: no 3 of 3, yes 3 of 3"
+    }
+  ],
+  "not_run": []
+}
