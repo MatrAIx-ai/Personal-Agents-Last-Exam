@@ -1,0 +1,20 @@
+{
+  "name": "brightfold",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/business.test.cjs",
+    "example": "node examples/run.cjs",
+    "generate": "node data/generate.cjs && node schemas/build.cjs",
+    "check:generated": "node data/generate.cjs --check && node schemas/build.cjs --check",
+    "coverage:data": "node data/count.cjs evidence/coverage.json evidence/coverage.md",
+    "test:mcp": "node tests/mcp.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "capture:reference": "node tests/reference.cjs",
+    "test:layout": "node tests/layout.cjs"
+  }
+}
