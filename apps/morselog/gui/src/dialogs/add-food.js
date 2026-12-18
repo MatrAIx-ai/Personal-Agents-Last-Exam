@@ -1,5 +1,5 @@
-// Add Food to Diary: search with scope tabs and a nutrient filter, a Description / Source results table, then the
-// chosen food with an amount, a unit limited to that food's own units, the meal, and a live nutrient preview.
+// Add Food: search with scope tabs and a nutrient filter, a Description / Source results table, then the chosen
+// food with an amount, a unit limited to that food's own units, the meal, and a live nutrient preview.
 // The search, scope and filter are kept in the page query (?add=food&q=…), so a reload reopens the same state.
 import {h, icon, clear} from '../dom.js';
 import {read} from '../bridge.js';
@@ -10,7 +10,17 @@ import {num, foodName, isMass, massGrams, dateMedium} from '../format.js';
 
 const TABS = [['all', 'All'], ['catalog', 'Common Foods'], ['custom', 'Custom'], ['recipes', 'Recipes']];
 const OPS = [['lt', 'less than'], ['lte', 'at most'], ['gt', 'more than'], ['gte', 'at least']];
-const SOURCE = {catalog: ['USDA FDC', 'source-usda'], custom: ['Custom', 'source-custom'], recipe: ['Recipe', 'source-recipe']};
+// The Source cell. A catalog row names its FoodData Central dataset when the App reports it, so near-identical
+// names from Foundation Foods and SR Legacy ("Apples, fuji, with skin, raw" and "Apples, raw, fuji, with skin") can
+// be told apart; without it the row reads "USDA FDC".
+export function sourceLabel(item) {
+  if (item.kind === 'custom') return ['Custom', 'source-custom'];
+  if (item.kind === 'recipe') return ['Recipe', 'source-recipe'];
+  const s = item.source || {}, ds = String(s.dataset || s.release || item.release || '');
+  if (/foundation/i.test(ds)) return ['USDA Foundation', 'source-usda'];
+  if (/sr[ _-]?legacy/i.test(ds)) return ['USDA SR Legacy', 'source-usda'];
+  return ['USDA FDC', 'source-usda'];
+}
 const PREVIEW = ['energy', 'protein', 'carbs', 'fat', 'fiber', 'sodium'];
 
 export function unitOptions(food) {
@@ -38,12 +48,12 @@ export function preview(food, grams, ids = PREVIEW) {
 
 export function openAddFood({date, meal, refresh, query = '', scope = 'all', filter = null}) {
   if (document.querySelector('dialog.modal-food')) return;
-  const m = modal({title: 'Add Food to Diary', cls: 'modal-food', subtitle: dateMedium(date)});
+  const m = modal({title: 'Add Food', cls: 'modal-food', subtitle: dateMedium(date)});
   const state = {query, scope: TABS.some(t => t[0] === scope) ? scope : 'all', meal: MEALS.some(x => x.id === meal) ? meal : 'breakfast', food: null, seq: 0};
   const w = writer(m, {reload: () => refresh()});
 
   // ---- search controls ----
-  const input = h('input', {type: 'search', class: 'search-input', placeholder: 'Search all foods…', 'aria-label': 'Search foods', value: query, autocomplete: 'off'});
+  const input = h('input', {type: 'search', class: 'search-input', placeholder: 'Food or recipe name…', 'aria-label': 'Search foods', value: query, autocomplete: 'off'});
   const searchForm = h('form', {class: 'search-row', onsubmit: ev => { ev.preventDefault(); search(); }},
     h('span', {class: 'search-box'}, icon('search', 'icon search-icon'), input),
     h('button', {type: 'submit', class: 'btn btn-text search-btn'}, 'SEARCH'));
@@ -98,7 +108,7 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', fil
       const r = await read('foods.search', args);
       if (my !== state.seq) return;
       clear(tbody, r.items.map(item => {
-        const [src, cls] = SOURCE[item.kind];
+        const [src, cls] = sourceLabel(item);
         const row = h('tr', {class: 'result', tabindex: '0', dataset: {foodId: item.id}, 'aria-label': foodName(item.name),
           onclick: () => choose(item, row), onkeydown: ev => { if (ev.key === 'Enter') choose(item, row); }},
         h('td', {class: 'r-desc'}, icon(foodIcon(item), 'food-icon'), h('span', {title: item.name}, foodName(item.name))),

@@ -86,10 +86,12 @@ export const foodName = name => String(name || '').replace(/\s*\(Includes foods 
 const MASS = {g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237};
 export const isMass = unit => Object.hasOwn(MASS, unit);
 export const massGrams = unit => MASS[unit];
-// "cup — 234 g" for a portion, "g" for a mass unit (the portion's own weight, as the reference shows it).
+// "cup — 234 g" for a portion, "g" for a mass unit (the portion's own weight, as the reference shows it). A portion
+// whose label starts with a number ("0.5 cup, chopped") gets a "×", so the amount and unit read "2 × 0.5 cup, chopped"
+// rather than "2 0.5 cup, chopped".
 export function unitText(unit, grams, amount) {
   if (isMass(unit)) return unit;
   const each = amount ? grams / amount : grams;
-  return unit + ' — ' + num(each, 1) + ' g';
+  return (/^[\d.½¼¾⅓⅔⅛]/.test(unit) ? '× ' : '') + unit + ' — ' + num(each, 1) + ' g';
 }
 export const portionText = p => p.label + ' (' + num(p.grams, 1) + ' g)';

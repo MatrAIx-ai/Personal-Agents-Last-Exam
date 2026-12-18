@@ -71,7 +71,7 @@ export function openEnergyTarget({t, date, refresh}) {
   const sync = () => {
     unit.textContent = mode.value === 'percent' ? 'Percent of energy; the three must add up to 100.' : 'Grams per day.';
     const sum = [p, c, f].reduce((a, x) => a + (Number(x.value) || 0), 0);
-    total.textContent = mode.value === 'percent' ? 'Ratios total: ' + num(sum, 1) + '%' : 'Energy from these grams: ' + num(Number(p.value || 0) * 4 + Number(c.value || 0) * 4 + Number(f.value || 0) * 9, 0) + ' kcal';
+    total.textContent = mode.value === 'percent' ? 'The shares add up to ' + num(sum, 1) + '%' : 'Energy from these grams: ' + num(Number(p.value || 0) * 4 + Number(c.value || 0) * 4 + Number(f.value || 0) * 9, 0) + ' kcal';
   };
   for (const el of [mode, p, c, f]) el.addEventListener('input', sync);
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date});

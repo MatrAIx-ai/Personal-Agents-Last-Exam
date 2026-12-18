@@ -192,9 +192,10 @@ const foodView = obj({...foodSummary.properties, nutrients: per100, missing: arr
   source: nullable(obj({dataset: str(1, 100), release: id, fdc_id: int(1)})),
   corrections: arr(obj(omit(correction.properties, 'id', 'food_id')), 1000)});
 // created_at / updated_at: the first and the latest version's created_at of a custom food or recipe (null for catalog foods).
+// source: the FoodData Central dataset, release and FDC id of a catalog food (null for custom foods and recipes).
 const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), name: str(1, 300),
   category: nullable(category), serving, energy_per_serving: num, energy_per_100g: num, created_at: nullable(instant),
-  updated_at: nullable(instant)});
+  updated_at: nullable(instant), source: nullable(obj({dataset: str(1, 100), release: id, fdc_id: int(1)}))});
 const ingredientView = obj({food: foodSummary, amount: num, unit, grams: num, energy: nullable(num)});
 const recipeRow = obj({id, version: int(1), name: str(1, 200), status: oneOfValues('active', 'archived'), servings: num,
   ingredient_count: int(1), serving, energy_per_serving: nullable(num), created_at: instant, updated_at: instant});

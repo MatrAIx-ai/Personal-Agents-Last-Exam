@@ -1,4 +1,4 @@
-// Targets and Profile (/targets[?date=YYYY-MM-DD][&tab=…]): energy and macro targets, body measurements with the
+// Targets (/targets[?date=YYYY-MM-DD][&tab=…]): energy and macro targets, body measurements with the
 // weight trend, the read-only profile the defaults are chosen by, where the defaults come from, the nutrient targets
 // table (minimum, maximum, who set it) and the dated version history. Reads morselog.targets.get (with the profile),
 // targets.history and biometrics.list.
@@ -105,8 +105,8 @@ export async function targetsPage(ctx) {
   const modeTab = (id, label) => h('button', {type: 'button', role: 'tab', class: 'seg', 'aria-selected': String(showMode === id),
     onclick: () => ctx.navigate(location.pathname + '?' + new URLSearchParams({...(isDate(asked) ? {date: asked} : {}), tab, macro: id}))}, label);
   const macroCard = h('section', {class: 'macro-card card targets-card'},
-    h('div', {class: 'card-head'}, h('div', {}, h('h2', {class: 'card-title card-title-lg'}, 'Macro & Energy Targets'),
-      h('p', {class: 'card-desc'}, 'Targets for protein, carbs, fat and energy.')),
+    h('div', {class: 'card-head'}, h('div', {}, h('h2', {class: 'card-title card-title-lg'}, 'Energy and Macros'),
+      h('p', {class: 'card-desc'}, 'Your daily energy goal and how it divides among the three macronutrients.')),
     h('button', {type: 'button', class: 'btn', onclick: () => openEnergyTarget({t, date, refresh})}, icon('edit', 'icon inline-icon'), 'Edit')),
     h('h3', {class: 'sub-title'}, 'Energy Target'),
     h('div', {class: 'box box-narrow'}, h('div', {class: 'box-inner energy-box'}, h('strong', {}, 'Energy Target'),
@@ -114,16 +114,15 @@ export async function targetsPage(ctx) {
       h('span', {class: 'muted'}, t.energy.set_by === 'default' ? 'Default for ' + groupText(t.defaults_source.group) + ', from the Dietary Guidelines' :
         t.energy.set_by ? 'Set by ' + SET_BY[t.energy.set_by].toLowerCase() : '')),
     h('button', {type: 'button', class: 'link-btn', onclick: () => openEnergyTarget({t, date, refresh})}, 'CHANGE ENERGY TARGET')),
-    h('h3', {class: 'sub-title'}, 'Set Macro Targets'),
+    h('h3', {class: 'sub-title'}, 'Macro Split'),
     h('div', {class: 'box box-narrow'},
-      h('div', {class: 'segments', role: 'tablist', 'aria-label': 'Macro view'}, modeTab('percent', 'Ratios'), modeTab('grams', 'Fixed Targets'),
-        h('span', {class: 'seg is-disabled', 'aria-disabled': 'true', title: LATER}, 'Keto Calculator')),
+      h('div', {class: 'segments', role: 'tablist', 'aria-label': 'Macro view'}, modeTab('percent', 'Ratios'), modeTab('grams', 'Fixed Targets')),
       h('p', {class: 'box-title'}, showMode === 'percent' ? 'Macro Ratios' : 'Fixed Targets'),
-      h('p', {class: 'box-text'}, mac ? (mac.mode === 'percent' ? 'Your macros are set as shares of your energy target, so they follow it when it changes.' :
+      h('p', {class: 'box-text'}, mac ? (mac.mode === 'percent' ? 'Your macros are percentages of the energy target, so they move with it when it changes.' :
         'Your macros are set in grams and stay the same when your energy target changes.') + ' Set by ' + SET_BY[mac.set_by].toLowerCase() + '.' :
-        'No macro split is set; protein, carbs and fat use the default ranges in the nutrient targets below.'),
+        'No macro split is set; each macronutrient keeps the default range shown in the nutrient targets below.'),
       h('div', {class: 'box-inner macro-box'}, macroRows,
-        h('div', {class: 'macro-total'}, h('strong', {}, showMode === 'percent' ? 'Ratios Total' : 'Energy from macros'),
+        h('div', {class: 'macro-total'}, h('strong', {}, showMode === 'percent' ? 'Shares add up to' : 'Energy from macros'),
           h('span', {}, showMode === 'percent' ? (kcal && mac ? Math.round(totalShare / kcal * 100) + '%' : '–') : grouped(totalShare) + ' kcal')),
         h('div', {class: 'macro-total'}, h('strong', {}, 'Energy Target'), h('span', {}, kcal ? grouped(kcal) + ' kcal' : 'Not set')))));
 
@@ -135,7 +134,7 @@ export async function targetsPage(ctx) {
     h('div', {class: 'card-head'}, h('div', {}, h('h2', {class: 'card-title card-title-lg'}, 'Weight'),
       h('p', {class: 'card-desc'}, 'Your latest weight sets the protein default (grams per kilogram of body weight).')),
     h('button', {type: 'button', class: 'btn', onclick: () => openBiometric({date, kind: 'weight', refresh, syncUrl: false})}, icon('plus', 'icon inline-icon'), 'Add weight')),
-    h('h3', {class: 'sub-title'}, 'Weight Overview'),
+    h('h3', {class: 'sub-title'}, 'Latest Weight'),
     h('div', {class: 'box box-narrow'}, h('div', {class: 'box-inner weight-box'}, icon('bio-weight', 'food-icon-lg'),
       h('strong', {}, latest ? num(latest.preferred.values.weight, 1) + ' ' + latest.preferred.unit : 'No weight in the last 90 days'),
       h('span', {class: 'muted'}, latest ? 'Latest reading, ' + instant(latest.taken_at) : 'Add a reading to set the protein default'))),
@@ -212,12 +211,12 @@ export async function targetsPage(ctx) {
 
   const dateInput = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Show targets in effect on', value: date});
   const node = h('div', {class: 'targets-page'},
-    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Targets and Profile'),
+    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Targets'),
       h('p', {class: 'page-desc'}, 'Your profile sets the default targets; you can change any of them.'),
       h('p', {class: 'page-desc'}, 'Each change is a dated version, so past days keep the targets they had, and limits from a professional are marked.')),
     h('form', {class: 'date-form', onsubmit: ev => { ev.preventDefault(); if (isDate(dateInput.value)) ctx.navigate('/targets?date=' + dateInput.value); }},
       h('label', {class: 'field'}, h('span', {class: 'field-label'}, 'Targets in effect on'), dateInput), h('button', {type: 'submit', class: 'btn btn-small'}, 'Show'),
       isDate(asked) ? link('/targets', {class: 'link-btn'}, 'Today') : null)),
     macroCard, bodyCard, profileCard, defaultsCard, nutrientsCard, historyCard);
-  return {title: 'Targets and Profile', node};
+  return {title: 'Targets', node};
 }

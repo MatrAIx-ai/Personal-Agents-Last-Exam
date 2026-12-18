@@ -8,9 +8,9 @@ import {NUTRIENTS, NUTRIENT_GROUPS, nutrientName, nutrientUnit, categoryName, fo
 import {num, grouped, foodName, instant, instantDay, unitText, portionText} from '../format.js';
 import {openCustomFood} from '../dialogs/custom-food.js';
 
-// Both lists are one morselog.foods.search call (scope custom or recipes) in the order the App returns: "Most
-// Recent" (sort: recent, newest change first) or "Name" (sort: name). The search box sends its words as the query.
-const SORTS = [['recent', 'Sorted by Most Recent'], ['name', 'Sorted by Name']];
+// Both lists are one morselog.foods.search call (scope custom or recipes) in the order the App returns: the latest
+// change first (sort: recent) or by name (sort: name). The search box sends its words as the query.
+const SORTS = [['recent', 'Last changed first'], ['name', 'Name, A to Z']];
 const LIMIT = 50;
 const sortOf = ctx => SORTS.some(([v]) => v === ctx.query.get('sort')) ? ctx.query.get('sort') : 'recent';
 
@@ -21,9 +21,9 @@ async function listRead(ctx, scope) {
 }
 
 // The list layout of the reference: title and lead text, then a card with the actions, a rule, the search box on
-// the left and the sort menu on the right, and the rows in a fixed-height box that scrolls.
-function listPage({title, desc, banner, actions, searchLabel, ctx, q, sort, rows, foot, empty, listLabel}) {
-  const input = h('input', {type: 'search', class: 'list-search-input', placeholder: searchLabel, 'aria-label': searchLabel, value: q});
+// the left and the sort menu on the right, and the rows in a fixed-height box that scrolls. The words are Morselog's.
+function listPage({title, desc, banner, actions, searchLabel, searchHint, ctx, q, sort, rows, foot, empty, listLabel}) {
+  const input = h('input', {type: 'search', class: 'list-search-input', placeholder: searchHint, 'aria-label': searchLabel, value: q});
   const sortSel = h('select', {class: 'sort-select', 'aria-label': 'Sort order'}, SORTS.map(([v, label]) => h('option', {value: v}, label)));
   sortSel.value = sort;
   const go = (nq, ns) => {
@@ -61,9 +61,9 @@ export async function customFoodsPage(ctx) {
     icon(foodIcon(f), 'food-icon'),
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, f.name),
       h('span', {class: 'row-sub'}, portionText({label: f.serving.label, grams: f.serving.grams}) + ' · ' + grouped(f.energy_per_serving) + ' kcal · ' + categoryName(f.category)))));
-  const node = listPage({ctx, q, sort, rows, title: 'Custom Foods', desc: 'Create a new food from the nutrition facts on a product label.',
+  const node = listPage({ctx, q, sort, rows, title: 'Custom Foods', desc: 'Foods you typed in from a nutrition label, ready to log like any other.',
     actions: h('button', {type: 'button', class: 'btn btn-text', onclick: () => openCustomFood({refresh: () => ctx.refresh(), navigate: ctx.navigate})}, 'CREATE FOOD'),
-    searchLabel: 'Search your foods...', listLabel: 'Your custom foods',
+    searchLabel: 'Search custom foods', searchHint: 'Find a custom food by name…', listLabel: 'Your custom foods',
     empty: 'You have no custom foods yet. Create one from a nutrition label.',
     foot: countText(total, items.length, 'custom food', 'custom foods', q) + ' Archived foods stay on the diary days they were logged on and are not listed.'});
   return {title: 'Custom Foods', node};
@@ -77,12 +77,12 @@ export async function recipesPage(ctx) {
       h('span', {class: 'row-sub'}, '1 serving (' + num(x.serving.grams, 1) + ' g) · ' + grouped(x.energy_per_serving) + ' kcal per serving' +
         (x.updated_at ? ' · updated ' + instantDay(x.updated_at) : '')))));
   const later = label => h('button', {type: 'button', class: 'btn btn-text', disabled: true, title: LATER, 'aria-describedby': 'recipe-later'}, label);
-  const node = listPage({ctx, q, sort, rows, title: 'Custom Recipes', desc: 'Create a new recipe to quickly log your common meals.',
+  const node = listPage({ctx, q, sort, rows, title: 'Custom Recipes', desc: 'Dishes you make often, saved with their ingredients so one entry logs the lot.',
     banner: h('div', {class: 'banner banner-later', id: 'recipe-later'}, icon('recipe', 'icon banner-icon'),
       h('div', {}, h('strong', {class: 'banner-title'}, 'Recipe editing is coming in a later version.'),
         h('p', {}, 'Your recipes open read-only: see each ingredient, the servings and the nutrition per serving, and log them from the diary.'))),
     actions: [later('CREATE RECIPE'), later('IMPORT RECIPE')],
-    searchLabel: 'Search your recipes...', listLabel: 'Your recipes',
+    searchLabel: 'Search recipes', searchHint: 'Find a recipe by name…', listLabel: 'Your recipes',
     empty: 'You have no recipes yet.',
     foot: countText(total, items.length, 'recipe', 'recipes', q)});
   node.classList.add('recipes-page');

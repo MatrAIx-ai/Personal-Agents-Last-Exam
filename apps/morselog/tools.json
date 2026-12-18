@@ -2090,6 +2090,37 @@
                     "type": "null"
                   }
                 ]
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "dataset": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "release": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "fdc_id": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "dataset",
+                      "release",
+                      "fdc_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -2102,7 +2133,8 @@
               "energy_per_serving",
               "energy_per_100g",
               "created_at",
-              "updated_at"
+              "updated_at",
+              "source"
             ],
             "additionalProperties": false
           },

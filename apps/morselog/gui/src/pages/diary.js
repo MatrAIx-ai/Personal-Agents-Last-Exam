@@ -41,16 +41,31 @@ function barClass(row, value) {
   return 'fill-grey';
 }
 
+// What a row's percent is measured against. Protein, carbs and fat use the macro split's grams when one is set, the
+// same basis as the bars of the energy card, so the two never show different percents for one nutrient. Every
+// other row uses its minimum, or its maximum when only a maximum is set.
+const MACRO_ROWS = new Set(['protein', 'carbs', 'fat']);
+function rowBasis(spec, view, row) {
+  const macro = MACRO_ROWS.has(spec.id) && view.macros[spec.id] ? view.macros[spec.id].target : null;
+  if (typeof macro === 'number' && macro > 0) return {target: macro, text: 'of the macro target, ' + num(macro, 1) + ' g'};
+  const target = rowTarget(row);
+  if (!target) return {target: null, text: ''};
+  const side = row.minimum !== null && row.minimum !== undefined ? 'minimum' : 'maximum';
+  return {target, text: 'of the ' + side + ', ' + grouped(target, 1) + ' ' + nutrientUnit(spec.id)};
+}
+
 // One nutrient table row: name, amount, % bar, percent (4 cells, like the reference).
 function nutrientRow(spec, view, rows) {
   const total = view.totals.nutrients, missing = view.totals.missing;
-  let value, target = null, row = null, color = 'fill-grey';
+  let value, target = null, row = null, color = 'fill-grey', basis = '';
   if (spec.id === 'energy') {
     value = view.energy.consumed; target = view.energy.target; color = 'fill-amber';
+    basis = target ? 'of the energy target, ' + grouped(target) + ' kcal' : '';
   } else if (spec.id === 'net_carbs') {
     value = total.carbs === null || total.fiber === null ? null : Math.max(0, total.carbs - total.fiber);
   } else {
-    row = rows.get(spec.id) || null; value = total[spec.id]; target = rowTarget(row); color = barClass(row, value);
+    row = rows.get(spec.id) || null; value = total[spec.id]; color = barClass(row, value);
+    ({target, text: basis} = rowBasis(spec, view, row));
   }
   const absent = spec.id === 'net_carbs' ? Math.max(missing.carbs || 0, missing.fiber || 0) : (missing[spec.id] || 0);
   const name = h('td', {class: 'n-name' + (spec.indent ? ' indent-' + spec.indent : '')}, h('span', {class: 'n-label'}, nutrientName(spec.id)));
@@ -60,7 +75,7 @@ function nutrientRow(spec, view, rows) {
   const amount = h('td', {class: 'n-amount'}, value === null || value === undefined ? 'n/a' : num(value, 1, 1) + ' ' + nutrientUnit(spec.id));
   const p = target ? pct(value || 0, target) : null;
   const barCell = h('td', {class: 'n-bar'}, p === null ? h('span', {class: 'dashes'}, '–   –   –   –') : bar(p / 100, color));
-  const pctCell = h('td', {class: 'n-pct'}, p === null ? '' : p + '%');
+  const pctCell = h('td', {class: 'n-pct', title: p === null ? null : p + '% ' + basis, dataset: {basis: basis.split(',')[0]}}, p === null ? '' : p + '%');
   return h('tr', {class: 'n-row', dataset: {nutrient: spec.id, status: row ? row.status : 'unset'}}, name, amount, barCell, pctCell);
 }
 
@@ -112,7 +127,7 @@ function energyCard(view) {
   const m = view.macros;
   return h('section', {class: 'card energy-card'},
     h('div', {class: 'energy-left'},
-      h('h2', {class: 'card-title'}, 'Energy Summary'),
+      h('h2', {class: 'card-title'}, 'Day’s Energy'),
       h('div', {class: 'energy-rings'},
         ring({fraction: consumedPct, color: 'ring-amber', value: grouped(e.consumed), unit: 'kcal', label: 'Consumed'}),
         ring({fraction: target ? 1 : 0, color: 'ring-teal', value: target ? grouped(target) : '–', unit: target ? 'kcal' : '', label: 'Target'}),
@@ -279,15 +294,16 @@ export async function diaryPage(ctx) {
   const nutrientsCard = h('section', {class: 'card nutrients-card'},
     h('div', {class: 'card-head'}, h('h2', {class: 'card-title card-title-lg'}, 'Nutrient Targets'),
       link('/targets', {class: 'link-btn'}, icon('edit', 'icon inline-icon'), 'EDIT TARGETS')),
-    h('h3', {class: 'sub-title'}, 'Nutrition Score'), nutritionScore(view),
-    h('h3', {class: 'sub-title'}, 'Highlighted Nutrients'), highlights(view),
+    h('h3', {class: 'sub-title'}, 'Day Score'), nutritionScore(view),
+    h('h3', {class: 'sub-title'}, 'Key Nutrients'), highlights(view),
     nutrientTables(view),
     h('p', {class: 'footnote'}, 'n/a: how many of the day’s foods do not report that nutrient; totals count only the foods that do. ',
-      'Bars show the day’s total against the minimum target, or against the maximum when only a maximum is set.'));
+      'Bars show the day’s total against the minimum target, or against the maximum when only a maximum is set. ',
+      'The three macronutrient rows are measured against the macro split instead, as in the energy card above. Point at a percent to see its basis.'));
 
   // ---- right column ----
   const cal = calendar(date, today, go);
-  const versionRow = view.targets.version_id ? 'In effect since ' + dateDay(view.targets.effective_from) : 'Default targets for your profile';
+  const versionRow = view.targets.version_id ? 'Since ' + dateDay(view.targets.effective_from) : 'The defaults for your profile';
   const professional = view.targets.rows.some(r => r.set_by === 'professional');
   const side = h('div', {class: 'diary-side'},
     h('div', {class: 'side-card date-card'},
@@ -298,7 +314,7 @@ export async function diaryPage(ctx) {
       link('/diary/' + addDays(date, 1), {class: 'icon-btn', 'aria-label': 'Next day', title: 'Next day'}, icon('chevron-right')),
       cal.box),
     link('/targets', {class: 'side-card target-card'}, icon('edit', 'icon'),
-      h('span', {class: 'target-card-text'}, h('strong', {}, 'DAILY TARGETS'), h('span', {}, versionRow + (professional ? ' · includes a professional limit' : '')))),
+      h('span', {class: 'target-card-text'}, h('strong', {}, 'TARGETS IN EFFECT'), h('span', {}, versionRow + (professional ? ' · includes a professional limit' : '')))),
     h('div', {class: 'side-card day-card'},
       h('h3', {class: 'day-title'}, 'Day status'),
       h('p', {class: 'day-status status-' + view.day.status}, icon(completed ? 'check' : 'tool-note', 'icon inline-icon'), DAY_STATUS[view.day.status],
@@ -310,7 +326,10 @@ export async function diaryPage(ctx) {
         date !== today ? link('/diary/' + today, {class: 'link-btn'}, 'Go to today') : null),
       dayError));
 
+  // The page has no visible title (neither has the reference); a visually hidden one names it for screen readers
+  // and for agents that read the page's headings.
   const node = h('div', {class: 'diary-page', dataset: {date}},
+    h('h1', {class: 'visually-hidden'}, 'Diary, ' + dateMedium(date)),
     h('div', {class: 'diary-grid'}, h('div', {class: 'diary-main'}, diaryCard, energyCard(view), nutrientsCard), side));
   node.addEventListener('click', () => { if (!menu.hidden) { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); } });
 

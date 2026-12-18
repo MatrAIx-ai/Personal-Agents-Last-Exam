@@ -3,10 +3,13 @@
 //
 //   node --test apps/morselog/tests/browser/gui.test.cjs   (inside the Playwright image; see gui/README.md)
 //
-// One PALE Web Host runs on 127.0.0.1 with apps/morselog/seeds/default.json loaded through the Infra MCP. Every
-// step is a real click or keystroke in Chromium. Each GUI write is read back through a separate Agent MCP
-// connection (or an Infra snapshot). The tests also write the ordered screenshot sequences in
-// apps/morselog/evidence/sequences/<workflow>/ (NN-<step>.png and steps.md).
+// One PALE Web Host runs on 127.0.0.1 with apps/morselog/seeds/default.json loaded through the Infra MCP. Steps
+// are real clicks, keystrokes and page loads in Chromium. The error-code test also stages replies: it answers
+// /api/call itself with page.route (each such reply carries injected_by_test, and steps.md labels it "response
+// injected by the test"), cuts the connection, and sends one request the page cannot send through the page's own
+// bridge module. Each GUI write is read back through a separate Agent MCP connection (or an Infra snapshot). The
+// tests also write the ordered screenshot sequences in apps/morselog/evidence/sequences/<workflow>/ (NN-<step>.png
+// and steps.md).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -100,10 +103,28 @@ test('diary: today, day navigation, calendar, rail and later-version controls', 
   const day = await diary(COMPARISON);
   assert.equal(await page.locator('.entry[data-entry-id]').count(), entriesOf(day).length);
   assert.equal(entriesOf(day).length, 14, 'the comparison day has 14 entries');
+  assert.equal(await page.getByRole('heading', {level: 1}).innerText(), 'Diary, Mon, Nov 16, 2026', 'a page title for screen readers');
+  assert.equal(await page.locator('h1.visually-hidden').evaluate(n => n.getBoundingClientRect().width <= 1), true, 'the title is not drawn');
+  const numberLed = [];
   for (const e of entriesOf(day)) {
     const row = page.locator('.entry[data-entry-id="' + e.id + '"]');
     assert.equal(await row.locator('.e-amount').innerText(), String(Number(e.amount.toFixed(2))));
+    // A portion whose label starts with a number reads "2 × 0.5 cup, chopped", not "2 0.5 cup, chopped".
+    if (/^[\d.]/.test(e.unit)) {
+      numberLed.push(e.unit);
+      assert.ok((await row.locator('.e-unit').innerText()).startsWith('× ' + e.unit + ' — '), e.unit);
+    }
   }
+  assert.ok(numberLed.length >= 1, 'the comparison day has a portion that starts with a number (' + numberLed.join(', ') + ')');
+  // The macro rows of the nutrient tables use the same basis as the energy card's bars, and say so.
+  for (const [id, label] of [['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat']]) {
+    const bar = await page.locator('.energy-right .macro', {has: page.locator('strong', {hasText: new RegExp('^' + label + '$')})}).locator('.macro-pct').innerText();
+    const cell = page.locator('tr.n-row[data-nutrient="' + id + '"] .n-pct');
+    assert.equal(await cell.innerText(), bar, label + ': one percent in the table and in the energy card');
+    assert.equal(await cell.getAttribute('data-basis'), 'of the macro target');
+    assert.match(await cell.getAttribute('title'), /% of the macro target, [\d.]+ g$/);
+  }
+  assert.match(await page.locator('tr.n-row[data-nutrient="sodium"] .n-pct').getAttribute('title'), /of the maximum, 1,500 mg$/, 'a maximum-only row says so');
   // Each meal header: energy, protein, carbs and fat of its entries, like the reference.
   const lines = {};
   for (const meal of ['breakfast', 'lunch', 'dinner', 'snacks']) {
@@ -135,7 +156,7 @@ test('diary: today, day navigation, calendar, rail and later-version controls', 
   await page.keyboard.press('Escape');
   await act(page, page.locator('.diary-cols'));
 
-  // Rail groups: Trends (all later), Foods, More (Targets + Profile; later items), About.
+  // Rail groups: Trends (all later), Foods, More (Targets; later items), About.
   for (const name of ['Trends', 'Foods', 'More', 'About']) {
     const toggle = page.locator('.nav-toggle', {hasText: name});
     const before = await toggle.getAttribute('aria-expanded');
@@ -159,17 +180,17 @@ test('diary: today, day navigation, calendar, rail and later-version controls', 
   assert.equal(new URL(page.url()).pathname, '/targets');
   await act(page, page.locator('.rail a[data-nav="diary"]'));
   assert.equal(new URL(page.url()).pathname.startsWith('/diary'), true);
-  await seq.step(page, 'links', 'EDIT TARGETS and the DAILY TARGETS card open Targets; Back and the rail’s Diary return', {since: m});
+  await seq.step(page, 'links', 'EDIT TARGETS and the TARGETS IN EFFECT card open Targets; Back and the rail’s Diary return', {since: m});
   seq.write();
 });
 
 let addedId;
-test('add food: search, scope tabs, nutrient filter, units of the food, live preview, add', async () => {
-  const seq = new Sequence('add-food', 'Add Food to Diary');
+test('add food: search, scope tabs, nutrient filter, units of the food, live preview, add', async t => {
+  const seq = new Sequence('add-food', 'Add Food');
   await visit(page, host.url, '/diary/' + TODAY);
   let m = mark(page);
   await act(page, btn(page, 'FOOD'));
-  const d = dlg(page, 'Add Food to Diary');
+  const d = dlg(page, 'Add Food');
   assert.ok(await d.isVisible());
   assert.equal(new URL(page.url()).searchParams.get('add'), 'food');
   await d.getByLabel('Search foods').fill('apple');
@@ -181,6 +202,12 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   const shownNames = await d.locator('tr.result .r-desc').allInnerTexts();
   assert.deepEqual(shownNames, searched.items.map(i => i.name.replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/i, '')), 'results in the App’s order');
   assert.match(shownNames[0], /^Apples?\b.*\braw\b/i, 'a raw apple comes first, before juices and cooked apples');
+  // The Source cell names the FDC dataset when the App's search items carry it ("USDA Foundation", "USDA SR Legacy").
+  const dataset = it => String((it.source && (it.source.dataset || it.source.release)) || '');
+  const expectSource = it => it.kind === 'custom' ? 'Custom' : it.kind === 'recipe' ? 'Recipe' :
+    /foundation/i.test(dataset(it)) ? 'USDA Foundation' : /sr[ _-]?legacy/i.test(dataset(it)) ? 'USDA SR Legacy' : 'USDA FDC';
+  assert.deepEqual(await d.locator('tr.result .r-src').allInnerTexts(), searched.items.map(expectSource), 'the Source column');
+  if (!searched.items.some(it => it.source)) t.diagnostic('foods.search items carry no source dataset, so catalog rows read “USDA FDC”');
   const dim = await shade(page);
   assert.ok(dim.on && dim.content !== 'none', 'the page is dimmed behind the dialog');
   assert.ok(dim.page > 1000 && dim.height >= dim.page - 1, 'the shade runs the full page (' + dim.height + ' of ' + dim.page + ' px), not only the window');
@@ -412,7 +439,7 @@ test('complete and reopen a day; a completed day refuses changes', async () => {
   m = mark(page);
   const count = entriesOf(back).length;
   await act(page, btn(page, 'FOOD'));
-  const d = dlg(page, 'Add Food to Diary');
+  const d = dlg(page, 'Add Food');
   await d.getByLabel('Search foods').fill('banana');
   await act(page, btn(d, 'SEARCH'));
   await act(page, d.locator('tr.result').first());
@@ -525,7 +552,8 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   assert.equal(await page.getByLabel('Sort order').inputValue(), 'recent');
   const box = await page.locator('.list-box').evaluate(b => ({h: b.clientHeight, all: b.scrollHeight, overflow: getComputedStyle(b).overflowY}));
   assert.ok(box.overflow === 'auto' && box.all > box.h, 'the rows scroll inside a fixed-height box (' + box.h + ' of ' + box.all + ' px)');
-  await seq.step(page, 'list', 'Rail: Foods, Custom Foods: every food, Sorted by Most Recent, in a scrolling list', {since: m,
+  assert.deepEqual(await page.getByLabel('Sort order').locator('option').allInnerTexts(), ['Last changed first', 'Name, A to Z']);
+  await seq.step(page, 'list', 'Rail: Foods, Custom Foods: every food, last changed first, in a scrolling list', {since: m,
     readback: 'foods.search custom sort recent: ' + recent.total + ' active foods, newest ' + recent.items.slice(0, 3).map(f => f.name).join(', ')});
 
   m = mark(page);
@@ -536,32 +564,47 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   assert.deepEqual(await names(), byName.items.map(f => f.name), 'Sorted by Name, as the App sorts');
   assert.deepEqual(byName.items.map(f => f.name), [...byName.items.map(f => f.name)].sort((a, b) => a.localeCompare(b, 'en')));
   assert.equal(new URL(page.url()).searchParams.get('sort'), 'name');
-  await seq.step(page, 'sorted-name', 'Choose Sorted by Name', {since: m, readback: 'foods.search custom sort name: first ' + byName.items[0].name});
+  await seq.step(page, 'sorted-name', 'Choose “Name, A to Z”', {since: m, readback: 'foods.search custom sort name: first ' + byName.items[0].name});
   m = mark(page);
   await page.getByLabel('Sort order').selectOption('recent');
   await idle(page);
   assert.deepEqual(await names(), recent.items.map(f => f.name), 'back to Most Recent');
   assert.equal(new URL(page.url()).searchParams.get('sort'), null);
-  await page.getByLabel('Search your foods...').fill('granola');
-  await page.getByLabel('Search your foods...').press('Enter');
+  await page.getByLabel('Search custom foods').fill('granola');
+  await page.getByLabel('Search custom foods').press('Enter');
   await idle(page);
   assert.equal(lastCall(page, m).args.query, 'granola');
   assert.deepEqual(await names(), ['Homemade Granola']);
-  await seq.step(page, 'searched', 'Back to Sorted by Most Recent, then search “granola”', {since: m});
+  await seq.step(page, 'searched', 'Back to “Last changed first”, then search “granola”', {since: m});
   await act(page, btn(page, 'Clear'));
   assert.equal(await page.locator('.list-row').count(), recent.items.length);
 
-  m = mark(page);
   await act(page, btn(page, 'CREATE FOOD'));
   let d = dlg(page, 'Create Custom Food');
   await d.getByLabel('Name').fill('Trail Mix (GUI test)');
   await d.getByLabel('Category').selectOption('snacks');
   await d.getByLabel('Serving label').fill('1/4 cup');
   await d.getByLabel('Serving weight in grams').fill('30');
-  for (const [id, v] of [['Energy', 150], ['Protein', 4], ['Carbs', 14], ['Fat', 9]]) await d.getByLabel(id + ' per serving', {exact: true}).fill(String(v));
+  for (const [id, v] of [['Energy', 150], ['Carbs', 14], ['Fat', 9]]) await d.getByLabel(id + ' per serving', {exact: true}).fill(String(v));
+  // Protein is left empty: the field is marked inline and nothing is sent.
+  m = mark(page);
+  await act(page, btn(d, 'CREATE FOOD'));
+  const protein = d.getByLabel('Protein per serving', {exact: true});
+  assert.equal(writesSince(page, m).length, 0, 'nothing is sent while a required field is empty');
+  assert.equal(await protein.getAttribute('aria-invalid'), 'true');
+  const proteinNote = d.locator('.field.is-missing .field-error');
+  assert.equal(await proteinNote.count(), 1, 'only the empty field is marked');
+  assert.equal(await proteinNote.innerText(), 'Required');
+  assert.equal(await protein.getAttribute('aria-describedby'), await proteinNote.getAttribute('id'));
+  assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'required');
+  assert.ok(await protein.evaluate(el => el === document.activeElement), 'the empty field gets the focus');
+  await seq.step(page, 'required-marked', 'CREATE FOOD with Protein empty: the field is marked “Required” and nothing is sent', {since: m, target: d});
+  m = mark(page);
+  await protein.fill('4');
+  assert.equal(await d.locator('.field.is-missing').count(), 0, 'typing a value clears the mark');
   await d.locator('.more-nutrients summary').click();
   await d.getByLabel('Sodium per serving').fill('45');
-  await seq.step(page, 'create-form', 'CREATE FOOD: name, category, serving 1/4 cup = 30 g, label values per serving', {since: m});
+  await seq.step(page, 'create-form', 'Type the protein (the mark goes) and sodium: name, category, serving 1/4 cup = 30 g, label values per serving', {since: m});
   m = mark(page);
   await act(page, btn(d, 'CREATE FOOD'));
   const created = committed(page, m, 'foods.create_custom').result.food;
@@ -610,7 +653,7 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   assert.equal(await page.locator('.list-row', {hasText: 'GUI test'}).count(), 0, 'archived foods are not listed');
   await act(page, page.locator('.list-row', {hasText: 'Homemade Granola'}));
   await act(page, page.getByRole('link', {name: 'Log this food'}));
-  d = dlg(page, 'Add Food to Diary');
+  d = dlg(page, 'Add Food');
   assert.equal(await d.getByRole('tab', {name: 'Custom'}).getAttribute('aria-selected'), 'true');
   assert.ok(await d.locator('tr.result', {hasText: 'Homemade Granola'}).count() >= 1);
   await seq.step(page, 'log-from-detail', 'Open Homemade Granola, Log this food: the Add Food dialog opens on Custom with it found', {since: m});
@@ -636,7 +679,7 @@ test('recipes: read-only list and detail, disabled editing, log a recipe', async
   assert.deepEqual(recent.items.map(x => x.name), list.recipes.map(x => x.name), 'the same order as recipes.list (most recent first)');
   assert.deepEqual(recent.items.slice(0, 3).map(x => x.name), ['Lentil Soup', 'Chicken Stir-Fry', 'Overnight Oats'], 'the newest three first');
   assert.ok(await page.locator('.list-box').evaluate(b => getComputedStyle(b).overflowY === 'auto' && b.scrollHeight > b.clientHeight), 'a scrolling list box');
-  await seq.step(page, 'list', 'Rail: Foods, Custom Recipes: every recipe, Sorted by Most Recent; create and import are disabled with the reason', {since: m,
+  await seq.step(page, 'list', 'Rail: Foods, Custom Recipes: every recipe, last changed first; create and import are disabled with the reason', {since: m,
     readback: 'recipes.list: ' + list.recipes.length + ' recipes, newest ' + list.recipes.slice(0, 3).map(x => x.name).join(', ')});
 
   m = mark(page);
@@ -646,13 +689,13 @@ test('recipes: read-only list and detail, disabled editing, log a recipe', async
   assert.equal(lastCall(page, m).args.sort, 'name');
   assert.deepEqual(await names(), byName.items.map(x => x.name), 'Sorted by Name, as the App sorts');
   assert.deepEqual(byName.items.map(x => x.name), [...byName.items.map(x => x.name)].sort((a, b) => a.localeCompare(b, 'en')));
-  await seq.step(page, 'sorted-name', 'Choose Sorted by Name', {since: m, readback: 'foods.search recipes sort name: first ' + byName.items[0].name});
+  await seq.step(page, 'sorted-name', 'Choose “Name, A to Z”', {since: m, readback: 'foods.search recipes sort name: first ' + byName.items[0].name});
   m = mark(page);
   await page.getByLabel('Sort order').selectOption('recent');
   await idle(page);
   assert.deepEqual(await names(), recent.items.map(x => x.name), 'back to Most Recent');
-  await page.getByLabel('Search your recipes...').fill('soup');
-  await page.getByLabel('Search your recipes...').press('Enter');
+  await page.getByLabel('Search recipes').fill('soup');
+  await page.getByLabel('Search recipes').press('Enter');
   await idle(page);
   assert.ok(await page.locator('.list-row', {hasText: 'Lentil Soup'}).isVisible());
   await act(page, page.locator('.list-row', {hasText: 'Lentil Soup'}));
@@ -664,7 +707,7 @@ test('recipes: read-only list and detail, disabled editing, log a recipe', async
 
   m = mark(page);
   await act(page, page.getByRole('link', {name: 'Log this recipe'}));
-  const d = dlg(page, 'Add Food to Diary');
+  const d = dlg(page, 'Add Food');
   assert.equal(await d.getByRole('tab', {name: 'Recipes'}).getAttribute('aria-selected'), 'true');
   await act(page, d.locator('tr.result', {hasText: 'Lentil Soup'}).first());
   await d.locator('.meal-select').selectOption('dinner');
@@ -683,12 +726,14 @@ test('targets: macro view, professional limit override, nutrient and energy targ
   const row = (t, id) => t.rows.find(r => r.nutrient === id);
   let m = mark(page);
   await page.locator('.nav-toggle', {hasText: 'More'}).click();
-  await act(page, page.getByRole('link', {name: 'Targets + Profile'}));
+  assert.equal(await page.locator('.rail a[data-nav="targets"]').innerText(), 'Targets');
+  await act(page, page.locator('.rail a[data-nav="targets"]'));
   assert.equal(new URL(page.url()).pathname, '/targets');
+  assert.equal(await page.locator('h1.page-title').innerText(), 'Targets');
   let t = await get();
   assert.match(await page.locator('.energy-value').innerText(), new RegExp(t.energy.kcal.toLocaleString('en-US')));
-  assert.equal(await page.locator('.seg.is-disabled', {hasText: 'Keto Calculator'}).getAttribute('title'), LATER);
-  await seq.step(page, 'open', 'Rail: More, Targets + Profile', {since: m, readback: 'targets.get: energy ' + t.energy.kcal + ' kcal, version ' + t.version_id});
+  assert.deepEqual(await page.locator('.macro-card .segments .seg').allInnerTexts(), ['Ratios', 'Fixed Targets'], 'two macro views, both working');
+  await seq.step(page, 'open', 'Rail: More, Targets', {since: m, readback: 'targets.get: energy ' + t.energy.kcal + ' kcal, version ' + t.version_id});
 
   // The read-only profile, as targets.get reports it; editing it is visibly out of v1.
   const prof = t.profile;
@@ -874,14 +919,14 @@ test('reload, back/forward and direct visits restore the same state', async () =
   const seq = new Sequence('navigation', 'Reload, back/forward and direct visits');
   const p = await newPage();
   await visit(p, host.url, '/diary/' + COMPARISON + '?add=food&q=apple');
-  let d = dlg(p, 'Add Food to Diary');
+  let d = dlg(p, 'Add Food');
   assert.ok(await d.isVisible(), 'a direct visit opens the dialog from the URL');
   assert.equal(await d.getByLabel('Search foods').inputValue(), 'apple');
   const rows = await d.locator('tr.result').count();
   assert.ok(rows > 0);
   await seq.step(p, 'direct-dialog', 'Direct visit /diary/2026-11-16?add=food&q=apple');
   await p.reload(); await idle(p);
-  d = dlg(p, 'Add Food to Diary');
+  d = dlg(p, 'Add Food');
   assert.equal(await d.locator('tr.result').count(), rows);
   await seq.step(p, 'reloaded-dialog', 'Reload: the same dialog and results');
   await act(p, btn(d, 'CANCEL'));
@@ -905,7 +950,7 @@ test('reload, back/forward and direct visits restore the same state', async () =
   assert.equal(await p.locator('.account-name').innerText(), (await diary(TODAY)).account.display_name, 'a direct visit to a food page shows the account too');
   await seq.step(p, 'direct-detail', 'Direct visit /foods/custom/' + granola.id + ' (Homemade Granola)');
   await visit(p, host.url, '/foods/recipes?q=oat');
-  assert.equal(await p.getByLabel('Search your recipes...').inputValue(), 'oat');
+  assert.equal(await p.getByLabel('Search recipes').inputValue(), 'oat');
   await visit(p, host.url, '/diary/2026-02-30');
   assert.match(await p.locator('h1.page-title').innerText(), /Page not found/);
   await visit(p, host.url, '/no-such-page');
@@ -917,9 +962,42 @@ test('reload, back/forward and direct visits restore the same state', async () =
   seq.write();
 });
 
-test('every App error code is shown inline; a lost reply is retried with the same request_id', async () => {
-  const seq = new Sequence('error-codes', 'Every error code shown inline, and a retried write');
+test('error codes: each code’s message (replies injected by the test), the App’s real no_conversion, a lost reply retried', async () => {
+  const seq = new Sequence('error-codes', 'Error codes: how the page shows each one (replies injected by the test), the App’s real no_conversion, and a retried write');
   await visit(page, host.url, '/diary/' + TODAY);
+
+  // The approved Diary error case, for real. The page cannot send it: the unit list holds only the food's own
+  // units. So the test sends entries.add with 2 "cup" of the salmon (no cup portion) through the page's own bridge
+  // module, and the App's reply is recorded. The business test is tests/workflows/diary.cjs ("2 \"cups\"").
+  const salmonEntry = entriesOf(await diary(COMPARISON)).find(e => /^Fish, salmon, Atlantic, wild/.test(e.food.name));
+  const salmon = (await host.agent.call('morselog.foods.get', {food_id: salmonEntry.food.id})).food;
+  assert.ok(!salmon.units.includes('cup'), 'the salmon has no cup portion: ' + salmon.units.join(', '));
+  await act(page, btn(page, 'FOOD'));
+  const fd = dlg(page, 'Add Food');
+  await fd.getByLabel('Search foods').fill('salmon atlantic wild cooked');
+  await act(page, btn(fd, 'SEARCH'));
+  await act(page, fd.locator('tr.result[data-food-id="' + salmon.id + '"]'));
+  const offered = await fd.locator('.unit-select option').evaluateAll(os => os.map(o => o.value));
+  assert.deepEqual(offered, salmon.units, 'the page offers exactly the food’s own units');
+  const before = entriesOf(await diary(TODAY)).length;
+  let m = mark(page);
+  const reply = await page.evaluate(async args => {
+    const {writeForm} = await import('/src/bridge.js');   // the module instance the page itself uses
+    try { const r = await writeForm().submit('entries.add', args); return {status: r.status}; }
+    catch (e) { return {status: e.code, message: e.message}; }
+  }, {date: TODAY, meal: 'dinner', food_id: salmon.id, food_version: salmon.version, amount: 2, unit: 'cup'});
+  await idle(page);
+  assert.equal(reply.status, 'no_conversion', JSON.stringify(reply));
+  assert.equal(lastWrite(page, m, 'entries.add').result.status, 'no_conversion', 'the reply came from the App through /api/call');
+  assert.equal(entriesOf(await diary(TODAY)).length, before, 'nothing was added');
+  await seq.step(page, 'no-conversion-real', 'Add Food, choose the salmon: its unit list is ' + offered.join(', ') + ', with no cup, so no control can send ' +
+    '2 cup. The test sends entries.add for 2 cup through the page’s own bridge (`import(\'/src/bridge.js\')` in page.evaluate). The App answers ' +
+    'no_conversion: “' + reply.message + '” The page shows no message for a call it did not make, so the reply is recorded here.',
+    {since: m, viaBridge: true, readback: 'diary.get ' + TODAY + ': ' + before + ' entries, unchanged'});
+  await act(page, btn(fd, 'CANCEL'));
+
+  // How the page shows each App error code: the test answers SAVE NOTE with that code itself (page.route); the
+  // reply carries injected_by_test, so the steps table labels it.
   await act(page, btn(page, 'NOTE'));
   const d = dlg(page, 'Day Note');
   await d.getByLabel('Note').fill('Error code check.');
@@ -931,8 +1009,10 @@ test('every App error code is shown inline; a lost reply is retried with the sam
       const body = route.request().postDataJSON();
       if (body.name !== 'morselog.days.set_note' || hit) return route.continue();
       hit = true;
-      await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: code, message: 'Injected ' + code + ' for the GUI test.', applied: false, version, current_version: version})});
+      await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: code, message: 'Injected ' + code + ' for the GUI test.',
+        applied: false, version, current_version: version, injected_by_test: true})});
     };
+    m = mark(page);
     await page.route('**/api/call', handler);
     await act(page, btn(d, 'SAVE NOTE'));
     await page.unroute('**/api/call', handler);
@@ -945,7 +1025,9 @@ test('every App error code is shown inline; a lost reply is retried with the sam
       assert.match(await d.locator('.form-error').innerText(), new RegExp(ERRORS[code].slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     }
     shown.push(code);
-    await seq.step(page, code.replace(/_/g, '-'), 'SAVE NOTE answered with ' + code, {target: d});
+    const note = code === 'no_conversion' ? ' The page itself cannot send no_conversion: its unit lists offer only the food’s own units. Row 1 has the ' +
+      'App’s real reply through the page’s bridge; the business test is `tests/workflows/diary.cjs` (2 “cups” of a food with no cup portion).' : '';
+    await seq.step(page, code.replace(/_/g, '-'), 'SAVE NOTE; the test answers with ' + code + ' to show its message.' + note, {since: m, target: d});
     if (code === 'stale_version') { await act(page, btn(d, 'Reload and review')); }
   }
   assert.equal((await diary(TODAY)).day.note, 'Written in tab A.', 'none of the injected failures saved anything');
@@ -962,11 +1044,11 @@ test('every App error code is shown inline; a lost reply is retried with the sam
   };
   page.morselog.allowNet = true;
   await page.route('**/api/call', cutter);
-  let m = mark(page);
+  m = mark(page);
   await act(page, btn(d, 'SAVE NOTE'));
   assert.ok(await btn(d, 'Retry').isVisible(), 'the GUI offers Retry and claims no success');
   assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'transport');
-  await seq.step(page, 'connection-cut', 'SAVE NOTE while the connection is cut twice in a row: no success is claimed; Retry is offered', {since: m, target: d});
+  await seq.step(page, 'connection-cut', 'SAVE NOTE while the test cuts the connection twice in a row: no success is claimed; Retry is offered', {since: m, target: d, cut: true});
   m = mark(page);
   await act(page, btn(d, 'Retry'));
   await page.unroute('**/api/call', cutter);
@@ -979,18 +1061,25 @@ test('every App error code is shown inline; a lost reply is retried with the sam
   let failOnce = true;
   const reader = async route => {
     const body = route.request().postDataJSON();
-    if (body.name === 'morselog.diary.get' && failOnce) { failOnce = false; return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'internal_error', message: 'Injected', applied: false, version})}); }
+    if (body.name === 'morselog.diary.get' && failOnce) {
+      failOnce = false;
+      return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'internal_error', message: 'Injected', applied: false, version, injected_by_test: true})});
+    }
     return route.continue();
   };
   await page.route('**/api/call', reader);
+  m = mark(page);
   await visit(page, host.url, '/diary/' + COMPARISON);
   assert.equal(await page.locator('.page-error').getAttribute('data-code'), 'internal_error');
-  await seq.step(page, 'page-read-failed', 'A failed page read shows the error and Try again');
+  await seq.step(page, 'page-read-failed', 'Open Nov 16 while the test answers its diary read with internal_error: the page shows the error and Try again', {since: m});
   await act(page, btn(page, 'Try again'));
   await page.unroute('**/api/call', reader);
   assert.equal(await page.locator('.entry[data-entry-id]').count(), 14);
-  seq.write('Codes checked: ' + shown.map(c => '`' + c + '`').join(', ') + '. The App codes come from the GUI’s list in `gui/src/meta.js`; ' +
-    'day_completed, duplicate_name, implausible_value, invalid_range, override_reason_required and stale_version are also produced for real by the App in the other sequences.');
+  seq.write('Codes shown: ' + shown.map(c => '`' + c + '`').join(', ') + ' (the App’s codes, from the GUI’s list in `gui/src/meta.js`). Rows 2-' + (shown.length + 1) +
+    ' and ' + (shown.length + 4) + ' show replies injected by the test, not the App’s: they check only how the page displays each code. The App’s real ' +
+    'replies are in row 1 (no_conversion) and ' + (shown.length + 3) + ' (the retried write), and in the other sequences: day_completed (copy, ' +
+    'complete-reopen), duplicate_name (custom-food), implausible_value (biometrics), invalid_range and override_reason_required (targets), ' +
+    'stale_version (stale-conflict).');
 });
 
 test('direct forbidden requests are denied and change nothing', async () => {

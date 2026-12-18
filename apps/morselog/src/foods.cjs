@@ -199,7 +199,8 @@ function search(state, args) {
   matches.sort(sort === 'relevance' && empty ? ORDERS.name : ORDERS[sort]);
   const items = matches.slice(0, limit).map(({food, created_at, updated_at}) => ({id: food.id, version: food.version, kind: food.kind,
     name: food.name, category: food.category, serving: servingView(food.serving), energy_per_serving: round(perServing(food, 'energy')),
-    energy_per_100g: round(food.nutrients.energy), created_at, updated_at}));
+    energy_per_100g: round(food.nutrients.energy), created_at, updated_at,
+    source: food.source ? {...food.source} : null}));
   return {items, total: matches.length};
 }
 

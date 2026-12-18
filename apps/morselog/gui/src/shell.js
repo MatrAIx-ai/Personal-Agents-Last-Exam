@@ -35,7 +35,7 @@ export function buildShell() {
         link('/foods/custom', {class: 'nav-subitem', dataset: {nav: 'custom-foods'}}, 'Custom Foods'),
         link('/foods/recipes', {class: 'nav-subitem', dataset: {nav: 'recipes'}}, 'Custom Recipes')]),
       group('more', 'More', 'nav-more', [
-        link('/targets', {class: 'nav-subitem', dataset: {nav: 'targets'}}, 'Targets + Profile'),
+        link('/targets', {class: 'nav-subitem', dataset: {nav: 'targets'}}, 'Targets'),
         later('Exercise'), later('Fasting'), later('Sharing'),
         h('p', {class: 'nav-note'}, 'Exercise, fasting and sharing: ' + LATER.toLowerCase() + '.')]),
       group('about', 'About', 'nav-about', [

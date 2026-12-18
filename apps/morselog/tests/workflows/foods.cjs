@@ -25,12 +25,18 @@ test('foods: search ranks by tier (first segment, leading word, word, substring)
   const exact = f.call(T('foods.search'), {query: 'homemade MAPLE granola'});
   assert.equal(exact.items[0].id, GRANOLA);
   assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'category', 'serving', 'energy_per_serving',
-    'energy_per_100g', 'created_at', 'updated_at']);
+    'energy_per_100g', 'created_at', 'updated_at', 'source']);
+  assert.equal(exact.items[0].source, null, 'custom foods have no FDC source');
   // "apple": the raw apples come before juices, sauces and pies; fdc 171688 is in the top 3.
   const apple = f.call(T('foods.search'), {query: '  Apple ', scope: 'catalog', limit: 50});
   const ids = apple.items.map(i => i.id);
   assert.ok(ids.slice(0, 3).includes('fdc-171688'), 'Apples, raw, with skin ranks in the top 3: ' + ids.slice(0, 3));
   assert.equal(apple.items[0].name, 'Apples, raw, without skin');
+  // Each catalog item names its FDC dataset and release, so near-identical names can be told apart.
+  for (const i of apple.items) {
+    const food = catalog().foods.get(i.id) || [...catalog().foods.values()].find(x => x.id === i.id);
+    assert.deepEqual(i.source, {dataset: catalog().releases.get(food.release).dataset, release: food.release, fdc_id: food.fdc_id});
+  }
   const juice = apple.items.findIndex(i => i.name.startsWith('Apple juice'));
   assert.ok(juice > 0 && apple.items.slice(0, juice).every(i => i.name.startsWith('Apples, ')), 'every "Apples, ..." food before juice');
   assert.equal(apple.total, catalog().foodList.filter(x => x.name.toLowerCase().includes('apple')).length);

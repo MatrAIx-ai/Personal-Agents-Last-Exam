@@ -33,7 +33,29 @@ export function openCustomFood({food, refresh, navigate}) {
     h('details', {class: 'more-nutrients', open: editing && others.some(n => start[n.id]) ? true : null},
       h('summary', {}, 'More nutrients (optional; leave a value empty when the label does not give it)'),
       h('div', {class: 'nutrient-grid'}, others.map(box))),
-    h('p', {class: 'form-note'}, '* Energy, protein, carbs and fat are required. An empty value is “not reported” and is never counted as zero.'));
+    h('p', {class: 'form-note'}, '* Required, with the name and the serving. Any other value left empty means “not reported” and never counts as zero.'));
+
+  // Required fields left empty are marked where they are ("Required" under the field, aria-invalid) and nothing is
+  // sent; typing in a marked field clears its mark. The App checks the same rule.
+  const requiredInputs = [name, label, grams, ...REQUIRED_NUTRIENTS.map(id => inputs[id])];
+  function mark(el, missing) {
+    const box = el.closest('.field');
+    let note = box.querySelector('.field-error');
+    if (missing && !note) {
+      note = h('span', {class: 'field-error', id: 'cf-missing-' + requiredInputs.indexOf(el)}, 'Required');
+      box.append(note);
+    }
+    box.classList.toggle('is-missing', missing);
+    if (missing) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', note.id); }
+    else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); }
+    if (note) note.hidden = !missing;
+  }
+  for (const el of requiredInputs) el.addEventListener('input', () => { if (el.value.trim() !== '') mark(el, false); });
+  function missingFields() {
+    const empty = requiredInputs.filter(el => el.value.trim() === '');
+    for (const el of requiredInputs) mark(el, empty.includes(el));
+    return empty;
+  }
 
   function nutrients() {
     const out = {};
@@ -41,6 +63,12 @@ export function openCustomFood({food, refresh, navigate}) {
     return out;
   }
   async function save() {
+    const empty = missingFields();
+    if (empty.length) {
+      m.error({code: 'required', message: 'Fill in the ' + (empty.length === 1 ? 'field' : empty.length + ' fields') + ' marked “Required”. Nothing was sent.'});
+      empty[0].focus();
+      return;
+    }
     const serving = {label: label.value.trim(), grams: grams.value === '' ? null : Number(grams.value)};
     if (!editing) {
       return w.submit('foods.create_custom', {name: name.value, category: category.value, serving, nutrients: nutrients()}, async r => {

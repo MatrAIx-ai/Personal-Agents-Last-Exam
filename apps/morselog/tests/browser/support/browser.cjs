@@ -8,7 +8,9 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const {optimize} = require('./png.cjs');
 
-const EVIDENCE = path.resolve(__dirname, '..', '..', '..', 'evidence', 'sequences');
+// MORSELOG_SEQUENCES_DIR writes the sequences elsewhere, for a run that must leave the committed evidence alone.
+const EVIDENCE = process.env.MORSELOG_SEQUENCES_DIR ? path.resolve(process.env.MORSELOG_SEQUENCES_DIR)
+  : path.resolve(__dirname, '..', '..', '..', 'evidence', 'sequences');
 const VIEWPORT = {width: 1600, height: 1000};
 
 async function launch() {
@@ -84,14 +86,19 @@ function recordOf(call) {
   return '';
 }
 
-function describe(call) {
+// A reply the test made up with page.route carries `injected_by_test: true` (the GUI ignores the field); its receipt
+// says so. A step can also say that the test cut the connection (`cut`) or sent the call itself through the page's
+// own bridge module (`viaBridge`), so the steps table never passes a staged reply off as the App's.
+function describe(call, {cut = false, viaBridge = false} = {}) {
   const r = call.result || {};
   const short = call.name ? call.name : '(unknown)';
-  const receipt = call.failed ? 'no reply (connection cut)' :
-    r.status === 'committed' ? 'committed, version ' + (r.version ? r.version.epoch + '.' + r.version.revision : '?') + (r.duplicate ? ' (duplicate: earlier receipt returned)' : '') + ', request_id ' + (call.args && call.args.request_id) :
-      r.status === 'ok' ? 'ok (read), version ' + (r.version ? r.version.epoch + '.' + r.version.revision : '?') :
-        (r.status || r.error || '?') + (call.args && call.args.request_id ? ', request_id ' + call.args.request_id : '') + ', nothing applied';
-  return {name: short, record: recordOf(call), receipt};
+  let receipt = call.failed ? (cut ? 'no reply: connection cut by the test' : 'no reply (connection cut)') :
+    r.injected_by_test ? 'response injected by the test: ' + (r.status || '?') + '; the request never reached the App' :
+      r.status === 'committed' ? 'committed, version ' + (r.version ? r.version.epoch + '.' + r.version.revision : '?') + (r.duplicate ? ' (duplicate: earlier receipt returned)' : '') + ', request_id ' + (call.args && call.args.request_id) :
+        r.status === 'ok' ? 'ok (read), version ' + (r.version ? r.version.epoch + '.' + r.version.revision : '?') :
+          (r.status || r.error || '?') + (call.args && call.args.request_id ? ', request_id ' + call.args.request_id : '') + ', nothing applied';
+  if (viaBridge && !call.failed && !r.injected_by_test) receipt = 'the App’s reply: ' + receipt + ' (sent by the test through the page’s bridge)';
+  return {name: short, record: recordOf(call), receipt, injected: !!r.injected_by_test, cut: !!(call.failed && cut), viaBridge: !!(viaBridge && !r.injected_by_test)};
 }
 
 // An ordered screenshot sequence for one workflow.
@@ -107,7 +114,7 @@ class Sequence {
   }
 
   // Take the screenshot of a step and note the calls the GUI made since `since` (a mark()).
-  async step(page, slug, action, {since, readback, target} = {}) {
+  async step(page, slug, action, {since, readback, target, cut, viaBridge} = {}) {
     await idle(page).catch(() => {});
     this.n++;
     const file = String(this.n).padStart(2, '0') + '-' + slug + '.png';
@@ -116,17 +123,25 @@ class Sequence {
     const calls = since === undefined ? [] : callsSince(page, since);
     const writes = calls.filter(c => c.args && Object.hasOwn(c.args, 'request_id'));
     const shown = writes.length ? writes : calls.slice(-2);
-    const described = shown.map(describe);
+    const described = shown.map(c => describe(c, {cut, viaBridge}));
     this.rows.push({file, action, calls: described, readback: readback || ''});
     return file;
   }
 
   write(extra = '') {
     const esc = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+    const calls = this.rows.flatMap(r => r.calls);
+    const staged = [
+      calls.some(c => c.injected) ? 'A receipt that reads “response injected by the test” is not the App’s: the test answered `/api/call` itself with ' +
+        '`page.route`, to show how the page displays that reply, and the request never reached the App.' : '',
+      calls.some(c => c.cut) ? '“Connection cut by the test”: the test aborted the request with `page.route`.' : '',
+      calls.some(c => c.viaBridge) ? '“Sent by the test through the page’s bridge”: no control can send that request, so the test sent it with ' +
+        '`page.evaluate` through the GUI’s own `gui/src/bridge.js`; the reply is the App’s.' : ''].filter(Boolean);
     const lines = ['# ' + this.title, '', 'Workflow `' + this.workflow + '`, written by `apps/morselog/tests/browser/gui.test.cjs` against the PALE Web Host',
-      '(run loaded from `apps/morselog/seeds/default.json`, virtual clock 2026-11-18 09:00 in the account’s zone, America/Los_Angeles). Each step is a real',
-      'click or keystroke in Chromium; the MCP column is the Agent MCP tool the GUI called through `/api/call`, and the readback',
-      'column is what a separate MCP connection (or an Infra snapshot) returned afterwards.', '',
+      '(run loaded from `apps/morselog/seeds/default.json`, virtual clock 2026-11-18 09:00 in the account’s zone, America/Los_Angeles). Unless its row',
+      'says otherwise, each step is a real click, keystroke or page load in Chromium; the MCP column is the Agent MCP tool the GUI called through',
+      '`/api/call`, the receipt is the reply the page got, and the readback column is what a separate MCP connection (or an Infra snapshot)',
+      'returned afterwards.' + (staged.length ? ' ' + staged.join(' ') : ''), '',
       '| # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |', '|---|---|---|---|---|---|---|'];
     this.rows.forEach((r, i) => {
       const calls = r.calls.length ? r.calls : [{name: '—', record: '', receipt: ''}];

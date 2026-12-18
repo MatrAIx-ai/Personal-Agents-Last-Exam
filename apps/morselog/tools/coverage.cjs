@@ -38,6 +38,8 @@ const SAMPLE_DAYS = [
   ['2025-03-12', 'An ordinary weekday']
 ];
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
+// A source's retrieval time as declared in contribution/dataset.json (UTC, from data/PROVENANCE.md).
+const collectedAt = id => require('../contribution/dataset.json').sources.find(s => s.source_id === id).collection.collected_at;
 const months = (() => { const out = []; for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) out.push(y + '-' + String(m).padStart(2, '0')); return out; })();
 const datesIn = (from, to) => { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) out.push(d); return out; };
 const windows = (from, to) => { const out = []; for (let d = from; d <= to; d = addDays(d, MAX_RANGE_DAYS)) { const end = addDays(d, MAX_RANGE_DAYS - 1); out.push([d, end < to ? end : to]); } return out; };
@@ -200,7 +202,7 @@ function report(seedFile, text, seed, s, a, checks) {
   const loggedShare = Math.round(s.global.logged_dates / s.global.days_in_history * 1000) / 10;
   const kinds = [
     {kind: 'catalog_foods', where: 'package data (data/catalog.json), not in the seed', records: cat.foods, label: 'real',
-      sources: Object.fromEntries(cat.releases.map(r => [r.id, r.in_catalog_checked])), dated: 'no (FDC release dates 2026-10-29 and 2018-04; collected 2026-12-18)'},
+      sources: Object.fromEntries(cat.releases.map(r => [r.id, r.in_catalog_checked])), dated: 'no (FDC release dates 2026-10-29 and 2018-04; downloaded ' + cat.releases.map(r => collectedAt(r.id)).join(' and ') + ')'},
     {kind: 'profile', where: 'seed', records: 1, label: 'synthetic', sources: {'seed-generator': 1}, dated: 'no'},
     {kind: 'days', where: 'seed', records: seed.days.length, label: 'synthetic', sources: {'seed-generator': seed.days.length}, dated: 'date'},
     {kind: 'entries', where: 'seed', records: seed.entries.length, label: 'synthetic (each pins a real catalog food, a custom food or a recipe)', sources: {'seed-generator': seed.entries.length}, dated: 'date'},
@@ -327,7 +329,7 @@ function report(seedFile, text, seed, s, a, checks) {
   for (const r of cat.releases) row(['`' + r.id + '` (' + r.dataset + ')', r.published, fmt(r.fdc_own_count), fmt(r.in_archive), fmt(r.eligible), fmt(r.in_catalog_checked), '`' + r.archive_sha256.slice(0, 16) + '...`']);
   row(['**Total**', '', fmt(sum(Object.fromEntries(cat.releases.map(r => [r.id, r.fdc_own_count])))), '', '', fmt(cat.foods), '']);
   L.push('');
-  L.push("FDC's own counts: Foundation Foods 424 (foundation_food.csv and the FDC API `totalHits`), SR Legacy 7,793 (its documentation and `totalHits`), both read 2026-12-18. Our catalog holds " +
+  L.push("FDC's own counts: Foundation Foods 424 (foundation_food.csv and the FDC API `totalHits`), SR Legacy 7,793 (its documentation and `totalHits`), both read 2026-12-18 (UTC). Our catalog holds " +
     cat.releases.map(r => Math.round(r.in_catalog_checked / r.fdc_own_count * 1000) / 10 + '% of ' + r.dataset).join(' and ') + '.', '');
 
   L.push('## Representative days (as `morselog.diary.get` returns them)', '');

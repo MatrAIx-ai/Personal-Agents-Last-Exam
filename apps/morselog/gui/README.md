@@ -45,10 +45,10 @@ opens next to the original product.
 
 | Path | Page |
 |---|---|
-| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Diary: toolbar, four meals whose headers read "339 kcal • 10 g protein • 59 g carbs • 5 g fat", biometrics and note rows, energy summary rings and macro bars, nutrient targets (score, highlighted nutrients, six nutrient tables), date card with calendar, targets card, day status |
-| `/foods/custom[?q=…&sort=name]`, `/foods/custom/<id>` | Custom foods list (every active food in a scrolling box, Sorted by Most Recent or Name, search) and detail (nutrition facts, all nutrients, versions, edit, archive, log) |
+| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Diary: a visually hidden title ("Diary, Mon, Nov 16, 2026"), toolbar, four meals whose headers read "339 kcal • 10 g protein • 59 g carbs • 5 g fat", biometrics and note rows, the day's energy rings and macro bars, nutrient targets (day score, key nutrients, six nutrient tables), date card with calendar, targets-in-effect card, day status |
+| `/foods/custom[?q=…&sort=name]`, `/foods/custom/<id>` | Custom foods list (every active food in a scrolling box, "Last changed first" or "Name, A to Z", search) and detail (nutrition facts, all nutrients, versions, edit, archive, log) |
 | `/foods/recipes[?q=…&sort=name]`, `/foods/recipes/<id>` | Recipes list (the same layout) and read-only detail (ingredients, nutrition per serving, versions, log) |
-| `/targets[?date=…&tab=…&macro=…]` | Targets and Profile: energy and macro targets, weight and its 90-day trend, the read-only profile (sex, age and birth date, height, activity level, latest weight, life stage, time zone), the sources of the defaults, nutrient targets by group, target history |
+| `/targets[?date=…&tab=…&macro=…]` | Targets: energy and macro split (Ratios or Fixed Targets), weight and its 90-day trend, the read-only profile (sex, age and birth date, height, activity level, latest weight, life stage, time zone), the sources of the defaults, nutrient targets by group, target history |
 
 The top strip shows the page, today and the account's name. The name and the time zone come from the App
 (`account` in `morselog.diary.get`, `profile` in `morselog.targets.get`); every time is shown in that zone, never
@@ -58,12 +58,20 @@ Both list pages are one `morselog.foods.search` call (scope `custom` or `recipes
 (the newest change first) or `sort: "name"`, in the order the App returns. The search box sends its words as the
 query, and the sort menu keeps the query.
 
-Dialogs: Add Food (search, All / Common Foods / Custom / Recipes tabs, results in the App's order, nutrient filter,
-unit list limited to the food's own units, live preview), Edit Diary Entry (amount, unit, meal, date, delete), Copy meal or day, Day Note, Add
-and Edit Biometric (weight, blood pressure, glucose), Create and Edit Custom Food, Edit nutrient target (with the
-override reason a professional limit needs), and Edit energy and macro targets. Complete and Reopen are on the day
+Dialogs: Add Food (search, All / Common Foods / Custom / Recipes tabs, results in the App's order with a Source
+column, nutrient filter, unit list limited to the food's own units, live preview), Edit Diary Entry (amount, unit,
+meal, date, delete), Copy meal or day, Day Note, Add and Edit Biometric (weight, blood pressure, glucose), Create and
+Edit Custom Food (an empty required field is marked "Required" in place and nothing is sent), Edit nutrient target
+(with the override reason a professional limit needs), and Edit energy and macro targets. Complete and Reopen are on the day
 card, the banner and the day menu. While a dialog is open the whole page is dimmed, rail included, down its full
 length (`html.has-modal .shell::after`; the dialog's own `::backdrop` covers only the window).
+
+How some values read. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
+Legacy", when `morselog.foods.search` reports it for an item (field `source.dataset`), so near-identical names from
+the two datasets can be told apart; an item without it reads "USDA FDC". A portion whose label starts with a number
+reads "2 × 0.5 cup, chopped — 78 g" in the diary and in recipe ingredients. In the nutrient tables, protein, carbs
+and fat are measured against the macro split, as in the energy card, so both show one percent; every other row
+against its minimum, or its maximum when only a maximum is set. Each percent's `title` names its basis.
 
 How writes behave: each form keeps the Core version it was opened with and sends it as `expected_version`. A
 form sent again unchanged reuses its `request_id`, so after a lost reply a retry gets Core's stored receipt and
@@ -75,7 +83,7 @@ Core commits. Names, notes and reasons are inserted with `textContent` only.
 
 These controls are visible but disabled, with the reason "Coming in a later version": Exercise and Fast in the diary
 toolbar, Trends (Charts, Nutrition Report, Food Report), Exercise, Fasting and Sharing in the rail, recipe create,
-import and edit, the Keto Calculator macro view, weight goals, and Edit profile on the Profile card. Water tracking, custom biometrics and account
+import and edit, weight goals, and Edit profile on the Profile card. Water tracking, custom biometrics and account
 settings are left out entirely.
 
 ## Files
@@ -89,12 +97,31 @@ settings are left out entirely.
   meals, nutrients and error codes.
 - `public/icons/*.svg`, `public/favicon.svg`: original icons (22 food categories, meals, navigation, toolbar, actions).
 - Browser tests: `apps/morselog/tests/browser/` (`support/host.cjs` starts the Host, `support/browser.cjs` drives
-  Chromium and writes the sequences, `support/png.cjs` re-encodes their screenshots losslessly). Evidence: `apps/morselog/evidence/sequences/` and `apps/morselog/evidence/layout/`.
+  Chromium and writes the sequences, `support/png.cjs` re-encodes their screenshots losslessly,
+  `support/wording-audit.py` checks the wording). Evidence: `apps/morselog/evidence/sequences/` and
+  `apps/morselog/evidence/layout/`.
+
+## Wording
+
+The names, labels and sentences are Morselog's own; the layout follows Cronometer Basic, its words do not.
+`tests/browser/support/wording-audit.py` (Python standard library, run with `python3 -I`) checks this against the
+visible text of the Cronometer reference archives, which stay outside the repository:
+
+```sh
+python3 -I apps/morselog/tests/browser/support/wording-audit.py <captures> apps/morselog/gui
+```
+
+A GUI string fails when it shares a run of 4 or more words with a reference page, or when it contains one of the
+distinctive Cronometer names the script lists ("Energy Summary", "Highlighted Nutrients", "Targets + Profile" and
+others). Generic one- or two-word labels such as Diary, Foods, Energy, Protein, Ratios and Fixed Targets are not
+names. The only allowed shared run is the USDA food category "Lamb, Veal and Game", which is FDC public data. The
+output of the last run is `evidence/layout/wording-audit.txt`.
 
 ## Browser tests
 
 `tests/browser/gui.test.cjs` holds 16 `node:test` tests. They share one Host loaded with `seeds/default.json` and
-one Chromium context, and they rewrite `evidence/sequences/<workflow>/NN-<step>.png` and `steps.md` on every run.
+one Chromium context, and they rewrite `evidence/sequences/<workflow>/NN-<step>.png` and `steps.md` on every run
+(with `-e MORSELOG_SEQUENCES_DIR=<dir>` they write them to `<dir>` instead and leave the committed ones alone).
 They need Playwright for Node. `<pwnode>` is a folder whose `node_modules` holds the `playwright` package. Run
 them from the repository root:
 
@@ -104,18 +131,26 @@ docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e NODE_P
   node --test --test-reporter=spec apps/morselog/tests/browser/gui.test.cjs
 ```
 
-Pass the file path, not the folder: Node 22 doesn't expand a folder given to `--test`. The last run passed 16 of 16
-in about 5 minutes (Node v22.20.0, image `mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a`),
-on commit `aa6de1b1` plus the uncommitted GUI round-2 changes, with `seeds/default.json` sha256
-`ce29f2ca8916ea2af4ed94e1f19bf19bb4cb5674c91cfc9dedd035a192c9e7a1`. It wrote 14 sequences with 97 screenshots
-(1600 x 1000, 10.8 MB in all). `support/png.cjs` re-encodes each one losslessly (no row filter, deflate level 9;
-the pixels are unchanged), which makes them about a fifth smaller than Chromium writes them.
+Pass the file path, not the folder: Node 22 doesn't expand a folder given to `--test`. The run takes about
+5 minutes and writes 14 sequences of 1600 × 1000 screenshots. `support/png.cjs` re-encodes each one losslessly
+(no row filter, deflate level 9; the pixels are unchanged), which makes them about a fifth smaller than Chromium
+writes them. The commit, seed hash, image digest and result of the run behind the committed evidence are in
+[`../evidence/README.md`](../evidence/README.md).
 `--network host` only lets the container reach the Host on 127.0.0.1. Nothing is published.
 
 Besides the workflows, the tests check:
 - the meal header lines against the App's entry macros;
+- the diary's hidden title, the "×" before a portion that starts with a number, and that the macro rows of the
+  nutrient tables show the energy card's percents;
+- the Source column of the "apple" results against the App's items;
+- that creating a custom food with an empty required field marks that field and sends nothing;
 - the account's name and time zone (a reading entered at 7:30 shows as 7:30 AM);
 - the Profile card fields and its disabled Edit profile;
 - the whole custom-food and recipe lists in the App's Most Recent order, and switching to Name and back;
 - the "apple" results in the App's order, with a raw apple first;
-- the dialog shade running the full page length.
+- the dialog shade running the full page length;
+- how the page shows each App error code. Those replies are injected by the test with `page.route` (each carries
+  `injected_by_test`, and `steps.md` says "response injected by the test" in its Receipt). The approved Diary error
+  case, `no_conversion`, cannot be sent from the page, whose unit lists hold only the food's own units; the test
+  sends it once through the page's own bridge module (`import('/src/bridge.js')` in `page.evaluate`) and records
+  the App's real reply.
