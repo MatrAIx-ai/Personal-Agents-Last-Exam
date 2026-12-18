@@ -1,0 +1,512 @@
+{
+  "implementation_commit": "9bff05869e980e9132231eb57085923434c25595",
+  "source_sha256": "5c378ff0433a2b3e58dec9f52649d8158b00a4f46ca0f4ffac487eec92f13e84",
+  "upstream_commit": "02a6c570be386b9b0fb52437439313efafc66eb5",
+  "verified_at": "2026-12-18T01:22:45.685Z",
+  "node": "v24.18.1",
+  "app_verify_checks": 40,
+  "upstream_archive_verification": {
+    "passed": true,
+    "source_archive_package_sha256": "ef60a6bb8d59f49707f381fb641a4152973be824a22c6f770a3c66168378488d",
+    "checks": [
+      {
+        "name": "Manifest, schemas, seed, references, media and declarations load",
+        "status": "passed"
+      },
+      {
+        "name": "business standalone command succeeds",
+        "status": "passed"
+      },
+      {
+        "name": "event-example standalone command succeeds",
+        "status": "passed"
+      },
+      {
+        "name": "Agent discovery excludes administrative tools",
+        "status": "passed"
+      },
+      {
+        "name": "Published input/output for pawstay.overview",
+        "status": "passed"
+      },
+      {
+        "name": "Published input/output for pawstay.provider_search",
+        "status": "passed"
+      },
+      {
+        "name": "Published input/output for pawstay.stay_get",
+        "status": "passed"
+      },
+      {
+        "name": "Published input/output for pawstay.activity_list",
+        "status": "passed"
+      },
+      {
+        "name": "Published input/output for pawstay.coverage",
+        "status": "passed"
+      },
+      {
+        "name": "Published input/output for pawstay.preview",
+        "status": "passed"
+      },
+      {
+        "name": "Infra exposes the lifecycle interface and host clock operation",
+        "status": "passed"
+      },
+      {
+        "name": "Agent cannot call env.advance_time",
+        "status": "passed"
+      },
+      {
+        "name": "Agent cannot call env.apply_event",
+        "status": "passed"
+      },
+      {
+        "name": "Agent cannot call env.event_status",
+        "status": "passed"
+      },
+      {
+        "name": "Agent cannot call env.load_seed",
+        "status": "passed"
+      },
+      {
+        "name": "Agent cannot call env.reset",
+        "status": "passed"
+      },
+      {
+        "name": "Agent cannot call env.snapshot",
+        "status": "passed"
+      },
+      {
+        "name": "Agent cannot call env.validate_bundle",
+        "status": "passed"
+      },
+      {
+        "name": "Real MCP business read succeeds",
+        "status": "passed"
+      },
+      {
+        "name": "MCP content and structured result agree",
+        "status": "passed"
+      },
+      {
+        "name": "MCP envelope remains unchanged",
+        "status": "passed"
+      },
+      {
+        "name": "Read does not change business data",
+        "status": "passed"
+      },
+      {
+        "name": "Caller cannot override run or role",
+        "status": "passed"
+      },
+      {
+        "name": "Infra loads history, relationships and assets",
+        "status": "passed"
+      },
+      {
+        "name": "Loaded historical records match input",
+        "status": "passed"
+      },
+      {
+        "name": "Invalid history is rejected",
+        "status": "passed"
+      },
+      {
+        "name": "Rejected history leaves business state unchanged",
+        "status": "passed"
+      },
+      {
+        "name": "Declared incoming event commits",
+        "status": "passed"
+      },
+      {
+        "name": "Event changes business data",
+        "status": "passed"
+      },
+      {
+        "name": "Committed event is queryable",
+        "status": "passed"
+      },
+      {
+        "name": "Identical event retry is deduplicated",
+        "status": "passed"
+      },
+      {
+        "name": "Duplicate has no additional state change",
+        "status": "passed"
+      },
+      {
+        "name": "Same event ID with changed content is rejected",
+        "status": "passed"
+      },
+      {
+        "name": "Old version cannot reset a changed App",
+        "status": "passed"
+      },
+      {
+        "name": "A separate run retains its own initial data",
+        "status": "passed"
+      },
+      {
+        "name": "Reset returns ready",
+        "status": "passed"
+      },
+      {
+        "name": "Reset restores the loaded business baseline",
+        "status": "passed"
+      },
+      {
+        "name": "Reset advances epoch",
+        "status": "passed"
+      },
+      {
+        "name": "New MCP process reads persisted App state",
+        "status": "passed"
+      },
+      {
+        "name": "Submitted package remains unchanged",
+        "status": "passed"
+      }
+    ]
+  },
+  "business_tests": [
+    "all six snapshots validate, contain prior history only, and the full delivered dataset reaches both endpoints",
+    "a request does not reserve, charge or cancel any existing stay; only a compatible effective offer can confirm",
+    "two unanswered requests reserve distinct stay and care identities",
+    "foreign pets, incompatible requirements, out-of-window dates and empty intervals fail atomically",
+    "last-slot holds prevent a second offer and withdrawing one releases capacity",
+    "half-open adjacent reservations do not consume the same overnight slot",
+    "clock expiry and all reads are pure; a later successful write materializes notices once",
+    "profile edit never silently changes accepted stay care",
+    "accepting an older care revision cannot accept a newer proposal or regress the last accepted revision",
+    "rejected and pending extensions retain original dates; confirmed extension adds only its interval and cost",
+    "capability change invalidates effective offer compatibility without a partial reservation or charge",
+    "cancellation preview exposes fees and uncovered intervals; cancellation does not end in-progress service",
+    "provider events alone create actual service; invalid provider, premature checkout and agent injection fail",
+    "adjacent bookings do not invent a handover; actual handover updates both stays atomically",
+    "provider cancellation exposes a future gap and cannot impersonate departure",
+    "preview token changes with action, targets and clock; abandoned preview has no effect",
+    "initial accepted instructions cannot later be rejected as a pending care proposal",
+    "unrecorded departure blocks post-end capacity until provider checkout",
+    "seed validation rejects future history, foreign accounts and cross-pet care references",
+    "search, preview, offer and receipt agree on the booking fee",
+    "the $50 cap covers all dogs and incremental extensions",
+    "sitter cancellation cutoffs include noon and limit penalties to seven nights",
+    "provider cancellation returns the entire booking fee and unused nights"
+  ],
+  "real_mcp_checks": [
+    {
+      "name": "Sandbox discovers the real household write tool",
+      "status": "passed"
+    },
+    {
+      "name": "Agent denied env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent denied env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent denied env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent denied env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent denied env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Fresh Agent sees the full default ledger before any seed load",
+      "status": "passed"
+    },
+    {
+      "name": "Default clock follows the entire evaluation window",
+      "status": "passed"
+    },
+    {
+      "name": "Two processes cannot confirm the same held inventory twice",
+      "status": "passed"
+    },
+    {
+      "name": "Losing confirmation sees stale version",
+      "status": "passed"
+    },
+    {
+      "name": "Identical accepted write replay returns the original receipt",
+      "status": "passed"
+    },
+    {
+      "name": "Replay marked duplicate",
+      "status": "passed"
+    },
+    {
+      "name": "Conflicting request reuse is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Only one reservation and charge were created",
+      "status": "passed"
+    },
+    {
+      "name": "Independent profile edit commits",
+      "status": "passed"
+    },
+    {
+      "name": "Stale editor cannot overwrite a newer profile",
+      "status": "passed"
+    },
+    {
+      "name": "Denied stale write preserves all business data",
+      "status": "passed"
+    },
+    {
+      "name": "Care publication commits",
+      "status": "passed"
+    },
+    {
+      "name": "Provider acceptance enters through real Infra MCP",
+      "status": "passed"
+    },
+    {
+      "name": "Provider event duplicate is stable",
+      "status": "passed"
+    },
+    {
+      "name": "Changed event payload rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Infra idle-clock advancement succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Clock advancement leaves business records unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Future seed history rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores only this App baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset exact business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores virtual time",
+      "status": "passed"
+    },
+    {
+      "name": "Reset clears prior receipts",
+      "status": "passed"
+    },
+    {
+      "name": "Reset drops prior audit entries",
+      "status": "passed"
+    },
+    {
+      "name": "Reset does not change another App",
+      "status": "passed"
+    },
+    {
+      "name": "Reset does not change another run",
+      "status": "passed"
+    },
+    {
+      "name": "Reset/replay same domain receipt",
+      "status": "passed"
+    },
+    {
+      "name": "Full two-year dataset loads through real Infra MCP",
+      "status": "passed"
+    },
+    {
+      "name": "All counted history is retrievable",
+      "status": "passed"
+    },
+    {
+      "name": "Full history endpoints are retrievable",
+      "status": "passed"
+    },
+    {
+      "name": "Last-slot fixture loads",
+      "status": "passed"
+    },
+    {
+      "name": "Only one concurrent provider offer can hold the last place",
+      "status": "passed"
+    },
+    {
+      "name": "Refreshing the losing writer still cannot overallocate inventory",
+      "status": "passed"
+    },
+    {
+      "name": "Winning held place becomes exactly one confirmed stay",
+      "status": "passed"
+    }
+  ],
+  "browser": "141.0.7390.37",
+  "browser_checks": [
+    {
+      "name": "GUI profile write agrees with real MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Reload retains the GUI profile write",
+      "status": "passed"
+    },
+    {
+      "name": "Profile write preserves previously accepted care",
+      "status": "passed"
+    },
+    {
+      "name": "Dedicated sitter URL restores both calendar months",
+      "status": "passed"
+    },
+    {
+      "name": "Sitter price card includes the fee and total",
+      "status": "passed"
+    },
+    {
+      "name": "GUI request has no premature reservation",
+      "status": "passed"
+    },
+    {
+      "name": "GUI confirmation creates an authoritative reservation",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation does not fake provider arrival",
+      "status": "passed"
+    },
+    {
+      "name": "GUI publication does not accept on behalf of provider",
+      "status": "passed"
+    },
+    {
+      "name": "Pending GUI extension preserves original end date",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation dialog never renders a missing value as literal null",
+      "status": "passed"
+    },
+    {
+      "name": "Abandoning cancellation preview has no effect",
+      "status": "passed"
+    },
+    {
+      "name": "GUI stale write cannot overwrite newer MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "GUI service completion agrees with provider MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Browser backend denies a directly guessed management call",
+      "status": "passed"
+    },
+    {
+      "name": "No horizontal overflow on mobile",
+      "status": "passed"
+    },
+    {
+      "name": "Stays search hides Maple and keeps the Otis offer",
+      "status": "passed"
+    },
+    {
+      "name": "Deep link, Back and reload preserve the selected dog",
+      "status": "passed"
+    },
+    {
+      "name": "Forward restores the Stays query",
+      "status": "passed"
+    },
+    {
+      "name": "Clearing an empty search restores active stays",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline pagination survives reload and returns to the latest page",
+      "status": "passed"
+    },
+    {
+      "name": "Find boarding fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "My pets fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Stays & care fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Find boarding fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "My pets fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Stays & care fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Resident-dog filter removes Willow House",
+      "status": "passed"
+    },
+    {
+      "name": "Sitter page fits a phone",
+      "status": "passed"
+    },
+    {
+      "name": "Back preserves the filter",
+      "status": "passed"
+    },
+    {
+      "name": "Read-only GUI cannot change business records",
+      "status": "passed"
+    },
+    {
+      "name": "Browser JavaScript errors",
+      "status": "passed"
+    }
+  ],
+  "screenshots": 39,
+  "ledger": "2ed324e067fe0cb052b51f6f04c47f5682dbdaa5955ec15476e0bcb8f688b317",
+  "reference_comparison": {
+    "expected_pairs": 2,
+    "scored_pages": 0,
+    "report": "layout/layout-compare.txt"
+  },
+  "real_data": {
+    "passed": false,
+    "report": "data/real-data-report.md"
+  },
+  "earlier_validation": {
+    "author_trials": "dec03-review.md",
+    "independent_reproduction": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7456035306",
+    "reproduced_commit": "9dc408d21791ecd049da4348b5e387d83b8f92e1"
+  }
+}

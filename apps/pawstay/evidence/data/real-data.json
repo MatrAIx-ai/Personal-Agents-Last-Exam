@@ -1,0 +1,146 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "pawstay",
+  "timezone": "Etc/UTC",
+  "product": "Rover",
+  "product_domains": [
+    "rover.com"
+  ],
+  "seed_files": [
+    "fixtures/dataset.json"
+  ],
+  "clocks": {
+    "fixtures/dataset.json": "2027-01-01T00:00:00Z"
+  },
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "path": "providers",
+      "id_field": "id",
+      "date_field": null,
+      "kind": "providers",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "area",
+        "cancellation_days"
+      ],
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "people_fields": [
+        "sitter"
+      ],
+      "people": "invented",
+      "identifying_fields": [
+        "sitter",
+        "name",
+        "id",
+        "url"
+      ]
+    },
+    {
+      "path": "usage",
+      "id_field": "id",
+      "date_field": "start_at",
+      "kind": "usage",
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "path": "pets",
+      "id_field": "id",
+      "date_field": "created_at",
+      "kind": "pets",
+      "public": false,
+      "reason": "Household dog profiles are unavailable in the public directory."
+    },
+    {
+      "path": "care_revisions",
+      "id_field": "id",
+      "date_field": "created_at",
+      "kind": "care_revisions",
+      "public": false,
+      "reason": "Care instructions for a private stay are unavailable in the public directory."
+    },
+    {
+      "path": "requests",
+      "id_field": "id",
+      "date_field": "created_at",
+      "kind": "requests",
+      "public": false,
+      "reason": "Household booking requests are unavailable in the public directory."
+    },
+    {
+      "path": "offers",
+      "id_field": "id",
+      "date_field": "created_at",
+      "kind": "offers",
+      "public": false,
+      "reason": "Individual quotes are unavailable in the public directory."
+    },
+    {
+      "path": "bookings",
+      "id_field": "id",
+      "date_field": "created_at",
+      "kind": "bookings",
+      "public": false,
+      "reason": "Household reservation history are unavailable in the public directory."
+    },
+    {
+      "path": "care_responses",
+      "id_field": "id",
+      "date_field": "created_at",
+      "kind": "care_responses",
+      "public": false,
+      "reason": "Private care responses are unavailable in the public directory."
+    },
+    {
+      "path": "handovers",
+      "id_field": "id",
+      "date_field": "created_at",
+      "kind": "handovers",
+      "public": false,
+      "reason": "Private service handovers are unavailable in the public directory."
+    },
+    {
+      "path": "activity",
+      "id_field": "id",
+      "date_field": "at",
+      "kind": "activity",
+      "public": false,
+      "reason": "Account activity are unavailable in the public directory."
+    },
+    {
+      "path": "charges",
+      "id_field": "id",
+      "date_field": "at",
+      "kind": "charges",
+      "public": false,
+      "reason": "Personal billing history are unavailable in the public directory."
+    },
+    {
+      "path": "notices",
+      "id_field": "id",
+      "date_field": "at",
+      "kind": "notices",
+      "public": false,
+      "reason": "Private household notifications are unavailable in the public directory."
+    }
+  ],
+  "local_collection": [],
+  "selection": "Six authored test cases for availability, care constraints and cancellation terms. No licensed public data available for selection. No filled months.",
+  "product_counts": [
+    {
+      "kind": "providers",
+      "query": "Seattle overnight boarding, reviewer observation in PR #250 comment 7787302408",
+      "count": 2441,
+      "captured": "2026-12-14"
+    }
+  ],
+  "pictures": {
+    "policy": "Nine original OpenAI ImageGen illustrations, December 7 2026. Fictional people and dogs. No product photos.",
+    "licence": "MIT to the extent of contributor rights"
+  }
+}
