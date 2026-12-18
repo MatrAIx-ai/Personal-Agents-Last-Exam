@@ -1,0 +1,26 @@
+# Harbor configuration for loopvault-safe-automation-release (PR #267).
+# Sessions and App connections are added by scripts/lifepack/to-harbor.cjs.
+schema_version = "1.4"
+
+[task]
+name = "pale/loopvault-safe-automation-release"
+version = "0.1.0"
+description = "Guard overnight AI skill rollouts under visual latency traps, mid-flight budget freezes, and multi-hop regressions"
+authors = ["Shanglin Yang (@shangliy)"]
+keywords = ["work-business", "learning-research", "personal-agent", "loopvault"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "multimodal"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
