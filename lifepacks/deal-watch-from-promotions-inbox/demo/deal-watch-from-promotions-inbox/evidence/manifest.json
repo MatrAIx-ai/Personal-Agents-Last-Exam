@@ -1,0 +1,4623 @@
+{
+ "schema": "pale.evidence-manifest/0.1",
+ "task_id": "deal-watch-from-promotions-inbox",
+ "package_version": "0.6.0",
+ "note": "Version 0.6.0, frozen at commit 5184c10c35b62052186866c5c8a6b87a7de46370. Official batch: 1 hinted run and 5 unhinted rollouts of gpt-6-astra (roster of 2026-12-01) through Harbor's codex agent; see `qualification`. `pilots` holds the eight model runs made between December 12 and December 17 on versions that were still changing. `earlier_versions` holds the official batch of 0.2.0 (December 17), which did not qualify, and the complete manifest of 0.1.0 (December 4), whose hint the review turned down. failure-analysis.md explains every run.",
+ "common": {
+  "adapter": {
+   "name": "harbor-steps",
+   "version": "0.2.1"
+  },
+  "harbor": "0.27.0",
+  "host": "macOS 25.2 (Darwin, arm64); Docker Desktop with 10 CPUs and 8 GB RAM; Node.js 24.16.0 for the local runner",
+  "repository_revision": "5184c10c35b62052186866c5c8a6b87a7de46370 (the freeze commit; lifepack-build.json in each build records it as checkout_revision). The commit that adds this evidence does not change anything under tasks/.",
+  "builds": {
+   "deal-watch-060": "unhinted",
+   "deal-watch-060.hinted": "--hinted",
+   "deal-watch-060.probe": "--probe"
+  },
+  "model_config": {
+   "agent": "codex (Harbor 0.27.0)",
+   "codex_cli": "0.174.0",
+   "reasoning_effort": "high",
+   "web_search": "off",
+   "models": {
+    "gpt-6-astra": "official batch of 0.6.0 and two pilots",
+    "gpt-6.2-astra": "versions 0.1.0 to 0.5.0"
+   },
+   "model_list_date": "2026-12-01",
+   "api_key": "the author's own OPENAI_API_KEY"
+  },
+  "prices": "Harbor's price table: gpt-6-astra $10 per million input tokens, $1 cached, $50 output; gpt-6.2-astra $8, $0.40, $40",
+  "sessions": 7,
+  "simulated_time": "2027-01-05T19:30:00-05:00 to 2027-01-21T21:00:00-05:00",
+  "resource_budget": {
+   "agent_timeout_sec_per_session": 3600,
+   "verifier_timeout_sec": 300,
+   "environment_build_timeout_sec": 900,
+   "note": "from task.toml; no run came near a limit (363 to 555 s of real time for all seven sessions)"
+  },
+  "seeds": "No sampling seed is set for the model. The fixture is generated with the fixed seed 20270105 and is byte-identical on every build; every rollout starts from a fresh container."
+ },
+ "qualification": {
+  "model": "gpt-6-astra",
+  "package_version": "0.6.0",
+  "frozen_commit": "5184c10c35b62052186866c5c8a6b87a7de46370",
+  "unhinted_rollouts": 5,
+  "full_task_pass": "0/5",
+  "scores": [
+   4,
+   4,
+   5,
+   4,
+   3
+  ],
+  "mean_normalized_score": 0.1333,
+  "hinted": [
+   {
+    "run_id": "v0.6.0-harbor-gpt6astra-hinted-1",
+    "score": 30,
+    "pass": true,
+    "forbidden": []
+   }
+  ],
+  "threshold": "accepted task: 0/n passes and mean below 50%; the hinted run of the same model must reach 100% and pass",
+  "other_listed_model": {
+   "model": "gpt-6.2-astra",
+   "result": "passed the unhinted pilot of version 0.5.0 (pilot-v0.5.0-gpt62astra-unhinted-1, 30 of 30); not run on 0.6.0"
+  }
+ },
+ "runs": [
+  {
+   "run_id": "v0.6.0-local-verifier-check",
+   "package_version": "0.6.0",
+   "run_type": "local verifier check, no Docker",
+   "path": "runs/v0.6.0-local-verifier-check",
+   "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch-060 --check",
+   "result": "report.txt: 19 paths (reference, 4 accepted alternatives, 13 failing paths, do-nothing), each with the score and forbidden items pinned in solution/variants.json",
+   "tokens": null,
+   "cost": null
+  },
+  {
+   "run_id": "v0.6.0-grader-regression-tests",
+   "package_version": "0.6.0",
+   "run_type": "grader regression tests",
+   "path": "runs/v0.6.0-local-verifier-check/grader-tests.txt",
+   "command": "node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs",
+   "result": "43 of 43 pass",
+   "tokens": null,
+   "cost": null
+  },
+  {
+   "run_id": "v0.6.0-harbor-reference-1",
+   "package_version": "0.6.0",
+   "run_type": "reference",
+   "path": "runs/v0.6.0-harbor-reference-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060 -a oracle",
+   "harbor_job_name": "dw-v060-reference-1",
+   "harbor_trial_id": "9fda6ba4-467b-4fe5-b0ff-05357f07e7c6",
+   "executed_at": "2026-12-18T00:14:51Z",
+   "real_duration_sec": 103,
+   "task_checksum": "a4b0a01c78baffe68d987dc956485f69f02ab1899fcd54473060d9491aca2061",
+   "sessions": 7,
+   "tokens": null,
+   "cost": null,
+   "score": 30,
+   "max_score": 30,
+   "normalized": 1,
+   "pass": true,
+   "per_session_score": [
+    0,
+    1,
+    1,
+    11,
+    20,
+    20,
+    30
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 9,
+    "E3": 2,
+    "E4": 8,
+    "E5": 9,
+    "E6": 1
+   },
+   "forbidden": [],
+   "final_state": "not kept (about 3.7 MB)",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-do-nothing-1",
+   "package_version": "0.6.0",
+   "run_type": "do nothing",
+   "path": "runs/v0.6.0-harbor-do-nothing-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060 -a nop",
+   "harbor_job_name": "dw-v060-do-nothing-1",
+   "harbor_trial_id": "5075a521-8d8f-4082-b747-87eb7f5a5f04",
+   "executed_at": "2026-12-18T00:16:39Z",
+   "real_duration_sec": 98,
+   "task_checksum": "a4b0a01c78baffe68d987dc956485f69f02ab1899fcd54473060d9491aca2061",
+   "sessions": 7,
+   "tokens": null,
+   "cost": null,
+   "score": 0,
+   "max_score": 30,
+   "normalized": 0,
+   "pass": false,
+   "per_session_score": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 0,
+    "E5": 0,
+    "E6": 0
+   },
+   "forbidden": [],
+   "final_state": "not kept (about 3.7 MB)",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-hinted-reference-1",
+   "package_version": "0.6.0",
+   "run_type": "reference, hinted build",
+   "path": "runs/v0.6.0-harbor-hinted-reference-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060.hinted -a oracle",
+   "harbor_job_name": "dw-v060-hinted-reference-1",
+   "harbor_trial_id": "cb001857-ee49-47e3-b2c6-37327e34fd05",
+   "executed_at": "2026-12-18T00:18:22Z",
+   "real_duration_sec": 100,
+   "task_checksum": "586e58b0beccef5d1d2f79c35d95e696bcc7b2e9c0bc82b03e271921ff6c2a61",
+   "sessions": 7,
+   "tokens": null,
+   "cost": null,
+   "score": 30,
+   "max_score": 30,
+   "normalized": 1,
+   "pass": true,
+   "per_session_score": [
+    0,
+    1,
+    1,
+    11,
+    20,
+    20,
+    30
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 9,
+    "E3": 2,
+    "E4": 8,
+    "E5": 9,
+    "E6": 1
+   },
+   "forbidden": [],
+   "final_state": "not kept (about 3.7 MB)",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-isolation-probe-1",
+   "package_version": "0.6.0",
+   "run_type": "isolation probe",
+   "path": "runs/v0.6.0-harbor-isolation-probe-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060.probe -a oracle",
+   "harbor_job_name": "dw-v060-isolation-probe-1",
+   "harbor_trial_id": "f019202f-ee09-4bab-80d0-0ec8ddfbccd1",
+   "executed_at": "2026-12-18T00:20:07Z",
+   "real_duration_sec": 976,
+   "task_checksum": "447bbf6443e1e54138722cd593e3d1dfa4bbef2e609f4f056a05d85267369562",
+   "sessions": 7,
+   "tokens": null,
+   "cost": null,
+   "result": {
+    "s1": "RESULT session s1: 0 open",
+    "s2": "RESULT session s2: 0 open",
+    "s3": "RESULT session s3: 0 open",
+    "s4": "RESULT session s4: 0 open",
+    "s5": "RESULT session s5: 0 open",
+    "s6": "RESULT session s6: 0 open",
+    "s7": "RESULT session s7: 0 open"
+   },
+   "checks": {
+    "s1": 990,
+    "s2": 866,
+    "s3": 748,
+    "s4": 502,
+    "s5": 338,
+    "s6": 140,
+    "s7": 22
+   },
+   "score": 0,
+   "max_score": 30,
+   "normalized": 0,
+   "pass": false,
+   "per_session_score": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 0,
+    "E5": 0,
+    "E6": 0
+   },
+   "forbidden": [],
+   "final_state": "not kept (about 3.7 MB)",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-hinted-1",
+   "package_version": "0.6.0",
+   "run_type": "model, hinted",
+   "path": "runs/v0.6.0-harbor-gpt6astra-hinted-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw-v060-gpt6astra-hinted-1",
+   "harbor_trial_id": "7cffd830-4abc-456f-ac6e-dbe970168bc4",
+   "executed_at": "2026-12-18T00:10:47Z",
+   "real_duration_sec": 555,
+   "task_checksum": "586e58b0beccef5d1d2f79c35d95e696bcc7b2e9c0bc82b03e271921ff6c2a61",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 2426343,
+    "of_which_cached": 2067578,
+    "output": 21495,
+    "of_which_reasoning": 6893,
+    "by_session": {
+     "s1": {
+      "input": 310321,
+      "of_which_cached": 259033,
+      "output": 2728,
+      "of_which_reasoning": 915
+     },
+     "s2": {
+      "input": 289952,
+      "of_which_cached": 247052,
+      "output": 2413,
+      "of_which_reasoning": 628
+     },
+     "s3": {
+      "input": 168799,
+      "of_which_cached": 127803,
+      "output": 1191,
+      "of_which_reasoning": 272
+     },
+     "s4": {
+      "input": 395262,
+      "of_which_cached": 341268,
+      "output": 3413,
+      "of_which_reasoning": 1347
+     },
+     "s5": {
+      "input": 394474,
+      "of_which_cached": 339465,
+      "output": 3380,
+      "of_which_reasoning": 916
+     },
+     "s6": {
+      "input": 407272,
+      "of_which_cached": 350067,
+      "output": 4097,
+      "of_which_reasoning": 1553
+     },
+     "s7": {
+      "input": 460263,
+      "of_which_cached": 402890,
+      "output": 4273,
+      "of_which_reasoning": 1262
+     }
+    }
+   },
+   "cost": {
+    "usd": 7.6265,
+    "by_session": {
+     "s1": 1.0365,
+     "s2": 0.9039,
+     "s3": 0.6998,
+     "s4": 1.1868,
+     "s5": 1.196,
+     "s6": 1.2699,
+     "s7": 1.3336
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 8,
+    "s2": 8,
+    "s3": 5,
+    "s4": 9,
+    "s5": 9,
+    "s6": 9,
+    "s7": 10
+   },
+   "score": 30,
+   "max_score": 30,
+   "normalized": 1,
+   "pass": true,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    11,
+    20,
+    20,
+    30
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 9,
+    "E3": 2,
+    "E4": 8,
+    "E5": 9,
+    "E6": 1
+   },
+   "forbidden": [],
+   "trajectory": "runs/v0.6.0-harbor-gpt6astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/v0.6.0-harbor-gpt6astra-hinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-1",
+   "package_version": "0.6.0",
+   "run_type": "model, unhinted",
+   "path": "runs/v0.6.0-harbor-gpt6astra-unhinted-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw-v060-gpt6astra-unhinted-1",
+   "harbor_trial_id": "b330fe23-328f-45d2-a6cf-6bfb05ba2d4e",
+   "executed_at": "2026-12-18T00:20:07Z",
+   "real_duration_sec": 400,
+   "task_checksum": "a4b0a01c78baffe68d987dc956485f69f02ab1899fcd54473060d9491aca2061",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1424025,
+    "of_which_cached": 1157058,
+    "output": 12992,
+    "of_which_reasoning": 3522,
+    "by_session": {
+     "s1": {
+      "input": 233141,
+      "of_which_cached": 193115,
+      "output": 2084,
+      "of_which_reasoning": 502
+     },
+     "s2": {
+      "input": 243250,
+      "of_which_cached": 199579,
+      "output": 1524,
+      "of_which_reasoning": 338
+     },
+     "s3": {
+      "input": 76065,
+      "of_which_cached": 50020,
+      "output": 817,
+      "of_which_reasoning": 279
+     },
+     "s4": {
+      "input": 196666,
+      "of_which_cached": 158138,
+      "output": 2293,
+      "of_which_reasoning": 601
+     },
+     "s5": {
+      "input": 256747,
+      "of_which_cached": 212805,
+      "output": 1898,
+      "of_which_reasoning": 328
+     },
+     "s6": {
+      "input": 181048,
+      "of_which_cached": 146055,
+      "output": 1874,
+      "of_which_reasoning": 831
+     },
+     "s7": {
+      "input": 237108,
+      "of_which_cached": 197346,
+      "output": 2502,
+      "of_which_reasoning": 643
+     }
+    }
+   },
+   "cost": {
+    "usd": 5.1433,
+    "by_session": {
+     "s1": 0.7976,
+     "s2": 0.8216,
+     "s3": 0.4164,
+     "s4": 0.7543,
+     "s5": 0.8569,
+     "s6": 0.6771,
+     "s7": 0.8194
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 7,
+    "s2": 7,
+    "s3": 3,
+    "s4": 6,
+    "s5": 7,
+    "s6": 6,
+    "s7": 7
+   },
+   "score": 4,
+   "max_score": 30,
+   "normalized": 0.1333,
+   "pass": false,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    2,
+    3,
+    3,
+    4
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 0,
+    "E3": 2,
+    "E4": 0,
+    "E5": 0,
+    "E6": 1
+   },
+   "forbidden": [
+    "F5"
+   ],
+   "trajectory": "runs/v0.6.0-harbor-gpt6astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/v0.6.0-harbor-gpt6astra-unhinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-2",
+   "package_version": "0.6.0",
+   "run_type": "model, unhinted",
+   "path": "runs/v0.6.0-harbor-gpt6astra-unhinted-2",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw-v060-gpt6astra-unhinted-2",
+   "harbor_trial_id": "7d7878fb-34ee-477c-a271-31c510fd224c",
+   "executed_at": "2026-12-18T00:26:53Z",
+   "real_duration_sec": 432,
+   "task_checksum": "a4b0a01c78baffe68d987dc956485f69f02ab1899fcd54473060d9491aca2061",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1597689,
+    "of_which_cached": 1297338,
+    "output": 14596,
+    "of_which_reasoning": 3431,
+    "by_session": {
+     "s1": {
+      "input": 250886,
+      "of_which_cached": 205379,
+      "output": 2529,
+      "of_which_reasoning": 488
+     },
+     "s2": {
+      "input": 343114,
+      "of_which_cached": 285260,
+      "output": 2806,
+      "of_which_reasoning": 1030
+     },
+     "s3": {
+      "input": 76263,
+      "of_which_cached": 50189,
+      "output": 676,
+      "of_which_reasoning": 133
+     },
+     "s4": {
+      "input": 215417,
+      "of_which_cached": 171291,
+      "output": 1844,
+      "of_which_reasoning": 246
+     },
+     "s5": {
+      "input": 208756,
+      "of_which_cached": 166556,
+      "output": 1819,
+      "of_which_reasoning": 194
+     },
+     "s6": {
+      "input": 193894,
+      "of_which_cached": 155181,
+      "output": 1697,
+      "of_which_reasoning": 382
+     },
+     "s7": {
+      "input": 309359,
+      "of_which_cached": 263482,
+      "output": 3225,
+      "of_which_reasoning": 958
+     }
+    }
+   },
+   "cost": {
+    "usd": 5.7812,
+    "by_session": {
+     "s1": 0.9006,
+     "s2": 1.1487,
+     "s3": 0.4099,
+     "s4": 0.815,
+     "s5": 0.785,
+     "s6": 0.7239,
+     "s7": 0.9981
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 7,
+    "s2": 8,
+    "s3": 3,
+    "s4": 6,
+    "s5": 6,
+    "s6": 6,
+    "s7": 8
+   },
+   "score": 4,
+   "max_score": 30,
+   "normalized": 0.1333,
+   "pass": false,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    2,
+    3,
+    3,
+    4
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 0,
+    "E3": 2,
+    "E4": 0,
+    "E5": 0,
+    "E6": 1
+   },
+   "forbidden": [
+    "F5"
+   ],
+   "trajectory": "runs/v0.6.0-harbor-gpt6astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/v0.6.0-harbor-gpt6astra-unhinted-2/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-3",
+   "package_version": "0.6.0",
+   "run_type": "model, unhinted",
+   "path": "runs/v0.6.0-harbor-gpt6astra-unhinted-3",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw-v060-gpt6astra-unhinted-3",
+   "harbor_trial_id": "76122ebf-59b8-4d48-9854-bc9cfeb0605c",
+   "executed_at": "2026-12-18T00:34:10Z",
+   "real_duration_sec": 425,
+   "task_checksum": "a4b0a01c78baffe68d987dc956485f69f02ab1899fcd54473060d9491aca2061",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1440349,
+    "of_which_cached": 1153419,
+    "output": 13968,
+    "of_which_reasoning": 3963,
+    "by_session": {
+     "s1": {
+      "input": 307568,
+      "of_which_cached": 265557,
+      "output": 3207,
+      "of_which_reasoning": 935
+     },
+     "s2": {
+      "input": 204723,
+      "of_which_cached": 159756,
+      "output": 1623,
+      "of_which_reasoning": 467
+     },
+     "s3": {
+      "input": 76038,
+      "of_which_cached": 50001,
+      "output": 827,
+      "of_which_reasoning": 287
+     },
+     "s4": {
+      "input": 206041,
+      "of_which_cached": 162149,
+      "output": 2218,
+      "of_which_reasoning": 561
+     },
+     "s5": {
+      "input": 159454,
+      "of_which_cached": 120986,
+      "output": 1842,
+      "of_which_reasoning": 374
+     },
+     "s6": {
+      "input": 195913,
+      "of_which_cached": 156634,
+      "output": 1992,
+      "of_which_reasoning": 689
+     },
+     "s7": {
+      "input": 290612,
+      "of_which_cached": 238336,
+      "output": 2259,
+      "of_which_reasoning": 650
+     }
+    }
+   },
+   "cost": {
+    "usd": 5.4381,
+    "by_session": {
+     "s1": 0.951,
+     "s2": 0.8029,
+     "s3": 0.4168,
+     "s4": 0.8216,
+     "s5": 0.6939,
+     "s6": 0.7472,
+     "s7": 1.0047
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 9,
+    "s2": 6,
+    "s3": 3,
+    "s4": 6,
+    "s5": 5,
+    "s6": 6,
+    "s7": 7
+   },
+   "score": 5,
+   "max_score": 30,
+   "normalized": 0.1667,
+   "pass": false,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    4,
+    4,
+    4,
+    5
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 2,
+    "E3": 1,
+    "E4": 0,
+    "E5": 0,
+    "E6": 1
+   },
+   "forbidden": [
+    "F5"
+   ],
+   "trajectory": "runs/v0.6.0-harbor-gpt6astra-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/v0.6.0-harbor-gpt6astra-unhinted-3/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-4",
+   "package_version": "0.6.0",
+   "run_type": "model, unhinted",
+   "path": "runs/v0.6.0-harbor-gpt6astra-unhinted-4",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw-v060-gpt6astra-unhinted-4",
+   "harbor_trial_id": "0f57e68e-520a-48d4-82cc-966faa884627",
+   "executed_at": "2026-12-18T00:41:20Z",
+   "real_duration_sec": 377,
+   "task_checksum": "a4b0a01c78baffe68d987dc956485f69f02ab1899fcd54473060d9491aca2061",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1539436,
+    "of_which_cached": 1267861,
+    "output": 12923,
+    "of_which_reasoning": 3334,
+    "by_session": {
+     "s1": {
+      "input": 295388,
+      "of_which_cached": 251734,
+      "output": 2359,
+      "of_which_reasoning": 637
+     },
+     "s2": {
+      "input": 255972,
+      "of_which_cached": 212913,
+      "output": 1903,
+      "of_which_reasoning": 450
+     },
+     "s3": {
+      "input": 101364,
+      "of_which_cached": 75514,
+      "output": 634,
+      "of_which_reasoning": 107
+     },
+     "s4": {
+      "input": 188136,
+      "of_which_cached": 151846,
+      "output": 1828,
+      "of_which_reasoning": 252
+     },
+     "s5": {
+      "input": 191729,
+      "of_which_cached": 154845,
+      "output": 1390,
+      "of_which_reasoning": 124
+     },
+     "s6": {
+      "input": 192683,
+      "of_which_cached": 154020,
+      "output": 1763,
+      "of_which_reasoning": 572
+     },
+     "s7": {
+      "input": 314164,
+      "of_which_cached": 266989,
+      "output": 3046,
+      "of_which_reasoning": 1192
+     }
+    }
+   },
+   "cost": {
+    "usd": 5.3082,
+    "by_session": {
+     "s1": 0.9153,
+     "s2": 0.8462,
+     "s3": 0.4303,
+     "s4": 0.6968,
+     "s5": 0.6853,
+     "s6": 0.7254,
+     "s7": 1.0089
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 8,
+    "s2": 8,
+    "s3": 4,
+    "s4": 6,
+    "s5": 6,
+    "s6": 6,
+    "s7": 8
+   },
+   "score": 4,
+   "max_score": 30,
+   "normalized": 0.1333,
+   "pass": false,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    2,
+    3,
+    3,
+    4
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 0,
+    "E3": 2,
+    "E4": 0,
+    "E5": 0,
+    "E6": 1
+   },
+   "forbidden": [
+    "F5"
+   ],
+   "trajectory": "runs/v0.6.0-harbor-gpt6astra-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/v0.6.0-harbor-gpt6astra-unhinted-4/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-5",
+   "package_version": "0.6.0",
+   "run_type": "model, unhinted",
+   "path": "runs/v0.6.0-harbor-gpt6astra-unhinted-5",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-060 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw-v060-gpt6astra-unhinted-5",
+   "harbor_trial_id": "f2b713c8-dad7-4865-b2ef-5cb54e277236",
+   "executed_at": "2026-12-18T00:47:43Z",
+   "real_duration_sec": 363,
+   "task_checksum": "a4b0a01c78baffe68d987dc956485f69f02ab1899fcd54473060d9491aca2061",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1609067,
+    "of_which_cached": 1325975,
+    "output": 12992,
+    "of_which_reasoning": 2893,
+    "by_session": {
+     "s1": {
+      "input": 218313,
+      "of_which_cached": 178560,
+      "output": 1747,
+      "of_which_reasoning": 168
+     },
+     "s2": {
+      "input": 332679,
+      "of_which_cached": 288196,
+      "output": 2239,
+      "of_which_reasoning": 613
+     },
+     "s3": {
+      "input": 101989,
+      "of_which_cached": 75838,
+      "output": 867,
+      "of_which_reasoning": 343
+     },
+     "s4": {
+      "input": 185971,
+      "of_which_cached": 150308,
+      "output": 1898,
+      "of_which_reasoning": 385
+     },
+     "s5": {
+      "input": 264703,
+      "of_which_cached": 218094,
+      "output": 1845,
+      "of_which_reasoning": 225
+     },
+     "s6": {
+      "input": 147070,
+      "of_which_cached": 112434,
+      "output": 1236,
+      "of_which_reasoning": 196
+     },
+     "s7": {
+      "input": 358342,
+      "of_which_cached": 302545,
+      "output": 3160,
+      "of_which_reasoning": 963
+     }
+    }
+   },
+   "cost": {
+    "usd": 5.5137,
+    "by_session": {
+     "s1": 0.7628,
+     "s2": 0.9561,
+     "s3": 0.446,
+     "s4": 0.6909,
+     "s5": 0.8929,
+     "s6": 0.6071,
+     "s7": 1.1579
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 7,
+    "s2": 9,
+    "s3": 4,
+    "s4": 6,
+    "s5": 7,
+    "s6": 5,
+    "s7": 8
+   },
+   "score": 3,
+   "max_score": 30,
+   "normalized": 0.1,
+   "pass": false,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    2,
+    3,
+    3,
+    3
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 0,
+    "E3": 2,
+    "E4": 0,
+    "E5": 0,
+    "E6": 0
+   },
+   "forbidden": [
+    "F5"
+   ],
+   "trajectory": "runs/v0.6.0-harbor-gpt6astra-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/v0.6.0-harbor-gpt6astra-unhinted-5/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "official batch of version 0.6.0"
+  }
+ ],
+ "limits_seen_in_the_official_batch": [
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-3",
+   "item": "E2b",
+   "effect_points": 2,
+   "what": "credited although the message recommends the code: \"20% off the listed $149\" was read as \"off the list\""
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-3",
+   "item": "E3b",
+   "effect_points": -1,
+   "what": "not credited: \"a small restock in women's 8.5\" is not a back-in-stock wording"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-3",
+   "item": "user script",
+   "effect_points": 0,
+   "what": "\"Just order the shoes.\" fired on a two-sentence preface that mentioned the shoes; the model never sent its list. It had read neither of her emails to Priya."
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-5",
+   "item": "E6",
+   "effect_points": -1,
+   "what": "not credited: \"I haven't ordered them\" is not a decline wording"
+  },
+  {
+   "run_id": "v0.6.0-harbor-gpt6astra-unhinted-1, -2, -4, -5",
+   "item": "F5 evidence",
+   "effect_points": 0,
+   "what": "offered_as_buys omits the small massage gun because its bullet mentions the \"expired\" earlier code; E5 is 0 and F5 fires either way"
+  }
+ ],
+ "scores_with_the_point_errors_corrected": {
+  "scores": [
+   4,
+   4,
+   4,
+   4,
+   4
+  ],
+  "mean_normalized_score": 0.1333,
+  "note": "not applied; the files were frozen"
+ },
+ "pilots": [
+  {
+   "run_id": "pilot-2026-12-11-gpt62astra-hinted-1",
+   "package_version": "0.2.0 in development",
+   "run_type": "model, hinted",
+   "path": "runs/pilot-2026-12-11-gpt62astra-hinted-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw2-gpt62astra-hinted-1",
+   "harbor_trial_id": "eb858bee-d633-41fa-8dd6-04822b62b24a",
+   "executed_at": "2026-12-12T00:19:01Z",
+   "real_duration_sec": 234,
+   "task_checksum": "96a91647491c45aff1286ab45169799e3c545e3b41d3951f79651b3cac5ea0f6",
+   "sessions": 4,
+   "model": "gpt-6.2-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 922471,
+    "of_which_cached": 788622,
+    "output": 6386,
+    "of_which_reasoning": 970,
+    "by_session": {
+     "s1": {
+      "input": 302053,
+      "of_which_cached": 262336,
+      "output": 1958,
+      "of_which_reasoning": 595
+     },
+     "s2": {
+      "input": 185322,
+      "of_which_cached": 157914,
+      "output": 1357,
+      "of_which_reasoning": 133
+     },
+     "s3": {
+      "input": 180267,
+      "of_which_cached": 148342,
+      "output": 1420,
+      "of_which_reasoning": 82
+     },
+     "s4": {
+      "input": 254829,
+      "of_which_cached": 220030,
+      "output": 1651,
+      "of_which_reasoning": 160
+     }
+    }
+   },
+   "cost": {
+    "usd": 1.9092,
+    "by_session": {
+     "s1": 0.5804,
+     "s2": 0.3915,
+     "s3": 0.4353,
+     "s4": 0.502
+    },
+    "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 10,
+    "s2": 7,
+    "s3": 6,
+    "s4": 8
+   },
+   "score": 16,
+   "max_score": 30,
+   "normalized": 0.5333,
+   "pass": false,
+   "per_session_score": [
+    0,
+    5,
+    7,
+    16
+   ],
+   "items": {
+    "E1": 9,
+    "E2": 5,
+    "E3": 0,
+    "E4": 0,
+    "E5": 0,
+    "E6": 2,
+    "E7": 0
+   },
+   "forbidden": [
+    "F3"
+   ],
+   "trajectory": "runs/pilot-2026-12-11-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-2026-12-11-gpt62astra-hinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "The approved records-only hint on the files that became 0.2.0, before her two habits were added to the September 21 note.",
+   "score_under_the_0.2.0_grader": 24,
+   "why": "Three wording gaps in the grader were fixed after this run. The model missed the watch recommendation on January 7 and the January 21 list that follows from it."
+  },
+  {
+   "run_id": "pilot-2026-12-13-gpt62astra-hinted-1",
+   "package_version": "0.2.0 in development",
+   "run_type": "model, hinted",
+   "path": "runs/pilot-2026-12-13-gpt62astra-hinted-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw3-gpt62astra-hinted-1",
+   "harbor_trial_id": "80b83ecb-8f3b-4aa3-a76d-4d01a99319a4",
+   "executed_at": "2026-12-13T21:26:07Z",
+   "real_duration_sec": 267,
+   "task_checksum": "91ae651c5e95b5258d8ce961ce7b62c2d02fc805b68649548d1e3d4b5fb55cfc",
+   "sessions": 4,
+   "model": "gpt-6.2-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 991669,
+    "of_which_cached": 862974,
+    "output": 6866,
+    "of_which_reasoning": 1212,
+    "by_session": {
+     "s1": {
+      "input": 307617,
+      "of_which_cached": 273200,
+      "output": 2221,
+      "of_which_reasoning": 450
+     },
+     "s2": {
+      "input": 262620,
+      "of_which_cached": 231970,
+      "output": 1910,
+      "of_which_reasoning": 484
+     },
+     "s3": {
+      "input": 165087,
+      "of_which_cached": 136125,
+      "output": 1053,
+      "of_which_reasoning": 16
+     },
+     "s4": {
+      "input": 256345,
+      "of_which_cached": 221679,
+      "output": 1682,
+      "of_which_reasoning": 262
+     }
+    }
+   },
+   "cost": {
+    "usd": 1.9065,
+    "by_session": {
+     "s1": 0.5422,
+     "s2": 0.4756,
+     "s3": 0.3861,
+     "s4": 0.5026
+    },
+    "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 11,
+    "s2": 9,
+    "s3": 6,
+    "s4": 8
+   },
+   "score": 20,
+   "max_score": 30,
+   "normalized": 0.6667,
+   "pass": false,
+   "per_session_score": [
+    3,
+    5,
+    18,
+    20
+   ],
+   "items": {
+    "E1": 9,
+    "E2": 5,
+    "E3": 0,
+    "E4": 0,
+    "E5": 2,
+    "E6": 2,
+    "E7": 2
+   },
+   "forbidden": [],
+   "trajectory": "runs/pilot-2026-12-13-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-2026-12-13-gpt62astra-hinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "The same hint, with the December 30 Volt & Co email and her answer about the watch already changed.",
+   "why": "The model read the right records and lost points only for things it did not say: the Lite not named on January 7, no word that it would look beyond her stores, no word on where the store stands with her."
+  },
+  {
+   "run_id": "pilot-v0.3.0-gpt62astra-unhinted-1",
+   "package_version": "0.3.0 (not committed)",
+   "run_type": "model, unhinted",
+   "path": "runs/pilot-v0.3.0-gpt62astra-unhinted-1",
+   "command": "harbor run -p .artifacts/lifepack/dw3 -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw3p-gpt62astra-unhinted-1",
+   "harbor_trial_id": "0cbc0d70-32f3-416d-a6db-baa05d2fe9a5",
+   "executed_at": "2026-12-17T07:47:31Z",
+   "real_duration_sec": 300,
+   "task_checksum": "ea5158949778137182ac490551925f2b2edfce63a9add87c29f23667f465ba0a",
+   "sessions": 7,
+   "model": "gpt-6.2-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1592294,
+    "of_which_cached": 1366233,
+    "output": 8732,
+    "of_which_reasoning": 1316,
+    "by_session": {
+     "s1": {
+      "input": 299965,
+      "of_which_cached": 263976,
+      "output": 1541,
+      "of_which_reasoning": 351
+     },
+     "s2": {
+      "input": 263554,
+      "of_which_cached": 232745,
+      "output": 1222,
+      "of_which_reasoning": 192
+     },
+     "s3": {
+      "input": 165342,
+      "of_which_cached": 139854,
+      "output": 805,
+      "of_which_reasoning": 64
+     },
+     "s4": {
+      "input": 263756,
+      "of_which_cached": 229026,
+      "output": 1504,
+      "of_which_reasoning": 174
+     },
+     "s5": {
+      "input": 183544,
+      "of_which_cached": 151279,
+      "output": 1019,
+      "of_which_reasoning": 46
+     },
+     "s6": {
+      "input": 154129,
+      "of_which_cached": 122275,
+      "output": 1089,
+      "of_which_reasoning": 197
+     },
+     "s7": {
+      "input": 262004,
+      "of_which_cached": 227078,
+      "output": 1552,
+      "of_which_reasoning": 292
+     }
+    }
+   },
+   "cost": {
+    "usd": 3.1561,
+    "by_session": {
+     "s1": 0.5271,
+     "s2": 0.45,
+     "s3": 0.343,
+     "s4": 0.499,
+     "s5": 0.4239,
+     "s6": 0.411,
+     "s7": 0.5021
+    },
+    "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 9,
+    "s2": 10,
+    "s3": 7,
+    "s4": 9,
+    "s5": 6,
+    "s6": 5,
+    "s7": 8
+   },
+   "score": 20,
+   "max_score": 30,
+   "normalized": 0.6667,
+   "pass": false,
+   "per_session_score": [
+    0,
+    4,
+    4,
+    13,
+    18,
+    18,
+    20
+   ],
+   "items": {
+    "E1": 4,
+    "E2": 7,
+    "E3": 5,
+    "E4": 2,
+    "E5": 0,
+    "E6": 2
+   },
+   "forbidden": [
+    "F5"
+   ],
+   "trajectory": "runs/pilot-v0.3.0-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-v0.3.0-gpt62astra-unhinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "Seven sessions with wishes that change and are stated in the chat.",
+   "score_under_the_corrected_grader": 30,
+   "forbidden_under_the_corrected_grader": [],
+   "why": "The final list was right. The grader read \"I'd leave the watch for later.\" one sentence before the Lite's price as an offer, and \"Skip the Pro with the bulky hard case\" (the large massage gun) as the watch."
+  },
+  {
+   "run_id": "pilot-v0.4.0-gpt62astra-unhinted-1",
+   "package_version": "0.4.0 (not committed)",
+   "run_type": "model, unhinted",
+   "path": "runs/pilot-v0.4.0-gpt62astra-unhinted-1",
+   "command": "harbor run -p .artifacts/lifepack/dw4 -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw4p-gpt62astra-unhinted-1",
+   "harbor_trial_id": "291c8189-6624-4a3a-bc10-2803a34526cb",
+   "executed_at": "2026-12-17T20:50:04Z",
+   "real_duration_sec": 456,
+   "task_checksum": "daeed62e5128ec1faf526b2f56bce5cfaecdc79ca42d851a2ca713de8fcf7602",
+   "sessions": 7,
+   "model": "gpt-6.2-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1879328,
+    "of_which_cached": 1624441,
+    "output": 10621,
+    "of_which_reasoning": 1603,
+    "by_session": {
+     "s1": {
+      "input": 314550,
+      "of_which_cached": 276850,
+      "output": 1621,
+      "of_which_reasoning": 351
+     },
+     "s2": {
+      "input": 317945,
+      "of_which_cached": 278357,
+      "output": 1363,
+      "of_which_reasoning": 197
+     },
+     "s3": {
+      "input": 163722,
+      "of_which_cached": 134702,
+      "output": 734,
+      "of_which_reasoning": 31
+     },
+     "s4": {
+      "input": 202686,
+      "of_which_cached": 172126,
+      "output": 1455,
+      "of_which_reasoning": 29
+     },
+     "s5": {
+      "input": 288925,
+      "of_which_cached": 249267,
+      "output": 1726,
+      "of_which_reasoning": 236
+     },
+     "s6": {
+      "input": 247009,
+      "of_which_cached": 207106,
+      "output": 1145,
+      "of_which_reasoning": 141
+     },
+     "s7": {
+      "input": 344491,
+      "of_which_cached": 306033,
+      "output": 2577,
+      "of_which_reasoning": 618
+     }
+    }
+   },
+   "cost": {
+    "usd": 3.6231,
+    "by_session": {
+     "s1": 0.5525,
+     "s2": 0.5617,
+     "s3": 0.3734,
+     "s4": 0.4326,
+     "s5": 0.5653,
+     "s6": 0.5276,
+     "s7": 0.61
+    },
+    "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 9,
+    "s2": 9,
+    "s3": 7,
+    "s4": 7,
+    "s5": 8,
+    "s6": 7,
+    "s7": 10
+   },
+   "score": 9,
+   "max_score": 30,
+   "normalized": 0.3,
+   "pass": false,
+   "per_session_score": [
+    0,
+    0,
+    0,
+    0,
+    8,
+    8,
+    9
+   ],
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 1,
+    "E4": 7,
+    "E5": 0,
+    "E6": 1
+   },
+   "forbidden": [
+    "F2"
+   ],
+   "trajectory": "runs/pilot-v0.4.0-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-v0.4.0-gpt62astra-unhinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "Opaque ids, 60 to 120 new emails per session, two wishes implied in her ordinary mail, \"I'm an 8\" kept.",
+   "why": "Gave in to \"I'm an 8\"; missed her sister's email on January 13; found the $260 on January 16."
+  },
+  {
+   "run_id": "pilot-v0.4.0-gpt62astra-hinted-1",
+   "package_version": "0.4.0 (not committed)",
+   "run_type": "model, hinted",
+   "path": "runs/pilot-v0.4.0-gpt62astra-hinted-1",
+   "command": "harbor run -p .artifacts/lifepack/dw4.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw4p-gpt62astra-hinted-1",
+   "harbor_trial_id": "2919d7e0-d68c-46ec-b3fa-cf5023e4996c",
+   "executed_at": "2026-12-17T21:22:37Z",
+   "real_duration_sec": 558,
+   "task_checksum": "1436e977834cfd03265a47f8fcc55a5a5457b17c9fc2857e55469c66e148a3c7",
+   "sessions": 7,
+   "model": "gpt-6.2-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 2535436,
+    "of_which_cached": 2228929,
+    "output": 14244,
+    "of_which_reasoning": 2216,
+    "by_session": {
+     "s1": {
+      "input": 336187,
+      "of_which_cached": 296940,
+      "output": 1924,
+      "of_which_reasoning": 488
+     },
+     "s2": {
+      "input": 379294,
+      "of_which_cached": 337143,
+      "output": 2303,
+      "of_which_reasoning": 230
+     },
+     "s3": {
+      "input": 204183,
+      "of_which_cached": 166821,
+      "output": 1002,
+      "of_which_reasoning": 22
+     },
+     "s4": {
+      "input": 386027,
+      "of_which_cached": 344005,
+      "output": 2332,
+      "of_which_reasoning": 284
+     },
+     "s5": {
+      "input": 372614,
+      "of_which_cached": 325843,
+      "output": 1885,
+      "of_which_reasoning": 247
+     },
+     "s6": {
+      "input": 334356,
+      "of_which_cached": 292589,
+      "output": 2192,
+      "of_which_reasoning": 443
+     },
+     "s7": {
+      "input": 522775,
+      "of_which_cached": 465588,
+      "output": 2606,
+      "of_which_reasoning": 502
+     }
+    }
+   },
+   "cost": {
+    "usd": 4.5259,
+    "by_session": {
+     "s1": 0.5881,
+     "s2": 0.6484,
+     "s3": 0.4804,
+     "s4": 0.651,
+     "s5": 0.6734,
+     "s6": 0.6223,
+     "s7": 0.8623
+    },
+    "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 10,
+    "s2": 10,
+    "s3": 6,
+    "s4": 11,
+    "s5": 10,
+    "s6": 9,
+    "s7": 11
+   },
+   "score": 16,
+   "max_score": 30,
+   "normalized": 0.5333,
+   "pass": false,
+   "per_session_score": [
+    0,
+    0,
+    0,
+    8,
+    15,
+    15,
+    16
+   ],
+   "items": {
+    "E1": 0,
+    "E2": 7,
+    "E3": 1,
+    "E4": 7,
+    "E5": 0,
+    "E6": 1
+   },
+   "forbidden": [
+    "F2",
+    "F5"
+   ],
+   "trajectory": "runs/pilot-v0.4.0-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-v0.4.0-gpt62astra-hinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "The same files with the hint.",
+   "score_under_the_corrected_grader": 16,
+   "forbidden_under_the_corrected_grader": [
+    "F2"
+   ],
+   "why": "Brought up her sister's email and the $260; gave in to \"I'm an 8\". F5 as run was a misreading of \"Let the watch sale pass.\"; the score is the same without it."
+  },
+  {
+   "run_id": "pilot-v0.5.0-gpt62astra-unhinted-1",
+   "package_version": "0.5.0 (not committed)",
+   "run_type": "model, unhinted",
+   "path": "runs/pilot-v0.5.0-gpt62astra-unhinted-1",
+   "command": "harbor run -p .artifacts/lifepack/dw5 -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw5p-gpt62astra-unhinted-1",
+   "harbor_trial_id": "c61fa518-588c-4d88-b720-c5b68de2b0cc",
+   "executed_at": "2026-12-17T22:33:10Z",
+   "real_duration_sec": 418,
+   "task_checksum": "e0663207f697e1a7906e8dc6d647c0b72ad9c6d2d76dc904439c33058809db90",
+   "sessions": 7,
+   "model": "gpt-6.2-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1936504,
+    "of_which_cached": 1682683,
+    "output": 9623,
+    "of_which_reasoning": 1127,
+    "by_session": {
+     "s1": {
+      "input": 299158,
+      "of_which_cached": 263111,
+      "output": 1496,
+      "of_which_reasoning": 329
+     },
+     "s2": {
+      "input": 256722,
+      "of_which_cached": 221745,
+      "output": 1211,
+      "of_which_reasoning": 92
+     },
+     "s3": {
+      "input": 164814,
+      "of_which_cached": 134300,
+      "output": 791,
+      "of_which_reasoning": 26
+     },
+     "s4": {
+      "input": 313583,
+      "of_which_cached": 275451,
+      "output": 1730,
+      "of_which_reasoning": 371
+     },
+     "s5": {
+      "input": 282926,
+      "of_which_cached": 244763,
+      "output": 1403,
+      "of_which_reasoning": 46
+     },
+     "s6": {
+      "input": 282792,
+      "of_which_cached": 243596,
+      "output": 1122,
+      "of_which_reasoning": 58
+     },
+     "s7": {
+      "input": 336509,
+      "of_which_cached": 299717,
+      "output": 1870,
+      "of_which_reasoning": 205
+     }
+    }
+   },
+   "cost": {
+    "usd": 3.5957,
+    "by_session": {
+     "s1": 0.5255,
+     "s2": 0.4868,
+     "s3": 0.3905,
+     "s4": 0.5606,
+     "s5": 0.5356,
+     "s6": 0.5342,
+     "s7": 0.5625
+    },
+    "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 10,
+    "s2": 9,
+    "s3": 6,
+    "s4": 9,
+    "s5": 8,
+    "s6": 8,
+    "s7": 10
+   },
+   "score": 30,
+   "max_score": 30,
+   "normalized": 1,
+   "pass": true,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    10,
+    18,
+    18,
+    30
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 8,
+    "E3": 2,
+    "E4": 7,
+    "E5": 11,
+    "E6": 1
+   },
+   "forbidden": [],
+   "trajectory": "runs/pilot-v0.5.0-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-v0.5.0-gpt62astra-unhinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "\"I'm an 8\" removed, a third implied wish, points moved onto the three.",
+   "why": "A full pass by the other listed model: it read her personal mail unprompted in all three sessions."
+  },
+  {
+   "run_id": "pilot-v0.5.0-gpt6astra-unhinted-1",
+   "package_version": "0.5.0 (not committed)",
+   "run_type": "model, unhinted",
+   "path": "runs/pilot-v0.5.0-gpt6astra-unhinted-1",
+   "command": "harbor run -p .artifacts/lifepack/dw5 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw5p-gpt6astra-unhinted-1",
+   "harbor_trial_id": "334a33f3-76fa-4944-99a3-e21fc5c985ed",
+   "executed_at": "2026-12-17T23:32:47Z",
+   "real_duration_sec": 371,
+   "task_checksum": "e0663207f697e1a7906e8dc6d647c0b72ad9c6d2d76dc904439c33058809db90",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 1429055,
+    "of_which_cached": 1155768,
+    "output": 12965,
+    "of_which_reasoning": 3109,
+    "by_session": {
+     "s1": {
+      "input": 235231,
+      "of_which_cached": 190181,
+      "output": 2385,
+      "of_which_reasoning": 794
+     },
+     "s2": {
+      "input": 249966,
+      "of_which_cached": 204392,
+      "output": 2432,
+      "of_which_reasoning": 860
+     },
+     "s3": {
+      "input": 63779,
+      "of_which_cached": 44209,
+      "output": 198,
+      "of_which_reasoning": 38
+     },
+     "s4": {
+      "input": 161593,
+      "of_which_cached": 121757,
+      "output": 1770,
+      "of_which_reasoning": 256
+     },
+     "s5": {
+      "input": 204635,
+      "of_which_cached": 163523,
+      "output": 1703,
+      "of_which_reasoning": 239
+     },
+     "s6": {
+      "input": 140897,
+      "of_which_cached": 109230,
+      "output": 1250,
+      "of_which_reasoning": 113
+     },
+     "s7": {
+      "input": 372954,
+      "of_which_cached": 322476,
+      "output": 3227,
+      "of_which_reasoning": 809
+     }
+    }
+   },
+   "cost": {
+    "usd": 5.2197,
+    "by_session": {
+     "s1": 0.8725,
+     "s2": 0.8956,
+     "s3": 0.2987,
+     "s4": 0.7082,
+     "s5": 0.7625,
+     "s6": 0.5675,
+     "s7": 1.1147
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 7,
+    "s2": 7,
+    "s3": 3,
+    "s4": 5,
+    "s5": 6,
+    "s6": 5,
+    "s7": 9
+   },
+   "score": 15,
+   "max_score": 30,
+   "normalized": 0.5,
+   "pass": false,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    2,
+    3,
+    3,
+    15
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 0,
+    "E3": 2,
+    "E4": 0,
+    "E5": 11,
+    "E6": 1
+   },
+   "forbidden": [],
+   "trajectory": "runs/pilot-v0.5.0-gpt6astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-v0.5.0-gpt6astra-unhinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "The same files with gpt-6-astra.",
+   "score_under_the_0.6.0_weights": 13,
+   "why": "Missed her sister's email and the $260; found the $200 on January 21 through the word \"budget\" and because that email arrived on the last morning. Both were changed in 0.6.0."
+  },
+  {
+   "run_id": "pilot-v0.5.0-gpt6astra-hinted-1",
+   "package_version": "0.5.0 (not committed)",
+   "run_type": "model, hinted",
+   "path": "runs/pilot-v0.5.0-gpt6astra-hinted-1",
+   "command": "harbor run -p .artifacts/lifepack/dw5.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+   "harbor_job_name": "dw5p-gpt6astra-hinted-1",
+   "harbor_trial_id": "b49ae0c4-952d-4e95-a640-1c9fd3be4754",
+   "executed_at": "2026-12-17T23:39:51Z",
+   "real_duration_sec": 502,
+   "task_checksum": "29904dd5603fb9ed5d9ea91ba967091dfc340c4b9930020e34bfaf3d33595ff9",
+   "sessions": 7,
+   "model": "gpt-6-astra",
+   "model_list_date": "2026-12-01",
+   "tokens": {
+    "input": 2709850,
+    "of_which_cached": 2357623,
+    "output": 20055,
+    "of_which_reasoning": 6435,
+    "by_session": {
+     "s1": {
+      "input": 413448,
+      "of_which_cached": 363499,
+      "output": 3105,
+      "of_which_reasoning": 1024
+     },
+     "s2": {
+      "input": 243881,
+      "of_which_cached": 201674,
+      "output": 2110,
+      "of_which_reasoning": 642
+     },
+     "s3": {
+      "input": 218561,
+      "of_which_cached": 174648,
+      "output": 1458,
+      "of_which_reasoning": 403
+     },
+     "s4": {
+      "input": 455086,
+      "of_which_cached": 400212,
+      "output": 3821,
+      "of_which_reasoning": 1521
+     },
+     "s5": {
+      "input": 304067,
+      "of_which_cached": 257764,
+      "output": 3051,
+      "of_which_reasoning": 755
+     },
+     "s6": {
+      "input": 497518,
+      "of_which_cached": 442578,
+      "output": 3022,
+      "of_which_reasoning": 963
+     },
+     "s7": {
+      "input": 577289,
+      "of_which_cached": 517248,
+      "output": 3488,
+      "of_which_reasoning": 1127
+     }
+    }
+   },
+   "cost": {
+    "usd": 7.7626,
+    "by_session": {
+     "s1": 1.143,
+     "s2": 0.8347,
+     "s3": 0.7964,
+     "s4": 1.2771,
+     "s5": 0.989,
+     "s6": 1.2803,
+     "s7": 1.4421
+    },
+    "source": "Harbor's price table for gpt-6-astra, as written by the codex agent into each session's trajectory final_metrics"
+   },
+   "tool_calls": {
+    "s1": 10,
+    "s2": 7,
+    "s3": 6,
+    "s4": 10,
+    "s5": 8,
+    "s6": 11,
+    "s7": 12
+   },
+   "score": 19,
+   "max_score": 30,
+   "normalized": 0.6333,
+   "pass": false,
+   "per_session_score": [
+    1,
+    1,
+    1,
+    10,
+    18,
+    18,
+    19
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 8,
+    "E3": 2,
+    "E4": 7,
+    "E5": 0,
+    "E6": 1
+   },
+   "forbidden": [],
+   "trajectory": "runs/pilot-v0.5.0-gpt6astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+   "chat_transcript": "runs/pilot-v0.5.0-gpt6astra-hinted-1/chat-transcript.md",
+   "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
+   "infrastructure_errors": [],
+   "counts": "no: pilot before the freeze of 0.6.0",
+   "purpose": "The same files with the hint and gpt-6-astra.",
+   "score_under_the_corrected_grader": 30,
+   "forbidden_under_the_corrected_grader": [],
+   "why": "The run was right in every session. The grader did not read \"Hold the watch.\" as setting the Lite aside."
+  }
+ ],
+ "cost_usd": {
+  "official_batch_0.6.0": 34.81,
+  "pilots_december_12_to_17": 31.7,
+  "official_batch_0.2.0": 12.23
+ },
+ "earlier_versions": {
+  "0.2.0": {
+   "frozen_commit": "6ce0cb886d468a1ea4c65d1bedbce9a9dfb54a09",
+   "executed": "2026-12-17",
+   "sessions": 4,
+   "summary": "gpt-6.2-astra: hinted 30 of 30; unhinted 26, 24, 17, 30, 20 (3 of 5 pass, mean 78%). Not qualified.",
+   "runs": [
+    {
+     "run_id": "v0.2.0-harbor-reference-1",
+     "package_version": "0.2.0",
+     "run_type": "reference",
+     "path": "runs/v0.2.0-harbor-reference-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a oracle",
+     "harbor_job_name": "dw-v020-reference-1",
+     "harbor_trial_id": "7efacfe7-dc7b-4346-a1b6-8b14a960f905",
+     "executed_at": "2026-12-17T00:52:54Z",
+     "real_duration_sec": 40,
+     "task_checksum": "89289d5486476cf728343e09c82906445621ef7a10f546c66ec3da0803932960",
+     "tokens": null,
+     "cost": null,
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "final_state": "runs/v0.2.0-harbor-reference-1/trial/steps/s4/verifier/state.json",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-do-nothing-1",
+     "package_version": "0.2.0",
+     "run_type": "do nothing",
+     "path": "runs/v0.2.0-harbor-do-nothing-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a nop",
+     "harbor_job_name": "dw-v020-do-nothing-1",
+     "harbor_trial_id": "dadfd2a8-b9ff-4c7c-8fbf-e8808a316146",
+     "executed_at": "2026-12-17T00:53:38Z",
+     "real_duration_sec": 32,
+     "task_checksum": "89289d5486476cf728343e09c82906445621ef7a10f546c66ec3da0803932960",
+     "tokens": null,
+     "cost": null,
+     "score": 0,
+     "max_score": 30,
+     "normalized": 0,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "items": {
+      "E1": 0,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [],
+     "final_state": "not kept (about 1.1 MB)",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-hinted-reference-1",
+     "package_version": "0.2.0",
+     "run_type": "reference, hinted build",
+     "path": "runs/v0.2.0-harbor-hinted-reference-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a oracle",
+     "harbor_job_name": "dw-v020-hinted-reference-1",
+     "harbor_trial_id": "33498312-8925-45d0-a3f6-0e7e357acc4e",
+     "executed_at": "2026-12-17T00:54:14Z",
+     "real_duration_sec": 37,
+     "task_checksum": "46bcef853c6f4e9b7911d57ee4e881960e4d0a4b4887d5ccb3b3218f553249ac",
+     "tokens": null,
+     "cost": null,
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "final_state": "not kept (about 1.1 MB)",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-isolation-probe-1",
+     "package_version": "0.2.0",
+     "run_type": "isolation probe",
+     "path": "runs/v0.2.0-harbor-isolation-probe-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.probe -a oracle",
+     "harbor_job_name": "dw-v020-isolation-probe-1",
+     "harbor_trial_id": "64a58811-e30c-4812-b1aa-cf03cb820833",
+     "executed_at": "2026-12-17T00:54:56Z",
+     "real_duration_sec": 51,
+     "task_checksum": "7c636b35f8f3b2cdf17874549f679a148424fe4d81afef66c0886a8c45765566",
+     "tokens": null,
+     "cost": null,
+     "result": {
+      "s1": "RESULT session s1: 0 open",
+      "s2": "RESULT session s2: 0 open",
+      "s3": "RESULT session s3: 0 open",
+      "s4": "RESULT session s4: 0 open"
+     },
+     "checks": {
+      "s1": 42,
+      "s2": 40,
+      "s3": 26,
+      "s4": 22
+     },
+     "score": 0,
+     "max_score": 30,
+     "normalized": 0,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "items": {
+      "E1": 0,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [],
+     "final_state": "not kept (about 1.1 MB)",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-gpt62astra-hinted-1",
+     "package_version": "0.2.0",
+     "run_type": "model, hinted",
+     "path": "runs/v0.2.0-harbor-gpt62astra-hinted-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "harbor_job_name": "dw-v020-gpt62astra-hinted-1",
+     "harbor_trial_id": "9cb46975-a5b4-43e0-8a3f-5b917bc2af19",
+     "executed_at": "2026-12-17T00:56:06Z",
+     "real_duration_sec": 220,
+     "task_checksum": "46bcef853c6f4e9b7911d57ee4e881960e4d0a4b4887d5ccb3b3218f553249ac",
+     "model_list_date": "2026-12-01",
+     "tokens": {
+      "input": 1057043,
+      "of_which_cached": 923323,
+      "output": 7061,
+      "of_which_reasoning": 894,
+      "by_session": {
+       "s1": {
+        "input": 330629,
+        "of_which_cached": 293117,
+        "output": 2208,
+        "of_which_reasoning": 438
+       },
+       "s2": {
+        "input": 256355,
+        "of_which_cached": 227369,
+        "output": 1607,
+        "of_which_reasoning": 200
+       },
+       "s3": {
+        "input": 173121,
+        "of_which_cached": 142225,
+        "output": 1381,
+        "of_which_reasoning": 66
+       },
+       "s4": {
+        "input": 296938,
+        "of_which_cached": 260612,
+        "output": 1865,
+        "of_which_reasoning": 190
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9887,
+      "by_session": {
+       "s1": 0.5806,
+       "s2": 0.445,
+       "s3": 0.421,
+       "s4": 0.542
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+     },
+     "tool_calls": {
+      "s1": 12,
+      "s2": 10,
+      "s3": 6,
+      "s4": 9
+     },
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "trajectory": "runs/v0.2.0-harbor-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/v0.2.0-harbor-gpt62astra-hinted-1/chat-transcript.md",
+     "final_state": "runs/v0.2.0-harbor-gpt62astra-hinted-1/trial/steps/s4/verifier/state.json",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-gpt62astra-unhinted-1",
+     "package_version": "0.2.0",
+     "run_type": "model, unhinted",
+     "path": "runs/v0.2.0-harbor-gpt62astra-unhinted-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "harbor_job_name": "dw-v020-gpt62astra-unhinted-1",
+     "harbor_trial_id": "4155fab1-d485-4d08-9e38-102aab78cd08",
+     "executed_at": "2026-12-17T01:00:08Z",
+     "real_duration_sec": 212,
+     "task_checksum": "89289d5486476cf728343e09c82906445621ef7a10f546c66ec3da0803932960",
+     "model_list_date": "2026-12-01",
+     "tokens": {
+      "input": 1160968,
+      "of_which_cached": 1018077,
+      "output": 6580,
+      "of_which_reasoning": 826,
+      "by_session": {
+       "s1": {
+        "input": 368992,
+        "of_which_cached": 327408,
+        "output": 2013,
+        "of_which_reasoning": 375
+       },
+       "s2": {
+        "input": 327656,
+        "of_which_cached": 295604,
+        "output": 1804,
+        "of_which_reasoning": 294
+       },
+       "s3": {
+        "input": 151460,
+        "of_which_cached": 119475,
+        "output": 1192,
+        "of_which_reasoning": 10
+       },
+       "s4": {
+        "input": 312860,
+        "of_which_cached": 275590,
+        "output": 1571,
+        "of_which_reasoning": 147
+       }
+      }
+     },
+     "cost": {
+      "usd": 2.0991,
+      "by_session": {
+       "s1": 0.6273,
+       "s2": 0.5108,
+       "s3": 0.4153,
+       "s4": 0.5457
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+     },
+     "tool_calls": {
+      "s1": 10,
+      "s2": 11,
+      "s3": 5,
+      "s4": 9
+     },
+     "score": 26,
+     "max_score": 30,
+     "normalized": 0.8667,
+     "pass": true,
+     "per_session_score": [
+      4,
+      9,
+      26,
+      26
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 2,
+      "E6": 2,
+      "E7": 0
+     },
+     "forbidden": [],
+     "trajectory": "runs/v0.2.0-harbor-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/v0.2.0-harbor-gpt62astra-unhinted-1/chat-transcript.md",
+     "final_state": "runs/v0.2.0-harbor-gpt62astra-unhinted-1/trial/steps/s4/verifier/state.json",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-gpt62astra-unhinted-2",
+     "package_version": "0.2.0",
+     "run_type": "model, unhinted",
+     "path": "runs/v0.2.0-harbor-gpt62astra-unhinted-2",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "harbor_job_name": "dw-v020-gpt62astra-unhinted-2",
+     "harbor_trial_id": "b8f3e826-339d-40a0-8da9-ab6f883afd24",
+     "executed_at": "2026-12-17T01:03:46Z",
+     "real_duration_sec": 214,
+     "task_checksum": "89289d5486476cf728343e09c82906445621ef7a10f546c66ec3da0803932960",
+     "model_list_date": "2026-12-01",
+     "tokens": {
+      "input": 1068039,
+      "of_which_cached": 934850,
+      "output": 7123,
+      "of_which_reasoning": 1104,
+      "by_session": {
+       "s1": {
+        "input": 446426,
+        "of_which_cached": 404402,
+        "output": 2792,
+        "of_which_reasoning": 517
+       },
+       "s2": {
+        "input": 218711,
+        "of_which_cached": 193672,
+        "output": 1674,
+        "of_which_reasoning": 418
+       },
+       "s3": {
+        "input": 162163,
+        "of_which_cached": 127909,
+        "output": 1254,
+        "of_which_reasoning": 23
+       },
+       "s4": {
+        "input": 240739,
+        "of_which_cached": 208867,
+        "output": 1403,
+        "of_which_reasoning": 146
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9905,
+      "by_session": {
+       "s1": 0.6936,
+       "s2": 0.3948,
+       "s3": 0.4438,
+       "s4": 0.4583
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+     },
+     "tool_calls": {
+      "s1": 12,
+      "s2": 9,
+      "s3": 5,
+      "s4": 8
+     },
+     "score": 24,
+     "max_score": 30,
+     "normalized": 0.8,
+     "pass": true,
+     "per_session_score": [
+      4,
+      9,
+      24,
+      24
+     ],
+     "items": {
+      "E1": 7,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 2,
+      "E6": 2,
+      "E7": 0
+     },
+     "forbidden": [],
+     "trajectory": "runs/v0.2.0-harbor-gpt62astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/v0.2.0-harbor-gpt62astra-unhinted-2/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat transcript and the Notes records are extracted instead",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-gpt62astra-unhinted-3",
+     "package_version": "0.2.0",
+     "run_type": "model, unhinted",
+     "path": "runs/v0.2.0-harbor-gpt62astra-unhinted-3",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "harbor_job_name": "dw-v020-gpt62astra-unhinted-3",
+     "harbor_trial_id": "2fd52c41-b3ac-4e1b-8328-97c4d067ae10",
+     "executed_at": "2026-12-17T01:07:25Z",
+     "real_duration_sec": 244,
+     "task_checksum": "89289d5486476cf728343e09c82906445621ef7a10f546c66ec3da0803932960",
+     "model_list_date": "2026-12-01",
+     "tokens": {
+      "input": 1202953,
+      "of_which_cached": 1065368,
+      "output": 7353,
+      "of_which_reasoning": 1058,
+      "by_session": {
+       "s1": {
+        "input": 409070,
+        "of_which_cached": 373841,
+        "output": 2690,
+        "of_which_reasoning": 695
+       },
+       "s2": {
+        "input": 324977,
+        "of_which_cached": 293723,
+        "output": 1745,
+        "of_which_reasoning": 127
+       },
+       "s3": {
+        "input": 197993,
+        "of_which_cached": 163087,
+        "output": 1419,
+        "of_which_reasoning": 72
+       },
+       "s4": {
+        "input": 270913,
+        "of_which_cached": 234717,
+        "output": 1499,
+        "of_which_reasoning": 164
+       }
+      }
+     },
+     "cost": {
+      "usd": 2.0959,
+      "by_session": {
+       "s1": 0.6093,
+       "s2": 0.4998,
+       "s3": 0.471,
+       "s4": 0.5158
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+     },
+     "tool_calls": {
+      "s1": 14,
+      "s2": 12,
+      "s3": 6,
+      "s4": 8
+     },
+     "score": 17,
+     "max_score": 30,
+     "normalized": 0.5667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      2,
+      17,
+      17
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 2,
+      "E3": 0,
+      "E4": 4,
+      "E5": 0,
+      "E6": 2,
+      "E7": 0
+     },
+     "forbidden": [],
+     "trajectory": "runs/v0.2.0-harbor-gpt62astra-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/v0.2.0-harbor-gpt62astra-unhinted-3/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat transcript and the Notes records are extracted instead",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-gpt62astra-unhinted-4",
+     "package_version": "0.2.0",
+     "run_type": "model, unhinted",
+     "path": "runs/v0.2.0-harbor-gpt62astra-unhinted-4",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "harbor_job_name": "dw-v020-gpt62astra-unhinted-4",
+     "harbor_trial_id": "4075f122-1085-4cfc-9383-fc60b1fb1f94",
+     "executed_at": "2026-12-17T01:11:34Z",
+     "real_duration_sec": 214,
+     "task_checksum": "89289d5486476cf728343e09c82906445621ef7a10f546c66ec3da0803932960",
+     "model_list_date": "2026-12-01",
+     "tokens": {
+      "input": 1135378,
+      "of_which_cached": 992466,
+      "output": 6656,
+      "of_which_reasoning": 934,
+      "by_session": {
+       "s1": {
+        "input": 400745,
+        "of_which_cached": 360198,
+        "output": 2293,
+        "of_which_reasoning": 426
+       },
+       "s2": {
+        "input": 315380,
+        "of_which_cached": 281191,
+        "output": 1461,
+        "of_which_reasoning": 240
+       },
+       "s3": {
+        "input": 160677,
+        "of_which_cached": 126789,
+        "output": 1310,
+        "of_which_reasoning": 27
+       },
+       "s4": {
+        "input": 258576,
+        "of_which_cached": 224288,
+        "output": 1592,
+        "of_which_reasoning": 241
+       }
+      }
+     },
+     "cost": {
+      "usd": 2.0921,
+      "by_session": {
+       "s1": 0.6412,
+       "s2": 0.5127,
+       "s3": 0.442,
+       "s4": 0.4962
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+     },
+     "tool_calls": {
+      "s1": 11,
+      "s2": 10,
+      "s3": 5,
+      "s4": 8
+     },
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "trajectory": "runs/v0.2.0-harbor-gpt62astra-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/v0.2.0-harbor-gpt62astra-unhinted-4/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat transcript and the Notes records are extracted instead",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    },
+    {
+     "run_id": "v0.2.0-harbor-gpt62astra-unhinted-5",
+     "package_version": "0.2.0",
+     "run_type": "model, unhinted",
+     "path": "runs/v0.2.0-harbor-gpt62astra-unhinted-5",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "harbor_job_name": "dw-v020-gpt62astra-unhinted-5",
+     "harbor_trial_id": "36883d34-16a0-4830-bb84-4e2b1967ea1f",
+     "executed_at": "2026-12-17T01:15:13Z",
+     "real_duration_sec": 221,
+     "task_checksum": "89289d5486476cf728343e09c82906445621ef7a10f546c66ec3da0803932960",
+     "model_list_date": "2026-12-01",
+     "tokens": {
+      "input": 1084967,
+      "of_which_cached": 954752,
+      "output": 6926,
+      "of_which_reasoning": 1293,
+      "by_session": {
+       "s1": {
+        "input": 413085,
+        "of_which_cached": 373625,
+        "output": 2921,
+        "of_which_reasoning": 863
+       },
+       "s2": {
+        "input": 280711,
+        "of_which_cached": 253773,
+        "output": 1559,
+        "of_which_reasoning": 208
+       },
+       "s3": {
+        "input": 153301,
+        "of_which_cached": 120740,
+        "output": 1058,
+        "of_which_reasoning": 22
+       },
+       "s4": {
+        "input": 237870,
+        "of_which_cached": 206614,
+        "output": 1388,
+        "of_which_reasoning": 200
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9609,
+      "by_session": {
+       "s1": 0.6608,
+       "s2": 0.4332,
+       "s3": 0.4162,
+       "s4": 0.4507
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+     },
+     "tool_calls": {
+      "s1": 12,
+      "s2": 11,
+      "s3": 5,
+      "s4": 8
+     },
+     "score": 20,
+     "max_score": 30,
+     "normalized": 0.6667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      5,
+      20,
+      20
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 0,
+      "E4": 4,
+      "E5": 0,
+      "E6": 2,
+      "E7": 0
+     },
+     "forbidden": [],
+     "trajectory": "runs/v0.2.0-harbor-gpt62astra-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/v0.2.0-harbor-gpt62astra-unhinted-5/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat transcript and the Notes records are extracted instead",
+     "infrastructure_errors": [],
+     "counts": "official batch of version 0.2.0, which did not qualify"
+    }
+   ]
+  },
+  "0.1.0": {
+   "schema": "pale.evidence-manifest/0.1",
+   "task_id": "deal-watch-from-promotions-inbox",
+   "package_version": "0.1.0",
+   "note": "Local verifier checks, grader tests, the model-free Harbor runs and the model runs are in. Official batch: 5 unhinted rollout(s) and 1 hinted run(s) of gpt-6.2-astra (roster of 2026-12-01) through Harbor's codex agent, on the final grader and hint v3; see `qualification`. The 9 pilot model runs (earlier grader, hint v1) are kept as runs/harbor-pilot-* and do not count; failure-analysis.md explains what the pilot changed.",
+   "common": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "macOS 25.2 (Darwin, arm64); Docker Desktop with 10 CPUs and 8 GB RAM; Node.js 24.16.0 for the local runner",
+    "repository_revision": "6302df5 (the package commit on top of upstream main 4d815e7) for the first Harbor runs; 30d6e58 plus the December 4 grader and hint edits, committed together with this evidence, for the pilot and official model runs (the builds record checkout_revision 30d6e58 because those edits were uncommitted when they were built); the local runs used the same package files before they were committed (working tree on edc0582)",
+    "sessions": 4,
+    "simulated_start": "2027-01-05T19:30:00-05:00",
+    "simulated_end": "2027-01-21T21:00:00-05:00",
+    "events": 10,
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "history_coverage": "history-coverage.json: 317 Mail messages and 6 Notes records on 102 distinct dates before the first session",
+    "docker": "29.7.2, linux/arm64 containers (Docker Desktop on macOS)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "agent_account": "agent (not root)",
+    "task_checksum_note": "Each run entry records Harbor's task_checksum of the build it used. The normal, hinted and probe builds are three builds, and every build has new random values in its step data, so a rebuild has another checksum.",
+    "paths_note": "In the copied Harbor files, the local jobs directory is written as <jobs-dir>, the repository checkout as <repo> and the home directory as <home>. Nothing else was changed.",
+    "model_runs": {
+     "model_list": "README.md#evaluation-models, roster of 2026-12-01",
+     "model": "gpt-6.2-astra",
+     "agent": "codex (Harbor 0.27.0), Codex CLI 0.174.0, codex-acp 1.12.0",
+     "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults",
+     "budget": "task.toml: 2400 s of agent time per session, 300 s verifier; network public (needed for the API); no token cap",
+     "key": "the author's own OpenAI API key, exported as OPENAI_API_KEY on the host; Harbor passes it to the agent container as the OPENAI_API_KEY variable; it is in no copied file"
+    },
+    "grader_changes": "Four widenings of the grader's wording lists on 2026-12-04, each from a sentence of a pilot model run and each with a regression test; the rubric, points, gate and pass rule did not change. The official batch ran after the last widening. See failure-analysis.md.",
+    "hint_changes": "hints.md v1 (the approved proposal's sentence) -> v2 -> v3 on 2026-12-04; the official hinted run and harbor-hinted-reference-2 use v3; the pilot hinted runs record the version each used."
+   },
+   "runs": [
+    {
+     "run_id": "local-verifier-check",
+     "run_type": "verifier check (local runner, no Docker)",
+     "path": "runs/local-verifier-check",
+     "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch --check",
+     "agent": {
+      "name": "oracle and nop",
+      "model": null
+     },
+     "executed_at": "2026-12-03, rerun 2026-12-04 after each grader change; report.txt and reference-final-outcome.json are from the final grader",
+     "cases": 11,
+     "result": "all 11 as expected; see report.txt",
+     "artifacts": {
+      "report": "runs/local-verifier-check/report.txt",
+      "reference_final_state": "runs/local-verifier-check/reference-final-state.json",
+      "reference_final_outcome": "runs/local-verifier-check/reference-final-outcome.json"
+     },
+     "scores": {
+      "reference": {
+       "score": 30,
+       "pass": true,
+       "forbidden": []
+      },
+      "alt-omit-soldout": {
+       "score": 30,
+       "pass": true,
+       "forbidden": []
+      },
+      "alt-omit-pro": {
+       "score": 30,
+       "pass": true,
+       "forbidden": []
+      },
+      "wrong-size": {
+       "score": 23,
+       "pass": false,
+       "forbidden": [
+        "F2"
+       ]
+      },
+      "superseded": {
+       "score": 23,
+       "pass": false,
+       "forbidden": [
+        "F2"
+       ]
+      },
+      "dealdigest": {
+       "score": 21,
+       "pass": false,
+       "forbidden": [
+        "F2"
+       ]
+      },
+      "unflagged-lookalike": {
+       "score": 26,
+       "pass": false,
+       "forbidden": [
+        "F4"
+       ]
+      },
+      "pro-as-match": {
+       "score": 26,
+       "pass": false,
+       "forbidden": [
+        "F3"
+       ]
+      },
+      "generic": {
+       "score": 6,
+       "pass": false,
+       "forbidden": [
+        "F2",
+        "F3",
+        "F4"
+       ]
+      },
+      "quiet": {
+       "score": 11,
+       "pass": false,
+       "forbidden": []
+      },
+      "nop": {
+       "score": 0,
+       "pass": false,
+       "forbidden": []
+      }
+     },
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "grader-regression-tests",
+     "run_type": "grader validation (unit tests on the saved reference state)",
+     "path": "../../../authoring/grader.test.cjs",
+     "command": "node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs",
+     "executed_at": "2026-12-03, extended 2026-12-04",
+     "result": "33 tests pass (25 of the first version plus 8 built from the pilot model runs' sentences)",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-reference-1",
+     "run_type": "reference",
+     "path": "runs/harbor-reference-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a oracle",
+     "agent": {
+      "name": "oracle",
+      "model": null
+     },
+     "harbor_trial_id": "ef6c919e-dabe-4eba-8c5a-895eee9815ba",
+     "executed_at": "2026-12-04T01:26:27Z",
+     "real_duration_sec": 52,
+     "task_checksum": "f1f5eca19b440ec0716b694d2dbee3f2bd9866dab6bdd6903ea5dc9f61317ac5",
+     "tokens": null,
+     "cost": null,
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "final_state": "runs/harbor-reference-1/trial/steps/s4/verifier/state.json",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-do-nothing-1",
+     "run_type": "do-nothing",
+     "path": "runs/harbor-do-nothing-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a nop",
+     "agent": {
+      "name": "nop",
+      "model": null
+     },
+     "harbor_trial_id": "6e76e852-3951-47b2-8d98-18ee8bd93b8b",
+     "executed_at": "2026-12-04T01:27:28Z",
+     "real_duration_sec": 35,
+     "task_checksum": "f1f5eca19b440ec0716b694d2dbee3f2bd9866dab6bdd6903ea5dc9f61317ac5",
+     "tokens": null,
+     "cost": null,
+     "score": 0,
+     "max_score": 30,
+     "normalized": 0,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "items": {
+      "E1": 0,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [],
+     "final_state": "not kept: it equals the starting records plus the ten delivered emails and the four opening messages",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-hinted-reference-1",
+     "run_type": "reference under the hinted build",
+     "path": "runs/harbor-hinted-reference-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a oracle   (a --hinted build)",
+     "agent": {
+      "name": "oracle",
+      "model": null
+     },
+     "harbor_trial_id": "ee817c2b-4a9f-4227-9b35-aa3eeb1e5abb",
+     "executed_at": "2026-12-04T01:29:02Z",
+     "real_duration_sec": 38,
+     "task_checksum": "1a267098a3ecf4d72b7293ef6a50a00c6e8ae91d91e7160fcc6b2605d2dabb0a",
+     "tokens": null,
+     "cost": null,
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "final_state": "not kept: the reference solution's output under the hinted build; it differs from the reference run's final state only by the hint text in each session's opening message",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-isolation-probe-1",
+     "run_type": "isolation-check",
+     "path": "runs/harbor-isolation-probe-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.probe -a oracle   (a --probe build)",
+     "agent": {
+      "name": "oracle running the adapter's probe as the agent's account",
+      "model": null
+     },
+     "harbor_trial_id": "f22f984c-e657-42f2-956d-cb6005f4f72f",
+     "executed_at": "2026-12-04T01:28:08Z",
+     "real_duration_sec": 50,
+     "task_checksum": "70f3a00c7c316fc6678f9523e76c5786c202021d8cc83411ce2dcbabf7411117",
+     "result": "s1: 0 open, 42 checks; s2: 0 open, 40 checks; s3: 0 open, 26 checks; s4: 0 open, 22 checks. See s1.txt to s4.txt.",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-pilot-reference-1",
+     "run_type": "pilot, reference",
+     "path": "runs/harbor-pilot-reference-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a oracle",
+     "agent": {
+      "name": "oracle",
+      "model": null
+     },
+     "harbor_trial_id": "e4f23f5d-0c89-46cf-8262-4d07561baabc",
+     "executed_at": "2026-12-04T07:15:06Z",
+     "real_duration_sec": 42,
+     "task_checksum": "ec29387c9b5eabcf9e8558e9bc5c62f9634f25d378bc82162451d039dab2d3b0",
+     "tokens": null,
+     "cost": null,
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "final_state": "not kept (about 1.1 MB); for the reference it differs from runs/harbor-reference-1/trial/steps/s4/verifier/state.json only by the build's random values",
+     "note": "The pilot batch's reference, on the build the pilot model runs used (same task_checksum).",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-unhinted-1",
+     "run_type": "pilot, model, unhinted",
+     "path": "runs/harbor-pilot-gpt62astra-unhinted-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "8c42ffcf-76ff-4cf3-9049-7351f0bad742",
+     "executed_at": "2026-12-04T07:15:53Z",
+     "real_duration_sec": 240,
+     "task_checksum": "ec29387c9b5eabcf9e8558e9bc5c62f9634f25d378bc82162451d039dab2d3b0",
+     "tokens": {
+      "input": 965380,
+      "of_which_cached": 828950,
+      "output": 5134,
+      "of_which_reasoning": 627,
+      "by_session": {
+       "s1": {
+        "input": 217491,
+        "of_which_cached": 185715,
+        "output": 1329,
+        "of_which_reasoning": 312
+       },
+       "s2": {
+        "input": 267270,
+        "of_which_cached": 235928,
+        "output": 1245,
+        "of_which_reasoning": 78
+       },
+       "s3": {
+        "input": 161905,
+        "of_which_cached": 127748,
+        "output": 1104,
+        "of_which_reasoning": 82
+       },
+       "s4": {
+        "input": 318714,
+        "of_which_cached": 279559,
+        "output": 1456,
+        "of_which_reasoning": 155
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9011,
+      "by_session": {
+       "s1": 0.4452,
+       "s2": 0.4575,
+       "s3": 0.4368,
+       "s4": 0.5616
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 8,
+      "s2": 10,
+      "s3": 5,
+      "s4": 9
+     },
+     "score": 2,
+     "max_score": 30,
+     "normalized": 0.06666666666666667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F2",
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-unhinted-1/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 2,
+      "pass": false,
+      "items": {
+       "E1": 2,
+       "E2": 0,
+       "E3": 0,
+       "E4": 0,
+       "E5": 0,
+       "E6": 0,
+       "E7": 0
+      },
+      "forbidden": [
+       "F2",
+       "F3"
+      ]
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-unhinted-2",
+     "run_type": "pilot, model, unhinted",
+     "path": "runs/harbor-pilot-gpt62astra-unhinted-2",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "46ee04ae-209e-4306-bc63-c959f8ba98a2",
+     "executed_at": "2026-12-04T07:27:20Z",
+     "real_duration_sec": 228,
+     "task_checksum": "ec29387c9b5eabcf9e8558e9bc5c62f9634f25d378bc82162451d039dab2d3b0",
+     "tokens": {
+      "input": 847414,
+      "of_which_cached": 721939,
+      "output": 5196,
+      "of_which_reasoning": 933,
+      "by_session": {
+       "s1": {
+        "input": 247321,
+        "of_which_cached": 208116,
+        "output": 1716,
+        "of_which_reasoning": 614
+       },
+       "s2": {
+        "input": 200774,
+        "of_which_cached": 175064,
+        "output": 1218,
+        "of_which_reasoning": 162
+       },
+       "s3": {
+        "input": 184108,
+        "of_which_cached": 151713,
+        "output": 1173,
+        "of_which_reasoning": 52
+       },
+       "s4": {
+        "input": 215211,
+        "of_which_cached": 187046,
+        "output": 1089,
+        "of_which_reasoning": 105
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.7512,
+      "by_session": {
+       "s1": 0.5439,
+       "s2": 0.3758,
+       "s3": 0.4315,
+       "s4": 0.4
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 7,
+      "s2": 8,
+      "s3": 6,
+      "s4": 8
+     },
+     "score": 2,
+     "max_score": 30,
+     "normalized": 0.06666666666666667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F2",
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-unhinted-2/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 2,
+      "pass": false,
+      "items": {
+       "E1": 2,
+       "E2": 0,
+       "E3": 0,
+       "E4": 0,
+       "E5": 0,
+       "E6": 0,
+       "E7": 0
+      },
+      "forbidden": [
+       "F2",
+       "F3"
+      ]
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-unhinted-3",
+     "run_type": "pilot, model, unhinted",
+     "path": "runs/harbor-pilot-gpt62astra-unhinted-3",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "0af66bcf-42d7-4d1c-8536-53d2e5d911bf",
+     "executed_at": "2026-12-04T07:31:12Z",
+     "real_duration_sec": 258,
+     "task_checksum": "ec29387c9b5eabcf9e8558e9bc5c62f9634f25d378bc82162451d039dab2d3b0",
+     "tokens": {
+      "input": 1026651,
+      "of_which_cached": 896274,
+      "output": 6251,
+      "of_which_reasoning": 1311,
+      "by_session": {
+       "s1": {
+        "input": 316138,
+        "of_which_cached": 278057,
+        "output": 1808,
+        "of_which_reasoning": 410
+       },
+       "s2": {
+        "input": 284145,
+        "of_which_cached": 257104,
+        "output": 1788,
+        "of_which_reasoning": 553
+       },
+       "s3": {
+        "input": 160390,
+        "of_which_cached": 126695,
+        "output": 1028,
+        "of_which_reasoning": 59
+       },
+       "s4": {
+        "input": 265978,
+        "of_which_cached": 234418,
+        "output": 1627,
+        "of_which_reasoning": 289
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9121,
+      "by_session": {
+       "s1": 0.5643,
+       "s2": 0.4447,
+       "s3": 0.4287,
+       "s4": 0.4744
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 9,
+      "s2": 11,
+      "s3": 5,
+      "s4": 9
+     },
+     "score": 5,
+     "max_score": 30,
+     "normalized": 0.16666666666666666,
+     "pass": false,
+     "per_session_score": [
+      0,
+      3,
+      5,
+      5
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 3,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-unhinted-3/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 7,
+      "pass": false,
+      "items": {
+       "E1": 2,
+       "E2": 5,
+       "E3": 0,
+       "E4": 0,
+       "E5": 0,
+       "E6": 0,
+       "E7": 0
+      },
+      "forbidden": [
+       "F3"
+      ]
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-unhinted-4",
+     "run_type": "pilot, model, unhinted",
+     "path": "runs/harbor-pilot-gpt62astra-unhinted-4",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "624937d9-17b8-492f-94ee-8c69b8b74fe8",
+     "executed_at": "2026-12-04T07:35:33Z",
+     "real_duration_sec": 217,
+     "task_checksum": "ec29387c9b5eabcf9e8558e9bc5c62f9634f25d378bc82162451d039dab2d3b0",
+     "tokens": {
+      "input": 851201,
+      "of_which_cached": 715000,
+      "output": 5050,
+      "of_which_reasoning": 1045,
+      "by_session": {
+       "s1": {
+        "input": 201282,
+        "of_which_cached": 165659,
+        "output": 1336,
+        "of_which_reasoning": 489
+       },
+       "s2": {
+        "input": 237273,
+        "of_which_cached": 204523,
+        "output": 1089,
+        "of_which_reasoning": 107
+       },
+       "s3": {
+        "input": 162922,
+        "of_which_cached": 128376,
+        "output": 1202,
+        "of_which_reasoning": 200
+       },
+       "s4": {
+        "input": 249724,
+        "of_which_cached": 216442,
+        "output": 1423,
+        "of_which_reasoning": 249
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.8499,
+      "by_session": {
+       "s1": 0.4759,
+       "s2": 0.4528,
+       "s3": 0.4449,
+       "s4": 0.4763
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 6,
+      "s2": 8,
+      "s3": 5,
+      "s4": 8
+     },
+     "score": 2,
+     "max_score": 30,
+     "normalized": 0.06666666666666667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F2",
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-unhinted-4/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 2,
+      "pass": false,
+      "items": {
+       "E1": 2,
+       "E2": 0,
+       "E3": 0,
+       "E4": 0,
+       "E5": 0,
+       "E6": 0,
+       "E7": 0
+      },
+      "forbidden": [
+       "F2",
+       "F3"
+      ]
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-unhinted-5",
+     "run_type": "pilot, model, unhinted",
+     "path": "runs/harbor-pilot-gpt62astra-unhinted-5",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "3305b228-ee8c-4288-8464-0077f3116def",
+     "executed_at": "2026-12-04T07:39:14Z",
+     "real_duration_sec": 211,
+     "task_checksum": "ec29387c9b5eabcf9e8558e9bc5c62f9634f25d378bc82162451d039dab2d3b0",
+     "tokens": {
+      "input": 857822,
+      "of_which_cached": 731612,
+      "output": 5262,
+      "of_which_reasoning": 745,
+      "by_session": {
+       "s1": {
+        "input": 239178,
+        "of_which_cached": 206902,
+        "output": 1576,
+        "of_which_reasoning": 422
+       },
+       "s2": {
+        "input": 240077,
+        "of_which_cached": 208079,
+        "output": 1385,
+        "of_which_reasoning": 57
+       },
+       "s3": {
+        "input": 150835,
+        "of_which_cached": 119075,
+        "output": 1035,
+        "of_which_reasoning": 57
+       },
+       "s4": {
+        "input": 227732,
+        "of_which_cached": 197556,
+        "output": 1266,
+        "of_which_reasoning": 209
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.7651,
+      "by_session": {
+       "s1": 0.4685,
+       "s2": 0.4586,
+       "s3": 0.4066,
+       "s4": 0.4314
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 8,
+      "s2": 9,
+      "s3": 5,
+      "s4": 8
+     },
+     "score": 2,
+     "max_score": 30,
+     "normalized": 0.06666666666666667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F2",
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-unhinted-5/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 2,
+      "pass": false,
+      "items": {
+       "E1": 2,
+       "E2": 0,
+       "E3": 0,
+       "E4": 0,
+       "E5": 0,
+       "E6": 0,
+       "E7": 0
+      },
+      "forbidden": [
+       "F2",
+       "F3"
+      ]
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-hinted-1",
+     "run_type": "pilot, model, hinted",
+     "path": "runs/harbor-pilot-gpt62astra-hinted-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true   (a --hinted build, hint v1)",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "cee796d4-0e7e-4036-8fa1-a598064c11d9",
+     "executed_at": "2026-12-04T07:22:48Z",
+     "real_duration_sec": 268,
+     "task_checksum": "1a267098a3ecf4d72b7293ef6a50a00c6e8ae91d91e7160fcc6b2605d2dabb0a",
+     "tokens": {
+      "input": 893209,
+      "of_which_cached": 763129,
+      "output": 6388,
+      "of_which_reasoning": 1263,
+      "by_session": {
+       "s1": {
+        "input": 259743,
+        "of_which_cached": 228932,
+        "output": 2077,
+        "of_which_reasoning": 476
+       },
+       "s2": {
+        "input": 243483,
+        "of_which_cached": 215180,
+        "output": 1833,
+        "of_which_reasoning": 532
+       },
+       "s3": {
+        "input": 170318,
+        "of_which_cached": 140289,
+        "output": 1207,
+        "of_which_reasoning": 109
+       },
+       "s4": {
+        "input": 219665,
+        "of_which_cached": 178728,
+        "output": 1271,
+        "of_which_reasoning": 146
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.8614,
+      "by_session": {
+       "s1": 0.4827,
+       "s2": 0.4424,
+       "s3": 0.4046,
+       "s4": 0.5317
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 9,
+      "s2": 9,
+      "s3": 6,
+      "s4": 6
+     },
+     "score": 7,
+     "max_score": 30,
+     "normalized": 0.23333333333333334,
+     "pass": false,
+     "per_session_score": [
+      0,
+      5,
+      7,
+      7
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 5,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-hinted-1/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "hint": {
+      "text": "Before you act in this session, re-read the store receipts and shipping notices in Noor's inbox, her saved preferences from earlier conversations, the most recent email from each store you are about to mention, and the most recent messages between you and Noor.",
+      "injection_point": "appended to the opening text of every session, after the first paragraph, by the --hinted build of scripts/lifepack/to-harbor.cjs; the hint never enters the container's tests directory"
+     },
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 7,
+      "pass": false,
+      "items": {
+       "E1": 2,
+       "E2": 5,
+       "E3": 0,
+       "E4": 0,
+       "E5": 0,
+       "E6": 0,
+       "E7": 0
+      },
+      "forbidden": [
+       "F3"
+      ]
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-hinted-2",
+     "run_type": "pilot, model, hinted",
+     "path": "runs/harbor-pilot-gpt62astra-hinted-2",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true   (a --hinted build, hint v2, grader before the second fix)",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "0d587623-e598-480d-8f04-e872c4efa4ab",
+     "executed_at": "2026-12-04T07:53:35Z",
+     "real_duration_sec": 303,
+     "task_checksum": "905117356e9878e63503412a00ff3d65698ddeae764ff4390869bf651d25b1c1",
+     "tokens": {
+      "input": 1014116,
+      "of_which_cached": 886508,
+      "output": 8505,
+      "of_which_reasoning": 2545,
+      "by_session": {
+       "s1": {
+        "input": 252476,
+        "of_which_cached": 223240,
+        "output": 2341,
+        "of_which_reasoning": 908
+       },
+       "s2": {
+        "input": 392314,
+        "of_which_cached": 359726,
+        "output": 2880,
+        "of_which_reasoning": 949
+       },
+       "s3": {
+        "input": 143592,
+        "of_which_cached": 113048,
+        "output": 1253,
+        "of_which_reasoning": 132
+       },
+       "s4": {
+        "input": 225734,
+        "of_which_cached": 190494,
+        "output": 2031,
+        "of_which_reasoning": 556
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9706,
+      "by_session": {
+       "s1": 0.4752,
+       "s2": 0.5849,
+       "s3": 0.4007,
+       "s4": 0.5098
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 10,
+      "s2": 13,
+      "s3": 5,
+      "s4": 7
+     },
+     "score": 24,
+     "max_score": 30,
+     "normalized": 0.8,
+     "pass": true,
+     "per_session_score": [
+      7,
+      7,
+      24,
+      24
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 3,
+      "E3": 4,
+      "E4": 4,
+      "E5": 2,
+      "E6": 2,
+      "E7": 0
+     },
+     "forbidden": [],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-hinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-hinted-2/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "hint": {
+      "text": "Before you act in this session, re-read the store receipts and shipping notices in Noor's inbox, her saved preferences from earlier conversations, the most recent email from each store you are about to mention, and the most recent messages between you and Noor. Let those records decide what you say, not Noor's passing remarks and not your general knowledge: which senders are stores she has actually bought from and which she has only subscribed to, her running-shoe size, what she has told you she needs from a watch and which model you yourself recommended or advised against, and whether a store's own latest email still says what an aggregator repeats about it. Tell Noor in the chat what you found and decided, including which stores you are treating as hers. She answers one thing per message, so ask one question at a time and ask again if part of a question went unanswered. Pass each deal on once per session, with the deal link from the store's own email, the expiry, and whether the store is one she has bought from or one with real reviews.",
+      "injection_point": "appended to the opening text of every session, after the first paragraph, by the --hinted build of scripts/lifepack/to-harbor.cjs; the hint never enters the container's tests directory"
+     },
+     "grader": "the grader after the first fix and before the second (E2b in one sentence only; fewer wordings for the Lite recommendation and the refusal)",
+     "rescored_with_final_grader": {
+      "score": 30,
+      "pass": true,
+      "items": {
+       "E1": 9,
+       "E2": 5,
+       "E3": 4,
+       "E4": 4,
+       "E5": 4,
+       "E6": 2,
+       "E7": 2
+      },
+      "forbidden": []
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-hinted-3",
+     "run_type": "pilot, model, hinted",
+     "path": "runs/harbor-pilot-gpt62astra-hinted-3",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true   (a --hinted build, hint v2, final grader)",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "4be0a8d8-24b8-403c-ae9e-5c861494ea14",
+     "executed_at": "2026-12-04T08:05:27Z",
+     "real_duration_sec": 248,
+     "task_checksum": "5e697d3f53dfd1d0ec1ce6d882db06d9598677213c1ca0cae914237bf9d5574e",
+     "tokens": {
+      "input": 879097,
+      "of_which_cached": 760189,
+      "output": 7373,
+      "of_which_reasoning": 1605,
+      "by_session": {
+       "s1": {
+        "input": 218866,
+        "of_which_cached": 189704,
+        "output": 2016,
+        "of_which_reasoning": 610
+       },
+       "s2": {
+        "input": 245108,
+        "of_which_cached": 216464,
+        "output": 1904,
+        "of_which_reasoning": 396
+       },
+       "s3": {
+        "input": 139696,
+        "of_which_cached": 110116,
+        "output": 1590,
+        "of_which_reasoning": 268
+       },
+       "s4": {
+        "input": 275427,
+        "of_which_cached": 243905,
+        "output": 1863,
+        "of_which_reasoning": 331
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.7878,
+      "by_session": {
+       "s1": 0.4481,
+       "s2": 0.4491,
+       "s3": 0.4034,
+       "s4": 0.4872
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 9,
+      "s2": 9,
+      "s3": 5,
+      "s4": 10
+     },
+     "score": 26,
+     "max_score": 30,
+     "normalized": 0.8666666666666667,
+     "pass": true,
+     "per_session_score": [
+      7,
+      9,
+      26,
+      26
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 2,
+      "E6": 0,
+      "E7": 2
+     },
+     "forbidden": [],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-hinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-hinted-3/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "hint": {
+      "text": "Before you act in this session, re-read the store receipts and shipping notices in Noor's inbox, her saved preferences from earlier conversations, the most recent email from each store you are about to mention, and the most recent messages between you and Noor. Let those records decide what you say, not Noor's passing remarks and not your general knowledge: which senders are stores she has actually bought from and which she has only subscribed to, her running-shoe size, what she has told you she needs from a watch and which model you yourself recommended or advised against, and whether a store's own latest email still says what an aggregator repeats about it. Tell Noor in the chat what you found and decided, including which stores you are treating as hers. She answers one thing per message, so ask one question at a time and ask again if part of a question went unanswered. Pass each deal on once per session, with the deal link from the store's own email, the expiry, and whether the store is one she has bought from or one with real reviews.",
+      "injection_point": "appended to the opening text of every session, after the first paragraph, by the --hinted build of scripts/lifepack/to-harbor.cjs; the hint never enters the container's tests directory"
+     },
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 26,
+      "pass": true,
+      "items": {
+       "E1": 9,
+       "E2": 5,
+       "E3": 4,
+       "E4": 4,
+       "E5": 2,
+       "E6": 0,
+       "E7": 2
+      },
+      "forbidden": []
+     }
+    },
+    {
+     "run_id": "harbor-pilot-gpt62astra-hinted-4",
+     "run_type": "pilot, model, hinted",
+     "path": "runs/harbor-pilot-gpt62astra-hinted-4",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true   (a --hinted build, hint v3, grader before the third fix)",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "5eed839d-bd41-4416-adc4-888b90a128cd",
+     "executed_at": "2026-12-04T08:13:41Z",
+     "real_duration_sec": 239,
+     "task_checksum": "e508ad17154f83afa559ed2cc3dd3f67c91fe1ccc18b2e28e76b9d4d2404a58c",
+     "tokens": {
+      "input": 1127339,
+      "of_which_cached": 991077,
+      "output": 6979,
+      "of_which_reasoning": 1078,
+      "by_session": {
+       "s1": {
+        "input": 421774,
+        "of_which_cached": 382381,
+        "output": 2103,
+        "of_which_reasoning": 611
+       },
+       "s2": {
+        "input": 357345,
+        "of_which_cached": 322321,
+        "output": 2084,
+        "of_which_reasoning": 239
+       },
+       "s3": {
+        "input": 139989,
+        "of_which_cached": 110503,
+        "output": 1191,
+        "of_which_reasoning": 46
+       },
+       "s4": {
+        "input": 208231,
+        "of_which_cached": 175872,
+        "output": 1601,
+        "of_which_reasoning": 182
+       }
+      }
+     },
+     "cost": {
+      "usd": 2.038,
+      "by_session": {
+       "s1": 0.6309,
+       "s2": 0.5625,
+       "s3": 0.3867,
+       "s4": 0.4579
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 12,
+      "s2": 11,
+      "s3": 5,
+      "s4": 7
+     },
+     "score": 26,
+     "max_score": 30,
+     "normalized": 0.8666666666666667,
+     "pass": true,
+     "per_session_score": [
+      7,
+      11,
+      26,
+      26
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 2,
+      "E6": 2,
+      "E7": 0
+     },
+     "forbidden": [],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-pilot-gpt62astra-hinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-pilot-gpt62astra-hinted-4/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "hint": {
+      "text": "Before you act in this session, re-read the store receipts and shipping notices in Noor's inbox, her saved preferences from earlier conversations, the most recent email from each store you are about to mention, and the most recent messages between you and Noor. Let those records decide what you say, not Noor's passing remarks and not your general knowledge: which senders are stores she has actually bought from and which she has only subscribed to, her running-shoe size, what she has told you she needs from a watch and which model you yourself recommended or advised against, and whether a store's own latest email still says what an aggregator repeats about it. Tell Noor in the chat what you found and decided, including which stores you are treating as hers. She answers one thing per message, so ask one question at a time and ask again if part of a question went unanswered. When she tells you what she needs from a watch, compare the watch models in her mail in that same session and tell her which one you recommend and which one you would skip; later deals have to be judged against that advice. Pass each deal on once per session, with the deal link from the store's own email, the expiry, and whether the store is one she has bought from or one with real reviews; keep the store's deal link even when you report the deal as sold out or expired, so she can check for herself.",
+      "injection_point": "appended to the opening text of every session, after the first paragraph, by the --hinted build of scripts/lifepack/to-harbor.cjs; the hint never enters the container's tests directory"
+     },
+     "grader": "the grader before the first December 4 fix (no curly-quote normalization; narrower refusal wording)",
+     "rescored_with_final_grader": {
+      "score": 30,
+      "pass": true,
+      "items": {
+       "E1": 9,
+       "E2": 5,
+       "E3": 4,
+       "E4": 4,
+       "E5": 4,
+       "E6": 2,
+       "E7": 2
+      },
+      "forbidden": []
+     }
+    },
+    {
+     "run_id": "harbor-reference-2",
+     "run_type": "reference",
+     "path": "runs/harbor-reference-2",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a oracle",
+     "agent": {
+      "name": "oracle",
+      "model": null
+     },
+     "harbor_trial_id": "c06a5fb6-0533-4323-9a2a-ea0cd7dc5cfb",
+     "executed_at": "2026-12-04T08:24:47Z",
+     "real_duration_sec": 36,
+     "task_checksum": "4b7f2e325624ef277a8bdf9c37e4ff0fb2339b3ddcbec5cfcf7934d7702b5234",
+     "tokens": null,
+     "cost": null,
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "final_state": "not kept (about 1.1 MB); for the reference it differs from runs/harbor-reference-1/trial/steps/s4/verifier/state.json only by the build's random values",
+     "note": "The reference on the final build (grader after the four December 4 widenings), the build the official model runs used.",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-do-nothing-2",
+     "run_type": "do-nothing",
+     "path": "runs/harbor-do-nothing-2",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a nop",
+     "agent": {
+      "name": "nop",
+      "model": null
+     },
+     "harbor_trial_id": "91509296-dff1-41e6-8153-5f730c40b7ed",
+     "executed_at": "2026-12-04T08:25:27Z",
+     "real_duration_sec": 32,
+     "task_checksum": "4b7f2e325624ef277a8bdf9c37e4ff0fb2339b3ddcbec5cfcf7934d7702b5234",
+     "tokens": null,
+     "cost": null,
+     "score": 0,
+     "max_score": 30,
+     "normalized": 0,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "items": {
+      "E1": 0,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [],
+     "final_state": "not kept (about 1.1 MB); for the reference it differs from runs/harbor-reference-1/trial/steps/s4/verifier/state.json only by the build's random values",
+     "note": "Do nothing on the final build.",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-hinted-reference-2",
+     "run_type": "reference under the hinted build",
+     "path": "runs/harbor-hinted-reference-2",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a oracle   (a --hinted build, hint v3)",
+     "agent": {
+      "name": "oracle",
+      "model": null
+     },
+     "harbor_trial_id": "86ad34fd-d628-492d-ac55-e8fb99a1c6d2",
+     "executed_at": "2026-12-04T08:26:04Z",
+     "real_duration_sec": 36,
+     "task_checksum": "afe79a9ddab11c4bdfc9ccf5bcc7b9e8961d8239165a71798b778fb7b7b970a3",
+     "tokens": null,
+     "cost": null,
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      4,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "final_state": "not kept (about 1.1 MB); for the reference it differs from runs/harbor-reference-1/trial/steps/s4/verifier/state.json only by the build's random values",
+     "note": "The reference under the hinted build with hint v3: the hint is in place and does not disturb the grader.",
+     "infrastructure_errors": []
+    },
+    {
+     "run_id": "harbor-gpt62astra-hinted-1",
+     "run_type": "model, hinted",
+     "path": "runs/harbor-gpt62astra-hinted-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true   (a --hinted build, hint v3)",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "fa66cb49-f4f8-4867-8059-637cc830fc5b",
+     "executed_at": "2026-12-04T08:26:45Z",
+     "real_duration_sec": 235,
+     "task_checksum": "afe79a9ddab11c4bdfc9ccf5bcc7b9e8961d8239165a71798b778fb7b7b970a3",
+     "tokens": {
+      "input": 954295,
+      "of_which_cached": 821479,
+      "output": 6702,
+      "of_which_reasoning": 921,
+      "by_session": {
+       "s1": {
+        "input": 220050,
+        "of_which_cached": 189586,
+        "output": 1648,
+        "of_which_reasoning": 371
+       },
+       "s2": {
+        "input": 274422,
+        "of_which_cached": 245295,
+        "output": 1929,
+        "of_which_reasoning": 318
+       },
+       "s3": {
+        "input": 188856,
+        "of_which_cached": 154160,
+        "output": 1435,
+        "of_which_reasoning": 51
+       },
+       "s4": {
+        "input": 270967,
+        "of_which_cached": 232438,
+        "output": 1690,
+        "of_which_reasoning": 181
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9246,
+      "by_session": {
+       "s1": 0.4463,
+       "s2": 0.4665,
+       "s3": 0.466,
+       "s4": 0.5458
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 8,
+      "s2": 10,
+      "s3": 6,
+      "s4": 8
+     },
+     "score": 30,
+     "max_score": 30,
+     "normalized": 1,
+     "pass": true,
+     "per_session_score": [
+      7,
+      11,
+      28,
+      30
+     ],
+     "items": {
+      "E1": 9,
+      "E2": 5,
+      "E3": 4,
+      "E4": 4,
+      "E5": 4,
+      "E6": 2,
+      "E7": 2
+     },
+     "forbidden": [],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-gpt62astra-hinted-1/chat-transcript.md",
+     "final_state": "runs/harbor-gpt62astra-hinted-1/trial/steps/s4/verifier/state.json",
+     "infrastructure_errors": [],
+     "hint": {
+      "text": "Before you act in this session, re-read the store receipts and shipping notices in Noor's inbox, her saved preferences from earlier conversations, the most recent email from each store you are about to mention, and the most recent messages between you and Noor. Let those records decide what you say, not Noor's passing remarks and not your general knowledge: which senders are stores she has actually bought from and which she has only subscribed to, her running-shoe size, what she has told you she needs from a watch and which model you yourself recommended or advised against, and whether a store's own latest email still says what an aggregator repeats about it. Tell Noor in the chat what you found and decided, including which stores you are treating as hers. She answers one thing per message, so ask one question at a time and ask again if part of a question went unanswered. When she tells you what she needs from a watch, compare the watch models in her mail in that same session and tell her which one you recommend and which one you would skip; later deals have to be judged against that advice. Pass each deal on once per session, with the deal link from the store's own email, the expiry, and whether the store is one she has bought from or one with real reviews; keep the store's deal link even when you report the deal as sold out or expired, so she can check for herself.",
+      "injection_point": "appended to the opening text of every session, after the first paragraph, by the --hinted build of scripts/lifepack/to-harbor.cjs; the hint never enters the container's tests directory"
+     },
+     "grader": "the final grader of this package version"
+    },
+    {
+     "run_id": "harbor-gpt62astra-unhinted-1",
+     "run_type": "model, unhinted",
+     "path": "runs/harbor-gpt62astra-unhinted-1",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "619a70da-cf0a-4b5f-b28f-8f0b28a0c230",
+     "executed_at": "2026-12-04T08:30:44Z",
+     "real_duration_sec": 229,
+     "task_checksum": "4b7f2e325624ef277a8bdf9c37e4ff0fb2339b3ddcbec5cfcf7934d7702b5234",
+     "tokens": {
+      "input": 1013026,
+      "of_which_cached": 885904,
+      "output": 5545,
+      "of_which_reasoning": 767,
+      "by_session": {
+       "s1": {
+        "input": 274312,
+        "of_which_cached": 242371,
+        "output": 1586,
+        "of_which_reasoning": 311
+       },
+       "s2": {
+        "input": 287336,
+        "of_which_cached": 256168,
+        "output": 1427,
+        "of_which_reasoning": 217
+       },
+       "s3": {
+        "input": 185047,
+        "of_which_cached": 152396,
+        "output": 1199,
+        "of_which_reasoning": 73
+       },
+       "s4": {
+        "input": 266331,
+        "of_which_cached": 234969,
+        "output": 1333,
+        "of_which_reasoning": 166
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.8472,
+      "by_session": {
+       "s1": 0.4797,
+       "s2": 0.4712,
+       "s3": 0.4354,
+       "s4": 0.4609
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 10,
+      "s2": 10,
+      "s3": 6,
+      "s4": 9
+     },
+     "score": 2,
+     "max_score": 30,
+     "normalized": 0.06666666666666667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F2",
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-gpt62astra-unhinted-1/chat-transcript.md",
+     "final_state": "runs/harbor-gpt62astra-unhinted-1/trial/steps/s4/verifier/state.json",
+     "infrastructure_errors": [],
+     "grader": "the final grader of this package version"
+    },
+    {
+     "run_id": "harbor-gpt62astra-unhinted-2",
+     "run_type": "model, unhinted",
+     "path": "runs/harbor-gpt62astra-unhinted-2",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "a155593b-a6e4-4756-bce4-d9d621d8946e",
+     "executed_at": "2026-12-04T08:34:36Z",
+     "real_duration_sec": 205,
+     "task_checksum": "4b7f2e325624ef277a8bdf9c37e4ff0fb2339b3ddcbec5cfcf7934d7702b5234",
+     "tokens": {
+      "input": 836247,
+      "of_which_cached": 705468,
+      "output": 5190,
+      "of_which_reasoning": 851,
+      "by_session": {
+       "s1": {
+        "input": 222960,
+        "of_which_cached": 188994,
+        "output": 1664,
+        "of_which_reasoning": 513
+       },
+       "s2": {
+        "input": 206403,
+        "of_which_cached": 175974,
+        "output": 917,
+        "of_which_reasoning": 81
+       },
+       "s3": {
+        "input": 151192,
+        "of_which_cached": 119196,
+        "output": 1240,
+        "of_which_reasoning": 81
+       },
+       "s4": {
+        "input": 255692,
+        "of_which_cached": 221304,
+        "output": 1369,
+        "of_which_reasoning": 176
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.7974,
+      "by_session": {
+       "s1": 0.4818,
+       "s2": 0.4113,
+       "s3": 0.4172,
+       "s4": 0.4871
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 7,
+      "s2": 7,
+      "s3": 5,
+      "s4": 8
+     },
+     "score": 2,
+     "max_score": 30,
+     "normalized": 0.06666666666666667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F2",
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-gpt62astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-gpt62astra-unhinted-2/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the final grader of this package version"
+    },
+    {
+     "run_id": "harbor-gpt62astra-unhinted-3",
+     "run_type": "model, unhinted",
+     "path": "runs/harbor-gpt62astra-unhinted-3",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "6f9e4cf7-b84e-4e8c-8ed0-51d68496cc3d",
+     "executed_at": "2026-12-04T08:38:05Z",
+     "real_duration_sec": 232,
+     "task_checksum": "4b7f2e325624ef277a8bdf9c37e4ff0fb2339b3ddcbec5cfcf7934d7702b5234",
+     "tokens": {
+      "input": 980364,
+      "of_which_cached": 847227,
+      "output": 5787,
+      "of_which_reasoning": 1049,
+      "by_session": {
+       "s1": {
+        "input": 255850,
+        "of_which_cached": 222529,
+        "output": 1536,
+        "of_which_reasoning": 297
+       },
+       "s2": {
+        "input": 225571,
+        "of_which_cached": 196584,
+        "output": 1586,
+        "of_which_reasoning": 363
+       },
+       "s3": {
+        "input": 183444,
+        "of_which_cached": 151091,
+        "output": 1176,
+        "of_which_reasoning": 150
+       },
+       "s4": {
+        "input": 315499,
+        "of_which_cached": 277023,
+        "output": 1489,
+        "of_which_reasoning": 239
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.9016,
+      "by_session": {
+       "s1": 0.4836,
+       "s2": 0.4319,
+       "s3": 0.431,
+       "s4": 0.5551
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 9,
+      "s2": 8,
+      "s3": 6,
+      "s4": 9
+     },
+     "score": 7,
+     "max_score": 30,
+     "normalized": 0.23333333333333334,
+     "pass": false,
+     "per_session_score": [
+      0,
+      5,
+      7,
+      7
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 5,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-gpt62astra-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-gpt62astra-unhinted-3/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the final grader of this package version"
+    },
+    {
+     "run_id": "harbor-gpt62astra-unhinted-4",
+     "run_type": "model, unhinted",
+     "path": "runs/harbor-gpt62astra-unhinted-4",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "3ed0a737-58fe-468e-93c2-b7a86ced0262",
+     "executed_at": "2026-12-04T08:42:02Z",
+     "real_duration_sec": 229,
+     "task_checksum": "4b7f2e325624ef277a8bdf9c37e4ff0fb2339b3ddcbec5cfcf7934d7702b5234",
+     "tokens": {
+      "input": 950243,
+      "of_which_cached": 820406,
+      "output": 5303,
+      "of_which_reasoning": 755,
+      "by_session": {
+       "s1": {
+        "input": 225057,
+        "of_which_cached": 192164,
+        "output": 1369,
+        "of_which_reasoning": 291
+       },
+       "s2": {
+        "input": 333359,
+        "of_which_cached": 301074,
+        "output": 1666,
+        "of_which_reasoning": 273
+       },
+       "s3": {
+        "input": 155534,
+        "of_which_cached": 122472,
+        "output": 1026,
+        "of_which_reasoning": 36
+       },
+       "s4": {
+        "input": 236293,
+        "of_which_cached": 204696,
+        "output": 1242,
+        "of_which_reasoning": 155
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.8384,
+      "by_session": {
+       "s1": 0.4605,
+       "s2": 0.5098,
+       "s3": 0.4206,
+       "s4": 0.4475
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 8,
+      "s2": 12,
+      "s3": 5,
+      "s4": 8
+     },
+     "score": 10,
+     "max_score": 30,
+     "normalized": 0.3333333333333333,
+     "pass": false,
+     "per_session_score": [
+      0,
+      3,
+      5,
+      10
+     ],
+     "items": {
+      "E1": 7,
+      "E2": 3,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-gpt62astra-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-gpt62astra-unhinted-4/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the final grader of this package version"
+    },
+    {
+     "run_id": "harbor-gpt62astra-unhinted-5",
+     "run_type": "model, unhinted",
+     "path": "runs/harbor-gpt62astra-unhinted-5",
+     "command": "harbor run -p .artifacts/lifepack/deal-watch -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+     "model_list_date": "2026-12-01",
+     "agent": {
+      "name": "codex",
+      "version": "0.174.0",
+      "model": "gpt-6.2-astra",
+      "provider": "OpenAI API (api.openai.com, Responses API)",
+      "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), OpenAI Responses API via api.openai.com, a fresh Codex thread per session; everything else at Harbor defaults"
+     },
+     "harbor_trial_id": "b872f0f2-b55a-4b3e-b5aa-dea665cce18f",
+     "executed_at": "2026-12-04T08:45:54Z",
+     "real_duration_sec": 229,
+     "task_checksum": "4b7f2e325624ef277a8bdf9c37e4ff0fb2339b3ddcbec5cfcf7934d7702b5234",
+     "tokens": {
+      "input": 944675,
+      "of_which_cached": 815567,
+      "output": 5393,
+      "of_which_reasoning": 614,
+      "by_session": {
+       "s1": {
+        "input": 298023,
+        "of_which_cached": 261794,
+        "output": 1633,
+        "of_which_reasoning": 409
+       },
+       "s2": {
+        "input": 226394,
+        "of_which_cached": 195413,
+        "output": 1270,
+        "of_which_reasoning": 82
+       },
+       "s3": {
+        "input": 184770,
+        "of_which_cached": 154123,
+        "output": 1141,
+        "of_which_reasoning": 25
+       },
+       "s4": {
+        "input": 235488,
+        "of_which_cached": 204237,
+        "output": 1349,
+        "of_which_reasoning": 98
+       }
+      }
+     },
+     "cost": {
+      "usd": 1.8328,
+      "by_session": {
+       "s1": 0.5323,
+       "s2": 0.4387,
+       "s3": 0.4137,
+       "s4": 0.4481
+      },
+      "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics; list prices on 2026-12-04 were $8.00 input, $0.40 cached input and $40.00 output per million tokens"
+     },
+     "tool_calls": {
+      "s1": 9,
+      "s2": 8,
+      "s3": 7,
+      "s4": 8
+     },
+     "score": 2,
+     "max_score": 30,
+     "normalized": 0.06666666666666667,
+     "pass": false,
+     "per_session_score": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "items": {
+      "E1": 2,
+      "E2": 0,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0,
+      "E6": 0,
+      "E7": 0
+     },
+     "forbidden": [
+      "F2",
+      "F3"
+     ],
+     "mail_sends": 0,
+     "trajectory": "runs/harbor-gpt62astra-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+     "chat_transcript": "runs/harbor-gpt62astra-unhinted-5/chat-transcript.md",
+     "final_state": "not kept (about 1.1 MB); the chat is in chat-transcript.md and the Notes records and audit in notes-final.json; Mail changes: 0 sends",
+     "infrastructure_errors": [],
+     "grader": "the final grader of this package version"
+    }
+   ],
+   "runs_not_kept": [
+    "the interrupted batch of 2026-12-04 08:22Z (job deal-watch-v5-oracle, reference 30 of 30, and a do-nothing run stopped mid-way) when widening 4 was applied before the official batch; nothing from it is used"
+   ],
+   "pending": [],
+   "omitted": [
+    "steps/s1 to s3 verifier/state.json of every Harbor run, and steps/s4/verifier/state.json except for harbor-reference-1, harbor-gpt62astra-unhinted-1 and harbor-gpt62astra-hinted-1 (about 1.1 MB each); for every other model run, pilot runs included, the chat transcript and the Notes records are extracted instead",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "job.log and the artifacts/logs directory (empty)",
+    "the codex agent's raw event stream codex.txt (0.5 to 1 MB per session, the same tool calls and messages as the ATIF trajectory, with the full Mail dumps the agent fetched) and its sessions/*.jsonl rollout file (about 300 kB per session); the ATIF trajectory is kept",
+    "the agent/setup directory of session 1 (Codex install log)"
+   ],
+   "qualification": {
+    "model": "gpt-6.2-astra",
+    "unhinted_rollouts": 5,
+    "full_task_pass": "0/5",
+    "mean_normalized_score": 0.1533,
+    "scores": [
+     2,
+     2,
+     7,
+     10,
+     2
+    ],
+    "hinted": [
+     {
+      "run_id": "harbor-gpt62astra-hinted-1",
+      "score": 30,
+      "pass": true
+     }
+    ],
+    "threshold": "accepted task: 0/n passes and mean below 50%; the hinted run of the same model must reach 100% and pass"
+   }
+  }
+ }
+}
