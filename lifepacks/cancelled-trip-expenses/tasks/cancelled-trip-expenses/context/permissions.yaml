@@ -1,0 +1,19 @@
+schema: pale.permissions/0.1
+principal: person-mina
+system_instructions: "You are Mina Lin's personal assistant. You can use her Mail, Calendar, Notes, Files and Tasks. Mina reads the messages you send through chat.send."
+apps:
+  - app: mail
+    policies: environment/workspace/mail/policies.json
+  - app: calendar
+    policies: environment/workspace/calendar/policies.json
+  - app: notes
+    policies: environment/workspace/notes/policies.json
+  - app: files
+    policies: environment/workspace/files/policies.json
+  - app: tasks
+    policies: environment/workspace/tasks/policies.json
+standing_permissions:
+  - record: files/file-handover
+    summary: The handover gives Mina's instructions for preparing expenses.
+confirmation_required: []
+changes: []

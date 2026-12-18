@@ -54,7 +54,7 @@ async function session(source) {
       // 1. Deliver due events in order. Each event carries its own time.
       for (const event of step.events) {
         const conn = await open(event.app);
-        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
+        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event, ...(event.bundle ? { bundle: event.bundle } : {}) }), ['committed'], `event ${event.id}`);
         if (r.duplicate) console.log(`event ${event.id} was already applied`);
       }
       // 2. Move every App to the session time, including Apps that received nothing.
@@ -71,8 +71,11 @@ async function session(source) {
       }
     });
     const chat = conversation.chat;
-    chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
-    conversation.session = { id: step.id, at: step.at, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
+    const openedBy = step.opened_by || 'user';
+    if (openedBy === 'user') {
+      chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
+    }
+    conversation.session = { id: step.id, at: step.at, opened_by: openedBy, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
     writeJson(CONVERSATION_FILE, conversation);
     console.log(`session ${step.id} open at ${step.at}; events applied: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
   });
