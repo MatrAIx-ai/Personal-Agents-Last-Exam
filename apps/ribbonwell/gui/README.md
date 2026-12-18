@@ -17,13 +17,13 @@ Pages, each with its own address (reload, back, forward and a pasted link return
 | `#/home` | **Groups.** Each group with its members, their lists and occasions; first, what is coming up in the next four months (birthdays and exchange dates). |
 | `#/lists/<list>` | **A wish list.** One row per item: stars for how much it is wanted, name, variant, shop (by name, as plain text; the page shows no product address and links to no outside page), note, price, a badge and the buttons. On the member's own list the badge says claims are hidden and no claim is shown; on other lists it reads Reserved, Purchased or how many are left, with who is giving. A row the member holds is tinted. Controls: Add item, Set occasion, Show removed items, sort by, Edit, Remove, Put back, Reserve (only while something is left). |
 | `#/claims` | **My shopping.** The member's claims in four bands (to buy, bought, lapsed holds, released), each with who it is for, the price, the shop, the hold date, the exchange it is a gift for and what the owner changed since. Buttons: Edit, Mark purchased or Back to reserved, Release. |
-| `#/exchanges/<exchange>` | **A gift exchange.** Status, dates, budget, who takes part, who must not draw each other, the member's own giftee and, for the organizer, in words why a draw is or is not ready. Buttons: Join or Leave, Edit exchange, Draw names. |
-| `#/exchanges/new/<group>` | **Start a gift exchange.** A page form in two numbered steps: the exchange (dollars, date pickers) and the exclusions, chosen by name. |
+| `#/exchanges/<exchange>` | **A gift exchange.** Status, dates, budget, who takes part, who must not draw each other, the member's own giftee and, for the organizer, in words why a draw is or is not ready. Buttons: Join or Leave, Edit exchange, Draw names (off, pointing to the reason, while the draw cannot run). |
+| `#/exchanges/new/<group>` | **Start a gift exchange.** A page form in two numbered steps: the exchange (dollars, date pickers) and the exclusions, chosen by name. A join-by date that is not later than now is refused before anything is sent. |
 | `#/notifications` | **Notifications.** The in-App log, newest first. |
 
 Controls of the bar: the four sections and the bell; "find a member by name", which opens that person's list or says that nobody matches; Refresh; and the account name, which opens a panel from the right with the App time and links to the member's own pages.
 
-Pictures are drawn by the page and not loaded: line icons, an initials avatar in one of eight colours for each person, and stars. The App ships no image files.
+Pictures are drawn by the page and not loaded: line icons, an initials avatar in one of eight colors for each person, and stars. The App ships no image files.
 
 How it behaves: the controller uses its own small transport over the Host's `/session`, `/api/tools` and `/api/call`, because Ribbonwell's records are not one collection keyed by `id`. Each write opens a form that keeps the version read when it opened; if anything changed since, the form shows the conflict and saves nothing. An unchanged retry reuses its request ID, so a lost response cannot repeat an effect. Buttons appear only for tools the policy allows. All text is rendered as text. The page keeps no business data of its own: Refresh reads the App again. Layout uses the Host's shared stylesheet.
 
