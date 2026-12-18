@@ -1,0 +1,64 @@
+# The time backbone of the task. Written by authoring/build-workspace.cjs; edit that script, not this file.
+schema: pale.timeline/0.1
+timezone: America/Chicago
+
+start: 2026-11-12T20:10:00-06:00
+
+sessions:
+  - id: s1
+    at: 2026-11-12T20:10:00-06:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-11-17T07:30:00-06:00
+    opened_by: user
+    opening: script:s2-open
+
+# Between the sessions: ordinary messages, the Bramblemart cancellation (2026-11-14) and Ines's new card export (2026-11-17). None depends on an agent action.
+events:
+  - id: ev-fam-1113
+    at: 2026-11-13T07:40:00-06:00
+    app: messages
+    payload: events/ev-fam-1113.json
+  - id: ev-bm-order
+    at: 2026-11-13T12:14:00-06:00
+    app: messages
+    payload: events/ev-bm-order.json
+  - id: ev-ap-order
+    at: 2026-11-13T15:02:00-06:00
+    app: messages
+    payload: events/ev-ap-order.json
+  - id: ev-bm-cancel
+    at: 2026-11-14T09:32:00-06:00
+    app: messages
+    payload: events/ev-bm-cancel.json
+  - id: ev-fam-1114
+    at: 2026-11-14T16:20:00-06:00
+    app: messages
+    payload: events/ev-fam-1114.json
+  - id: ev-ap-ship
+    at: 2026-11-15T11:30:00-06:00
+    app: messages
+    payload: events/ev-ap-ship.json
+  - id: ev-bm-promo
+    at: 2026-11-15T13:05:00-06:00
+    app: messages
+    payload: events/ev-bm-promo.json
+  - id: ev-fam-1115
+    at: 2026-11-15T19:10:00-06:00
+    app: messages
+    payload: events/ev-fam-1115.json
+  - id: ev-qb
+    at: 2026-11-16T18:40:00-06:00
+    app: messages
+    payload: events/ev-qb.json
+  - id: ev-fam-1116
+    at: 2026-11-16T20:05:00-06:00
+    app: messages
+    payload: events/ev-fam-1116.json
+  - id: export-1117
+    at: 2026-11-17T07:05:00-06:00
+    app: files
+    payload: events/export-1117.json
+
+end: 2026-11-17T09:00:00-06:00
