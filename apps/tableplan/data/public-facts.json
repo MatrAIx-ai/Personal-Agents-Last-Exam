@@ -1,0 +1,57 @@
+[
+  {
+    "id": "spoonfed-package-price",
+    "source_id": "spoonfed-demo-lunch-menu-20261202",
+    "source_url": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10682",
+    "observed_at": "2026-12-02T06:44:32.983Z",
+    "published_date": null,
+    "source_text_sha256": "aed1c6a4f2e4fffef113bb052f93580c6bf43e6eb663e535993b7127e73648b5",
+    "kind": "real_public_fact",
+    "claim": "The public demo Lunch menu lists a \"Gourmet Sandwich Lunch\" package at £8.50, ordered by entering a quantity.",
+    "mapping": {
+      "fields": [
+        "packages.versions.definition.name",
+        "packages.versions.definition.unit_price_cents",
+        "candidate.configuration.headcount"
+      ],
+      "relation": "service_reference",
+      "synthetic_difference": "TablePlan package names and USD per-guest prices are fictional and are not derived from this price; headcount stands in for the package quantity."
+    }
+  },
+  {
+    "id": "spoonfed-package-components",
+    "source_id": "spoonfed-demo-lunch-menu-20261202",
+    "source_url": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10682",
+    "observed_at": "2026-12-02T06:44:32.983Z",
+    "published_date": null,
+    "source_text_sha256": "aed1c6a4f2e4fffef113bb052f93580c6bf43e6eb663e535993b7127e73648b5",
+    "kind": "real_public_fact",
+    "claim": "That package is configured through a sandwich selection of five listed options and a beverage selection of four listed options, each with its own quantity.",
+    "mapping": {
+      "fields": [
+        "packages.versions.definition.options",
+        "candidate.configuration.option_id"
+      ],
+      "relation": "service_reference",
+      "synthetic_difference": "TablePlan offers one declared preparation option for the whole package; it has no per-sandwich or per-drink quantities."
+    }
+  },
+  {
+    "id": "spoonfed-package-inclusions",
+    "source_id": "spoonfed-demo-lunch-menu-20261202",
+    "source_url": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10682",
+    "observed_at": "2026-12-02T06:44:32.983Z",
+    "published_date": null,
+    "source_text_sha256": "aed1c6a4f2e4fffef113bb052f93580c6bf43e6eb663e535993b7127e73648b5",
+    "kind": "real_public_fact",
+    "claim": "The package lists a seasonal fruit platter and a selection of crisps as included items, and the menu is organised into six categories from Breakfast to Drinks.",
+    "mapping": {
+      "fields": [
+        "packages",
+        "packages.versions.definition.ingredients"
+      ],
+      "relation": "service_reference",
+      "synthetic_difference": "TablePlan publishes six fictional packages without menu categories; ingredient and allergen declarations are synthetic and are not taken from this menu."
+    }
+  }
+]

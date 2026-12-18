@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {generate}=require('./generate-history.cjs');
+const customer=Number(process.argv[2]),cutoff=process.argv[3],out=process.argv[4];
+if(!Number.isInteger(customer)||customer<1||customer>12||!cutoff||!out)throw Error('Usage: node select-history.cjs CUSTOMER(1..12) FIRST_SESSION_ISO OUTPUT_DIRECTORY');
+const {staged_events,expected_after_events,...seed}=generate(customer,cutoff);
+fs.mkdirSync(out,{recursive:true});
+const write=(name,value)=>{const bytes=JSON.stringify(value,null,2)+'\n';fs.writeFileSync(path.join(out,name),bytes);return {file:name,sha256:crypto.createHash('sha256').update(bytes).digest('hex'),bytes:Buffer.byteLength(bytes)};};
+const request={jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'env.load_seed',arguments:{...seed,policies:require('../fixtures/policies.json'),expected_version:{epoch:1,revision:0},request_id:'coverage-load'}}};
+const request_bytes=Buffer.byteLength(JSON.stringify(request));if(request_bytes>512*1024)throw Error('Oversize load request');
+const files=[write('seed.json',seed),write('infra-events.json',staged_events),write('expected-after-events.json',expected_after_events)];
+write('selection.json',{customer,first_session:cutoff,request_bytes,observations:Object.values(seed.data.observations).flat().length,history_rule:'Only records with represented timestamps strictly before first_session. Future scheduled window times are offer terms, not future occurrence records.',continuation_rule:'Infra events only for orders already known at first_session. Future customer actions and unseen occasions are omitted, not fabricated as merchant events.',files,staged_events:staged_events.length});
+console.log(JSON.stringify({customer,first_session:cutoff,request_bytes,observations:Object.values(seed.data.observations).flat().length,occasions:seed.data.occasions.length,staged_events:staged_events.length}));

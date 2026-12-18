@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "stale-capacity",
+  "description": "Fresh Core version cannot bypass business quote or capacity guards",
+  "seed": "../minimal.json",
+  "binding": "../binding.json",
+  "policies": "../policies.json",
+  "initial_time": "2026-12-02T09:00:00Z",
+  "steps": [
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        }
+      },
+      "save": "draft",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-02T09:00:00Z",
+        "operation": "tableplan.catalog_changed",
+        "payload": {
+          "kind": "capacity_set",
+          "window_id": "lunch-10",
+          "expected_capacity_revision": 1,
+          "capacity_meals": 5
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "expect": "insufficient_capacity",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 4,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        },
+        "occasion_id": "$draft.occasion_id",
+        "candidate_id": "$draft.candidate_id"
+      },
+      "save": "edited",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "expect": "candidate_changed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.list",
+      "args": {},
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "total",
+          "equals": 0
+        }
+      ]
+    }
+  ]
+}

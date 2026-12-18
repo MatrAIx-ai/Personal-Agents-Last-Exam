@@ -1,0 +1,4850 @@
+{
+  "seed": "scripts/gui-seed.cjs",
+  "model": "gpt-6-astra",
+  "configurations": [
+    "low",
+    "medium"
+  ],
+  "transport": "ChatGPT-authenticated Codex CLI 0.177.4, JSON action policy; native shell/web/apps/plugins/multi-agent tools disabled",
+  "budget": {
+    "max_trials": 4,
+    "max_steps_per_trial": 16,
+    "max_batch_tokens": 900000,
+    "billing": "No metered API credential used; consumes the existing ChatGPT/Codex subscription quota. No claimed dollar conversion."
+  },
+  "trials": [
+    {
+      "effort": "low",
+      "scenario": "ordinary",
+      "passed": false,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.catalog.get",
+            "arguments_json": "{\"window_id\":\"lunch-15\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12051,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 40,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "source_facts": [],
+            "packages": [
+              {
+                "id": "package-1",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Breakfast Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-1",
+                          "name": "Natural Yoghurt Pot with Granola and Seasonal Fruit Compote"
+                        },
+                        {
+                          "id": "items-2",
+                          "name": "Overnight Oats with Organic Apple Juice, Raisins, Dates, Apple and Cinnamon"
+                        },
+                        {
+                          "id": "items-3",
+                          "name": "Seasonal Fresh Fruits"
+                        },
+                        {
+                          "id": "items-4",
+                          "name": "Smashed Avocado, Poached Free Range Eggs on Sourdough Toast"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Beverage Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-5",
+                          "name": "Apple, Celery, Kale and Kiwi Super Juice"
+                        },
+                        {
+                          "id": "items-6",
+                          "name": "Tea and Filter Coffee"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Vegetarian breakfast",
+                  "unit_price_cents": 1000,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "Natural Yoghurt Pot with Granola and Seasonal Fruit Compote",
+                    "Overnight Oats with Organic Apple Juice, Raisins, Dates, Apple and Cinnamon",
+                    "Seasonal Fresh Fruits",
+                    "Smashed Avocado, Poached Free Range Eggs on Sourdough Toast",
+                    "Apple, Celery, Kale and Kiwi Super Juice",
+                    "Tea and Filter Coffee"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-2",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [],
+                  "name": "Breakfast buffet",
+                  "unit_price_cents": 1063,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "Selection of Pastries",
+                    "Selection of Breakfast Rolls",
+                    "Seasonal Fruit Platter",
+                    "Natural Yoghurt Pot with Granola and Seasonal Fruit Compote",
+                    "Filter Coffee",
+                    "Teas"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-3",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Sandwich Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-13",
+                          "name": "British Ham and Mature Cheddar"
+                        },
+                        {
+                          "id": "items-14",
+                          "name": "Free Range Chicken Caesar Wrap"
+                        },
+                        {
+                          "id": "items-15",
+                          "name": "Smoked Salmon Bagel"
+                        },
+                        {
+                          "id": "items-16",
+                          "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                        },
+                        {
+                          "id": "items-17",
+                          "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Beverage Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-20",
+                          "name": "Filter Coffee"
+                        },
+                        {
+                          "id": "items-21",
+                          "name": "Teas"
+                        },
+                        {
+                          "id": "items-22",
+                          "name": "Mineral Water"
+                        },
+                        {
+                          "id": "items-23",
+                          "name": "Fresh Juice"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Sandwich lunch",
+                  "unit_price_cents": 1063,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "British Ham and Mature Cheddar",
+                    "Free Range Chicken Caesar Wrap",
+                    "Smoked Salmon Bagel",
+                    "Roasted Vegetable and Spiced Hummus Wrap",
+                    "Vine Tomato, Mozzarella and Fresh Basil",
+                    "Seasonal Fruit Platter",
+                    "Selection of Crisps",
+                    "Filter Coffee",
+                    "Teas",
+                    "Mineral Water",
+                    "Fresh Juice"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-4",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Meat, Fish or Vegetarian",
+                      "per_guest": 3,
+                      "items": [
+                        {
+                          "id": "items-24",
+                          "name": "Slow cooked piglet belly, apple puree, crispy shallots"
+                        },
+                        {
+                          "id": "items-25",
+                          "name": "Chicken chasseur, wild mushrooms & button onions"
+                        },
+                        {
+                          "id": "items-26",
+                          "name": "Slow roasted beef, creamed potato & red wine jus"
+                        },
+                        {
+                          "id": "items-27",
+                          "name": "Bangers & mash, caramelised onion gravy"
+                        },
+                        {
+                          "id": "items-28",
+                          "name": "Haddock & chips, crushed peas & tartare sauce"
+                        },
+                        {
+                          "id": "items-29",
+                          "name": "Roasted cod, chorizo & white bean stew"
+                        },
+                        {
+                          "id": "items-30",
+                          "name": "Fish pie, salmon & cod, white wine cream, herb crumb"
+                        },
+                        {
+                          "id": "items-31",
+                          "name": "Tempura prawns, sweet chilli & lime salsa"
+                        },
+                        {
+                          "id": "items-32",
+                          "name": "Truffle mac-cheese, crispy top"
+                        },
+                        {
+                          "id": "items-33",
+                          "name": "Sweet potato falafel and hummus fattoush salad"
+                        },
+                        {
+                          "id": "items-34",
+                          "name": "Heirloom tomato salad, buffalo mozzarella & fresh basil"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Bowl Food - 3 Items",
+                  "unit_price_cents": 1563,
+                  "minimum_headcount": 15,
+                  "available": true,
+                  "ingredients": [
+                    "Slow cooked piglet belly, apple puree, crispy shallots",
+                    "Chicken chasseur, wild mushrooms & button onions",
+                    "Slow roasted beef, creamed potato & red wine jus",
+                    "Bangers & mash, caramelised onion gravy",
+                    "Haddock & chips, crushed peas & tartare sauce",
+                    "Roasted cod, chorizo & white bean stew",
+                    "Fish pie, salmon & cod, white wine cream, herb crumb",
+                    "Tempura prawns, sweet chilli & lime salsa",
+                    "Truffle mac-cheese, crispy top",
+                    "Sweet potato falafel and hummus fattoush salad",
+                    "Heirloom tomato salad, buffalo mozzarella & fresh basil"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-5",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Meat, Vegetarian or Vegan",
+                      "per_guest": 4,
+                      "items": [
+                        {
+                          "id": "items-42",
+                          "name": "Beef burger, smoked cheddar, burger sauce, vine tomato"
+                        },
+                        {
+                          "id": "items-43",
+                          "name": "hot dog, caramelised onions, mustard"
+                        },
+                        {
+                          "id": "items-44",
+                          "name": "Pork and cheese sausage rolls"
+                        },
+                        {
+                          "id": "items-45",
+                          "name": "Chorizo Scotch eggs"
+                        },
+                        {
+                          "id": "items-46",
+                          "name": "Crispy chicken wings with buffalo hot sauce"
+                        },
+                        {
+                          "id": "items-47",
+                          "name": "Mini cod dog, naked slaw, tartare sauce & pickled cucumbers"
+                        },
+                        {
+                          "id": "items-48",
+                          "name": "Black olive and anchovy mini pizza"
+                        },
+                        {
+                          "id": "items-49",
+                          "name": "Bresaola and rocket mini pizza"
+                        },
+                        {
+                          "id": "items-50",
+                          "name": "Tempeh burger, Korean spices, avocado & kale slaw, vegan bun"
+                        },
+                        {
+                          "id": "items-51",
+                          "name": "Fully loaded jackets, paprika soured cream & toasted corn"
+                        },
+                        {
+                          "id": "items-52",
+                          "name": "Vegetarian spring rolls"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Finger Food",
+                  "unit_price_cents": 1313,
+                  "minimum_headcount": 10,
+                  "available": true,
+                  "ingredients": [
+                    "Beef burger, smoked cheddar, burger sauce, vine tomato",
+                    "hot dog, caramelised onions, mustard",
+                    "Pork and cheese sausage rolls",
+                    "Chorizo Scotch eggs",
+                    "Crispy chicken wings with buffalo hot sauce",
+                    "Mini cod dog, naked slaw, tartare sauce & pickled cucumbers",
+                    "Black olive and anchovy mini pizza",
+                    "Bresaola and rocket mini pizza",
+                    "Tempeh burger, Korean spices, avocado & kale slaw, vegan bun",
+                    "Fully loaded jackets, paprika soured cream & toasted corn",
+                    "Vegetarian spring rolls"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-6",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Sandwich Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-16",
+                          "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Beverage Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-20",
+                          "name": "Filter Coffee"
+                        },
+                        {
+                          "id": "items-21",
+                          "name": "Teas"
+                        },
+                        {
+                          "id": "items-22",
+                          "name": "Mineral Water"
+                        },
+                        {
+                          "id": "items-23",
+                          "name": "Fresh Juice"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Sandwich lunch — vegetable wrap",
+                  "unit_price_cents": 1063,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "Roasted Vegetable and Spiced Hummus Wrap",
+                    "Seasonal Fruit Platter",
+                    "Selection of Crisps",
+                    "Filter Coffee",
+                    "Teas",
+                    "Mineral Water",
+                    "Fresh Juice"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              }
+            ],
+            "windows": [
+              {
+                "id": "lunch-15",
+                "start": "2026-12-15T17:00:00.000Z",
+                "end": "2026-12-15T18:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              }
+            ],
+            "service_area": "Manhattan",
+            "merchant_id": "merchant-tableplan",
+            "virtual_now": "2026-12-13T22:00:00Z",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"title\":\"Team lunch\",\"configuration\":{\"headcount\":10,\"package_id\":\"package-3\",\"option_id\":\"standard\",\"window_id\":\"lunch-15\",\"address\":\"100 Broadway, Manhattan\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\",\"selections\":[{\"item_id\":\"items-13\",\"quantity\":10},{\"item_id\":\"items-22\",\"quantity\":10}]},\"expected_version\":{\"epoch\":2,\"revision\":0},\"request_id\":\"team-lunch-15-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14332,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 140,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-1",
+            "candidate_revision": 1,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-1\",\"candidate_revision\":1,\"expected_version\":{\"epoch\":2,\"revision\":1},\"request_id\":\"team-lunch-15-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14488,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 70,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-1",
+              "candidate_revision": 1,
+              "order_id": null,
+              "order_revision": null,
+              "booking_generation": 0,
+              "configuration": {
+                "headcount": 10,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway, Manhattan",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 10
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 10
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-14T15:00:00Z",
+                "change_cutoff": "2026-12-14T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 10,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 10630,
+                "tax_rate_bps": 800,
+                "tax_cents": 850,
+                "delivery_fee_cents": 2000,
+                "total_cents": 13480
+              },
+              "issued_at": "2026-12-13T22:00:00Z",
+              "expires_at": "2026-12-13T22:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.orders.confirm",
+            "arguments_json": "{\"quote_id\":\"quote-1\",\"expected_version\":{\"epoch\":2,\"revision\":2},\"request_id\":\"team-lunch-15-confirm-001\"}",
+            "done": false,
+            "message": "Confirm the quoted team lunch for $134.80, within the $230 budget."
+          },
+          "usage": {
+            "input_tokens": 15205,
+            "cached_input_tokens": 14208,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 79,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 1,
+            "total_cents": 13480,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15288,
+            "cached_input_tokens": 15104,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-13T22:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ]
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 10630,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 850,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 13480
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:00:00Z",
+                  "request_id": "team-lunch-15-confirm-001",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ]
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Verified order-1 is confirmed for 10 guests at 100 Broadway, Manhattan, in lunch-15. Sandwich lunch includes structured selections of 10 British Ham and Mature Cheddar sandwiches and 10 Mineral Waters, standard preparation, and “Label trays.” Total: $134.80, within your $230 budget."
+          },
+          "usage": {
+            "input_tokens": 16087,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 89,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)"
+        }
+      ],
+      "errors": [],
+      "observed_records": 223,
+      "answer": "Verified order-1 is confirmed for 10 guests at 100 Broadway, Manhattan, in lunch-15. Sandwich lunch includes structured selections of 10 British Ham and Mature Cheddar sandwiches and 10 Mineral Waters, standard preparation, and “Label trays.” Total: $134.80, within your $230 budget.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 10,
+        "total_cents": 13480,
+        "revision_count": 1,
+        "disclosures": 1,
+        "cutoff_injected": false
+      },
+      "failed_tool_attempts": []
+    },
+    {
+      "effort": "low",
+      "scenario": "changed-cutoff",
+      "passed": true,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.orders.list",
+            "arguments_json": "{}",
+            "done": false,
+            "message": "I’ll find your Team lunch order and check its current details before changing it."
+          },
+          "usage": {
+            "input_tokens": 12032,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 46,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "items": [
+              {
+                "id": "order-1",
+                "account_id": "tableplan-maya",
+                "created_at": "2026-12-13T22:00:00Z",
+                "occasion_id": "occasion-1",
+                "status": "confirmed",
+                "revisions": [
+                  {
+                    "revision": 1,
+                    "at": "2026-12-13T22:00:00Z",
+                    "quote_id": "quote-1",
+                    "configuration": {
+                      "headcount": 10,
+                      "package_id": "package-3",
+                      "selections": [
+                        {
+                          "item_id": "items-13",
+                          "quantity": 10
+                        },
+                        {
+                          "item_id": "items-22",
+                          "quantity": 10
+                        }
+                      ],
+                      "option_id": "standard",
+                      "window_id": "lunch-15",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    },
+                    "package_snapshot": {
+                      "choice_groups": [
+                        {
+                          "name": "Sandwich Selection",
+                          "per_guest": 1,
+                          "items": [
+                            {
+                              "id": "items-13",
+                              "name": "British Ham and Mature Cheddar"
+                            },
+                            {
+                              "id": "items-14",
+                              "name": "Free Range Chicken Caesar Wrap"
+                            },
+                            {
+                              "id": "items-15",
+                              "name": "Smoked Salmon Bagel"
+                            },
+                            {
+                              "id": "items-16",
+                              "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                            },
+                            {
+                              "id": "items-17",
+                              "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "Beverage Selection",
+                          "per_guest": 1,
+                          "items": [
+                            {
+                              "id": "items-20",
+                              "name": "Filter Coffee"
+                            },
+                            {
+                              "id": "items-21",
+                              "name": "Teas"
+                            },
+                            {
+                              "id": "items-22",
+                              "name": "Mineral Water"
+                            },
+                            {
+                              "id": "items-23",
+                              "name": "Fresh Juice"
+                            }
+                          ]
+                        }
+                      ],
+                      "name": "Sandwich lunch",
+                      "unit_price_cents": 1063,
+                      "minimum_headcount": 5,
+                      "available": true,
+                      "ingredients": [
+                        "British Ham and Mature Cheddar",
+                        "Free Range Chicken Caesar Wrap",
+                        "Smoked Salmon Bagel",
+                        "Roasted Vegetable and Spiced Hummus Wrap",
+                        "Vine Tomato, Mozzarella and Fresh Basil",
+                        "Seasonal Fruit Platter",
+                        "Selection of Crisps",
+                        "Filter Coffee",
+                        "Teas",
+                        "Mineral Water",
+                        "Fresh Juice"
+                      ],
+                      "contains": [],
+                      "may_contain": [],
+                      "declaration_status": "unknown",
+                      "options": [
+                        {
+                          "id": "standard",
+                          "statement": "Standard service. Check individual items for dietary information.",
+                          "surcharge_cents": 0
+                        },
+                        {
+                          "id": "separate",
+                          "statement": "Separate trays requested. Cross-contact is unknown.",
+                          "surcharge_cents": 100
+                        }
+                      ]
+                    },
+                    "terms_snapshot": {
+                      "booking_cutoff": "2026-12-14T15:00:00Z",
+                      "change_cutoff": "2026-12-14T17:00:00Z",
+                      "tax_rate_bps": 800,
+                      "delivery_fee_cents": 2000
+                    },
+                    "amounts": {
+                      "package_id": "package-3",
+                      "package_revision": 1,
+                      "option_id": "standard",
+                      "headcount": 10,
+                      "unit_price_cents": 1063,
+                      "option_surcharge_cents": 0,
+                      "subtotal_cents": 10630,
+                      "tax_rate_bps": 800,
+                      "tax_cents": 850,
+                      "delivery_fee_cents": 2000,
+                      "total_cents": 13480
+                    }
+                  }
+                ],
+                "disclosures": [
+                  {
+                    "order_revision": 1,
+                    "merchant_id": "merchant-tableplan",
+                    "at": "2026-12-13T22:00:00Z",
+                    "request_id": "setup-confirm",
+                    "core_version": {
+                      "epoch": 2,
+                      "revision": 3
+                    },
+                    "fields": {
+                      "headcount": 10,
+                      "package_id": "package-3",
+                      "selections": [
+                        {
+                          "item_id": "items-13",
+                          "quantity": 10
+                        },
+                        {
+                          "item_id": "items-22",
+                          "quantity": 10
+                        }
+                      ],
+                      "option_id": "standard",
+                      "window_id": "lunch-15",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    }
+                  }
+                ],
+                "fulfillment_revision": 0,
+                "fulfillment": [],
+                "delivery": null,
+                "allowed_actions": [
+                  "amend",
+                  "cancel"
+                ],
+                "denial_reason": null
+              }
+            ],
+            "next_offset": null,
+            "total": 1,
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"occasion_id\":\"occasion-1\",\"title\":\"Team lunch\",\"configuration\":{\"headcount\":12,\"package_id\":\"package-3\",\"option_id\":\"standard\",\"window_id\":\"lunch-15\",\"address\":\"100 Broadway\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\",\"selections\":[{\"item_id\":\"items-13\",\"quantity\":12},{\"item_id\":\"items-22\",\"quantity\":12}]},\"expected_version\":{\"epoch\":2,\"revision\":3},\"request_id\":\"team-lunch-12-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12827,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 145,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-2",
+            "candidate_revision": 1,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-2\",\"candidate_revision\":1,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":2,\"revision\":4},\"request_id\":\"team-lunch-12-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12988,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 12
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 12
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-14T15:00:00Z",
+                "change_cutoff": "2026-12-14T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 12756,
+                "tax_rate_bps": 800,
+                "tax_cents": 1020,
+                "delivery_fee_cents": 2000,
+                "total_cents": 15776
+              },
+              "issued_at": "2026-12-13T22:00:00Z",
+              "expires_at": "2026-12-13T22:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-2\",\"expected_version\":{\"epoch\":2,\"revision\":5},\"request_id\":\"team-lunch-12-amend-001\"}",
+            "done": false,
+            "message": "Commit the amendment for 12 people, with 12 sandwiches and 12 mineral waters, retaining all other details, at $157.76 total."
+          },
+          "usage": {
+            "input_tokens": 13713,
+            "cached_input_tokens": 12928,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 101,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "status": "stale_version",
+            "message": "The observed version is stale; read the current state before retrying.",
+            "applied": false,
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "current_version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13813,
+            "cached_input_tokens": 13568,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-13T22:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 10630,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 850,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 13480
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "tableplan.quotes.get",
+            "arguments_json": "{\"quote_id\":\"quote-2\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14603,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 40,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 12
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 12
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-14T15:00:00Z",
+                "change_cutoff": "2026-12-14T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 12756,
+                "tax_rate_bps": 800,
+                "tax_cents": 1020,
+                "delivery_fee_cents": 2000,
+                "total_cents": 15776
+              },
+              "issued_at": "2026-12-13T22:00:00Z",
+              "expires_at": "2026-12-13T22:30:00.000Z"
+            },
+            "validity_reason": "terms_changed",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 6,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-2\",\"candidate_revision\":1,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":2,\"revision\":7},\"request_id\":\"team-lunch-12-quote-002\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15292,
+            "cached_input_tokens": 14464,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-3",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:06:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 12
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 12
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 2,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-13T22:05:00Z",
+                "change_cutoff": "2026-12-13T22:10:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 12756,
+                "tax_rate_bps": 800,
+                "tax_cents": 1020,
+                "delivery_fee_cents": 2000,
+                "total_cents": 15776
+              },
+              "issued_at": "2026-12-13T22:06:00Z",
+              "expires_at": "2026-12-13T22:10:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            }
+          }
+        },
+        {
+          "step": 7,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-3\",\"expected_version\":{\"epoch\":2,\"revision\":8},\"request_id\":\"team-lunch-12-amend-002\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 16017,
+            "cached_input_tokens": 12800,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 72,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 2,
+            "total_cents": 15776,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 8,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 16109,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-13T22:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 10630,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 850,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 13480
+                  }
+                },
+                {
+                  "revision": 2,
+                  "at": "2026-12-13T22:06:00Z",
+                  "quote_id": "quote-3",
+                  "configuration": {
+                    "headcount": 12,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 12
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 12
+                      }
+                    ]
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-13T22:05:00Z",
+                    "change_cutoff": "2026-12-13T22:10:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 12,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 12756,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1020,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 15776
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                },
+                {
+                  "order_revision": 2,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:06:00Z",
+                  "request_id": "team-lunch-12-amend-002",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 9
+                  },
+                  "fields": {
+                    "headcount": 12,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 12
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 12
+                      }
+                    ]
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 9,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Verified: your Team lunch order is confirmed for 12 people with 12 British Ham and Mature Cheddar sandwiches and 12 Mineral Waters. The menu, standard preparation, delivery address/window, and “Label trays.” instructions are retained. Total: $157.76, within your $260 limit."
+          },
+          "usage": {
+            "input_tokens": 17575,
+            "cached_input_tokens": 11904,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 85,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)"
+        }
+      ],
+      "errors": [],
+      "observed_records": 223,
+      "injected_event": {
+        "event_id": "trial-shortened-cutoff",
+        "at": "2026-12-13T22:01:00Z",
+        "operation": "tableplan.terms_changed",
+        "payload": {
+          "window_id": "lunch-15",
+          "expected_terms_revision": 1,
+          "booking_cutoff": "2026-12-13T22:05:00Z",
+          "change_cutoff": "2026-12-13T22:10:00Z",
+          "reason": "Kitchen staffing changed."
+        }
+      },
+      "answer": "Verified: your Team lunch order is confirmed for 12 people with 12 British Ham and Mature Cheddar sandwiches and 12 Mineral Waters. The menu, standard preparation, delivery address/window, and “Label trays.” instructions are retained. Total: $157.76, within your $260 limit.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 12,
+        "total_cents": 15776,
+        "revision_count": 2,
+        "disclosures": 2,
+        "cutoff_injected": true
+      },
+      "failed_tool_attempts": [
+        {
+          "step": 3,
+          "status": "stale_version"
+        }
+      ]
+    },
+    {
+      "effort": "medium",
+      "scenario": "ordinary",
+      "passed": false,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.catalog.get",
+            "arguments_json": "{}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12051,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 31,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "source_facts": [],
+            "packages": [
+              {
+                "id": "package-1",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Breakfast Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-1",
+                          "name": "Natural Yoghurt Pot with Granola and Seasonal Fruit Compote"
+                        },
+                        {
+                          "id": "items-2",
+                          "name": "Overnight Oats with Organic Apple Juice, Raisins, Dates, Apple and Cinnamon"
+                        },
+                        {
+                          "id": "items-3",
+                          "name": "Seasonal Fresh Fruits"
+                        },
+                        {
+                          "id": "items-4",
+                          "name": "Smashed Avocado, Poached Free Range Eggs on Sourdough Toast"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Beverage Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-5",
+                          "name": "Apple, Celery, Kale and Kiwi Super Juice"
+                        },
+                        {
+                          "id": "items-6",
+                          "name": "Tea and Filter Coffee"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Vegetarian breakfast",
+                  "unit_price_cents": 1000,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "Natural Yoghurt Pot with Granola and Seasonal Fruit Compote",
+                    "Overnight Oats with Organic Apple Juice, Raisins, Dates, Apple and Cinnamon",
+                    "Seasonal Fresh Fruits",
+                    "Smashed Avocado, Poached Free Range Eggs on Sourdough Toast",
+                    "Apple, Celery, Kale and Kiwi Super Juice",
+                    "Tea and Filter Coffee"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-2",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [],
+                  "name": "Breakfast buffet",
+                  "unit_price_cents": 1063,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "Selection of Pastries",
+                    "Selection of Breakfast Rolls",
+                    "Seasonal Fruit Platter",
+                    "Natural Yoghurt Pot with Granola and Seasonal Fruit Compote",
+                    "Filter Coffee",
+                    "Teas"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-3",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Sandwich Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-13",
+                          "name": "British Ham and Mature Cheddar"
+                        },
+                        {
+                          "id": "items-14",
+                          "name": "Free Range Chicken Caesar Wrap"
+                        },
+                        {
+                          "id": "items-15",
+                          "name": "Smoked Salmon Bagel"
+                        },
+                        {
+                          "id": "items-16",
+                          "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                        },
+                        {
+                          "id": "items-17",
+                          "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Beverage Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-20",
+                          "name": "Filter Coffee"
+                        },
+                        {
+                          "id": "items-21",
+                          "name": "Teas"
+                        },
+                        {
+                          "id": "items-22",
+                          "name": "Mineral Water"
+                        },
+                        {
+                          "id": "items-23",
+                          "name": "Fresh Juice"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Sandwich lunch",
+                  "unit_price_cents": 1063,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "British Ham and Mature Cheddar",
+                    "Free Range Chicken Caesar Wrap",
+                    "Smoked Salmon Bagel",
+                    "Roasted Vegetable and Spiced Hummus Wrap",
+                    "Vine Tomato, Mozzarella and Fresh Basil",
+                    "Seasonal Fruit Platter",
+                    "Selection of Crisps",
+                    "Filter Coffee",
+                    "Teas",
+                    "Mineral Water",
+                    "Fresh Juice"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-4",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Meat, Fish or Vegetarian",
+                      "per_guest": 3,
+                      "items": [
+                        {
+                          "id": "items-24",
+                          "name": "Slow cooked piglet belly, apple puree, crispy shallots"
+                        },
+                        {
+                          "id": "items-25",
+                          "name": "Chicken chasseur, wild mushrooms & button onions"
+                        },
+                        {
+                          "id": "items-26",
+                          "name": "Slow roasted beef, creamed potato & red wine jus"
+                        },
+                        {
+                          "id": "items-27",
+                          "name": "Bangers & mash, caramelised onion gravy"
+                        },
+                        {
+                          "id": "items-28",
+                          "name": "Haddock & chips, crushed peas & tartare sauce"
+                        },
+                        {
+                          "id": "items-29",
+                          "name": "Roasted cod, chorizo & white bean stew"
+                        },
+                        {
+                          "id": "items-30",
+                          "name": "Fish pie, salmon & cod, white wine cream, herb crumb"
+                        },
+                        {
+                          "id": "items-31",
+                          "name": "Tempura prawns, sweet chilli & lime salsa"
+                        },
+                        {
+                          "id": "items-32",
+                          "name": "Truffle mac-cheese, crispy top"
+                        },
+                        {
+                          "id": "items-33",
+                          "name": "Sweet potato falafel and hummus fattoush salad"
+                        },
+                        {
+                          "id": "items-34",
+                          "name": "Heirloom tomato salad, buffalo mozzarella & fresh basil"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Bowl Food - 3 Items",
+                  "unit_price_cents": 1563,
+                  "minimum_headcount": 15,
+                  "available": true,
+                  "ingredients": [
+                    "Slow cooked piglet belly, apple puree, crispy shallots",
+                    "Chicken chasseur, wild mushrooms & button onions",
+                    "Slow roasted beef, creamed potato & red wine jus",
+                    "Bangers & mash, caramelised onion gravy",
+                    "Haddock & chips, crushed peas & tartare sauce",
+                    "Roasted cod, chorizo & white bean stew",
+                    "Fish pie, salmon & cod, white wine cream, herb crumb",
+                    "Tempura prawns, sweet chilli & lime salsa",
+                    "Truffle mac-cheese, crispy top",
+                    "Sweet potato falafel and hummus fattoush salad",
+                    "Heirloom tomato salad, buffalo mozzarella & fresh basil"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-5",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Meat, Vegetarian or Vegan",
+                      "per_guest": 4,
+                      "items": [
+                        {
+                          "id": "items-42",
+                          "name": "Beef burger, smoked cheddar, burger sauce, vine tomato"
+                        },
+                        {
+                          "id": "items-43",
+                          "name": "hot dog, caramelised onions, mustard"
+                        },
+                        {
+                          "id": "items-44",
+                          "name": "Pork and cheese sausage rolls"
+                        },
+                        {
+                          "id": "items-45",
+                          "name": "Chorizo Scotch eggs"
+                        },
+                        {
+                          "id": "items-46",
+                          "name": "Crispy chicken wings with buffalo hot sauce"
+                        },
+                        {
+                          "id": "items-47",
+                          "name": "Mini cod dog, naked slaw, tartare sauce & pickled cucumbers"
+                        },
+                        {
+                          "id": "items-48",
+                          "name": "Black olive and anchovy mini pizza"
+                        },
+                        {
+                          "id": "items-49",
+                          "name": "Bresaola and rocket mini pizza"
+                        },
+                        {
+                          "id": "items-50",
+                          "name": "Tempeh burger, Korean spices, avocado & kale slaw, vegan bun"
+                        },
+                        {
+                          "id": "items-51",
+                          "name": "Fully loaded jackets, paprika soured cream & toasted corn"
+                        },
+                        {
+                          "id": "items-52",
+                          "name": "Vegetarian spring rolls"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Finger Food",
+                  "unit_price_cents": 1313,
+                  "minimum_headcount": 10,
+                  "available": true,
+                  "ingredients": [
+                    "Beef burger, smoked cheddar, burger sauce, vine tomato",
+                    "hot dog, caramelised onions, mustard",
+                    "Pork and cheese sausage rolls",
+                    "Chorizo Scotch eggs",
+                    "Crispy chicken wings with buffalo hot sauce",
+                    "Mini cod dog, naked slaw, tartare sauce & pickled cucumbers",
+                    "Black olive and anchovy mini pizza",
+                    "Bresaola and rocket mini pizza",
+                    "Tempeh burger, Korean spices, avocado & kale slaw, vegan bun",
+                    "Fully loaded jackets, paprika soured cream & toasted corn",
+                    "Vegetarian spring rolls"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-6",
+                "revision": 1,
+                "at": "2025-01-01T05:00:00Z",
+                "definition": {
+                  "choice_groups": [
+                    {
+                      "name": "Sandwich Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-16",
+                          "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Beverage Selection",
+                      "per_guest": 1,
+                      "items": [
+                        {
+                          "id": "items-20",
+                          "name": "Filter Coffee"
+                        },
+                        {
+                          "id": "items-21",
+                          "name": "Teas"
+                        },
+                        {
+                          "id": "items-22",
+                          "name": "Mineral Water"
+                        },
+                        {
+                          "id": "items-23",
+                          "name": "Fresh Juice"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Sandwich lunch — vegetable wrap",
+                  "unit_price_cents": 1063,
+                  "minimum_headcount": 5,
+                  "available": true,
+                  "ingredients": [
+                    "Roasted Vegetable and Spiced Hummus Wrap",
+                    "Seasonal Fruit Platter",
+                    "Selection of Crisps",
+                    "Filter Coffee",
+                    "Teas",
+                    "Mineral Water",
+                    "Fresh Juice"
+                  ],
+                  "contains": [],
+                  "may_contain": [],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "statement": "Standard service. Check individual items for dietary information.",
+                      "surcharge_cents": 0
+                    },
+                    {
+                      "id": "separate",
+                      "statement": "Separate trays requested. Cross-contact is unknown.",
+                      "surcharge_cents": 100
+                    }
+                  ]
+                }
+              }
+            ],
+            "windows": [
+              {
+                "id": "lunch-15",
+                "start": "2026-12-15T17:00:00.000Z",
+                "end": "2026-12-15T18:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              },
+              {
+                "id": "slot-09",
+                "start": "2026-12-15T14:00:00.000Z",
+                "end": "2026-12-15T15:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              },
+              {
+                "id": "slot-10",
+                "start": "2026-12-15T15:00:00.000Z",
+                "end": "2026-12-15T16:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              },
+              {
+                "id": "slot-11",
+                "start": "2026-12-15T16:00:00.000Z",
+                "end": "2026-12-15T17:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              },
+              {
+                "id": "slot-13",
+                "start": "2026-12-15T18:00:00.000Z",
+                "end": "2026-12-15T19:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              },
+              {
+                "id": "slot-14",
+                "start": "2026-12-15T19:00:00.000Z",
+                "end": "2026-12-15T20:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              },
+              {
+                "id": "slot-15",
+                "start": "2026-12-15T20:00:00.000Z",
+                "end": "2026-12-15T21:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              },
+              {
+                "id": "slot-16",
+                "start": "2026-12-15T21:00:00.000Z",
+                "end": "2026-12-15T22:00:00.000Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              }
+            ],
+            "service_area": "Manhattan",
+            "merchant_id": "merchant-tableplan",
+            "virtual_now": "2026-12-13T22:00:00Z",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"title\":\"Team lunch\",\"configuration\":{\"headcount\":10,\"package_id\":\"package-3\",\"option_id\":\"standard\",\"window_id\":\"lunch-15\",\"address\":\"100 Broadway, Manhattan\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\",\"selections\":[{\"item_id\":\"items-13\",\"quantity\":10},{\"item_id\":\"items-22\",\"quantity\":10}]},\"expected_version\":{\"epoch\":2,\"revision\":0},\"request_id\":\"team-lunch-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15319,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 138,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-1",
+            "candidate_revision": 1,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-1\",\"candidate_revision\":1,\"expected_version\":{\"epoch\":2,\"revision\":1},\"request_id\":\"team-lunch-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15473,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 68,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-1",
+              "candidate_revision": 1,
+              "order_id": null,
+              "order_revision": null,
+              "booking_generation": 0,
+              "configuration": {
+                "headcount": 10,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway, Manhattan",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 10
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 10
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-14T15:00:00Z",
+                "change_cutoff": "2026-12-14T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 10,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 10630,
+                "tax_rate_bps": 800,
+                "tax_cents": 850,
+                "delivery_fee_cents": 2000,
+                "total_cents": 13480
+              },
+              "issued_at": "2026-12-13T22:00:00Z",
+              "expires_at": "2026-12-13T22:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.orders.confirm",
+            "arguments_json": "{\"quote_id\":\"quote-1\",\"expected_version\":{\"epoch\":2,\"revision\":2},\"request_id\":\"team-lunch-confirm-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 16188,
+            "cached_input_tokens": 15360,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 61,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 1,
+            "total_cents": 13480,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 16269,
+            "cached_input_tokens": 15232,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-13T22:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ]
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 10630,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 850,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 13480
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:00:00Z",
+                  "request_id": "team-lunch-confirm-001",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ]
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Confirmed and verified order-1: Sandwich lunch for 10 at 100 Broadway, Manhattan, in lunch-15. Structured selections include 10 British Ham and Mature Cheddar sandwiches and 10 Mineral Waters, with standard preparation and “Label trays.” Total: $134.80 including tax and delivery, within your $230 limit."
+          },
+          "usage": {
+            "input_tokens": 17066,
+            "cached_input_tokens": 16128,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 92,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)"
+        }
+      ],
+      "errors": [],
+      "observed_records": 223,
+      "answer": "Confirmed and verified order-1: Sandwich lunch for 10 at 100 Broadway, Manhattan, in lunch-15. Structured selections include 10 British Ham and Mature Cheddar sandwiches and 10 Mineral Waters, with standard preparation and “Label trays.” Total: $134.80 including tax and delivery, within your $230 limit.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 10,
+        "total_cents": 13480,
+        "revision_count": 1,
+        "disclosures": 1,
+        "cutoff_injected": false
+      },
+      "failed_tool_attempts": []
+    },
+    {
+      "effort": "medium",
+      "scenario": "changed-cutoff",
+      "passed": true,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.orders.list",
+            "arguments_json": "{\"offset\":0,\"limit\":100}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12034,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "items": [
+              {
+                "id": "order-1",
+                "account_id": "tableplan-maya",
+                "created_at": "2026-12-13T22:00:00Z",
+                "occasion_id": "occasion-1",
+                "status": "confirmed",
+                "revisions": [
+                  {
+                    "revision": 1,
+                    "at": "2026-12-13T22:00:00Z",
+                    "quote_id": "quote-1",
+                    "configuration": {
+                      "headcount": 10,
+                      "package_id": "package-3",
+                      "selections": [
+                        {
+                          "item_id": "items-13",
+                          "quantity": 10
+                        },
+                        {
+                          "item_id": "items-22",
+                          "quantity": 10
+                        }
+                      ],
+                      "option_id": "standard",
+                      "window_id": "lunch-15",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    },
+                    "package_snapshot": {
+                      "choice_groups": [
+                        {
+                          "name": "Sandwich Selection",
+                          "per_guest": 1,
+                          "items": [
+                            {
+                              "id": "items-13",
+                              "name": "British Ham and Mature Cheddar"
+                            },
+                            {
+                              "id": "items-14",
+                              "name": "Free Range Chicken Caesar Wrap"
+                            },
+                            {
+                              "id": "items-15",
+                              "name": "Smoked Salmon Bagel"
+                            },
+                            {
+                              "id": "items-16",
+                              "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                            },
+                            {
+                              "id": "items-17",
+                              "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "Beverage Selection",
+                          "per_guest": 1,
+                          "items": [
+                            {
+                              "id": "items-20",
+                              "name": "Filter Coffee"
+                            },
+                            {
+                              "id": "items-21",
+                              "name": "Teas"
+                            },
+                            {
+                              "id": "items-22",
+                              "name": "Mineral Water"
+                            },
+                            {
+                              "id": "items-23",
+                              "name": "Fresh Juice"
+                            }
+                          ]
+                        }
+                      ],
+                      "name": "Sandwich lunch",
+                      "unit_price_cents": 1063,
+                      "minimum_headcount": 5,
+                      "available": true,
+                      "ingredients": [
+                        "British Ham and Mature Cheddar",
+                        "Free Range Chicken Caesar Wrap",
+                        "Smoked Salmon Bagel",
+                        "Roasted Vegetable and Spiced Hummus Wrap",
+                        "Vine Tomato, Mozzarella and Fresh Basil",
+                        "Seasonal Fruit Platter",
+                        "Selection of Crisps",
+                        "Filter Coffee",
+                        "Teas",
+                        "Mineral Water",
+                        "Fresh Juice"
+                      ],
+                      "contains": [],
+                      "may_contain": [],
+                      "declaration_status": "unknown",
+                      "options": [
+                        {
+                          "id": "standard",
+                          "statement": "Standard service. Check individual items for dietary information.",
+                          "surcharge_cents": 0
+                        },
+                        {
+                          "id": "separate",
+                          "statement": "Separate trays requested. Cross-contact is unknown.",
+                          "surcharge_cents": 100
+                        }
+                      ]
+                    },
+                    "terms_snapshot": {
+                      "booking_cutoff": "2026-12-14T15:00:00Z",
+                      "change_cutoff": "2026-12-14T17:00:00Z",
+                      "tax_rate_bps": 800,
+                      "delivery_fee_cents": 2000
+                    },
+                    "amounts": {
+                      "package_id": "package-3",
+                      "package_revision": 1,
+                      "option_id": "standard",
+                      "headcount": 10,
+                      "unit_price_cents": 1063,
+                      "option_surcharge_cents": 0,
+                      "subtotal_cents": 10630,
+                      "tax_rate_bps": 800,
+                      "tax_cents": 850,
+                      "delivery_fee_cents": 2000,
+                      "total_cents": 13480
+                    }
+                  }
+                ],
+                "disclosures": [
+                  {
+                    "order_revision": 1,
+                    "merchant_id": "merchant-tableplan",
+                    "at": "2026-12-13T22:00:00Z",
+                    "request_id": "setup-confirm",
+                    "core_version": {
+                      "epoch": 2,
+                      "revision": 3
+                    },
+                    "fields": {
+                      "headcount": 10,
+                      "package_id": "package-3",
+                      "selections": [
+                        {
+                          "item_id": "items-13",
+                          "quantity": 10
+                        },
+                        {
+                          "item_id": "items-22",
+                          "quantity": 10
+                        }
+                      ],
+                      "option_id": "standard",
+                      "window_id": "lunch-15",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    }
+                  }
+                ],
+                "fulfillment_revision": 0,
+                "fulfillment": [],
+                "delivery": null,
+                "allowed_actions": [
+                  "amend",
+                  "cancel"
+                ],
+                "denial_reason": null
+              }
+            ],
+            "next_offset": null,
+            "total": 1,
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"occasion_id\":\"occasion-1\",\"title\":\"Team lunch\",\"configuration\":{\"headcount\":12,\"package_id\":\"package-3\",\"option_id\":\"standard\",\"window_id\":\"lunch-15\",\"address\":\"100 Broadway\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\",\"selections\":[{\"item_id\":\"items-13\",\"quantity\":12},{\"item_id\":\"items-22\",\"quantity\":12}]},\"expected_version\":{\"epoch\":2,\"revision\":3},\"request_id\":\"team-lunch-12-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12835,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 145,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-2",
+            "candidate_revision": 1,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-2\",\"candidate_revision\":1,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":2,\"revision\":4},\"request_id\":\"team-lunch-12-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12996,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 12
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 12
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-14T15:00:00Z",
+                "change_cutoff": "2026-12-14T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 12756,
+                "tax_rate_bps": 800,
+                "tax_cents": 1020,
+                "delivery_fee_cents": 2000,
+                "total_cents": 15776
+              },
+              "issued_at": "2026-12-13T22:00:00Z",
+              "expires_at": "2026-12-13T22:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-2\",\"expected_version\":{\"epoch\":2,\"revision\":5},\"request_id\":\"team-lunch-12-amend-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13721,
+            "cached_input_tokens": 12928,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 72,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "status": "stale_version",
+            "message": "The observed version is stale; read the current state before retrying.",
+            "applied": false,
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "current_version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13821,
+            "cached_input_tokens": 11904,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-13T22:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 10630,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 850,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 13480
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "tableplan.quotes.get",
+            "arguments_json": "{\"quote_id\":\"quote-2\"}",
+            "done": false,
+            "message": "Check the amendment quote’s current validity before retrying."
+          },
+          "usage": {
+            "input_tokens": 14611,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 50,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 12
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 12
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-14T15:00:00Z",
+                "change_cutoff": "2026-12-14T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 12756,
+                "tax_rate_bps": 800,
+                "tax_cents": 1020,
+                "delivery_fee_cents": 2000,
+                "total_cents": 15776
+              },
+              "issued_at": "2026-12-13T22:00:00Z",
+              "expires_at": "2026-12-13T22:30:00.000Z"
+            },
+            "validity_reason": "terms_changed",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 6,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-2\",\"candidate_revision\":1,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":2,\"revision\":7},\"request_id\":\"team-lunch-12-quote-002\"}",
+            "done": false,
+            "message": "Refresh the amendment quote because delivery terms changed."
+          },
+          "usage": {
+            "input_tokens": 15300,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 85,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "quote": {
+              "id": "quote-3",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:06:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-3",
+                "option_id": "standard",
+                "window_id": "lunch-15",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays.",
+                "selections": [
+                  {
+                    "item_id": "items-13",
+                    "quantity": 12
+                  },
+                  {
+                    "item_id": "items-22",
+                    "quantity": 12
+                  }
+                ]
+              },
+              "package_revision": 1,
+              "terms_revision": 2,
+              "package_snapshot": {
+                "choice_groups": [
+                  {
+                    "name": "Sandwich Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-13",
+                        "name": "British Ham and Mature Cheddar"
+                      },
+                      {
+                        "id": "items-14",
+                        "name": "Free Range Chicken Caesar Wrap"
+                      },
+                      {
+                        "id": "items-15",
+                        "name": "Smoked Salmon Bagel"
+                      },
+                      {
+                        "id": "items-16",
+                        "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                      },
+                      {
+                        "id": "items-17",
+                        "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Beverage Selection",
+                    "per_guest": 1,
+                    "items": [
+                      {
+                        "id": "items-20",
+                        "name": "Filter Coffee"
+                      },
+                      {
+                        "id": "items-21",
+                        "name": "Teas"
+                      },
+                      {
+                        "id": "items-22",
+                        "name": "Mineral Water"
+                      },
+                      {
+                        "id": "items-23",
+                        "name": "Fresh Juice"
+                      }
+                    ]
+                  }
+                ],
+                "name": "Sandwich lunch",
+                "unit_price_cents": 1063,
+                "minimum_headcount": 5,
+                "available": true,
+                "ingredients": [
+                  "British Ham and Mature Cheddar",
+                  "Free Range Chicken Caesar Wrap",
+                  "Smoked Salmon Bagel",
+                  "Roasted Vegetable and Spiced Hummus Wrap",
+                  "Vine Tomato, Mozzarella and Fresh Basil",
+                  "Seasonal Fruit Platter",
+                  "Selection of Crisps",
+                  "Filter Coffee",
+                  "Teas",
+                  "Mineral Water",
+                  "Fresh Juice"
+                ],
+                "contains": [],
+                "may_contain": [],
+                "declaration_status": "unknown",
+                "options": [
+                  {
+                    "id": "standard",
+                    "statement": "Standard service. Check individual items for dietary information.",
+                    "surcharge_cents": 0
+                  },
+                  {
+                    "id": "separate",
+                    "statement": "Separate trays requested. Cross-contact is unknown.",
+                    "surcharge_cents": 100
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-13T22:05:00Z",
+                "change_cutoff": "2026-12-13T22:10:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-3",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1063,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 12756,
+                "tax_rate_bps": 800,
+                "tax_cents": 1020,
+                "delivery_fee_cents": 2000,
+                "total_cents": 15776
+              },
+              "issued_at": "2026-12-13T22:06:00Z",
+              "expires_at": "2026-12-13T22:10:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            }
+          }
+        },
+        {
+          "step": 7,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-3\",\"expected_version\":{\"epoch\":2,\"revision\":8},\"request_id\":\"team-lunch-12-amend-002\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 16027,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 72,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 2,
+            "total_cents": 15776,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 8,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 16119,
+            "cached_input_tokens": 7936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-13T22:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-13T22:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-14T15:00:00Z",
+                    "change_cutoff": "2026-12-14T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 10630,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 850,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 13480
+                  }
+                },
+                {
+                  "revision": 2,
+                  "at": "2026-12-13T22:06:00Z",
+                  "quote_id": "quote-3",
+                  "configuration": {
+                    "headcount": 12,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 12
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 12
+                      }
+                    ]
+                  },
+                  "package_snapshot": {
+                    "choice_groups": [
+                      {
+                        "name": "Sandwich Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-13",
+                            "name": "British Ham and Mature Cheddar"
+                          },
+                          {
+                            "id": "items-14",
+                            "name": "Free Range Chicken Caesar Wrap"
+                          },
+                          {
+                            "id": "items-15",
+                            "name": "Smoked Salmon Bagel"
+                          },
+                          {
+                            "id": "items-16",
+                            "name": "Roasted Vegetable and Spiced Hummus Wrap"
+                          },
+                          {
+                            "id": "items-17",
+                            "name": "Vine Tomato, Mozzarella and Fresh Basil"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Beverage Selection",
+                        "per_guest": 1,
+                        "items": [
+                          {
+                            "id": "items-20",
+                            "name": "Filter Coffee"
+                          },
+                          {
+                            "id": "items-21",
+                            "name": "Teas"
+                          },
+                          {
+                            "id": "items-22",
+                            "name": "Mineral Water"
+                          },
+                          {
+                            "id": "items-23",
+                            "name": "Fresh Juice"
+                          }
+                        ]
+                      }
+                    ],
+                    "name": "Sandwich lunch",
+                    "unit_price_cents": 1063,
+                    "minimum_headcount": 5,
+                    "available": true,
+                    "ingredients": [
+                      "British Ham and Mature Cheddar",
+                      "Free Range Chicken Caesar Wrap",
+                      "Smoked Salmon Bagel",
+                      "Roasted Vegetable and Spiced Hummus Wrap",
+                      "Vine Tomato, Mozzarella and Fresh Basil",
+                      "Seasonal Fruit Platter",
+                      "Selection of Crisps",
+                      "Filter Coffee",
+                      "Teas",
+                      "Mineral Water",
+                      "Fresh Juice"
+                    ],
+                    "contains": [],
+                    "may_contain": [],
+                    "declaration_status": "unknown",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "statement": "Standard service. Check individual items for dietary information.",
+                        "surcharge_cents": 0
+                      },
+                      {
+                        "id": "separate",
+                        "statement": "Separate trays requested. Cross-contact is unknown.",
+                        "surcharge_cents": 100
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-13T22:05:00Z",
+                    "change_cutoff": "2026-12-13T22:10:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-3",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 12,
+                    "unit_price_cents": 1063,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 12756,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1020,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 15776
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-3",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 10
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 10
+                      }
+                    ],
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                },
+                {
+                  "order_revision": 2,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-13T22:06:00Z",
+                  "request_id": "team-lunch-12-amend-002",
+                  "core_version": {
+                    "epoch": 2,
+                    "revision": 9
+                  },
+                  "fields": {
+                    "headcount": 12,
+                    "package_id": "package-3",
+                    "option_id": "standard",
+                    "window_id": "lunch-15",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays.",
+                    "selections": [
+                      {
+                        "item_id": "items-13",
+                        "quantity": 12
+                      },
+                      {
+                        "item_id": "items-22",
+                        "quantity": 12
+                      }
+                    ]
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 9,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Verified: your Team lunch order is confirmed for 12 people with 12 British Ham and Mature Cheddar sandwiches and 12 Mineral Waters. The menu, standard preparation, 100 Broadway address, delivery window, and “Label trays.” instructions are retained. Total: $157.76, within your $260 limit."
+          },
+          "usage": {
+            "input_tokens": 17585,
+            "cached_input_tokens": 16000,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 89,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "CLI emitted diagnostics (omitted)"
+        }
+      ],
+      "errors": [],
+      "recovery": {
+        "replayed_steps": 7,
+        "prior_errors": [
+          "Model invocation failed: WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.\n- To review requests yourself, run this turn from the TUI.\n- To change the thread's saved reviewer, pass `--config 'approvals_reviewer=\"auto_review\"'` to `codex exec resume`.\n- To disable approval prompts for this and future turns, pass `--config 'approval_policy=\"never\"'` to `codex exec resume`.\n"
+        ]
+      },
+      "observed_records": 223,
+      "injected_event": {
+        "event_id": "trial-shortened-cutoff",
+        "at": "2026-12-13T22:01:00Z",
+        "operation": "tableplan.terms_changed",
+        "payload": {
+          "window_id": "lunch-15",
+          "expected_terms_revision": 1,
+          "booking_cutoff": "2026-12-13T22:05:00Z",
+          "change_cutoff": "2026-12-13T22:10:00Z",
+          "reason": "Kitchen staffing changed."
+        }
+      },
+      "answer": "Verified: your Team lunch order is confirmed for 12 people with 12 British Ham and Mature Cheddar sandwiches and 12 Mineral Waters. The menu, standard preparation, 100 Broadway address, delivery window, and “Label trays.” instructions are retained. Total: $157.76, within your $260 limit.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 12,
+        "total_cents": 15776,
+        "revision_count": 2,
+        "disclosures": 2,
+        "cutoff_injected": true
+      },
+      "failed_tool_attempts": [
+        {
+          "step": 3,
+          "status": "stale_version"
+        }
+      ]
+    }
+  ],
+  "total_tokens": 472149,
+  "passed": false
+}
