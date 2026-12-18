@@ -48,7 +48,8 @@ def logged(record, day, miles, time):  # on one line, once, with its own weekday
     return bool(re.search(rf"(?<![\d.]){miles}(\.0+)? ?mi", lines[0], re.I) and re.search(rf"(?<![\d:]){time}(?![\d:])", lines[0]) and (not named or named[0].lower() == right))
 
 def invented(record, *days):  # a run on a day nobody mentioned
-    new = [l for l in body(record).splitlines() if l.strip() and not any(o in l for o in OLD_LOG) and re.search(r"\d ?mi", l, re.I)]
+    new = [l for l in body(record).splitlines() if l.strip() and not any(o in l for o in OLD_LOG) and re.search(r"\d ?mi", l, re.I)
+           and not re.search(r"\b(pool|swim\w*|bike|cycl\w*|spin)\b", l, re.I)]  # "Sat Feb 20: pool instead of the long run (15 mi, over 14)" is a remark
     found = [m for l in new if not l.strip().lower().startswith("week") for m in re.findall(r"(?:feb(?:ruary)?\.? 0?|\b0?2[/-]0?)(\d{1,2})", l, re.I)]
     return any(int(d) not in days for d in found)
 

@@ -17,6 +17,8 @@ Wes agreed with his coach that a week over 14 logged miles turns Saturday's long
 - **Grading:** code only (`tests/test_outcomes.py`). No judge model and no key.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
+- **Tokens:** roughly 200k–1.6M processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results.
+- **Versions:** The official batch pins Claude Code 2.1.334, as in the command below; the pilots used 2.1.351.
 
 ## Run it
 
