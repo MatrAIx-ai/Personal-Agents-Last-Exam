@@ -223,9 +223,7 @@ FAIL
 - exceptions: no local collection statistics in the manifest
 - reviews: no collection date for its sources in dataset.json
 - reviews: no local collection statistics in the manifest
-- providers: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-0015, prv-0183)
-- locations: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. loc-0199)
 
 ## Result, read by tools/real-data.cjs
 
-check_real_data: FAIL on 2 other checks besides the 5 published kinds not collected: providers: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-0015, prv-0183); locations: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. loc-0199). Carriers, plans, templates, exceptions and reviews are published by Zocdoc and declared public, but no records of these kinds were collected; keeping them synthetic is proposed in PR comment https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360 on 2026-12-18; reviewer has not answered. Their ten failures above (no collection date, no local collection statistics) are expected; any other failure is not.
+check_real_data: FAIL only on 5 published kinds not collected (proposed exception, awaiting reviewer). Carriers, plans, templates, exceptions and reviews are published by Zocdoc and declared public, but no records of these kinds were collected; keeping them synthetic is proposed in PR comment https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360 on 2026-12-18; reviewer has not answered. Their ten failures above (no collection date, no local collection statistics) are expected; any other failure is not.

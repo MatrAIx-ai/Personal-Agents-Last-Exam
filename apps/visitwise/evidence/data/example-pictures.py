@@ -3,7 +3,7 @@
 
     python3 example-pictures.py ACCESS_URL WORK OUT [ID ...]
 
-ACCESS_URL is the access link of a PALE Web Host running seed 1 (tests/browser/support/host.cjs --seed seed-1).
+ACCESS_URL is the access link of a PALE Web Host running seed 1 (node apps/visitwise/gui/serve.cjs prints it).
 For each record in WORK (or only the IDs given), it opens the record's Visitwise page, shoots the sections that
 example-pictures.cjs names, puts them beside the CMS side in WORK/<id>.html, and saves the whole as OUT/<id>.png
 (evidence/data/examples/). Needs Playwright for Python; run it in mcr.microsoft.com/playwright/python:v1.56.0-noble

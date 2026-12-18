@@ -52,8 +52,8 @@ and a CSRF token protect `/api/call`.
 - The Host's CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:`. Every style is
   a class in `style.css`, with no inline style. Portraits, practice and carrier marks and maps are SVG elements built
   in code. Icons are files in `public/icons/`.
-- Each call costs about 0.7 s through the Host on seed 1: Core takes about 0.45 s, and the Host lists the tools
-  before every call. The Host serves one call at a time, so `src/bridge.js` queues them and reads sent together
+- Each call costs about 0.8 s through the Host on seed 1 (0.7 s on the previous, smaller seed 1): Core takes about
+  0.45 s of it, and the Host lists the tools before every call. The Host serves one call at a time, so `src/bridge.js` queues them and reads sent together
   finish no sooner. Pages therefore make as few calls as they can (see the table in
   [`../evidence/layout/README.md`](../evidence/layout/README.md)), and nothing calls the App per keystroke: search
   suggestions filter the catalog in the page, dates and filters apply on a button, and an answer on the booking
@@ -172,8 +172,9 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
   in the 1990s" for a decade, "between 1990 and 1994" for five years. A date range inside a sentence reads as said
   ("from today, Nov 18, through Tue, Dec 1"; "between Wed, Nov 25, and Mon, Dec 7"). A label keeps the short form
   ("Today, Nov 18 – Tue, Dec 1").
-- **Reviews.** The rating box counts ratings ("299 ratings"), and its link counts the written reviews it opens
-  ("Read all 7 reviews"): many ratings come without a review. A review that is a rating only shows its stars, date
+- **Reviews.** The rating box counts ratings ("177 ratings" for `prv-0011` on seed 1), and its link counts the
+  reviews in the list it opens ("Read all 24 reviews"; 21 of them have text): most ratings come without a review.
+  A review that is a rating only shows its stars, date
   and author: no sub-ratings, quote marks or empty paragraph. The rating box quotes a written review, a good one when the newest page has one. It takes
   the quote from the newest first page even when the list is paged or sorted, so the quote does not change as
   the list moves. Those views make one more `reviews.list` call.
@@ -216,7 +217,7 @@ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visit
 
 A string fails when it shares a run of 4 or more words with a reference page, or contains one of 47 distinctive
 Zocdoc names and phrases. In rendered text, the tail of a postal address (a place name, CA and a ZIP code) is set
-aside as geography, and the report counts those tails. On the last run, on 351 pages of seed 1 (every specialty, its
+aside as geography, and the report counts those tails. On the last run, on 357 pages of seed 1 (every specialty, its
 search and every provider profile among them, and the refused links), both the GUI strings and the rendered text
 were clean. The output is
 `../evidence/layout/wording-audit.txt`.
