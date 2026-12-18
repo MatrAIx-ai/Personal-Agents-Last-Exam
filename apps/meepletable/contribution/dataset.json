@@ -1,0 +1,96 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "meepletable-evaluation",
+  "version": "1.1.0",
+  "description": "One-cafe seed bundle 2025-01-01..2026-12-31, dates fitted to the 2026-11-15T09:00 fixture clock. 300 game records are mixed: real public Snakes & Lattes library titles with real player counts, playing time and difficulty, plus invented acquired_at/status named in invented_fields; private cafe records (copies, tables, groups, reservations, sessions, waitlist, incidents) are fabricated because guest and booking records are not published.",
+  "record_source_ids": [
+    "snakes-and-lattes-library",
+    "boardgamegeek-details",
+    "synthetic-generator",
+    "wikimedia-commons-cafe-photos"
+  ],
+  "sources": [
+    {
+      "source_id": "snakes-and-lattes-library",
+      "kind": "collected",
+      "description": "Public game library: 300 real titles with categories, E/M/H difficulty, optimal players and teach time. Selection and per-game fields in dataset/sources/snakes-and-lattes-games.json. Game box-art pictures carried no open licence and are not redistributed; game rows show no picture.",
+      "uri": "https://www.snakesandlattes.com/library",
+      "license": "Factual catalogue fields with attribution; no creative text copied.",
+      "usage": "permitted",
+      "collection": {
+        "method": "public web page and its embedded library document (live.snakesandlattes.com/library)",
+        "collected_at": "2026-12-12T12:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "boardgamegeek-details",
+      "kind": "reused",
+      "description": "BoardGameGeek game details (min/max players, playing time, year) via Kaggle, republished by TidyTuesday 2022-01-25; matched by exact normalised title.",
+      "uri": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2022/2022-01-25/details.csv",
+      "license": "Factual fields with attribution; no creative text copied. Source dataset licence not stated; rights review pending for wider reuse.",
+      "usage": "review_required",
+      "collection": {
+        "method": "public CSV download",
+        "collected_at": "2026-12-12T12:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons-cafe-photos",
+      "kind": "reused",
+      "description": "3 cafe photographs of Snakes & Lattes from Wikimedia Commons under CC BY 2.0 / CC BY-SA 4.0, credited in assets/pictures-manifest.json and in the GUI.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Snakes_and_Lattes_(6141963091).jpg",
+      "license": "CC BY 2.0 and CC BY-SA 4.0 per file; see assets/pictures-manifest.json.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons thumbnail download, reduced size",
+        "collected_at": "2026-12-14T12:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-generator",
+      "kind": "synthetic",
+      "description": "Seeded generator for private cafe records only (copies, tables, groups, reservations, sessions, waitlist, incidents) and fictional shelving dates. Reason: a real cafe's guest, booking and session records are private and unpublished.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded-generator",
+        "tool": "scripts/generate-dataset.py",
+        "tool_version": "1.1.0",
+        "seed": 356,
+        "parameters": {
+          "games": 300,
+          "copies": 600,
+          "tables": 40,
+          "reservations": 4800,
+          "sessions": 3900,
+          "waitlist": 700,
+          "incidents": 240
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Game titles/categories/difficulty from Snakes & Lattes; player counts and playing time from BoardGameGeek details; difficulty E/M/H mapped to light/medium/heavy; games labelled mixed with invented acquired_at/status named in invented_fields.",
+    "Private cafe records generated around the real game anchor with America/Los_Angeles offsets and dates fitted to the 2026-11-15T09:00 clock.",
+    "Only openly licensed pictures ship: 3 Wikimedia Commons cafe photographs (CC BY 2.0 / CC BY-SA 4.0) reduced to at most 900 px with attribution retained. Unlicensed game box art was removed 2026-12-15; no drawn placeholders replace it."
+  ],
+  "expected_counts": {
+    "records": 13,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Realism and variation require human review; expected_counts describes the minimal fixture bundle (13 records, 1 header-logo asset). The delivered evaluation seed cafe-001.json holds 11,180 records. Picture licensing is settled: only the 3 openly licensed cafe photographs ship."
+  }
+}

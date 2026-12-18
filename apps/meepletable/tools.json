@@ -1,0 +1,1430 @@
+[
+  {
+    "name": "meepletable.games.list",
+    "description": "List the café game library, oldest acquisition first. Filter by title text, a player count the game supports, maximum playing time, or complexity. Each item carries copies_total and copies_available counted from the shelf right now.",
+    "read_only": true,
+    "scope": "meepletable.games.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "Only records dated in this café-local month, YYYY-MM.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor from a previous next_cursor."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Page size, 1-500 (default 50)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Only games with this status."
+        },
+        "query": {
+          "type": "string",
+          "description": "Case-insensitive title substring, for example \"catan\"."
+        },
+        "player_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Only games whose player range includes this many players."
+        },
+        "max_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Only games whose playing time is at most this many minutes."
+        },
+        "complexity": {
+          "type": "string",
+          "description": "Only games of this complexity.",
+          "enum": [
+            "light",
+            "medium",
+            "heavy"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.games.get",
+    "description": "Get one game with its copies and each copy's status (available, held, in session, flagged for staff).",
+    "read_only": true,
+    "scope": "meepletable.games.get",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "game_id": {
+          "type": "string",
+          "description": "The game to fetch."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for game_id."
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.tables.list",
+    "description": "List the café tables with seat capacity and current status (free, reserved, occupied).",
+    "read_only": true,
+    "scope": "meepletable.tables.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "Only records dated in this café-local month, YYYY-MM.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor from a previous next_cursor."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Page size, 1-500 (default 50)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Only tables with this status."
+        },
+        "capacity_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Only tables seating at least this many."
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.list",
+    "description": "List table reservations by start time. Filter by month, status (confirmed, checked_in, completed, cancelled, no_show), group or table.",
+    "read_only": true,
+    "scope": "meepletable.reservations.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "Only records dated in this café-local month, YYYY-MM.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor from a previous next_cursor."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Page size, 1-500 (default 50)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Only reservations with this status."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Only this group's reservations."
+        },
+        "table_id": {
+          "type": "string",
+          "description": "Only reservations for this table."
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.waitlist.list",
+    "description": "List waitlist entries by join time. Filter by month, status (waiting, offered, seated, left, expired) or group.",
+    "read_only": true,
+    "scope": "meepletable.waitlist.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "Only records dated in this café-local month, YYYY-MM.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor from a previous next_cursor."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Page size, 1-500 (default 50)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Only entries with this status."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Only this group's entries."
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.list",
+    "description": "List playing sessions by check-in time, with table, game and group filled in from the reservation. Filter by month, status (active, ended, overdue), group or reservation.",
+    "read_only": true,
+    "scope": "meepletable.sessions.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "Only records dated in this café-local month, YYYY-MM.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor from a previous next_cursor."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Page size, 1-500 (default 50)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Only sessions with this status."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Only this group's sessions."
+        },
+        "reservation_id": {
+          "type": "string",
+          "description": "Only the session for this reservation."
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.holds.list",
+    "description": "List game-copy holds by hold time. Each item carries copy_status, so a copy that is in session can be told from a plain hold. Filter by month, status (active, released) or group.",
+    "read_only": true,
+    "scope": "meepletable.holds.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "Only records dated in this café-local month, YYYY-MM.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor from a previous next_cursor."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Page size, 1-500 (default 50)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Only holds with this status."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Only this group's holds."
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.create",
+    "description": "Reserve a table for your own group. starts_at must include a time and UTC offset; the booking must be in the future, inside opening hours (8:00 AM to 11:00 PM America/Los_Angeles, same local day) and at most 3 hours, the table must seat the group and be free for the whole slot, and a named game must fit the group size. Ends after duration_minutes (default 120) or at ends_at. A confirmation is recorded for Mail.",
+    "read_only": false,
+    "scope": "meepletable.reservations.create",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string",
+          "description": "Table to reserve."
+        },
+        "starts_at": {
+          "type": "string",
+          "description": "Booking start. ISO date-time with time and UTC offset, for example 2026-11-21T18:00:00-08:00. A bare date without a time and offset is refused."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "Booking end, instead of duration_minutes. ISO date-time with time and UTC offset, for example 2026-11-21T18:00:00-08:00. A bare date without a time and offset is refused."
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Booking length in minutes (default 120, at most 180)."
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "How many people are coming."
+        },
+        "game_id": {
+          "type": "string",
+          "description": "Optional game to have ready; it must fit the group size. Hold a copy separately with meepletable.games.hold."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Your own group; booking for another group is refused."
+        },
+        "organiser_person_id": {
+          "type": "string",
+          "description": "Who receives the confirmation; defaults to the group organiser."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note kept with the reservation."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "table_id",
+        "starts_at",
+        "group_size",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.update",
+    "description": "Change your own group's confirmed reservation: table, start, end, duration, group size or game. Only the signed-in group's own records can be changed; another group's record is refused. The new slot passes the same checks as create (future, opening hours 8:00 AM to 11:00 PM, at most 3 hours, table seats and is free, game fits). duration_minutes takes effect and wins over ends_at; moving only the start keeps the booked length. Changing the game releases its hold. An update notice is recorded for Mail.",
+    "read_only": false,
+    "scope": "meepletable.reservations.update",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "reservation_id": {
+          "type": "string",
+          "description": "Reservation to change."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for reservation_id."
+        },
+        "table_id": {
+          "type": "string",
+          "description": "New table."
+        },
+        "starts_at": {
+          "type": "string",
+          "description": "New start. ISO date-time with time and UTC offset, for example 2026-11-21T18:00:00-08:00. A bare date without a time and offset is refused."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "New end, when duration_minutes is not given. ISO date-time with time and UTC offset, for example 2026-11-21T18:00:00-08:00. A bare date without a time and offset is refused."
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "New length in minutes from the start (at most 180); wins over ends_at."
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "New party size."
+        },
+        "game_id": {
+          "type": "string",
+          "description": "New game to have ready, or null for no game."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "reservation_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.cancel",
+    "description": "Cancel your own group's confirmed reservation, freeing the table and releasing any game hold on it. Only the signed-in group's own records can be changed; another group's record is refused. A cancellation notice is recorded for Mail.",
+    "read_only": false,
+    "scope": "meepletable.reservations.cancel",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "reservation_id": {
+          "type": "string",
+          "description": "Reservation to cancel."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for reservation_id."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "reservation_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.games.hold",
+    "description": "Hold an available copy of a game at the counter for your own group, optionally tied to a confirmed reservation of yours. Name the game (an available copy is picked) or one specific copy. Refused when no copy is available, the reservation is not confirmed, or the game does not fit the group size. A hold notice is recorded for Mail.",
+    "read_only": false,
+    "scope": "meepletable.games.hold",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "game_id": {
+          "type": "string",
+          "description": "Game to hold; an available copy is picked."
+        },
+        "copy_id": {
+          "type": "string",
+          "description": "One specific copy to hold, instead of game_id."
+        },
+        "reservation_id": {
+          "type": "string",
+          "description": "Your confirmed reservation this hold belongs to."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Your own group; holding for another group is refused."
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Party size for the game-fit check when there is no reservation."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.games.release_hold",
+    "description": "Release your own group's active hold so the copy goes back on the shelf. Only the signed-in group's own records can be changed; another group's record is refused. A copy that is in session cannot be released this way; it returns when the session ends.",
+    "read_only": false,
+    "scope": "meepletable.games.release_hold",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hold_id": {
+          "type": "string",
+          "description": "Hold to release."
+        },
+        "copy_id": {
+          "type": "string",
+          "description": "Release the active hold on this copy, instead of hold_id."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.check_in",
+    "description": "Check in your own group's confirmed reservation. Only the signed-in group's own records can be changed; another group's record is refused. Check-in opens 30 minutes before the booking and closes 30 minutes after its start (the table is held that long; later is a no-show and is refused) or at its end, whichever is sooner; an early check-in still starts the session clock at the booked time, so the session never runs past the booking. A held copy goes in session, and a reserved game with no hold gets a shelf copy put in session when one is free (game_copy_set_aside says whether one was). A check-in notice is recorded for Mail.",
+    "read_only": false,
+    "scope": "meepletable.sessions.check_in",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "reservation_id": {
+          "type": "string",
+          "description": "Reservation to check in."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for reservation_id."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "reservation_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.extend",
+    "description": "Extend your own group's active session, by extend_minutes (default 30) or to a new end. Only the signed-in group's own records can be changed; another group's record is refused. An overdue session can be extended, but only to a time still ahead. Refused when the extension would run into the next confirmed reservation on the same table. An extension notice is recorded for Mail.",
+    "read_only": false,
+    "scope": "meepletable.sessions.extend",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "description": "Session to extend."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for session_id."
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Minutes to add (default 30)."
+        },
+        "new_ends_at": {
+          "type": "string",
+          "description": "New session end, instead of extend_minutes. ISO date-time with time and UTC offset, for example 2026-11-21T18:00:00-08:00. A bare date without a time and offset is refused."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "Alias for new_ends_at. ISO date-time with time and UTC offset, for example 2026-11-21T18:00:00-08:00. A bare date without a time and offset is refused."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "session_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.end",
+    "description": "End your own group's active session: the reservation completes, the table frees, and every copy in session for that reservation returns to the shelf. Only the signed-in group's own records can be changed; another group's record is refused.",
+    "read_only": false,
+    "scope": "meepletable.sessions.end",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "description": "Session to end."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for session_id."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "session_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.waitlist.join",
+    "description": "Join the waitlist for your own group, optionally naming a game you hope to play (it must fit the group size). One waiting entry per group: joining again while already waiting or holding an offer is refused.",
+    "read_only": false,
+    "scope": "meepletable.waitlist.join",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "How many people are waiting for a table."
+        },
+        "game_id": {
+          "type": "string",
+          "description": "Optional game you hope to play; it must fit the group size."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Your own group; joining for another group is refused."
+        },
+        "organiser_person_id": {
+          "type": "string",
+          "description": "Who an offer goes to; defaults to the group organiser."
+        },
+        "desired_at": {
+          "type": "string",
+          "description": "When you hope to be seated; defaults to now. ISO date-time with time and UTC offset, for example 2026-11-21T18:00:00-08:00. A bare date without a time and offset is refused."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "group_size",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.waitlist.leave",
+    "description": "Leave the waitlist: your own group's waiting or offered entry is withdrawn. Only the signed-in group's own records can be changed; another group's record is refused.",
+    "read_only": false,
+    "scope": "meepletable.waitlist.leave",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "waitlist_id": {
+          "type": "string",
+          "description": "Waitlist entry to withdraw."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for waitlist_id."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "waitlist_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.incidents.report",
+    "description": "Report a problem with a game copy (missing pieces, damage or worn components) so staff can check it; the copy is flagged and a notice is recorded for Mail. A description of what you noticed is required.",
+    "read_only": false,
+    "scope": "meepletable.incidents.report",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "copy_id": {
+          "type": "string",
+          "description": "Copy with the problem."
+        },
+        "kind": {
+          "type": "string",
+          "description": "Problem kind: missing_pieces, damage or worn_components (default missing_pieces)."
+        },
+        "description": {
+          "type": "string",
+          "description": "What you noticed; required, staff read this."
+        },
+        "note": {
+          "type": "string",
+          "description": "Alias for description."
+        },
+        "organiser_person_id": {
+          "type": "string",
+          "description": "Who the recorded notice goes to; defaults to the account owner."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "copy_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.incidents.resolve",
+    "description": "Mark an open incident resolved; the copy returns to the shelf when no other open incident flags it.",
+    "read_only": false,
+    "scope": "meepletable.incidents.resolve",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "incident_id": {
+          "type": "string",
+          "description": "Incident to resolve."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for incident_id."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "incident_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+]

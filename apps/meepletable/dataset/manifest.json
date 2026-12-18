@@ -1,0 +1,45 @@
+{
+  "dataset_id": "meepletable-evaluation",
+  "seed": "dataset/seeds/cafe-001.json",
+  "counts": {
+    "games": 300,
+    "copies": 600,
+    "tables": 40,
+    "groups": 600,
+    "reservations": 4800,
+    "sessions": 3900,
+    "waitlist": 700,
+    "incidents": 240,
+    "holds": 0,
+    "notifications": 0
+  },
+  "anchor": {
+    "represented_event_date": "2026-11",
+    "collection_date": "2026-12-12",
+    "sources": [
+      "https://www.snakesandlattes.com/library",
+      "https://www.snakesandlattes.com/booking-all"
+    ],
+    "provenance": "300 game records are mixed: real public library titles with real player counts, playing time and difficulty (see dataset/sources/), plus invented acquired_at/status named in invented_fields; private cafe records are fabricated because guest, booking and session records are not published by the reference platform. Dates fit the 2026-11-15T09:00 clock (no completed/no_show reservations, sessions, acquisitions or waitlist joins after it; waiting entries joined that morning while the large tables are occupied)."
+  },
+  "generator": {
+    "seed": 356,
+    "tool": "scripts/generate-dataset.py",
+    "parameters": {
+      "games": 300,
+      "copies": 600,
+      "tables": 40,
+      "reservations": 4800,
+      "sessions": 3900,
+      "waitlist": 700,
+      "incidents": 240,
+      "authoritative_date_fields": {
+        "reservations": "starts_at",
+        "sessions": "checked_in_at",
+        "waitlist": "joined_at",
+        "incidents": "reported_at",
+        "games": "acquired_at"
+      }
+    }
+  }
+}

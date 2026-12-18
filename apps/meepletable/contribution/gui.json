@@ -1,0 +1,86 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "meepletable",
+  "audience": [
+    "reviewer"
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "state_connection": {
+    "app_ids": [
+      "meepletable"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "mt-game-library",
+      "path": "#/mt-game-library",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "meepletable-logo",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "mt-game-detail",
+      "path": "#/mt-game-detail",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "mt-reserve-table",
+      "path": "#/mt-reserve-table",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "mt-waitlist",
+      "path": "#/mt-waitlist",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "mt-session",
+      "path": "#/mt-session",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": false,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}
