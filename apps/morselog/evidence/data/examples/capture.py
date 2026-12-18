@@ -12,7 +12,7 @@ Run with Playwright's image (Python 1.56.0), with Playwright installed into a lo
     docker run --rm -v <pwdeps>:/deps:ro -v "$PWD/apps/morselog:/app:ro" \
       -v "$PWD/apps/morselog/evidence/data/examples:/out" -v <pages>:/pages \
       mcr.microsoft.com/playwright/python:v1.56.0-noble \
-      python3 -I /out/capture.py /app /pages /out fdc-170005 fdc-172892 fdc-2644286
+      python3 -I /out/capture.py /app /pages /out fdc-171121 fdc-169955 fdc-172774
 
 /deps, /app, /out and /pages are paths inside the container. /pages receives the raw page screenshots and their
 text (keep them local; they are not committed).

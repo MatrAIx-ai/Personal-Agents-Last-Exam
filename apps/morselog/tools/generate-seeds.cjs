@@ -1019,22 +1019,143 @@ const NOTES = {
   '2026-11-14': "Dumplings at Mom's, had six instead of twelve.",
   '2026-11-17': 'Planning Thanksgiving: looking for a low-sodium stuffing recipe.'
 };
-const GENERIC_NOTES = [
-  'Skipped the afternoon snack, back-to-back meetings.', 'Late lunch at my desk. Starving by 3.',
-  'Forgot to log breakfast until lunchtime, so the times are off.', 'Low energy today. More coffee than usual.',
-  'Leftovers for lunch again. Need new ideas.', 'Ran a 5K before work, extra hungry all day.',
-  "Didn't sleep well. Snacked a lot in the afternoon.", 'Team lunch, guessed the portions.',
-  'Headache in the evening, went to bed early.', 'Long walk after dinner, 45 min.',
-  'Weighed the rice this time instead of eyeballing it.', 'Cafeteria soup tasted very salty today.',
-  'Grocery run: lots of fruit, fewer snacks.', 'Farmers market haul: peaches and tomatoes.',
-  'Brunch with Jess. Way too much food.', 'Hiked Mission Peak, packed snacks.',
-  'Lazy Sunday, cooked a big batch for the week.', "Dinner at Mom's, didn't weigh anything.",
-  'Movie night, popcorn counts as dinner?', 'Yoga in the morning, then errands.', 'Work happy hour, two glasses of wine.',
-  'Meal prep Sunday: stir-fry and soup.', 'Felt bloated after dinner. Too salty?', 'Very hungry today for no reason.',
-  'Rainy day, soup weather.', 'Trying to drink more water.', 'Ate dinner late, around 9.', 'Office birthday cake, had a small piece.',
-  'Tried a new recipe, will make it again.', 'Busy day, mostly grabbed whatever was around.', 'Good day. Hit protein without trying.',
-  'Too much sugar today. Back to normal tomorrow.', 'Walked to lunch instead of ordering in.', 'Cooked with less oil tonight.'
+// The other notes fall on ordinary days (holidays and travel days carry the dated notes above). Each is written
+// from what that day holds: its weekday and season, the salt-aware and cardiology periods, a sick day, what was
+// logged and when, and the day's totals (computed with the App's own resolver). A template is used at most once,
+// so no two notes repeat. Each returns null when it does not fit the day. `f` is dayFacts() below.
+const NAMES = {
+  'rcp:chicken_stir_fry': 'chicken stir-fry', 'rcp:lentil_soup': 'lentil soup', 'rcp:turkey_chili': 'turkey chili',
+  'rcp:curry': 'chickpea curry', 'rcp:tacos': 'black bean tacos', 'rcp:primavera': 'pasta primavera', 'rcp:minestrone': 'minestrone',
+  'rcp:chicken_noodle': 'chicken noodle soup', 'rcp:fried_rice': 'fried rice', 'rcp:tofu_stir_fry': 'tofu stir-fry',
+  'rcp:sheet_pan_salmon': 'sheet-pan salmon', 'rcp:tomato_egg': 'tomato egg stir-fry', 'rcp:peanut_noodles': 'peanut noodles',
+  'rcp:salmon_bowl': 'salmon rice bowl', 'rcp:congee': 'congee', 'rcp:roasted_veg': 'roasted vegetables', 'rcp:tuna_salad': 'tuna salad',
+  'cf:pho': 'pho', 'cf:burrito_bowl': 'a burrito bowl', 'cf:pad_thai': 'pad thai', 'cf:poke': 'a poke bowl', 'cf:spicy_tuna': 'sushi',
+  'cf:mapo_tofu': 'mapo tofu', 'cf:ramen': 'ramen', 'cf:pizza': 'pizza', soup_wonton: 'wonton soup',
+  yogurt_greek: 'yogurt', raspberries: 'raspberries', blueberries: 'blueberries', strawberries: 'strawberries', almonds: 'almonds',
+  hummus: 'hummus', banana: 'bananas', mandarin: 'mandarins'
+};
+const RESTAURANT = new Set(['cf:pho', 'cf:burrito_bowl', 'cf:pad_thai', 'cf:poke', 'cf:spicy_tuna', 'cf:mapo_tofu', 'cf:ramen', 'cf:pizza', 'soup_wonton']);
+const SOUPS = ['rcp:lentil_soup', 'rcp:minestrone', 'rcp:chicken_noodle', 'cf:black_bean_soup', 'cf:cafeteria_soup', 'soup_chicken_noodle', 'soup_wonton'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+// 12-hour clock for a note: "8", "7:45" (minutes rounded to a quarter hour when asked).
+const clock12 = (minutes, quarter) => { const m = quarter ? Math.round(minutes / 15) * 15 : Math.floor(minutes / 60) * 60;
+  return String(Math.floor(m / 60) % 12 || 12) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''); };
+// The date a custom food or recipe was first made (its first version), by template key.
+const firstMade = key => { const [kind, k] = key.split(':'); const def = (kind === 'rcp' ? RECIPES : CUSTOM).find(x => x.key === k); return def.v[0].at.slice(0, 10); };
+const RICE = ['rice_white', 'rice_brown', 'rice_short', 'rice_restaurant'];
+const NOTE_TEMPLATES = [
+  ['same-recipe-twice', f => { const k = [...f.L].find(x => x.startsWith('rcp:') && f.D.has(x) && NAMES[x]); return k ? cap(NAMES[k]) + ' for lunch and dinner. No complaints.' : null; }],
+  ['leftover-lunch', f => { const k = [...f.L].find(x => x.startsWith('rcp:') && f.prevDinner.has(x) && !f.D.has(x) && NAMES[x]); return k ? 'Leftover ' + NAMES[k] + ' for lunch. Even better the second day.' : null; }],
+  ['eggs-twice', f => { const b = f.amountIn('breakfast', 'egg'), l = f.amountIn('lunch', 'egg');
+    return b && l && WORDS[b] && WORDS[l] && WORDS[b + l] && (f.L.has('romaine') || f.L.has('green_leaf')) ? cap(WORDS[b + l]) + ' eggs today, ' + WORDS[b] + ' at breakfast and ' + WORDS[l] + ' in my salad.' : null; }],
+  ['protein', f => f.totals.protein >= 105 ? 'Over 100 g of protein without really trying.' : null],
+  ['strawberries', f => f.count('strawberries') >= 2 && f.c.month >= 4 && f.c.month <= 6 ? 'Strawberries are finally sweet again. Had them twice.' : null],
+  ['late-lunch', f => f.live && !f.c.weekend && f.at('lunch') >= 805 ? 'Meetings ran over, so lunch was late.' : null],
+  ['late-dinner', f => f.live && f.at('dinner') >= 1215 ? 'Dinner was late tonight, around ' + clock12(f.at('dinner') - 18, true) + '.' : null],
+  ['summer-soup', f => f.L.has('soup_chicken_noodle') && f.c.summer && !f.c.sick ? 'Canned soup for lunch on a hot day. The fridge was empty.' : null],
+  ['cold-soup', f => { const k = SOUPS.find(x => (f.L.has(x) || f.D.has(x)) && NAMES[x]); return k && f.c.cold && !f.c.sick ? 'Cold and gray out. ' + cap(NAMES[k]) + ' was the right call.' : null; }],
+  ['peach', f => f.all.has('peach') && f.c.summer ? 'Peach season. Today\'s was perfect.' : null],
+  ['cherries', f => f.all.has('cherries') && f.c.summer ? 'Cherries are in season. Hard to stop at one handful.' : null],
+  ['pears', f => f.all.has('pear') && f.c.month >= 9 ? 'Pears are back at the store. Bought a bag.' : null],
+  ['grapes', f => f.all.has('grapes') && f.c.month >= 8 && f.c.month <= 10 ? 'Grapes were on sale. Bought way too many.' : null],
+  ['mandarins', f => f.L.has('mandarin') && f.S.has('mandarin') ? 'Mandarins at lunch and as a snack. Finishing the box.' : null],
+  ['pizza-lunch', f => f.L.has('cf:pizza') && !f.c.weekend && WORDS[f.amountIn('lunch', 'cf:pizza')] ? 'Pizza at a lunch meeting. ' + cap(WORDS[f.amountIn('lunch', 'cf:pizza')]) + ' slices' + (f.L.has('romaine') || f.L.has('green_leaf') ? ' and some salad.' : '.') : null],
+  ['banana-only', f => !f.c.weekend && f.B.has('banana') && [...f.B].every(k => ['banana', 'coffee', 'milk2'].includes(k)) ? 'Just a banana and coffee for breakfast. Running late.' : null],
+  ['two-bananas', f => f.amountOf('banana', U.banana) === 2 ? 'Two bananas today before they went brown.' : null],
+  ['bok-choy-twice', f => f.L.has('bok_choy') && f.D.has('bok_choy') ? 'Bok choy at lunch and dinner. The bag was huge.' : null],
+  ['tofu-dinner', f => f.D.has('tofu') && f.D.has('bok_choy') && RICE.some(k => f.D.has(k)) && !f.c.weekend ? 'Tofu, bok choy and rice. My ten-minute dinner.' : null],
+  ['bagel', f => f.B.has('bagel') && f.B.has('cream_cheese') && !f.c.weekend ? 'Someone brought bagels to the office. Had ' + (f.amountIn('breakfast', 'bagel') === 1 ? 'one' : 'half of one') + ' with cream cheese.' : null],
+  ['pasta-measured', f => f.D.has('pasta_ww') && f.amountOf('pasta_ww', U.pasta) ? 'Measured the pasta for once: ' + f.amountOf('pasta_ww', U.pasta) + ' cups cooked.' : null],
+  ['two-plates', f => { const k = [...f.D].find(x => x.startsWith('rcp:') && NAMES[x] && f.amountIn('dinner', x) === 2); return k ? 'Two servings of ' + NAMES[k] + '. Worth it.' : null; }],
+  ['caesar', f => f.L.has('cf:caesar') && f.c.saltAware ? 'Cafeteria Caesar again. That dressing must be salty.' : null],
+  ['hummus-twice', f => (f.L.has('rcp:hummus_plate') || f.L.has('hummus')) && f.S.has('hummus') ? 'Hummus at lunch and again as a snack. I could live on it.' : null],
+  ['friday-in', f => { const k = [...f.D].find(x => x.startsWith('rcp:') && NAMES[x]); return f.c.friday && k ? 'Stayed in on Friday. ' + cap(NAMES[k]) + ' and an early night.' : null; }],
+  ['same-snack', f => { const k = [...f.S].find(x => NAMES[x] && f.countIn('snacks', x) >= 3); if (!k) return null; const w = [...f.S].find(x => x !== k && NAMES[x] && f.countIn('snacks', x) >= 3);
+    return cap(NAMES[k]) + (w ? ' and ' + NAMES[w] : '') + ' three times today. Need more snack ideas.'; }],
+  ['salmon-twice', f => f.L.has('salmon') && f.D.has('salmon') ? 'Salmon at lunch and again at dinner. Bought too much.' : null],
+  ['takeout-dinner', f => { const k = [...f.D].find(x => RESTAURANT.has(x)); if (!k || f.c.weekend) return null;
+    return 'Too tired to cook, ordered ' + NAMES[k] + '.' + (f.c.saltAware && f.totals.sodium > 2000 ? ' Over 2,000 mg sodium again.' : ''); }],
+  ['weekend-out', f => { const k = [...f.L].find(x => RESTAURANT.has(x)); return f.c.weekend && f.night && k ? cap(NAMES[k]) + ' for lunch with Jess. Logged the whole day tonight.' : null; }],
+  ['night-log', f => f.night ? 'Didn\'t open the app until after ' + clock12(f.firstLogged) + '. Entered everything from memory.' : null],
+  ['next-morning', f => f.nextMorning ? 'Entered all of this the next morning, so the portions are rough.' : null],
+  ['fiber', f => f.totals.fiber >= 32 && ['rcp:tacos', 'rcp:curry', 'rcp:lentil_soup', 'cf:black_bean_soup', 'chickpeas', 'black_beans'].some(k => f.all.has(k)) ? 'Fiber over 30 g. Beans really do it.' : null],
+  ['sugar', f => f.c.date >= '2026-01-05' && f.totals.sugars >= 55 ? 'Way over the 40 g sugar limit. Fruit and granola add up.' : null],
+  ['salt-aware', f => f.c.saltAware && !f.c.capped && f.totals.sodium <= 1500 ? 'Under 1,500 mg sodium today, and I barely noticed.' : null],
+  ['capped-under', f => f.c.capped && f.totals.sodium <= 1300 ? 'Well under the 1,500 mg sodium cap. Cooking at home helps.' : null],
+  ['capped-over', f => f.c.capped && f.totals.sodium > 1500 ? 'Over the 1,500 mg sodium cap. Need to check labels more carefully.' : null],
+  ['sick', f => f.c.sick && context(addDays(f.c.date, -1)).sick ? 'Still sick. ' + (f.B.has('toast_ww') ? 'Toast' : 'Oatmeal') + ', tea and not much else.' : null],
+  ['curry', f => f.D.has('rcp:curry') && f.c.date > firstMade('rcp:curry') && !f.c.weekend ? 'Made the chickpea curry again. Easy weeknight dinner.' : null],
+  ['overnight-oats', f => f.B.has('rcp:overnight_oats') && !f.c.weekend ? 'Overnight oats made the morning easy.' : null],
+  ['taco-lunch', f => f.L.has('rcp:tacos') ? 'Tacos for lunch' + (f.L.has('rcp:guacamole') ? ' with the last of the guacamole.' : '.') : null],
+  ['congee-summer', f => f.D.has('rcp:congee') && f.c.summer ? 'Congee for dinner even in ' + MONTH_NAMES[f.c.month - 1] + '. Comfort food.' : null],
+  ['wine-two', f => !f.c.weekend && f.amountIn('dinner', 'wine') === 2 ? 'Two glasses of wine with dinner on a weeknight. That is a lot for me.' : null],
+  ['wine-one', f => f.amountIn('dinner', 'wine') === 1 ? 'One glass of wine with dinner. Logged it this time.' : null],
+  ['popcorn', f => f.S.has('popcorn') && (f.c.weekend || f.c.friday) ? 'Movie night. Popcorn instead of dessert.' : null],
+  ['trail-mix', f => f.S.has('trail_mix') && !f.c.weekend ? 'Trail mix from the break room. Too easy to keep eating.' : null],
+  ['chicken-thighs', f => f.D.has('chicken_thigh') && (f.D.has('potato') || f.D.has('rcp:roasted_veg')) ? 'Chicken thighs and ' + (f.D.has('potato') ? 'potatoes' : 'roasted vegetables') + ', the cheapest dinner this week.' : null],
+  ['pretzels', f => f.S.has('pretzels') && f.live && f.at('snacks', 'pretzels') < 720 ? 'Salty pretzels before noon. Starving before lunch.' : null],
+  ['slept-in', f => f.c.weekend && f.live && f.at('breakfast') >= 620 ? 'Slept in. Breakfast around ' + clock12(f.at('breakfast') - 18, true) + '.' : null],
+  ['low-energy', f => !f.c.sick && f.totals.energy < 1350 ? 'Wasn\'t very hungry today.' : null],
+  ['desk-lunch', f => !f.c.weekend && f.L.has('crackers') && f.L.has('cheddar') && !RICE.some(k => f.L.has(k)) ? 'Crackers and cheese at my desk for lunch. Not really a meal.' : null],
+  ['sheet-pan', f => f.D.has('rcp:sheet_pan_salmon') && !f.c.weekend ? 'Sheet-pan salmon again. One pan, twenty minutes.' : null],
+  ['parfait', f => f.B.has('rcp:parfait') ? 'Yogurt parfait with my own granola for breakfast.' : null],
+  ['hummus-carrots', f => f.live && f.S.has('hummus') && f.S.has('carrots') && f.at('snacks', 'hummus') >= 900 && f.at('snacks', 'hummus') <= 1050 ? 'Hummus and carrots in the afternoon, the usual.' : null],
+  ['pancakes', f => f.c.weekend && f.B.has('rcp:pancakes') ? 'Banana oat pancakes on a slow morning.' : null],
+  ['omelet', f => f.c.weekend && f.B.has('rcp:omelet') ? 'Made an omelet with the last of the spinach and mushrooms.' : null],
+  ['bean-soup', f => f.c.capped && (f.L.has('cf:black_bean_soup') || f.D.has('cf:black_bean_soup')) ? 'Black bean soup again. No salt, and still good.' : null],
+  ['meatballs', f => f.c.capped && f.D.has('cf:turkey_meatballs') ? 'Low-sodium turkey meatballs with pasta. Could not taste the difference.' : null],
+  ['chili', f => f.c.cold && f.D.has('rcp:turkey_chili') ? 'Turkey chili weather.' : null]
 ];
+// Used only when no template above fits the day: plain, but still one of a kind.
+const PLAIN_NOTES = [
+  [f => !f.c.weekend, 'Long day at work, kept meals simple.'], [f => !f.c.weekend, 'Nothing special today. Just logging.'],
+  [f => f.c.weekend, 'Quiet weekend day at home.'], [f => f.c.weekend, 'Errands all morning, then a slow afternoon.']
+];
+
+// What a note may say about one logged day: its live entries by meal, when they were logged, and its totals.
+// Entries added later on a reopened day (seq 1e7+) count as food but not for the logging-style facts.
+function dayFacts(date, list, prevDinner, res) {
+  const units = require('../src/units.cjs');
+  const keys = meal => new Set(list.filter(e => !meal || e.meal === meal).map(e => e.key));
+  const own = list.filter(e => e.seq < 1e7), mins = own.map(e => hm(e.logged_at));
+  const sameDay = own.every(e => localDateOf(e.logged_at) === date);
+  const totals = {energy: 0, protein: 0, fiber: 0, sugars: 0, sodium: 0};
+  for (const e of list) {
+    const food = res.resolve(e.food.id, e.food.version), g = units.toGrams(food, e.amount, e.unit);
+    for (const k of Object.keys(totals)) totals[k] += g / 100 * (food.nutrients[k] || 0);
+  }
+  const sum = l => Math.round(l.reduce((s, e) => s + e.amount, 0) * 100) / 100;
+  return {
+    c: context(date), all: keys(), B: keys('breakfast'), L: keys('lunch'), D: keys('dinner'), S: keys('snacks'), prevDinner, totals,
+    count: key => list.filter(e => e.key === key).length, countIn: (meal, key) => list.filter(e => e.meal === meal && e.key === key).length,
+    amount: key => sum(list.filter(e => e.key === key)), amountIn: (meal, key) => sum(list.filter(e => e.meal === meal && e.key === key)),
+    amountOf: (key, unit) => sum(list.filter(e => e.key === key && e.unit === unit)),
+    night: sameDay && Math.min(...mins) >= 1260, live: sameDay && Math.min(...mins) < 1260, nextMorning: !sameDay, firstLogged: Math.min(...mins),
+    // the earliest logging time (minutes after local midnight) in a meal, or of one food in it
+    at: (meal, key) => { const l = own.filter(e => e.meal === meal && (!key || e.key === key)); return l.length ? Math.min(...l.map(e => hm(e.logged_at))) : null; }
+  };
+}
+
+// Writes the text of every ordinary-day note, in the order the days were drawn: each day takes one of the templates
+// that fit it and are still unused, chosen by the number drawn for it in buildDays().
+function writeNotes(days, entries, res) {
+  const live = new Map();
+  for (const e of entries) if (!e.history.length || e.history[e.history.length - 1].change !== 'deleted') (live.get(e.date) || live.set(e.date, []).get(e.date)).push(e);
+  const used = new Set(Object.values(NOTES));
+  for (const d of days.filter(x => x.draw).sort((a, b) => a.draw.order - b.draw.order)) {
+    const prev = new Set((live.get(addDays(d.date, -1)) || []).filter(e => e.meal === 'dinner').map(e => e.key));
+    const f = dayFacts(d.date, live.get(d.date), prev, res);
+    let fits = NOTE_TEMPLATES.map(([id, write]) => [id, write(f)]).filter(([id, text]) => text && !used.has(id) && !used.has(text));
+    if (!fits.length) fits = PLAIN_NOTES.filter(([ok, text]) => ok(f) && !used.has(text)).map(([, text]) => [text, text]);
+    if (!fits.length) throw new Error('No unused note fits ' + d.date);
+    const [id, text] = fits[Math.floor(d.draw.u * fits.length)];
+    used.add(id); used.add(text);
+    d.note = text;
+    delete d.draw;
+  }
+}
 const COMPLETE_RATE = date => date < '2026-01-01' ? 0.06 : date < '2026-10-15' ? 0.17 : 0.86;
 
 function buildDays(entries, unlogged) {
@@ -1047,14 +1168,13 @@ function buildDays(entries, unlogged) {
   const live = new Set(entries.filter(e => !e.history.length || e.history[e.history.length - 1].change !== 'deleted').map(e => e.date));
   const logged = [...live].sort();
   const notes = new Map(Object.entries(NOTES).filter(([d]) => live.has(d)));
-  const pool = [...GENERIC_NOTES];
   const target = Math.round(logged.length * 0.1);
   const candidates = logged.filter(d => !notes.has(d) && d !== COMPARISON_DAY && d !== TODAY && !HOLIDAYS[d] && !travelOn(d));
+  // Ordinary days get a note too. One number is drawn per day here (so the stream, and every later draw,
+  // does not depend on the texts); writeNotes() writes the text once the day's entries are final.
   while (notes.size < target && candidates.length) {
     const d = candidates.splice(R.int(0, candidates.length - 1), 1)[0];
-    const fits = pool.filter(n => context(d).weekend ? !/work|Team|desk|Office|Cafeteria|before work/i.test(n) : !/Sunday|Brunch|Hiked|Farmers/i.test(n));
-    const note = R.pick(fits.length ? fits : pool);
-    notes.set(d, note);
+    notes.set(d, {u: R.float(), order: notes.size});
   }
   const days = [];
   for (const date of logged) {
@@ -1072,7 +1192,7 @@ function buildDays(entries, unlogged) {
     changes.sort((a, b) => a.at - b.at);
     let status = 'open';
     for (const ch of changes) if (ch.what === 'complete') status = 'completed';
-    days.push({date, note: note || '', status, changes, last});
+    days.push({date, note: typeof note === 'string' ? note : '', ...(note && typeof note === 'object' ? {draw: note} : {}), status, changes, last});
   }
   void unloggedSet; void dates;
   return days;
@@ -1219,8 +1339,9 @@ function build() {
   const days = buildDays(entries, unlogged);
   reopenSome(lib, days, entries);
   entries.sort((a, b) => ms(a.logged_at) - ms(b.logged_at) || a.seq - b.seq);
-  const recipeList = recipeRecords(lib, recipes);
+  const recipeList = recipeRecords(lib, recipes), customList = customRecords(customs);
   if (MISSING.size) throw new Error('Units that are not portions of their food:\n  ' + [...MISSING].sort().join('\n  '));
+  writeNotes(days, entries, require('../src/foods.cjs').resolver({custom_foods: customList, recipes: recipeList, catalog_corrections: []}));
   const entryRecords = entries.map((e, i) => {
     const rec = {id: 'ent-' + String(i + 1).padStart(6, '0'), date: e.date, meal: e.meal, food: e.food, amount: e.amount, unit: e.unit, logged_at: e.logged_at};
     if (e.history.length) rec.history = e.history;
@@ -1236,7 +1357,7 @@ function build() {
     account_id: 'acct-maya', owner_person_id: 'person-maya',
     profile: {person_id: 'person-maya', display_name: 'Maya Chen', sex: 'female', birth_date: '1990-04-12', height_cm: 165,
       activity: 'moderately_active', life_stage: [], time_zone: TZ, units: {mass: 'g', glucose: 'mg/dL'}},
-    days: dayRecords, entries: entryRecords, custom_foods: customRecords(customs), recipes: recipeList,
+    days: dayRecords, entries: entryRecords, custom_foods: customList, recipes: recipeList,
     target_versions: targetRecords(), biometrics, catalog_corrections: [], exercise: [], grants: [], proposals: [], notices: [],
     counters: {entry: entryRecords.length, custom_food: customs.length, recipe: recipes.length, target_version: TARGETS.length,
       biometric: biometrics.length, catalog_correction: 0}
@@ -1297,6 +1418,13 @@ function check(seed, text, unlogged) {
   if (unloggedShare < 0.08 || unloggedShare > 0.15) fail('unlogged days: ' + stats.unlogged_share + ', expected 8-15%');
   const noteShare = stats.notes / loggedDates.size;
   if (noteShare < 0.08 || noteShare > 0.13) fail('notes on ' + Math.round(noteShare * 100) + '% of logged days, expected about 10%');
+  // No two day notes are the same text.
+  const noteDays = new Map();
+  for (const d of seed.days.filter(x => x.note)) {
+    if (noteDays.has(d.note)) fail('note repeated on ' + noteDays.get(d.note) + ' and ' + d.date + ': "' + d.note + '"');
+    else noteDays.set(d.note, d.date);
+  }
+  stats.distinct_notes = noteDays.size;
   if (seed.custom_foods.length !== 40) fail('custom foods: ' + seed.custom_foods.length + ', expected 40');
   if (seed.recipes.length !== 25) fail('recipes: ' + seed.recipes.length + ', expected 25');
   if (seed.target_versions.length < 6 || seed.target_versions.length > 10) fail('target versions: ' + seed.target_versions.length);

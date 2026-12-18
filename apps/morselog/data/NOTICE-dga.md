@@ -16,5 +16,10 @@ Terms (DietaryGuidelines.gov, "Policy and Links", https://www.dietaryguidelines.
 information. This means it may be freely distributed and copied — but please include a link to our website and
 acknowledge USDA and HHS as the source."
 
+The 2025-2030 edition is published as a PDF on realfood.gov, linked from DietaryGuidelines.gov. That policy
+covers DietaryGuidelines.gov itself. Like the 2020-2025 edition, the 2025-2030 edition is a work of the U.S.
+Government (USDA and HHS), so it is not subject to copyright in the United States (17 U.S.C. § 105). Morselog
+uses one numeric goal from it, the 1.2–1.6 g/kg protein range, and credits USDA and HHS as requested above.
+
 The upper limits come from the NIH Office of Dietary Supplements fact sheets (https://ods.od.nih.gov/), copied
 unchanged. `PROVENANCE.md` lists each sheet, its terms and the National Academies report each table cites.

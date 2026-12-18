@@ -1,6 +1,6 @@
 # Real data: morselog mirroring Cronometer
 
-Collected sources (dataset.json): fdc-foundation-2026-10 (2026-12-18), fdc-sr-legacy-2018-04 (2026-12-18), dga (2026-12-18), nih-ods (2026-12-18)
+Collected sources (dataset.json): fdc-foundation-2026-10 (2026-12-17), fdc-sr-legacy-2018-04 (2026-12-17), dga (2026-12-17), nih-ods (2026-12-17)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -30,7 +30,7 @@ Collected sources (dataset.json): fdc-foundation-2026-10 (2026-12-18), fdc-sr-le
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- catalog_foods: fdc-170005, fdc-172892, fdc-2644286
+- catalog_foods: fdc-171121, fdc-169955, fdc-172774
 
 ## Review notes (advisory)
 

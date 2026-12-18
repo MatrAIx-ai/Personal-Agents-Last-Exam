@@ -38,7 +38,12 @@ const SEED = 'seeds/default.json';
 const CATALOG = 'data/catalog.json';
 const EXPORT = 'evidence/data/dataset-export.json';
 const ZONE = 'America/Los_Angeles';
-const COLLECTED = '2026-12-18';
+// When each FDC release was downloaded: the source's collection.collected_at in contribution/dataset.json (the
+// UTC retrieval times of data/PROVENANCE.md), copied into every label so the two cannot disagree.
+const COLLECTED_AT = Object.fromEntries(require('../contribution/dataset.json').sources
+  .filter(s => s.collection).map(s => [s.source_id, s.collection.collected_at]));
+// The FoodData Central API counts (product_counts) were saved in the same session; data/PROVENANCE.md records their UTC date only.
+const COUNTED = '2026-12-18';
 // The raw page each catalog food was read from (relative to the raw FDC folder) and its SHA-256, as hashed on
 // the collection date. --raw re-hashes them.
 const PAGES = {
@@ -90,7 +95,8 @@ function build() {
   for (const f of catalog.foods) {
     const p = PAGES[f.release];
     if (!p) throw new Error('No page for release ' + f.release);
-    labels[f.id] = {label: 'real', source_id: f.release, collected_at: COLLECTED, page: p.page, page_sha256: p.sha256, fdc_id: f.fdc_id};
+    if (!COLLECTED_AT[f.release]) throw new Error('No collected_at in contribution/dataset.json for ' + f.release);
+    labels[f.id] = {label: 'real', source_id: f.release, collected_at: COLLECTED_AT[f.release], page: p.page, page_sha256: p.sha256, fdc_id: f.fdc_id};
   }
   for (const k of KINDS.slice(1)) for (const r of rows[k.kind]) {
     const id = String(r[k.id_field]);
@@ -125,7 +131,7 @@ function build() {
         query: 'FoodData Central\'s own count for the two releases the catalog samples: Foundation Foods ' + own['fdc-foundation-2026-10'].fdc_total + ' + SR Legacy ' +
           fmt(own['fdc-sr-legacy-2018-04'].fdc_total) + ' (FDC API totalHits per dataType and the release documentation). Cronometer itself publishes no catalog total; ' +
           'for the query "apple" the FDC API returns 95 Foundation and SR Legacy foods and Morselog\'s search returns 33',
-        count: own['fdc-foundation-2026-10'].fdc_total + own['fdc-sr-legacy-2018-04'].fdc_total, captured: COLLECTED}],
+        count: own['fdc-foundation-2026-10'].fdc_total + own['fdc-sr-legacy-2018-04'].fdc_total, captured: COUNTED}],
       leak_scan: current?.leak_scan ?? {run_at: null, terms: 0, hits: null, covers: []},
       note: 'Sources are declared once, in contribution/dataset.json. local_collection and leak_scan are written by collect_stats.py from the raw FDC folder ' +
         '(kept outside the repository). The seed file named here is an export (tools/real-data.cjs): catalog_foods are the records of ' + CATALOG +
@@ -157,7 +163,8 @@ function recordKinds(b, man) {
   const row = c => L.push('| ' + c.join(' | ') + ' |');
   L.push('# Record kinds: Morselog, mirroring Cronometer', '');
   L.push('Written by `tools/real-data.cjs` (do not edit by hand).', '');
-  L.push('Collected: ' + COLLECTED + ' (USDA FoodData Central downloads, ' + Object.keys(PAGES).join(' and ') + '). Seed: `apps/morselog/' + SEED +
+  L.push('Collected: USDA FoodData Central downloads ' + Object.keys(PAGES).map(id => id + ' at ' + COLLECTED_AT[id]).join(' and ') +
+    ' (UTC, as in `data/PROVENANCE.md`; the evening of 2026-12-17 in ' + ZONE + '). Seed: `apps/morselog/' + SEED +
     '`, checked through the export `apps/morselog/' + EXPORT + '` (catalog foods from `' + CATALOG + '`, every other kind from the seed, unchanged).');
   L.push('Window: 2025-01-01 to 2026-12-31. Counting timezone: ' + ZONE + ' (`timezone` in `real-data.json`). Clock: ' + require('../fixtures/clock.json').initial_time + '.', '');
   row(['Record kind', 'Public?', 'Time-sensitive?', 'Source IDs / URLs', 'Collected locally', 'In the seed', 'Real / mixed / filled / synthetic', 'Reason if synthetic']);
@@ -188,7 +195,7 @@ function recordKinds(b, man) {
     fmt(catalog.foods.filter(f => f.release === r.id).length) + ' | `' + r.sha256 + '` | `' + PAGES[r.id].sha256 + '` |');
   L.push('| **Total** | | ' + fmt(m.releases.reduce((s, r) => s + r.fdc_total, 0)) + ' | | | ' + fmt(catalog.foods.length) + ' | | |', '');
   L.push('How the seed was chosen from the local collection: ' + man.selection, '');
-  L.push('The product\'s own count for the same query: ' + man.product_counts[0].query + '. Count used: ' + fmt(man.product_counts[0].count) + ' (' + man.product_counts[0].captured + ').', '');
+  L.push('The product\'s own count for the same query: ' + man.product_counts[0].query + '. Count used: ' + fmt(man.product_counts[0].count) + ' (' + man.product_counts[0].captured + ' UTC).', '');
   L.push('Advisory notes and exceptions:', '');
   L.push('- **The catalog is checked through an export.** `check_real_data.py` requires every kind to be an array in every seed file and scans all strings of each file. ' +
     'The catalog is package data, not part of the seed (whose schema has no catalog), and `' + CATALOG + '` also holds the FDC download URLs, which the scan would flag. ' +
@@ -202,7 +209,7 @@ function recordKinds(b, man) {
   L.push('- **Filter groups.** `cereals` (5 foods) and `meals-sides` (13) are small because FDC\'s Breakfast Cereals and Meals groups are small after brand names are removed; the check flags groups under five.');
   L.push('- **Examples.** The check draws three catalog foods with a seed taken from `labels.json`; each picture in `evidence/data/examples/<id>.png` puts the FoodData Central food page ' +
     '(fdc.nal.usda.gov, nutrients per 100 g) beside the stored record. `evidence/data/examples/capture.py` makes them (Playwright in the `mcr.microsoft.com/playwright/python:v1.56.0-noble` image); no personal data is on either side. ' +
-    'The FDC page shows rounded display values (water 71 g for 2644286); the record keeps the release CSV values to four significant digits (70.96 g).');
+    'The FDC page shows rounded display values (protein 27.7 g and water 61.1 g for 171121); the record keeps the release CSV values to four significant digits (27.69 g and 61.13 g).');
   L.push('- The full-window coverage and loading evidence is `evidence/coverage/coverage.md` (`tools/coverage.cjs`).', '');
   L.push('Commands (from the repository root):', '');
   L.push('```sh');

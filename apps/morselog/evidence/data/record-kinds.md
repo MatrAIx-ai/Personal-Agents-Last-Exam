@@ -2,7 +2,7 @@
 
 Written by `tools/real-data.cjs` (do not edit by hand).
 
-Collected: 2026-12-18 (USDA FoodData Central downloads, fdc-foundation-2026-10 and fdc-sr-legacy-2018-04). Seed: `apps/morselog/seeds/default.json`, checked through the export `apps/morselog/evidence/data/dataset-export.json` (catalog foods from `data/catalog.json`, every other kind from the seed, unchanged).
+Collected: USDA FoodData Central downloads fdc-foundation-2026-10 at 2026-12-18T05:32:00Z and fdc-sr-legacy-2018-04 at 2026-12-18T05:31:00Z (UTC, as in `data/PROVENANCE.md`; the evening of 2026-12-17 in America/Los_Angeles). Seed: `apps/morselog/seeds/default.json`, checked through the export `apps/morselog/evidence/data/dataset-export.json` (catalog foods from `data/catalog.json`, every other kind from the seed, unchanged).
 Window: 2025-01-01 to 2026-12-31. Counting timezone: America/Los_Angeles (`timezone` in `real-data.json`). Clock: 2026-11-18T09:00:00-08:00.
 
 | Record kind | Public? | Time-sensitive? | Source IDs / URLs | Collected locally | In the seed | Real / mixed / filled / synthetic | Reason if synthetic |
@@ -28,7 +28,7 @@ Local collection, per record kind (also in `real-data.json`, written by `collect
 
 How the seed was chosen from the local collection: Catalog foods: all 359 eligible FoodData Central Foundation Foods (FDC lists 424; 64 removed by rule, 1 duplicate name), then the must-include SR Legacy foods (the 14 foods of the Cronometer comparison day, the three recipes' ingredients, "apple" results), then a sample of SR Legacy stratified by FDC food group (largest-remainder quotas in proportion to each group's eligible pool, mulberry32 seed 20261218) up to 1,500: 1141 of 6,301 eligible SR Legacy foods (FDC lists 7,793). Removed before the draw: Fast Foods, Restaurant Foods and Baby Foods groups, brand names, "industrial" items, negative or missing energy/protein/fat/carbohydrate, duplicate names. Rule and counts: data/PROVENANCE.md, data/catalog-manifest.json, tools/build-catalog.cjs. The local collection below counts the 1,500 foods as parsed from the two releases (raw/fdc/parsed.jsonl); the full downloads hold 8,217 foods. Person records: the whole history of one invented account is generated (tools/generate-seeds.cjs --seed default, mulberry32 seed 20261118); nothing was collected for it.
 
-The product's own count for the same query: FoodData Central's own count for the two releases the catalog samples: Foundation Foods 424 + SR Legacy 7,793 (FDC API totalHits per dataType and the release documentation). Cronometer itself publishes no catalog total; for the query "apple" the FDC API returns 95 Foundation and SR Legacy foods and Morselog's search returns 33. Count used: 8,217 (2026-12-18).
+The product's own count for the same query: FoodData Central's own count for the two releases the catalog samples: Foundation Foods 424 + SR Legacy 7,793 (FDC API totalHits per dataType and the release documentation). Cronometer itself publishes no catalog total; for the query "apple" the FDC API returns 95 Foundation and SR Legacy foods and Morselog's search returns 33. Count used: 8,217 (2026-12-18 UTC).
 
 Advisory notes and exceptions:
 
@@ -36,7 +36,7 @@ Advisory notes and exceptions:
 - **Recipes.** The proposal calls recipes built from real foods `mixed`. They are private records, and the check requires private records to be `synthetic`, so `labels.json` labels them synthetic with that reason; `evidence/coverage/coverage.md` shows them as mixed.
 - **Default targets** (`data/dri.json`, DGA and NIH ODS) are real public reference values but have no record IDs and their raw sources are PDFs and fact sheets, not the FDC parsed file; they are declared in `contribution/dataset.json` (`dga`, `nih-ods`) and documented in `data/PROVENANCE.md`, not counted as a kind here.
 - **Filter groups.** `cereals` (5 foods) and `meals-sides` (13) are small because FDC's Breakfast Cereals and Meals groups are small after brand names are removed; the check flags groups under five.
-- **Examples.** The check draws three catalog foods with a seed taken from `labels.json`; each picture in `evidence/data/examples/<id>.png` puts the FoodData Central food page (fdc.nal.usda.gov, nutrients per 100 g) beside the stored record. `evidence/data/examples/capture.py` makes them (Playwright in the `mcr.microsoft.com/playwright/python:v1.56.0-noble` image); no personal data is on either side. The FDC page shows rounded display values (water 71 g for 2644286); the record keeps the release CSV values to four significant digits (70.96 g).
+- **Examples.** The check draws three catalog foods with a seed taken from `labels.json`; each picture in `evidence/data/examples/<id>.png` puts the FoodData Central food page (fdc.nal.usda.gov, nutrients per 100 g) beside the stored record. `evidence/data/examples/capture.py` makes them (Playwright in the `mcr.microsoft.com/playwright/python:v1.56.0-noble` image); no personal data is on either side. The FDC page shows rounded display values (protein 27.7 g and water 61.1 g for 171121); the record keeps the release CSV values to four significant digits (27.69 g and 61.13 g).
 - The full-window coverage and loading evidence is `evidence/coverage/coverage.md` (`tools/coverage.cjs`).
 
 Commands (from the repository root):

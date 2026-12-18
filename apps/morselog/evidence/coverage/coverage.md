@@ -7,7 +7,7 @@ Written by `tools/coverage.cjs` (do not edit by hand). Every number below was co
 | Item | Value |
 | :--- | :--- |
 | Seed file | `apps/morselog/seeds/default.json` |
-| Bytes / SHA-256 | 1,703,207 / `ce29f2ca8916ea2af4ed94e1f19bf19bb4cb5674c91cfc9dedd035a192c9e7a1` |
+| Bytes / SHA-256 | 1,703,505 / `b4babc28b22916c4ab55e282aaf657ed8a3673fd14603837a2ead18007067af4` |
 | Clock (`virtual_now`) | 2026-11-18T09:00:00-08:00 |
 | Time zone (all local dates) | America/Los_Angeles |
 | Report window | 2025-01-01 to 2026-12-31 (history runs 2025-01-01 to 2026-11-18, 687 days) |
@@ -46,7 +46,7 @@ Labels follow `evidence/data/labels.json` (the env-real-data format; see `eviden
 
 | Kind | Where | Records | Real | Mixed | Synthetic | By source | Date field |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
-| `catalog_foods` | package data (data/catalog.json), not in the seed | 1,500 | 1,500 | 0 | 0 | `fdc-foundation-2026-10` 359, `fdc-sr-legacy-2018-04` 1,141 | no (FDC release dates 2026-10-29 and 2018-04; collected 2026-12-18) |
+| `catalog_foods` | package data (data/catalog.json), not in the seed | 1,500 | 1,500 | 0 | 0 | `fdc-foundation-2026-10` 359, `fdc-sr-legacy-2018-04` 1,141 | no (FDC release dates 2026-10-29 and 2018-04; downloaded 2026-12-18T05:32:00Z and 2026-12-18T05:31:00Z) |
 | `profile` | seed | 1 | 0 | 0 | 1 | `seed-generator` 1 | no |
 | `days` | seed | 146 | 0 | 0 | 146 | `seed-generator` 146 | date |
 | `entries` | seed | 8,675 | 0 | 0 | 8,675 | `seed-generator` 8,675 | date |
@@ -127,7 +127,7 @@ The only date after the clock is `tv-0009 effective 2026-11-30` (entered 2026-11
 | `fdc-sr-legacy-2018-04` (SR Legacy) | 2018-04 | 7,793 | 7,793 | 6,301 | 1,141 | `b80817294b885053...` |
 | **Total** |  | 8,217 |  |  | 1,500 |  |
 
-FDC's own counts: Foundation Foods 424 (foundation_food.csv and the FDC API `totalHits`), SR Legacy 7,793 (its documentation and `totalHits`), both read 2026-12-18. Our catalog holds 84.7% of Foundation Foods and 14.6% of SR Legacy.
+FDC's own counts: Foundation Foods 424 (foundation_food.csv and the FDC API `totalHits`), SR Legacy 7,793 (its documentation and `totalHits`), both read 2026-12-18 (UTC). Our catalog holds 84.7% of Foundation Foods and 14.6% of SR Legacy.
 
 ## Representative days (as `morselog.diary.get` returns them)
 
