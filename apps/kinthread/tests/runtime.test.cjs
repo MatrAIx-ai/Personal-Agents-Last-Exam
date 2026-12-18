@@ -139,11 +139,25 @@ test('validate_bundle checks Kinthread only and the family bundle loads', () => 
     virtual_now: clock
   });
   assert.equal(loaded.result.status, 'ready');
+  assert.equal(runtime.execute(loaded.state, 'agent', 'kinthread.groups.list', {}).result.owner_person_id, 'person-daniel');
   const checked = runtime.execute(loaded.state, 'infra', 'env.validate_bundle', {data, binding, policies, bundle});
   assert.equal(checked.result.status, 'ok');
   assert.equal(checked.result.quality.automated_pass, true);
   assert.deepEqual(checked.state.data, loaded.state.data);
   assert.equal(runtime.resource(loaded.state, 'avatar-daniel').status, 'not_available');
+});
+
+test('the three-group demo returns the signed-in account and the latest group activity', () => {
+  const {demoSeed} = require('../gui/demo.cjs');
+  const state = runtime.create('kinthread', 'three-groups', 'sandbox');
+  const loaded = runtime.execute(state, 'infra', 'env.load_seed', {
+    ...demoSeed(), expected_version: version(state), request_id: 'three-groups'
+  });
+  assert.equal(loaded.result.status, 'ready');
+  const list = runtime.execute(loaded.state, 'agent', 'kinthread.groups.list', {}).result;
+  assert.equal(list.owner_person_id, 'person-daniel');
+  assert.deepEqual(list.groups.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).map(g => g.name),
+    ['Osei Family Care', 'Harbor School Parents', 'Friday Table']);
 });
 
 test('evidence export marks a missing or mismatched Messages snapshot', () => {

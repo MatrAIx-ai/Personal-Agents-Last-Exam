@@ -159,7 +159,7 @@
   },
   {
     "name": "kinthread.groups.list",
-    "description": "List groups visible to the bound account.",
+    "description": "List groups visible to the bound account and return its owner person ID.",
     "read_only": true,
     "scope": "kinthread.groups.list",
     "resource_target": "current account",
@@ -199,6 +199,10 @@
         "duplicate": {
           "type": "boolean"
         },
+        "owner_person_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
         "groups": {
           "type": "array"
         }
@@ -207,7 +211,93 @@
         "status",
         "app_id",
         "version",
+        "owner_person_id",
         "groups"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kinthread.assistant_label.get",
+    "description": "Read the current assistant label and its change history.",
+    "read_only": true,
+    "scope": "kinthread.assistant_label.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kinthread"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "label_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "request_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              }
+            },
+            "required": [
+              "at",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "label",
+        "label_history"
       ],
       "additionalProperties": false
     }

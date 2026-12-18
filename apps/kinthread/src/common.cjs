@@ -98,6 +98,17 @@ function vaultItem(group, itemId) {
   if (!item) fail('item_not_found', 'Vault item does not exist.');
   return item;
 }
+function fieldLabel(name) {
+  switch (name) {
+    case 'ssn': return 'Social Security number';
+    case 'where': return 'Location';
+    case 'member_id': return 'Member ID';
+    default: return name.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase());
+  }
+}
+function grantText(actor, recipient, level, title) {
+  return actor + ' gave ' + recipient + ' ' + level + ' access to ' + title + '.';
+}
 function vaultField(item, name) {
   const field = item.fields.find(row => row.name === name);
   if (!field) fail('field_not_found', 'Vault field does not exist.');
@@ -314,7 +325,7 @@ module.exports = {
   POWERS, NOTICE_TYPES, KINDS, LEVELS, ITEM_KINDS, CLASSIFICATIONS,
   fail, copy, references, log, at, civilDate, nfc, fold, handleOf, clockOk, notBefore,
   groupOf, memberRow, activeMember, roleRow, hasPower, boundPerson,
-  requireUser, requirePower, grantStatus, revealOutcome, vaultItem, vaultField, mask, intervalsOf, ensureIntervals, take, touch,
+  requireUser, requirePower, grantStatus, revealOutcome, vaultItem, vaultField, fieldLabel, grantText, mask, intervalsOf, ensureIntervals, take, touch,
   pushActivity, pushChange, pushNotice, titles, clockLabel, memberAt, countedAtDeparture, profileAt, roleAt, groupForMessage, graphemes,
   publicMember, publicField, publicItem, publicGrant
 };

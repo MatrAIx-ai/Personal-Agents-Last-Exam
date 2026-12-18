@@ -10,7 +10,7 @@ From the repository root, run `node apps/kinthread/gui/demo.cjs` and open the ac
 
 Select a chat to see group activity. Select the conversation header to open **Group info**, then choose **Shared vault**, **Care note** or **Checklist**. **Harbor School Parents → Group info → Calendar** shows public dates for the selected month. **Settings** is in the left rail. The page uses the Host’s Agent connection for business reads and writes. Dates and form times use Pacific time. The member picker uses people visible in the group rosters.
 
-Settings shows label changes saved in the current tab and labels visible in group activity. The public tools expose connection actions and group role permissions. They have no account read for the full label history or the effective assistant permission list.
+Settings shows label changes saved in the current tab and labels visible in group activity. The public tools expose connection actions and group role permissions. `kinthread.assistant_label.get` returns the current `label` and the stored `label_history`. The effective assistant permission list stays private.
 
 For the single-group boot seed, run `node runtime/web/server.cjs --app kinthread --run kinthread-web --profile sandbox`. With the root Playwright dependency and Chromium installed, run `npm --prefix apps/kinthread run test:gui`. See the [browser evidence](evidence/README.md).
 
@@ -28,13 +28,13 @@ Account state holds the assistant label, assistant permissions, groups, notices,
 
 Display names are stored in NFC. Lookup folds with NFKC and default Unicode case folding, so `Straße` matches `STRASSE` and `Ος` matches `οσ`. It returns every match. A confusable letter such as Cyrillic "і" stays distinct from Latin "i".
 
-Current group reads require `membership` `member`. A departed owner remains on `kinthread.groups.list` with `owner_membership` and `owner_left_at`. That row uses the member count, `updated_at`, and `as_of` from the departure snapshot. A later membership event at that same instant leaves the row as it was. Live vault, note, grant, and roster reads then return `not_member`. Membership intervals keep each join and leave. An interval with no end cannot be followed by a later interval. Name and role at an earlier `sent_at` still resolve from that interval. A rejoin keeps the handle. A re-add that assigns a different handle throws `handle_immutable`. Ownership transfer stores `from_role` as the target's role before the transfer.
+`kinthread.groups.list` returns the bound account’s `owner_person_id` alongside its groups. Current group reads require `membership` `member`. A departed owner remains on `kinthread.groups.list` with `owner_membership` and `owner_left_at`. That row uses the member count, `updated_at`, and `as_of` from the departure snapshot. A later membership event at that same instant leaves the row as it was. Live vault, note, grant, and roster reads then return `not_member`. Membership intervals keep each join and leave. An interval with no end cannot be followed by a later interval. Name and role at an earlier `sent_at` still resolve from that interval. A rejoin keeps the handle. A re-add that assigns a different handle throws `handle_immutable`. Ownership transfer stores `from_role` as the target's role before the transfer.
 
 A removed or departed member loses active vault grants in that same commit. Messages participant lists are not changed, because Messages 1.0.0 has no member remove operation.
 
 ## Tools
 
-Agent reads: `kinthread.calendar.list`, `kinthread.groups.list`, `kinthread.groups.get`, `kinthread.members.list`, `kinthread.members.get`, `kinthread.members.lookup`, `kinthread.roles.get`, `kinthread.vault.list`, `kinthread.vault.item.get`, `kinthread.vault.access.list`, `kinthread.notes.get`, `kinthread.notes.history`, `kinthread.checklist.list`, `kinthread.activity.list`.
+Agent reads: `kinthread.assistant_label.get`, `kinthread.calendar.list`, `kinthread.groups.list`, `kinthread.groups.get`, `kinthread.members.list`, `kinthread.members.get`, `kinthread.members.lookup`, `kinthread.roles.get`, `kinthread.vault.list`, `kinthread.vault.item.get`, `kinthread.vault.access.list`, `kinthread.notes.get`, `kinthread.notes.history`, `kinthread.checklist.list`, `kinthread.activity.list`.
 
 Agent writes: `kinthread.members.add`, `kinthread.members.remove`, `kinthread.groups.settings.update`, `kinthread.assistant_label.update`, `kinthread.roles.set`, `kinthread.ownership.transfer`, `kinthread.vault.reveal`, `kinthread.vault.access.grant`, `kinthread.vault.access.revoke`, `kinthread.vault.item.update`, `kinthread.notes.update`, `kinthread.checklist.add`, `kinthread.checklist.complete`, `kinthread.checklist.reopen`, `kinthread.checklist.remove`.
 
@@ -142,7 +142,9 @@ The hand-authored exchanges in `scripts/history/` have assigned speakers, same-d
 
 Kinthread does not schedule messages, post system lines into Messages, or decide whether a request is legitimate. Scheduled sends belong to Messages. The family fixture includes its avatar bytes in `fixtures/a-family-care/bundle.json`. The package catalog is empty. Kinthread does not set `resourceAccess`, so an Agent `resources/list` is empty and `resources/read` returns `-32002`. `runtime.resource` reports `not_available`. Fixture loaders and the evaluator read the bundle file. A missing avatar has a null `avatar_asset_id` (reviewers can show initials).
 
-Family avatars are 128 by 128 PNG portraits drawn by `scripts/build-fixtures.cjs` in plain Node, each at most 15 KB. Daniel's portrait and `avatar-daniel-copy` share the face color. The copy adds a dark corner mark, so the file hash differs. The card images are 160 by 100 drawings of an insurance card, an SSN card, and a bank card.
+The fixture contains 256 × 256 profile photos and 400 × 250 vault photos. The generator copies these PNGs into `gui/public/` and records their dimensions, sizes and SHA-256 hashes in `contribution/photos.catalog.json`. Brightpath’s copied photo has the same bytes as Daniel’s second photo. See [image credits](CREDITS.md).
+
+The runtime bundle uses 256-color copies at the same dimensions to fit its 1 MiB limit. Each copy in `fixtures/a-family-care/bundle-assets/` is named for the SHA-256 of its source PNG. To prepare a replacement, open the source with Pillow, convert to RGB, call `quantize(colors=256)`, and save as an optimized PNG under its source digest. Then run `npm run fixtures`.
 
 ## Checks
 

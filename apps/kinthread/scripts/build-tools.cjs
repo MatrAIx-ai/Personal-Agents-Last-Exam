@@ -31,7 +31,8 @@ const tools = [
       source: {enum: ['lausd', 'federal', 'ladbs']}, query: {type: 'string', maxLength: 200},
       limit: {type: 'integer', minimum: 1, maximum: 500}}, []),
     out('ok', ['records'], {records: {type: 'array', items: calendarRecord}})),
-  read('kinthread.groups.list', 'List groups visible to the bound account.', {}, []),
+  read('kinthread.groups.list', 'List groups visible to the bound account and return its owner person ID.', {}, []),
+  read('kinthread.assistant_label.get', 'Read the current assistant label and its change history.', {}, []),
   read('kinthread.groups.get', 'Read one group, its members and its role matrix.', {group_id: id}, ['group_id']),
   read('kinthread.members.list', 'List members, including people who have left, with name and role history.', {group_id: id}, ['group_id']),
   read('kinthread.members.get', 'Read one member, including display-name and avatar history.', {group_id: id, person_id: id}, ['group_id', 'person_id']),
@@ -51,7 +52,8 @@ const tools = [
 ];
 function fixReadOutputs(list) {
   const shapes = {
-    'kinthread.groups.list': [['groups'], {groups: looseList}],
+    'kinthread.groups.list': [['owner_person_id', 'groups'], {owner_person_id: id, groups: looseList}],
+    'kinthread.assistant_label.get': [['label', 'label_history'], {label: {type: 'string'}, label_history: require('../schemas/seed.schema.json').properties.label_history}],
     'kinthread.groups.get': [['group'], {group: loose}],
     'kinthread.members.list': [['group_id', 'members'], {group_id: id, members: looseList}],
     'kinthread.members.get': [['member'], {member: loose}],

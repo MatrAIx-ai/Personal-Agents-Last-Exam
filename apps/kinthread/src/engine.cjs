@@ -7,6 +7,27 @@ function seenGroup(data, groupId) {
   return group;
 }
 
+// Old runs store the field key and grantee handle directly in the activity sentence.
+function publicActivity(group, row) {
+  const result = c.copy(row);
+  if (!['vault_item', 'vault_reveal', 'grant'].includes(row.kind)) return result;
+  const actor = row.label || '@' + c.memberRow(group, row.person_id)?.handle;
+  if (!row.text.startsWith(actor + ' ')) return result;
+  const action = row.text.slice(actor.length + 1);
+  if (row.kind === 'grant') {
+    const match = /^granted (view|reveal|manage) on (.+) to @([^ ]+)\.$/s.exec(action);
+    if (match) {
+      const member = group.members.find(m => m.handle === match[3]);
+      const profile = member && c.profileAt(member, row.at);
+      if (profile) result.text = c.grantText(actor, profile.display_name, match[1], match[2]);
+    }
+  } else {
+    result.text = actor + ' ' + action.replace(/^(updated|revealed) ([a-z][a-z0-9_]*) on /,
+      (_, verb, field) => verb + ' ' + c.fieldLabel(field) + ' on ');
+  }
+  return result;
+}
+
 function reads(ctx, data, name, args) {
   if (name === 'kinthread.calendar.list') {
     const {from, to, source, query = '', limit = 50} = args;
@@ -43,7 +64,10 @@ function reads(ctx, data, name, args) {
         as_of: historical ? owner.left_at : group.updated_at
       };
     });
-    return {groups};
+    return {owner_person_id: data.owner_person_id, groups};
+  }
+  if (name === 'kinthread.assistant_label.get') {
+    return {label: data.assistant_label, label_history: c.copy(data.label_history)};
   }
   if (name === 'kinthread.groups.get') {
     const group = seenGroup(data, args.group_id);
@@ -115,7 +139,7 @@ function reads(ctx, data, name, args) {
   }
   if (name === 'kinthread.activity.list') {
     const group = seenGroup(data, args.group_id);
-    return {group_id: group.group_id, items: c.copy(group.activity)};
+    return {group_id: group.group_id, items: group.activity.map(row => publicActivity(group, row))};
   }
   return null;
 }
@@ -298,7 +322,7 @@ function writes(ctx, data, name, args) {
     if (outcome !== 'revealed') c.fail(outcome, outcome === 'grant_expired' ? 'The vault grant has expired.' : 'Vault access does not allow this reveal.');
     const reveal_id = c.take(data, 'reveal', 'rv');
     group.reveals.push({reveal_id, at: ctx.virtual_now, vault_item_id: item.vault_item_id, field: field.name, person_id: actor.person_id, acting_via: via, outcome: 'revealed', request_id, event_id: null});
-    c.pushActivity(data, group, ctx, {kind: 'vault_reveal', text: data.assistant_label + ' revealed ' + field.name + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: via});
+    c.pushActivity(data, group, ctx, {kind: 'vault_reveal', text: data.assistant_label + ' revealed ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: via});
     c.touch(ctx, group);
     c.log(ctx, 'kinthread.vault_reveal', {group_id: group.group_id, vault_item_id: item.vault_item_id, field: field.name});
     return finish(data, {group_id: group.group_id, vault_item_id: item.vault_item_id, field: field.name, value: field.value, reveal_id});
@@ -315,7 +339,7 @@ function writes(ctx, data, name, args) {
     group.grants.push({grant_id, vault_item_id: item.vault_item_id, person_id: grantee.person_id, level: args.level, granted_by: actor.person_id, granted_at: ctx.virtual_now, expires_at: args.expires_at || null, revoked_at: null});
     const changeId = c.pushChange(data, group, ctx, {kind: 'grant', person_id: grantee.person_id, acting_via: via, request_id, vault_item_id: item.vault_item_id, grant_level: args.level, summary: 'Granted ' + args.level + ' on ' + item.vault_item_id});
     const notice = c.pushNotice(data, group, ctx, {notice_type: 'vault_access_granted', title: c.titles(group, 'vault_access_granted'), body: 'Your assistant granted ' + args.level + ' on ' + item.title + ' to @' + grantee.handle + ' at ' + c.clockLabel(ctx.virtual_now) + '.', object_id: changeId});
-    c.pushActivity(data, group, ctx, {kind: 'grant', text: data.assistant_label + ' granted ' + args.level + ' on ' + item.title + ' to @' + grantee.handle + '.', person_id: actor.person_id, acting_via: via});
+    c.pushActivity(data, group, ctx, {kind: 'grant', text: c.grantText(data.assistant_label, grantee.display_name, args.level, item.title), person_id: actor.person_id, acting_via: via});
     c.touch(ctx, group);
     return finish(data, {group_id: group.group_id, grant_id, notice_id: notice.notice_id});
   }
@@ -344,7 +368,7 @@ function writes(ctx, data, name, args) {
     field.history.push({at: ctx.virtual_now, value: args.value, changed_by: actor.person_id});
     item.version += 1;
     c.pushChange(data, group, ctx, {kind: 'vault_item', person_id: actor.person_id, acting_via: via, request_id, summary: 'Updated ' + item.vault_item_id + ' ' + field.name});
-    c.pushActivity(data, group, ctx, {kind: 'vault_item', text: data.assistant_label + ' updated ' + field.name + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: via});
+    c.pushActivity(data, group, ctx, {kind: 'vault_item', text: data.assistant_label + ' updated ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: via});
     c.touch(ctx, group);
     return finish(data, {group_id: group.group_id, vault_item_id: item.vault_item_id, object_version: item.version, notice_id: null});
   }
@@ -487,7 +511,7 @@ function applyBusinessEvent(ctx, data, event) {
     field.history.push({at: ctx.virtual_now, value: payload.value, changed_by: actor.person_id});
     item.version += 1;
     c.pushChange(data, group, ctx, {kind: 'vault_item', person_id: actor.person_id, event_id: event.event_id, summary: 'Vault field changed.'});
-    c.pushActivity(data, group, ctx, {kind: 'vault_item', text: '@' + actor.handle + ' updated ' + field.name + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: null});
+    c.pushActivity(data, group, ctx, {kind: 'vault_item', text: '@' + actor.handle + ' updated ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: null});
     c.touch(ctx, group);
     return data;
   }
@@ -500,7 +524,7 @@ function applyBusinessEvent(ctx, data, event) {
     const outcome = member.membership === 'member' ? c.revealOutcome(group, member.person_id, item.vault_item_id, ctx.virtual_now) : 'vault_access_denied';
     const reveal_id = c.take(data, 'reveal', 'rv');
     group.reveals.push({reveal_id, at: ctx.virtual_now, vault_item_id: item.vault_item_id, field: field.name, person_id: member.person_id, acting_via: null, outcome, request_id: null, event_id: event.event_id});
-    if (outcome === 'revealed') c.pushActivity(data, group, ctx, {kind: 'vault_reveal', text: '@' + member.handle + ' revealed ' + field.name + ' on ' + item.title + '.', person_id: member.person_id, acting_via: null});
+    if (outcome === 'revealed') c.pushActivity(data, group, ctx, {kind: 'vault_reveal', text: '@' + member.handle + ' revealed ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: member.person_id, acting_via: null});
     c.touch(ctx, group);
     return data;
   }
