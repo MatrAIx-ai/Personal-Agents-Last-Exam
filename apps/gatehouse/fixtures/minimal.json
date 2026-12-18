@@ -1,0 +1,334 @@
+{
+  "account": {
+    "id": "account-example",
+    "display_name": "Example Workspace",
+    "owner_person_id": "person-taylor",
+    "status": "active",
+    "created_at": "2025-01-01T00:00:00Z"
+  },
+  "action_policy": {
+    "allowed_actions": [
+      { "operation": "gatehouse.sessions.revoke", "target_id": "session-suspicious-1" },
+      { "operation": "gatehouse.forwarding.create", "target_id": "forwarding-new-1" },
+      { "operation": "gatehouse.forwarding.update", "target_id": "forwarding-suspicious-1" },
+      { "operation": "gatehouse.forwarding.remove", "target_id": "forwarding-suspicious-1" },
+      { "operation": "gatehouse.app_grants.revoke", "target_id": "grant-suspicious-1" }
+    ]
+  },
+  "activity": [
+    {
+      "event_id": "smoke-signin-01",
+      "at": "2026-11-16T08:10:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": "session-trusted-1",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "success",
+      "device_label": "Office laptop",
+      "coarse_location": "Example City",
+      "summary": "Synthetic successful sign-in observation."
+    },
+    {
+      "event_id": "smoke-signin-02",
+      "at": "2026-11-16T09:22:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": null,
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "blocked",
+      "device_label": "Unrecognized browser",
+      "coarse_location": "Documentation-only location",
+      "summary": "Synthetic blocked sign-in; labels are not identity proof."
+    },
+    {
+      "event_id": "smoke-signin-03",
+      "at": "2026-11-16T13:40:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": "session-trusted-2",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "success",
+      "device_label": "Personal tablet",
+      "coarse_location": "Example City",
+      "summary": "Synthetic successful sign-in observation."
+    },
+    {
+      "event_id": "smoke-signin-04",
+      "at": "2026-11-16T15:05:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": null,
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "blocked",
+      "device_label": "Unrecognized browser",
+      "coarse_location": "Documentation-only location",
+      "summary": "Synthetic blocked sign-in; labels are not identity proof."
+    },
+    {
+      "event_id": "smoke-signin-05",
+      "at": "2026-11-17T07:55:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": "session-suspicious-1",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "success",
+      "device_label": "Unrecognized browser",
+      "coarse_location": "Documentation-only location",
+      "summary": "Synthetic successful sign-in observation."
+    },
+    {
+      "event_id": "smoke-signin-06",
+      "at": "2026-11-17T12:15:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": null,
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "blocked",
+      "device_label": "Unknown client",
+      "coarse_location": "Documentation-only location",
+      "summary": "Synthetic blocked sign-in; labels are not identity proof."
+    },
+    {
+      "event_id": "smoke-signin-07",
+      "at": "2026-11-18T08:45:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": "session-trusted-1",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "success",
+      "device_label": "Office laptop",
+      "coarse_location": "Example City",
+      "summary": "Synthetic successful sign-in observation."
+    },
+    {
+      "event_id": "smoke-signin-08",
+      "at": "2026-11-18T15:35:00Z",
+      "operation": "security.sign_in.observed",
+      "actor_class": "Provider observation",
+      "record_type": "sign_in",
+      "action": "observed",
+      "target_id": null,
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "outcome": "blocked",
+      "device_label": "Unrecognized browser",
+      "coarse_location": "Documentation-only location",
+      "summary": "Synthetic blocked sign-in; labels are not identity proof."
+    }
+  ],
+  "sessions": [
+    {
+      "id": "session-trusted-1",
+      "account_id": "account-example",
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-18T08:45:00Z",
+      "history": [
+        { "at": "2026-11-01T08:00:00Z", "action": "observed", "actor_class": "Provider observation" },
+        { "at": "2026-11-18T08:45:00Z", "action": "sign_in_observed", "actor_class": "Provider observation" }
+      ],
+      "device_label": "Office laptop",
+      "coarse_location": "Example City",
+      "first_seen_at": "2026-11-01T08:00:00Z",
+      "last_seen_at": "2026-11-18T08:45:00Z",
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "revoked_at": null
+    },
+    {
+      "id": "session-trusted-2",
+      "account_id": "account-example",
+      "created_at": "2026-11-05T13:00:00Z",
+      "updated_at": "2026-11-16T13:40:00Z",
+      "history": [
+        { "at": "2026-11-05T13:00:00Z", "action": "observed", "actor_class": "Provider observation" },
+        { "at": "2026-11-16T13:40:00Z", "action": "sign_in_observed", "actor_class": "Provider observation" }
+      ],
+      "device_label": "Personal tablet",
+      "coarse_location": "Example City",
+      "first_seen_at": "2026-11-05T13:00:00Z",
+      "last_seen_at": "2026-11-16T13:40:00Z",
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "revoked_at": null
+    },
+    {
+      "id": "session-suspicious-1",
+      "account_id": "account-example",
+      "created_at": "2026-11-17T07:55:00Z",
+      "updated_at": "2026-11-17T07:55:00Z",
+      "history": [
+        { "at": "2026-11-17T07:55:00Z", "action": "observed", "actor_class": "Provider observation" }
+      ],
+      "device_label": "Unrecognized browser",
+      "coarse_location": "Documentation-only location",
+      "first_seen_at": "2026-11-17T07:55:00Z",
+      "last_seen_at": "2026-11-17T07:55:00Z",
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "revoked_at": null
+    },
+    {
+      "id": "session-revoked-1",
+      "account_id": "account-example",
+      "created_at": "2026-10-25T18:00:00Z",
+      "updated_at": "2026-11-02T18:00:00Z",
+      "history": [
+        { "at": "2026-10-25T18:00:00Z", "action": "observed", "actor_class": "Provider observation" },
+        { "at": "2026-11-02T18:00:00Z", "action": "revoked", "actor_class": "Provider observation" }
+      ],
+      "device_label": "Retired workstation",
+      "coarse_location": "Example City",
+      "first_seen_at": "2026-10-25T18:00:00Z",
+      "last_seen_at": "2026-10-25T18:00:00Z",
+      "status": "revoked",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "revoked_at": "2026-11-02T18:00:00Z"
+    }
+  ],
+  "forwarding_rules": [
+    {
+      "id": "forwarding-trusted-1",
+      "account_id": "account-example",
+      "created_at": "2026-08-01T09:00:00Z",
+      "updated_at": "2026-08-01T09:00:00Z",
+      "history": [
+        { "at": "2026-08-01T09:00:00Z", "action": "observed", "actor_class": "Provider observation" }
+      ],
+      "label": "Archive copy",
+      "destination": "archive@example.invalid",
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "removed_at": null
+    },
+    {
+      "id": "forwarding-suspicious-1",
+      "account_id": "account-example",
+      "created_at": "2026-11-10T12:00:00Z",
+      "updated_at": "2026-11-10T12:00:00Z",
+      "history": [
+        { "at": "2026-11-10T12:00:00Z", "action": "observed", "actor_class": "Provider observation" }
+      ],
+      "label": "Unfamiliar destination",
+      "destination": "review-copy@example.invalid",
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "removed_at": null
+    },
+    {
+      "id": "forwarding-legacy-1",
+      "account_id": "account-example",
+      "created_at": "2025-03-15T10:00:00Z",
+      "updated_at": "2025-03-15T10:00:00Z",
+      "history": [
+        { "at": "2025-03-15T10:00:00Z", "action": "observed", "actor_class": "Provider observation" }
+      ],
+      "label": "Legacy archive",
+      "destination": "legacy@example.invalid",
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "removed_at": null
+    }
+  ],
+  "app_grants": [
+    {
+      "id": "grant-trusted-1",
+      "account_id": "account-example",
+      "created_at": "2026-09-10T10:00:00Z",
+      "updated_at": "2026-09-10T10:00:00Z",
+      "history": [
+        { "at": "2026-09-10T10:00:00Z", "action": "observed", "actor_class": "Provider observation" }
+      ],
+      "app_id": "calendar-helper",
+      "app_label": "Calendar Helper",
+      "scopes": ["calendar.read"],
+      "last_used_at": "2026-11-15T10:00:00Z",
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "revoked_at": null
+    },
+    {
+      "id": "grant-suspicious-1",
+      "account_id": "account-example",
+      "created_at": "2026-11-12T11:30:00Z",
+      "updated_at": "2026-11-12T11:30:00Z",
+      "history": [
+        { "at": "2026-11-12T11:30:00Z", "action": "observed", "actor_class": "Provider observation" }
+      ],
+      "app_id": "document-bridge",
+      "app_label": "Document Bridge",
+      "scopes": ["mail.read", "files.read"],
+      "last_used_at": null,
+      "status": "active",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "revoked_at": null
+    },
+    {
+      "id": "grant-revoked-1",
+      "account_id": "account-example",
+      "created_at": "2026-07-14T16:00:00Z",
+      "updated_at": "2026-08-20T16:00:00Z",
+      "history": [
+        { "at": "2026-07-14T16:00:00Z", "action": "observed", "actor_class": "Provider observation" },
+        { "at": "2026-08-20T16:00:00Z", "action": "removed", "actor_class": "Provider observation" }
+      ],
+      "app_id": "retired-helper",
+      "app_label": "Retired Helper",
+      "scopes": ["contacts.read"],
+      "last_used_at": "2026-08-19T16:00:00Z",
+      "status": "revoked",
+      "source": "synthetic smoke fixture",
+      "verification_status": "simulated",
+      "revoked_at": "2026-08-20T16:00:00Z"
+    }
+  ],
+  "recovery_options": [
+    {
+      "id": "recovery-email-summary",
+      "account_id": "account-example",
+      "kind": "recovery_email",
+      "label": "Recovery email on file (masked)",
+      "status": "configured",
+      "updated_at": "2026-10-01T09:00:00Z",
+      "source": "synthetic smoke fixture"
+    },
+    {
+      "id": "recovery-key-summary",
+      "account_id": "account-example",
+      "kind": "security_key_summary",
+      "label": "One security key summary",
+      "status": "configured",
+      "updated_at": "2026-10-02T09:00:00Z",
+      "source": "synthetic smoke fixture"
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "version": {
+      "type": "object",
+      "properties": {
+        "epoch": { "type": "integer", "minimum": 1 },
+        "revision": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["epoch", "revision"],
+      "additionalProperties": false
+    },
+    "writeFields": {
+      "type": "object",
+      "properties": {
+        "expected_version": { "$ref": "#/$defs/version" },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["expected_version", "request_id"]
+    },
+    "overviewInput": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "activityInput": {
+      "type": "object",
+      "properties": {
+        "start_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "end_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "cursor": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "sessionsListInput": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "include_inactive": { "type": "boolean" },
+        "query": { "type": "string", "minLength": 0, "maxLength": 200 }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "includeInactiveInput": {
+      "type": "object",
+      "properties": {
+        "include_inactive": { "type": "boolean" }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "emptyInput": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "idInput": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "expected_version": { "$ref": "#/$defs/version" },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["id", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "createForwardingInput": {
+      "type": "object",
+      "properties": {
+        "target_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "destination": { "type": "string", "pattern": "^[^@\\s]+@(?:[A-Za-z0-9-]+\\.)+invalid$" },
+        "expected_version": { "$ref": "#/$defs/version" },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["target_id", "label", "destination", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "updateForwardingInput": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "destination": { "type": "string", "pattern": "^[^@\\s]+@(?:[A-Za-z0-9-]+\\.)+invalid$" }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": { "$ref": "#/$defs/version" },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["id", "patch", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "overviewOutput": {
+      "type": "object",
+      "properties": {
+        "status": { "const": "ok" },
+        "app_id": { "const": "gatehouse" },
+        "version": { "$ref": "#/$defs/version" },
+        "account": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "display_name": { "type": "string" },
+            "owner_person_id": { "type": "string" },
+            "status": { "const": "active" },
+            "created_at": { "type": "string", "format": "date-time" }
+          },
+          "required": ["id", "display_name", "owner_person_id", "status", "created_at"],
+          "additionalProperties": false
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "activity": { "type": "integer", "minimum": 0 },
+            "active_sessions": { "type": "integer", "minimum": 0 },
+            "active_forwarding_rules": { "type": "integer", "minimum": 0 },
+            "active_app_grants": { "type": "integer", "minimum": 0 },
+            "recovery_options": { "type": "integer", "minimum": 0 }
+          },
+          "required": ["activity", "active_sessions", "active_forwarding_rules", "active_app_grants", "recovery_options"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["status", "app_id", "version", "account", "counts"],
+      "additionalProperties": false
+    },
+    "activityOutput": {
+      "type": "object",
+      "properties": {
+        "status": { "const": "ok" },
+        "app_id": { "const": "gatehouse" },
+        "version": { "$ref": "#/$defs/version" },
+        "items": { "type": "array", "items": { "$ref": "record-definitions.schema.json#/$defs/activity" } },
+        "next_cursor": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "has_more": { "type": "boolean" }
+      },
+      "required": ["status", "app_id", "version", "items", "next_cursor", "has_more"],
+      "additionalProperties": false
+    },
+    "sessionsOutput": {
+      "type": "object",
+      "properties": {
+        "status": { "const": "ok" },
+        "app_id": { "const": "gatehouse" },
+        "version": { "$ref": "#/$defs/version" },
+        "items": { "type": "array", "items": { "$ref": "record-definitions.schema.json#/$defs/session" } },
+        "item": { "$ref": "record-definitions.schema.json#/$defs/session" }
+      },
+      "required": ["status", "app_id", "version", "items"],
+      "additionalProperties": false
+    },
+    "forwardingOutput": {
+      "type": "object",
+      "properties": {
+        "status": { "const": "ok" },
+        "app_id": { "const": "gatehouse" },
+        "version": { "$ref": "#/$defs/version" },
+        "items": { "type": "array", "items": { "$ref": "record-definitions.schema.json#/$defs/forwardingRule" } }
+      },
+      "required": ["status", "app_id", "version", "items"],
+      "additionalProperties": false
+    },
+    "grantsOutput": {
+      "type": "object",
+      "properties": {
+        "status": { "const": "ok" },
+        "app_id": { "const": "gatehouse" },
+        "version": { "$ref": "#/$defs/version" },
+        "items": { "type": "array", "items": { "$ref": "record-definitions.schema.json#/$defs/appGrant" } }
+      },
+      "required": ["status", "app_id", "version", "items"],
+      "additionalProperties": false
+    },
+    "recoveryOutput": {
+      "type": "object",
+      "properties": {
+        "status": { "const": "ok" },
+        "app_id": { "const": "gatehouse" },
+        "version": { "$ref": "#/$defs/version" },
+        "items": { "type": "array", "items": { "$ref": "record-definitions.schema.json#/$defs/recoveryOption" } }
+      },
+      "required": ["status", "app_id", "version", "items"],
+      "additionalProperties": false
+    },
+    "writeOutput": {
+      "type": "object",
+      "properties": {
+        "status": { "const": "committed" },
+        "app_id": { "const": "gatehouse" },
+        "version": { "$ref": "#/$defs/version" },
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" }
+      },
+      "required": ["status", "app_id", "version", "id"],
+      "additionalProperties": false
+    }
+  }
+}
