@@ -628,7 +628,7 @@ function renderNeeds() {
     actions.push(openButton(editable?'Edit preferences':'View preferences',needPath(need)+'/edit',{class:'primary'}));
     if(need.conditions&&!stayEnded())actions.push(openButton('Remove preference',needPath(need)+'/remove'));
   }
-  if(canRequest()&&need.conditions&&!need.time_error)actions.push(openButton(commitment?'Review change':'Review request',needPath(need)+(commitment?'/change':'/review')));
+  if(editable&&canRequest()&&need.conditions&&!need.time_error)actions.push(openButton(commitment?'Review change':'Review request',needPath(need)+(commitment?'/change':'/review')));
   if(canRequest()&&commitment&&!commitment.time_error)actions.push(openButton('Review cancellation',needPath(need)+'/cancel'));
   if(pending&&can('request.withdraw'))actions.push(openButton('Withdraw request',requestPath(state,pending.id)+'/withdraw'));
   detail.replaceChildren(article('Your choices',needTitle(need)+' for '+peopleNames(need.person_ids),el('div',{class:'tags'},need.review_required&&editable?tag('Preferences updated · please review'):null),facts(need.conditions),
@@ -897,7 +897,10 @@ function renderEditNeed(need) {
   const cards=choices.map(choice=>choice.node);
   if(!editable && need.conditions){
     const saved=el('input',{name:'preference',type:'checkbox',checked:true,disabled:true});
-    cards.push(choiceCard(saved,need.conditions[factKey],need.service==='late_arrival'?'Past':null));
+    // A newer source can expire before the saved time. Only the booking's
+    // own time check determines whether its saved arrival is in the past.
+    const pastArrival=need.service==='late_arrival' && need.time_error;
+    cards.push(choiceCard(saved,need.conditions[factKey],pastArrival?'Past':null));
   }
   const selectedPreference=()=>{const choice=choices.find(c=>c.input.checked);if(!choice)throw Object.assign(Error('Choose a preference before saving.'),{code:'invalid_arguments'});return choice.source;};
   const inputs=[];
@@ -911,7 +914,7 @@ function renderEditNeed(need) {
   inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},need.service==='late_arrival'?'Your expected arrival':need.service==='step_free_access'?'Access to your room':'Breakfast preference'),
     el('div',{class:'choice-list'},cards.length?cards:el('p',{},editable?'No saved preference is available to share.':'No preference saved.'))));
   inputs.push(el('small',{},editable ? 'These are the preferences saved for '+preferenceGuests(need)+'. To request something different, contact the hotel directly.'
-    : need.time_error || (need.service==='late_arrival' ? 'The saved arrival time has passed.' : 'There are no breakfast mornings left on this stay.')));
+    : need.time_error || (need.service==='late_arrival' ? 'No later arrival time is available to select.' : 'There are no breakfast mornings left on this stay.')));
   let readConditions;
   const base={stay_id:state.stay.id,service:need.service,person_ids:need.person_ids};
   if(need.service==='late_arrival')readConditions=()=>({...base,arrival_at:selectedPreference().fields.arrival_at});

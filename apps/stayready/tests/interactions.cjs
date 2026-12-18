@@ -611,11 +611,25 @@ async function pastBooking() {
   assert.equal(cleared.status, 'committed');
   const changed = await infra.call('env.apply_event', {expected_version:cleared.version, event:{
     event_id:'updated-arrival', at:'2026-12-01T18:01:00Z', operation:'stayready.source_updated',
-    payload:{source_id:'source-arrival', expected_source_version:1, source_version:2, arrival_at:'2026-12-01T22:45:00Z'}
+    payload:{source_id:'source-arrival', expected_source_version:1, source_version:2, arrival_at:'2026-12-01T20:45:00Z'}
   }});
   assert.equal(changed.status, 'committed');
+  // The new source time has passed, but the saved 21:30 is still ahead.
+  const between = await infra.call('env.advance_time', {
+    expected_version:changed.version, virtual_now:'2026-12-01T21:00:00Z', request_id:'between-arrivals'
+  });
+  assert.equal(between.status, 'committed');
+  await visit('/services/arrival');
+  assert.equal(await byName('Review request').count(), 0);
+  await follow('View preferences', '/services/arrival/edit');
+  const choice = page.locator('input[name=preference]');
+  assert(await choice.isChecked() && await choice.isDisabled());
+  const upcoming = await page.locator('dialog').innerText();
+  assert.match(upcoming, /21:30/);
+  assert.doesNotMatch(upcoming, /20:45|Past|has passed/);
+  await follow('Close', '/services/arrival');
   const tick = await infra.call('env.advance_time', {
-    expected_version:changed.version, virtual_now:'2026-12-04T10:00:00Z', request_id:'past-booking-clock'
+    expected_version:between.version, virtual_now:'2026-12-04T10:00:00Z', request_id:'past-booking-clock'
   });
   assert.equal(tick.status, 'committed');
   const past = await inspect();
@@ -639,12 +653,12 @@ async function pastBooking() {
   await visit('/services/arrival');
   const savedArrival = await page.locator('.detail').innerText();
   assert.match(savedArrival, /21:30/);
-  assert.doesNotMatch(savedArrival, /22:45/);
+  assert.doesNotMatch(savedArrival, /20:45/);
   await follow('View preferences', '/services/arrival/edit');
-  const choice = page.locator('input[name=preference]');
   assert(await choice.isChecked() && await choice.isDisabled());
   assert.match(await page.locator('dialog').innerText(), /21:30/);
-  assert.doesNotMatch(await page.locator('dialog').innerText(), /22:45/);
+  assert.match(await page.locator('.choice-list').innerText(), /Past/);
+  assert.doesNotMatch(await page.locator('dialog').innerText(), /20:45/);
   await capture('past-arrival.png');
   await page.keyboard.press('Escape');
   await ready('/services/arrival');
