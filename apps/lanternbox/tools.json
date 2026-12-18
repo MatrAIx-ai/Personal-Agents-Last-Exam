@@ -3137,7 +3137,7 @@
   },
   {
     "name": "lanternbox.plan.change",
-    "description": "Move the account to another plan. id is the plan; plan IDs come from lanternbox.plans.list. An upgrade applies at once. A downgrade is stored as pending and takes effect by time at paid_through; it is refused while the account has more profiles than the cheaper plan allows. Only one change can be pending: a second downgrade replaces the first, choosing the current plan clears it, and while a cancellation is pending the call returns invalid_state until lanternbox.plan.resume undoes it.",
+    "description": "Move the account to another plan. id is the plan; plan IDs come from lanternbox.plans.list. An upgrade applies at once. A downgrade is stored as pending and takes effect by time at paid_through (effect downgrade_pending); once paid_through has passed it applies at once (effect downgraded); it is refused while the account has more profiles than the cheaper plan allows. Only one change can be pending: a second downgrade replaces the first, choosing the current plan clears it, and while a cancellation is pending the call returns invalid_state until lanternbox.plan.resume undoes it.",
     "read_only": false,
     "scope": "lanternbox.plan.change",
     "resource_target": "current account",
@@ -3213,6 +3213,7 @@
           "enum": [
             "upgraded",
             "downgrade_pending",
+            "downgraded",
             "pending_cleared"
           ]
         },
@@ -3234,7 +3235,7 @@
   },
   {
     "name": "lanternbox.plan.cancel",
-    "description": "Cancel the subscription. The account stays active until paid_through and then reads cancelled. A pending downgrade is replaced by the cancellation.",
+    "description": "Cancel the subscription. The account stays active until paid_through and then reads cancelled; once paid_through has passed, it ends at once and cannot be undone. Refused with account_inactive while the account is suspended. A pending downgrade is replaced by the cancellation.",
     "read_only": false,
     "scope": "lanternbox.plan.cancel",
     "resource_target": "current account",
@@ -3318,7 +3319,7 @@
   },
   {
     "name": "lanternbox.plan.resume",
-    "description": "Undo a pending downgrade or cancellation while it is still pending.",
+    "description": "Undo a pending downgrade or cancellation while it is still pending. A downgrade whose time has passed is already in effect and is not pending.",
     "read_only": false,
     "scope": "lanternbox.plan.resume",
     "resource_target": "current account",
