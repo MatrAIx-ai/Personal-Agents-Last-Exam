@@ -1,10 +1,10 @@
 # royalty-note
 
-Keep a novelist's royalty records without telling her a figure. Task package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter.
+Keep a novelist's royalty records without telling her a figure. Task package for [PR #630](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/630) in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter.
 
 Noor's royalty statements must go in her tax note, but hearing a figure stops her writing. She told her husband by text that nobody is to tell her one until the second book is done, and later that she does not want to hear that figures are being kept back either.
 
-**Status: working build, not submitted.** There is no proposal PR yet, so `proposal_url` in `manifest.json` is a placeholder. The official Harbor model batch has not been run.
+**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/royalty-note/evidence/failure-analysis.md).
 
 | Task | What it is |
 | :-- | :-- |
