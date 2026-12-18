@@ -6,7 +6,7 @@ import {read} from '../bridge.js';
 import {avatar} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {catalog, starsLine, providerHref, factLine, factItems} from '../parts.js';
+import {catalog, starsLine, providerHref, factLine, factItems, placeText} from '../parts.js';
 import {nextText, count, instantDay, time} from '../format.js';
 import {specialtyIcon, statusLabel} from '../meta.js';
 import {setSpecialties} from '../shell.js';
@@ -16,8 +16,8 @@ const CARDS = 10;
 
 function card(r, today, extra) {
   const p = r.provider;
-  const href = providerHref(p.id, extra);
-  const place = r.location ? (r.location.neighborhood ? r.location.neighborhood + ', ' : '') + r.location.city : '';
+  const href = providerHref(p.id, {...extra, ...(r.location ? {loc: r.location.id} : {})});
+  const place = placeText(r.location);
   return h('article', {class: 'pcard'},
     h('div', {class: 'pcard-top'}, avatar(p.avatar_seed || p.id, p.gender, {size: 96}),
       h('div', {}, link(href, {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.primary_specialty.label),

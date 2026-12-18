@@ -80,9 +80,10 @@ export async function appointmentPage(ctx) {
   const slice = SLICE_FOR_METRO[household.metro && household.metro.id] || SLICE_FOR_METRO.default;
   const map = a.visit_type !== 'video' && a.location ? createMap({slice, cls: 'ap-map', span: 0.02, label: 'Map of ' + a.practice.name,
     pins: [{id: a.location.id, lat: a.location.lat, lng: a.location.lng, index: 0, label: addressText(a.location)}]}) : null;
-  const practice = await read('practices.get', {practice_id: a.practice.id}).catch(() => null);
-  const questions = new Map(((practice && practice.intake_questions) || []).map(q => [q.id, q.label]));
   const answers = Object.entries(a.intake_answers || {});
+  // The practice's questions name the answers; with no answers there is nothing to name, and no read.
+  const practice = answers.length ? await read('practices.get', {practice_id: a.practice.id}).catch(() => null) : null;
+  const questions = new Map(((practice && practice.intake_questions) || []).map(q => [q.id, q.label]));
   const left = h('div', {},
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'Visit'),
       h('dl', {class: 'review-list'},
@@ -110,7 +111,7 @@ export async function appointmentPage(ctx) {
       map ? h('div', {class: 'ap-map-wrap'}, map.el) : null,
       h('p', {class: 'loc-practice'}, practiceMark(a.practice.mark, {size: 28}), a.practice.name),
       h('p', {}, a.visit_type === 'video' ? 'Video visit: the practice sends the link before the visit.' : addressText(a.location)),
-      a.location && a.location.phone ? h('p', {class: 'muted'}, a.location.phone) : null),
+      (a.location && a.location.phone) || a.practice.phone ? h('p', {class: 'muted'}, (a.location && a.location.phone) || a.practice.phone) : null),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'Cancellation policy'),
       h('p', {class: 'policy-note'}, 'Booked under version ' + policy.version + ' of the policy of ' + a.practice.name + '.'),
       h('dl', {class: 'review-list'},

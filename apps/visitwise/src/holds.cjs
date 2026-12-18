@@ -3,7 +3,7 @@
 // expires_at <= virtual_now is ignored, so its slot reads open again). A release stamps released_at and a booking
 // stamps appointment_id; every hold stays on record so visitwise.holds.get can say what became of it.
 const catalog = require('./catalog.cjs');
-const {findSlot, parseSlotId, unavailable} = require('./availability.cjs');
+const {findSlot, parseSlotId, unavailable, unavailableReason} = require('./availability.cjs');
 const {fail, nextId, nowMs, localIso, HOLD_TTL_MINUTES, holdEnded, log} = require('./common.cjs');
 
 const holdView = h => ({hold_id: h.id, slot_id: h.slot_id, provider_id: h.provider_id, location_id: h.location_id,
@@ -12,8 +12,10 @@ const holdView = h => ({hold_id: h.id, slot_id: h.slot_id, provider_id: h.provid
 const isLive = (ctx, h) => !holdEnded(h) && Date.parse(h.expires_at) > nowMs(ctx);
 // active | expired | released | booked. A booked or released hold keeps that status after its expiry time.
 const statusOf = (ctx, h) => h.appointment_id ? 'booked' : h.released_at ? 'released' : isLive(ctx, h) ? 'active' : 'expired';
-const holdState = (ctx, h) => ({...holdView(h), status: statusOf(ctx, h), released_at: h.released_at ?? null,
-  appointment_id: h.appointment_id ?? null});
+// slot_unavailable_reason: why the held slot cannot be booked now (null when it is open to this hold), the same code
+// a slot_unavailable error carries, so a page can tell "taken" from "blocked by the practice" before or after Book.
+const holdState = (ix, ctx, h) => ({...holdView(h), status: statusOf(ctx, h), released_at: h.released_at ?? null,
+  appointment_id: h.appointment_id ?? null, slot_unavailable_reason: unavailableReason(ix, ctx, h.slot_id, {ignoreHoldId: h.id})});
 const findHold = (data, id) => (data.holds || []).find(h => h.id === id);
 // Booking or releasing a hold that already ended is not_found, as before ended holds were kept on record.
 function ended(h) {
@@ -30,9 +32,10 @@ function hold(ctx, data, args) {
   const slot = findSlot(ix, ctx, args.slot_id);
   if (!slot) fail('not_found', 'There is no bookable slot ' + args.slot_id + ' (outside the provider\'s hours, closed, or already started).');
   if (slot.state !== 'open') {
-    const why = slot.by && slot.by.startsWith('hold-') ? 'The slot is already held by your hold ' + slot.by + '.' :
+    const held = slot.by && slot.by.startsWith('hold-');
+    const why = held ? 'The slot is already held by your hold ' + slot.by + '.' :
       slot.by === 'household' ? 'The slot is already booked by your household.' : 'The slot was just booked by another patient.';
-    unavailable(ix, ctx, args.slot_id, why);
+    unavailable(ix, ctx, args.slot_id, why, held ? 'held_by_household' : slot.by === 'household' ? 'booked_by_household' : 'taken');
   }
   const now = nowMs(ctx);
   const record = {id: nextId(data, 'hold'), slot_id: slot.slot_id, provider_id: provider.id, location_id: slot.location_id,
@@ -59,10 +62,10 @@ function release(ctx, data, args) {
 function get(ctx, data, args) {
   const record = findHold(data, args.hold_id);
   if (!record) fail('not_found', 'No hold has the id ' + args.hold_id + '.');
-  return {hold: holdState(ctx, record)};
+  return {hold: holdState(catalog.index(data), ctx, record)};
 }
 
 // The household's active holds (unexpired, not released, not booked), in the order they were made.
-const active = (ctx, data) => (data.holds || []).filter(h => isLive(ctx, h)).map(h => holdState(ctx, h));
+const active = (ctx, data) => { const ix = catalog.index(data); return (data.holds || []).filter(h => isLive(ctx, h)).map(h => holdState(ix, ctx, h)); };
 
 module.exports = {hold, release, get, active, ended, findHold, holdView, holdState, isLive};

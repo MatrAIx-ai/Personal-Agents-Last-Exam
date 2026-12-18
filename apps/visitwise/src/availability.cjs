@@ -139,13 +139,33 @@ function alternatives(ix, ctx, slotId, n = 3) {
   }
   return out;
 }
-// The stable, parseable error text used when a slot is not open (Core coded errors carry a message only).
-function unavailable(ix, ctx, slotId, why) {
+// Why a slot cannot be held or booked now, as a stable code (null when it is open). ignoreHoldId reads the slot as
+// that hold sees it, so a hold does not block itself.
+//   taken                another patient booked it (computed occupancy, or a slot.closed event with reason taken)
+//   blocked_by_practice  the practice blocked it (slot.closed with reason blocked, or its hours were closed)
+//   booked_by_household  a household appointment is on it or overlaps it
+//   held_by_household    another live household hold is on it or overlaps it
+//   started              its start time has passed
+const UNAVAILABLE_REASONS = ['taken', 'blocked_by_practice', 'booked_by_household', 'held_by_household', 'started'];
+const REASON_TEXT = {taken: 'Another patient booked this time.', blocked_by_practice: 'The practice blocked this time.',
+  booked_by_household: 'Your household already booked this time.', held_by_household: 'Another of your holds already holds this time.',
+  started: 'This time has already started.'};
+function unavailableReason(ix, ctx, slotId, {ignoreHoldId = null} = {}) {
+  const slot = findSlot(ix, ctx, slotId, {ignoreHoldId});
+  if (slot) return slot.state === 'open' ? null : slot.by === 'household' ? 'booked_by_household' : slot.state === 'held' ? 'held_by_household' : 'taken';
+  const o = ix.overrides.get(slotId);
+  if (o && o.state === 'closed') return o.reason === 'blocked' ? 'blocked_by_practice' : 'taken';
+  const p = parseSlotId(slotId), startMs = p ? localToMs(p.date, p.minutes) : null;
+  return startMs !== null && startMs <= nowMs(ctx) ? 'started' : 'blocked_by_practice';
+}
+// The stable, parseable error text used when a slot is not open (Core coded errors carry a message only):
+// "<why> Reason: <code>. <next times> Alternatives: [<up to three slot ids>]".
+function unavailable(ix, ctx, slotId, why, reason) {
   const ids = alternatives(ix, ctx, slotId).map(s => s.slot_id);
-  fail('slot_unavailable', why + (ids.length ? ' Next open times are listed.' : ' No other open time in the next 14 days.') +
+  fail('slot_unavailable', why + ' Reason: ' + reason + '.' + (ids.length ? ' Next open times are listed.' : ' No other open time in the next 14 days.') +
     ' Alternatives: ' + JSON.stringify(ids));
 }
 const publicSlot = s => ({slot_id: s.slot_id, start: s.start, end: s.end, state: s.state, location_id: s.location_id, visit_type: s.visit_type});
 
 module.exports = {leadFactor, takenByOthers, slotIdFor, parseSlotId, daySlots, providerSlots, findSlot, alternatives, unavailable,
-  publicSlot, localDateOf};
+  unavailableReason, UNAVAILABLE_REASONS, REASON_TEXT, publicSlot, localDateOf};

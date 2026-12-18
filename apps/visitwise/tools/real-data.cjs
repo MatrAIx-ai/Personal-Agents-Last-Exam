@@ -4,7 +4,14 @@
 // package's contribution/dataset.json.
 //
 //   node tools/real-data.cjs [--raw <raw>] [--examples N]   write the evidence, then run the skill's check
-//   node tools/real-data.cjs --check [--examples N]          require every written file to be current and the check to pass
+//   node tools/real-data.cjs --check [--examples N]          require every written file to be current and the check to fail
+//                                                            only as expected (below)
+//
+// The five kinds Zocdoc publishes but whose collection its Terms of Use forbid (carriers, plans, templates,
+// exceptions, reviews) are declared public and listed in the manifest's not_collected, so check_real_data.py
+// fails on them, as it must: "no collection date for its sources" and "no local collection statistics", once per
+// kind. Those ten failures are accepted (keeping the kinds synthetic is proposed in the PR; the reviewer has not
+// answered); any other failure, or a missing one, fails this tool. The reports say so; they never say PASS.
 //
 // Writes:
 //   contribution/dataset.json           every source once (CMS current release and archives, Census, the seed
@@ -16,8 +23,8 @@
 //                                       left to the skill's collect_stats.py and kept as it wrote them
 //   evidence/data/record-kinds.md       the record-kinds table and the notes the skill asks for
 //   evidence/data/real-data-report.md, real-data-report.html   the output of check_real_data.py
-// With --raw (the contributor's raw folder, kept outside the repository: raw/cms with the CMS file and DATA's
-// parsed.jsonl), it first checks the SHA-256 of the CMS file every real-derived label names, then runs
+// With --raw (the contributor's raw folder, kept outside the repository: raw/cms with the CMS file and the
+// parsed.jsonl that tools/build-cms.cjs writes), it first checks the SHA-256 of the CMS file every real-derived label names, then runs
 // collect_stats.py --write on raw/cms (slow: it searches about 137,000 non-public CMS values through every string
 // of the seed). The Python scripts run with -I (isolated); only the skill's scripts directory is put on sys.path.
 //
@@ -40,7 +47,7 @@ const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 const readText = rel => fs.readFileSync(path.join(APP_DIR, rel), 'utf8');
 const fmt = n => Number(n).toLocaleString('en-US');
 
-// The CMS file every real-derived record was read from (relative to raw/cms, as in DATA's parsed.jsonl), with
+// The CMS file every real-derived record was read from (relative to raw/cms, as in parsed.jsonl), with
 // the size and SHA-256 recorded in data/PROVENANCE.md. --raw re-hashes it.
 const CMS = {source_id: 'cms-ndf-2026-12-04', page: '2026-12-04/DAC_NationalDownloadableFile.csv', bytes: 908990004,
   sha256: '5069ba74f0926e08f838a363a8503db9e9c3ad6466d70484ea01285364914015', collected_at: '2026-12-18T09:40:34Z'};
@@ -51,7 +58,17 @@ const ARCHIVES = {source_id: 'cms-ndf-archives', collected_at: '2026-12-18T09:43
     ['2026-01-28', '44e64cf64e375c3435d603e67f0d8871b878dcb5026d7a0d39037855b5fad36c'], ['2026-04-09', '7007091562bae1b37acdb16e0594a532b59f3453e0a9c8fad3c36024ca6ec32c'],
     ['2026-07-09', 'd562c379d817730c1f5d496711059d3d086cd127a99d97693996b3ea04567334'], ['2026-10-15', '07e43826616f02629b6a644c1eb5e75512c8efd644599bf68910d40174a8a51c']]};
 const CENSUS = {source_id: 'census-tiger-gazetteer-2026', collected_at: '2026-12-18T09:43:05Z'};
-const TOU = 'Zocdoc publishes this kind, but its Terms of Use (sections 7.2, 11 and 12) forbid collecting it and Zocdoc was used as a layout reference only, so nothing was collected from it';
+// The exception we proposed for the kinds Zocdoc publishes; the reviewer has not answered it.
+const PROPOSAL_URL = 'https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360';
+const PROPOSAL_STATUS = 'proposed in PR comment ' + PROPOSAL_URL + ' on 2026-12-18; reviewer has not answered';
+const TOU = 'Zocdoc publishes this kind, but its Terms of Use (sections 7.2, 11 and 12) forbid collecting it, so it is generated and nothing from Zocdoc is in the seed; ' +
+  'keeping it synthetic is ' + PROPOSAL_STATUS;
+const NOT_COLLECTED = ['carriers', 'plans', 'templates', 'exceptions', 'reviews'];
+// What the checker must report for them, and nothing else.
+const EXPECTED_FAILS = NOT_COLLECTED.flatMap(k => [k + ': no collection date for its sources in dataset.json', k + ': no local collection statistics in the manifest']);
+// Where the Zocdoc pages came from (the layout comparison), said the same way everywhere.
+const ZOCDOC_PAGES = 'Nothing from Zocdoc is in the seed. Five public Zocdoc pages were saved as MHTML only for the layout comparison, one of them a submitted search ' +
+  '(pediatrician near 90034, Aetna PPO); no Zocdoc count was recorded (part of the proposed exception); how the pages were saved is in evidence/layout/README.md';
 
 // ---------------------------------------------------------------------------------------------------
 // Seed-1 against the counts of the approved proposal (proposals/environment/visitwise.md, "Synthetic data and
@@ -62,14 +79,15 @@ function planCounts(seed) {
   const peds = seed.providers.filter(p => p.primary_specialty_id === 'pediatrics').length;
   const invented = seed.providers.filter(p => p.provenance?.label === 'synthetic').length;
   const specialties = new Set(seed.providers.map(p => p.primary_specialty_id)).size;
-  const spread = 'Under the revised real-data scope each provider is one real CMS clinician in one real CMS group, and k >= 3 with the roster rule ' +
-    '(a group of 4 or more is never shown in full at a ZIP; providers per practice capped by size band) keeps few providers per group, so they spread over more real groups and addresses';
+  const spread = 'Each provider is one real CMS clinician. k >= 3 on every displayed fact and the roster rule (a practice showing several providers of one CMS ' +
+    'group must match at least 3 real county groups) leave almost every real group with one provider per practice, so providers of different groups of one ' +
+    'size band are combined into composite practices of up to 5; each provider keeps its own real addresses';
   return [
     {item: 'Providers', plan: 'about 140', seed: fmt(seed.providers.length) + ' (' + fmt(seed.providers.length - invented) + ' CMS-derived, ' + invented + ' invented)',
       reason: 'The search needs at least 5 providers in every one of the ' + specialties + ' specialty filters (most specialties take 9, so the plan, language and availability filters have providers left to narrow) and ' + peds +
         ' pediatricians so the 90034 results page with the household plan shows 25 to 45.'},
     {item: 'Practices', plan: '55', seed: fmt(seed.practices.length), reason: spread + '.'},
-    {item: 'Locations', plan: '65', seed: fmt(seed.locations.length), reason: 'Each is a real address of its CMS group (ZIP and mailing city kept, street moved), at most 2 per provider and 5 per practice; more groups bring more addresses.'},
+    {item: 'Locations', plan: '65', seed: fmt(seed.locations.length), reason: 'Each is a real address of a provider\'s CMS group (ZIP and mailing city kept, street invented), at most 2 per provider and 5 per practice; providers of a composite practice share a location only within one ZIP and city, so more providers bring more addresses.'},
     {item: 'Carriers and plans', plan: '12 and 36', seed: seed.carriers.length + ' and ' + seed.plans.length, reason: 'As planned.'},
     {item: 'Dated verified reviews', plan: 'about 1,200', seed: fmt(seed.reviews.length), reason: 'As planned.'},
     {item: 'Household appointments', plan: '60 to 80', seed: fmt(seed.appointments.length), reason: 'As planned.'},
@@ -93,7 +111,7 @@ function datasetDoc(seed, side) {
       fmt(seedRecords) + ' records: ' + counts + '), generated by tools/generate-seeds.cjs from the CMS Doctors and Clinicians file; ' +
       'its load bundle is this file re-scoped to the seed (dataset_id visitwise-seed-1, record sources cms-ndf-2026-12-04, cms-ndf-archives, ' +
       'census-tiger-gazetteer-2026, seed-generator and visitwise-authored, expected_counts.records ' + fmt(seedRecords) + '; tools/coverage.cjs). ' +
-      'Providers, practices and locations are CMS-derived with invented names and moved street addresses; reviews, hours, insurance plans and the household are synthetic. ' +
+      'Providers, practices and locations are CMS-derived with invented names and invented street addresses; reviews, hours, insurance plans and the household are synthetic. ' +
       'Labels per record: apps/visitwise/evidence/data/labels.json. Counts against the approved plan (plan / seed-1): ' +
       planCounts(seed).map(r => r.item.toLowerCase() + ' ' + r.plan + ' / ' + r.seed).join('; ') + '. Why more providers, practices and locations. ' +
       planCounts(seed).filter(r => r.reason !== 'As planned.' && r.reason !== 'Cap met.').map(r => r.item + ': ' + r.reason).join(' ') +
@@ -124,13 +142,13 @@ function datasetDoc(seed, side) {
         uri: 'https://www2.census.gov/geo/tiger/TIGER2026/', license: 'Public domain (U.S. Government work); TIGER/Line terms, Technical Documentation chapter 1',
         usage: 'permitted', collection: {method: 'Official downloads, read by tools/build-geo.cjs', collected_at: CENSUS.collected_at}, generation: null},
       {source_id: 'seed-generator', kind: 'synthetic',
-        description: 'tools/generate-seeds.cjs: deterministic generator (mulberry32 PRNG). Chooses the CMS-derived providers (k >= 3 on the shown fields across ' +
-          'Los Angeles County), invents their names, bios, practices\' names, streets, phones and policies, and generates hours, closures, insurance plans ' +
+        description: 'tools/generate-seeds.cjs: deterministic generator (mulberry32 PRNG). Chooses the CMS-derived providers (k >= 3 across Los Angeles County ' +
+          'on every real-derived fact a page shows, and the roster rule for practices), invents their names, bios, practices\' names, streets, phones and policies, and generates hours, closures, insurance plans ' +
           'and their acceptance, reviews, and the household with its visits, fees and notices.',
         uri: null, license: 'CC0-1.0', usage: 'permitted', collection: null,
         generation: {method: 'deterministic seeded generator', tool: 'apps/visitwise/tools/generate-seeds.cjs', tool_version: side.generator.split(' ').pop(), seed: side.prng_seed,
           parameters: {seed: 1, slice: 'la-westside', home_zip: '90034', virtual_now: CLOCK, history: '2025-01-01..2026-12-31', k_min: side.selection.k_min,
-            max_bytes: 1992294, inputs: 'DATA\'s de-identified rows (raw/visitwise-work/providers.deid.jsonl, sha256 ' + side.inputs.deid_sha256 + ')'}}},
+            max_bytes: 1992294, inputs: 'the de-identified rows written by tools/build-cms.cjs (raw/visitwise-work/providers.deid.jsonl, sha256 ' + side.inputs.deid_sha256 + ')'}}},
       {source_id: 'visitwise-authored', kind: 'synthetic',
         description: 'Hand-authored banks the generator draws from, in our own words: tools/seed-people.cjs (first names and surnames by origin, languages) and ' +
           'tools/seed-text.cjs (invented street names, practice-name parts, bio and review phrases, intake questions, notice templates, and the ZIP to ' +
@@ -143,9 +161,9 @@ function datasetDoc(seed, side) {
     ],
     transformations: [
       'tools/build-cms.cjs: CMS rows in the 295 Los Angeles County ZCTAs, de-identified (identifiers dropped, keys hashed under a local salt); first release seen from the archives.',
-      'tools/generate-seeds.cjs --seed 1: slice la-westside (28 ZIPs around 90034); providers stratified by primary specialty; shown fields generalised until k >= 3 across the county (secondary specialties hidden, then a ten-year band, then no band); no real group roster reproduced.',
-      'Names, bios, practice names, streets, suites, coordinates (inside the ZIP, on land) and 555-01xx phones invented; location city = the CMS mailing city; neighbourhood from Census or the hand-authored table.',
-      'listed_since: a date between the release before and the release in which the clinician is first seen; clinicians already present in January 2025 get a filled earlier date.',
+      'tools/generate-seeds.cjs --seed 1: slice la-westside (28 ZIPs around 90034); providers stratified by primary specialty; every real-derived fact a page shows (specialties, credential, gender, graduation band, ZIP and mailing city of each address, practice-size band, video, first-listed release) generalised until k >= 3 across the county (listing date filled, secondary specialties hidden, a ten-year band, no band, one address); a practice showing several providers of one CMS group matches at least 3 real county groups, otherwise the group is split; providers of different groups of one size band combined into composite practices.',
+      'Names, bios, practice names, streets, suites, coordinates (inside the ZIP, on land) and 555-01xx phones invented (no street is a CMS address; in the campus ZIP 90095 a campus street name with an invented number); location city = the CMS mailing city; neighbourhood from Census or the hand-authored table.',
+      'listed_since: a date between the release before and the release in which the clinician is first seen; clinicians already present in January 2025, and those whose release would leave k < 3, get a filled date before 2025.',
       'Reviews, hours, closures, insurance plans and acceptance, and the household (4 people, 77 visits, fees, notices) generated; leak-checked against the CMS file (tools/leak-check.cjs and the collect_stats.py rule) with zero hits.'
     ],
     expected_counts: {records: plugin.records(minimal).length, assets: 0},
@@ -171,17 +189,17 @@ const KINDS = [
     text_fields: [], text_policy: 'rewritten', picture_fields: ['mark'], public_fields: [], identifying_fields: ['org_pac_id', 'practice_name']},
   {kind: 'locations', path: 'locations', id_field: 'id', date_field: null, public: true, time_sensitive: true,
     public_fields: [], identifying_fields: ['address_line_1', 'phones']},
-  {kind: 'carriers', path: 'carriers', id_field: 'id', date_field: null, public: false, published_by_product: true,
-    reason: 'insurance carriers are public, but Visitwise invents its 12 carriers so that no real insurer\'s network is misstated; ' + TOU + ' (generated by tools/generate-seeds.cjs)'},
-  {kind: 'plans', path: 'plans', id_field: 'id', date_field: null, public: false, published_by_product: true,
-    reason: 'the 36 plans belong to the invented carriers; which plans a provider accepts, and when, is generated (CMS publishes no network data); ' + TOU},
-  {kind: 'templates', path: 'templates', id_field: 'id', date_field: null, public: false, published_by_product: true,
-    reason: 'weekly hours behind the open slots; ' + TOU + ', and CMS publishes no hours, so they are generated by specialty (clinic days, slot lengths, Saturdays, video blocks)'},
-  {kind: 'exceptions', path: 'exceptions', id_field: 'id', date_field: 'date', public: false, published_by_product: true,
-    reason: 'closures and extra hours (holidays, vacations, conferences, flu clinics); ' + TOU + '; generated'},
-  {kind: 'reviews', path: 'reviews', id_field: 'id', date_field: 'submitted_at', public: false, published_by_product: true,
+  {kind: 'carriers', path: 'carriers', id_field: 'id', date_field: null, public: true, published_by_product: true, collected: false,
+    reason: 'insurance carriers are public, and Visitwise invents its 12 carriers so that no real insurer\'s network is misstated (generated by tools/generate-seeds.cjs). ' + TOU},
+  {kind: 'plans', path: 'plans', id_field: 'id', date_field: null, public: true, published_by_product: true, collected: false,
+    reason: 'the 36 plans belong to the invented carriers; which plans a provider accepts, and when, is generated (CMS publishes no network data). ' + TOU},
+  {kind: 'templates', path: 'templates', id_field: 'id', date_field: null, public: true, published_by_product: true, collected: false,
+    reason: 'weekly hours behind the open slots; CMS publishes no hours, so they are generated by specialty (clinic days, slot lengths, Saturdays, video blocks). ' + TOU},
+  {kind: 'exceptions', path: 'exceptions', id_field: 'id', date_field: 'date', public: true, published_by_product: true, collected: false,
+    reason: 'closures and extra hours (holidays, vacations, conferences, flu clinics), generated. ' + TOU},
+  {kind: 'reviews', path: 'reviews', id_field: 'id', date_field: 'submitted_at', public: true, published_by_product: true, collected: false,
     text_fields: ['text'], text_policy: 'rewritten', people_fields: ['author_label'], people: 'invented',
-    reason: 'patients\' reviews and ratings; ' + TOU + '; generated in our own words with invented initials (each provider\'s all-time rating summary is part of the provider record and generated too)'},
+    reason: 'patients\' reviews and ratings, generated in our own words with invented initials (each provider\'s all-time rating summary is part of the provider record and generated too). ' + TOU},
   {kind: 'patients', path: 'household.patients', id_field: 'id', date_field: null, public: false, people_fields: ['first_name', 'last_name'], people: 'invented',
     reason: 'the household\'s four people and their coverages; ' + PRIVATE},
   {kind: 'appointments', path: 'appointments', id_field: 'id', date_field: 'start', public: false, reason: 'the household\'s visits with their history and intake answers; ' + PRIVATE},
@@ -201,27 +219,46 @@ function providerLabel(p, s) {
   if (/primary specialty only/.test(s.fallback)) { fields.push('specialty_ids'); notes.push('secondary specialties not shown'); }
   if (/ten-year band/.test(s.fallback)) { fields.push('grad_year_band'); notes.push('graduation band widened to ten years'); }
   if (/no band/.test(s.fallback)) { fields.push('grad_year_band'); notes.push('graduation band not shown'); }
+  if (/listing date filled/.test(s.fallback)) notes.push('listing date filled instead of the CMS release');
   if (p.primary_specialty_id === 'psychology') { fields.push('credential'); notes.push('PhD or PsyD chosen (CMS gives only "clinical psychologist")'); }
-  if (s.listed_since_basis === 'filled') fields.push('listed_since');
+  if (s.listed_since_basis !== 'cms-release') fields.push('listed_since');
   const label = {label: 'mixed', ...CMS_LABEL, fields,
-    reason: 'CMS clinician row: specialty, credential, gender, graduation band, telehealth, ZIP, group and address links kept; name, bio, languages and booking facts invented' +
-      (notes.length ? '; for k >= 3 across Los Angeles County: ' + notes.join(', ') : '') + ' (k = ' + s.k + ')'};
+    reason: 'CMS clinician row: specialties, credential, gender, graduation band, telehealth, ZIP and mailing city of each address and the group-size band kept; ' +
+      'name, bio, languages and booking facts invented' + (notes.length ? '; for k >= 3 across Los Angeles County on everything shown: ' + notes.join(', ') : '') + ' (k = ' + s.k + ')'};
   label.listed_since_basis = s.listed_since_basis === 'filled'
     ? 'filled: the clinician is in the first archived release (2025-01-16), so the date before 2025 is generated'
-    : 'CMS: between the release before and the release in which the clinician is first seen (' + s.first_seen_release + ')';
+    : s.listed_since_basis === 'filled-for-k'
+      ? 'filled for k: showing the CMS release that first lists the clinician would leave fewer than 3 matching clinicians, so a date before 2025 is generated'
+      : 'CMS: between the release before and the release in which the clinician is first seen (' + s.first_seen_release + ')';
   if (s.listed_since_basis === 'filled') label.based_on = 'clinician present in the CMS release of 2025-01-16 (the first archived), date drawn from the graduation band';
+  if (s.listed_since_basis === 'filled-for-k') label.based_on = 'date drawn before 2025 from the graduation band, so that the CMS release is not shown';
   return label;
 }
 function practiceLabel(pr, s) {
   if (s.label === 'synthetic') return {label: 'synthetic', reason: 'invented practice of an invented dentist'};
+  if (s.composite_of_groups > 1) return {label: 'mixed', ...CMS_LABEL, fields: ['name', 'mark', 'phone', 'policy_versions', 'intake_questions', 'location_ids'],
+    reason: 'composite: one provider from each of ' + s.composite_of_groups + ' CMS groups of size band ' + s.size_band + ', with their real addresses (ZIP and city); ' +
+      'no real roster is shown; name, mark, phone, policies and intake questions invented'};
   return {label: 'mixed', ...CMS_LABEL, fields: ['name', 'mark', 'phone', 'policy_versions', 'intake_questions'],
-    reason: 'CMS group: membership and addresses kept (a subset of the roster; size shown only as a band ' + s.size_band + '); name, mark, phone, policies and intake questions invented'};
+    reason: 'CMS group' + (s.part_of_split_group ? ' (one of several Visitwise practices drawn from it, so that no shown roster singles it out)' : '') +
+      ': membership and addresses kept (a subset of the roster' + (s.roster_k ? ', matching ' + s.roster_k + ' real county groups' : '') + '; size shown only as a band ' +
+      s.size_band + '); name, mark, phone, policies and intake questions invented'};
 }
 function locationLabel(l, s) {
   if (s.label === 'synthetic') return {label: 'synthetic', reason: 'invented address of an invented dentist\'s practice, in a real slice ZIP'};
   return {label: 'mixed', ...CMS_LABEL, fields: ['street', 'suite', 'lat', 'lng', 'phone'],
-    reason: 'CMS address: ZIP, mailing city and state kept; street, suite and 555-01xx phone invented; the point is placed inside the ZIP\'s Census polygon, on land'};
+    reason: 'CMS address: ZIP, mailing city and state kept; street' + (s.campus_street ? ' (a campus street name with an invented building number)' : '') +
+      ', suite and 555-01xx phone invented, never a CMS address; the point is placed inside the ZIP\'s Census polygon, on land' +
+      (s.composite_practice ? '; shared by the composite practice\'s providers at this ZIP and city' : '')};
 }
+// The reason on every record of a kind Zocdoc publishes but we did not collect.
+const NOT_YET = ' (keeping it synthetic is proposed in the PR; the reviewer has not answered)';
+const NOT_COLLECTED_LABEL = {
+  carriers: 'invented carrier, so no real insurer\'s network is misstated; Zocdoc\'s insurer list is not collected' + NOT_YET,
+  plans: 'invented plan of an invented carrier; Zocdoc\'s plan list is not collected' + NOT_YET,
+  templates: 'generated weekly hours; Zocdoc\'s availability is not collected and CMS publishes no hours' + NOT_YET,
+  exceptions: 'generated closure or extra hours; Zocdoc\'s availability is not collected' + NOT_YET,
+  reviews: 'generated review in our own words; Zocdoc\'s reviews are not collected' + NOT_YET};
 function labelsFor(seed, side) {
   const labels = {};
   const put = (id, l) => { if (labels[id]) throw new Error('Duplicate record ID across kinds: ' + id); labels[id] = l; };
@@ -230,11 +267,29 @@ function labelsFor(seed, side) {
   for (const l of seed.locations) put(l.id, locationLabel(l, side.locations[l.id]));
   for (const k of KINDS.slice(3)) {
     const rows = k.path.split('.').reduce((o, x) => o[x], seed);
-    for (const r of rows) put(String(r[k.id_field]), {label: 'synthetic'});
+    for (const r of rows) put(String(r[k.id_field]), NOT_COLLECTED_LABEL[k.kind] ? {label: 'synthetic', reason: NOT_COLLECTED_LABEL[k.kind]} : {label: 'synthetic'});
   }
   return labels;
 }
 const labelText = labels => '{\n' + Object.entries(labels).map(([id, l]) => JSON.stringify(id) + ': ' + JSON.stringify(l)).join(',\n') + '\n}\n';
+
+// ---------------------------------------------------------------------------------------------------
+// The re-identification rule in words (manifest, record-kinds.md), with the counts by fallback step.
+const STEP = {as_published: f => f === 'as published', listing_filled: f => /listing date filled/.test(f), secondary_hidden: f => /primary specialty only/.test(f),
+  ten_year_band: f => /ten-year band/.test(f), no_band: f => /no band/.test(f)};
+const stepCount = (fb, key) => Object.entries(fb).filter(([f]) => STEP[key](f)).reduce((a, [, n]) => a + n, 0);
+const K_TEXT = fb => 'Every CMS-derived provider matches at least 3 Los Angeles County clinicians of the CMS file on its full displayed key: the shown specialty set, ' +
+  'credential class, gender, shown graduation band, the ZIP and mailing city of every shown address, the practice-size band, video visits yes or no and, where it is ' +
+  'shown, the CMS release that first lists the clinician. Where it did not, the shown fields were generalised in this order: the listing date filled (drawn before ' +
+  '2025) instead of the release, secondary specialties hidden, a ten-year band, no band, each with both addresses and then with one; video status and ZIPs are never ' +
+  'changed (as published ' + stepCount(fb, 'as_published') + ', listing date filled ' + stepCount(fb, 'listing_filled') + ', secondary specialties hidden ' +
+  stepCount(fb, 'secondary_hidden') + ', ten-year band ' + stepCount(fb, 'ten_year_band') + ', no band ' + stepCount(fb, 'no_band') + '; a provider can take more than one step).';
+const ROSTER_TEXT = sel => 'Roster rule: wherever a practice shows two or more providers drawn from one CMS group, at least 3 real county groups of the same size ' +
+  'band, with addresses at every shown ZIP and city, each hold a different clinician matching every member\'s full key; otherwise the group is split over ' +
+  'separate practices (' + sel.split_groups + ' groups split; ' + sel.one_group_practices_with_several_providers + ' practice' +
+  (sel.one_group_practices_with_several_providers === 1 ? '' : 's') + ' with several providers of one group, roster k >= ' + sel.roster_k_min + '). A group of four or more ' +
+  'also keeps strictly fewer providers than it has at each ZIP. Providers left alone in their practice, from different CMS groups of one size band, are combined into ' +
+  sel.composite_practices + ' composite practices of up to 5 (at most one provider of any group, so no real roster is shown).';
 
 // ---------------------------------------------------------------------------------------------------
 // The manifest.
@@ -265,24 +320,22 @@ function manifest(seed, side, current) {
       ' clinicians, ' + fmt(c.la_county.groups) + ' groups, ' + fmt(c.la_county.locations) + ' addresses), the slice la-westside (28 ZIPs around 90034: ' + fmt(c.slice.rows) + ' rows, ' +
       fmt(c.slice.clinicians) + ' clinicians, ' + fmt(c.slice.clinicians_in_a_25_specialty) + ' in one of the 25 specialties). tools/generate-seeds.cjs takes ' + sel.chosen +
       ' clinicians (one row each) of ' + fmt(sel.eligible_units) + ' eligible, stratified by primary specialty with quotas (' +
-      Object.entries(sel.quotas || {}).map(([k, n]) => k + ' ' + n).join(', ') + '; pediatrics raised for the search tasks; a specialty stays below its quota where too few pass the rules, and a CMS group of 2 or 3 is kept whole where its other members pass, which puts a few above it), ' +
-      'one CMS group per practice and at most ' + 'two addresses per provider. Every provider matches at least ' + sel.k_min + ' county clinicians on what it shows (specialties, ' +
-      'credential, gender, graduation band, ZIP, practice-size band); where it did not, the shown fields were generalised in this order: secondary specialties hidden, ' +
-      'a ten-year band, no band (as published ' + (fb['as published'] || 0) + ', secondary specialties hidden ' + (fb['primary specialty only'] || 0) + ', ten-year band ' +
-      ((fb['ten-year band'] || 0) + (fb['primary specialty only, ten-year band'] || 0)) + ', no band ' + ((fb['no band'] || 0) + (fb['primary specialty only, no band'] || 0)) +
-      '). No real group roster is reproduced: a group of four or more keeps strictly fewer providers than it has at each ZIP. Dentists: CMS lists ' +
-      c.specialties.dentistry.slice_primary + ' in the slice and only 3 pass k >= 3, so 2 invented dentists complete five.' + why + ' Clinicians first seen in the 2026-12 release are left out ' +
+      Object.entries(sel.quotas || {}).map(([k, n]) => k + ' ' + n).join(', ') + '; pediatrics raised for the search tasks; a specialty stays below its quota where too few pass the rules, and a CMS group of 2 or 3 is kept together where its other members pass, which puts a few above it), ' +
+      'spread over ZIPs and groups, at most two addresses per provider. ' + K_TEXT(fb) + ' ' + ROSTER_TEXT(sel) +
+      ' Dentists: CMS lists ' + c.specialties.dentistry.slice_primary + ' in the slice and ' + (sel.eligible_by_specialty.dentistry || 0) + ' pass, so ' + sel.dentists_added.length +
+      ' invented dentists complete five.' + why + ' Clinicians first seen in the 2026-12 release are left out ' +
       '(they could not be listed at the clock). Reviews, hours, closures, plans and the household are generated (seed generator, PRNG seed ' + side.prng_seed + ').',
     product_counts: [{kind: 'providers',
-      query: 'Zocdoc\'s own count: N/A. Zocdoc is a layout reference only; its search was not queried and its listings were not collected (Terms of Use sections 7.2, 11 and 12). ' +
-        'Standing in: CMS distinct clinicians in the la-westside slice (28 ZIPs around 90034) whose primary specialty is one of the 25 Visitwise specialties, release 2026-12-04',
+      query: 'Zocdoc\'s own count: N/A. ' + ZOCDOC_PAGES + '. Standing in: CMS distinct clinicians in the la-westside slice (28 ZIPs around 90034) whose primary specialty is one of the 25 Visitwise specialties, release 2026-12-04',
       count: c.slice.clinicians_in_a_25_specialty, captured: '2026-12-18'}],
+    not_collected: NOT_COLLECTED.map(kind => ({kind, reason: KINDS.find(k => k.kind === kind).reason.split('. Zocdoc publishes')[0] + '. Zocdoc publishes this kind, ' +
+      'but its Terms of Use (sections 7.2, 11 and 12) forbid collecting it.', status: PROPOSAL_STATUS})),
     leak_scan: current?.leak_scan ?? {run_at: null, terms: 0, hits: null, covers: []},
     note: 'Sources are declared once, in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by collect_stats.py from raw/cms ' +
-      '(the CMS file and DATA\'s parsed.jsonl, kept outside the repository; its kinds are providers, practices and locations). Kinds that Zocdoc publishes but whose ' +
-      'collection its terms forbid (carriers, plans, hours, closures, reviews) are entered with public: false and published_by_product: true, because nothing was ' +
-      'collected for them: see the reason of each and evidence/data/record-kinds.md. Core loads every kind (' + fmt(require('../plugin.cjs').records(seed).length) +
-      ' records, counted in evidence/coverage/seed-1.md).',
+      '(the CMS file and the parsed.jsonl that tools/build-cms.cjs writes, both kept outside the repository; its kinds are providers, practices and locations). The kinds ' +
+      'Zocdoc publishes but whose collection its terms forbid (carriers, plans, hours, closures, reviews) are entered with public: true and listed in not_collected; ' +
+      'no records of these kinds were collected, so check_real_data.py fails on them (no collection date, no local collection statistics), and tools/real-data.cjs reports that ' +
+      'result as it is. Core loads every kind (' + fmt(require('../plugin.cjs').records(seed).length) + ' records, counted in evidence/coverage/seed-1.md).',
     clocks: {[SEED]: CLOCK},
     product_domains: ['zocdoc.com'],
     pictures: {policy: 'No photographs or logos. Practice and carrier marks are drawn by the GUI from generated parameters (initials, shape, hue); provider avatars are generated drawings keyed by the provider id.',
@@ -293,32 +346,37 @@ function manifest(seed, side, current) {
 
 // ---------------------------------------------------------------------------------------------------
 // record-kinds.md
-function recordKinds(seed, side, labels, man) {
+function recordKinds(seed, side, labels, man, verdict) {
   const c = side.cms_counts;
   const lc = Object.fromEntries((man.local_collection || []).map(x => [x.kind, x]));
   const split = rows => { const t = {real: 0, mixed: 0, filled: 0, synthetic: 0}; for (const r of rows) t[labels[String(r.id ?? r.slot_id)].label]++; return t; };
   const sp = t => fmt(t.real) + ' / ' + fmt(t.mixed) + ' / ' + fmt(t.filled) + ' / ' + fmt(t.synthetic);
   const fb = Object.values(side.providers).reduce((m, p) => { if (p.fallback) m[p.fallback] = (m[p.fallback] || 0) + 1; return m; }, {});
-  const filledListed = Object.values(side.providers).filter(p => p.listed_since_basis === 'filled').length;
+  const basis = b => Object.values(side.providers).filter(p => p.listed_since_basis === b).length;
+  const filledListed = basis('filled'), filledForK = basis('filled-for-k'), fromRelease = basis('cms-release');
   const L = [], row = x => L.push('| ' + x.join(' | ') + ' |');
   L.push('# Record kinds: Visitwise, mirroring Zocdoc', '');
   L.push('Written by `tools/real-data.cjs` (do not edit by hand).', '');
   L.push('Collected: the CMS Doctors and Clinicians National Downloadable File, release 2026-12-04, at ' + CMS.collected_at + ', its eight archived quarterly releases at ' +
-    ARCHIVES.collected_at + ', and the Census TIGER/Line and Gazetteer 2026 files at ' + CENSUS.collected_at + ' (UTC; `data/PROVENANCE.md`). Nothing was collected from Zocdoc. ' +
+    ARCHIVES.collected_at + ', and the Census TIGER/Line and Gazetteer 2026 files at ' + CENSUS.collected_at + ' (UTC; `data/PROVENANCE.md`). The CMS download (' + CMS.collected_at.slice(11) + ') ' +
+    'predates our reply in the PR (10:04Z) that proposed the exception below; the CMS file is a source the approved plan names. ' +
+    ZOCDOC_PAGES.replace('evidence/layout/README.md', '`evidence/layout/README.md`') + '. ' +
     'Seed: `apps/visitwise/' + SEED + '` (`tools/generate-seeds.cjs --seed 1`), with its scheduled events `seeds/seed-1.events.json`.');
   L.push('Window: 2025-01-01 to 2026-12-31. Counting timezone: ' + ZONE + ' (`timezone` in `real-data.json`). Clock: ' + CLOCK + '.', '');
   row(['Record kind', 'Public?', 'Time-sensitive?', 'Source IDs / URLs', 'Collected locally', 'In the seed', 'Real / mixed / filled / synthetic', 'Reason if synthetic']);
   row(['---', '---', '---', '---', '---:', '---:', '---', '---']);
   const local = k => lc[k] ? fmt(lc[k].records) + ' rows of `parsed.jsonl` (' + (k === 'providers' ? fmt(c.la_county.clinicians) + ' clinicians' : k === 'practices' ? 'CMS groups' : 'CMS addresses') + ', Los Angeles County)' : 'run collect_stats.py';
   row(['providers', 'yes', 'yes (directory listing)', '`' + CMS.source_id + '`, `' + ARCHIVES.source_id + '` (listed_since only); https://data.cms.gov/provider-data/dataset/mj5m-pzi6', local('providers'),
-    fmt(seed.providers.length), sp(split(seed.providers)), '2 invented dentists (CMS has ' + c.specialties.dentistry.slice_primary + ' in the slice; 3 pass k >= 3)']);
+    fmt(seed.providers.length), sp(split(seed.providers)), side.selection.dentists_added.length + ' invented dentists (CMS has ' + c.specialties.dentistry.slice_primary + ' in the slice; ' +
+      (side.selection.eligible_by_specialty.dentistry || 0) + ' pass k >= 3)']);
   row(['practices', 'yes', 'no', '`' + CMS.source_id + '`', local('practices'), fmt(seed.practices.length), sp(split(seed.practices)), '2: the invented dentists\' practices']);
   row(['locations', 'yes', 'yes (directory listing)', '`' + CMS.source_id + '`, `' + CENSUS.source_id + '` (point inside the ZIP)', local('locations'), fmt(seed.locations.length), sp(split(seed.locations)), '2: the invented dentists\' addresses']);
   row(['metro ZIP table (`metro.zips`)', 'yes', 'no', '`' + CENSUS.source_id + '`, `visitwise-authored` (neighbourhoods)', '295 ZCTAs in `data/zcta.json`', fmt(seed.metro.zips.length),
     'real (Census) with ' + side.neighborhoods_filled.length + ' neighbourhood names filled; no record IDs, not a checked kind', 'Census names no neighbourhood inside a city; the hand-authored table in `tools/seed-text.cjs` fills them']);
   row(['specialties, visit reasons (package data `data/`)', 'yes', 'no', '`' + CMS.source_id + '` (mapping), our wording', 'see `data/PROVENANCE.md`', 'package data', 'not a checked kind', 'labels in our own words']);
   const syn = (name, kind, ts) => { const k = KINDS.find(x => x.kind === kind); const rows = k.path.split('.').reduce((o, x) => o[x], seed);
-    row([name, k.published_by_product ? 'published by Zocdoc; not collected' : 'no', ts, '`seed-generator`, `visitwise-authored`', '', fmt(rows.length), sp(split(rows)), k.reason]); };
+    row([name, k.published_by_product ? 'yes (published by Zocdoc); not collected' : 'no', ts, '`seed-generator`, `visitwise-authored`', k.published_by_product ? 'none' : '',
+      fmt(rows.length), sp(split(rows)), k.reason]); };
   syn('carriers', 'carriers', 'no'); syn('plans', 'plans', 'no'); syn('weekly hours (`templates`)', 'templates', 'yes'); syn('closures and extra hours (`exceptions`)', 'exceptions', 'yes');
   syn('reviews', 'reviews', 'no'); syn('household people (`household.patients`)', 'patients', 'no'); syn('appointments', 'appointments', 'no'); syn('fees', 'fees', 'no');
   syn('notices', 'notices', 'no'); syn('holds', 'holds', 'no'); syn('slot overrides', 'slot_overrides', 'no');
@@ -329,31 +387,36 @@ function recordKinds(seed, side, labels, man) {
     Object.entries(x.by_month || {}).map(([m, n]) => m + ' ' + fmt(n)).join(', ') + ', the collection month: the rows carry no date of their own)').join('; ') + '; all from ' +
     lp.pages + ' page (`' + CMS.page + '`, ' + fmt(lp.raw_bytes) + ' bytes), collected ' + (lp.dates || []).join(', ') + '; SHA-256 of the sorted raw file list `' + lp.raw_list_sha256 + '`.' : 'not yet written.'), '');
   L.push('How the seed was chosen from the local collection: ' + man.selection, '');
-  L.push('Re-identification rule (every provider): the fields a page shows that a reader could match against the public CMS file are specialty (with secondary specialties when shown), ' +
-    'credential, gender, graduation band, ZIP and practice-size band (1, 2-5, 6-20, 21-100, 100+; the exact CMS group size and roster are never shown). k is the number of Los Angeles ' +
-    'County clinicians in the whole CMS file who share all of them; every seeded provider has k >= 3 (`generate-seeds.cjs --check` recomputes it). Fallbacks, only where needed and in this order: ' +
-    'hide the secondary specialties, widen the band to ten years, drop the band. A provider never moves out of its ZIP. Records by step:', '');
-  row(['Specialty', 'Seeded (CMS)', 'As published', 'Secondary hidden', 'Ten-year band', 'No band']); row(['---', '---:', '---:', '---:', '---:', '---:']);
+  L.push('Re-identification rule (every CMS-derived provider): the facts a page shows that a reader could match against the public CMS file are the shown specialty set, ' +
+    'credential class, gender, shown graduation band, the ZIP and mailing city of every shown address, the practice-size band (1, 2-5, 6-20, 21-100, 100+; the exact CMS ' +
+    'group size is never shown), video visits yes or no and, where shown, the CMS release that first lists the clinician ("Listed on Visitwise since"). k is the number of ' +
+    'Los Angeles County clinicians in the whole CMS file who share all of them; every seeded provider has k >= 3 (smallest k ' + side.selection.k_min_seen +
+    '; `generate-seeds.cjs --check` recomputes it from the finished records). Fallbacks, only where needed and in this order: fill the listing date (drawn before 2025) ' +
+    'instead of showing the release, hide the secondary specialties, widen the band to ten years, drop the band; each step first with both addresses, then with one. ' +
+    'Video status and ZIPs are never changed. ' + ROSTER_TEXT(side.selection) + ' Records by step (a provider can take more than one step):', '');
+  row(['Specialty', 'Seeded (CMS)', 'As published', 'Listing date filled', 'Secondary hidden', 'Ten-year band', 'No band']); row(['---', '---:', '---:', '---:', '---:', '---:', '---:']);
   for (const [sid, v] of Object.entries(side.selection.fallback_by_specialty)) {
     const n = Object.values(v).reduce((a, b) => a + b, 0);
-    row(['`' + sid + '`', n, v['as published'] || 0, v['primary specialty only'] || 0, (v['ten-year band'] || 0) + (v['primary specialty only, ten-year band'] || 0),
-      (v['no band'] || 0) + (v['primary specialty only, no band'] || 0)]);
+    row(['`' + sid + '`', n, ...Object.keys(STEP).map(k => stepCount(v, k))]);
   }
-  row(['**All**', Object.values(fb).reduce((a, b) => a + b, 0), fb['as published'] || 0, fb['primary specialty only'] || 0,
-    (fb['ten-year band'] || 0) + (fb['primary specialty only, ten-year band'] || 0), (fb['no band'] || 0) + (fb['primary specialty only, no band'] || 0)]);
+  row(['**All**', Object.values(fb).reduce((a, b) => a + b, 0), ...Object.keys(STEP).map(k => stepCount(fb, k))]);
   L.push('');
   L.push('The product\'s own count for the same query: ' + man.product_counts[0].query + '. Count used: ' + fmt(man.product_counts[0].count) + ' (' + man.product_counts[0].captured + ' UTC). ' +
     'The seed holds ' + fmt(seed.providers.length) + ' providers; per specialty, CMS primary counts in the slice are in `evidence/coverage/seed-1.md`.', '');
   L.push('Advisory notes and exceptions:', '');
-  L.push('- **Kinds Zocdoc publishes but we could not collect.** Reviews, hours (and the open slots computed from them), closures, insurance carriers and plans are public on Zocdoc. ' +
-    'The approved scope keeps them synthetic because Zocdoc\'s Terms of Use (sections 7.2, 11 and 12) forbid collecting them, and CMS publishes none of them. The check counts a ' +
-    'public kind only with a local collection behind it, so `real-data.json` enters these kinds with `public: false` and `published_by_product: true`; their labels are synthetic with that reason.');
+  L.push('- **Kinds Zocdoc publishes but we did not collect.** Reviews, hours (and the open slots computed from them), closures, insurance carriers and plans are public on Zocdoc. ' +
+    'Zocdoc\'s Terms of Use (sections 7.2, 11 and 12) forbid collecting them and CMS publishes none of them, so they are generated. We proposed keeping them synthetic in ' +
+    'PR comment ' + PROPOSAL_URL + ' (2026-12-18, 10:04Z); the reviewer has not yet answered. `real-data.json` enters them with `public: true` and lists them in ' +
+    '`not_collected`; their labels are synthetic with that reason. The check counts a public kind only with a local collection behind it, so it fails on each of them ' +
+    '(no collection date, no local collection statistics). Result: ' + verdict.text + '.');
   L.push('- **Mixed, not real.** Every CMS-derived provider, practice and location is `mixed`: the facts a reader could check (specialty, credential, gender, graduation band, telehealth, ZIP, ' +
-    'mailing city, group and address links) are kept; names, streets, phones and booking facts are invented so that no real clinician, practice or address is published. ' +
-    'The changed fields are in each label (`fields`).');
+    'mailing city, group-size band and, for practices of one group, which providers share it) are kept; names, streets, phones and booking facts are invented so that no ' +
+    'real clinician, practice or address is published. A composite practice combines providers of different CMS groups and says so in its label. Streets are invented ' +
+    '(in the campus ZIP 90095, a campus street name with an invented building number) and none is a CMS address. The changed fields are in each label (`fields`).');
   L.push('- **listed_since.** ' + filledListed + ' of ' + seed.providers.length + ' providers were already in the first archived release (2025-01-16, "January 2025 or earlier"), so their listing date before ' +
-    '2025 is filled (`listed_since_basis` and `based_on` in their labels); the other ' + (seed.providers.length - filledListed - 2) + ' are dated between the release before and the release that ' +
-    'first lists them. The month table of the check uses listed_since, so these months are in the past and count real + mixed + filled.');
+    '2025 is filled; for ' + filledForK + ' more, showing the release that first lists them would leave k < 3, so their date is filled the same way (`listed_since_basis` and ' +
+    '`based_on` in their labels). The other ' + fromRelease + ' are dated between the release before and the release that first lists them; the 2 invented dentists have ' +
+    'generated dates. The month table of the check uses listed_since, so these months are in the past and count real + mixed + filled.');
   L.push('- **Location city** is the CMS mailing city (Venice, Playa Vista, Marina del Rey, West Hollywood ...), not the Census place; the neighbourhood comes from Census where it names one ' +
     'and from the hand-authored ZIP table in `tools/seed-text.cjs` elsewhere (' + side.neighborhoods_filled.length + ' ZIPs, labelled filled in this table; `metro.zips` has no record IDs).');
   L.push('- **Distributions.** The seed is stratified by specialty (pediatrics raised for the search tasks, dentistry and allergy thin in CMS) and holds only the Westside slice, so ' +
@@ -369,7 +432,7 @@ function recordKinds(seed, side, labels, man) {
   L.push('```sh');
   L.push('node tools/generate-seeds.cjs --seed 1 --check');
   L.push('node tools/real-data.cjs --raw <raw>   # dataset.json, labels, manifest; collect_stats.py --write on <raw>/cms; check');
-  L.push('node tools/real-data.cjs --check       # everything current, check passes');
+  L.push('node tools/real-data.cjs --check       # everything current; the check fails only on the five kinds not collected');
   L.push('cd ../.. && python3 skills/env/skills/env-real-data/scripts/check_real_data.py --app apps/visitwise --html apps/visitwise/evidence/data/real-data-report.html > apps/visitwise/evidence/data/real-data-report.md');
   L.push('```', '');
   return L.join('\n');
@@ -384,8 +447,28 @@ function python(script, args) {
 function runCheck(htmlRel, examples) {
   const r = python('check_real_data.py', ['--app', APP_REL, '--html', htmlRel, ...(examples === null ? [] : ['--examples', String(examples)])]);
   if (r.error) throw r.error;
-  return {status: r.status, stdout: r.stdout, stderr: r.stderr};
+  return {status: r.status, stdout: r.stdout, stderr: r.stderr, verdict: verdictOf(r.stdout)};
 }
+// The checker's result, read against the failures the five kinds not collected must produce.
+function verdictOf(stdout) {
+  const at = stdout.indexOf('## Evidence checks');
+  const fails = at < 0 ? ['no evidence-check section in the output'] : stdout.slice(at).split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2).trim());
+  const other = fails.filter(f => !EXPECTED_FAILS.includes(f)), missing = EXPECTED_FAILS.filter(f => !fails.includes(f));
+  const ok = !other.length && !missing.length;
+  const n = NOT_COLLECTED.length;
+  const text = ok ? 'check_real_data: FAIL only on ' + n + ' published kinds not collected (proposed exception, awaiting reviewer)'
+    : !fails.length ? 'check_real_data: PASS, although the ' + n + ' kinds not collected should fail; the manifest no longer matches tools/real-data.cjs'
+      : 'check_real_data: FAIL on ' + other.length + ' other check' + (other.length === 1 ? '' : 's') + ' besides the ' + n + ' published kinds not collected' +
+        (missing.length ? ' (' + missing.length + ' of their expected failures missing)' : '') + ': ' + other.join('; ');
+  return {ok, text};
+}
+// The result, appended to the checker's own Markdown and shown at the top of its HTML.
+const RESULT_NOTE = v => v.text + '. Carriers, plans, templates, exceptions and reviews are published by Zocdoc and declared public, but no records of these kinds were collected; ' +
+  'keeping them synthetic is ' + PROPOSAL_STATUS + '. Their ten failures above (no collection date, no local collection statistics) are expected; any other failure is not.';
+const reportMd = r => r.stdout + '\n## Result, read by tools/real-data.cjs\n\n' + RESULT_NOTE(r.verdict) + '\n';
+const escHtml = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const reportHtml = (html, r) => html && html.replace(/<body[^>]*>/, m => m + '\n<p style="border:2px solid #b00020;padding:8px 12px;margin:12px;font:14px/1.4 sans-serif">' +
+  '<b>Result, read by tools/real-data.cjs:</b> ' + escHtml(RESULT_NOTE(r.verdict)) + '</p>');
 const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(APP_DIR, rel)), {recursive: true}); fs.writeFileSync(path.join(APP_DIR, rel), text); };
 const current = rel => fs.existsSync(path.join(APP_DIR, rel)) ? fs.readFileSync(path.join(APP_DIR, rel), 'utf8') : null;
 const COLLECT_KEYS = ['local_collection', 'local_distributions', 'leak_scan'];
@@ -411,14 +494,17 @@ function main() {
     same('contribution/dataset.json', b.datasetText);
     same('evidence/data/labels.json', b.labelText);
     if (!present || JSON.stringify(withoutCollected(present)) !== JSON.stringify(withoutCollected(man))) fails.push(manPath + ' differs outside the collect_stats.py fields');
-    same('evidence/data/record-kinds.md', recordKinds(b.seed, b.side, b.labels, present || man));
     const tmpHtml = APP_REL + '/evidence/data/.real-data-report.check.html';
     const r = runCheck(tmpHtml, examples);
     const html = fs.existsSync(path.join(REPO, tmpHtml)) ? fs.readFileSync(path.join(REPO, tmpHtml), 'utf8') : null;
     fs.rmSync(path.join(REPO, tmpHtml), {force: true});
-    if (r.status !== 0) fails.push('check_real_data.py exits ' + r.status);
-    if (examples === null) { same('evidence/data/real-data-report.md', r.stdout); same('evidence/data/real-data-report.html', html); }
-    console.log(JSON.stringify({check_real_data_exit: r.status, stale_or_failed: fails.length}));
+    // record-kinds.md quotes the result of the default run (three drawn examples).
+    const rDefault = examples === null ? r : runCheck(tmpHtml, null);
+    fs.rmSync(path.join(REPO, tmpHtml), {force: true});
+    same('evidence/data/record-kinds.md', recordKinds(b.seed, b.side, b.labels, present || man, rDefault.verdict));
+    if (!r.verdict.ok) fails.push(r.verdict.text);
+    if (examples === null) { same('evidence/data/real-data-report.md', reportMd(r)); same('evidence/data/real-data-report.html', reportHtml(html, r)); }
+    console.log(JSON.stringify({check_real_data_exit: r.status, result: r.verdict.text, stale_or_failed: fails.length}));
     for (const f of fails) console.error('FAIL: ' + f);
     process.exit(fails.length ? 1 : 0);
   }
@@ -435,14 +521,19 @@ function main() {
     if (r.status !== 0) throw new Error('collect_stats.py exited ' + r.status);
   }
   const written = JSON.parse(current(manPath));
-  write('evidence/data/record-kinds.md', recordKinds(b.seed, b.side, b.labels, written));
-  const r = runCheck(APP_REL + '/evidence/data/real-data-report.html', examples);
-  write('evidence/data/real-data-report.md', r.stdout);
+  const htmlRel = 'evidence/data/real-data-report.html';
+  const r = runCheck(APP_REL + '/' + htmlRel, examples);
+  write('evidence/data/real-data-report.md', reportMd(r));
+  write(htmlRel, reportHtml(current(htmlRel), r));
+  const rDefault = examples === null ? r : runCheck(APP_REL + '/.real-data-report.default.html', null);
+  fs.rmSync(path.join(APP_DIR, '.real-data-report.default.html'), {force: true});
+  write('evidence/data/record-kinds.md', recordKinds(b.seed, b.side, b.labels, written, rDefault.verdict));
   process.stderr.write(r.stderr);
   const tail = r.stdout.slice(r.stdout.indexOf('## Evidence checks'));
   console.log('wrote contribution/dataset.json, evidence/data/labels.json, ' + manPath + ', evidence/data/record-kinds.md, evidence/data/real-data-report.md, evidence/data/real-data-report.html');
   console.log(tail.trim());
-  process.exit(r.status);
+  console.log(r.verdict.text);
+  process.exit(r.verdict.ok ? 0 : 1);
 }
 
 if (require.main === module) main();

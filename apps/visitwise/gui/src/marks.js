@@ -1,4 +1,4 @@
-// Practice and carrier marks, generated from the seed's {initials, shape, hue}: a coloured shape with white initials
+// Practice and carrier marks, generated from the seed's {initials, shape, hue}: a colored shape with white initials
 // (practices), or the shape beside a two-line wordmark of the carrier's name (insurance tiles and lists).
 // SVG built with createElementNS and presentation attributes only.
 import {s} from './dom.js';

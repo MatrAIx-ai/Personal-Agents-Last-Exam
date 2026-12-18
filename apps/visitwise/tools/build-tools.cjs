@@ -283,11 +283,16 @@ const holdView = obj({
   end: instant, created_at: instant, expires_at: instant, hold_ttl_minutes: {const: HOLD_TTL_MINUTES}
 });
 const HOLD_STATUSES = ['active', 'expired', 'released', 'booked'];
+const UNAVAILABLE_REASONS = ['taken', 'blocked_by_practice', 'booked_by_household', 'held_by_household', 'started'];   // = src/availability.cjs
 const holdState = obj({
   ...holdView.properties,
   status: describe(oneOfValues(...HOLD_STATUSES), 'active: unexpired and unused; expired: expires_at is at or before now ' +
     '(booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it.'),
-  released_at: nullable(instant), appointment_id: describe(nullable(id), 'The appointment the hold became (status booked).')
+  released_at: nullable(instant), appointment_id: describe(nullable(id), 'The appointment the hold became (status booked).'),
+  slot_unavailable_reason: describe(nullable(oneOfValues(...UNAVAILABLE_REASONS)), 'Why the held slot cannot be booked now, the ' +
+    'code a slot_unavailable error names; null when it is open to this hold. taken: another patient booked it; ' +
+    'blocked_by_practice: the practice blocked it; booked_by_household: a household appointment is on it (for a booked hold, ' +
+    'its own); held_by_household: another household hold covers it; started: its start time has passed.')
 });
 const noticeView = obj(notice.properties);
 const specialtyView = obj({id, label, plural: label, icon: id, order: int(0), provider_count: int(0)});
@@ -324,8 +329,9 @@ const searchResult = obj({
   patient_status: nullable(oneOfValues('new', 'returning')), next_open: slotRef,
   days: arr(obj({date, open_count: int(0)}), 14), pin: obj({lat, lng, index: int(1)})
 });
-const ALT = 'If the slot is not open, the error is slot_unavailable and its message ends with a JSON array of up to three ' +
-  'next open slot ids of the same provider and visit type ("... Alternatives: [\\"slot:...\\"]"); the same slots read open in ' +
+const ALT = 'If the slot is not open, the error is slot_unavailable. Its message names the cause as "Reason: <code>." (taken, ' +
+  'blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next ' +
+  'open slot ids of the same provider and visit type ("... Alternatives: [\\"slot:...\\"]"); the same slots read open in ' +
   'visitwise.providers.availability.';
 
 tool('search', true,
@@ -427,7 +433,8 @@ tool('holds.get', true,
   'Read one of the household\'s holds by id: its slot, patient, creation and expiry times and status. active: unexpired and ' +
   'not yet used, so the slot reads held; expired: ten minutes of virtual time passed (booking it is hold_expired); released: ' +
   'visitwise.slots.release; booked: visitwise.appointments.book used it (appointment_id). A hold on a slot that a practice ' +
-  'then closed stays active until it expires, but booking it is slot_unavailable. Unknown id is not_found.',
+  'then closed stays active until it expires, but booking it is slot_unavailable; slot_unavailable_reason says why ' +
+  '(taken or blocked_by_practice, for example) before or after a booking attempt. Unknown id is not_found.',
   {hold_id: id}, {hold: holdState}, ['hold_id']);
 
 tool('slots.hold', false,

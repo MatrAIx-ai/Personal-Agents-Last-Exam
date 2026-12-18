@@ -5,16 +5,17 @@ Five Visitwise pages were measured against five saved Zocdoc pages with the `gui
 pass** (round 1: 0.89). The provider pair went from 0.51 to 0.74 after the profile's backdrop was rebuilt the way
 the reference builds its own (below).
 
-The measurements were taken on the final `seeds/seed-1.json` (sha256
-`f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`, 1,363,091 bytes), loaded with the TESTS helper
-`tests/browser/support/host.cjs --seed seed-1` on fresh state, in Chromium at 1920 × 1080. The profile measured is
-`prv-0011`; the results and specialty pages are for pediatrics near the household's ZIP, 90034. Each page is in its
-natural state: nothing was typed or filtered to stage a comparison. DATA rebuilt seed 1 between round 1 and now (for
-example, the ENT label became "ENT specialist"), so `prv-0011` is a different clinician now: a family doctor in
-round 1, a pediatrician now. Neither profile is a special case. The final seed only renumbered the reviews, so the
-scores and pictures are the same as on the seed before it; the provider picture differs by a few bytes.
+The measurements were taken on `seeds/seed-1.json` (sha256
+`f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`, 1,363,091 bytes), loaded through the Infra MCP on
+fresh state by the browser tests' Host helper (`tests/browser/support/host.cjs --seed seed-1`; `gui/serve.cjs` does
+the same for a reviewer), in Chromium at 1920 × 1080. The profile measured is `prv-0011`; the results and specialty
+pages are for pediatrics near the household's ZIP, 90034. Each page is in its natural state: nothing was typed or
+filtered to stage a comparison. Seed 1 was rebuilt between round 1 and now (for example, the ENT label became "ENT
+specialist"), so `prv-0011` is a different clinician now: a family doctor in round 1, a pediatrician now. Neither
+profile is a special case. The last rebuild before this measurement only renumbered the reviews, so the scores and
+pictures are the same as on the seed before it; the provider picture differs by a few bytes.
 
-The pass rule of the approving review is by eye: set beside Zocdoc's, each page reads as the same page at a glance,
+The pass rule set for this comparison is by eye: set beside Zocdoc's, each page reads as the same page at a glance,
 with Visitwise's own brand, words, pictures and data. The last column gives that verdict and the differences that
 remain, with their reasons. The side-by-side report, [`report/index.html`](report/index.html), shows each pair with
 both pictures and every fact row. Its Zocdoc pictures are the redacted ones in `shots-ref/` (see [Reference
@@ -79,7 +80,7 @@ backdrop).
 By eye, the two read as the same page: a dimmed results page with its header behind a wide sheet, the same blocks
 in the same places.
 
-**Specialty-city content width.** The map's first view now takes the map box's shape. Before, the map's `slice`
+**Specialty-city content width.** The map's first view is now fitted to its pins in the map box's own shape. Before, the map's `slice`
 fitting cropped the sides of a wide set of pins, so pins near the left and right edges were cut off (on seed 1, the
 five pediatricians who share one West Hollywood address sat at the edge). The full view draws a few more place
 labels near the map's right edge. The tool counts that SVG label text as page text, which moved the 95th
@@ -88,37 +89,54 @@ which the tool does not read. Nothing visible changed except that every pin is n
 
 ## App calls per page
 
-Since BACKEND's round-2 reads landed (`household.get` with `today`, `virtual_now` and `holds`; `visitwise.holds.get`;
-`gender` and `avatar_seed` on the provider in `appointments.*`), the GUI takes the App's date from `household.get`
-with no extra `search` and no stored clock. It reads `/book/<hold>` through `holds.get`, so ownership and the
-expired, released and booked states are no longer inferred from the slot. It also draws visit portraits from
-the appointment records, with no `providers.get` per visit. Counts on the final seed 1 (re-measured in round 4), as
-a direct visit in a tab that has already loaded the catalogue. Times are from page load to `body[data-ready]`, with
-Core at about 0.5 to 0.9 s a call:
+A page's time is mostly its App calls. Through the Host, a call on seed 1 takes about 0.7 s: Core takes about
+0.45 s, and the Host lists the tools before every call. The Host serves one call at a time, so calls sent together
+take as long as the same calls one after another (three `household.get`: 2,068 ms one after another, 2,071 ms
+together). The GUI therefore saves time by making fewer calls:
 
-| Page | Round 1: calls, time | Now: calls, time | Calls now |
-| --- | --- | --- | --- |
-| `/` | 4, 3.8 s | 4, 3.3 s | household.get, search, search, appointments.list |
-| `/search?specialty=pediatrics` | 2, 2.3 s | 2, 1.8 s | household.get, search |
-| `/doctor/prv-0011` | 5, 4.5 s | 4, 3.3 s | household.get, providers.get, providers.availability, reviews.list |
-| `/specialties` | 1, 1.3 s | 1, 1.3 s | household.get |
-| `/specialties/pediatrics` | 3, 2.8 s | 3, 2.8 s | household.get, specialties.get, search |
-| `/appointments` | 3, 2.8 s | 2, 2.3 s | household.get, appointments.list |
-| `/appointments/appt-0073` | 4, 3.8 s | 4, 3.3 s | household.get, appointments.get, notices.list, practices.get |
-| `/book/<hold>` | 4 (from the code; +1 `appointments.list` when the slot read booked) | 5, 4.3 s | household.get, holds.get, providers.get, providers.availability, practices.get |
-| `/no-such-page` | 0 | 1, 1.3 s | household.get (since round 4, so the header shows the account holder and the clock) |
+- every page takes the App's date from `household.get` (`today`, `virtual_now`), with no extra `search` and no
+  stored clock;
+- the booking page takes an active hold, and whether its time can still be booked (`slot_unavailable_reason`), from
+  `household.get`'s `holds`, so it reads neither `holds.get` nor the held day's `providers.availability`. Only a hold
+  that is no longer active is read with `holds.get`;
+- the visit page reads the practice's questions (`practices.get`) only when the visit has answers to name;
+- visit portraits come from the appointment records, with no `providers.get` per visit;
+- a profile opened from a search row's link, which names the office, sends its reads together.
 
-In round 1, a tab that had not yet stored the App's date added one `search` to any page that needed today. That call
-is gone. Round 1's visit list also added one `providers.get` for each clinician who was not saved. The booking page
-makes one call more than before (`holds.get`), the price of reading the hold's real status. A taken or lost time
-adds one wide `providers.availability` for the alternatives, as before. TESTS's navigation test records the same
-counts per route in `evidence/runs/page-load-<seed>.json`.
+Measured on the seed above, as direct visits in a tab that has already loaded the catalog: the median of 3, in
+Chromium at 1600 × 1000, from navigation to `body[data-ready="true"]` (which, on a page with a map, also waits for
+the map's first fit):
+
+| Page | Round 1: calls, time | Before this round | Now | Calls now |
+| --- | --- | --- | --- | --- |
+| `/` | 4, 3.8 s | 4, 3.10 s | 4, 3.09 s | household.get, search, search, appointments.list |
+| `/search?specialty=pediatrics&zip=90034` | 2, 2.3 s | 2, 1.74 s | 2, 1.74 s | household.get, search |
+| `/doctor/prv-0011` | 5, 4.5 s | 4, 3.10 s | 4, 3.10 s | household.get, providers.get, reviews.list, providers.availability |
+| `/doctor/prv-0011?loc=loc-0011` (a search row's link) | | | 4, 3.11 s | household.get, then providers.get, providers.availability and reviews.list together |
+| `/specialties` | 1, 1.3 s | 1, 0.98 s | 1, 1.00 s | household.get |
+| `/specialties/pediatrics` | 3, 2.8 s | 3, 2.44 s | 3, 2.47 s | household.get, specialties.get, search |
+| `/book/<hold>` (an active hold) | 4 | 5, 3.75 s | 3, 2.38 s | household.get, providers.get, practices.get |
+| `/appointments` | 3, 2.8 s | 2, 1.70 s | 2, 1.83 s | household.get, appointments.list |
+| `/appointments/appt-0073` (3 answers) | 4, 3.8 s | 4, 3.07 s | 4, 3.09 s | household.get, appointments.get, notices.list, practices.get |
+| `/no-such-page` | 0 | 1, 0.98 s | 1, 0.98 s | household.get, so the header shows the account holder and the clock |
+
+On the booking form, choosing a reason or a way to pay draws the form again from the reads it holds: 0 calls and
+about 0.1 s, where each choice used to read the page again (5 calls, about 3.7 s). An answer updates the count of
+answers and the Book button at once, with no call. Choosing the patient, Reload and Book go to the App, and Book is
+checked there. A hold that can no longer be booked adds one wide `providers.availability` for the alternatives. In
+round 1, a tab that had not yet stored the App's date added one `search` to any page that needed today, and the
+visit list added one `providers.get` for each clinician who was not saved; both calls are gone. The browser tests
+record the calls per route in `evidence/runs/page-load-<seed>.json`. What is left (about 0.7 s for each call) is the
+Host's cost per call, not the App's.
 
 ## Reference pictures
 
-**These are Zocdoc's pages, shown only to compare layout; we will remove them on request.** The five pictures in
-`shots-ref/` are redacted renderings of the saved pages. The MHTML archives themselves stay off the repository. They
-are available to reviewers on request.
+**These are Zocdoc's pages, shown only to compare layout.** Screenshots of zocdoc.com, © Zocdoc, Inc. Redacted and
+included only as review evidence for the layout comparison; not licensed for reuse; removed on request.
+
+The five pictures in `shots-ref/` are redacted renderings of the saved pages. They are the only pictures of Zocdoc's
+pages in the package; the report page shows these same files. The MHTML archives themselves stay off the
+repository. They are available to reviewers on request.
 
 | Pair | Archive | Source URL | Saved (PST) |
 | --- | --- | --- | --- |
@@ -128,20 +146,28 @@ are available to reviewers on request.
 | results | `results.mhtml` | `https://www.zocdoc.com/search?dr_specialty=100&reason_visit=136&address=Los%20Angeles%2C%20CA%2090034&insurance_carrier=300&insurance_plan=29906&searchType=specialty&latitude=34.0324632&longitude=-118.395863&locationType=placemark&borough=&city=Los%20Angeles&postalCode=90034&state=CA&searchOriginator=SearchBar&component=SearchButton&filters=%7B%7D` | 2026-12-18 01:25:35 |
 | provider | `provider.mhtml` | `https://www.zocdoc.com/doctor/<clinician-slug>` (the clinician's name is withheld) | 2026-12-18 01:52:29 |
 
-The results URL is kept whole. Its query is only the search itself: a pediatrician for a pediatric consultation near
-ZIP 90034, with Zocdoc's map point for that ZIP (`locationType=placemark`), and the Aetna PPO plan. It holds no
-account, session or device location. The times are from the archive headers, converted to Pacific Standard Time.
+The results page is a submitted search, and the one search submitted on Zocdoc for these captures. To reach it,
+the agent entered a pediatrician, a pediatric consultation, ZIP 90034 and the Aetna PPO plan (a sample plan, not
+anyone's coverage) in Zocdoc's search bar and pressed its search button, as the URL's
+`searchOriginator=SearchBar&component=SearchButton` records. The URL is kept whole. Its query is only that search,
+with Zocdoc's map point for the ZIP (`locationType=placemark`); it holds no account, session or device location. The
+times are from the archive headers, converted to Pacific Standard Time.
 
 **How the pages were captured.** At the author's request, Codex (an AI agent) operated the author's own Windows
 Chrome (159.0.8154.59, maximized on a 5,120 × 1,440 desktop), signed out. It saved each page with Ctrl+S as
-"Webpage, Single File" (MHTML). This differs from the plan's capture procedure (G14), in which the author opens and
-saves the pages by hand: here an agent drove the author's browser. The provider page was saved again later from a
-signed-out private window (Chrome's incognito mode), by pasting its URL. No search was run in that session.
+"Webpage, Single File" (MHTML). This differs from the plan's capture procedure, in which the author opens and saves
+the pages by hand: here an agent drove the author's browser. When the home page first opened, Zocdoc ran an
+automatic device check, which cleared without any input; no interactive check appeared. The specialties page was
+opened from the site's footer link, and the specialty-city page is Zocdoc's public listing of Los Angeles
+pediatricians. The results page came from the one search above. The provider page was saved again later from a new
+signed-out private window, by pasting its URL; no search was run in that second session, and no profile tab,
+review control, appointment time or booking control was clicked. Whether agent-driven captures and these pictures
+may stay in the package is for the maintainers to decide.
 
 **How the pictures were made.** `redact-ref-shots.py` renders each archive in docker with `--network none`, so the
 page cannot fetch anything, the same way `layout_facts.py` rendered it for the facts. That means Chromium at 1920 ×
 1080, a 1,200 ms settle and the first 2,400 px of the full page. Before the picture is taken, the script covers the
-page's Content with flat grey boxes, in place. It keeps the boxes the size and position of what they cover. It saves
+page's Content with flat gray boxes, in place. It keeps the boxes the size and position of what they cover. It saves
 the pictures as JPEG at quality 80 (168 KB to 245 KB each). Flat boxes were used rather than blur, because a blur can
 leave large text readable.
 
@@ -180,7 +206,7 @@ viewing.
 
 **How the pictures were checked.** All three checks passed:
 
-1. By eye. I looked at each of the five pictures whole, then zoomed in 1.2 to 1.6 times on the text-heavy areas: the
+1. By eye. Each of the five pictures was viewed whole, then zoomed in 1.2 to 1.6 times on the text-heavy areas: the
    profile header, rating box and booking card; the About, plan and office blocks; the result rows; the home
    clinician cards and search bar; the specialty-city rows; and the specialties footer. No real clinician's name,
    face, address, review or rating can be read in any of them.
@@ -188,7 +214,7 @@ viewing.
    the shot after the boxes, in a folder outside the repository. I read all five lists in full. They hold only
    Zocdoc's chrome and generic labels. The only pictures left are Zocdoc's mark, UI icons of 24 px or less and two
    1 px tracking pixels.
-3. With DATA's `tools/leak-check.cjs`. It looks for the CMS clinician names, IDs, practice names, street addresses
+3. With the package's `tools/leak-check.cjs`. It looks for the CMS clinician names, IDs, practice names, street addresses
    and phone numbers of Los Angeles County. On those five lists it found 0 hits. As a control, on the same pages'
    visible text without the boxes it found 25 hits (13 addresses, 6 full names, 6 rare surnames).
 
@@ -214,10 +240,9 @@ was measured from, and the `shot` path of each redacted picture.
 - `redact-ref-shots.py`: draws `shots-ref/` from the archives, offline.
 - `wording-audit.py`, `rendered-text.py`, `wording-audit.txt`: the wording check (see [`../../gui/README.md`](../../gui/README.md#wording)).
 
-The phase-B control scripts that used to sit in `controls/` were written for fixture ids. They have been removed:
-TESTS's suite now covers them by querying for its records, so it runs on any seed. The sweep of every control on
-every page, with accessibility checks, is `tests/browser/support/sweep.cjs`. The taken-slot, hold-expired,
-booking-error, navigation and unknown-id sequences are in `tests/browser/gui.test.cjs`.
+The browser tests find their records by query, so they run on any seed. The sweep of every control on every page,
+with accessibility checks, is `tests/browser/support/sweep.cjs`. The taken-slot, hold-expired, booking-error,
+navigation and unknown-id sequences are in `tests/browser/gui.test.cjs`.
 
 ## Rerunning
 
@@ -229,8 +254,8 @@ node runtime/web/server.cjs --app visitwise --registry visitwise.registry.json -
 apps/visitwise/evidence/layout/measure.sh 'http://127.0.0.1:8820/#access=…' [PROVIDER_ID] [SPECIALTY_ID]
 ```
 
-For seed 1, start the Host with `node apps/visitwise/tests/browser/support/host.cjs --seed seed-1 --port 8821` and
-pass `prv-0011 pediatrics`.
+For seed 1, start the Host with `node apps/visitwise/gui/serve.cjs --port 8821` (it loads seed 1 through the Infra
+MCP and prints the access link) and pass `prv-0011 pediatrics`.
 
 `measure.sh` runs `layout_facts.py` and `layout_compare.py` in `mcr.microsoft.com/playwright/python:v1.56.0-noble`
 with `--network host`, which only lets the container reach the Host on 127.0.0.1; nothing is published.

@@ -1,6 +1,6 @@
 // vw-specialties /specialties: the directory hero with the search bar, then every specialty A to Z in four columns.
 // vw-specialty /specialties/<specialty_id>: the specialty in this metro: hero, plan tiles, the count, the list of
-// clinicians near the home ZIP with a week of day cells each beside a map, then cities, neighbourhoods and the
+// clinicians near the home ZIP with a week of day cells each beside a map, then cities, neighborhoods and the
 // specialty's visit reasons (visitwise.specialties.get plus visitwise.search).
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
@@ -12,6 +12,7 @@ import {catalog, starsLine, providerHref, addressText, factLine, dayGrid, dateRa
 import {count, miles, nextText, numericDate, addDays} from '../format.js';
 import {SLICE_FOR_METRO} from '../meta.js';
 import {setSpecialties} from '../shell.js';
+import {searchRefusal} from './results.js';
 import {navigate} from '../router.js';
 
 const WEEK = 7;
@@ -41,7 +42,7 @@ export async function specialtiesPage(ctx) {
 
 function srow(r, {today, back, map, planId, patientId}) {
   const p = r.provider;
-  const extra = {back, ...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {})};
+  const extra = {back, ...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(r.location ? {loc: r.location.id} : {})};
   const href = providerHref(p.id, extra);
   const days = new Map((r.days || []).map(d => [d.date, d]));
   const from = (r.days && r.days[0] && r.days[0].date) || today;
@@ -76,11 +77,21 @@ export async function specialtyPage(ctx) {
   const today = await ctx.today();
   const planId = q.get('plan') || '', patientId = q.get('patient') || '';
   const zip = household.home_zip || '';
-  const [info, found] = await Promise.all([
-    read('specialties.get', {specialty_id: id}),
-    read('search', {specialty_id: id, ...(zip ? {zip} : {}), ...(planId ? {plan_id: planId} : {}), ...(patientId ? {patient_id: patientId} : {}),
-      ...(today ? {date_from: today, date_to: addDays(today, WEEK - 1)} : {}), ...(Number(q.get('page')) > 1 ? {page: Number(q.get('page'))} : {})})
-  ]);
+  let info, found;
+  try {
+    [info, found] = await Promise.all([
+      read('specialties.get', {specialty_id: id}),
+      read('search', {specialty_id: id, ...(zip ? {zip} : {}), ...(planId ? {plan_id: planId} : {}), ...(patientId ? {patient_id: patientId} : {}),
+        ...(today ? {date_from: today, date_to: addDays(today, WEEK - 1)} : {}), ...(Number(q.get('page')) > 1 ? {page: Number(q.get('page'))} : {})})
+    ]);
+  } catch (e) {
+    // An unknown plan or patient in the link: say which, with this list without it. An unknown specialty is the
+    // router's not-found page.
+    const hrefOf = v => '/specialties/' + encodeURIComponent(id) + (v.plan || v.patient ? '?' + new URLSearchParams({...(v.plan ? {plan: v.plan} : {}), ...(v.patient ? {patient: v.patient} : {})}).toString() : '');
+    const refused = searchRefusal(e, {specialty: id, plan: planId, patient: patientId}, {household, cat, navigate, hrefOf, fixed: ['specialty']});
+    if (refused) return refused;
+    throw e;
+  }
   const s = info.specialty;
   const plural = s.plural || s.label;
   const metro = (household.metro && household.metro.name) || 'this area';
@@ -113,7 +124,8 @@ export async function specialtyPage(ctx) {
   const slice = SLICE_FOR_METRO[household.metro && household.metro.id] || SLICE_FOR_METRO.default;
   const map = createMap({slice, cls: 'city-map', label: 'Map of the ' + results.length + ' ' + plural.toLowerCase() + ' listed',
     pins: results.map(r => ({id: r.provider.id, lat: (r.pin || r.location).lat, lng: (r.pin || r.location).lng, index: (r.pin && r.pin.index) || 0, label: r.provider.display_name})),
-    onPinClick: pid => navigate(providerHref(pid, {back: backQuery}))});
+    onPinClick: pid => { const r = results.find(x => x.provider.id === pid);
+      navigate(providerHref(pid, {back: backQuery, ...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(r && r.location ? {loc: r.location.id} : {})})); }});
   const rows = h('div', {class: 'srows'}, results.map(r => srow(r, {today, back: backQuery, map, planId, patientId})));
   const pager = found.page_count > 1 ? h('nav', {class: 'pager', 'aria-label': 'Pages'},
     Array.from({length: found.page_count}, (_, i) => i + 1).map(n => link('/specialties/' + encodeURIComponent(id) + '?' + new URLSearchParams({...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(n > 1 ? {page: n} : {})}).toString(),
@@ -130,7 +142,7 @@ export async function specialtyPage(ctx) {
 
   const cities = info.by_city || [];
   const more = h('section', {class: 'city-section'}, h('div', {class: 'city-more'},
-    h('div', {}, h('h2', {class: 'city-more-title'}, plural + ' by city and neighbourhood'),
+    h('div', {}, h('h2', {class: 'city-more-title'}, plural + ' by city and neighborhood'),
       cities.length ? h('ul', {class: 'hood-list'}, cities.flatMap(c => [h('li', {class: 'hood-item'}, h('b', {}, c.city + ' (' + c.count + ')')),
         ...(c.neighborhoods || []).map(n => h('li', {class: 'hood-item'}, n.name + ' (' + n.count + ')'))])) : h('p', {class: 'muted'}, 'No locations listed.')),
     h('div', {}, h('h2', {class: 'city-more-title'}, 'Visit reasons'),

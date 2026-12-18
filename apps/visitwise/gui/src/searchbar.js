@@ -87,7 +87,9 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
   const drawPlan = () => {
     const t = planChosen();
     planBtn.classList.toggle('is-empty', !t);
-    planBtn.replaceChildren(icon('card', 'icon'), h('span', {}, t || (variant === 'compact' ? 'Add your plan' : 'Carrier and plan, or pay yourself')));
+    // A long plan name is cut with an ellipsis; the whole name is the button's tooltip.
+    planBtn.replaceChildren(icon('card', 'icon'), h('span', {class: 'sb-plan-text'}, t || (variant === 'compact' ? 'Add your plan' : 'Carrier and plan, or pay yourself')));
+    if (t) planBtn.title = t; else planBtn.removeAttribute('title');
   };
   drawPlan();
   planBtn.addEventListener('click', async () => {

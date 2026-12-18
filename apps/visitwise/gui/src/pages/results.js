@@ -7,8 +7,8 @@ import {avatar} from '../avatar.js';
 import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
 import {menu} from '../shell.js';
-import {catalog, starsLine, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems} from '../parts.js';
-import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, nextText} from '../format.js';
+import {catalog, starsLine, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage} from '../parts.js';
+import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, nextText, isDate} from '../format.js';
 import {SORTS, RADII, languageName, SLICE_FOR_METRO, errorText, planText} from '../meta.js';
 
 export const GRID_DAYS = 13;   // two rows of day cells: 7, then 6 and "More"
@@ -27,7 +27,7 @@ export function searchArgs(st, today) {
   if (st.reason) a.visit_reason_id = st.reason;
   if (st.q) a.query = st.q;
   if (/^\d{5}$/.test(st.zip)) a.zip = st.zip;
-  if (st.radius) a.radius_miles = Number(st.radius);
+  if (st.radius && Number.isFinite(Number(st.radius))) a.radius_miles = Number(st.radius);
   if (st.plan) a.plan_id = st.plan;
   if (st.patient) a.patient_id = st.patient;
   if (st.type === 'in_person' || st.type === 'video') a.visit_type = st.type;
@@ -41,6 +41,56 @@ export function searchArgs(st, today) {
   return a;
 }
 export const todayOf = household => household && household.virtual_now ? localDate(household.virtual_now) : '';
+
+// A search the App refuses because of what its link asks for, as a page that says which part and links to a search
+// that can run: an unknown plan, specialty, visit reason or patient (not_found), a ZIP outside the county
+// (not_found), or dates the App does not search (invalid_date_range, or a date that is not a calendar date). `hrefOf`
+// turns a search state into its link; `fixed` names the keys the page itself sets (a specialty page's specialty),
+// which are not offered for removal. Null for any other error.
+export function searchRefusal(e, st, {household, cat, navigate, hrefOf = searchHref, fixed = []}) {
+  const msg = String((e && e.message) || '');
+  const quoted = x => '“' + x + '”';
+  const again = patch => hrefOf({...st, ...patch, page: 1});
+  const choosePlan = async () => {
+    const got = await pickPlan({plans: cat.plans || [], carriers: cat.carriers || [], household, current: {}});
+    if (got) navigate(again({plan: got.plan || '', patient: got.patient || ''}));
+  };
+  const badDates = e && (e.code === 'invalid_date_range' || (e.code === 'invalid_arguments' && ((st.from && !isDate(st.from)) || (st.to && !isDate(st.to)))));
+  if (badDates) {
+    return refusalPage({code: e.code, title: 'These dates can’t be searched',
+      line: errorText({code: 'invalid_date_range'}) + ' This link asks for ' + (st.from && st.to && isDate(st.from) && isDate(st.to) ? dateShort(st.from) + ' to ' + dateShort(st.to) : 'dates that are not on the calendar') + '.',
+      actions: [['Search the two weeks from today', again({from: '', to: ''})]]});
+  }
+  if (!e || e.code !== 'not_found') return null;
+  let m;
+  if ((m = /^No plan has the id (.+)\.$/.exec(msg)) && st.plan === m[1]) {
+    return refusalPage({code: 'not_found', title: 'We couldn’t find that plan',
+      line: 'This link asks for the plan ' + quoted(m[1]) + ', which is not one of the plans on Visitwise, so the search was not run.',
+      actions: [['Choose your insurance', choosePlan], ['Search without a plan', again({plan: '', patient: ''})]]});
+  }
+  if ((m = /^No specialty has the id (.+)\.$/.exec(msg)) && st.specialty === m[1] && !fixed.includes('specialty')) {
+    return refusalPage({code: 'not_found', title: 'We couldn’t find that specialty',
+      line: 'This link asks for the specialty ' + quoted(m[1]) + ', which is not one of the specialties on Visitwise, so the search was not run.',
+      actions: [['Specialties', '/specialties'], ['Search without a specialty', again({specialty: '', reason: ''})]]});
+  }
+  if ((m = /^No visit reason has the id (.+)\.$/.exec(msg)) && st.reason === m[1]) {
+    return refusalPage({code: 'not_found', title: 'We couldn’t find that visit reason',
+      line: 'This link asks for the visit reason ' + quoted(m[1]) + ', which is not one of the reasons on Visitwise, so the search was not run.',
+      actions: [['Search without a visit reason', again({reason: ''})]]});
+  }
+  if ((m = /^No patient(?: in this household)? has the id (.+)\.$/.exec(msg)) && st.patient === m[1]) {
+    return refusalPage({code: 'not_found', title: 'We couldn’t find that patient',
+      line: 'This link asks for the patient ' + quoted(m[1]) + ', who is not in your household, so the search was not run.',
+      actions: [['Search without a patient', again({patient: ''})]]});
+  }
+  if ((m = /^The ZIP code (\d{5}) is not in Los Angeles County\.$/.exec(msg)) && st.zip === m[1]) {
+    const home = (household && household.home_zip) || '';
+    return refusalPage({code: 'not_found', title: 'That ZIP code is outside Los Angeles County',
+      line: 'Visitwise lists clinicians in Los Angeles County only, and this link asks for ZIP ' + m[1] + ', so the search was not run.',
+      actions: [[home ? 'Search near your home ZIP, ' + home : 'Search near home', again({zip: home, radius: ''})], ['Choose another place', '/']]});
+  }
+  return null;
+}
 
 // Read the search and everything its page shows.
 export async function loadResults(ctx, st) {
@@ -121,9 +171,12 @@ function planLabelOf(result, cat, st) {
 // One provider row of the list.
 function providerRow(r, {st, today, backQuery, map, planLabel}) {
   const p = r.provider;
-  const href = providerHref(p.id, backQuery ? {back: backQuery} : null);
-  const dayHref = date => providerHref(p.id, {...(backQuery ? {back: backQuery} : {}), day: date, from: (r.days[0] || {}).date || date,
-    ...(st.reason ? {reason: st.reason} : {}), ...(st.plan ? {plan: st.plan} : {}), ...(st.patient ? {patient: st.patient} : {}), loc: r.location.id});
+  // Every link of the row opens the profile for the search's patient, reason and plan, at the row's location (the
+  // location of its open times). Without a plan in the search, the profile uses the patient's plan on file.
+  const keep = {...(backQuery ? {back: backQuery} : {}), ...(st.reason ? {reason: st.reason} : {}), ...(st.plan ? {plan: st.plan} : {}),
+    ...(st.patient ? {patient: st.patient} : {}), ...(r.location ? {loc: r.location.id} : {})};
+  const href = providerHref(p.id, keep);
+  const dayHref = date => providerHref(p.id, {...keep, day: date, from: (r.days[0] || {}).date || date});
   const facts = factLine(p, {accepting: r.accepting_new, status: r.patient_status});
   const grid = r.days && r.days.length
     ? dayGrid(r.days, {hrefFor: dayHref, more: {href, label: 'More', aria: 'More times for ' + p.display_name}, limit: GRID_DAYS})
@@ -216,7 +269,17 @@ export function compactSearch(st, data) {
 
 export async function resultsPage(ctx) {
   const st = stateOf(ctx.query);
-  const data = await loadResults(ctx, st);
+  let data;
+  try {
+    // A first or last day that is not on the calendar is refused here, as the App would refuse it.
+    if ((st.from && !isDate(st.from)) || (st.to && !isDate(st.to))) throw Object.assign(new Error('The dates are not calendar dates.'), {code: 'invalid_arguments'});
+    data = await loadResults(ctx, st);
+  } catch (e) {
+    const household = await ctx.household().catch(() => null), cat = await catalog().catch(() => ({}));
+    const refused = searchRefusal(e, st, {household, cat, navigate: ctx.navigate});
+    if (refused) return refused;
+    throw e;
+  }
   const go = next => ctx.navigate(searchHref(next));
   const backQuery = ctx.query.toString();
   const view = resultsView(data, st, {go, backQuery});

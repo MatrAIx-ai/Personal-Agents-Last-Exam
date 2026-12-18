@@ -34,7 +34,7 @@ function largeSeed({providers: nProviders = 320, reviews: nReviews = 1200, excep
     practices.push({id, name: 'Sample Practice ' + pad(i), mark: {initials: 'SP', shape: 'rounded', hue: (i * 37) % 360}, location_ids: locs,
       phone: '(310) 555-01' + pad(i % 100, 2),
       policy_versions: [{version: 1, from: '2025-01-01T00:00:00-08:00', cancel_window_hours: 24, late_cancel_fee_cents: 2500, no_show_fee_cents: 4000, intake_cutoff_hours: 12}],
-      intake_questions: [{id: 'q-' + id + '-a', label: 'Do you have any medication allergies?', kind: 'yes_no', required: true}]});
+      intake_questions: [{id: 'q-' + id + '-a', label: 'Does the patient have any medication allergies?', kind: 'yes_no', required: true}]});
   }
   const plans = base.plans.map(p => p.id);
   for (let i = 1; i <= nProviders; i++) {

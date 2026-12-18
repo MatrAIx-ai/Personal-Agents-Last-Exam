@@ -16,12 +16,20 @@ import {inline, writer, modal, toast} from '../dialog.js';
 import {pickPlan, searchHref} from '../searchbar.js';
 import {catalog, starRow, addressText, providerHref, dayGrid, saveButton} from '../parts.js';
 import {stateOf} from './results.js';
-import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, time, localDate, monthYear, plural, listText, listComma} from '../format.js';
+import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, time, localDate, monthYear, plural, listText, listComma, isDate} from '../format.js';
 import {languageName, slotIdsIn, SLICE_FOR_METRO, planText, planShort} from '../meta.js';
 import {navigate} from '../router.js';
 
 const DAYS = 14;
 let escHandler = null;
+
+// The graduation band in words: a decade ("1990-1999", a five-year band widened for privacy) reads "in the 1990s",
+// a five-year band "between 1990 and 1994".
+export function schoolText(band) {
+  const m = /^(\d{4})-(\d{4})$/.exec(String(band || ''));
+  if (!m) return '';
+  return 'Graduated from medical school ' + (m[1].endsWith('0') && m[2] === m[1].slice(0, 3) + '9' ? 'in the ' + m[1] + 's' : 'between ' + m[1] + ' and ' + m[2]);
+}
 
 function bookingOptions(household) {
   const out = [];
@@ -55,8 +63,24 @@ export async function providerPage(ctx) {
   let patientId = q.get('patient') || '', planId = q.get('plan') || '';
   const selfPay = q.get('plan') === 'self';
   if (!patientId && !planId && options.length) { const o = options.find(o => o.patient === (holder && holder.id)) || options[0]; patientId = o.patient; planId = o.plan; }
+  // A patient without a plan in the link (a search without one): that patient's plan on file, not self-pay.
+  if (patientId && !planId && !selfPay) { const o = options.find(o => o.patient === patientId); if (o) planId = o.plan; }
   if (selfPay) planId = '';
-  const got = await read('providers.get', {provider_id: id, ...(patientId ? {patient_id: patientId} : {})});
+  const today = await ctx.today();
+  // A first day that is not on the calendar, or has passed, is today: the profile always has two weeks to show.
+  const from = isDate(q.get('from')) && q.get('from') >= today ? q.get('from') : today;
+  const to = addDays(from, DAYS - 1);
+  const rsort = ['newest', 'highest', 'lowest'].includes(q.get('rsort')) ? q.get('rsort') : 'newest';
+  const rpage = Math.max(1, Number(q.get('rpage')) || 1);
+  // The reads are sent together. The office's times are read with them when the link names the office (a search
+  // result's does); otherwise, or if the name is not one of this clinician's offices, after the profile names it.
+  const wantLoc = q.get('loc') || '';
+  const [got, early, reviews, newestRead] = await Promise.all([
+    read('providers.get', {provider_id: id, ...(patientId ? {patient_id: patientId} : {})}),
+    wantLoc ? read('providers.availability', {provider_id: id, location_id: wantLoc, date_from: from, date_to: to}).catch(() => null) : null,
+    read('reviews.list', {provider_id: id, page: rpage, sort: rsort}),
+    rpage === 1 && rsort === 'newest' ? null : read('reviews.list', {provider_id: id, page: 1, sort: 'newest'})
+  ]);
   const prov = {...got.provider, practice: {...got.practice, size_band: got.practice.size_band || (got.provider.practice && got.provider.practice.size_band) || null}, locations: got.locations, accepted_plans: got.accepted_plans, visit_reasons: got.visit_reasons,
     review_summary: got.review_summary, saved: got.saved, patient_status: got.patient_status};
 
@@ -64,18 +88,13 @@ export async function providerPage(ctx) {
   const back = q.get('back');
   const st = back ? stateOf(new URLSearchParams(back)) : stateOf(new URLSearchParams({specialty: prov.primary_specialty.id, zip: household.home_zip || ''}));
   const backHref = searchHref(st);
-  const today = await ctx.today();
-  const from = q.get('from') && q.get('from') >= today ? q.get('from') : today;
-  const to = addDays(from, DAYS - 1);
   const locs = prov.locations || [];
-  const locId = locs.some(l => l.id === q.get('loc')) ? q.get('loc') : (locs[0] && locs[0].id);
-  const avail = await read('providers.availability', {provider_id: id, ...(locId ? {location_id: locId} : {}), date_from: from, date_to: to});
-  const rsort = ['newest', 'highest', 'lowest'].includes(q.get('rsort')) ? q.get('rsort') : 'newest';
-  const rpage = Math.max(1, Number(q.get('rpage')) || 1);
-  const reviews = await read('reviews.list', {provider_id: id, page: rpage, sort: rsort});
+  const locId = locs.some(l => l.id === wantLoc) ? wantLoc : (locs[0] && locs[0].id);
+  const avail = early && locId === wantLoc ? early
+    : await read('providers.availability', {provider_id: id, ...(locId ? {location_id: locId} : {}), date_from: from, date_to: to});
   // The quote in the rating box: a written review (some reviews are a rating only), a good one if the newest page
   // has one. It comes from the newest first page whatever page of the list is shown, so paging leaves it alone.
-  const newest = rpage === 1 && rsort === 'newest' ? reviews : reviews.total ? await read('reviews.list', {provider_id: id, page: 1, sort: 'newest'}) : reviews;
+  const newest = newestRead || reviews;
   const firstPage = newest.reviews || [];
   const quoteRev = firstPage.find(r => r.ratings.overall >= 4 && written(r)) || firstPage.find(written) || null;
 
@@ -130,15 +149,20 @@ export async function providerPage(ctx) {
       saveButton(id, prov.saved, {variant: 'button', name, onChange: () => ctx.refresh()})));
 
   // ---------- rating summary ----------
+  // Two counts, each named for what it counts: the ratings the score averages (review_summary.count) and the reviews
+  // in the list below (reviews.total; a review is a rating, with or without text). The link opens that list.
   const sum = prov.review_summary || {};
+  const listed = reviews.total || 0;
+  const readAll = () => link('#reviews', {class: 'ulink'}, listed === 1 ? 'Read the review' : 'Read all ' + count(listed, 'review'));
   const ratingPanel = h('div', {class: 'rating-panel'},
-    h('div', {class: 'rating-big'}, h('span', {class: 'rating-score'}, sum.count ? rating(sum.overall) : '–'), sum.count ? starRow(sum.overall) : null),
+    h('div', {class: 'rating-big'}, h('span', {class: 'rating-score'}, sum.count ? rating(sum.overall) : '–'), sum.count ? starRow(sum.overall) : null,
+      sum.count ? h('span', {class: 'rating-count'}, count(sum.count, 'rating')) : null),
     quoteRev ? h('div', {},
       h('p', {class: 'quote'}, '“' + quoteRev.text.trim() + '”'),
       h('div', {class: 'quote-by'}, h('span', {}, quoteRev.author_label, h('span', {class: 'dot-sep'}), dateLong(localDate(quoteRev.submitted_at)).replace(/^\w+, /, '')),
-        link('#reviews', {class: 'ulink'}, 'Read all ' + count(sum.count, 'review'))))
-      : sum.count ? h('div', {class: 'quote-by'}, link('#reviews', {class: 'ulink'}, 'Read all ' + count(sum.count, 'review')))
-      : h('div', {}, h('p', {class: 'quote muted'}, 'No reviews yet for ' + shortName + '.')));
+        listed ? readAll() : null))
+      : listed ? h('div', {class: 'quote-by'}, h('span', {}, 'No written review yet'), readAll())
+      : h('div', {}, h('p', {class: 'quote muted'}, (sum.count ? 'No reviews to read yet for ' : 'No reviews yet for ') + shortName + '.')));
 
   // ---------- tabs ----------
   const TABS = [['highlights', 'Highlights'], ['about', 'About'], ['insurance', 'Insurance'], ['locations', 'Locations'], ['reviews', 'Reviews']];
@@ -155,7 +179,7 @@ export async function providerPage(ctx) {
   const langs = (prov.languages || []);
   if (langs.length > 1 || (langs[0] && !/^(en|english)$/i.test(langs[0]))) hl.push(['hl-language', 'Languages: ' + listComma(langs.map(languageName), 4), 'Visits can be held in ' + (langs.length > 1 ? 'any of these languages' : 'this language') + '.']);
   if ((prov.visit_types || []).includes('video')) hl.push(['hl-video', 'Video visits', 'Some reasons can be seen by video from home.']);
-  if (prov.grad_year_band) hl.push(['hl-school', 'Medical school class of ' + prov.grad_year_band.replace('-', '–'), 'Listed on Visitwise since ' + monthYear(prov.listed_since)]);
+  if (prov.grad_year_band) hl.push(['hl-school', schoolText(prov.grad_year_band), 'Listed on Visitwise since ' + monthYear(prov.listed_since)]);
   const carriers = [...new Map((prov.accepted_plans || []).filter(a => a.active_today).map(a => [a.carrier_id, a.carrier_name])).values()];
   const highlights = h('div', {id: 'highlights'},
     h('div', {class: 'highlights'}, hl.slice(0, 4).map(([ic, t, d]) => h('div', {class: 'hl'}, icon(ic, 'hl-icon'), h('div', {}, h('p', {class: 'hl-title'}, t), h('p', {class: 'hl-text'}, d))))),
@@ -175,6 +199,7 @@ export async function providerPage(ctx) {
     planId && !options.some(o => o.plan === planId && o.patient === patientId) ? h('option', {value: 'cur'}, planLabelFull + (patient ? ' (' + patient.first_name + ')' : '')) : null,
     h('option', {value: 'other'}, 'Another plan…'), h('option', {value: 'self'}, 'Paying for myself'));
   planSel.value = selfPay ? 'self' : (options.find(o => o.plan === planId && o.patient === patientId) || {value: planId ? 'cur' : 'self'}).value;
+  planSel.title = (planSel.selectedOptions[0] || {}).textContent || '';
   const choosePlan = async sel => {
     const prevValue = sel.value;
     if (sel.value === 'self') return setQ({plan: 'self', patient: patientId || (holder && holder.id) || ''});
@@ -291,7 +316,7 @@ export async function providerPage(ctx) {
   const bioBtn = h('button', {type: 'button', class: 'link-btn'}, 'Show more');
   bioBtn.addEventListener('click', () => { const on = bio.classList.toggle('is-clamped'); bioBtn.textContent = on ? 'Show more' : 'Show less'; });
   const about = h('section', {class: 'psec', id: 'about'}, h('h2', {class: 'psec-title'}, 'About ' + shortName), bio, prov.bio && prov.bio.length > 180 ? bioBtn : null,
-    h('p', {class: 'psec-meta muted'}, [prov.credential, prov.grad_year_band ? 'Medical school class of ' + prov.grad_year_band.replace('-', '–') : '',
+    h('p', {class: 'psec-meta muted'}, [prov.credential, prov.grad_year_band ? schoolText(prov.grad_year_band) : '',
       'Languages: ' + langs.map(languageName).join(', ')].filter(Boolean).join(' · ')));
 
   // The plan check: the same plan choice as the booking card.
@@ -353,7 +378,7 @@ export async function providerPage(ctx) {
   const revSum = reviews.summary || sum;
   const reviewsSec = h('section', {class: 'psec', id: 'reviews'}, h('h2', {class: 'psec-title'}, 'Patient reviews'),
     revSum.count ? h('div', {class: 'reviews-top'},
-      h('div', {}, h('p', {class: 'rating-score'}, rating(revSum.overall)), starRow(revSum.overall), h('p', {class: 'muted'}, count(revSum.count, 'review'))),
+      h('div', {}, h('p', {class: 'rating-score'}, rating(revSum.overall)), starRow(revSum.overall), h('p', {class: 'muted'}, count(revSum.count, 'rating'))),
       h('div', {class: 'sub-ratings'}, [['Overall', revSum.overall], ['Bedside manner', revSum.bedside], ['Wait time', revSum.wait]].map(([l, v]) =>
         h('div', {class: 'sub-rating'}, h('span', {}, l), bar(v), h('span', {class: 'rating-num'}, rating(v)))))) : h('p', {class: 'muted'}, 'No reviews yet.'),
     reviews.total ? h('div', {class: 'reviews-tools'}, h('span', {class: 'muted'}, 'Showing ' + ((rpage - 1) * reviews.page_size + 1) + '–' + Math.min(reviews.total, rpage * reviews.page_size) + ' of ' + count(reviews.total, 'review')),

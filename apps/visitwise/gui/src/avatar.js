@@ -1,6 +1,6 @@
 // Deterministic illustrated portraits. Every provider id gives one headshot in a circle, the same on every page:
-// skin tone, face shape, hair style and colour, brows, eyes, smile, facial hair, glasses, attire (white coat over a
-// shirt or blouse, or scrubs in one of nine colours), a stethoscope and the background tint all come from a hash of
+// skin tone, face shape, hair style and color, brows, eyes, smile, facial hair, glasses, attire (white coat over a
+// shirt or blouse, or scrubs in one of nine colors), a stethoscope and the background tint all come from a hash of
 // the id, and hair styles and facial hair follow the provider's gender as CMS lists it. Built with createElementNS
 // and presentation attributes only (the Host's CSP forbids style attributes); nothing is fetched.
 import {s} from './dom.js';

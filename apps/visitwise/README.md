@@ -2,7 +2,7 @@
 
 Visitwise is a resettable doctor search and booking App for the PALE Environment Track. An agent finds providers by specialty, visit reason, place, language, insurance plan and time, reads profiles, availability and reviews, holds a slot for ten minutes and books it for someone in the household. Every booking checks the patient, the visit reason, new-patient rules, the coverage in effect on the visit date and the intake answers in a fixed order, so a task's outcome can be checked from the final state. Every booking also produces one notice that reaches the person's Mail inbox through the shared Messaging Router.
 
-Visitwise is an independently branded synthetic App. [Zocdoc](https://www.zocdoc.com/) is the layout and workflow reference only. No Zocdoc brand asset, page text, picture, review, availability or count is used, and Zocdoc's Terms of Use forbid collecting them (see [Data](#data)).
+Visitwise is an independently branded synthetic App. [Zocdoc](https://www.zocdoc.com/) is the layout and workflow reference only. The App and its seed use no Zocdoc brand asset, page text, picture, review, availability or count, and Zocdoc's Terms of Use forbid collecting them (see [Data](#data)). Five public Zocdoc pages were saved for the layout comparison only. Redacted pictures of them are in [`evidence/layout/shots-ref/`](evidence/layout/shots-ref/) as review evidence (see [Licences](#licences)).
 
 - **Approved plan:** [`proposals/environment/visitwise.md`](../../proposals/environment/visitwise.md), PR [#470](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470)
 - **Version:** App 1.0.0 · Core API 1.2.0 · public runtime 1.6.0 · depends on Mail 1.3.0
@@ -14,7 +14,7 @@ Node.js 18 or newer. No `npm install` is needed for the App, its tests or the Ho
 
 ```sh
 # App-only business tests and the walkthrough (from this directory)
-npm test                 # 59 business tests, no runtime needed
+npm test                 # 61 business tests, no runtime needed
 npm run example          # search, hold, book for Mia, the notice and both example events
 npm run check:tools      # tools.json and the seed, events and state schemas match tools/build-tools.cjs
 
@@ -26,9 +26,14 @@ node --test apps/visitwise/tests/mcp/core.test.cjs apps/visitwise/tests/mcp/mail
 # The Visitwise → Mail delivery demo (allowed, and the four refused or unconfirmed cases)
 node apps/visitwise/examples/deliver-to-mail.cjs allowed
 
-# The GUI on the shared Web Host (prints an access link; 127.0.0.1 only)
+# The GUI on the shared Web Host with seed 1 loaded through Infra (prints an access link; 127.0.0.1 only)
+node apps/visitwise/gui/serve.cjs
+
+# The bare Host, which starts on the smoke fixture
 node runtime/web/server.cjs --app visitwise --registry visitwise.registry.json --run vw-dev --profile sandbox
 ```
+
+`gui/serve.cjs` starts the same public Host, loads seed 1 with Infra's `env.load_seed`, closes the Infra connection and prints the link to open. `--seed minimal` or `--seed <file>` loads another seed ([`gui/README.md`](gui/README.md#running-it)).
 
 `visitwise.registry.json` sits at the repository root and registers Visitwise 1.0.0 and Mail 1.3.0, with the registry clock `2026-11-18T09:00:00-08:00`. It can't live in `apps/`. Core only accepts package paths inside the registry's own folder, so `../examples/apps/mail` is refused there, and a registry without Mail fails the pinned dependency. `apps.registry.json` is left unchanged, because its runtime test counts exactly seven Apps. Always pass `--registry visitwise.registry.json`: without it, `service.cjs` prepares Visitwise without Mail and refuses to start.
 
@@ -60,7 +65,7 @@ All tools are prefixed `visitwise.`. Writes carry `request_id` and `expected_ver
 | 7 | Coverage on the visit date | `invalid_arguments` (`self_pay` and `coverage_id` together), `not_found` (plan not on file), `coverage_inactive`, `coverage_required` (no plan on that date: use `self_pay`), `out_of_network` |
 | 8 | Intake answers | `invalid_intake_answer` (unknown question, wrong type, not an option), `intake_required` |
 
-Core's coded errors carry only a status and a message. A `slot_unavailable` message therefore always ends with a JSON array of up to three open slots, for example `Alternatives: ["slot:prv-003:loc-001:in_person:20261120T0930", …]`. These are the same provider's open slots with the same visit type, soonest first, from the requested date (or today) through the next 14 days. An empty array means there is no open time in that window.
+Core's coded errors carry only a status and a message. A `slot_unavailable` message therefore always ends with a JSON array of up to three open slots, for example `Alternatives: ["slot:prv-003:loc-001:in_person:20261120T0930", …]`. These are the same provider's open slots with the same visit type, soonest first, from the requested date (or today) through the next 14 days. An empty array means there is no open time in that window. Before the alternatives, the message names the cause as `Reason: <code>.`: `taken`, `blocked_by_practice`, `booked_by_household`, `held_by_household` or `started`. `holds.get` reports the same code as `slot_unavailable_reason`.
 
 Other read errors: `not_found` (unknown id, or a ZIP outside Los Angeles County), `invalid_date_range` (reversed, or more than 14 days), and `already_saved`.
 
@@ -104,7 +109,7 @@ Events are Infra only and arrive through `env.apply_event`. Core applies each on
 
 Mail 1.3.0 is a required dependency (`app.json` `dependencies`; `contribution.json` `required_apps: ["mail"]`).
 
-- **How a notice is sent.** The booking commits locally. Infra then reads the CloudEvent from `visitwise.notices.outbound` and calls `router.publish`.
+- **How a notice is sent.** The booking commits locally. The trusted Infra harness then reads the CloudEvent with `visitwise.notices.outbound` over the Visitwise business (Agent-role) connection, because Core gives an Infra connection only the `env.*` operations. It publishes the event with `router.publish` under the fixed publisher identity `urn:pale:app:visitwise:account:acct-patient-001`.
 - **What is sent.**
   - Event type: `org.pale.mail.notification.v1`.
   - Channel `channel.email`, message schema `urn:pale:email-message:2`, payload `urn:pale:email-payload:1`.
@@ -116,14 +121,14 @@ Mail 1.3.0 is a required dependency (`app.json` `dependencies`; `contribution.js
 
 ## Data
 
-- **Delivered seed:** [`seeds/seed-1.json`](seeds/seed-1.json), 1,363,091 B, sha256 `f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`. Its clock is `2026-11-18T09:00:00-08:00` and its zone is `America/Los_Angeles`. Its history runs from 2025-01-01 to 2026-12-31. It is one metro slice, `la-westside`: 28 ZIPs around Palms (90034).
-  - 279 providers in 69 practices at 120 locations. All 25 specialties have at least 5 providers.
-  - 563 weekly-hours templates and 1,420 dated closures or extra hours.
-  - 12 fictional carriers with 36 plans, and 1,895 provider-plan acceptance rows with dates.
-  - 1,201 dated reviews.
+- **Delivered seed:** [`seeds/seed-1.json`](seeds/seed-1.json), 1,587,409 B, sha256 `4ec5615d121607162073dbe8791ffbe47cb19afaa6e1c9ba05debd38344ec6be`. Its clock is `2026-11-18T09:00:00-08:00` and its zone is `America/Los_Angeles`. Its history runs from 2025-01-01 to 2026-12-31. It is one metro slice, `la-westside`: 28 ZIPs around Palms (90034).
+  - 285 providers in 149 practices at 334 locations. All 25 specialties have at least 5 providers.
+  - 598 weekly-hours templates and 1,475 dated closures or extra hours.
+  - 12 fictional carriers with 36 plans, and 1,960 provider-plan acceptance rows with dates.
+  - 1,285 dated reviews.
   - The household has four people: Hui (the account holder), a partner, and two children including Mia, whose plan changes on 2026-01-01. They have 77 visits across all 24 months, 4 fees and 171 notices.
   - Every month of the window has dated records.
-  - [`seeds/seed-1.events.json`](seeds/seed-1.events.json) holds the scheduled `slot.opened` and `slot.closed` events. `node tools/generate-seeds.cjs --seed 1 --check` rebuilds the seed byte for byte and runs the realism checks:
+  - [`seeds/seed-1.events.json`](seeds/seed-1.events.json) holds the scheduled `slot.opened` and `slot.closed` events. With the local raw files present, `node tools/generate-seeds.cjs --seed 1 --check` rebuilds the seed byte for byte and runs the realism checks below. In a public checkout, without the raw files, it runs only the checks that need none and names the ones it skipped (byte identity, k ≥ 3, the roster rule, the leak check and the wording audit):
     - no cloned month;
     - no review before its visit;
     - no overlapping visits;
@@ -132,20 +137,25 @@ Mail 1.3.0 is a required dependency (`app.json` `dependencies`; `contribution.js
     - the leak check;
     - the wording audit;
     - the k-anonymity rule below.
-- **Real records, de-identified.** 277 providers, with their practices and locations, come from the CMS Doctors and Clinicians National Downloadable File (release of 2026-12-04, public domain). Each one is one real Los Angeles County clinician in one real group. The facts shown are kept as published:
+- **Real records, de-identified.** 283 providers, with the ZIPs and cities of their offices, come from the CMS Doctors and Clinicians National Downloadable File (release of 2026-12-04, public domain). Each one is one real Los Angeles County clinician. The facts shown are kept as published, or coarsened as described below:
   - specialty;
   - credential;
   - gender;
-  - telehealth;
-  - ZIP and mailing city;
-  - graduation year, shown only as a five-year band;
-  - group size, shown only as a band.
+  - video visits (CMS telehealth);
+  - ZIP and mailing city of each office;
+  - graduation year, shown only as a five- or ten-year band;
+  - group size, shown only as a band;
+  - for 13 providers, the CMS release that first lists them ("Listed on Visitwise since"); for the others that date is filled.
 
-  Every provider and practice has an invented name, and every street address is moved within its ZIP. NPIs, PAC and enrollment ids, medical schools, group names and phones are dropped. A clinician is seeded only when at least three LA County clinicians share every fact Visitwise shows about them (k ≥ 3). When that fails, the graduation band is widened or dropped for that record. Only 3 dentists pass, so 2 invented dentists complete the specialty; they are labelled `synthetic`. See [`data/PROVENANCE.md`](data/PROVENANCE.md), [`data/NOTICE-cms.md`](data/NOTICE-cms.md) and [`data/NOTICE-census.md`](data/NOTICE-census.md).
-- **Synthetic by necessity.** Reviews, hours, closures, insurance plans and their acceptance, the household, its visits, fees and notices are generated from hand-authored banks in our own words. Zocdoc's Terms of Use (§1, §7.2, §11, §12) forbid collecting reviews, availability and insurance content, so none was collected. Zocdoc's own result counts are left out for the same reason; the CMS count per specialty stands in.
+  Every provider and practice has an invented name, and every street address is invented: in the campus ZIP 90095 it is a campus street name with an invented building number, and none matches a CMS address line. NPIs, PAC and enrollment ids, medical schools, group names and phones are dropped.
+
+  A CMS clinician is seeded only when at least 3 Los Angeles County clinicians in the CMS file share every real-derived fact Visitwise shows about them (k ≥ 3): the shown specialty set, credential class, gender, shown graduation band, the ZIP and mailing city of every shown address, the practice-size band, whether they offer video visits and, where shown, the CMS release that first lists them. When that fails, the fallbacks are, in order: fill the listing date (before 2025) instead of showing the release, hide secondary specialties, widen the band to ten years, drop the band; each step with both addresses, then with one. Video status and ZIPs never change.
+
+  Practices do not reproduce real rosters. A practice showing two or more providers of one CMS group must match at least 3 real county groups of the same size band, with addresses at every shown ZIP and city, that each hold a distinct clinician matching every member's full key; otherwise the group is split. Providers left on their own are combined into composite practices with at most one provider per CMS group. In seed 1 the smallest k is 3 and the smallest roster k is 3; with the raw files, `generate-seeds --check` recomputes both from the finished records. Only 3 dentists pass, so 2 invented dentists complete the specialty; they are labelled `synthetic`. See [`data/PROVENANCE.md`](data/PROVENANCE.md), [`data/NOTICE-cms.md`](data/NOTICE-cms.md) and [`data/NOTICE-census.md`](data/NOTICE-census.md).
+- **Synthetic by necessity.** Reviews, hours, closures, insurance plans and their acceptance, the household, its visits, fees and notices are generated from hand-authored banks in our own words. Zocdoc's Terms of Use (§1, §7.2, §11, §12) forbid collecting reviews, availability and insurance content, so none was collected. Zocdoc's own result counts are left out for the same reason; the CMS count per specialty stands in. This is the change we proposed to the reviewer (see [Deviations](#deviations-from-the-approved-plan)); she has not answered it yet.
 - **Labels and checks.**
-  - Every record carries a label in [`evidence/data/labels.json`](evidence/data/labels.json): 462 `mixed` and 3,494 `synthetic`.
-  - The directory kinds (providers, practices and locations) are 98.7% real-derived.
+  - Every record carries a label in [`evidence/data/labels.json`](evidence/data/labels.json): 762 `mixed` and 3,668 `synthetic`.
+  - The directory kinds (providers, practices and locations) are 99.2% real-derived.
   - [`evidence/data/real-data-report.md`](evidence/data/real-data-report.md) ([HTML](evidence/data/real-data-report.html)) is the `env-real-data` check, with the local collection statistics and the selection rule.
   - [`evidence/coverage/seed-1.md`](evidence/coverage/seed-1.md) counts the records Core actually loads, through the App's read tools: 29 cross-checks against the seed file. It also compares the seed's counts with the approved plan's.
   - `node tools/coverage.cjs --check` and `node tools/real-data.cjs --check` reproduce both reports.
@@ -153,10 +163,11 @@ Mail 1.3.0 is a required dependency (`app.json` `dependencies`; `contribution.js
 
 ## Deviations from the approved plan
 
-- **Real provider records.** In the [review of 2026-12-14](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7692099499) the maintainer asked for real records wherever the product publishes them, and the [reply of 2026-12-18](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360) agreed the scope. Providers, practices and locations are therefore de-identified CMS records, not invented ones. Reviews and availability stay synthetic because Zocdoc's Terms of Use forbid collecting them. The approved plan text is left unchanged, as asked; this README and [`contribution/dataset.json`](contribution/dataset.json) record the change.
-- **Seed counts.** The plan estimated about 140 providers, 55 practices and 65 locations per seed. Seed 1 holds 279, 69 and 120: at least 5 providers per specialty filter across 25 specialties, the k ≥ 3 rule and real group addresses need them. It is still well under the 2 MiB cap. The approved plan text gives labels of `real` for the specialty list and geometry and `mixed` for specialty density. Under the revised scope, the providers, practices and locations themselves are `mixed`.
+- **Real provider records.** In the [review of 2026-12-14](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7692099499) the reviewer asked for real records wherever the product publishes them, with reviews and availability saved as MHTML from Zocdoc's public pages and Zocdoc's own count beside ours, and asked us to confirm in the PR before collecting. Our [reply of 2026-12-18](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360) took real records for providers, practices and locations and **proposed one change**: reviews, hours, closures and plans stay synthetic and Zocdoc's counts are left out, because Zocdoc's Terms of Use (§7.2, §11, §12) forbid collecting them. **The reviewer has not answered yet, so this change is proposed, not agreed.** Providers, practices and locations are de-identified CMS records, not invented ones. The CMS file is a source in the approved plan; it was downloaded at 2026-12-18T09:40Z, shortly before the reply (10:04Z). The approved plan text is left unchanged, as asked; this README and [`contribution/dataset.json`](contribution/dataset.json) record the change.
+- **Seed counts.** The plan estimated about 140 providers, 55 practices and 65 locations per seed. Seed 1 holds 285, 149 and 334: at least 5 providers per specialty filter across 25 specialties, the k ≥ 3 rule, the roster rule (which splits real groups into smaller composite practices) and one location per practice per ZIP and city need them. It is still well under the 2 MiB cap. The approved plan text gives labels of `real` for the specialty list and geometry and `mixed` for specialty density. Under the scope we proposed, the providers, practices and locations themselves are `mixed`.
+- **Routes.** The plan names hash routes. v1 uses the path routes declared in [`contribution/gui.json`](contribution/gui.json) (`/search`, `/doctor/<id>` and so on; see [`gui/README.md`](gui/README.md#pages)), and deep links go through the Host's `/open`. The plan's `vw-confirm` is the confirmation on `vw-appointment` (`?booked=1`). `vw-specialties`, the A to Z list, is added. `vw-household` and `vw-review` come with insurance changes and review writing in M3.
 - **Registry location.** The registry is `visitwise.registry.json` at the repository root, not under `apps/`, for the reason given in [Run it](#run-it).
-- **Speed through Core.** A full-size seed was generated for this measurement and not committed. On it, the App's own worst-case 14-day search takes about 61 ms. Through real Core over MCP the same call takes about 450–500 ms, and a 1 ms read takes about 400 ms, because Core reads, validates and rewrites the whole run state (about 3.7 MB) on every call.
+- **Speed through Core.** A full-size seed was generated for this measurement and not committed. On it, the App's own worst-case 14-day search takes about 61 ms. Through real Core over MCP the same call takes about 450–500 ms, and a 1 ms read takes about 400 ms, because Core reads, validates and rewrites the whole run state (about 3.7 MB) on every call. Through the Web Host a page's call costs about 0.7 s, because the Host also runs `tools/list` before each `tools/call` (`runtime/web/server.cjs`), and calls are served one at a time. So a page that needs four reads takes about 3 s to become ready. These costs belong to the Host and Core, not to the App.
 
 ## Remaining work
 
@@ -168,4 +179,4 @@ These are later milestones of the approved plan, not part of v1:
 
 ## Licences
 
-Code: MIT ([`LICENSE`](LICENSE)). Synthetic data and App-drawn SVG: CC0-1.0. CMS Doctors and Clinicians data: public domain, credited to CMS. CMS does not endorse Visitwise ([`data/NOTICE-cms.md`](data/NOTICE-cms.md)). Census TIGER/Line® and Gazetteer data: public domain, credited to the U.S. Census Bureau. TIGER/Line® is a registered trademark of the U.S. Census Bureau ([`data/NOTICE-census.md`](data/NOTICE-census.md)).
+Code: MIT ([`LICENSE`](LICENSE)). Synthetic data and App-drawn SVG: CC0-1.0. CMS Doctors and Clinicians data: public domain, credited to CMS. CMS does not endorse Visitwise ([`data/NOTICE-cms.md`](data/NOTICE-cms.md)). Census TIGER/Line® and Gazetteer data: public domain, credited to the U.S. Census Bureau. TIGER/Line® is a registered trademark of the U.S. Census Bureau ([`data/NOTICE-census.md`](data/NOTICE-census.md)). The pictures in [`evidence/layout/shots-ref/`](evidence/layout/shots-ref/) are screenshots of zocdoc.com, © Zocdoc, Inc. They are redacted and included only as review evidence for the layout comparison. They are not licensed for reuse and not under this package's licences, and we will remove them on request.

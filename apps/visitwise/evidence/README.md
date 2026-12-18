@@ -10,9 +10,9 @@ This is the delivery evidence index for Visitwise v1, milestone M1 of the [appro
 | :--- | :--- |
 | App code | commit `TBD` (App 1.0.0, Core API 1.2.0, public runtime 1.6.0) |
 | Base runtime | `upstream/main` `2fab224d1a6fe66cf64ad4e5c1882ff47be5335a`, the merge base of this branch |
-| Approved plan | `d7261b9` (approval 2026-12-14). The plan text is unchanged; the revised data scope agreed in review is recorded in the [App README](../README.md#deviations-from-the-approved-plan) |
+| Approved plan | `d7261b9` (approval 2026-12-14). The plan text is unchanged. The data-scope change we proposed in review (reviews, hours, closures and plans synthetic; no Zocdoc counts) has not been answered yet; it is recorded in the [App README](../README.md#deviations-from-the-approved-plan) |
 | Dependency | Mail 1.3.0 at `examples/apps/mail`, registered with Visitwise in [`visitwise.registry.json`](../../../visitwise.registry.json) |
-| Delivered seed | [`seeds/seed-1.json`](../seeds/seed-1.json), 1,363,091 B, sha256 `f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`, clock `2026-11-18T09:00:00-08:00`, account `acct-patient-001` (the Lin household, synthetic), zone `America/Los_Angeles` |
+| Delivered seed | [`seeds/seed-1.json`](../seeds/seed-1.json), 1,587,409 B, sha256 `4ec5615d121607162073dbe8791ffbe47cb19afaa6e1c9ba05debd38344ec6be`, clock `2026-11-18T09:00:00-08:00`, account `acct-patient-001` (the Lin household, synthetic), zone `America/Los_Angeles` |
 | Node | v22.24.0 on the host; v18.20.8 in `node:18-bookworm` |
 | Browser | TBD |
 | Viewport | 1920 × 1080 for the layout pairs; 1600 × 1000 for the sequences |
@@ -34,7 +34,7 @@ This is the delivery evidence index for Visitwise v1, milestone M1 of the [appro
 | Layout comparison | see [`layout/README.md`](layout/README.md) | all 5 pairs scored on seed 1; average 0.93 against the 0.50 pass mark: **pass** (home 1.00, results 0.99, provider 0.74, specialties 0.99, specialty-city 0.94) |
 | Wording audit | `python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui [rendered.txt]` | clean: no GUI string, and no line of 344 rendered seed-1 pages, shares 4 or more consecutive words or a distinctive name with the Zocdoc captures ([`layout/wording-audit.txt`](layout/wording-audit.txt)) |
 | Seed rebuild and realism | `cd apps/visitwise && node tools/generate-seeds.cjs --seed 1 --check` | all realism rules hold on the committed seed. With the contributor's raw files (`--raw`) it also rebuilds identical bytes, holds k ≥ 3 and the roster rule, and finds 0 leak and 0 wording hits. Without them those four checks are skipped and the tool says so |
-| Coverage | `cd apps/visitwise && node tools/coverage.cjs --check` | 29/29 cross-checks; Core `loaded` 3,956 = seed records ([`coverage/seed-1.md`](coverage/seed-1.md)) |
+| Coverage | `cd apps/visitwise && node tools/coverage.cjs --check` | 29/29 cross-checks; Core `loaded` 4,430 = seed records ([`coverage/seed-1.md`](coverage/seed-1.md)) |
 | Real-data report | `cd apps/visitwise && node tools/real-data.cjs --check` | `check_real_data.py` exit 0, evidence checks PASS; three advisory notes explained in the report ([`data/real-data-report.md`](data/real-data-report.md), [HTML](data/real-data-report.html)) |
 | Data builds | `cd apps/visitwise && node tools/build-geo.cjs --census <raw>/census --check && node tools/build-cms.cjs --cms <raw>/cms --work <raw>/visitwise-work --check` | identical bytes (needs the raw files, which stay on the contributor's machine; [`../data/PROVENANCE.md`](../data/PROVENANCE.md)) |
 | Leak check | `cd apps/visitwise && node tools/leak-check.cjs --parsed <raw>/cms/parsed.jsonl .` | 0 hits over every committed text file of the package (needs the local CMS parse; pictures were checked by eye) |
@@ -57,7 +57,7 @@ This is the delivery evidence index for Visitwise v1, milestone M1 of the [appro
 | Saved providers | Required (M1) | N/A | [`sequences/saved/`](sequences/saved/steps.md) | `tests/workflows/household.cjs` | Receipts in `steps.md` | N/A | TBD |
 | Denied requests: `env.*` through `/api/call`; Agent denied every management operation | Required (checklist) | N/A | browser test "no management access" | `tests/mcp/core.test.cjs` | Denied; version unchanged | N/A | TBD |
 | Every control responds; no console errors; no stray `null`/`undefined`/`NaN`; accessibility basics | Required (checklist) | N/A | [`sequences/control-sweep/report.md`](sequences/control-sweep/report.md) | browser tests | N/A | N/A | TBD |
-| Seed 1 coverage, 2025-01-01..2026-12-31, and real-data provenance | Required (M1) | N/A | N/A | `generate-seeds --check`, `coverage.cjs --check`, `real-data.cjs --check` | Seed sha256 `f66a4fca…`; Core `loaded` 3,956 | [`coverage/seed-1.md`](coverage/seed-1.md), [`data/real-data-report.md`](data/real-data-report.md), [`../data/PROVENANCE.md`](../data/PROVENANCE.md) | TBD |
+| Seed 1 coverage, 2025-01-01..2026-12-31, and real-data provenance | Required (M1) | N/A | N/A | `generate-seeds --check`, `coverage.cjs --check`, `real-data.cjs --check` | Seed sha256 `4ec5615d…`; Core `loaded` 4,430 | [`coverage/seed-1.md`](coverage/seed-1.md), [`data/real-data-report.md`](data/real-data-report.md), [`../data/PROVENANCE.md`](../data/PROVENANCE.md) | TBD |
 | Reschedule, cancellation and fees, practice-side events, reminders | Deferred (M2) | N/A | N/A | N/A | N/A | N/A | Not applicable in v1 |
 | Insurance and household changes, writing reviews, ICS export, seeds 2 and 3, the optional Calendar, Contacts and Files demonstrations | Deferred (M3) | N/A | N/A | N/A | N/A | N/A | Not applicable in v1 |
 
@@ -77,16 +77,17 @@ The workflows that have no reference page are listed in the index above with "N/
 
 ## Reference captures
 
-The five reference pages are Zocdoc's public pages, saved signed out on 2026-12-18 between 01:24 and 01:52 PST as MHTML ("Save as, Webpage, Single File"). Codex operated the author's own Chrome to save them, which differs from a by-hand capture.
-- No search was submitted beyond the search form.
-- No slot, review or booking control was clicked.
-- A device check cleared on its own.
+The five reference pages are Zocdoc's public pages, saved signed out on 2026-12-18 between 01:24 and 01:52 PST as MHTML ("Save as, Webpage, Single File"). At the author's request, Codex (an AI agent) operated the author's own Chrome to save them. The plan's procedure is a by-hand capture, so this is a deviation from it.
+- One search was submitted, to reach the results page: a pediatrician for a pediatric consultation near ZIP 90034 with the Aetna PPO plan.
+- No slot, review or booking control was clicked, and nothing was sent to a practice.
+- A device check appeared on the home page and cleared on its own, without any input.
+- Nothing from these pages is in the App or its seed. They were used only to measure layout and to check that no wording was copied.
 
 [`layout/README.md`](layout/README.md) gives each page's URL, capture time and hash.
 
 The MHTML files are not in this repository. They are kept on the author's machine and are available to reviewers on request.
 
-The repository holds rendered reference screenshots in [`layout/shots-ref/`](layout/shots-ref/), with every clinician's name, portrait, address, phone, review, rating and count, every insurer logo and the maps covered. Zocdoc's Terms of Use (§12) forbid republishing its content, and the clinicians are real people. Only Zocdoc's own page chrome stays readable, to show the layout. These are Zocdoc's pages, shown only to compare layout; we will remove them on request.
+The repository holds rendered reference screenshots in [`layout/shots-ref/`](layout/shots-ref/), with every clinician's name, portrait, address, phone, review, rating and count, the insurer logos and the maps covered. Insurer names in the provider's plan list, Zocdoc's logo, its page chrome and its hero illustration stay readable. Zocdoc's Terms of Use (§12) forbid republishing its content, and the clinicians are real people. Only Zocdoc's own page chrome stays readable, to show the layout. They are screenshots of zocdoc.com, © Zocdoc, Inc., included only as review evidence for the layout comparison. They are not licensed for reuse and not under the package's licences, and we will remove them on request.
 
 ## Integrations
 

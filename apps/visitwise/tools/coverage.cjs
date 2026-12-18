@@ -265,6 +265,11 @@ function planState(seed, side, a) {
   };
 }
 
+// Providers by the fallback step that made k >= 3 (a provider can take more than one step: listing date filled with
+// any of the others).
+const STEPS = {as_published: f => f === 'as published', listing_filled: f => /listing date filled/.test(f), secondary_hidden: f => /primary specialty only/.test(f),
+  ten_year_band: f => /ten-year band/.test(f), no_band: f => /no band/.test(f)};
+const stepCounts = v => Object.fromEntries(Object.entries(STEPS).map(([k, test]) => [k, Object.entries(v).filter(([f]) => test(f)).reduce((t, [, n]) => t + n, 0)]));
 function report(seedFile, text, seed, side, s, a, checks) {
   const c = side.cms_counts, ps = planState(seed, side, a);
   const fb = side.selection.fallback_by_specialty;
@@ -273,8 +278,7 @@ function report(seedFile, text, seed, side, s, a, checks) {
     return {id: x.id, label: x.label, seeded_primary: seed.providers.filter(p => p.primary_specialty_id === x.id).length, shown_in_specialty: x.provider_count,
       search_default: a.search[x.id].total, search_with_house_plan: a.search[x.id].with_house_plan,
       cms_slice_primary: c.specialties[x.id].slice_primary, cms_slice_any: c.specialties[x.id].slice_any, cms_county_primary: c.specialties[x.id].la_county_primary,
-      k_steps: {as_published: n('as published'), secondary_hidden: n('primary specialty only'), ten_year_band: n('ten-year band') + n('primary specialty only, ten-year band'),
-        no_band: n('no band') + n('primary specialty only, no band')},
+      k_steps: stepCounts(v),
       synthetic: seed.providers.filter(p => p.primary_specialty_id === x.id && side.providers[p.id].label === 'synthetic').length};
   });
   const json = {
@@ -302,7 +306,8 @@ function report(seedFile, text, seed, side, s, a, checks) {
         'so other providers\' past closures would be invisible. From the clock on, every provider has its holidays, vacations and other closures.',
       after_clock: 'After ' + CLOCK + ': the household\'s booked visits (to ' + ps.upcoming_visits.map(x => day(x.start)).sort().pop() + '), closures and plan changes; no reviews, fees or past notices (by design).',
       before_window: 'listed_since, plan acceptance and hours start before 2025 for providers already listed then (filled dates; see provider presence).',
-      thin: ['dentistry: 3 CMS dentists pass k >= 3, 2 invented', 'reviews are a detailed sample per provider; each provider\'s all-time count and averages are in review_summary']
+      thin: ['dentistry: ' + (side.selection.eligible_by_specialty.dentistry || 0) + ' CMS dentists pass k >= 3, ' + side.selection.dentists_added.length + ' invented',
+        'reviews are a detailed sample per provider; each provider\'s all-time count and averages are in review_summary']
     },
     commands: [
       'cd apps/visitwise',
@@ -351,7 +356,7 @@ function report(seedFile, text, seed, side, s, a, checks) {
     fmt(s.global.distinct_dates_in_window) + ' of the ' + s.global.window_days + ' days of the window.', '');
 
   L.push('## Record kinds: real, mixed, filled and synthetic', '');
-  L.push('Labels are those of `evidence/data/labels.json` (`tools/real-data.cjs`; format and reasons in `evidence/data/record-kinds.md`). "Published by Zocdoc" kinds are synthetic because Zocdoc\'s terms forbid collecting them.', '');
+  L.push('Labels are those of `evidence/data/labels.json` (`tools/real-data.cjs`; format and reasons in `evidence/data/record-kinds.md`). "Published by Zocdoc" kinds are synthetic because Zocdoc\'s terms forbid collecting them; keeping them synthetic is proposed in the PR and the reviewer has not yet answered.', '');
   row(['Kind', 'Records', 'Real', 'Mixed', 'Filled', 'Synthetic', 'By source', 'Date field']); row([':---', '---:', '---:', '---:', '---:', '---:', ':---', ':---']);
   for (const x of s.kinds) row(['`' + x.kind + '`' + (x.published_by_product ? ' (published by Zocdoc)' : x.public ? ' (public)' : ''), fmt(x.records), fmt(x.real), fmt(x.mixed), fmt(x.filled), fmt(x.synthetic),
     Object.entries(x.sources).map(([id, n]) => '`' + id + '` ' + fmt(n)).join(', '), x.date_field ? '`' + x.date_field + '`' : '-']);
@@ -390,15 +395,17 @@ function report(seedFile, text, seed, side, s, a, checks) {
   L.push('');
   L.push('## Specialties', '');
   L.push('Seeded = providers whose primary specialty it is; shown = `specialties.list` `provider_count` (primary or shown secondary specialty); search = `visitwise.search` with the specialty only (home ZIP 90034, the next 7 days) and with the household plan ' + HOUSE_PLAN +
-    '; CMS = distinct clinicians in the slice (primary / any) and in Los Angeles County (primary), release 2026-12-04. The k columns count the CMS-derived providers by the step that made k >= ' + side.selection.k_min + '.', '');
-  row(['Specialty', 'Seeded', 'Shown', 'Search', 'With plan', 'CMS slice', 'CMS county', 'As published', 'Secondary hidden', 'Ten-year band', 'No band', 'Invented']);
-  row([':---', ...Array(11).fill('---:')]);
+    '; CMS = distinct clinicians in the slice (primary / any) and in Los Angeles County (primary), release 2026-12-04. The k columns count the CMS-derived providers by the step that made k >= ' + side.selection.k_min +
+    ' on the full displayed key (a provider can take more than one step: the listing date filled with any of the others).', '');
+  row(['Specialty', 'Seeded', 'Shown', 'Search', 'With plan', 'CMS slice', 'CMS county', 'As published', 'Listing date filled', 'Secondary hidden', 'Ten-year band', 'No band', 'Invented']);
+  row([':---', ...Array(12).fill('---:')]);
   for (const x of specialties) row(['`' + x.id + '`', x.seeded_primary, x.shown_in_specialty, x.search_default, x.search_with_house_plan, fmt(x.cms_slice_primary) + ' / ' + fmt(x.cms_slice_any),
-    fmt(x.cms_county_primary), x.k_steps.as_published, x.k_steps.secondary_hidden, x.k_steps.ten_year_band, x.k_steps.no_band, x.synthetic]);
+    fmt(x.cms_county_primary), x.k_steps.as_published, x.k_steps.listing_filled, x.k_steps.secondary_hidden, x.k_steps.ten_year_band, x.k_steps.no_band, x.synthetic]);
   const tot = key => specialties.reduce((t, x) => t + x.k_steps[key], 0);
-  row(['**All**', seed.providers.length, '', '', '', fmt(c.slice.clinicians_in_a_25_specialty), '', tot('as_published'), tot('secondary_hidden'), tot('ten_year_band'), tot('no_band'), side.selection.dentists_added.length]);
+  row(['**All**', seed.providers.length, '', '', '', fmt(c.slice.clinicians_in_a_25_specialty), '', tot('as_published'), tot('listing_filled'), tot('secondary_hidden'), tot('ten_year_band'), tot('no_band'), side.selection.dentists_added.length]);
   L.push('');
-  L.push('Re-identification rule: ' + side.selection.rule + ' Zocdoc\'s own counts are not available (layout reference only; nothing queried); the CMS slice count stands in.', '');
+  L.push('Re-identification rule: ' + side.selection.rule + ' Smallest k over the full displayed key: ' + side.selection.k_min_seen + '; smallest roster k: ' + side.selection.roster_k_min +
+    '. No Zocdoc count was recorded (part of the exception we proposed in the PR, which the reviewer has not yet answered); the CMS slice count stands in.', '');
   L.push('## Plan §2 state at the clock and layout states', '');
   L.push('- Upcoming visits: ' + ps.upcoming_visits.map(x => '`' + x.id + '` (' + x.patient_id + ', ' + x.provider_id + ', ' + x.start + ')').join('; ') + '.');
   L.push('- The saved provider\'s only open slot this week is taken by the scheduled event `' + (ps.saved_provider_slot_taken ? ps.saved_provider_slot_taken.event_id + '` at ' + ps.saved_provider_slot_taken.at + ' (`' + ps.saved_provider_slot_taken.slot_id + '`)' : 'none`') + '.');

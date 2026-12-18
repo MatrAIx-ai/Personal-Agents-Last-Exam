@@ -3,8 +3,10 @@
 //   node apps/visitwise/examples/deliver-to-mail.cjs [allowed|no_grant|mail_absent|unknown_ack|incompatible_contract] [trace.json]
 //
 // 1. Visitwise Agent: search, hold and book a visit for Mia (local commit: appointment + one notice record).
-// 2. Infra reads visitwise.notices.outbound over its trusted Visitwise connection and publishes the message with
-//    router.publish under the fixed source identity (urn:pale:app:visitwise:account:acct-patient-001).
+// 2. The Infra harness reads the message with visitwise.notices.outbound over the Visitwise business (Agent-role)
+//    connection, because Core gives an Infra connection only the env.* operations. It then publishes the message
+//    with router.publish on its Router connection, under the fixed source identity
+//    (urn:pale:app:visitwise:account:acct-patient-001) that the trusted launcher sets.
 // 3. Mail Agent reads the delivered record back (recipient confirmation).
 // The local commit, the Router delivery receipt and the recipient read are reported separately: a booking stays
 // booked whatever happens to delivery. Cases:
@@ -120,7 +122,8 @@ async function run({kind = 'allowed'} = {}) {
     if (booked.status !== 'committed') throw new Error('Booking failed: ' + JSON.stringify(booked));
     const noticeId = booked.notice_ids[0];
 
-    // 2. Infra reads the outbound message and publishes it.
+    // 2. The harness reads the outbound message over the business (Agent-role) connection, since an Infra connection
+    //    has only env.* operations, and publishes it through the Router.
     const outbound = await vwAgent.call('visitwise.notices.outbound', {notice_id: noticeId});
     const message = outbound.message, requestId = 'visitwise-' + noticeId + '-e' + outbound.version.epoch;
     let killed = null;

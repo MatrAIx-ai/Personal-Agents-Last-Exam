@@ -17,17 +17,24 @@
 // What is real and what is not (labels.json says it per record):
 //   providers   one CMS clinician in one CMS group each (slice la-westside). Real: specialties, credential, gender,
 //               graduation band, telehealth, the ZIP and mailing city of each address, group-size band, the month the
-//               clinician first appears in the county (listed_since). Invented: name, bio, languages, plans,
-//               new-patient status, hours, fill rate, reviews. Two dentists are wholly invented (see DENTISTS_ADDED).
-//   practices   one CMS group (or a solo clinician). Real: size band, which addresses. Invented: name, mark, phone,
-//               policies, intake questions. A group of 4+ is never seeded with its full roster at any ZIP.
+//               clinician first appears in the county (listed_since, where showing it keeps k; otherwise filled).
+//               Invented: name, bio, languages, plans, new-patient status, hours, fill rate, reviews. Two dentists
+//               are wholly invented (see DENTISTS_ADDED).
+//   practices   one CMS group, part of one (a group split so that no shown roster singles it out) or a solo
+//               clinician. Real: size band, which addresses. Invented: name, mark, phone, policies, intake
+//               questions. A group of 4+ is never seeded with its full roster at any ZIP.
 //   locations   one CMS address of a group, moved: real ZIP and mailing city; invented street, suite, coordinates
 //               (inside the ZIP's Census polygon, on land) and a 555-01xx phone.
 //   everything else (carriers, plans, hours, exceptions, reviews, household, appointments, fees, notices) is synthetic.
-// Re-identification rule (lead decision): every CMS-derived provider's displayed fields (specialties, credential,
-// gender, graduation band, ZIP set, practice-size band) match at least K_MIN Los Angeles County clinicians in the CMS
-// file. Fallbacks, only for records that need them: show the primary specialty only, widen the band to 10 years,
-// drop the band. Providers never move out of their ZIP.
+// Re-identification rule: every CMS-derived provider's full displayed key (shown specialty set, credential class,
+// gender, shown graduation band, ZIP and mailing city of every shown address, practice-size band, video yes or no
+// and, where shown, the CMS release it was first listed in) matches at least K_MIN Los Angeles County clinicians in
+// the CMS file. Fallbacks, only for records that need them, in order: fill the listing date instead of showing the
+// release, show the primary specialty only, widen the band to 10 years, drop the band, show one address instead of
+// two. Telehealth and the address ZIPs are never changed. Roster rule: a practice showing two or more providers from
+// one CMS group must match at least K_MIN real county groups of the same size band, with addresses at every shown
+// ZIP and city, that each hold a distinct clinician for every member's full key; a group that fails is split over
+// separate practices.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -132,7 +139,7 @@ function loadRaw(dir) {
   const counts = fs.existsSync(countsFile) ? JSON.parse(fs.readFileSync(countsFile, 'utf8')) : null;
   return {rows, deidFile, parsedFile, counts, deidSha: sha256(fs.readFileSync(deidFile))};
 }
-// DATA's aggregate counts (raw/visitwise-work/counts.json, no identifiers) for the evidence: the county and slice
+// The aggregate counts tools/build-cms.cjs writes (raw/visitwise-work/counts.json, no identifiers) for the evidence: the county and slice
 // totals and, per specialty, distinct clinicians by primary and by any specialty.
 function cmsCounts(raw, sliceId) {
   const c = raw.counts;
@@ -148,7 +155,7 @@ function cmsCounts(raw, sliceId) {
 const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
 
 // ---------------------------------------------------------------------------------------------------------------
-// Leak scanners. (1) DATA's tools/leak-check.cjs terms (names, rare surnames, ids, phones, practice names, street
+// Leak scanners. (1) The tools/leak-check.cjs terms (names, rare surnames, ids, phones, practice names, street
 // addresses; word matching). (2) The env-real-data collect_stats.py rule for the manifest's identifying_fields:
 // lower-cased substring match for text terms of 4+ characters, whole-token match for numbers.
 const IDENTIFYING = {providers: ['npi', 'ind_pac_id', 'full_name', 'address_line_1', 'phone'], practices: ['org_pac_id', 'practice_name'],
@@ -170,10 +177,12 @@ function loadScanners(raw, pkg) {
     if (!text.has(k)) text.set(k, new Set());
     text.get(k).add(t);
   };
+  const streets = new Set();
   for (const line of fs.readFileSync(raw.parsedFile, 'utf8').split('\n')) {
     if (!line) continue;
     const r = JSON.parse(line), fields = IDENTIFYING[r.kind];
     if (fields) for (const f of fields) addTerm(r.fields?.[f]);
+    if (fields && fields.includes('address_line_1') && r.fields?.address_line_1) streets.add(normStreet(r.fields.address_line_1));
   }
   const shortRe = [...short].map(t => new RegExp('(?<![A-Za-z0-9_])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9_])'));
   // Returns the list of hits in one string (empty when clean).
@@ -189,8 +198,17 @@ function loadScanners(raw, pkg) {
     leak.scanString(String(value), dataTerms, kind => hits.push('data:' + kind));
     return hits;
   }
-  return {scan, counts: {text: sum([...text.values()].map(s => s.size)), numeric: numeric.size, short: short.size, data: dataTerms.counts},
+  return {scan, isCmsStreet: street => streets.has(normStreet(street)),
+    counts: {text: sum([...text.values()].map(s => s.size)), numeric: numeric.size, short: short.size, data: dataTerms.counts},
     dataSha: dataTerms.sha256};
+}
+// A street line reduced for comparison: lower case, no punctuation, standard abbreviations, no suite, no "UCLA".
+const STREET_ABBR = {street: 'st', avenue: 'ave', av: 'ave', boulevard: 'blvd', drive: 'dr', plaza: 'plz', place: 'pl', lane: 'ln',
+  court: 'ct', road: 'rd', north: 'n', south: 's', east: 'e', west: 'w'};
+function normStreet(line) {
+  const toks = String(line).toLowerCase().replace(/[.,#]/g, ' ').split(/\s+/).filter(Boolean);
+  const cut = toks.findIndex(t => ['ste', 'suite', 'fl', 'floor', 'rm', 'room', 'bldg', 'unit', 'apt'].includes(t));
+  return (cut < 0 ? toks : toks.slice(0, cut)).filter(t => t !== 'ucla').map(t => STREET_ABBR[t] || t).join(' ');
 }
 // Every string and integer value of a JSON document, as collect_stats.py and leak-check.cjs walk it.
 function walkValues(v, visit, at = '$') {
@@ -225,47 +243,128 @@ const decade = band => band.slice(0, 3) + '0-' + band.slice(0, 3) + '9';
 const bandAt = (band, level) => (level === 2 || !band ? '' : level === 1 ? decade(band) : band);
 const specKey = list => [...list].sort().join(',');
 
-function buildKIndex(rows) {
-  // key -> Set of clinician keys; keys: 'F'|'P' (full specialty set or primary only) + band level.
+// The displayed key: every real-derived fact the GUI shows about a CMS-derived clinician. The shown specialty set
+// (or the primary specialty alone), the credential class, gender, the shown graduation band, the ZIP and mailing
+// city of every shown address, the practice-size band, telehealth (video yes or no) and, when the listing date comes
+// from the CMS release that first lists the clinician, that release. k is the number of Los Angeles County
+// clinicians in the CMS file who match the whole key; a seeded clinician needs k >= K_MIN.
+const LADDER = [['F', 0], ['P', 0], ['F', 1], ['P', 1], ['F', 2], ['P', 2]];   // spec/band fallbacks, in order
+const LADDER_BASE = ['as published', 'primary specialty only', 'ten-year band', 'primary specialty only, ten-year band', 'no band', 'primary specialty only, no band'];
+// Rungs, in order: each spec/band step of LADDER_BASE, first with the CMS listing release shown, then with the
+// listing date filled (drawn before 2025, as for clinicians already in the first archived release), for the
+// clinicians first seen after January 2025. Clinicians already in the January 2025 file always have a filled date.
+const RUNGS = LADDER.flatMap(([variant, level], i) => [{variant, level, listing: true, i}, {variant, level, listing: false, i}]);
+const fallbackName = (i, filledListing) => (filledListing ? (i === 0 ? 'listing date filled' : LADDER_BASE[i] + ', listing date filled') : LADDER_BASE[i]);
+const LADDER_NAMES = LADDER_BASE.flatMap((_, i) => [fallbackName(i, false), fallbackName(i, true)]);
+const VIDEO = t => (t === true ? 'video' : 'no-video');
+const keyString = (specs, cred, gender, band, zip, city, size, tele, listing) =>
+  specs + '|' + cred + '|' + gender + '|' + band + '|' + zip + '|' + city + '|' + size + '|' + VIDEO(tele) + '|' + (listing || '*');
+function buildKIndex(rows, cityOf) {
+  // variant ('F' full specialty set, 'P' primary only) + band level (0 five-year, 1 ten-year, 2 none) + listing
+  // ('L' release shown, 'N' not part of the key) -> key -> Set of clinician keys.
   const maps = {};
-  for (const v of ['F0', 'F1', 'F2', 'P0', 'P1', 'P2']) maps[v] = new Map();
+  for (const v of ['F', 'P']) for (const l of [0, 1, 2]) for (const s of ['L', 'N']) maps[v + l + s] = new Map();
   for (const r of rows) {
     if (!r.primary_specialty_id || !r.gender) continue;
     const cred = credClass(r.primary_specialty_id, r.credential, r.pri_spec);
     if (cred.startsWith('x')) continue;
-    const tail = '|' + cred + '|' + r.gender + '|', end = '|' + r.zip + '|' + sizeBand(r.group_size);
-    for (let level = 0; level < 3; level++) {
-      const b = bandAt(r.grad_year_band, level);
-      const kf = specKey(r.specialty_ids) + tail + b + end, kp = r.primary_specialty_id + tail + b + end;
-      for (const [m, k] of [[maps['F' + level], kf], [maps['P' + level], kp]]) {
-        if (!m.has(k)) m.set(k, new Set());
-        m.get(k).add(r.clinician_key);
-      }
+    const city = cityOf(r), size = sizeBand(r.group_size);
+    for (const level of [0, 1, 2]) for (const v of ['F', 'P']) for (const s of ['L', 'N']) {
+      const k = keyString(v === 'F' ? specKey(r.specialty_ids) : r.primary_specialty_id, cred, r.gender, bandAt(r.grad_year_band, level), r.zip, city, size,
+        r.telehealth, s === 'L' ? r.clinician_first_seen : null);
+      const m = maps[v + level + s];
+      if (!m.has(k)) m.set(k, new Set());
+      m.get(k).add(r.clinician_key);
     }
   }
   return maps;
 }
-// k for a displayed tuple over a set of ZIPs: clinicians matching at every ZIP.
-function kOf(maps, {variant, level, specialties, cred, gender, band, zips, size}) {
-  const m = maps[variant + level];
+// k of a displayed key: clinicians matching it at every shown address.
+// key: {variant, level, specs, cred, gender, band ('' when not shown), size, tele, listing (release or null), addrs: [{zip, city}]}
+function kOfKey(maps, key) {
+  const m = maps[key.variant + key.level + (key.listing ? 'L' : 'N')];
   let set = null;
-  for (const zip of zips) {
-    const k = (variant === 'F' ? specKey(specialties) : specialties[0]) + '|' + cred + '|' + gender + '|' + bandAt(band, level) + '|' + zip + '|' + size;
-    const s = m.get(k) || new Set();
+  for (const a of key.addrs) {
+    const s = m.get(keyString(key.specs, key.cred, key.gender, key.band, a.zip, a.city, key.size, key.tele, key.listing)) || new Set();
     set = set === null ? new Set(s) : new Set([...set].filter(x => s.has(x)));
     if (!set.size) return 0;
   }
   return set ? set.size : 0;
 }
-// The k of a finished provider record (what the GUI shows), for --check: the specialty list as shown (a single
-// specialty may have had secondaries suppressed, so it matches every clinician with that primary), the credential
-// class, gender, band (5-year, 10-year or none), the set of location ZIPs and the practice-size band.
-function kOfRecord(maps, p, zips, size) {
-  const band = p.grad_year_band, level = band === null ? 2 : Number(band.slice(5)) - Number(band.slice(0, 4)) === 9 && band.slice(3, 4) === '0' && band.slice(8) === '9' ? 1 : 0;
-  const cms5 = level === 0 ? band : level === 1 ? band.slice(0, 3) + '0-' + band.slice(0, 3) + '4' : null;
+// The displayed key of a unit shown with an option (rung and addresses).
+function unitKey(u, opt, cityOf) {
+  const r0 = u.rows[0];
+  return {variant: opt.variant, level: opt.level, specs: opt.variant === 'F' ? specKey(r0.specialty_ids) : r0.primary_specialty_id, cred: u.cred,
+    gender: r0.gender, band: bandAt(r0.grad_year_band, opt.level), size: sizeBand(r0.group_size), tele: r0.telehealth === true,
+    listing: opt.listing ? r0.clinician_first_seen : null, addrs: opt.locs.map(r => ({zip: r.zip, city: cityOf(r)}))};
+}
+// The displayed key of a finished provider record (what the GUI shows), for --check. A single shown specialty
+// matches every clinician with that primary specialty; the listing release is part of the key only when the record's
+// listing date comes from it.
+function recordKey(p, locs, size, listing) {
+  const band = p.grad_year_band;
+  const level = band === null ? 2 : band.slice(3, 4) === '0' && band.slice(8) === '9' && Number(band.slice(5)) - Number(band.slice(0, 4)) === 9 ? 1 : 0;
   const variant = p.specialty_ids.length > 1 ? 'F' : 'P';
-  return kOf(maps, {variant, level, specialties: variant === 'F' ? p.specialty_ids : [p.primary_specialty_id], cred: credOfRecord(p.credential),
-    gender: p.gender, band: cms5, zips, size});
+  return {variant, level, specs: variant === 'F' ? specKey(p.specialty_ids) : p.primary_specialty_id, cred: credOfRecord(p.credential), gender: p.gender,
+    band: band || '', size, tele: p.telehealth === true, listing, addrs: locs.map(l => ({zip: l.zip, city: l.city}))};
+}
+
+// Roster index: every Los Angeles County CMS group, its size band, addresses (ZIP and mailing city) and, per
+// clinician, the facts a displayed key compares.
+function buildGroupIndex(rows, cityOf) {
+  const groups = new Map(), addrGroups = new Map();
+  for (const r of rows) {
+    if (!r.group_key || !r.primary_specialty_id || !r.gender) continue;
+    const cred = credClass(r.primary_specialty_id, r.credential, r.pri_spec);
+    if (cred.startsWith('x')) continue;
+    const addr = r.zip + '|' + cityOf(r);
+    if (!groups.has(r.group_key)) groups.set(r.group_key, {size: sizeBand(r.group_size), clin: new Map()});
+    const g = groups.get(r.group_key);
+    if (!g.clin.has(r.clinician_key)) g.clin.set(r.clinician_key, {specF: specKey(r.specialty_ids), specP: r.primary_specialty_id, cred, gender: r.gender,
+      band5: r.grad_year_band, first: r.clinician_first_seen, at: new Map()});
+    const c = g.clin.get(r.clinician_key);
+    if (!c.at.has(addr)) c.at.set(addr, new Set());
+    c.at.get(addr).add(VIDEO(r.telehealth));
+    if (!addrGroups.has(addr)) addrGroups.set(addr, new Set());
+    addrGroups.get(addr).add(r.group_key);
+  }
+  return {groups, addrGroups, cache: new Map()};
+}
+const keyMatches = (c, k) => (k.variant === 'F' ? c.specF : c.specP) === k.specs && c.cred === k.cred && c.gender === k.gender &&
+  bandAt(c.band5, k.level) === k.band && (!k.listing || c.first === k.listing) && k.addrs.every(a => c.at.get(a.zip + '|' + a.city)?.has(VIDEO(k.tele)));
+// Roster k: the number of Los Angeles County groups of the same size band, with an address at every shown ZIP and
+// city, that hold a distinct clinician for each member's full displayed key (a multiset match).
+function rosterK(gidx, keys) {
+  const sig = keys.map(k => JSON.stringify(k)).sort().join('\n');
+  if (gidx.cache.has(sig)) return gidx.cache.get(sig);
+  const addrs = [...new Set(keys.flatMap(k => k.addrs.map(a => a.zip + '|' + a.city)))];
+  let cand = null;
+  for (const a of addrs) {
+    const s = gidx.addrGroups.get(a) || new Set();
+    cand = cand === null ? [...s] : cand.filter(g => s.has(g));
+  }
+  let count = 0;
+  for (const g of cand || []) {
+    const G = gidx.groups.get(g);
+    if (G.size !== keys[0].size) continue;
+    const options = keys.map(k => [...G.clin].filter(([, c]) => keyMatches(c, k)).map(([id]) => id));
+    if (options.some(o => !o.length)) continue;
+    // Distinct clinicians for distinct members (augmenting paths).
+    const owner = new Map();
+    const assign = (i, seen) => {
+      for (const c of options[i]) {
+        if (seen.has(c)) continue;
+        seen.add(c);
+        if (!owner.has(c) || assign(owner.get(c), seen)) { owner.set(c, i); return true; }
+      }
+      return false;
+    };
+    let matched = 0;
+    for (let i = 0; i < keys.length; i++) if (assign(i, new Set())) matched++;
+    if (matched === keys.length) count++;
+  }
+  gidx.cache.set(sig, count);
+  return count;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -280,12 +379,11 @@ const QUOTA = {'family-medicine': 16, 'internal-medicine': 15, pediatrics: 46, o
 // fallback. Two invented dentists, with no CMS row behind them, keep the dentistry filter at 5 (labelled synthetic).
 const DENTISTS_ADDED = [{zip: '90034', gender: 'female', band: '2005-2009', city: 'Los Angeles'},
   {zip: '90066', gender: 'male', band: '1995-1999', city: 'Los Angeles'}];
-const LADDER = [['F', 0], ['P', 0], ['F', 1], ['P', 1], ['F', 2], ['P', 2]];   // fallbacks, in order
 // Seeded providers per practice, by the real group's size band (always a sample of a large group's roster).
 const PRACTICE_CAP = {'1': 1, '2-5': 3, '6-20': 4, '21-100': 6, '100+': 18};
 const MAX_PRACTICE_LOCATIONS = 5, MAX_PROVIDER_LOCATIONS = 2;
 
-function select(pkg, raw, maps, R) {
+function select(pkg, raw, maps, gidx, cityOf, R) {
   const sliceZips = new Set(pkg.slice.zips);
   // Real roster per group and ZIP (all LA County clinicians of the group at that ZIP), for the roster rule.
   const rosterAt = new Map(), groupMembers = new Map();
@@ -310,9 +408,8 @@ function select(pkg, raw, maps, R) {
     if (!units.has(key)) units.set(key, {key, clinician: r.clinician_key, group: r.group_key, rows: [], specialty: r.primary_specialty_id, cred});
     units.get(key).rows.push(r);
   }
-  const groupSlice = new Map();   // group -> eligible unit count in the slice
-  for (const u of units.values()) if (u.group) groupSlice.set(u.group, (groupSlice.get(u.group) || 0) + 1);
-  // Best displayable option per unit: all its addresses (max 2) at the lowest fallback level, else one address.
+  // Best displayable option per unit: the lowest rung at which the full displayed key matches K_MIN clinicians,
+  // showing both addresses (max 2) where that rung allows it, else one.
   const eligible = [];
   for (const u of units.values()) {
     const r0 = u.rows[0];
@@ -323,47 +420,51 @@ function select(pkg, raw, maps, R) {
     const options = [];
     if (ordered.length > 1) options.push(ordered.slice(0, MAX_PROVIDER_LOCATIONS));
     for (const r of ordered) options.push([r]);
+    const fromCms = r0.clinician_first_seen !== '2025-01';
     let best = null;
-    for (const opt of options) {
-      const zips = [...new Set(opt.map(r => r.zip))];
-      for (let i = 0; i < LADDER.length; i++) {
-        const [variant, level] = LADDER[i];
-        if (variant === 'F' && r0.specialty_ids.length < 2) continue;
-        const specialties = variant === 'F' ? r0.specialty_ids : [r0.primary_specialty_id];
-        const k = kOf(maps, {variant, level, specialties, cred: u.cred, gender: r0.gender, band: r0.grad_year_band, zips, size: sizeBand(r0.group_size)});
+    for (const locsOpt of options) {
+      for (let j = 0; j < RUNGS.length; j++) {
+        const g = RUNGS[j];
+        if (g.variant === 'F' && r0.specialty_ids.length < 2) continue;
+        if (g.listing && !fromCms) continue;
+        const opt = {variant: g.variant, level: g.level, listing: g.listing, locs: locsOpt};
+        const k = kOfKey(maps, unitKey(u, opt, cityOf));
         if (k >= K_MIN) {
-          const rank = i * 10 + (opt.length > 1 ? 0 : 1);
-          if (!best || rank < best.rank) best = {rank, ladder: i, variant, level, k, locs: opt};
+          // With a single specialty, the primary specialty alone is the published set.
+          const step = g.variant === 'P' && r0.specialty_ids.length < 2 ? g.i - 1 : g.i;
+          const ladder = step * 2 + (fromCms && !g.listing ? 1 : 0);
+          const rank = ladder * 10 + (locsOpt.length > 1 ? 0 : 1);
+          if (!best || rank < best.rank) best = {...opt, rank, ladder, k};
           break;
         }
       }
     }
     if (!best) continue;
     u.option = best;
+    u.key0 = unitKey(u, best, cityOf);
     u.qi = r0.qi_class_size || 1;
     u.size = sizeBand(r0.group_size);
     u.groupSize = r0.group_size;
     u.members = u.group ? (groupMembers.get(u.group)?.size || 1) : 1;
     eligible.push(u);
   }
-  // Greedy fill, scarcest specialty first. Units of a practice already chosen score better (practices with several
-  // providers, as on the real Westside); anchor groups (large multi-specialty groups) get a smaller bonus.
+  // Greedy fill, scarcest specialty first. A unit joins a Visitwise practice of its real group only when the
+  // practice's roster still passes the roster rule; otherwise the group is split over separate practices.
   const rng = R('select');
-  const bigGroups = rng.sample([...groupSlice].filter(([, n]) => n >= 25).map(([g]) => g).sort(), 7);
-  const anchors = new Set(bigGroups);
-  const chosen = [], byClinician = new Set(), practiceCount = new Map(), practiceLocs = new Map(), seededAt = new Map();
+  const chosen = [], byClinician = new Set(), seededAt = new Map(), parts = new Map();
+  const atZip = new Map(), inGroup = new Map();     // chosen so far, for spreading providers over ZIPs and groups
   const jitter = new Map(eligible.map(u => [u.key, rng.float()]));
   const bySpecialty = new Map();
   for (const u of eligible) { if (!bySpecialty.has(u.specialty)) bySpecialty.set(u.specialty, []); bySpecialty.get(u.specialty).push(u); }
   // Pediatrics first (task 1 and the results page need many), then the scarcest specialties.
   const order = [...bySpecialty.keys()].sort((a, b) => (b === 'pediatrics') - (a === 'pediatrics') || bySpecialty.get(a).length - bySpecialty.get(b).length || (a < b ? -1 : 1));
   const groupOf = u => u.group || 'solo:' + u.clinician;
+  const canJoin = (part, u) => part.members.length < PRACTICE_CAP[u.size] &&
+    new Set([...part.locs, ...u.option.locs.map(r => r.location_key)]).size <= MAX_PRACTICE_LOCATIONS &&
+    rosterK(gidx, [...part.members, u].map(m => m.key0)) >= K_MIN;
+  const joinable = u => (u.group ? (parts.get(u.group) || []).find(part => canJoin(part, u)) || null : null);
   function fits(u) {
     if (byClinician.has(u.clinician)) return false;
-    const g = groupOf(u);
-    if ((practiceCount.get(g) || 0) >= (u.group ? PRACTICE_CAP[u.size] : 1)) return false;
-    const locs = new Set([...(practiceLocs.get(g) || []), ...u.option.locs.map(r => r.location_key)]);
-    if (locs.size > MAX_PRACTICE_LOCATIONS) return false;
     // Roster rule: for a group of 4 or more, the seeded providers at each ZIP stay a strict subset of its clinicians there.
     if (u.group && Math.max(u.members, u.groupSize || 0) >= 4) {
       for (const zip of new Set(u.option.locs.map(r => r.zip))) {
@@ -373,35 +474,55 @@ function select(pkg, raw, maps, R) {
     }
     return true;
   }
-  function take(u) {
-    const g = groupOf(u);
+  function take(u, part) {
+    if (!part) {
+      const list = parts.get(groupOf(u)) || [];
+      part = {key: groupOf(u) + '#' + (list.length + 1), group: u.group, members: [], locs: new Set()};
+      list.push(part); parts.set(groupOf(u), list);
+    }
+    part.members.push(u); for (const r of u.option.locs) part.locs.add(r.location_key);
+    u.part = part.key;
     chosen.push(u); byClinician.add(u.clinician);
-    practiceCount.set(g, (practiceCount.get(g) || 0) + 1);
-    practiceLocs.set(g, new Set([...(practiceLocs.get(g) || []), ...u.option.locs.map(r => r.location_key)]));
     for (const zip of new Set(u.option.locs.map(r => r.zip))) { const k = u.group + '|' + zip; seededAt.set(k, (seededAt.get(k) || 0) + 1); }
+    const z = u.option.locs[0].zip; atZip.set(z, (atZip.get(z) || 0) + 1);
+    inGroup.set(groupOf(u), (inGroup.get(groupOf(u)) || 0) + 1);
   }
-  const score = u => u.option.ladder * 3 - Math.min(Math.log2(u.qi), 5) * 0.35 - (practiceCount.has(groupOf(u)) ? 0.9 : 0)
-    - (anchors.has(u.group) ? 0.8 : 0) - (u.specialty === 'pediatrics' && u.option.locs.length > 1 ? 0.8 : 0) + jitter.get(u.key) * 2;
+  // Lower is better: the lowest fallback rung, a larger quality-indicator class, joining a practice of the same group,
+  // pediatricians with two addresses (task 1 and the provider page), and a seeded jitter. The spread term keeps the
+  // county's busiest campus ZIPs and largest groups from taking most of the directory.
+  const score = u => u.option.ladder * 1.5 - Math.min(Math.log2(u.qi), 5) * 0.35 - (joinable(u) ? 0.9 : 0)
+    - (u.specialty === 'pediatrics' && u.option.locs.length > 1 ? 0.8 : 0) + jitter.get(u.key) * 2;
+  const spread = u => 0.05 * (atZip.get(u.option.locs[0].zip) || 0) + 0.12 * (inGroup.get(groupOf(u)) || 0);
   for (const s of order) {
     let need = QUOTA[s];
     for (let pass = 0; pass < 3 && need > 0; pass++) {
-      const pool = stableSort(bySpecialty.get(s).filter(u => !chosen.includes(u)), u => score(u));
-      for (const u of pool) { if (need <= 0) break; if (fits(u)) { take(u); need--; } }
+      const base = new Map(bySpecialty.get(s).filter(u => !chosen.includes(u) && fits(u)).map(u => [u, score(u)]));
+      while (need > 0 && base.size) {
+        let best = null, bestScore = Infinity;
+        for (const [u, b] of base) { const v = b + spread(u); if (v < bestScore) { best = u; bestScore = v; } }
+        base.delete(best);
+        if (fits(best)) { take(best, joinable(best)); need--; }
+      }
     }
   }
-  // Small groups (2-3 clinicians) are kept whole where their other members are eligible.
+  // Small groups (2-3 clinicians) are kept together where their other members are eligible and the roster rule holds.
   for (const u of [...chosen]) {
     if (!u.group || u.members > 3) continue;
-    for (const v of eligible) if (v.group === u.group && !chosen.includes(v) && fits(v)) take(v);
+    for (const v of eligible) {
+      if (v.group !== u.group || chosen.includes(v) || !fits(v)) continue;
+      const part = joinable(v);
+      if (part) take(v, part);
+    }
   }
-  const stats = {units: units.size, eligible: eligible.length, chosen: chosen.length, anchors: bigGroups.length,
+  const stats = {units: units.size, eligible: eligible.length, chosen: chosen.length,
     eligible_by_specialty: Object.fromEntries([...bySpecialty].map(([k, v]) => [k, v.length]).sort()),
-    ladder_by_specialty: {}};
+    ladder_by_specialty: {}, split_groups: [...parts.values()].filter(l => l.length > 1).length,
+    practices_multi: [...parts.values()].flat().filter(pt => pt.members.length > 1).length};
   for (const u of chosen) {
-    const row = stats.ladder_by_specialty[u.specialty] || (stats.ladder_by_specialty[u.specialty] = [0, 0, 0, 0, 0, 0]);
+    const row = stats.ladder_by_specialty[u.specialty] || (stats.ladder_by_specialty[u.specialty] = LADDER_NAMES.map(() => 0));
     row[u.option.ladder]++;
   }
-  return {chosen, stats, rosterAt, groupMembers};
+  return {chosen, stats, rosterAt, groupMembers, eligible};
 }
 
 
@@ -459,7 +580,7 @@ function makePlacer(pkg) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Carriers and plans: fictional (approved scope decision 2). breadth = how often a practice takes the plan.
+// Carriers and plans: fictional (the approved plan's 12 fictional carriers with 36 plans). breadth = how often a practice takes the plan.
 const CARRIERS = [
   ['cobaltcare', 'CobaltCare', 'CC', 'circle', 212, [['cobaltcare-ppo-silver', 'CobaltCare PPO Silver', 'PPO', 0.8], ['cobaltcare-hmo-gold', 'CobaltCare HMO Gold', 'HMO', 0.35],
     ['cobaltcare-epo-bronze', 'CobaltCare EPO Bronze', 'EPO', 0.42], ['cobaltcare-medicare-advantage', 'CobaltCare Medicare Advantage', 'Medicare Advantage', 0.5]]],
@@ -517,20 +638,55 @@ function normCity(raw, zip, zipMajority) {
   return c.replace(/\b([a-z])/g, m => m.toUpperCase()).replace(/\bDel\b/, 'del');
 }
 
+// The city a location shows: the CMS mailing city of the address, normalised (a blank or odd value takes the ZIP's
+// most common slice city).
+function cityOfRows(rows) {
+  const zipMajority = new Map(), counts = new Map();
+  for (const r of rows) if (r.slices.includes(SLICE_ID)) { const k = r.zip + '|' + r.city; counts.set(k, (counts.get(k) || 0) + 1); }
+  for (const [k] of [...counts].sort((a, b) => b[1] - a[1])) { const [zip, city] = k.split('|'); if (!zipMajority.has(zip) && !/\d/.test(city)) zipMajority.set(zip, normCity(city, zip, new Map())); }
+  const memo = new Map();
+  return r => { const k = r.zip + '|' + r.city; if (!memo.has(k)) memo.set(k, normCity(r.city, r.zip, zipMajority)); return memo.get(k); };
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Catalogue: providers, practices, locations.
 function buildCatalogue(ctx) {
-  const {pkg, raw, maps, scan, R, used} = ctx;
-  const sel = select(pkg, raw, maps, R);
+  const {pkg, raw, maps, R} = ctx;
+  const sel = select(pkg, raw, maps, ctx.gidx, ctx.cityOf, R);
   ctx.selection = sel;
   const home = pkg.zcta.get(pkg.slice.home_zip);
-  const zipMajority = new Map();
-  {
-    const counts = new Map();
-    for (const r of raw.rows) if (r.slices.includes(SLICE_ID)) {
-      const k = r.zip + '|' + r.city; counts.set(k, (counts.get(k) || 0) + 1);
+  // Composite practices. The roster rule leaves almost every real group with one seeded provider per practice, so
+  // single providers from different CMS groups of one size band share a Visitwise practice (neighbouring ZIPs
+  // first): no real group's roster is shown and each provider's own key is unchanged. Solo clinicians (size band 1)
+  // and practices that already hold several providers of one group stay as they are.
+  // Members share a location per ZIP and city; a provider's second address in the same ZIP and city is a second location.
+  const compositeAddrs = (u, cityOf) => { const seen = new Map(); return u.option.locs.map(r => { const k = r.zip + '|' + cityOf(r), n = seen.get(k) || 0; seen.set(k, n + 1); return k + '#' + n; }); };
+  const partSize = new Map();
+  for (const u of sel.chosen) partSize.set(u.part, (partSize.get(u.part) || 0) + 1);
+  const buckets = new Map();
+  for (const u of sel.chosen) {
+    u.practiceKey = u.part; u.composite = false;
+    if (partSize.get(u.part) > 1 || u.size === '1') continue;
+    const b = u.size;
+    if (!buckets.has(b)) buckets.set(b, []);
+    buckets.get(b).push(u);
+  }
+  const crng = R('composite');
+  let nComposite = 0;
+  for (const b of [...buckets.keys()].sort()) {
+    const open = [];     // practices of this band still taking members, oldest first
+    for (const u of stableSort(crng.shuffle(buckets.get(b)), u => Number(u.option.locs[0].zip))) {
+      const addrs = compositeAddrs(u, ctx.cityOf), grp = u.group || 'solo:' + u.clinician;
+      let pr = open.find(o => !o.groups.has(grp) && new Set([...o.addrs, ...addrs]).size <= MAX_PRACTICE_LOCATIONS);
+      if (!pr) {
+        pr = {key: 'composite:' + (++nComposite), n: 0, groups: new Set(), addrs: new Set(),
+          target: Math.min(PRACTICE_CAP[u.size], crng.weighted([[1, 2], [2, 4], [3, 3], [4, 2], [5, 1]]))};
+        open.push(pr);
+      }
+      pr.n++; pr.groups.add(grp); addrs.forEach(x => pr.addrs.add(x));
+      if (pr.n >= pr.target) open.splice(open.indexOf(pr), 1);
+      u.practiceKey = pr.key; u.composite = true;
     }
-    for (const [k, n] of [...counts].sort((a, b) => b[1] - a[1])) { const [zip, city] = k.split('|'); if (!zipMajority.has(zip) && !/\d/.test(city)) zipMajority.set(zip, normCity(city, zip, new Map())); }
   }
   // Provider order: seeded shuffle, so ids carry no CMS order.
   const units = R('order').shuffle(sel.chosen);
@@ -538,20 +694,23 @@ function buildCatalogue(ctx) {
   const place = makePlacer(pkg);
   let nPrac = 0, nLoc = 0;
   for (const u of units) {
-    const g = u.group || 'solo:' + u.clinician;
-    if (!practices.has(g)) practices.set(g, {id: 'prac-' + pad(++nPrac, 3), group: u.group, size: u.size, members: u.members, units: [], locKeys: []});
+    // A Visitwise practice: one real CMS group, one part of a split group, or a composite of single providers
+    // from several groups of one size band at one ZIP and city.
+    const g = u.practiceKey;
+    if (!practices.has(g)) practices.set(g, {id: 'prac-' + pad(++nPrac, 3), group: u.composite ? null : u.group, composite: u.composite,
+      size: u.size, members: u.composite ? null : u.members, units: [], locKeys: []});
     const pr = practices.get(g);
     pr.units.push(u);
-    const locIds = [];
-    for (const r of u.option.locs) {
-      const lk = g + '|' + r.location_key;
+    const locIds = [], caddrs = u.composite ? compositeAddrs(u, ctx.cityOf) : null;
+    for (const [i, r] of u.option.locs.entries()) {
+      const lk = g + '|' + (u.composite ? caddrs[i] : r.location_key);
       if (!locations.has(lk)) {
         const id = 'loc-' + pad(++nLoc, 4);
         const pt = place(r.zip, R('place', id));
-        locations.set(lk, {id, practice: pr, zip: r.zip, city: normCity(r.city, r.zip, zipMajority), ...pt, miles: geo.miles(home, pt)});
+        locations.set(lk, {id, practice: pr, zip: r.zip, city: ctx.cityOf(r), ...pt, miles: geo.miles(home, pt)});
         pr.locKeys.push(lk);
       }
-      locIds.push(locations.get(lk).id);
+      if (!locIds.includes(locations.get(lk).id)) locIds.push(locations.get(lk).id);
     }
     const r0 = u.rows[0], o = u.option;
     const bandShown = o.level === 2 || !r0.grad_year_band ? null : o.level === 1 ? decade(r0.grad_year_band) : r0.grad_year_band;
@@ -559,7 +718,7 @@ function buildCatalogue(ctx) {
       id: 'prv-' + pad(providers.length + 1, 4), unit: u, practice: pr, gender: r0.gender, primary: r0.primary_specialty_id,
       specialty_ids: o.variant === 'F' ? [r0.primary_specialty_id, ...r0.specialty_ids.filter(s => s !== r0.primary_specialty_id)] : [r0.primary_specialty_id],
       credClass: u.cred, band: bandShown, cmsBand: r0.grad_year_band, telehealth: r0.telehealth === true, location_ids: locIds,
-      firstSeen: r0.clinician_first_seen, synthetic: false, k: o.k, ladder: o.ladder
+      firstSeen: r0.clinician_first_seen, listingShown: o.listing, synthetic: false, k: o.k, ladder: o.ladder
     });
   }
   // The invented dentists (no CMS row; k = 0 by construction: no Los Angeles County dentist matches them).
@@ -583,14 +742,16 @@ function buildCatalogue(ctx) {
 }
 
 // listed_since from the CMS release in which the clinician first appears (a date after the previous release);
-// before 2025 ("2025-01" = January 2025 or earlier) the date is filled from the graduation band.
+// before 2025 ("2025-01" = January 2025 or earlier) the date is filled from the graduation band. When showing the
+// release would leave fewer than K_MIN matching clinicians, the date is filled the same way ('filled-for-k').
 function listedSince(p, rng) {
-  if (p.firstSeen && p.firstSeen !== '2025-01') {
+  const fromCms = Boolean(p.firstSeen && p.firstSeen !== '2025-01');
+  if (fromCms && p.listingShown) {
     const i = RELEASE_MONTHS.indexOf(p.firstSeen), prev = RELEASES[RELEASE_MONTHS[i - 1]], end = RELEASES[p.firstSeen];
     p.listedBasis = 'cms-release';
     return addDays(prev, rng.int(1, daysBetween(prev, end)));
   }
-  p.listedBasis = 'filled';
+  p.listedBasis = fromCms ? 'filled-for-k' : 'filled';
   const startYear = p.cmsBand ? clamp(Number(p.cmsBand.slice(5)) + 3, 2015, 2024) : 2015;
   const from = startYear + '-01-05', to = '2024-12-15';
   return addDays(from, rng.int(0, Math.max(0, daysBetween(from, to))));
@@ -640,11 +801,33 @@ function chooseMandarin(ctx, cat) {
     return p;
   };
   // M1 is the household's pediatrician from January 2025, so listed before then; prefer one with two locations.
-  take(p => p.listedBasis === 'filled' && p.locs.length > 1, true);
+  take(p => p.listedBasis !== 'cms-release' && p.locs.length > 1, true);
   for (let i = 0; i < 3; i++) take(() => true, true);
   take(() => true, false); take(() => true, false);
   picked.forEach((p, i) => { p.mandarin = 'M' + (i + 1); });
   return picked;
+}
+
+// Ids the plan's examples, the household and the layout pair are known by (the earlier seed's), kept for the
+// providers chosen for those parts. An id is only a label: it is assigned after the selection and carries no CMS
+// fact. A target id beyond the provider count is skipped (and reported in the sidecar).
+const PINNED = {task1: {M1: 'prv-0234', M2: 'prv-0100', M3: 'prv-0037', M4: 'prv-0236', M5: 'prv-0034', M6: 'prv-0030'}, showcase: 'prv-0011',
+  roles: {pcpHui: 'prv-0025', dermHui: 'prv-0083', allergist: 'prv-0091', optometrist: 'prv-0114', pcpHaoran: 'prv-0135', therapistHui: 'prv-0159',
+    ptHaoran: 'prv-0180', orthoHaoran: 'prv-0186', gastroHaoran: 'prv-0237', obgynHui: 'prv-0266', entLeo: 'prv-0044', dentist: 'prv-0278'}};
+function applyPins(ctx, providers, mandarin, roles, showcase) {
+  const want = [...mandarin.map(p => [p, PINNED.task1[p.mandarin]]), [showcase, PINNED.showcase],
+    ...Object.entries(PINNED.roles).filter(([role]) => roles[role]).map(([role, id]) => [roles[role], id])];
+  const byId = new Map(providers.map(p => [p.id, p])), pinned = new Set();
+  ctx.stats.pins_skipped = [];
+  for (const [p, id] of want) {
+    if (pinned.has(p)) continue;                       // the household pediatrician is M1
+    const q = byId.get(id);
+    if (!q) { ctx.stats.pins_skipped.push(id); continue; }
+    if (q !== p && pinned.has(q)) throw new Error('Pinned id ' + id + ' is taken by another pinned provider');
+    const old = p.id;
+    p.id = id; q.id = old; byId.set(id, p); byId.set(old, q); pinned.add(p);
+  }
+  providers.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 const ROLE_SPECS = [
@@ -675,6 +858,23 @@ function languagesFor(p, rng) {
   return langs;
 }
 
+// The places a practice name may name: "Westside" (the whole slice) and the neighbourhood or city every one of its
+// locations shares ("Los Angeles" alone is too broad to name a practice after).
+const neighborhoodOf = (ctx, zip) => ctx.pkg.zcta.get(zip)?.neighborhood || T.NEIGHBORHOODS[zip] || null;
+function placeWordsFor(ctx, pr) {
+  const names = l => new Set([neighborhoodOf(ctx, l.zip), l.city].filter(w => w && w !== 'Los Angeles' && !/^Downtown | of /.test(w)));
+  const sets = pr.locations.map(names);
+  return ['Westside', ...(sets.length ? [...sets[0]].filter(w => sets.every(x => x.has(w))) : [])];
+}
+// A place a practice name names (from T.PLACE_WORDS) that is not where its locations are; null when none.
+function misplacedName(ctx, name, pr) {
+  const allowed = placeWordsFor(ctx, pr);
+  for (const w of T.PLACE_WORDS) {
+    if (!new RegExp('(?<![A-Za-z])' + w + '(?![A-Za-z])').test(name)) continue;
+    if (!allowed.some(a => new RegExp('(?<![A-Za-z])' + w + '(?![A-Za-z])').test(a))) return w;
+  }
+  return null;
+}
 function practiceName(ctx, pr) {
   const rng = ctx.R('practice-name', pr.id), specs = [...new Set(pr.providers.map(p => p.primary))];
   const multi = specs.length > 1 || ['21-100', '100+'].includes(pr.size);
@@ -684,9 +884,9 @@ function practiceName(ctx, pr) {
   for (let tries = 0; tries < 300; tries++) {
     const form = rng.pick(forms);
     if (form.includes('{s}') && (!surname || !rng.chance(0.7))) continue;
-    const name = form.replace('{p}', rng.pick(T.PLACE_WORDS)).replace('{b}', rng.pick(T.BRAND_WORDS)).replace('{s}', surname || '');
+    const name = form.replace('{p}', rng.pick(placeWordsFor(ctx, pr))).replace('{b}', rng.pick(T.BRAND_WORDS)).replace('{s}', surname || '');
     const words = common.fold(name).split(/[^a-z0-9]+/).filter(Boolean);
-    if (words.some(w => deny.has(w)) || ctx.used.practices.has(common.fold(name)) || ctx.scan(name).length) { ctx.stats.practice_redraws++; continue; }
+    if (words.some(w => deny.has(w)) || ctx.used.practices.has(common.fold(name)) || ctx.scan(name).length || misplacedName(ctx, name, pr)) { ctx.stats.practice_redraws++; continue; }
     ctx.used.practices.add(common.fold(name));
     return name;
   }
@@ -711,16 +911,23 @@ function phoneFor(ctx, zip, rng) {
 }
 function streetFor(ctx, loc) {
   const rng = ctx.R('street', loc.id);
+  const campus = T.CAMPUS_STREETS[loc.zip];
   for (let tries = 0; tries < 200; tries++) {
-    const name = rng.pick(T.STREET_NAMES), type = rng.weighted(T.STREET_TYPES);
-    const digits = rng.weighted([[3, 30], [4, 55], [5, 15]]);
-    const num = digits === 3 ? rng.int(100, 999) : digits === 4 ? rng.int(1000, 9999) : rng.int(10000, 12999);
-    const street = num + ' ' + name + ' ' + type;
+    let street;
+    if (campus) {
+      const [name, lo, hi] = rng.pick(campus);
+      street = rng.int(lo, hi) + ' ' + name;
+    } else {
+      const name = rng.pick(T.STREET_NAMES), type = rng.weighted(T.STREET_TYPES);
+      const digits = rng.weighted([[3, 30], [4, 55], [5, 15]]);
+      const num = digits === 3 ? rng.int(100, 999) : digits === 4 ? rng.int(1000, 9999) : rng.int(10000, 12999);
+      street = num + ' ' + name + ' ' + type;
+    }
     const form = rng.weighted(T.SUITE_FORMS);
     const suite = form === null ? null : form.replace('{n}', String(rng.weighted([[rng.int(100, 499), 70], [rng.int(1, 30), 15], [rng.int(500, 1200), 15]])))
       .replace('{l}', rng.pick(['A', 'B', 'C', 'D'])).replace('{f}', String(rng.int(2, 6))).replace('{L}', rng.pick(['A', 'B', 'C', 'D', 'E', 'F']));
     const key = common.fold(street);
-    if (ctx.used.streets.has(key) || ctx.scan(street).length || (suite && ctx.scan(street + ' ' + suite).length)) { ctx.stats.street_redraws++; continue; }
+    if (ctx.used.streets.has(key) || ctx.isCmsStreet(street) || ctx.scan(street).length || (suite && ctx.scan(street + ' ' + suite).length)) { ctx.stats.street_redraws++; continue; }
     ctx.used.streets.add(key);
     return {street, suite};
   }
@@ -856,10 +1063,21 @@ function bioFor(ctx, p) {
     if (p.visit_types.includes('video') && rng.chance(0.55)) parts.push(rng.pick(T.VIDEO_LINES));
     else if (network.acceptingOn(p, TODAY) && rng.chance(0.3)) parts.push(rng.pick(T.NEW_PATIENT_LINES));
     if (rng.chance(0.62)) parts.push(rng.pick(T.PERSONAL));
-    const text = parts.map(s => fill(s, vars, p.gender)).join(' ');
+    // Each sentence under the cap where a few draws allow it (an optional sentence is otherwise left out).
+    const counts = ctx.used.bioSentences;
+    const text = parts.map((t, i) => {
+      const pool = i === 0 ? null : [T.APPROACH, T.PEDS_APPROACH, T.THERAPY_APPROACH, T.EXPERIENCE, T.EXPERIENCE_NEW, T.LANGUAGE_LINES, T.VIDEO_LINES, T.NEW_PATIENT_LINES, T.PERSONAL].find(l => l.includes(t));
+      for (let k = 0; k < 12; k++) {
+        const x = fill(expand(k === 0 || !pool ? t : rng.pick(pool), rng), vars, p.gender);
+        if (underCap(counts, x) || !pool) return x;
+      }
+      return i === 1 ? fill(expand(t, rng), vars, p.gender) : '';
+    }).filter(Boolean).join(' ');
     if (text.split(pr.name).length > 2 || (text.match(/ and /g) || []).length > 4) continue;   // the practice named once; "and" not piled up
     if (ctx.used.bios.has(text) || ctx.scan(text).length) { ctx.stats.bio_redraws++; continue; }
+    if (tries < 40 && !underCap(ctx.used.bioSentences, text)) { ctx.stats.bio_redraws++; continue; }
     ctx.used.bios.add(text);
+    countSentences(ctx.used.bioSentences, text);
     return text;
   }
   throw new Error('Could not write a clean bio for ' + p.id);
@@ -1210,7 +1428,7 @@ function buildAppointments(ctx, data, roles) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Notices: booking confirmations (BACKEND's wording, see src/notices.cjs bookingNotice), reminders 48 h ahead,
+// Notices: booking confirmations (the wording of src/notices.cjs bookingNotice), reminders 48 h ahead,
 // cancellations, practice cancellations, reschedules, fees and review requests. No visit reason, no intake answer.
 const noticesMod = require('../src/notices.cjs');
 const money = cents => '$' + (cents / 100).toFixed(2);
@@ -1350,33 +1568,56 @@ function reviewsFor(ctx, p, count) {
   return out;
 }
 const NOT_A_DOCTOR = {'therapy-counseling': 'therapist', 'physical-therapy': 'therapist'};
+// Stock text stays rare: one finished sentence appears at most SENTENCE_CAP times across the seed's reviews (and,
+// separately, its bios), and a review states each theme of T.REVIEW_THEMES once at most.
+const SENTENCE_CAP = 5;
+const sentencesOf = text => String(text).replace(/\bDr\. /g, 'Dr\u00a7 ').split(/(?<=[.!?])\s+/).map(x => x.replace(/Dr\u00a7/g, 'Dr.').trim()).filter(Boolean);
+const themesOf = sentence => T.REVIEW_THEMES.filter(([, re]) => re.test(sentence)).map(([k]) => k);
+const underCap = (counts, text) => sentencesOf(text).every(x => (counts.get(x) || 0) < SENTENCE_CAP);
+const countSentences = (counts, text) => sentencesOf(text).forEach(x => counts.set(x, (counts.get(x) || 0) + 1));
 function reviewText(ctx, p, overall, wait, rng) {
-  const vars = {doc: docName(p)};
+  const vars = {doc: docName(p)}, counts = ctx.used.sentences;
+  // A patient of a therapist or nurse practitioner does not call them a doctor.
+  const render = t => { const x = fill(expand(t, rng), vars, p.gender); return vars.doc.startsWith('Dr. ') ? x : x.replace(/\bdoctor\b/g, NOT_A_DOCTOR[p.primary] || 'provider'); };
   for (let tries = 0; tries < 40; tries++) {
-    let text;
+    let text = null;
     if (rng.chance(0.06)) text = '';
-    else if (rng.chance(0.14)) text = rng.pick(T.SHORT_REVIEWS[overall]);
-    else {
-      const parts = [expand(rng.pick(T.REVIEW_OPEN[overall]), rng)];
+    else if (rng.chance(0.14)) { const t = render(rng.pick(T.SHORT_REVIEWS[overall])); if (underCap(counts, t)) text = t; }
+    if (text === null) {
+      const parts = [], themes = new Set();
+      // One sentence from a pool: a few draws for one under the cap, on a new theme; none (null) if they all fail.
+      const add = pool => {
+        for (let k = 0; k < 14; k++) {
+          const x = render(rng.pick(pool));
+          if (!x) return true;                     // an empty alternative: nothing to say here
+          const th = themesOf(x);
+          if (parts.includes(x) || th.some(t => themes.has(t)) || !underCap(counts, x)) continue;
+          parts.push(x); th.forEach(t => themes.add(t));
+          return true;
+        }
+        return false;
+      };
+      add(T.REVIEW_OPEN[overall]);
       // Talk therapy and physical therapy have no tests, results or X-rays to explain.
       const talk = p.primary === 'therapy-counseling' || p.primary === 'physical-therapy';
       const fit = b => !talk || !/test|results|X-ray/i.test(b);
       const good = T.REVIEW_BODY.good.filter(fit), mixed = T.REVIEW_BODY.mixed.filter(fit), bad = T.REVIEW_BODY.bad.filter(fit);
       // A three-star review always names something that went less well; one or two stars, something that went wrong.
-      if (overall >= 4) for (const b of rng.sample(good, rng.chance(0.7) ? 1 : 2)) parts.push(expand(b, rng));
-      else if (overall === 3) { parts.push(expand(rng.pick(mixed), rng)); if (rng.chance(0.6)) parts.push(expand(rng.pick(good), rng)); }
-      else { parts.push(expand(rng.pick(bad), rng)); if (rng.chance(0.4)) parts.push(expand(rng.pick(mixed), rng)); }
-      if (overall >= 4 && wait <= 2) parts.push(expand(rng.pick(mixed.slice(0, 2)), rng));
+      let body;
+      if (overall >= 4) { body = add(good); if (rng.chance(0.3)) add(good); }
+      else if (overall === 3) { body = add(mixed); if (rng.chance(0.6)) add(good); }
+      else { body = add(bad); if (rng.chance(0.4)) add(mixed); }
+      if (!body) continue;
+      if (overall >= 4 && wait <= 2) add(mixed.slice(0, 2));
       const spec = T.REVIEW_SPECIALTY[p.primary];
-      if (spec && overall >= 3 && rng.chance(0.55)) parts.push(expand(rng.pick(spec), rng));
-      parts.push(expand(rng.pick(T.REVIEW_CLOSE[overall]), rng));
-      text = parts.filter(Boolean).map(s => fill(s, vars, p.gender)).join(' ');
+      if (spec && overall >= 3 && rng.chance(0.55)) add(spec);
+      add(T.REVIEW_CLOSE[overall]);
+      text = parts.join(' ');
     }
-    // A patient of a therapist or nurse practitioner does not call them a doctor.
-    if (!vars.doc.startsWith('Dr. ')) text = text.replace(/\bdoctor\b/g, NOT_A_DOCTOR[p.primary] || 'provider');
     if (text.length > 40 && ctx.used.reviews.has(text)) continue;
     if (text && ctx.scan(text).length) { ctx.stats.review_redraws++; continue; }
     ctx.used.reviews.add(text);
+    countSentences(counts, text);
     return text;
   }
   return null;
@@ -1385,10 +1626,13 @@ function reviewText(ctx, p, overall, wait, rng) {
 // ---------------------------------------------------------------------------------------------------------------
 // Assembly
 function generate(pkg, raw, scanners) {
-  const ctx = {pkg, raw, R: (...name) => new Rng(...name), scan: scanners.scan,
-    used: {names: new Set(), surnames: new Map(), practices: new Set(), streets: new Set(), phones: new Set(), bios: new Set(), reviews: new Set()},
+  const ctx = {pkg, raw, R: (...name) => new Rng(...name), scan: scanners.scan, isCmsStreet: scanners.isCmsStreet,
+    used: {names: new Set(), surnames: new Map(), practices: new Set(), streets: new Set(), phones: new Set(), bios: new Set(), reviews: new Set(),
+      sentences: new Map(), bioSentences: new Map()},
     stats: {name_redraws: 0, practice_redraws: 0, street_redraws: 0, bio_redraws: 0, review_redraws: 0}};
-  ctx.maps = buildKIndex(raw.rows);
+  ctx.cityOf = cityOfRows(raw.rows);
+  ctx.maps = buildKIndex(raw.rows, ctx.cityOf);
+  ctx.gidx = buildGroupIndex(raw.rows, ctx.cityOf);
   const {carriers, plans, breadth} = carriersAndPlans();
   ctx.plans = plans; ctx.breadth = breadth;
   const cat = buildCatalogue(ctx);
@@ -1401,6 +1645,9 @@ function generate(pkg, raw, scanners) {
   }
   const mandarin = chooseMandarin(ctx, cat);
   const roles = chooseRoles(ctx, cat, mandarin);
+  // The provider-page pediatrician: two locations, listed before 2025 (at least 20 detailed reviews follow).
+  ctx.showcase = providers.filter(p => p.primary === 'pediatrics' && p.locs.length > 1 && !p.mandarin && !p.role && p.listedBasis !== 'cms-release')[0] || mandarin[0];
+  applyPins(ctx, providers, mandarin, roles, ctx.showcase);
   for (const p of providers) {
     const name = drawName(ctx, p, p.mandarin ? 'chinese' : null);
     Object.assign(p, {origin: name.origin, first_name: name.first, last_name: name.last, display_name: name.display});
@@ -1478,7 +1725,9 @@ function generate(pkg, raw, scanners) {
   for (const [role, h] of Object.entries(FORCED_HOURS)) ctx.forcedHours.set(roles[role].id, h);
   for (const p of mandarin) {
     const h = ctx.forcedHours.get(p.id) || {};
-    ctx.forcedHours.set(p.id, {...h, saturday: p.mandarin !== 'M6', ...(p.mandarin === 'M6' ? {saturday: false} : {satBlocks: [['09:00', '12:30']]})});
+    // Saturday mornings, starting half an hour apart in the search example's order (M2, M4, M3, M1).
+    const satStart = {M2: '09:00', M4: '09:30', M3: '10:00', M1: '10:30'}[p.mandarin] || '09:00';
+    ctx.forcedHours.set(p.id, {...h, saturday: p.mandarin !== 'M6', ...(p.mandarin === 'M6' ? {saturday: false} : {satBlocks: [[satStart, '12:30']]})});
   }
   let templates = [];
   for (const p of providers) templates.push(...templatesFor(ctx, p));
@@ -1518,10 +1767,10 @@ function generate(pkg, raw, scanners) {
   }
   exceptions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.provider_id < b.provider_id ? -1 : a.provider_id > b.provider_id ? 1 : 0));
   data.exceptions = exceptions.map((e, i) => ({id: 'exc-' + pad(i + 1, 5), ...e}));
+  tuneExampleOrder(ctx, {...data, appointments: booked.appointments}, mandarin);
   // Reviews: detailed counts, with one pediatrician (two locations) carrying at least 20 for the provider page pair.
   const rRng = ctx.R('review-counts');
-  const showcase = providers.filter(p => p.primary === 'pediatrics' && p.locs.length > 1 && !p.mandarin && p.listedBasis === 'filled')[0] || mandarin[0];
-  ctx.showcase = showcase;
+  const showcase = ctx.showcase;
   let reviews = [];
   for (const p of providers) {
     const recent = daysBetween(p.listed_since, TODAY);
@@ -1557,6 +1806,34 @@ function openSlots(data, providerId) {
   const ix = catalog.build(data), p = ix.providers.get(providerId);
   const ctx = {app_id: 'visitwise', role: 'agent', virtual_now: CLOCK};
   return [...availability.providerSlots(ix, ctx, p, WEEK).values()].flat().filter(s => s.state === 'open');
+}
+// The proposal's search example lists M2, M4, M3 and M1, soonest first: each one's first open slot that Saturday
+// is set no earlier than the one before by its share of slots taken by other patients.
+const EXAMPLE_ARGS = {specialty_id: 'pediatrics', zip: '90034', radius_miles: 5, plan_id: HOUSE_PLAN, language: 'Mandarin',
+  date_from: EXAMPLE_SATURDAY, date_to: EXAMPLE_SATURDAY, sort: 'soonest'};
+const EXAMPLE_ORDER = ['M2', 'M4', 'M3', 'M1'];
+function tuneExampleOrder(ctx, data, mandarin) {
+  const sctx = {app_id: 'visitwise', role: 'agent', virtual_now: CLOCK};
+  const nextOf = id => { const r = searchMod.search(sctx, data, {...EXAMPLE_ARGS, page: 1}).results.find(x => x.provider.id === id); return r ? Date.parse(r.next_open.start) : null; };
+  // Each provider's first open slot depends only on its own share; take, in order, the earliest time after the
+  // previous provider's (the greedy choice that keeps the most room for the next one). The search breaks a tie on
+  // the provider id, so an equal time is enough when the ids are in the same order.
+  let prev = -Infinity, prevId = '';
+  for (const m of EXAMPLE_ORDER) {
+    const p = mandarin.find(x => x.mandarin === m), rec = data.providers.find(r => r.id === p.id);
+    let best = null;
+    for (let f = 20; f <= 55; f++) {
+      rec.fill_rate = f / 100;
+      const t = nextOf(p.id);
+      if (t !== null && (t > prev || (t === prev && p.id > prevId)) && (!best || t < best.t)) best = {t, f};
+    }
+    if (!best) {
+      const r = searchMod.search(sctx, data, {...EXAMPLE_ARGS, page: 1});
+      throw new Error('Cannot order the search example: ' + m + ' ' + p.id + ' (results: ' + r.results.map(x => x.provider.id + '@' + x.next_open?.start).join(', ') + ')');
+    }
+    rec.fill_rate = p.fill_rate = best.f / 100;
+    prev = best.t; prevId = p.id;
+  }
 }
 function tuneSavedProvider(ctx, data, providers) {
   const exclude = new Set([...Object.values(ctx.roles), ...ctx.mandarin].map(p => p.id));
@@ -1759,6 +2036,10 @@ function check(pkg, data, events, extra) {
     date_from: EXAMPLE_SATURDAY, date_to: EXAMPLE_SATURDAY, sort: 'soonest'});
   facts.example_search = example;
   if (example.total !== 4) fail('the proposal search example gives ' + example.total + ' providers, not 4');
+  const wantIds = EXAMPLE_ORDER.map(m => PINNED.task1[m]);
+  if (example.ids.join(',') !== wantIds.join(',')) fail('the proposal search example lists ' + example.ids.join(', ') + ', not ' + wantIds.join(', ') + ' (soonest first)');
+  const m5 = data.providers.find(p => p.id === PINNED.task1.M5);
+  if (!m5 || !m5.accepted_plans.some(a => a.plan_id === HOUSE_PLAN && a.to === '2026-10-15')) fail(PINNED.task1.M5 + ' should have stopped taking ' + HOUSE_PLAN + ' on 2026-10-15');
   const mia = searchCount(data, {specialty_id: 'pediatrics', zip: '90034', radius_miles: 5, patient_id: M, language: 'Mandarin', date_from: EXAMPLE_SATURDAY, date_to: EXAMPLE_SATURDAY});
   facts.mia_search = mia;
   const results = searchCount(data, {specialty_id: 'pediatrics', zip: '90034', plan_id: HOUSE_PLAN});
@@ -1785,21 +2066,66 @@ function check(pkg, data, events, extra) {
   const showcase = data.providers.filter(p => p.primary_specialty_id === 'pediatrics' && p.location_ids.length > 1 && data.reviews.filter(r => r.provider_id === p.id).length >= 20);
   facts.provider_page = showcase.map(p => p.id);
   if (!showcase.length) fail('no pediatrician with two locations and at least 20 detailed reviews');
+  // Text: no finished sentence more than SENTENCE_CAP times across the reviews (or across the bios), no theme twice
+  // in one review, and no "The medical assistant were".
+  const maxRepeat = texts => { const m = new Map(); for (const t of texts) countSentences(m, t); return Math.max(0, ...m.values()); };
+  facts.review_sentence_max_repeat = maxRepeat(data.reviews.map(r => r.text));
+  facts.bio_sentence_max_repeat = maxRepeat(data.providers.map(p => p.bio));
+  if (facts.review_sentence_max_repeat > SENTENCE_CAP) fail('a review sentence appears ' + facts.review_sentence_max_repeat + ' times (cap ' + SENTENCE_CAP + ')');
+  if (facts.bio_sentence_max_repeat > SENTENCE_CAP) fail('a bio sentence appears ' + facts.bio_sentence_max_repeat + ' times (cap ' + SENTENCE_CAP + ')');
+  const twice = data.reviews.filter(r => { const th = sentencesOf(r.text).flatMap(themesOf); return new Set(th).size !== th.length; });
+  if (twice.length) fail(twice.length + ' reviews state one theme twice, e.g. ' + twice[0].id);
+  const grammar = data.reviews.filter(r => /\b(?:nurse|assistant|doctor) were\b/i.test(r.text));
+  if (grammar.length) fail('review grammar ("... were"): ' + grammar[0].id);
+  // Streets: commercial street types; the campus ZIP only on its own street names.
+  const campusRe = zip => new RegExp('^\\d+ (?:' + T.CAMPUS_STREETS[zip].map(([n]) => n).join('|') + ')$');
+  const badStreet = data.locations.filter(l => T.CAMPUS_STREETS[l.zip] ? !campusRe(l.zip).test(l.street) : !new RegExp(' (?:' + T.STREET_TYPES.map(([t]) => t).join('|') + ')$').test(l.street));
+  if (badStreet.length) fail('street form: ' + badStreet[0].id + ' ' + badStreet[0].street);
+  // Practice names name only the neighbourhood or city of their own locations.
+  const locsOf = pr => pr.location_ids.map(id => data.locations.find(l => l.id === id));
+  const misplaced = data.practices.filter(pr => misplacedName({pkg}, pr.name, {locations: locsOf(pr)}));
+  facts.practice_names_misplaced = misplaced.length;
+  if (misplaced.length) fail('practice ' + misplaced[0].id + ' is named after a place where it has no location: ' + misplaced[0].name);
+  // Intake questions read right when a guardian books for a child ("you" is only the person booking).
+  const youQ = data.practices.flatMap(pr => pr.intake_questions).filter(q => q.id !== 'q-contact' && /\byou(?:r)?\b/i.test(q.label));
+  if (youQ.length) fail('intake question addressed to the patient as "you": ' + youQ[0].id);
   // Size.
   const bytes = Buffer.byteLength(JSON.stringify(data));
   facts.bytes = bytes;
   if (bytes >= MAX_BYTES) fail('seed is ' + bytes + ' bytes (cap ' + MAX_BYTES + ')');
   // Checks that need the local raw files: k, rosters and the leak scans.
   if (extra) {
+    // k over the full displayed key, read back from the finished records (what the GUI shows).
     const prById = new Map(extra.ctx.cat.practices.map(pr => [pr.id, pr]));
-    const locZip = new Map(data.locations.map(l => [l.id, l.zip]));
+    const locById = new Map(data.locations.map(l => [l.id, l]));
+    const ctxById = new Map(extra.ctx.cat.providers.map(p => [p.id, p]));
+    const keyOf = p => {
+      const c = ctxById.get(p.id);
+      const locs = [...new Map(p.location_ids.map(id => locById.get(id)).map(l => [l.zip + '|' + l.city, l])).values()];
+      return recordKey(p, locs, prById.get(p.practice_id).size, c.listedBasis === 'cms-release' ? c.firstSeen : null);
+    };
     facts.k_below_min = 0; facts.k_min_seen = Infinity;
     for (const p of data.providers) {
-      const zips = [...new Set(p.location_ids.map(id => locZip.get(id)))];
-      const k = kOfRecord(extra.ctx.maps, p, zips, prById.get(p.practice_id).size);
+      const k = kOfKey(extra.ctx.maps, keyOf(p));
       const synthetic = p.provenance.label === 'synthetic';
       if (synthetic ? k !== 0 : k < K_MIN) { fail('re-identification: ' + p.id + ' matches ' + k + ' clinicians'); facts.k_below_min++; }
       if (!synthetic) facts.k_min_seen = Math.min(facts.k_min_seen, k);
+    }
+    // Roster k: every practice that shows two or more clinicians from one CMS group.
+    facts.roster_k_min = null; facts.rosters_checked = 0;
+    for (const pr of extra.ctx.cat.practices) {
+      const members = data.providers.filter(p => p.practice_id === pr.id && p.provenance.label !== 'synthetic');
+      if (!pr.group || members.length < 2) continue;
+      const k = rosterK(extra.ctx.gidx, members.map(keyOf));
+      facts.rosters_checked++;
+      facts.roster_k_min = facts.roster_k_min === null ? k : Math.min(facts.roster_k_min, k);
+      if (k < K_MIN) fail('roster: practice ' + pr.id + ' (' + members.length + ' providers) matches ' + k + ' real groups');
+    }
+    for (const pr of extra.ctx.cat.practices) {
+      if (!pr.composite) continue;
+      const groups = pr.units.map(u => u.group || 'solo:' + u.clinician);
+      if (new Set(groups).size !== groups.length) fail('composite practice ' + pr.id + ' holds two providers of one CMS group');
+      if (new Set(pr.units.map(u => u.size)).size !== 1) fail('composite practice ' + pr.id + ' mixes size bands');
     }
     for (const pr of extra.ctx.cat.practices) {
       if (!pr.group || Math.max(pr.members, pr.units[0]?.groupSize || 0) < 4) continue;
@@ -1807,6 +2133,9 @@ function check(pkg, data, events, extra) {
       for (const p of pr.providers) for (const zip of new Set(p.locs.map(l => l.zip))) atZip.set(zip, (atZip.get(zip) || 0) + 1);
       for (const [zip, n] of atZip) if (n >= (extra.ctx.selection.rosterAt.get(pr.group + '|' + zip)?.size || 0)) fail('practice ' + pr.id + ' repeats a full real roster at ' + zip);
     }
+    // No location is a CMS address (abbreviations normalised).
+    facts.streets_matching_cms = data.locations.filter(l => extra.isCmsStreet(l.street)).length;
+    if (facts.streets_matching_cms) fail(facts.streets_matching_cms + ' location streets are CMS addresses');
     let hits = 0;
     for (const [name, doc] of extra.files) walkValues(doc, (v, at) => { const h = extra.scan(v); if (h.length) { hits += h.length; if (hits <= 10) fail('leak: ' + name + ' ' + at + ' (' + h.join(',') + ')'); } });
     facts.leak_hits = hits;
@@ -1816,33 +2145,56 @@ function check(pkg, data, events, extra) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Provenance sidecar (read by tools/real-data.cjs; holds no CMS key or identifier).
-const LADDER_NAMES = ['as published', 'primary specialty only', 'ten-year band', 'primary specialty only, ten-year band', 'no band', 'primary specialty only, no band'];
+const K_RULE = 'Every CMS-derived provider\'s full displayed key (the shown specialty set, credential class, gender, shown graduation band, ' +
+  'the ZIP and mailing city of every shown address, the practice-size band, video visits yes or no and, where it is shown, the CMS release ' +
+  'in which the clinician is first listed) matches at least ' + K_MIN + ' Los Angeles County clinicians in the CMS file. Fallbacks, used ' +
+  'only where needed, in order: ' + LADDER_NAMES.slice(1).join('; ') + '; each step first with both shown addresses, then with one. ' +
+  '"Listing date filled" means the listing date is drawn before 2025 instead of from the release. Video status and ZIPs are never changed.';
+const COMPOSITE_RULE = 'Composite practices: providers left alone in their practice by the roster rule, from different CMS groups of one size band (not solo ' +
+  'clinicians), are combined into practices of up to 5 providers, within the size band\'s cap (neighbouring ZIPs first); a composite holds at most one provider ' +
+  'of any CMS group, so it shows no real roster, and each provider keeps its own displayed key.';
+const ROSTER_RULE = 'Roster rule: where a practice shows two or more providers drawn from one CMS group, at least ' + K_MIN + ' real Los Angeles ' +
+  'County groups of the same size band, with an address at every shown ZIP and city, each hold a different clinician matching every ' +
+  'member\'s full displayed key; where that fails, the group\'s providers are split over separate practices.';
 function provenanceDoc(out, raw) {
   const {data, ctx} = out;
   const providers = {};
   for (const p of ctx.cat.providers) {
-    providers[p.id] = p.synthetic ? {label: 'synthetic', reason: 'invented dentist: CMS lists 9 dentists in the slice and only 3 pass k >= ' + K_MIN}
+    providers[p.id] = p.synthetic ? {label: 'synthetic', reason: 'invented dentist: CMS lists 9 dentists in the slice and too few pass k >= ' + K_MIN}
       : {label: 'mixed', k: p.k, fallback: LADDER_NAMES[p.ladder], first_seen_release: p.firstSeen, listed_since_basis: p.listedBasis};
   }
   const practices = {}, locations = {};
-  for (const pr of ctx.cat.practices) practices[pr.id] = {label: pr.synthetic ? 'synthetic' : 'mixed', size_band: pr.size, seeded_providers: pr.providers.length};
-  for (const l of ctx.cat.locations) locations[l.id] = {label: l.synthetic ? 'synthetic' : 'mixed'};
+  const rosterKeys = pr => pr.providers.filter(p => !p.synthetic).map(p => unitKey(p.unit, p.unit.option, ctx.cityOf));
+  for (const pr of ctx.cat.practices) {
+    const n = pr.providers.length;
+    practices[pr.id] = {label: pr.synthetic ? 'synthetic' : 'mixed', size_band: pr.size, seeded_providers: n,
+      ...(pr.group && n > 1 ? {roster_k: rosterK(ctx.gidx, rosterKeys(pr))} : {}),
+      ...(pr.group && ctx.cat.practices.filter(x => x.group === pr.group).length > 1 ? {part_of_split_group: true} : {}),
+      ...(pr.composite ? {composite_of_groups: pr.units.length} : {})};
+  }
+  for (const l of ctx.cat.locations) locations[l.id] = {label: l.synthetic ? 'synthetic' : 'mixed', ...(l.practice.composite ? {composite_practice: true} : {}),
+    ...(T.CAMPUS_STREETS[l.zip] ? {campus_street: true} : {})};
   const sel = ctx.selection.stats;
   return {
     schema: 'visitwise.seed-provenance.v1', seed: 'seeds/seed-1.json', generator: 'tools/generate-seeds.cjs ' + VERSION, prng_seed: PRNG_SEED,
     inputs: {deid_sha256: raw.deidSha, parsed_sha256: out.scanSha},
-    selection: {rule: 'Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest), one provider per CMS clinician, ' +
-      'one CMS group per practice, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band ' +
-      JSON.stringify(PRACTICE_CAP) + ' and, for groups of 4 or more, strictly fewer than the group\'s clinicians at each ZIP (a group of 2 or 3 is kept whole where its other members pass, which puts a few specialties above quota); every provider ' +
-      'matches at least ' + K_MIN + ' Los Angeles County clinicians on its shown fields (fallbacks in order: ' + LADDER_NAMES.slice(1).join('; ') + ').',
+    selection: {rule: 'Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest, spread over ZIPs and groups), one provider per CMS clinician, ' +
+      'at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band ' +
+      JSON.stringify(PRACTICE_CAP) + ' and, for groups of 4 or more, strictly fewer than the group\'s clinicians at each ZIP (a group of 2 or 3 is kept together where its other members pass, which puts a few specialties above quota). ' +
+      K_RULE + ' ' + ROSTER_RULE + ' ' + COMPOSITE_RULE,
     quotas: QUOTA, k_min: K_MIN, units_in_slice: sel.units, eligible_units: sel.eligible, chosen: sel.chosen, eligible_by_specialty: sel.eligible_by_specialty,
+    split_groups: sel.split_groups, one_group_practices_with_several_providers: sel.practices_multi,
+    composite_practices: ctx.cat.practices.filter(pr => pr.composite && pr.units.length > 1).length,
+    practice_sizes: Object.fromEntries([...ctx.cat.practices.reduce((m, pr) => m.set(pr.providers.length, (m.get(pr.providers.length) || 0) + 1), new Map())].sort((a, b) => a[0] - b[0])),
+    k_min_seen: Math.min(...ctx.cat.providers.filter(p => !p.synthetic).map(p => p.k)),
+    roster_k_min: Math.min(...ctx.cat.practices.filter(pr => pr.group && pr.providers.length > 1).map(pr => rosterK(ctx.gidx, rosterKeys(pr)))),
     fallback_by_specialty: Object.fromEntries(Object.entries(sel.ladder_by_specialty).sort().map(([k, v]) => [k, Object.fromEntries(v.map((n, i) => [LADDER_NAMES[i], n]).filter(([, n]) => n))])),
     dentists_added: ctx.cat.providers.filter(p => p.synthetic).map(p => p.id), languages_dropped: ctx.stats.languages_dropped, languages_blocked_by_leak_check: ctx.stats.languages_blocked.map(l => l.toLowerCase()),
     redraws: {names: ctx.stats.name_redraws, practices: ctx.stats.practice_redraws, streets: ctx.stats.street_redraws, bios: ctx.stats.bio_redraws, reviews: ctx.stats.review_redraws}},
     neighborhoods_filled: data.metro.zips.filter(z => !ctx.pkg.zcta.get(z.zip).neighborhood && z.neighborhood).map(z => z.zip),
     practice_size_band_in_seed: Boolean(ctx.pkg.schema.properties.practices.items.properties.size_band),
     roles: Object.fromEntries(Object.entries(ctx.roles).map(([k, p]) => [k, p.id]).sort()),
-    task1: Object.fromEntries(ctx.mandarin.map(p => [p.mandarin, p.id])), provider_page: ctx.showcase.id,
+    task1: Object.fromEntries(ctx.mandarin.map(p => [p.mandarin, p.id])), provider_page: ctx.showcase.id, ids_not_pinned: ctx.stats.pins_skipped,
     cms_counts: cmsCounts(raw, ctx.pkg.slice.id),
     providers, practices, locations
   };
@@ -1850,9 +2202,9 @@ function provenanceDoc(out, raw) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Wording: no seed text (bios, reviews, notices ...) may share a run of 4 or more words with the reference pages.
-// The GUI's evidence/layout/wording-audit.py does the comparison; the captures (<raw dir>/zocdoc, local files only,
+// evidence/layout/wording-audit.py does the comparison; the captures (<raw dir>/zocdoc, local files only,
 // never fetched) stay outside the repository, so without them the check is skipped with a note. Only the seed's own
-// lines are counted here; the GUI's strings are the GUI's check.
+// lines are counted here; the GUI's own strings are checked by the GUI's audit run.
 function wordingCheck(data, events, captures, result) {
   const audit = path.join(APP_DIR, 'evidence', 'layout', 'wording-audit.py');
   if (!fs.existsSync(captures) || !fs.existsSync(audit)) { result.notes.push('reference captures not found: wording check skipped'); return; }
@@ -1895,7 +2247,7 @@ function main() {
     data = out.data; events = out.events;
     const prov = provenanceDoc(out, raw);
     texts = {seed: JSON.stringify(data), events: JSON.stringify(events, null, 2) + '\n', provenance: JSON.stringify(prov, null, 1) + '\n'};
-    result = check(pkg, data, events, {ctx: out.ctx, scan: scanners.scan, files: [['seed', data], ['events', events], ['provenance', prov]]});
+    result = check(pkg, data, events, {ctx: out.ctx, scan: scanners.scan, isCmsStreet: scanners.isCmsStreet, files: [['seed', data], ['events', events], ['provenance', prov]]});
     if (args.check) {
       for (const k of Object.keys(files)) {
         const have = fs.existsSync(files[k]) ? fs.readFileSync(files[k], 'utf8') : null;
@@ -1923,4 +2275,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = {generate, check, loadPackage, loadRaw, loadScanners, buildKIndex, kOf, kOfRecord, credClass, sizeBand, Rng, walkValues, CMS_SOURCE, GEN_SOURCE, K_MIN, LADDER_NAMES};
+module.exports = {generate, check, loadPackage, loadRaw, loadScanners, buildKIndex, kOfKey, recordKey, buildGroupIndex, rosterK, cityOfRows, credClass, sizeBand, Rng, walkValues, CMS_SOURCE, GEN_SOURCE, K_MIN, LADDER_NAMES};

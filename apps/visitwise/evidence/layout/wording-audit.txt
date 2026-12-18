@@ -3,7 +3,7 @@ $ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/vis
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,608 words, provider.mhtml 4,408 words, results.mhtml 2,842 words, specialties.mhtml 573 words, specialty-city.mhtml 9,853 words
-GUI: 22 files, 4544 strings, 328 of them with 4 or more words
+GUI: 22 files, 4657 strings, 368 of them with 4 or more words
 
 rule 1, a shared run of 4 or more words: 0 failing
 
@@ -15,20 +15,22 @@ result: clean
 exit status 0
 
 
-$ python3 apps/visitwise/evidence/layout/rendered-text.py <access URL> rendered.txt <344 pages of seed 1>
-  Seed 1 is the final seeds/seed-1.json (sha256 f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26),
-  on a fresh seed-1 Host (tests/browser/support/host.cjs --seed seed-1), with the round-4 GUI.
+$ python3 apps/visitwise/evidence/layout/rendered-text.py <access URL> rendered.txt <351 pages of seed 1>
+  Seed 1 is seeds/seed-1.json with sha256 f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26 (the seed
+  the layout comparison used), on a fresh Host loaded through the Infra MCP, with this round's GUI.
   The pages: /, /specialties, /specialties/<id> and /search?specialty=<id> for each of the 25 specialties, /doctor/<id>
   for each of the 279 providers, /appointments with its past and saved tabs, the first 6 visits /appointments/<id>,
-  a time held for the audit (/book/hold-0001), and the three unknown-id pages (/doctor/prv-does-not-exist,
-  /book/hold-does-not-exist, /no-such-page). Menus, the filter popups and the plan picker are opened on each page, and
-  aria-label, title and placeholder text is included.
+  a time held for the audit (/book/hold-0001), the three unknown-id pages (/doctor/prv-does-not-exist,
+  /book/hold-does-not-exist, /no-such-page), and seven refused links: an unknown plan, specialty, visit reason and
+  patient on /search, a ZIP outside the county, a 33-day date range, and an unknown plan on /specialties/pediatrics.
+  Menus, the filter popups and the plan picker are opened on each page, and aria-label, title and placeholder text is
+  included.
 $ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui rendered.txt
 
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,608 words, provider.mhtml 4,408 words, results.mhtml 2,842 words, specialties.mhtml 573 words, specialty-city.mhtml 9,853 words
-GUI: 23 files, 12171 strings, 6312 of them with 4 or more words
+GUI: 23 files, 12161 strings, 6230 of them with 4 or more words
 
 rule 1, a shared run of 4 or more words: 0 failing
   address tails (a place name, CA and a ZIP code) set aside as geography: 473 in 473 rendered line(s)
@@ -38,7 +40,4 @@ rule 2, a distinctive reference name or phrase (47 names): 0 failing
 
 result: clean
 
-exit status 0. Both runs are on the round-4 GUI and the final seed. Round 3 removed the GUI strings that SEED's
-audit over its 340 rendered pages found: the star rows' label "N out of 5" (now "Rated N of 5") and the language
-line "Speaks English, Spanish and ..." (now "Languages: English, Spanish"). The two lines of App data that failed
-before (a bio's language line and a review, from DATA's text generator tools/seed-text.cjs) no longer occur.
+exit status 0

@@ -12,10 +12,11 @@ export async function catalog() {
   return {specialties: sp.specialties || [], visit_reasons: sp.visit_reasons || [], carriers: pl.carriers || [], plans: pl.plans || []};
 }
 
+// The star score and how many ratings it averages (review_count: every rating, with or without a written review).
 export function starsLine(r, n, {reviewsHref, cls = ''} = {}) {
-  if (!n) return h('span', {class: 'stars muted ' + cls}, 'No reviews yet');
+  if (!n) return h('span', {class: 'stars muted ' + cls}, 'No ratings yet');
   return h('span', {class: 'stars ' + cls}, icon('star', 'icon-sm'), h('span', {class: 'rating-num'}, rating(r)),
-    h('span', {class: 'dot-sep'}), reviewsHref ? link(reviewsHref, {class: 'ulink'}, count(n, 'review')) : h('span', {}, count(n, 'review')));
+    h('span', {class: 'dot-sep'}), reviewsHref ? link(reviewsHref, {class: 'ulink'}, count(n, 'rating')) : h('span', {}, count(n, 'rating')));
 }
 
 // Five stars drawn for a score (whole and half stars).
@@ -28,7 +29,17 @@ export function starRow(score, cls = 'star-row') {
   return out;
 }
 
-export const providerHref = (id, extra) => '/doctor/' + encodeURIComponent(id) + (extra ? '?' + new URLSearchParams(extra).toString() : '');
+export const providerHref = (id, extra) => {
+  const q = new URLSearchParams(Object.entries(extra || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+  return '/doctor/' + encodeURIComponent(id) + (q ? '?' + q : '');
+};
+
+// "Venice, Los Angeles" for a location's neighborhood and mailing city; the city alone when they are the same.
+export function placeText(loc) {
+  if (!loc) return '';
+  const hood = loc.neighborhood && String(loc.neighborhood).toLowerCase() !== String(loc.city).toLowerCase() ? loc.neighborhood : '';
+  return (hood ? hood + ', ' : '') + loc.city;
+}
 
 export function addressText(loc, {zip = true} = {}) {
   if (!loc) return '';
@@ -42,7 +53,7 @@ export function networkLine(inNetwork, planLabel) {
     h('span', {}, inNetwork ? 'In network' : 'Not in network', h('span', {class: 'dot-sep'}), planLabel));
 }
 
-// Facts about a provider in one grey line, as the reference shows its highlights: our own wording, from the data.
+// Facts about a provider in one gray line, as the reference shows its highlights: our own wording, from the data.
 export function factLine(p, {accepting, status} = {}) {
   const xs = [];
   if (status === 'returning') xs.push('You have seen this practice before');
@@ -110,6 +121,17 @@ export function saveButton(providerId, saved, {variant = 'icon', onChange, name 
     if (onChange) await onChange();
   }));
   return holder;
+}
+
+// A page that cannot be shown as its link asks (a plan, specialty, visit reason or patient Visitwise does not have,
+// a ZIP outside the county, dates the App does not search), saying why, with ways to go on instead of a retry that
+// would ask the same again. `actions`: [label, href or click handler]; the first is the main one.
+export function refusalPage({code, title, line, actions}) {
+  const cls = i => 'btn ' + (i ? 'btn-outline' : 'btn-primary');
+  return {title, frame: 'app', route: 'refused', node: h('div', {class: 'page-plain', dataset: {code}},
+    h('h1', {class: 'page-title'}, title), h('p', {class: 'page-desc'}, line),
+    h('div', {class: 'btn-row'}, actions.map(([label, to], i) => typeof to === 'function'
+      ? h('button', {type: 'button', class: cls(i), onclick: to}, label) : link(to, {class: cls(i)}, label))))};
 }
 
 export const reasonsFor = (cat, specialtyId) => cat.visit_reasons.filter(r => !specialtyId || (r.specialty_ids || []).includes(specialtyId));

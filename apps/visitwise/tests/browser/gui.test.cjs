@@ -214,7 +214,8 @@ async function answerIntake(p, questions, {skipRequired = false, text = 'None'} 
 const textOnly = qs => qs.filter(q => q.kind === 'text');
 // The hold as the App keeps it (visitwise.holds.get): status active, expired, released or booked, and its appointment.
 const holdOf = async holdId => (await ok('holds.get', {hold_id: holdId})).hold;
-const holdText = h => 'holds.get ' + h.hold_id + ': ' + h.status + (h.appointment_id ? ' (' + h.appointment_id + ')' : '');
+const holdText = h => 'holds.get ' + h.hold_id + ': ' + h.status + (h.appointment_id ? ' (' + h.appointment_id + ')' : '') +
+  (h.slot_unavailable_reason ? ', slot_unavailable_reason ' + h.slot_unavailable_reason : '');
 const bookedOn = async slotId => (await ok('appointments.list', {when: 'upcoming'})).appointments.filter(a => a.slot_id === slotId && a.status === 'booked');
 
 // Console errors since a mark of allErrors(): none may appear in a sequence (expected denials are allowed by pattern).
@@ -388,6 +389,110 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
       readback: 'search page 2 (Agent): ' + back.results.map(x => x.provider.id).join(', ')});
   }
   t.diagnostic('search on ' + host.seed + ': ' + r.total + ' providers');
+
+  // The approved example (the proposal and the evidence index): pediatrics near the home ZIP within 5 miles, CobaltCare
+  // PPO Silver as a patient's plan on file, Mandarin, only Saturday 2026-11-21: four providers, soonest first. Built by
+  // clicks, one filter per step, and compared with a separate Agent search with the example's own arguments.
+  const EX = {plan: 'cobaltcare-ppo-silver', radius: 5, lang: 'Mandarin', day: '2026-11-21'};
+  assert.equal(weekday(EX.day), 6, 'the example day is a Saturday');
+  const idsOf = res => res.results.map(x => x.provider.id);
+  const onPlan = H.patients.filter(p => (coverageOn(p, TODAY) || {}).plan_id === EX.plan);
+  const exPatient = onPlan.find(p => p.is_dependent) || onPlan[0];
+  assert.ok(exPatient, 'a patient of the household has ' + EX.plan + ' on file');
+  m = mark(page);
+  await visit(page, host.url, '/');
+  const care2 = page.getByRole('main').getByRole('textbox', {name: 'What care you need'});
+  await care2.click();
+  await care2.fill('Pediatric');
+  await act(page, page.getByRole('main').getByRole('option', {name: /^Pediatrician/}));
+  await page.getByRole('main').getByRole('textbox', {name: 'ZIP code'}).fill(H.home_zip);
+  await act(page, page.getByRole('main').getByRole('button', {name: 'Insurance plan'}));
+  const picker2 = page.getByRole('dialog', {name: 'Choose your insurance'});
+  await picker2.waitFor();
+  await act(page, picker2.getByRole('button', {name: new RegExp('^' + esc(exPatient.first_name) + '\\b')}));
+  await act(page, page.getByRole('main').getByRole('button', {name: 'Search', exact: true}));
+  url = new URL(page.url());
+  assert.deepEqual([url.searchParams.get('specialty'), url.searchParams.get('zip'), url.searchParams.get('plan'), url.searchParams.get('patient')],
+    ['pediatrics', H.home_zip, EX.plan, exPatient.id]);
+  c = lastCall(page, m, 'search');
+  assert.equal(c.args.plan_id, EX.plan);
+  await checkListAndMap(c.result);
+  await seq.step(page, 'example-plan', 'Approved example, step 1 of 4: from the home page, Pediatrician, ZIP ' + H.home_zip + ', Insurance → ' + exPatient.first_name +
+    '’s plan on file (' + EX.plan + '), Search: ' + c.result.total + ' in-network providers', {since: m});
+
+  const beforeRadius = c.result.total;
+  m = mark(page);
+  await act(page, page.getByRole('button', {name: 'Distance', exact: true}));
+  await act(page, page.getByRole('radio', {name: 'Within ' + EX.radius + ' miles', exact: true}));
+  assert.equal(new URL(page.url()).searchParams.get('radius'), String(EX.radius));
+  c = lastCall(page, m, 'search');
+  assert.equal(c.args.radius_miles, EX.radius);
+  assert.ok(c.result.results.every(x => x.distance_miles <= EX.radius), 'every row is within ' + EX.radius + ' miles');
+  await checkListAndMap(c.result);
+  await seq.step(page, 'example-distance', 'Approved example, step 2 of 4: Distance → Within ' + EX.radius + ' miles: ' + c.result.total + ' providers (' + beforeRadius +
+    ' before), the farthest ' + Math.max(...c.result.results.map(x => x.distance_miles)) + ' mi', {since: m});
+
+  m = mark(page);
+  await act(page, page.getByRole('button', {name: /^More filters/}));
+  await page.getByRole('combobox', {name: 'Language'}).selectOption(EX.lang);
+  await act(page, page.getByRole('button', {name: 'Show results'}));
+  c = lastCall(page, m, 'search');
+  assert.equal(c.args.language, EX.lang);
+  assert.ok(c.result.results.every(x => speaks(x.provider, EX.lang)));
+  await checkListAndMap(c.result);
+  await seq.step(page, 'example-language', 'Approved example, step 3 of 4: More filters → Language: ' + EX.lang + ', Show results: ' + c.result.total + ' providers', {since: m});
+
+  m = mark(page);
+  await act(page, page.getByRole('button', {name: /^Dates$/}));
+  await page.getByLabel('First day').fill(EX.day);
+  await page.getByLabel('Only this day').check();
+  await act(page, page.getByRole('button', {name: 'Apply'}));
+  c = lastCall(page, m, 'search');
+  const exGui = c.result;
+  assert.deepEqual([c.args.date_from, c.args.date_to, c.args.radius_miles, c.args.plan_id, c.args.language], [EX.day, EX.day, EX.radius, EX.plan, EX.lang], 'the page searches with every filter of the example');
+  const exArgs = {specialty_id: 'pediatrics', zip: H.home_zip, radius_miles: EX.radius, plan_id: EX.plan, language: EX.lang, date_from: EX.day, date_to: EX.day, sort: 'soonest'};
+  const exAgent = await ok('search', exArgs);
+  const exAgentPage = await ok('search', c.args);
+  assert.deepEqual(idsOf(exGui), idsOf(exAgent), 'the page lists exactly the providers of the example’s own search');
+  assert.deepEqual(idsOf(exAgentPage), idsOf(exGui), 'the page’s arguments give the same providers on a separate connection');
+  if (host.seed === 'seed-1') assert.deepEqual(idsOf(exGui), ['prv-0100', 'prv-0236', 'prv-0037', 'prv-0234'], 'the approved example on seed 1');
+  const starts = exGui.results.map(x => x.next_open.start);
+  assert.deepEqual(starts, [...starts].sort((a, b) => Date.parse(a) - Date.parse(b)), 'soonest first');
+  assert.ok(exGui.results.every(x => x.in_network && localDateOf(x.next_open.start) === EX.day));
+  await checkListAndMap(exGui);
+  assert.equal((await pinsOf(page)).length, exGui.total, 'one pin per provider');
+  assert.equal(await page.getByRole('heading', {level: 1}).innerText(), exGui.total + ' in-network provider' + (exGui.total === 1 ? '' : 's'));
+  const exText = res => res.results.map(x => x.provider.id + ' ' + timeText(x.next_open.start)).join(', ');
+  await seq.step(page, 'example-saturday', 'Approved example, step 4 of 4: Dates → first day ' + EX.day + ' (a Saturday), Only this day, Apply: ' + exGui.total +
+    ' providers, soonest first, and ' + exGui.total + ' numbered pins', {since: m,
+    readback: 'search (Agent) with the example’s arguments ' + JSON.stringify(exArgs) + ': ' + exAgent.total + ' = ' + exText(exAgent) + '; with the page’s own arguments: the same ' + exAgentPage.total});
+
+  // The approved error case beside it: the provider who stopped taking the plan last month is not listed. Found by
+  // query: the same search without the plan lists one more provider, whose contract for the plan ended last month.
+  const noPlan = {...exArgs};
+  delete noPlan.plan_id;
+  const wider = await ok('search', noPlan);
+  const extra = [];
+  for (const x of wider.results.filter(y => !idsOf(exAgent).includes(y.provider.id))) {
+    const g = await ok('providers.get', {provider_id: x.provider.id});
+    const ap = g.accepted_plans.filter(a => a.plan_id === EX.plan);
+    if (ap.length && ap.every(a => a.to && a.to <= TODAY)) extra.push({x, g, ap});
+  }
+  assert.equal(extra.length, 1, 'one provider of the example’s search stopped taking the plan');
+  const gone = extra[0], endedOn = gone.ap.map(a => a.to).sort().pop();
+  const lastMonth = new Date(Date.UTC(Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  assert.equal(endedOn.slice(0, 7), lastMonth, 'the contract ended last month');
+  if (host.seed === 'seed-1') assert.equal(gone.x.provider.id, 'prv-0034', 'the approved error case on seed 1');
+  assert.ok(!(await rowNames(page)).includes(gone.x.provider.display_name), gone.x.provider.display_name + ' is not a row of the example');
+  m = mark(page);
+  await visit(page, host.url, '/doctor/' + encodeURIComponent(gone.x.provider.id) + '?patient=' + encodeURIComponent(exPatient.id) + '&plan=' + encodeURIComponent(EX.plan));
+  const verdict = page.getByText(/^Not in network for this plan\./);
+  await verdict.scrollIntoViewIfNeeded();
+  assert.equal(await verdict.count(), 1, 'the profile’s plan check says the plan is not taken');
+  await seq.step(page, 'example-absent', gone.x.provider.display_name + ' (' + gone.x.provider.id + ') is not among the ' + exGui.total + ': the profile, opened by its address with ' +
+    exPatient.first_name + '’s plan, says “' + (await verdict.innerText()).trim() + '”', {since: m, all: true,
+    readback: 'providers.get ' + gone.x.provider.id + ': ' + EX.plan + ' accepted ' + gone.ap.map(a => a.from + ' to ' + a.to).join(', ') + '; the example’s search without the plan (Agent): ' +
+      wider.total + ' = ' + exText(wider)});
   noNewErrors(e0);
   seq.write();
 });
@@ -459,12 +564,14 @@ test('profile and availability: the profile sheet over the results, locations, p
   };
   m = mark(page);
   await bookCard(page).scrollIntoViewIfNeeded();
-  let locId = prov.locations[0].id;
+  // The office the page shows: the one the result row links to (its next open time), else the first.
+  let locId = lastCall(page, 0, 'providers.availability').args.location_id || prov.locations[0].id;
+  const shownLoc = prov.locations.find(l => l.id === locId) || prov.locations[0];
   let days = await checkGrid(locId, TODAY);
-  await seq.step(page, 'availability', 'The booking card: two weeks of day cells for ' + prov.locations[0].street + ', each with its count of open times', {since: m,
+  await seq.step(page, 'availability', 'The booking card: two weeks of day cells for ' + shownLoc.street + ', each with its count of open times', {since: m,
     readback: 'providers.availability ' + locId + ' ' + TODAY + '..' + addDays(TODAY, 13) + ' open per day: ' + days.map(d => d.open.length).join(' ')});
   if (prov.locations.length > 1) {
-    const other = prov.locations[1];
+    const other = prov.locations.find(l => l.id !== locId);
     m = mark(page);
     await act(page, bookCard(page).getByRole('button', {name: new RegExp('^' + esc(prov.practice.name))}));
     await act(page, bookCard(page).getByRole('option', {name: new RegExp(esc(other.street))}));
@@ -499,6 +606,54 @@ test('profile and availability: the profile sheet over the results, locations, p
   await act(page, page.getByRole('dialog', {name}).getByRole('link', {name: 'Back to results'}));
   assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, searchPath);
   await seq.step(page, 'back', 'Earlier dates, then Back to results: the same search', {since: m});
+
+  // A hold made 12 minutes earlier reads open again: hold a time by clicks, Infra moves the clock 12 minutes (a hold
+  // lasts 10), and the profile offers the time again on its next read.
+  const kid = mia(), kidCov = coverageOn(kid, TODAY), loc0 = locId;
+  const free = await pickSlot(pick.provider.id, loc0, {after: 1, min: 2});
+  assert.ok(free, 'an open time to hold');
+  const takesPlan = !!kidCov && prov.accepted_plans.some(a => a.plan_id === kidCov.plan_id && a.from <= free.date && (!a.to || free.date < a.to));
+  const slotTime = timeText(free.slot.start), norm = s => s.replace(/\s/g, ' ');
+  m = mark(page);
+  const hold = await holdOnProfile(page, {provider: pick.provider.id, location: loc0, patient: kid, plan: takesPlan ? kidCov.plan_id : null, selfPay: !takesPlan, slot: free.slot});
+  assert.equal(await slotState(hold.slot_id), 'held');
+  await seq.step(page, 'hold-made', 'Hold ' + slotTime + ' on ' + free.date + ' for ' + kid.first_name + ' from the profile: the booking page opens, and the time is held until ' +
+    timeText(hold.expires_at) + ' (simulated time)', {since: m,
+    readback: holdText(await holdOf(hold.hold_id)) + ', expires_at ' + hold.expires_at + '; providers.availability: ' + hold.slot_id + ' reads held'});
+  const dayTimes = async () => {
+    if (new URL(page.url()).searchParams.get('day') !== free.date) await act(page, dayCell(bookCard(page), free.date));
+    const label = await dayCell(bookCard(page), free.date).getAttribute('aria-label');
+    const times = (await bookCard(page).getByRole('button', {name: /^\d{1,2}:\d{2}\s[AP]M$/}).allInnerTexts()).map(norm);
+    return {label, times};
+  };
+  const openIn = label => Number((/(\d+) open slot/.exec(label || '') || [])[1] || 0);
+  m = mark(page);
+  await act(page, page.getByRole('link', {name: 'Back to the profile'}).first());
+  assert.equal(new URL(page.url()).pathname, '/doctor/' + pick.provider.id);
+  const whileHeld = await dayTimes();
+  assert.ok(!whileHeld.times.includes(norm(slotTime)), 'a held time is not offered');
+  await bookCard(page).scrollIntoViewIfNeeded();
+  await seq.step(page, 'hold-not-offered', 'Back to the profile: ' + free.date + ' reads “' + whileHeld.label + '”, and ' + slotTime + ' is not offered while it is held', {since: m,
+    readback: 'providers.availability ' + free.date + ': ' + hold.slot_id + ' reads ' + (await slotState(hold.slot_id))});
+
+  const moved = await host.advanceMinutes(12);
+  assert.equal(moved.receipt.status, 'committed', JSON.stringify(moved.receipt).slice(0, 300));
+  const endedHold = await holdOf(hold.hold_id);
+  assert.equal(endedHold.status, 'expired', 'the hold ended 2 minutes ago');
+  assert.equal(await slotState(hold.slot_id), 'open', 'a hold made 12 minutes earlier reads open again');
+  seq.note('Infra advances the virtual clock 12 minutes, past the hold’s end at ' + timeText(hold.expires_at), {name: 'env.advance_time', args: JSON.stringify({virtual_now: moved.to}),
+    record: 'clock ' + moved.from + ' → ' + moved.to, receipt: moved.receipt.status + ', version ' + vtext(moved.receipt.version),
+    readback: holdText(endedHold) + '; providers.availability: ' + hold.slot_id + ' reads open'});
+
+  m = mark(page);
+  await page.reload();
+  await idle(page);
+  const afterReload = await dayTimes();
+  assert.ok(afterReload.times.includes(norm(slotTime)), 'the time is offered again');
+  assert.equal(openIn(afterReload.label), openIn(whileHeld.label) + 1, 'the day has its time back');
+  await bookCard(page).scrollIntoViewIfNeeded();
+  await seq.step(page, 'open-again', 'Reload 12 minutes after the hold was made: ' + free.date + ' reads “' + afterReload.label + '”, and ' + slotTime + ' is offered again', {since: m,
+    readback: holdText(await holdOf(hold.hold_id)) + '; providers.availability ' + free.date + ': ' + hold.slot_id + ' reads ' + (await slotState(hold.slot_id))});
   noNewErrors(e0);
   seq.write();
 });
@@ -674,6 +829,7 @@ test('slot taken: hold, Infra closes the slot, Book is stale, Reload shows the s
   assert.equal(await slotState(hold.slot_id), 'not listed', 'the closed slot leaves availability');
   const kept = await holdOf(hold.hold_id);
   assert.equal(kept.status, 'active', 'the hold stays on record until it expires; booking it is slot_unavailable');
+  assert.equal(kept.slot_unavailable_reason, 'taken', 'the hold says why its time can no longer be booked');
   seq.note('Infra applies visitwise.slot.closed (taken) for the held slot at ' + event.at, {name: 'env.apply_event', args: JSON.stringify(event.payload),
     record: 'event ' + event.event_id, receipt: applied.status + ', version ' + vtext(applied.version), readback: 'providers.availability ' + s.date + ': the held time is no longer listed; ' + holdText(kept)});
 
@@ -685,6 +841,7 @@ test('slot taken: hold, Infra closes the slot, Book is stale, Reload shows the s
   // The App's own answer for this booking, sent through the page's bridge: slot_unavailable with its alternatives.
   const real = await viaBridge(page, 'appointments.book', plainArgs(first.args));
   assert.equal(real.reply.status, 'slot_unavailable', JSON.stringify(real.reply));
+  assert.match(real.reply.message, /\bReason: taken\./, 'the reply carries the reason code');
   const alts = alternativesIn(real.reply.message);
   assert.equal(alts.length, 3, 'three alternatives: ' + real.reply.message);
   const offered = await bar.getByRole('button').evaluateAll(els => els.map(e => ({slot: e.dataset.slot || '', text: e.innerText.trim()})).filter(b => b.slot));
@@ -695,7 +852,7 @@ test('slot taken: hold, Infra closes the slot, Book is stale, Reload shows the s
   await bar.scrollIntoViewIfNeeded();
   await seq.step(page, 'taken', 'Reload and review: the page says the time was taken and offers the next three open times; the App’s own reply to this booking ' +
     '(sent by the test through the page’s bridge) is slot_unavailable with the same three alternatives', {since, all: true,
-    readback: 'alternatives in the App’s reply: ' + alts.join(', ') + '; appointments.list: nothing booked on ' + hold.slot_id});
+    readback: 'the App’s reply: Reason: taken; alternatives ' + alts.join(', ') + '; appointments.list: nothing booked on ' + hold.slot_id});
 
   m = mark(page);
   await act(page, bar.getByRole('button', {name: slotText(alts[0]), exact: true}));
@@ -1295,6 +1452,88 @@ test('error codes: each booking error has its own message; the App’s real repl
     '(hold-expired), `out_of_network` (out-of-network-self-pay), `stale_version` (stale-two-tabs) and `duplicate` (duplicate-retry). Rows whose receipt reads ' +
     '“response injected by the test” only check how the page words each code: ' + Object.keys(shown).map(cd => '`' + cd + '`').join(', ') + '.');
   noNewErrors(e0);
+});
+
+// (m) search and availability refusals: the ones a page can meet (an address with an unknown plan, a range over 14
+// days or an unknown clinician), shown with the App's reply; the availability refusals no page sends, read through MCP.
+test('refusals: an unknown plan and a range over 14 days in the address, an unknown clinician; the availability refusals no page sends, through MCP', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const seq = new Sequence('refusals', 'Search and availability refusals: what the page shows and the App’s reply; nothing is written');
+  const version = async () => (await host.snapshot()).version;
+  // The page's words, one line per block: "This page could not be loaded / … / Try again / Home".
+  const shown = async () => (await page.getByRole('main').innerText()).split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' / ').slice(0, 260);
+  const refusal = r => r.status + ': “' + r.message + '”, applied ' + r.applied;
+  const zip = H.home_zip, to15 = addDays(TODAY, 14);
+
+  // 1. search: a plan id no plan has, from an address (an old link, a typed URL).
+  let v0 = await version();
+  let m = mark(page);
+  await visit(page, host.url, '/search?specialty=pediatrics&zip=' + zip + '&plan=no-such-plan');
+  let c = lastCall(page, m, 'search');
+  assert.deepEqual([c.args.plan_id, c.result.status], ['no-such-plan', 'not_found'], JSON.stringify(c.result).slice(0, 300));
+  assert.equal(await page.getByRole('region', {name: 'Providers'}).getByRole('article').count(), 0, 'no result rows');
+  assert.equal(await page.getByRole('heading', {level: 1}).count(), 1);
+  let agent = await call('search', {specialty_id: 'pediatrics', zip, plan_id: 'no-such-plan'});
+  assert.deepEqual([agent.status, agent.applied], ['not_found', false]);
+  assert.equal(vtext(await version()), vtext(v0), 'nothing written');
+  await seq.step(page, 'unknown-plan', 'Direct visit to /search?specialty=pediatrics&zip=' + zip + '&plan=no-such-plan (no plan has that id): the page shows “' + await shown() + '”', {since: m, all: true,
+    readback: 'search (Agent) {plan_id: "no-such-plan"}: ' + refusal(agent) + '; run version still ' + vtext(v0)});
+
+  // 2. search: a range of 15 days, from an address.
+  v0 = await version();
+  m = mark(page);
+  await visit(page, host.url, '/search?specialty=pediatrics&zip=' + zip + '&from=' + TODAY + '&to=' + to15);
+  c = lastCall(page, m, 'search');
+  assert.deepEqual([c.args.date_from, c.args.date_to, c.result.status], [TODAY, to15, 'invalid_date_range'], JSON.stringify(c.result).slice(0, 300));
+  assert.equal(await page.getByRole('region', {name: 'Providers'}).getByRole('article').count(), 0, 'no result rows');
+  agent = await call('search', {specialty_id: 'pediatrics', zip, date_from: TODAY, date_to: to15});
+  assert.deepEqual([agent.status, agent.applied], ['invalid_date_range', false]);
+  const fourteen = await ok('search', {specialty_id: 'pediatrics', zip, date_from: TODAY, date_to: addDays(TODAY, 13)});
+  assert.equal(vtext(await version()), vtext(v0), 'nothing written');
+  await seq.step(page, 'search-15-days', 'Direct visit to a results address from ' + TODAY + ' to ' + to15 + ' (15 days): the page shows “' + await shown() + '”', {since: m, all: true,
+    readback: 'search (Agent) ' + TODAY + '..' + to15 + ': ' + refusal(agent) + '; ' + TODAY + '..' + addDays(TODAY, 13) + ' (14 days): ok, ' + fourteen.total + ' providers; run version still ' + vtext(v0)});
+
+  // 3. an unknown clinician: the page reads providers.get (not_found) and asks for no availability; the App's own
+  // providers.availability refusal for that id is read through MCP.
+  v0 = await version();
+  m = mark(page);
+  await visit(page, host.url, '/doctor/prv-does-not-exist');
+  c = lastCall(page, m, 'providers.get');
+  assert.equal(c.result.status, 'not_found');
+  assert.equal(callsSince(page, m).filter(x => x.name === 'visitwise.providers.availability').length, 0, 'the page asks for no availability of an unknown clinician');
+  assert.match(await page.getByRole('heading', {level: 1}).innerText(), /couldn.t find/i);
+  agent = await call('providers.availability', {provider_id: 'prv-does-not-exist'});
+  assert.deepEqual([agent.status, agent.applied], ['not_found', false]);
+  assert.equal(vtext(await version()), vtext(v0), 'nothing written');
+  await seq.step(page, 'unknown-provider', 'Direct visit to /doctor/prv-does-not-exist: the page shows “' + await shown() + '” and asks for no availability', {since: m, all: true,
+    readback: 'providers.availability (Agent) {provider_id: "prv-does-not-exist"}: ' + refusal(agent) + '; run version still ' + vtext(v0)});
+
+  // 4. availability over 15 days: the profile always asks for 14, even when its address says more, so only MCP can
+  // send the longer range.
+  const someone = (await ok('search', {specialty_id: 'pediatrics', zip})).results[0];
+  v0 = await version();
+  m = mark(page);
+  await visit(page, host.url, '/doctor/' + encodeURIComponent(someone.provider.id) + '?from=' + TODAY + '&to=' + to15);
+  c = lastCall(page, m, 'providers.availability');
+  assert.deepEqual([c.args.date_from, c.args.date_to, c.result.status], [TODAY, addDays(TODAY, 13), 'ok'], 'the profile asks for 14 days');
+  await bookCard(page).scrollIntoViewIfNeeded();
+  await seq.step(page, 'availability-14-days', 'Direct visit to ' + someone.provider.display_name + '’s profile with from=' + TODAY + '&to=' + to15 + ' in the address: the page asks for ' +
+    TODAY + '..' + addDays(TODAY, 13) + ' (14 days) and shows the two weeks', {since: m});
+  agent = await call('providers.availability', {provider_id: someone.provider.id, location_id: someone.location.id, date_from: TODAY, date_to: to15});
+  assert.deepEqual([agent.status, agent.applied], ['invalid_date_range', false]);
+  assert.equal(vtext(await version()), vtext(v0), 'nothing written');
+  seq.note('MCP only (no page sends it): the Agent asks for ' + someone.provider.id + '’s availability over 15 days', {name: 'visitwise.providers.availability',
+    args: JSON.stringify({provider_id: someone.provider.id, location_id: someone.location.id, date_from: TODAY, date_to: to15}), receipt: refusal(agent),
+    readback: 'run version still ' + vtext(v0)});
+
+  noNewErrors(e0);
+  seq.write('Covered elsewhere as well. The provider who stopped taking the plan last month is shown in the search sequence (row “example-absent”). ' +
+    '**MCP and business tests only**: `providers.availability` answering `not_found` or `invalid_date_range`, because no page sends those requests ' +
+    '(rows 3 to 5 show why; the Agent replies are in their readback). Business tests: `apps/visitwise/tests/workflows/availability.cjs`, test ' +
+    '“availability: not_found and invalid_date_range write nothing”; `apps/visitwise/tests/workflows/search.cjs`, tests “search: a provider who stopped taking the plan last month ' +
+    'is absent; unknown ids are not_found” and “search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed”. Both files run with ' +
+    '`npm test` (`tests/business.test.cjs`).');
 });
 
 // (l) saved providers

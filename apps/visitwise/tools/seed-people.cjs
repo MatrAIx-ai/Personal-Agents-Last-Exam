@@ -217,7 +217,7 @@ const ORIGIN_LANGUAGES = {
   filipino: [['Tagalog', 0.62]],
   vietnamese: [['Vietnamese', 0.78]],
   japanese: [['Japanese', 0.45]],
-  // The armenian language name is left out: the leak check reads it as a rare real surname (asked DATA to exempt it).
+  // The armenian language name is left out: the leak check reads it as a rare real surname (an exemption in tools/leak-check.cjs was asked for).
   armenian: [['Russian', 0.15]],
   russian: [['Russian', 0.85], ['Ukrainian', 0.1]],
   black: [['Spanish', 0.08], ['French', 0.03]],
@@ -237,7 +237,7 @@ function femaleSurname(origin, last) {
   return last;
 }
 
-// Household names are fixed by fixtures/binding.json (BACKEND): the Lin family.
+// Household names are fixed by fixtures/binding.json: the Lin family.
 // Well-known people's names (actors, athletes, public figures) that an invented provider name must not equal. Kept
 // as FNV-1a 32-bit hashes of the lowercased "first last" (common.cjs fnv1a32): several are also real clinicians'
 // names, and this file must pass tools/leak-check.cjs like every committed file.

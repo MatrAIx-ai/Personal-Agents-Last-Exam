@@ -122,7 +122,7 @@ a.ulink { color: var(--ink); text-decoration: underline; text-underline-offset: 
 .input, .select {
   width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #aeb9bd; border-radius: 6px; background: #fff; font-size: 16px;
 }
-.select { appearance: none; padding-right: 40px; background: #fff url("/icons/chevron-down.svg") no-repeat right 14px center / 16px; cursor: pointer; }
+.select { appearance: none; padding-right: 40px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; background: #fff url("/icons/chevron-down.svg") no-repeat right 14px center / 16px; cursor: pointer; }
 .input:focus, .select:focus { outline: none; border-color: var(--teal-600); box-shadow: 0 0 0 3px var(--teal-100); }
 .input.is-invalid, .select.is-invalid { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-bg); }
 .field-error { font-size: 13.5px; color: var(--red); font-weight: 600; }
@@ -241,6 +241,8 @@ span.menu-item.is-later { opacity: .55; }
 .sb-input::placeholder { color: #7a868b; }
 .sb-plan-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0 0; border: 0; background: transparent; text-align: left; font-size: 16px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-plan-btn.is-empty { color: #7a868b; }
+.sb-plan-btn .icon { flex: none; }
+.sb-plan-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 150px; padding: 0 22px; border: 0; border-radius: 5px;
   background: var(--teal-700); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; }
 .sb-go:hover { background: var(--teal-800); }
@@ -406,6 +408,8 @@ button.day-cell, a.day-cell { cursor: pointer; }
 .map-place { fill: #3e4a4f; stroke: #ffffff; stroke-width: 3px; paint-order: stroke; font-weight: 600; pointer-events: none; }
 .map-place.rank-1 { fill: #22302f; font-weight: 700; }
 .map-place.is-minor { display: none; }
+.map-labels .is-culled { visibility: hidden; }
+.map.is-fitting .map-svg { visibility: hidden; }
 .shield { pointer-events: none; }
 .pin { cursor: pointer; outline: none; }
 .pin-shape { fill: var(--teal-700); stroke: #ffffff; stroke-width: 2; }
@@ -420,7 +424,7 @@ button.day-cell, a.day-cell { cursor: pointer; }
 .map-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 44px; height: 44px; border: 0; background: #fff; cursor: pointer; border-radius: 6px; }
 .map-zoom .map-btn + .map-btn { border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; }
 .map-btn:hover { background: var(--bg-soft); }
-.map-recentre { position: absolute; top: 16px; left: 16px; width: auto; padding: 0 16px; box-shadow: var(--shadow); font-size: 15px; font-weight: 500; }
+.map-recenter { position: absolute; top: 16px; left: 16px; width: auto; padding: 0 16px; box-shadow: var(--shadow); font-size: 15px; font-weight: 500; }
 .map-credit { position: absolute; right: 8px; bottom: 6px; padding: 2px 6px; border-radius: 3px; background: rgba(255, 255, 255, .8); font-size: 11px; color: var(--ink-2); }
 .map-note { position: absolute; left: 16px; bottom: 16px; padding: 6px 10px; border-radius: 6px; background: rgba(255, 255, 255, .92); font-size: 13px; color: var(--ink-2); }
 .pager { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 32px 24px; }
@@ -464,6 +468,7 @@ html.has-sheet .app-header, html.has-sheet .site-header, html.has-sheet .site-fo
 .rating-panel { display: grid; grid-template-columns: 122px 1fr; gap: 24px; margin-top: 26px; padding: 24px 20px; border-radius: 4px; background: rgba(13, 76, 82, .06); }
 .rating-big { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-right: 20px; border-right: 1px solid rgba(13, 76, 82, .18); }
 .rating-score { font-size: 44px; font-weight: 400; line-height: 1.1; }
+.rating-count { margin-top: 4px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
 .rating-panel .quote { font-size: 16px; line-height: 1.6; }
 .quote-by { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 13.5px; color: var(--muted); }
 .tabs { display: flex; gap: 30px; margin-top: 34px; border-bottom: 1px solid var(--line); }

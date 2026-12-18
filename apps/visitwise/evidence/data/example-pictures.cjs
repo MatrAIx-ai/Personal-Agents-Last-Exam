@@ -12,7 +12,7 @@
 // chose, and, by their row, group and location keys, the rows of cms/parsed.jsonl. It writes two files to <work>:
 //   <id>.html  the CMS side. It holds only the facts Visitwise keeps (specialty, credential, gender, graduation band,
 //              telehealth, state, ZIP and city, group size as a band). Each identifying field (name, NPI, PAC and
-//              enrollment IDs, medical school, group or facility name, street, suite, phone) is a black box labelled
+//              enrollment IDs, medical school, group or facility name, street, suite, phone) is a black box labeled
 //              "redacted": its value is never written, so the picture cannot show it. A field CMS leaves blank reads
 //              "blank".
 //   <id>.json  the Visitwise page and sections to shoot (fit: shot at the width of its text, not of its column),
@@ -78,7 +78,7 @@ td{padding:5px 8px;border-top:1px solid #e3e8e9}
 <section class="right"><h2>Visitwise, seed 1</h2><p class="src">${esc(route)} on a seed-1 Host</p><div id="shots"></div></section></div>
 <p class="foot">Black boxes are fields withheld from this picture: name, NPI, PAC and enrollment IDs, medical school, group or
 facility name, street, suite and phone. Their values were never written into it. The graduation year is shown as its five-year
-band and the group size as its band, as Visitwise shows them.</p>
+band (Visitwise shows that band or, for some clinicians, the decade that holds it) and the group size as its band.</p>
 </div></body></html>
 `;
 }
@@ -170,7 +170,10 @@ async function main() {
       check(G.credClass(s.primary_specialty_id, f.credential, f.pri_spec) === s.credential, 'credential ' + s.credential, 'credential');
       check(f.gender === s.gender, 'gender', 'gender');
       const bandOk = s.grad_year_band === f.grad_year_band || (s.grad_year_band && f.grad_year_band && s.grad_year_band === f.grad_year_band.slice(0, 3) + '0-' + f.grad_year_band.slice(0, 3) + '9');
-      if (s.grad_year_band) check(bandOk, 'graduation band ' + dash(s.grad_year_band), 'graduation band');
+      // Visitwise widens some five-year bands to their decade ("in the 1990s"); the caption says so, as the page does.
+      const widened = bandOk && s.grad_year_band !== f.grad_year_band;
+      if (s.grad_year_band) check(bandOk, widened ? 'graduation years (CMS ' + dash(f.grad_year_band) + ', inside the ' + s.grad_year_band.slice(0, 4) + 's that Visitwise shows)'
+        : 'graduation band ' + dash(s.grad_year_band), 'graduation band');
       check(f.telehealth === s.telehealth, 'telehealth (' + yesNo(s.telehealth) + ')', 'telehealth');
       const zipsC = [...new Set(rows.map(r => r.zip))].sort(), zipsS = [...new Set(s.location_ids.map(l => seedLoc.get(l).zip))].sort();
       check(zipsC.join() === zipsS.join(), 'ZIP ' + zipsS.join(', '), 'ZIP');

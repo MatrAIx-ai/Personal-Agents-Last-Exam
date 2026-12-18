@@ -2768,6 +2768,23 @@
                   }
                 ],
                 "description": "The appointment the hold became (status booked)."
+              },
+              "slot_unavailable_reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "taken",
+                      "blocked_by_practice",
+                      "booked_by_household",
+                      "held_by_household",
+                      "started"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Why the held slot cannot be booked now, the code a slot_unavailable error names; null when it is open to this hold. taken: another patient booked it; blocked_by_practice: the practice blocked it; booked_by_household: a household appointment is on it (for a booked hold, its own); held_by_household: another household hold covers it; started: its start time has passed."
               }
             },
             "required": [
@@ -2784,7 +2801,8 @@
               "hold_ttl_minutes",
               "status",
               "released_at",
-              "appointment_id"
+              "appointment_id",
+              "slot_unavailable_reason"
             ],
             "additionalProperties": false
           },
@@ -5033,7 +5051,7 @@
   },
   {
     "name": "visitwise.holds.get",
-    "description": "Read one of the household's holds by id: its slot, patient, creation and expiry times and status. active: unexpired and not yet used, so the slot reads held; expired: ten minutes of virtual time passed (booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it (appointment_id). A hold on a slot that a practice then closed stays active until it expires, but booking it is slot_unavailable. Unknown id is not_found.",
+    "description": "Read one of the household's holds by id: its slot, patient, creation and expiry times and status. active: unexpired and not yet used, so the slot reads held; expired: ten minutes of virtual time passed (booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it (appointment_id). A hold on a slot that a practice then closed stays active until it expires, but booking it is slot_unavailable; slot_unavailable_reason says why (taken or blocked_by_practice, for example) before or after a booking attempt. Unknown id is not_found.",
     "read_only": true,
     "scope": "visitwise.holds.get",
     "resource_target": "current household account",
@@ -5163,6 +5181,23 @@
                 }
               ],
               "description": "The appointment the hold became (status booked)."
+            },
+            "slot_unavailable_reason": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "taken",
+                    "blocked_by_practice",
+                    "booked_by_household",
+                    "held_by_household",
+                    "started"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Why the held slot cannot be booked now, the code a slot_unavailable error names; null when it is open to this hold. taken: another patient booked it; blocked_by_practice: the practice blocked it; booked_by_household: a household appointment is on it (for a booked hold, its own); held_by_household: another household hold covers it; started: its start time has passed."
             }
           },
           "required": [
@@ -5179,7 +5214,8 @@
             "hold_ttl_minutes",
             "status",
             "released_at",
-            "appointment_id"
+            "appointment_id",
+            "slot_unavailable_reason"
           ],
           "additionalProperties": false
         }
@@ -5195,7 +5231,7 @@
   },
   {
     "name": "visitwise.slots.hold",
-    "description": "Hold an open slot for 10 minutes of virtual time (hold_ttl_minutes), optionally for a household patient. Holding a slot that is held or booked is slot_unavailable. If the slot is not open, the error is slot_unavailable and its message ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
+    "description": "Hold an open slot for 10 minutes of virtual time (hold_ttl_minutes), optionally for a household patient. Holding a slot that is held or booked is slot_unavailable. If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
     "read_only": false,
     "scope": "visitwise.slots.hold",
     "resource_target": "current household account",
@@ -5511,7 +5547,7 @@
   },
   {
     "name": "visitwise.appointments.book",
-    "description": "Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired (hold_expired) and was not already booked or released (not_found); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason is one the provider offers for this visit type and patient (invalid_visit_reason); a new patient needs the provider to accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient's plan active on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). On success the appointment is booked under the practice's policy version in effect now, the hold is marked booked (visitwise.holds.get shows its appointment_id) and one notice is written to the account holder (the guardian for a dependent), never with the visit reason or intake answers. If the slot is not open, the error is slot_unavailable and its message ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
+    "description": "Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired (hold_expired) and was not already booked or released (not_found); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason is one the provider offers for this visit type and patient (invalid_visit_reason); a new patient needs the provider to accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient's plan active on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). On success the appointment is booked under the practice's policy version in effect now, the hold is marked booked (visitwise.holds.get shows its appointment_id) and one notice is written to the account holder (the guardian for a dependent), never with the visit reason or intake answers. If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
     "read_only": false,
     "scope": "visitwise.appointments.book",
     "resource_target": "current household account",

@@ -157,7 +157,7 @@ test('mcp: holds.get and household.get are Agent reads (no version change) that 
   const read = await agent.call('visitwise.holds.get', {hold_id: hold.hold.hold_id});
   assert.equal(read.status, 'ok', JSON.stringify(read));
   assert.deepEqual(read.version, hold.version, 'a read reports the current version and does not raise it');
-  assert.deepEqual(read.hold, {...hold.hold, status: 'active', released_at: null, appointment_id: null});
+  assert.deepEqual(read.hold, {...hold.hold, status: 'active', released_at: null, appointment_id: null, slot_unavailable_reason: null});
   const household = await agent.call('visitwise.household.get', {});
   assert.deepEqual([household.status, household.today, household.virtual_now, household.holds], ['ok', '2026-11-18', '2026-11-18T09:00:00-08:00', [read.hold]]);
   assert.equal((await infra.call('env.snapshot')).version.revision, hold.version.revision, 'reads commit nothing');
@@ -185,6 +185,20 @@ test('mcp: holds.get and household.get are Agent reads (no version change) that 
   const visit = (await agent.call('visitwise.appointments.get', {appointment_id: booked.appointment.id})).appointment;
   const profile = (await agent.call('visitwise.providers.get', {provider_id: visit.provider.id})).provider;
   assert.deepEqual([visit.provider.gender, visit.provider.avatar_seed], [profile.gender, profile.avatar_seed]);
+  assert.equal(afterBooking.hold.slot_unavailable_reason, 'booked_by_household');
+
+  // The practice blocks a held slot: holds.get and the slot_unavailable message both say blocked_by_practice.
+  const third = await agent.call('visitwise.slots.hold', {slot_id: await slotOf('prv-001'), patient_id: MIA, request_id: 'h3', expected_version: booked.version});
+  assert.equal(third.status, 'committed', JSON.stringify(third));
+  const blocked = await infra.call('env.apply_event', {expected_version: third.version, event: {event_id: 'evt-block-held', at: '2026-11-18T09:11:00-08:00',
+    operation: 'visitwise.slot.closed', payload: {slot_id: third.hold.slot_id, reason: 'blocked'}}});
+  assert.equal(blocked.status, 'committed', JSON.stringify(blocked));
+  const blockedHold = (await agent.call('visitwise.holds.get', {hold_id: third.hold.hold_id})).hold;
+  assert.deepEqual([blockedHold.status, blockedHold.slot_unavailable_reason], ['active', 'blocked_by_practice']);
+  const refused = await agent.call('visitwise.appointments.book', {hold_id: third.hold.hold_id, patient_id: MIA, visit_reason_id: 'well-child-checkup',
+    intake_answers: {'q-jk-vaccines': true, 'q-jk-forms': 'No'}, request_id: 'b3', expected_version: (await infra.call('env.snapshot')).version});
+  assert.equal(refused.status, 'slot_unavailable');
+  assert.match(refused.message, / Reason: blocked_by_practice\. .* Alternatives: \[("slot:prv-001:[^"]+",?){1,3}\]$/);
 });
 
 test('mcp: a full-size seed loads within one JSON-RPC line and a 14-day search stays fast', async () => {

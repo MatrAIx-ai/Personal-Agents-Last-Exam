@@ -4,19 +4,42 @@ The reviewer-facing web interface of Visitwise, a doctor search and booking App 
 are laid out like Zocdoc's, with Visitwise's own brand, words, pictures and data. Plain JavaScript ES modules, one
 stylesheet and SVG files: no build step, no dependencies, no remote fetches. It runs on the shared PALE Web Host
 (`runtime/web/server.cjs`), which serves these files and passes every business call to the Agent MCP tools
-(`agent-mcp-bridge`). The GUI holds no business data: every page reads the App again when it renders, and every
-change is a `visitwise.*` tool call.
+(`agent-mcp-bridge`). The GUI holds no business data: every page reads the App when it opens or reloads, and every
+change is a `visitwise.*` tool call. The one exception is the booking form, which draws itself again from the reads
+it already holds when a reason or a way to pay is chosen; nothing is written until Book, and the App checks the
+booking then.
 
 ## Running it
+
+To look at the evaluation household (seed 1, which the layout comparison and the test sequences use), run from the
+repository root:
+
+```sh
+node apps/visitwise/gui/serve.cjs
+```
+
+It starts the public Web Host (`node runtime/web/server.cjs --app visitwise --registry visitwise.registry.json
+--profile sandbox`, on a new run in a new folder under the system's temporary folder), loads `seeds/seed-1.json`
+through the Infra MCP on the same run (`env.snapshot`, then `env.load_seed` with `fixtures/binding.json` and
+`fixtures/policies.json`), closes the Infra connection and prints:
+
+```text
+Loaded apps/visitwise/seeds/seed-1.json into run vw-review-… (state in /tmp/visitwise-review-…).
+Open http://127.0.0.1:PORT/#access=…
+```
+
+Open that link. `--seed minimal` (or a seed file), `--run`, `--state-dir` and `--port` are optional; the run must be
+new. Ctrl-C stops the Host.
+
+The Host alone, on a new run, starts from `fixtures/minimal.json`:
 
 ```sh
 node runtime/web/server.cjs --app visitwise --registry visitwise.registry.json --run vw-dev \
   --state-dir /tmp/visitwise-web-state --profile sandbox
 ```
 
-Open the printed access link (`http://127.0.0.1:PORT/#access=…`). A new run starts from `fixtures/minimal.json`.
-The Host listens on 127.0.0.1 only. The page needs the access link once; after that a session cookie and a CSRF
-token protect `/api/call`.
+Either way the Host listens on 127.0.0.1 only. The page needs the access link once; after that a session cookie
+and a CSRF token protect `/api/call`.
 
 ## Host requirements
 
@@ -29,9 +52,12 @@ token protect `/api/call`.
 - The Host's CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:`. Every style is
   a class in `style.css`, with no inline style. Portraits, practice and carrier marks and maps are SVG elements built
   in code. Icons are files in `public/icons/`.
-- Each call costs Core about 400 to 500 ms on a full seed. `src/bridge.js` sends one call at a time. Pages read in
-  as few calls as they can, and nothing calls the App per keystroke: search suggestions filter the catalog in the
-  page, and dates and filters apply on a button.
+- Each call costs about 0.7 s through the Host on seed 1: Core takes about 0.45 s, and the Host lists the tools
+  before every call. The Host serves one call at a time, so `src/bridge.js` queues them and reads sent together
+  finish no sooner. Pages therefore make as few calls as they can (see the table in
+  [`../evidence/layout/README.md`](../evidence/layout/README.md)), and nothing calls the App per keystroke: search
+  suggestions filter the catalog in the page, dates and filters apply on a button, and an answer on the booking
+  form updates the form without a call.
 - The App's clock comes from `household.get` (`virtual_now`, and `today`, its local date), which every page reads
   once. The top bars show it as "Simulated time"; nothing reads the browser's clock.
 
@@ -47,7 +73,7 @@ visit rebuild the same page.
 | `vw-provider` | `/doctor/<provider_id>?back=…&reason=…&plan=…&patient=…&np=new\|returning&loc=…&from=…&day=…&rsort=…&rpage=…` | The profile sheet over a dimmed picture of a results page (see Design). The live top bar is not shown while the sheet is open. It shows the header row (Share copies the link; Save), the rating box, tabs, highlights and the booking card. In the card are the visit reason, the plan or self-pay, new or returning, the location, a two-week day grid with earlier and later weeks, the picked day's times, and "See every open time". Below are About, the plan check, accepted plans, visit reasons, locations with a map, and reviews with sub-ratings, sort and pages. Escape, the scrim and "Back to results" return to the search it came from (`back`), or to the provider's own specialty near the home ZIP on a direct visit |
 | `vw-specialties` | `/specialties` | A to Z list of specialties with their counts |
 | `vw-specialty` | `/specialties/<specialty_id>?plan=…&patient=…&page=…` | "N Pediatricians you can book in Westside, Los Angeles": carrier tiles and plan picker, rows with a 7-day grid and More, a map, a pager, places and visit reasons |
-| `vw-book` | `/book/<hold_id>?reason=…&patient=…&plan=…\|pay=self&cov=…&a.<question>=…&back=…` | The hold, read with `visitwise.holds.get`, then five steps: reason, patient, payment (plans on file marked active or in network on the visit date, or self-pay), the practice's questions, and review. "Book this visit" says in words what is still missing; "Let this time go" releases the hold. The bar above the steps follows the hold's status: active ("held for you until 9:10 AM (simulated time)"); active but taken (the slot was closed or booked by someone else: the App's three alternatives, each held with one click with the choices kept); expired or released ("Hold it again" while the time is open, or the alternatives if someone took it since); booked ("See the visit"). An unknown hold id is a not-found page |
+| `vw-book` | `/book/<hold_id>?reason=…&patient=…&plan=…\|pay=self&cov=…&a.<question>=…&back=…` | The hold (an active one comes with `household.get`; any other is read with `visitwise.holds.get`), then five steps: reason, patient, payment (plans on file marked active or in network on the visit date, or self-pay), the practice's questions, and review. Each answer updates the count of answers and the Book button at once. "Book this visit" says in words what is still missing; "Let this time go" releases the hold. The bar above the steps follows the hold's status and its `slot_unavailable_reason`: active ("held for you until 9:10 AM (simulated time)"); active but no longer bookable (it says why: someone else took the time, or the practice blocked it; with the App's three alternatives, each held with one click with the choices kept); expired or released ("Hold it again" while the time is open, or the alternatives if it was taken or blocked since); booked ("See the visit"). An unknown hold id is a not-found page |
 | `vw-appointments` | `/appointments?tab=upcoming\|past\|saved` | Visits grouped by patient with status chips, and the saved clinicians |
 | `vw-appointment` | `/appointments/<appointment_id>[?booked=1]` | One visit: facts, intake answers, history, notices, the provider, a map, the practice and its policy; `?booked=1` adds the confirmation |
 
@@ -68,16 +94,26 @@ first name and the clock the simulated time.
 - **Conflicts.** `stale_version` shows "Changed elsewhere" with "Reload and review". Nothing is ever silently
   overwritten.
 - **Booking errors.** Every `appointments.book` error has its own message and the control that fixes it:
-  - `slot_unavailable` lists up to three times parsed from the message's `Alternatives: [...]`, each held with one
-    click. An empty list says there is no open time in 14 days.
+  - `slot_unavailable` says why, from the message's `Reason: <code>.` (someone else took the time, the practice
+    blocked it, it has started; with no reason, that the time is no longer available), and lists up to three times
+    parsed from its `Alternatives: [...]`, each held with one click. An empty list says there is no open time in 14
+    days.
   - `hold_expired` offers "Hold this time again".
-  - `not_found` is told apart by its message: hold, patient, visit reason or plan.
+  - `not_found` is told apart by its message: a hold not on record, a hold already booked ("See the visit"), a hold
+    let go ("Hold this time again"), a patient, a visit reason or a plan.
   - `invalid_visit_reason` has three cases: not offered, needs an in-person visit, or returning patients only.
   - `not_accepting_new_patients`.
   - `invalid_arguments`.
   - `coverage_inactive`, `coverage_required` and `out_of_network` each offer "Pay for this visit myself".
   - `invalid_intake_answer` and `intake_required` name the question.
   - `idempotency_conflict`.
+- **Links the App refuses.** A search or specialty-page link that names a plan, specialty, visit reason or patient
+  Visitwise does not have, or a ZIP outside Los Angeles County, opens a page that says which (`data-route="refused"`,
+  the App's code in `data-code`), with ways to go on: choose your insurance, or the same search without the unknown
+  part; for a ZIP, the same search near the home ZIP. Dates the App does not search (`invalid_date_range`, or dates
+  not on the calendar) open a page with a link to the same search for the two weeks from today. These pages have no
+  "Try again", which would ask for the same thing again; an unknown clinician, specialty, visit or hold in the path
+  is the not-found page, as before. On a profile, a first day that is not on the calendar, or has passed, is today.
 - **Other codes.** Every other App error code is shown in plain words where the action was taken, with the code in
   `data-code`.
 - **Loading.** A bar moves along the top while a page or a change is on its way, and the page being replaced is
@@ -101,17 +137,22 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
 
 - **Brand.** Visitwise: a teal rounded square with a white V and a coral dot. The palette is deep teal (`#082f33`
   to `#1b8791`) with coral (`#ef7b5b`) accents, on white and a warm sand band. Open-slot cells are mint. No
-  Zocdoc logo, colour, picture or text is used.
+  Zocdoc logo, color, picture or text is used.
 - **Portraits.** Portraits are deterministic SVG drawings made from `avatar_seed` (skin tone, face shape, hair,
   brows, eyes, smile, glasses, white coat or scrubs, stethoscope, background tint). Hair styles and facial hair
   follow the clinician's gender, and facial hair is drawn on men only. A check of 408 ids × 2 genders found no
   two portraits alike. Every record that shows a portrait carries `gender` and `avatar_seed`, appointments
   included.
 - **Marks.** Practice and carrier marks are drawn from each record's `mark` (initials, shape, hue).
-- **Maps.** Maps are drawn from DATA's `src/geo/la-westside.js` (Census TIGER/Line) in this order: water
-  background, land, water features, ZCTAs (shaded outside the slice), roads (freeways wider), then place labels.
-  They pan by dragging and zoom with + and −. The first view takes the map box's own shape and leaves room for the
-  pins, so every pin is on it. Pins at one address fan out side by side in list order, with a stem to a dot at the
+- **Maps.** Maps are drawn from `src/geo/la-westside.js` (Census TIGER/Line, built by `tools/build-geo.cjs`) in
+  this order: water background, land, water features, ZCTAs (shaded outside the slice), roads (freeways wider),
+  then place labels. They pan by dragging and zoom with + and −. The first view is fitted to the pins once the map
+  is in the page and has its size, and the page reports ready (`body[data-ready="true"]`) only after that (or after
+  4 s at most, if the map never gets a size). The fit
+  leaves room around the pins for their fans, the zoom buttons and Re-center, so every pin is on the first view.
+  Until the map is panned or zoomed it fits again when its box changes size; Re-center fits it again. A place or
+  road label that would leave the map, or cover a pin, a control or another label, is not drawn; larger places
+  and freeway shields come first. Pins at one address fan out side by side in list order, with a stem to a dot at the
   address, so each number stays readable. For assistive technology a map is a group named for what it shows ("Map of
   the 10 providers on this page"), holding a list of pin buttons ("1. Dr. …") in list order; the drawing itself is
   hidden. That order never changes: the pin of a hovered row, or a hovered or focused pin, is lifted by an
@@ -126,16 +167,19 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
   label shows the carrier once ("Sunmesa Health · HMO Bronze"). Languages are a label ("Languages: English,
   Spanish"). Practice size is a band ("Solo practice", "Practice of 2–5 clinicians", "Practice of 100+
   clinicians"), shown under the practice name in the profile's locations and left out when the record has none.
-  A location line shows the mailing city, and a neighbourhood only when the record has one. A date range inside a sentence reads as said
+  A location line shows the mailing city, and the neighborhood only when the record has one that is not the city
+  itself ("Venice", not "Venice, Venice"). The graduation band reads as a sentence: "Graduated from medical school
+  in the 1990s" for a decade, "between 1990 and 1994" for five years. A date range inside a sentence reads as said
   ("from today, Nov 18, through Tue, Dec 1"; "between Wed, Nov 25, and Mon, Dec 7"). A label keeps the short form
   ("Today, Nov 18 – Tue, Dec 1").
-- **Reviews.** A review that is a rating only shows its stars, date and author: no sub-ratings, quote marks or
-  empty paragraph. The rating box quotes a written review, a good one when the newest page has one. It takes
+- **Reviews.** The rating box counts ratings ("299 ratings"), and its link counts the written reviews it opens
+  ("Read all 7 reviews"): many ratings come without a review. A review that is a rating only shows its stars, date
+  and author: no sub-ratings, quote marks or empty paragraph. The rating box quotes a written review, a good one when the newest page has one. It takes
   the quote from the newest first page even when the list is paged or sorted, so the quote does not change as
   the list moves. Those views make one more `reviews.list` call.
 - **Keyboard.** Every control shows a teal focus ring. A search field rings as a whole, label and box, in the hero
   and in the compact bar. Rows in menus and pickers draw their ring inside themselves, where the box cannot clip it.
-  When a page redraws in place (a day picked on a profile, an answer on the booking form), focus stays on the same
+  When a page redraws in place (a day picked on a profile, a reason chosen on the booking form), focus stays on the same
   control. A text box keeps its caret. If that control is gone, focus goes to the section heading, else to the main
   region, never to the top of the document.
 - **Names read once.** A portrait or a carrier mark that sits next to its visible or screen-reader name is hidden
@@ -145,6 +189,7 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
 ## Files
 
 - `index.html`, `app.js`: the document and the controller entry.
+- `serve.cjs`: the reviewer command above (Host, seed load through Infra, access link). The Host does not run it.
 - `src/router.js`: path routes, deep links, the loading state and the App's date.
 - `src/bridge.js`: `/session` and `/api/call`, the call queue, catalog cache and versioned write forms.
 - `src/shell.js`: the site and app top bars, account menu, clock, footer, and the sheet frame.
@@ -154,7 +199,7 @@ Writing reviews, reminders, ICS export and practice-side events are not shown at
 - `src/dialog.js`: modals, inline messages and the write helper.
 - `src/map.js`, `src/avatar.js`, `src/marks.js`: maps, portraits and marks.
 - `src/format.js`, `src/meta.js`: dates, times, numbers, labels and error messages.
-- `src/geo/`: DATA's map geometry.
+- `src/geo/`: the map geometry, generated by `tools/build-geo.cjs`.
 - `public/icons/*.svg`, `public/favicon.svg`: original icons (UI, 26 specialties, highlights, the hero art).
 - `public/backdrop-results.svg`: the still results page behind the profile sheet.
 
@@ -171,13 +216,14 @@ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visit
 
 A string fails when it shares a run of 4 or more words with a reference page, or contains one of 47 distinctive
 Zocdoc names and phrases. In rendered text, the tail of a postal address (a place name, CA and a ZIP code) is set
-aside as geography, and the report counts those tails. On the last run, on 344 pages of seed 1 (every specialty, its
-search and every provider profile among them), both the GUI strings and the rendered text were clean. The output is
+aside as geography, and the report counts those tails. On the last run, on 351 pages of seed 1 (every specialty, its
+search and every provider profile among them, and the refused links), both the GUI strings and the rendered text
+were clean. The output is
 `../evidence/layout/wording-audit.txt`.
 
 ## Checks
 
-The browser tests are TESTS's: `../tests/browser/gui.test.cjs` (the sequences, picking records by query on any
+The browser tests are `../tests/browser/gui.test.cjs` (the sequences, picking records by query on any
 seed) and `../tests/browser/support/sweep.cjs` (every control on every page, with accessibility checks). The layout
 comparison, the App calls per page and the wording audit are in
 [`../evidence/layout/`](../evidence/layout/README.md). The comparison runs in

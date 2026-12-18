@@ -1,12 +1,28 @@
 // SVG map of a metro slice: base layers from the slice's geometry module (gui/src/geo/<slice>.js, Census TIGER/Line
 // water, land, ZCTA outlines, primary roads with route shields and place labels), equirectangular at 34° N, with
-// numbered pins from a search result. Zoom with + and −, pan by dragging, "Re-centre" returns to the first view.
+// numbered pins from a search result. Zoom with + and −, pan by dragging, "Re-center" returns to the first view.
 // Pins keep their size on screen at any zoom. Hovering a pin highlights its list card and the reverse.
+// The first view is fitted once the map is in the page and has its size, before the router marks the page ready
+// (mapsSettled): every pin is on it, clear of the map's edges and controls. Place names and route shields that would
+// be cut by the edge, or would cover a pin, a control or a more important label, are hidden in that view.
 import {h, s, icon} from './dom.js';
 
 const K = Math.cos(34 * Math.PI / 180);
 const project = ([lng, lat]) => [lng * K * 1000, -lat * 1000];
 const geoCache = new Map();
+
+// The maps drawn since the router last asked, each until its first view is fitted.
+const unsettled = new Set();
+// Resolves when every map drawn since the last call has its first view, or after `timeout` ms at most (a map that
+// never gets a size, such as one in a hidden part of the page, does not hold the page back). null when there is none.
+export function mapsSettled(timeout = 4000) {
+  const all = [...unsettled];
+  unsettled.clear();
+  if (!all.length) return null;
+  return Promise.race([Promise.all(all.map(p => p.catch(() => null))), new Promise(resolve => setTimeout(resolve, timeout))]);
+}
+// Start loading a slice's geometry early (the router calls it at start, beside the first App calls).
+export const preloadMap = slice => { loadGeo(slice); };
 
 // The slice module, loaded once per page session. A missing module leaves the base map blank (pins still show).
 function loadGeo(slice) {
@@ -98,20 +114,23 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
   // The map is a named group, not an image: the children of an image are presentational, and the pins are buttons. The
   // drawing (sea, shapes, roads, place names) is hidden from assistive technology; the pins are a list of buttons, one
   // list item each, in list order. That order never changes: a hot pin (its row hovered, or the pin hovered or focused)
-  // is lifted above its neighbours by a copy in the top layer, hidden from assistive technology and from the pointer.
+  // is lifted above its neighbors by a copy in the top layer, hidden from assistive technology and from the pointer.
   const svg = s('svg', {class: 'map-svg', role: 'group', 'aria-label': label, preserveAspectRatio: 'xMidYMid slice', viewBox: '0 0 100 100'});
   const base = s('g', {class: 'map-base', 'aria-hidden': 'true'}), labels = s('g', {class: 'map-labels', 'aria-hidden': 'true'}),
     pinLayer = s('g', {class: 'map-pins', role: 'list'}), hotLayer = s('g', {class: 'map-hot', 'aria-hidden': 'true'});
   svg.append(s('rect', {class: 'map-sea', 'aria-hidden': 'true', x: -1e6, y: -1e6, width: 2e6, height: 2e6}), base, labels, pinLayer, hotLayer);
   const note = h('div', {class: 'map-note', hidden: true}, 'Base map unavailable; pins are placed by coordinates.');
-  const box = h('div', {class: 'map ' + cls}, svg, note);
-  let view = null, home = null, width = 1, unit = 1;
+  const box = h('div', {class: 'map is-fitting ' + cls}, svg, note);
+  let view = null, home = null, unit = 1, frame = null, moved = false;
 
   // Pins at one address fan out side by side (fanOut), so the first view leaves room for the widest fan.
   const placed = pins.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
   const fans = fanOut(placed);
   const fanHalf = Math.max(0, ...[...fans.values()].map(Math.abs));
-  // The first view: the pins' extent with a margin, at least `span` degrees of latitude tall.
+  // The first view: the pins' extent with a small margin, at least `span` degrees of latitude tall, in the map box's
+  // own shape. Around it the view keeps room, in screen pixels, for each pin's height above its point and its width,
+  // the widest fan of pins at one address, and the controls (Re-center at the top left, zoom at the top right, the
+  // credit at the bottom right), so no pin is cut by the edge or sits under a control.
   const pts = placed.map(p => project([p.lng, p.lat]));
   function fitTo(points, fallbackBox) {
     let x0, y0, x1, y1;
@@ -121,18 +140,16 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
     } else if (fallbackBox) [x0, y0, x1, y1] = fallbackBox;
     else return {x: 0, y: 0, w: 100, h: 100};
     const minH = span * 1000;
-    let w = Math.max(x1 - x0, minH * K), hh = Math.max(y1 - y0, minH);
+    const ew = Math.max(x1 - x0, minH * K) * 1.1, eh = Math.max(y1 - y0, minH) * 1.1;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    w *= 1.35; hh *= 1.35;
-    // The view takes the map box's own shape once it is in the page: "slice" crops whatever does not fit the box, which
-    // would hide pins near the edges of a wide or tall extent.
-    // It also keeps room, in screen pixels, for a pin's width and height around its point and for a fan of pins.
-    const r = svg.getBoundingClientRect(), aspect = r.width > 0 && r.height > 0 ? r.width / r.height : 0;
-    if (aspect) {
-      w /= Math.max(0.35, 1 - 2 * (fanHalf + 18) / r.width); hh /= Math.max(0.35, 1 - 2 * 38 / r.height);
-      if (w / hh > aspect) hh = w / aspect; else w = hh * aspect;
-    } else { hh = Math.max(hh, w * 0.6); w = Math.max(w, hh * 0.6); }
-    return {x: cx - w / 2, y: cy - hh / 2, w, h: hh};
+    const r = svg.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) { const w = Math.max(ew, eh * 0.6), hh = Math.max(eh, ew * 0.6); return {x: cx - w / 2, y: cy - hh / 2, w, h: hh}; }
+    const pad = {l: fanHalf + 18, r: fanHalf + 18 + (controls ? 64 : 0), t: 46 + (controls ? 62 : 0), b: 30};
+    let iw = r.width - pad.l - pad.r, ih = r.height - pad.t - pad.b, il = pad.l, it = pad.t;
+    if (iw < r.width * 0.3) { iw = r.width * 0.3; il = (r.width - iw) / 2; }
+    if (ih < r.height * 0.3) { ih = r.height * 0.3; it = (r.height - ih) / 2; }
+    const k = Math.max(ew / iw, eh / ih);            // map units per screen pixel
+    return {x: cx - (il + iw / 2) * k, y: cy - (it + ih / 2) * k, w: r.width * k, h: r.height * k};
   }
   function apply() {
     svg.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(v => v.toFixed(2)).join(' '));
@@ -151,6 +168,26 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
     for (const t of labels.querySelectorAll('[data-rank]')) t.classList.toggle('is-minor', Number(t.dataset.rank) > (view.h > 90 ? 2 : view.h > 45 ? 3 : 9));
     base.setAttribute('stroke-width', unit.toFixed(4));
     liftHot();
+    cullLabels();
+  }
+  // Labels inside the map and clear of the pins, the controls and each other: the most important first (the largest
+  // places, then route shields, then smaller places); one that would be cut by the edge or cover something is hidden
+  // for this view. All boxes are read before any label changes.
+  function cullLabels() {
+    const all = [...labels.children];
+    if (!all.length) return;
+    const fr = svg.getBoundingClientRect();
+    const blocks = [...pinLayer.querySelectorAll('.pin'), ...box.querySelectorAll('.map-zoom, .map-recenter, .map-credit')].map(e => e.getBoundingClientRect());
+    const prio = t => t.classList.contains('shield') ? 1.5 : Number(t.dataset.rank || 3);
+    const items = all.map(t => ({t, r: t.getBoundingClientRect(), p: prio(t)})).sort((a, b) => a.p - b.p);
+    const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const kept = [], hide = new Set();
+    for (const x of items) {
+      if (!x.r.width) continue;                       // a minor place not drawn at this zoom
+      const inside = x.r.left >= fr.left + 3 && x.r.right <= fr.right - 3 && x.r.top >= fr.top + 3 && x.r.bottom <= fr.bottom - 3;
+      if (!inside || blocks.some(b => hit(x.r, b)) || kept.some(k => hit(x.r, k))) hide.add(x.t); else kept.push(x.r);
+    }
+    for (const t of all) t.classList.toggle('is-culled', hide.has(t));
   }
   // The top layer: a copy of each hot pin, drawn as the pin is (same place, scale and focus ring). The copy keeps only
   // its drawing: no role, name, tab stop, id or data attribute of the pin, and no pointer events.
@@ -164,12 +201,14 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
     }));
   }
   function zoom(factor) {
+    if (!view) return;
     const cx = view.x + view.w / 2, cy = view.y + view.h / 2;
     const w = Math.min(Math.max(view.w * factor, home.w / 8), home.w * 4), hh = w * view.h / view.w;
     view = {x: cx - w / 2, y: cy - hh / 2, w, h: hh};
+    moved = true;
     apply();
   }
-  function recentre() { view = {...home}; apply(); }
+  function recenter() { if (!view) return; home = fitTo(pts, frame); view = {...home}; moved = false; apply(); }
 
   // Pins, numbered as the result list numbers its rows.
   for (const pin of placed) {
@@ -188,7 +227,7 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
   // Drag to pan.
   let drag = null;
   svg.addEventListener('pointerdown', ev => {
-    if (ev.button !== 0 || ev.target.closest('.pin')) return;
+    if (ev.button !== 0 || !view || ev.target.closest('.pin')) return;
     drag = {x: ev.clientX, y: ev.clientY, view: {...view}};
     svg.setPointerCapture(ev.pointerId);
     box.classList.add('is-dragging');
@@ -198,6 +237,7 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
     const rect = svg.getBoundingClientRect();
     const scale = Math.min(drag.view.w / rect.width, drag.view.h / rect.height);
     view = {...drag.view, x: drag.view.x - (ev.clientX - drag.x) * scale, y: drag.view.y - (ev.clientY - drag.y) * scale};
+    moved = true;
     apply();
   });
   const end = () => { drag = null; box.classList.remove('is-dragging'); };
@@ -208,19 +248,27 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
     box.append(h('div', {class: 'map-zoom'},
       h('button', {type: 'button', class: 'map-btn', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(1 / 1.5)}, icon('plus')),
       h('button', {type: 'button', class: 'map-btn', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1.5)}, icon('minus'))),
-    h('button', {type: 'button', class: 'map-btn map-recentre', title: 'Back to the first view', onclick: recentre}, icon('locate'), h('span', {}, 'Re-centre')));
+    h('button', {type: 'button', class: 'map-btn map-recenter', title: 'Back to the first view', onclick: recenter}, icon('locate'), h('span', {}, 'Re-center')));
   }
   box.append(h('div', {class: 'map-credit'}, 'Map: U.S. Census Bureau TIGER/Line®'));
 
   const api = {
     el: box,
     highlight(id, on) { for (const p of pinLayer.querySelectorAll('.pin')) if (p.dataset.pin === id) p.classList.toggle('is-hot', on || p === document.activeElement); liftHot(); },
-    zoomIn: () => zoom(1 / 1.5), zoomOut: () => zoom(1.5), recentre,
+    zoomIn: () => zoom(1 / 1.5), zoomOut: () => zoom(1.5), recenter,
     ready: null
   };
 
-  // Draw once the element is in the page (its size decides the pin scale) and the geometry has loaded.
-  api.ready = loadGeo(slice).then(geo => {
+  // Draw once the geometry has loaded and the element is in the page with a size (its size decides the first view and
+  // the pin scale).
+  const sized = new Promise(resolve => {
+    const has = () => { const r = svg.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => { if (has()) { ro.disconnect(); resolve(); } });
+      ro.observe(box);
+    } else { const check = () => (has() ? resolve() : requestAnimationFrame(check)); requestAnimationFrame(check); }
+  });
+  api.ready = Promise.all([loadGeo(slice), sized]).then(([geo]) => {
     if (geo && geo.layers) {
       const L = geo.layers;
       const bb = geo.bbox ? [...project([geo.bbox[0], geo.bbox[3]]), ...project([geo.bbox[2], geo.bbox[1]])] : null;
@@ -260,16 +308,22 @@ export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnte
         t.dataset.rank = String(p.rank || 3);
         labels.append(t);
       }
-      home = fitTo(pts, bb);
+      frame = bb;
     } else {
       note.hidden = false;
-      home = fitTo(pts, null);
     }
+    home = fitTo(pts, frame);
     view = {...home};
     apply();
+    box.classList.remove('is-fitting');
     return api;
   });
-  // Redraw the pin scale when the map changes size.
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (view) apply(); }).observe(box);
+  unsettled.add(api.ready);
+  // When the map changes size: fit the first view again unless it was moved, then redraw the pin scale and labels.
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
+    if (!view) return;
+    if (!moved) { home = fitTo(pts, frame); view = {...home}; }
+    apply();
+  }).observe(box);
   return api;
 }

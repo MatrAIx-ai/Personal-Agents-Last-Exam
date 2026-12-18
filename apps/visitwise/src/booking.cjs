@@ -1,7 +1,7 @@
 'use strict';
 // visitwise.appointments.book. The checks run in this order and the first failure wins (nothing is written):
 //   1 hold exists (not_found)                 2 hold unexpired (hold_expired)
-//   3 slot still open (slot_unavailable + up to three alternatives)
+//   3 slot still open (slot_unavailable with its reason code and up to three alternatives)
 //   4 patient in the household (not_found)    5 visit reason offered for this provider, visit type and patient
 //                                               (not_found for an unknown id, invalid_visit_reason)
 //   6 a new patient needs the provider accepting new patients on the visit date (not_accepting_new_patients)
@@ -15,7 +15,7 @@ const network = require('./network.cjs');
 const notices = require('./notices.cjs');
 const appointments = require('./appointments.cjs');
 const holds = require('./holds.cjs');
-const {findSlot, unavailable} = require('./availability.cjs');
+const {findSlot, unavailable, unavailableReason, REASON_TEXT} = require('./availability.cjs');
 const {fail, nextId, nowMs, nowIso, activeOn, localDateOf, holdEnded, log} = require('./common.cjs');
 
 function checkIntake(questions, answers) {
@@ -37,7 +37,10 @@ function book(ctx, data, args) {
   if (holdEnded(hold)) holds.ended(hold);
   if (Date.parse(hold.expires_at) <= now) fail('hold_expired', 'The hold expired at ' + hold.expires_at + '; hold the slot again.');
   const slot = findSlot(ix, ctx, hold.slot_id, {ignoreHoldId: hold.id});
-  if (!slot || slot.state !== 'open') unavailable(ix, ctx, hold.slot_id, 'The held slot is no longer available.');
+  if (!slot || slot.state !== 'open') {
+    const reason = unavailableReason(ix, ctx, hold.slot_id, {ignoreHoldId: hold.id});
+    unavailable(ix, ctx, hold.slot_id, 'The held slot is no longer available. ' + REASON_TEXT[reason], reason);
+  }
 
   const patient = catalog.patient(ix, args.patient_id);
   const provider = ix.providers.get(hold.provider_id), practice = ix.practices.get(provider.practice_id);

@@ -1,15 +1,20 @@
 // vw-book /book/<hold_id>?reason=…&patient=…: book a held time in five numbered steps: visit reason, patient, plan or
-// self-pay, the practice's intake questions, then review and confirm (visitwise.appointments.book). The hold is read
-// with visitwise.holds.get (an unknown id is the router's not-found page); every choice except free-text intake
-// answers is in the URL, so reload and back/forward return here. The hold's status sets the page state:
-// - active, with its slot reading "held" in visitwise.providers.availability: bookable until expires_at;
-// - active, but the slot is gone or reads "booked": a practice closed it or someone else took it (booking says
-//   slot_unavailable). The page offers the App's own alternatives (the same provider and visit type, open, soonest
-//   first, from the slot's date or today through the next 14 days, as appointments.book lists them), and holding one
+// self-pay, the practice's intake questions, then review and confirm (visitwise.appointments.book). An active hold
+// comes with household.get (its holds); any other is read with visitwise.holds.get (an unknown id is the router's
+// not-found page). Every choice except free-text intake answers is in the URL, so reload and back/forward return
+// here. The hold's status and slot_unavailable_reason (why the held time cannot be booked now, or null) set the page
+// state:
+// - active, reason null: bookable until expires_at;
+// - active, with a reason: someone else took the time, or the practice blocked it (booking says slot_unavailable).
+//   The page says which, and offers the App's own alternatives (the same provider and visit type, open, soonest
+//   first, from the slot's date or today through the next 14 days, as appointments.book lists them); holding one
 //   continues this booking with the same choices;
-// - expired or released: the hold ended. Hold it again while the slot is open (an ended hold no longer blocks it), or
-//   the same alternatives if someone has taken the time since;
+// - expired or released: the hold ended. Hold it again while the time is open (reason null: an ended hold no longer
+//   blocks it), or the same alternatives if it has been taken or blocked since;
 // - booked: the visit it became (appointment_id), with a link to it.
+// Answering a question updates the count of answers and the Book button at once, with no App call. Choosing a reason
+// or a way to pay draws the page again from the reads it already holds: nothing is sent until Book, which the App
+// checks again. Choosing the patient, or Reload, reads the App again.
 import {h, icon, link, denied} from '../dom.js';
 import {read, allowed} from '../bridge.js';
 import {avatar} from '../avatar.js';
@@ -22,6 +27,23 @@ import {navigate} from '../router.js';
 import {slotLabel} from './provider.js';
 
 const answersByHold = new Map();     // free-text intake answers survive a re-render, not a reload
+let again = null;                    // the reads of this page, kept for one re-draw after a choice it has not sent
+
+// Why a held time cannot be booked, by the App's reason code (slot_unavailable_reason, or "Reason: <code>." in a
+// slot_unavailable message).
+const LOST = {
+  taken: 'Someone else took this time',
+  blocked_by_practice: 'The practice blocked this time',
+  held_by_household: 'Another of your holds holds this time',
+  booked_by_household: 'Your household already booked this time'
+};
+const SINCE = {taken: 'someone else has taken the time since', blocked_by_practice: 'the practice has blocked the time since'};
+// "Someone else took this time after you held it, so it cannot be booked."
+function lostSentence(code, afterHold) {
+  if (code === 'started') return 'This time has already started, so it cannot be booked.';
+  if (!LOST[code]) return 'This time is no longer available, so it cannot be booked.';
+  return LOST[code] + (afterHold && SINCE[code] ? ' after you held it' : '') + ', so it cannot be booked.';
+}
 
 export function parseSlot(id) {
   const m = /^slot:([^:]+):([^:]+):([a-z_-]+):(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})$/.exec(String(id || ''));
@@ -31,8 +53,10 @@ export function parseSlot(id) {
 export async function bookPage(ctx) {
   const holdId = ctx.params.id;
   const q = ctx.query;
-  const household = await ctx.household();
-  const hold = (await read('holds.get', {hold_id: holdId})).hold;
+  const reuse = again && again.holdId === holdId ? again : null;
+  again = null;
+  const household = reuse ? ctx.useHousehold(reuse.household) : await ctx.household();
+  const hold = reuse ? reuse.hold : (household.holds || []).find(x => x.hold_id === holdId) || (await read('holds.get', {hold_id: holdId})).hold;
   const slotId = hold.slot_id;
   const exp = hold.expires_at;
   const parsed = {provider_id: hold.provider_id, location_id: hold.location_id, visit_type: hold.visit_type, date: localDate(hold.start)};
@@ -41,23 +65,30 @@ export async function bookPage(ctx) {
   const patientId = patients.some(p => p.id === q.get('patient')) ? q.get('patient')
     : patients.some(p => p.id === hold.patient_id) ? hold.patient_id : (holder && holder.id);
   const patient = patients.find(p => p.id === patientId);
-  const [prov, avail] = await Promise.all([
+  // An App that reports slot_unavailable_reason on the hold needs no availability read for the held day.
+  const known = hold.slot_unavailable_reason !== undefined;
+  const [prov, avail] = reuse ? [reuse.prov, reuse.avail] : await Promise.all([
     read('providers.get', {provider_id: parsed.provider_id, ...(patientId ? {patient_id: patientId} : {})}),
-    read('providers.availability', {provider_id: parsed.provider_id, location_id: parsed.location_id, date_from: parsed.date, date_to: parsed.date})
+    known ? null : read('providers.availability', {provider_id: parsed.provider_id, location_id: parsed.location_id, date_from: parsed.date, date_to: parsed.date})
   ]);
-  const practice = await read('practices.get', {practice_id: prov.practice.id});
+  const practice = reuse ? reuse.practice : await read('practices.get', {practice_id: prov.practice.id});
   const p = prov.provider;
-  const slot = ((avail.days || [])[0] || {slots: []}).slots.find(s => s.slot_id === slotId);
+  const slot = avail ? ((avail.days || [])[0] || {slots: []}).slots.find(s => s.slot_id === slotId) || null : null;
   const today = await ctx.today();
+  // Why the held time cannot be booked now (null: it can). From the hold, or else from the slot's state that day.
+  const code = known ? hold.slot_unavailable_reason
+    : slot ? (slot.state === 'open' || (slot.state === 'held' && hold.status === 'active') ? null : 'taken')
+      : today && parsed.date < today ? 'started' : 'gone';
   const bookedAlready = hold.status === 'booked';
   const ended = hold.status === 'expired' || hold.status === 'released';
-  const alive = hold.status === 'active' && !!slot && slot.state === 'held';
-  const passed = !alive && !bookedAlready && !slot && !!today && parsed.date < today;
-  // The time can no longer be held again: gone from availability, or held or booked by someone else.
-  const lost = !alive && !bookedAlready && !passed && (!slot || slot.state !== 'open');
+  const alive = hold.status === 'active' && code === null;
+  const passed = !alive && !bookedAlready && code === 'started';
+  // The time can no longer be held again: taken, blocked by the practice, or held or booked elsewhere.
+  const lost = !alive && !bookedAlready && !passed && code !== null;
   const taken = lost && hold.status === 'active';
-  let alternatives = [];
-  if (lost) {
+  const openAgain = ended && code === null;
+  let alternatives = reuse ? reuse.alternatives : [];
+  if (lost && !reuse) {
     const from = today && parsed.date < today ? today : parsed.date;
     const wide = await read('providers.availability', {provider_id: parsed.provider_id, visit_type: parsed.visit_type, date_from: from, date_to: addDays(from, 13)});
     alternatives = (wide.days || []).flatMap(d => d.slots || []).filter(x => x.state === 'open' && x.slot_id !== slotId).slice(0, 3).map(x => x.slot_id);
@@ -92,18 +123,25 @@ export async function bookPage(ctx) {
     else if (x.kind === 'choice' && (x.options || []).includes(v)) answers[x.id] = v;
   }
 
-  const set = patch => {
-    const u = new URLSearchParams(q);
+  // The address with some keys changed. Answers are written to it without a re-render, so it is read from the page's
+  // own address, not from the query this render started with.
+  const address = patch => {
+    const u = new URLSearchParams(location.search);
     for (const [k, v] of Object.entries(patch)) { if (v === null || v === undefined || v === '') u.delete(k); else u.set(k, String(v)); }
     ctx.replace(location.pathname + '?' + u.toString());
-    return ctx.refresh();
+  };
+  // A choice: the page again. `local`: a choice the reads do not depend on (reason, plan or self-pay), drawn from them.
+  const set = (patch, {local = false} = {}) => {
+    address(patch);
+    const kept = local ? (again = {holdId, household, hold, prov, avail, practice, alternatives}) : null;
+    return Promise.resolve(ctx.refresh()).finally(() => { if (kept && again === kept) again = null; });
   };
 
   // Booking errors and the holding state.
   const box = h('div', {class: 'book-actions'});
   const ui = inline(box);
   const reHold = sid => w.submit('slots.hold', {slot_id: sid, ...(patientId ? {patient_id: patientId} : {})}, r => {
-    const u = new URLSearchParams(q);
+    const u = new URLSearchParams(location.search);
     u.delete('slot'); u.delete('exp');
     answersByHold.set(r.hold.hold_id, answers);
     return navigate('/book/' + encodeURIComponent(r.hold.hold_id) + '?' + u.toString());
@@ -127,12 +165,12 @@ export async function bookPage(ctx) {
     const msg = String(e.message || '');
     switch (e.code) {
       case 'slot_unavailable': {
-        const alts = slotIdsIn(msg);
+        const alts = slotIdsIn(msg), why = / Reason: ([a-z_]+)\. /.exec(msg);
         u.error(e, null, alts.length
           ? h('div', {class: 'alt-list'}, h('span', {class: 'muted'}, 'Hold one of these instead:'),
             alts.map(sid => h('button', {type: 'button', class: 'slot-btn alt-btn', dataset: {slot: sid}, onclick: () => reHold(sid)}, altLabel(sid))))
           : row(backBtn('Pick another time')),
-        'Someone else took this time after you held it, so it cannot be booked.' + (alts.length
+        lostSentence(why ? why[1] : '', true) + (alts.length
           ? ' The clinician\'s next open ' + (alts.length === 1 ? 'time is' : 'times are') + ' below.'
           : ' The clinician has no other open time in the next 14 days.'));
         return true;
@@ -140,13 +178,19 @@ export async function bookPage(ctx) {
       case 'hold_expired':
         u.error(e, null, row(h('button', {type: 'button', class: 'btn btn-small btn-primary', onclick: () => reHold(slotId)}, 'Hold this time again'), backBtn('Pick another time')));
         return true;
-      case 'not_found':
-        if (/^No hold\b/i.test(msg)) u.error(e, null, row(backBtn('Pick a time again')), 'This hold is no longer on record, so there is nothing to book. Pick the time again from the profile.');
+      case 'not_found': {
+        const visit = /already booked as (appt-[\w-]+)/i.exec(msg);
+        if (visit) u.error(e, null, row(link('/appointments/' + encodeURIComponent(visit[1]), {class: 'btn btn-small btn-outline'}, 'See the visit')),
+          'This hold was booked already: it is now a visit. Nothing new was booked.');
+        else if (/\bwas released at\b/i.test(msg)) u.error(e, null, row(h('button', {type: 'button', class: 'btn btn-small btn-primary', onclick: () => reHold(slotId)}, 'Hold this time again'), backBtn('Pick another time')),
+          'You let this time go, so there is nothing to book. Hold it again while it is open, or pick another time.');
+        else if (/^No hold\b/i.test(msg)) u.error(e, null, row(backBtn('Pick a time again')), 'This hold is no longer on record, so there is nothing to book. Pick the time again from the profile.');
         else if (/plan on file/i.test(msg)) u.error(e, null, row(selfPayBtn()), 'That plan is no longer on file for this patient. Choose another plan above, or pay for the visit yourself.');
         else if (/\bpatient in this household\b/i.test(msg)) u.error(e, null, reloadRow(), 'This patient is no longer in your household. Reload and choose who the visit is for again.');
         else if (/visit reason/i.test(msg)) u.error(e, null, reloadRow(), 'That visit reason is no longer offered. Reload and choose the reason again.');
         else u.error(e, null, reloadRow());
         return true;
+      }
       case 'invalid_visit_reason':
         u.error(e, null, row(backBtn('Pick another time')), /in-person/i.test(msg)
           ? 'This reason needs an in-person visit, and the time you held is a video visit. Choose another reason, or pick an in-person time.'
@@ -195,8 +239,10 @@ export async function bookPage(ctx) {
   const w = writer(ui, {reload: () => ctx.refresh(), onError: bookError});
 
   // Steps.
-  const done = {reason: !!reason, patient: !!patient, coverage: selfPay || !!cov,
-    intake: questions.every(x => !x.required || (x.kind === 'yes_no' ? typeof answers[x.id] === 'boolean' : String(answers[x.id] || '').trim()))};
+  const answered = x => x.kind === 'yes_no' ? typeof answers[x.id] === 'boolean' : String(answers[x.id] ?? '').trim() !== '';
+  const intakeDone = () => questions.every(x => !x.required || answered(x));
+  const answeredText = () => questions.filter(answered).length + ' of ' + questions.length + ' answered';
+  const done = {reason: !!reason, patient: !!patient, coverage: selfPay || !!cov, intake: intakeDone()};
   const firstOpen = ['reason', 'patient', 'coverage', 'intake'].find(k => !done[k]) || 'review';
   const step = (n, key, title, value, body) => h('section', {class: 'step' + (done[key] ? ' is-done' : '') + (firstOpen === key ? ' is-open' : ''), id: 'step-' + key,
     'aria-labelledby': 'step-' + key + '-title'},
@@ -210,7 +256,7 @@ export async function bookPage(ctx) {
 
   const s1 = step(1, 'reason', 'Reason for the visit', reason && reason.label,
     reasons.length ? h('div', {class: 'choice-list'}, reasons.map(r => radio('reason', r.id, r.id === reasonId, r.label,
-      [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients'].filter(Boolean).join(' · '), () => set({reason: r.id}))))
+      [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients'].filter(Boolean).join(' · '), () => set({reason: r.id}, {local: true}))))
       : h('p', {class: 'muted'}, 'No visit reason fits this time for this patient.'));
   const s2 = step(2, 'patient', 'Who the visit is for', patient && patient.first_name + ' ' + patient.last_name,
     [h('div', {class: 'choice-list'}, patients.map(x => radio('patient', x.id, x.id === patientId, x.first_name + ' ' + x.last_name + (x.relationship === 'self' ? ' (you)' : ''),
@@ -225,49 +271,68 @@ export async function bookPage(ctx) {
         const on = activeOn(c), net = on && inNet(c.plan_id);
         return radio('coverage', c.id, !selfPay && c.id === covId, planText(c.carrier_name, c.plan_name) + ' (' + planType(c.plan_type) + ')',
           (on ? (net ? 'In network on ' + dateLong(visitDate) : 'Not in network on the visit date') : 'Not active on the visit date')
-          + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}), !on);
+          + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}, {local: true}), !on);
       }),
-      radio('coverage', 'self', selfPay, 'Pay for this visit myself', 'The practice bills you directly; no plan is used.', () => set({pay: 'self', cov: ''}))));
+      radio('coverage', 'self', selfPay, 'Pay for this visit myself', 'The practice bills you directly; no plan is used.', () => set({pay: 'self', cov: ''}, {local: true}))));
   const intakeBody = questions.length ? questions.map(x => {
     let control;
-    const onInput = v => { answers[x.id] = v; };
+    // An answer: kept, written to the address (yes/no and choice), and the count and Book button updated at once.
+    const onInput = v => { answers[x.id] = v; paint(); };
     if (x.kind === 'yes_no') {
       control = h('div', {class: 'yes-no', role: 'radiogroup', 'aria-label': x.label},
         [[true, 'Yes'], [false, 'No']].map(([v, label]) => h('label', {class: 'choice choice-inline' + (answers[x.id] === v ? ' is-on' : '')},
-          h('input', {type: 'radio', name: 'q-' + x.id, value: v ? 'yes' : 'no', checked: answers[x.id] === v, onchange: () => { onInput(v); set({['a.' + x.id]: v ? 'yes' : 'no'}); }}), h('span', {}, label))));
+          h('input', {type: 'radio', name: 'q-' + x.id, value: v ? 'yes' : 'no', checked: answers[x.id] === v, onchange: ev => {
+            for (const l of control.querySelectorAll('.choice')) l.classList.toggle('is-on', l.contains(ev.target));
+            address({['a.' + x.id]: v ? 'yes' : 'no'}); onInput(v);
+          }}), h('span', {}, label))));
     } else if (x.kind === 'choice') {
-      control = h('select', {class: 'select', 'aria-label': x.label, onchange: ev => { onInput(ev.target.value); set({['a.' + x.id]: ev.target.value}); }},
+      control = h('select', {class: 'select', 'aria-label': x.label, onchange: ev => { address({['a.' + x.id]: ev.target.value}); onInput(ev.target.value); }},
         h('option', {value: ''}, 'Choose an answer'), (x.options || []).map(o => h('option', {value: o}, o)));
       control.value = answers[x.id] || '';
     } else {
-      control = h('textarea', {class: 'input textarea', rows: 2, 'aria-label': x.label, oninput: ev => onInput(ev.target.value),
-        onchange: () => ctx.refresh()});
+      control = h('textarea', {class: 'input textarea', rows: 2, 'aria-label': x.label, oninput: ev => onInput(ev.target.value)});
       control.value = answers[x.id] || '';
     }
     return h('div', {class: 'question'}, h('span', {class: 'question-label'}, x.label, x.required ? h('span', {class: 'question-req', 'aria-label': 'required'}, '*') : null), control);
   }) : h('p', {class: 'muted'}, 'The practice asks no questions before this visit.');
-  const s4 = step(4, 'intake', 'Questions from the practice', questions.length ? questions.filter(x => answers[x.id] !== undefined && answers[x.id] !== '').length + ' of ' + questions.length + ' answered' : '', intakeBody);
+  const s4 = step(4, 'intake', 'Questions from the practice', questions.length ? answeredText() : '', intakeBody);
 
   const policy = practice.policy || {};
   const confirm = h('button', {type: 'button', class: 'btn btn-primary btn-lg'}, 'Book this visit');
   const release = h('button', {type: 'button', class: 'btn btn-ghost'}, 'Let this time go');
-  const ready = done.reason && done.patient && done.coverage && done.intake && alive;
+  const readyNow = () => done.reason && done.patient && done.coverage && intakeDone() && alive;
   // Why Book is not available yet, in words next to the button (not only its disabled state).
-  const unanswered = questions.filter(x => x.required && !(x.kind === 'yes_no' ? typeof answers[x.id] === 'boolean' : String(answers[x.id] || '').trim())).length;
-  const todo = [!done.reason && 'choose a reason for the visit (step 1)', !done.patient && 'choose who the visit is for (step 2)',
-    !done.coverage && 'choose a plan on file or self-pay (step 3)',
-    !done.intake && 'answer ' + (unanswered === 1 ? 'the required question' : unanswered + ' required questions') + ' (step 4)'].filter(Boolean);
-  const whyText = !allowed('appointments.book') ? 'Booking is not allowed in this session.'
-    : !alive ? (bookedAlready ? 'This time has been booked already.'
-      : lost ? 'Someone else took this time, so it cannot be booked. Hold one of the other times above, or pick another time.'
-        : passed ? 'This time has passed, so it cannot be booked. Pick another time.'
-          : hold.status === 'released' ? 'You let this time go, so it cannot be booked. Hold it again or pick another time above.'
-            : 'The hold on this time has ended, so it cannot be booked. Hold it again or pick another time above.')
-      : todo.length ? 'To book, still ' + todo.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : '';
-  const why = h('p', {class: 'book-why', id: 'book-why', hidden: !whyText}, whyText);
-  if (whyText) confirm.setAttribute('aria-describedby', 'book-why');
+  const whyNow = () => {
+    const unanswered = questions.filter(x => x.required && !answered(x)).length;
+    const todo = [!done.reason && 'choose a reason for the visit (step 1)', !done.patient && 'choose who the visit is for (step 2)',
+      !done.coverage && 'choose a plan on file or self-pay (step 3)',
+      unanswered && 'answer ' + (unanswered === 1 ? 'the required question' : unanswered + ' required questions') + ' (step 4)'].filter(Boolean);
+    return !allowed('appointments.book') ? 'Booking is not allowed in this session.'
+      : !alive ? (bookedAlready ? 'This time has been booked already.'
+        : lost ? lostSentence(code, false) + ' Hold one of the other times above, or pick another time.'
+          : passed ? 'This time has passed, so it cannot be booked. Pick another time.'
+            : hold.status === 'released' ? 'You let this time go, so it cannot be booked. Hold it again or pick another time above.'
+              : 'The hold on this time has ended, so it cannot be booked. Hold it again or pick another time above.')
+        : todo.length ? 'To book, still ' + todo.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : '';
+  };
+  const why = h('p', {class: 'book-why', id: 'book-why'});
   if (!allowed('appointments.book')) denied(confirm);
-  else if (!ready) { confirm.disabled = true; confirm.title = whyText; }
+  // The count of answers, step 4's check, the Book button and its reason, from the answers as they are now.
+  function paint() {
+    const ok = intakeDone(), whyText = whyNow();
+    const value = s4.querySelector('.step-value');
+    if (value) value.textContent = answeredText();
+    s4.classList.toggle('is-done', ok);
+    s4.querySelector('.step-num').replaceChildren(ok ? icon('check-white', 'icon-sm') : '4');
+    why.textContent = whyText;
+    why.hidden = !whyText;
+    if (whyText) confirm.setAttribute('aria-describedby', 'book-why'); else confirm.removeAttribute('aria-describedby');
+    if (allowed('appointments.book')) {
+      confirm.disabled = !readyNow();
+      if (confirm.disabled) confirm.title = whyText; else confirm.removeAttribute('title');
+    }
+  }
+  paint();
   confirm.addEventListener('click', () => {
     const intake = {};
     for (const x of questions) if (answers[x.id] !== undefined && answers[x.id] !== '') intake[x.id] = answers[x.id];
@@ -306,15 +371,15 @@ export async function bookPage(ctx) {
   const holdBar = alive
     ? h('div', {class: 'hold-bar', role: 'status'}, icon('clock', 'icon'), h('span', {}, 'This time is held for you until ', h('span', {class: 'hold-time'}, exp ? time(exp) : 'the hold ends'), ' (simulated time). Book before then.'))
     : taken
-      ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: 'slot_unavailable'}}, icon('warning', 'icon'),
-        h('div', {class: 'hold-body'}, h('span', {}, 'Someone else took this time, so it can no longer be booked. ' + nextTimes()), altButtons()))
+      ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: 'slot_unavailable', reason: code}}, icon('warning', 'icon'),
+        h('div', {class: 'hold-body'}, h('span', {}, lostSentence(code, true) + ' ' + nextTimes()), altButtons()))
       : lost
-        ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: hold.status === 'released' ? 'released' : 'hold_expired'}}, icon('warning', 'icon'),
-          h('div', {class: 'hold-body'}, h('span', {}, endedText + ', and someone else has taken the time since. ' + nextTimes()), altButtons()))
+        ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: hold.status === 'released' ? 'released' : 'hold_expired', reason: code}}, icon('warning', 'icon'),
+          h('div', {class: 'hold-body'}, h('span', {}, endedText + ', and ' + (SINCE[code] || 'the time is no longer open') + '. ' + nextTimes()), altButtons()))
         : h('div', {class: 'hold-bar is-expired', role: 'alert', dataset: {code: bookedAlready ? 'booked' : passed ? 'passed' : hold.status === 'released' ? 'released' : 'hold_expired'}}, icon('warning', 'icon'),
           h('span', {}, bookedAlready ? 'This time has been booked.' : passed ? 'This time has passed.' : endedText + '.'),
           bookedAlready && hold.appointment_id ? link('/appointments/' + encodeURIComponent(hold.appointment_id), {class: 'btn btn-small btn-outline'}, 'See the visit') : null,
-          ended && slot && slot.state === 'open' && allowed('slots.hold') ? h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: () => reHold(slotId)}, 'Hold it again') : null,
+          openAgain && allowed('slots.hold') ? h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: () => reHold(slotId)}, 'Hold it again') : null,
           pickAnother);
   const summary = h('aside', {class: 'summary-card', 'aria-label': 'Visit summary'},
     h('div', {class: 'summary-head'}, avatar(p.avatar_seed || p.id, p.gender, {size: 72}),
@@ -325,7 +390,7 @@ export async function bookPage(ctx) {
       h('div', {class: 'summary-line'}, icon(parsed.visit_type === 'video' ? 'video' : 'pin', 'icon'), h('div', {},
         h('p', {class: 'summary-strong'}, parsed.visit_type === 'video' ? 'Video visit' : prov.practice.name),
         h('p', {}, parsed.visit_type === 'video' ? 'The practice sends the link before the visit.' : addressText(loc)))),
-      h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name + ' · ' + (prov.practice.phone || '')))));
+      h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name + ' · ' + ((loc && loc.phone) || prov.practice.phone || '')))));
 
   const node = h('div', {class: 'book-page'},
     link(q.get('back') || ('/doctor/' + encodeURIComponent(p.id)), {class: 'sheet-back'}, icon('chevron-left', 'icon-sm'), h('span', {}, 'Back to the profile')),

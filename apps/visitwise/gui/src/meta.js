@@ -39,14 +39,14 @@ export const RELATIONSHIPS = {self: 'You', spouse: 'Partner', partner: 'Partner'
 export const relationshipLabel = r => RELATIONSHIPS[r] || (r ? r[0].toUpperCase() + r.slice(1) : '');
 
 export const APPOINTMENT_STATUS = {
-  booked: ['Booked', 'ok'], completed: ['Completed', 'done'], cancelled: ['Cancelled', 'off'],
-  cancelled_by_patient: ['Cancelled', 'off'], cancelled_by_practice: ['Cancelled by the practice', 'warn'],
-  patient_cancelled: ['Cancelled', 'off'], practice_cancelled: ['Cancelled by the practice', 'warn'],
+  booked: ['Booked', 'ok'], completed: ['Completed', 'done'], cancelled: ['Canceled', 'off'],
+  cancelled_by_patient: ['Canceled', 'off'], cancelled_by_practice: ['Canceled by the practice', 'warn'],
+  patient_cancelled: ['Canceled', 'off'], practice_cancelled: ['Canceled by the practice', 'warn'],
   no_show: ['Missed', 'warn'], rescheduled: ['Moved', 'off'], moved: ['Moved', 'off']
 };
 export const statusLabel = s => (APPOINTMENT_STATUS[s] || [s ? String(s).replace(/_/g, ' ') : '', 'off']);
-export const HISTORY_ACTIONS = {booked: 'Booked', held: 'Time held', cancelled: 'Cancelled', rescheduled: 'Moved',
-  completed: 'Marked completed', no_show: 'Marked as missed', practice_cancelled: 'Cancelled by the practice',
+export const HISTORY_ACTIONS = {booked: 'Booked', held: 'Time held', cancelled: 'Canceled', rescheduled: 'Moved',
+  completed: 'Marked completed', no_show: 'Marked as missed', practice_cancelled: 'Canceled by the practice',
   practice_rescheduled: 'Moved by the practice', reminder: 'Reminder sent', notice: 'Notice sent'};
 // Who made a history entry: a household member by person id ("you" for the account holder), or a role word.
 export function actorLabel(by, household) {

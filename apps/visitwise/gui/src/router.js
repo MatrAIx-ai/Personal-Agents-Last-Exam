@@ -7,11 +7,15 @@
 // /appointments?object_id=… both resolve to the canonical path (vw-appointments with an id opens that appointment),
 // and the address bar is replaced with it, so reload and back/forward behave like a normal visit.
 // Routing state is the URL only, so reload, back/forward and a direct visit return the same page and state. Every
-// page re-reads the App when it renders; there is no browser-side business store.
+// page re-reads the App when it renders; there is no browser-side business store. (The booking page draws a choice
+// it has not sent yet, a reason, plan or answer, again from the reads it already holds; see pages/book.js.)
+// A page is ready (body[data-ready], #page aria-busy=false) once it is in the document and its maps have their
+// first view.
 import {connect, read} from './bridge.js';
 import {h, icon, link} from './dom.js';
 import {buildShell, setActive, setAccount, setFrame, setSheet} from './shell.js';
-import {errorText, BRAND} from './meta.js';
+import {errorText, BRAND, SLICE_FOR_METRO} from './meta.js';
+import {mapsSettled, preloadMap} from './map.js';
 import {localDate} from './format.js';
 import {homePage} from './pages/home.js';
 import {resultsPage} from './pages/results.js';
@@ -203,6 +207,8 @@ export async function render({keepScroll = false} = {}) {
       if (!household) household = read('household.get', {}).then(r => { setAccount(r); return r; });
       return household;
     },
+    // A page that draws again from a household it already read hands it back, so it is not read again.
+    useHousehold: hh => { household = Promise.resolve(hh); setAccount(hh); return hh; },
     // The App's calendar date: household.get reports it (today, the local date of virtual_now).
     today: async () => {
       if (!today) today = ctx.household().then(hh => (hh && hh.today) || (hh && hh.virtual_now && localDate(hh.virtual_now)) || '');
@@ -243,6 +249,9 @@ export async function render({keepScroll = false} = {}) {
   document.title = result.title + ' · ' + BRAND;
   window.scrollTo(0, keepScroll ? y : 0);
   if (focused) refocus(page, focused);
+  // The page's maps fit their first view once they are in the document; ready waits for it.
+  const settling = mapsSettled();
+  if (settling) { await settling; if (my !== seq) return null; }
   page.setAttribute('aria-busy', 'false');
   document.documentElement.classList.remove('is-loading');
   document.body.dataset.ready = 'true';
@@ -268,6 +277,7 @@ function onClick(ev) {
 }
 
 export async function start() {
+  preloadMap(SLICE_FOR_METRO.default);
   await connect();
   shell = buildShell();
   document.addEventListener('click', onClick);
