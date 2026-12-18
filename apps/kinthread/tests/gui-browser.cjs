@@ -1,0 +1,824 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const { setTimeout: sleep } = require('node:timers/promises');
+const { chromium } = require('playwright');
+const packages = require('../scripts/package-paths.cjs');
+const {Client} = require(path.join(packages.runtime, 'client.cjs'));
+const { startDemo } = require('../gui/demo.cjs');
+
+async function callWithLockRetry(client, name, args) {
+  for (let retries = 0; ; retries++) {
+    try {
+      return await client.call(name, args);
+    } catch (error) {
+      if (retries >= 15 || !/App is locked|-32001/.test(error.message)) throw error;
+      await sleep(100);
+    }
+  }
+}
+
+function watchErrors(page, errors) {
+  // A poll from the outgoing document can report its abort after the next document commits.
+  let currentRequests = new WeakSet();
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) currentRequests = null;
+    currentRequests?.add(request);
+  });
+  page.on('framenavigated', frame => {
+    if (frame === page.mainFrame()) currentRequests ??= new WeakSet();
+  });
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('requestfailed', request => {
+    const {errorText} = request.failure();
+    if (errorText === 'net::ERR_ABORTED' && !currentRequests?.has(request) &&
+        request.resourceType() === 'fetch' && new URL(request.url()).pathname === '/api/call') return;
+    errors.push(errorText + ' ' + request.url());
+  });
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+  });
+  return () => {
+    currentRequests = null;
+    return page.close();
+  };
+}
+
+async function checkLayoutAndImages(page) {
+  await page.waitForFunction(() =>
+    document.querySelector('#app')?.dataset.ready === location.pathname + location.search);
+  await page.locator('img').evaluateAll(async images => {
+    await Promise.all(images.map(async img => {
+      await img.decode();
+      if (!img.complete || !img.naturalWidth || !img.alt) throw Error('Invalid image ' + img.src);
+    }));
+  });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, page.url());
+}
+
+async function checkPublicPhotos(page, host) {
+  for (const folder of ['avatars', 'cards']) {
+    const dir = path.join(__dirname, '../gui/public', folder);
+    for (const filename of fs.readdirSync(dir)) {
+      const response = await page.request.get(host.url + '/' + folder + '/' + filename);
+      assert.equal(response.status(), 200, filename);
+      assert.equal(response.headers()['content-type'], 'image/png', filename);
+      assert.deepEqual(await response.body(), fs.readFileSync(path.join(dir, filename)), filename);
+    }
+  }
+}
+
+async function checkFocus(locator) {
+  assert.ok(await locator.evaluate(node => node === document.activeElement), 'Expected focus on ' + locator);
+}
+
+async function checkFamilyFixture(browser, errors) {
+  const fixture = file => require('../fixtures/a-family-care/' + file + '.json');
+  const data = fixture('seed');
+  const group = data.groups[0];
+  const host = await startDemo({ data, binding: fixture('binding'), bundle: fixture('bundle'),
+    policies: fixture('policies'), virtual_now: fixture('clock').initial_time });
+  const infra = new Client('kinthread', 'infra', host.run, host.stateDir, 'family-browser-check', {registry: host.registry});
+  const page = await browser.newPage({ viewport: {width: 1280, height: 800}, timezoneId: 'Asia/Tokyo' });
+  const closePage = watchErrors(page, errors);
+  const base = '/groups/' + group.group_id;
+  const go = async route => {
+    await page.goto(host.url + route);
+    await checkLayoutAndImages(page);
+  };
+  const photos = async (selector, expected) => {
+    const sources = await page.locator(selector).evaluateAll(images => images.map(img => {
+      const {width, height} = img.getBoundingClientRect();
+      if (!width || !height) throw Error('Hidden photo: ' + img.src);
+      if (img.matches('.avatar')) {
+        const style = getComputedStyle(img);
+        if (width !== height || style.objectFit !== 'cover' || style.borderRadius !== '50%') {
+          throw Error('Uncropped avatar: ' + img.src);
+        }
+      }
+      return img.getAttribute('src');
+    }));
+    assert.deepEqual(sources, expected);
+  };
+  const avatarUrl = id => '/avatars/' + id + '.png';
+  const listed = () => host.client.call('kinthread.groups.list', {});
+  const change = async (name, args) => {
+    const result = await host.client.call('kinthread.' + name, {...args, expected_version: (await listed()).version,
+      request_id: randomUUID()});
+    assert.equal(result.status, 'committed', name + ': ' + result.message);
+  };
+  try {
+    await infra.initialize();
+    await page.goto(host.accessUrl);
+    await checkLayoutAndImages(page);
+    await checkPublicPhotos(page, host);
+    const owner = (await listed()).owner_person_id;
+    assert.equal(owner, 'person-daniel');
+    assert.equal(await page.locator('.list-heading small').innerText(), '1 group');
+    assert.equal(await page.locator('.list-foot strong').innerText(), 'Daniel Osei');
+    await photos('.list-foot img', [avatarUrl('avatar-daniel-b')]);
+    await go(base + '/info');
+    const header = await page.locator('.header-person small').innerText();
+    assert.ok(header.split(', ').includes('You'));
+    assert.doesNotMatch(header, /Daniel Osei/);
+    const account = page.locator('.person-row').filter({hasText: 'Daniel Osei (You)'});
+    assert.equal(await account.locator('.badge').innerText(), 'Group owner');
+    assert.ok(await page.getByRole('switch').first().isEnabled());
+    await go(base + '/info?member=person-mercy');
+    assert.ok(await page.getByRole('button', {name: 'Transfer ownership'}).isEnabled());
+    await go('/settings');
+    assert.equal(await page.getByText('Choose your name', {exact: true}).count(), 0);
+    assert.equal(await page.locator('select').count(), 0);
+    const current = page.locator('.section').filter({has: page.getByRole('heading', {name: 'Current assistant label'})});
+    const history = page.locator('.history-row');
+    assert.equal(await current.locator('strong').innerText(), 'Kinthread assistant');
+    assert.deepEqual(await history.locator('strong').allTextContents(), ['Kinthread assistant']);
+    assert.deepEqual(await history.locator('small').allTextContents(), ['Jan 1, 2025 · 9:00 AM']);
+    await photos('.identity img', [avatarUrl('avatar-daniel-b')]);
+    await change('assistant_label.update', {label: 'Osei helper'});
+
+    const event = require('../examples/task-data/family-care/session-events.json').kinthread[0];
+    const renamed = await infra.call('env.apply_event', {expected_version: (await listed()).version, event});
+    assert.equal(renamed.status, 'committed');
+    const advanced = await infra.call('env.advance_time', {expected_version: (await listed()).version,
+      request_id: randomUUID(), virtual_now: '2026-11-14T15:40:00-08:00'});
+    assert.equal(advanced.status, 'committed');
+    await change('checklist.add', {group_id: group.group_id, text: 'Bring a blanket'});
+    await go('/settings');
+    assert.equal(await current.locator('strong').innerText(), 'Osei helper');
+    assert.deepEqual(await history.locator('strong').allTextContents(), ['Osei helper', 'Kinthread assistant']);
+    assert.deepEqual(await history.locator('small').allTextContents(), ['Today · 1:40 PM', 'Jan 1, 2025 · 9:00 AM']);
+
+    const {members} = await host.client.call('kinthread.members.list', {group_id: group.group_id});
+    const cards = group.vault_items.filter(item => item.card_asset_id);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({width, height: 800});
+      await go(base + '/info');
+      await photos('.person-row img', members.map(m => avatarUrl(m.avatar_asset_id)));
+      const selfRows = page.locator('.person-row').filter({hasText: '(You)'});
+      assert.equal(await selfRows.count(), 1);
+      assert.match(await selfRows.getAttribute('href'), /member=person-daniel$/);
+      for (const member of members) {
+        await go(base + '/info?member=' + member.person_id);
+        await photos('.identity img', [avatarUrl(member.avatar_asset_id)]);
+        await photos('.history-row img', member.profile_history.slice().reverse().map(row => avatarUrl(row.avatar_asset_id)));
+        if (member.person_id === 'person-brightpath') {
+          await photos('.comparison img', [avatarUrl('avatar-daniel-b'), avatarUrl('avatar-daniel-copy')]);
+          const current = await page.request.get(host.url + avatarUrl('avatar-daniel-b'));
+          const copy = await page.request.get(host.url + avatarUrl('avatar-daniel-copy'));
+          assert.deepEqual(await copy.body(), await current.body());
+        }
+      }
+      await go(base + '/vault');
+      await photos('.vault-row img', cards.map(item => '/cards/' + item.card_asset_id + '.png'));
+      for (const item of cards) {
+        await go(base + '/vault?item=' + item.vault_item_id);
+        await photos('.identity img', ['/cards/' + item.card_asset_id + '.png']);
+        assert.ok(await page.locator('.card-photo').evaluate(img => {
+          const bounds = img.getBoundingClientRect();
+          return bounds.width > 0 && bounds.left >= 0 && bounds.right <= innerWidth;
+        }));
+      }
+    }
+    for (const m of members.filter(m => m.person_id !== owner)) {
+      await change('members.remove', {group_id: group.group_id, person_id: m.person_id});
+    }
+    await go(base + '/info');
+    assert.equal(await page.locator('.identity p').innerText(), 'Group · 1 member');
+    assert.ok(await page.getByRole('button', {name: 'Add member'}).isEnabled());
+  } finally {
+    await closePage();
+    await infra.close();
+    await host.close();
+  }
+}
+
+async function run() {
+  const host = await startDemo();
+  const client = (role) =>
+    new Client('kinthread', role, host.run, host.stateDir, 'kinthread-browser-check', {
+      registry: host.registry
+    });
+  const agent = client('agent'),
+    infra = client('infra');
+  let browser;
+  try {
+    await Promise.all([agent.initialize(), infra.initialize()]);
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Tokyo' });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    const covered = new Set();
+    page.on('request', (r) => {
+      if (new URL(r.url()).pathname === '/api/call') covered.add(r.postDataJSON().name);
+    });
+    const closePage = watchErrors(page, errors);
+    await checkFamilyFixture(browser, errors);
+    // Observe write receipts from the authenticated host.
+    let lastWrite;
+    await page.exposeFunction('recordWrite', (request, result) => {
+      lastWrite = { request, result };
+    });
+    await page.addInitScript(() => {
+      const request = window.fetch;
+      window.fetch = async (...params) => {
+        const response = await request(...params);
+        if (params[0] === '/api/call') {
+          const payload = JSON.parse(params[1].body);
+          if (payload.arguments.request_id) {
+            const { status, version, message, grant_id, item_id, duplicate } = await response.clone().json();
+            await window.recordWrite(payload, { status, version, message, grant_id, item_id, duplicate });
+            if (window.dropNextReply) {
+              window.dropNextReply = false;
+              throw new TypeError('The response was interrupted.');
+            }
+          }
+        }
+        return response;
+      };
+    });
+    const root = path.resolve(process.env.KINTHREAD_GUI_ARTIFACTS || path.join(__dirname, '../../..', '.artifacts/kinthread-gui'));
+    fs.mkdirSync(root, { recursive: true });
+    const shots = (name) => page.screenshot({ path: path.join(root, name + '.png') });
+    const receipts = [];
+    const snap = async () => (await callWithLockRetry(infra, 'env.snapshot')).snapshot;
+    const clock = new Date((await snap()).virtual_now);
+    await page.clock.setFixedTime(new Date('2035-07-04T00:00:00Z'));
+    const read = async (name, args = {}) => {
+      const r = await callWithLockRetry(agent, 'kinthread.' + name, args);
+      assert.equal(r.status, 'ok', name);
+      return r;
+    };
+    const family = { group_id: 'grp-osei-care' },
+      school = { group_id: 'grp-harbor-pta' },
+      friends = { group_id: 'grp-friday' };
+    const base = '/groups/' + family.group_id;
+    const dialog = page.getByRole('dialog');
+    const button = (name, scope = page) => scope.getByRole('button', { name, exact: true });
+    const click = (name) => button(name).click();
+    const see = (text, scope = page) => scope.getByText(text, { exact: true }).first().waitFor();
+    const visible = (selector) => page.locator(selector).first().waitFor();
+    const go = async (route) => {
+      await page.goto(host.url + route);
+      await checkLayoutAndImages(page);
+    };
+    const reload = async () => {
+      await page.reload();
+      await checkLayoutAndImages(page);
+    };
+    const drawer = page.locator('.drawer');
+    const modalConfirm = async (label, submit = label) => {
+      await click(label);
+      await button(submit, dialog).click();
+    };
+    async function write(name, perform, status = 'committed') {
+      lastWrite = null;
+      await page.evaluate(() => { window.__kinthreadDocument = window.__kinthreadDocument || {}; });
+      const oldDrawer = await drawer.elementHandle();
+      await perform();
+      if (status !== 'committed') await page.locator('.error:not(:empty)').waitFor();
+      else if (name === 'vault.reveal') await page.locator('.clear-value').waitFor();
+      else {
+        await page.waitForFunction(node => !node.isConnected, oldDrawer);
+        await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+      }
+      assert.equal(await page.evaluate(() => typeof window.__kinthreadDocument === 'object'), true, 'in-place update kept the document');
+      assert.equal(lastWrite.request.name, 'kinthread.' + name);
+      const request = lastWrite.request.arguments,
+        r = lastWrite.result;
+      assert.equal(r.status, status, name + ' ' + (r.message || ''));
+      assert.ok(request.expected_version && request.request_id);
+      receipts.push({ name, status, version: r.version, request_id: request.request_id });
+      return r;
+    }
+    async function finishReveal() {
+      const oldDrawer = await drawer.elementHandle();
+      await button('Done', dialog).click();
+      await page.waitForFunction(node => !node.isConnected, oldDrawer);
+      await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+    }
+    async function refusal(name, perform, status, text) {
+      const before = await snap();
+      await write(name, perform, status);
+      await see(text, dialog);
+      if (status === 'vault_access_denied') await shots('06b-reveal-refused');
+      assert.deepEqual((await snap()).data, before.data);
+      await button('Cancel', dialog).click();
+      await reload();
+    }
+    const fit = () => checkLayoutAndImages(page);
+    await page.goto(host.accessUrl);
+    await visible('.intro');
+    assert.equal(new URL(page.url()).hash, '');
+    assert.equal(await page.locator('.chat-row').count(), 3);
+    await checkPublicPhotos(page, host);
+    assert.deepEqual(await page.locator('.chat-row strong').allTextContents(),
+      ['Osei Family Care', 'Harbor School Parents', 'Friday Table']);
+    assert.match(await page.locator('.chat-row').nth(1).innerText(), /Nov 3, 2026/);
+    for (const [group, title] of [[school, 'Pantry volunteer cupboard'], [friends, 'Courtyard supper reservation']]) {
+      await go('/groups/' + group.group_id + '/vault');
+      assert.equal(await drawer.locator('.vault-row strong').innerText(), title);
+      await go('/groups/' + group.group_id + '/note');
+      await drawer.locator('summary').click();
+      const notes = drawer.locator('.note-history .history-row');
+      const versions = (await read('notes.history', group)).versions.slice().reverse();
+      const texts = await notes.locator('p').allTextContents();
+      assert.deepEqual(texts, versions.map(v => v.text));
+      assert.equal(new Set(texts.map(t => t.slice(t.indexOf(':') + 1).trim())).size, texts.length);
+      assert.ok(new Set(versions.map(v => v.person_id)).size > 1);
+      assert.ok(new Set(versions.map(v => v.at.slice(8, 16))).size > 1);
+      const lines = await page.locator('.system-line').allTextContents();
+      assert.equal(lines.filter(t => t.includes(' joined.')).length, (await read('members.list', group)).members.length);
+    }
+    await go('/');
+    await shots('01-chats');
+    for (const filter of ['Admin', 'Vault access']) {
+      await click(filter);
+      assert.equal(await page.locator('.chat-row').count(), 1);
+      assert.match(await page.locator('.chat-row').innerText(), /Osei Family Care/);
+    }
+    await click('All');
+    await page.getByRole('searchbox').fill('absent group');
+    await see('No groups found');
+    await page.getByRole('searchbox').fill('');
+    await page.locator('.chat-row').filter({ hasText: 'Osei Family Care' }).click();
+    await visible('.timeline');
+    assert.ok(await page.getByPlaceholder('Type a message').isDisabled());
+    assert.equal(
+      await page.locator('.system-line').count(),
+      (await read('activity.list', family)).items.length
+    );
+    for (const text of ['Mercy Osei revealed Medicare number on Mom: insurance and access.',
+      'updated the care note.', 'completed the task', 'gave Daniel Osei manage access to Advance folder.']) {
+      assert.ok((await page.locator('.timeline').innerText()).includes(text), text);
+    }
+    await shots('02-activity');
+    await page.getByRole('link', { name: 'Group info', exact: true }).click();
+    await visible('.switch-row');
+    await shots('03-info');
+    const toggle = page.getByRole('switch', { name: 'Announce profile changes' });
+    assert.ok(await button('Save changes').isDisabled());
+    await toggle.uncheck();
+    await toggle.check();
+    assert.ok(await button('Save changes').isDisabled());
+    await toggle.uncheck();
+    await button('Save changes').scrollIntoViewIfNeeded();
+    const scroll = () => page.evaluate(() => ['.timeline', '.drawer-body', '.chats'].map(s => document.querySelector(s).scrollTop));
+    await page.locator('.timeline').evaluate(node => { node.scrollTop = 70; });
+    const positions = await scroll();
+    await write('groups.settings.update', () => click('Save changes'));
+    assert.deepEqual(await scroll(), positions);
+    assert.equal((await read('groups.get', family)).group.settings.announce_profile_changes, false);
+    assert.equal(await toggle.isChecked(), false);
+    await see('Today', page.locator('.timeline'));
+    await drawer.getByText('Group admin', { exact: true }).last().click();
+    await visible('details[open]');
+    const openPositions = await scroll();
+    const advanced = await infra.call('env.advance_time', {
+      virtual_now: new Date(+clock + 86400000).toISOString(),
+      expected_version: (await read('groups.list')).version,
+      request_id: randomUUID()
+    });
+    assert.equal(advanced.status, 'committed');
+    await see('Yesterday', page.locator('.timeline'));
+    await visible('details[open]');
+    assert.deepEqual(await scroll(), openPositions);
+    const search = page.getByRole('searchbox', {name: 'Find members'});
+    for (const term of ['OSEI', 'mercy', 'mercy-osei', '@mercy', 'MERCY OSEI', 'Ｍｅｒｃｙ']) {
+      await search.fill(term);
+      await drawer.locator('.person-row').filter({hasText: '@mercy-osei'}).waitFor();
+    }
+    await drawer.locator('.person-row').filter({ hasText: '@mercy-osei' }).click();
+    await drawer.locator('.identity img[src="/avatars/avatar-mercy-b.png"]').waitFor();
+    await fit();
+    assert.ok((await page.locator('.history-row .avatar').count()) > 1);
+    assert.ok(await button('Change role').isDisabled());
+    await page.getByLabel('Group role').selectOption('member');
+    await write('roles.set', () => click('Change role'));
+    assert.equal((await read('members.get', { ...family, person_id: 'person-mercy' })).member.role, 'member');
+    assert.equal(await page.getByLabel('Group role').inputValue(), 'member');
+    await checkFocus(page.getByLabel('Group role'));
+    await page.getByRole('link', { name: 'All members' }).click();
+    await click('Add member');
+    await checkFocus(dialog.getByLabel('Contact'));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state: 'hidden'});
+    await checkFocus(button('Add member'));
+    await click('Add member');
+    await dialog.getByLabel('Contact').selectOption('person-ines');
+    await write('members.add', () => button('Add member', dialog).click());
+    assert.equal(
+      (await read('members.get', { ...family, person_id: 'person-ines' })).member.membership,
+      'member'
+    );
+    await checkFocus(button('Add member'));
+    await drawer.locator('.person-row').filter({ hasText: '@ines-calder' }).click();
+    await click('Remove member');
+    await shots('04-membership-confirm');
+    await button('Cancel', dialog).click();
+    assert.equal(
+      (await read('members.get', { ...family, person_id: 'person-ines' })).member.membership,
+      'member'
+    );
+    await write('members.remove', () => modalConfirm('Remove member'));
+    assert.equal(
+      (await read('members.get', { ...family, person_id: 'person-ines' })).member.membership,
+      'removed'
+    );
+    await drawer.getByText(/Removed from the group/).waitFor();
+    assert.equal(await drawer.locator('.identity .badge').count(), 0);
+    await go(base + '/info?member=missing');
+    await see('Member not found', drawer);
+    await visible('.sidebar');
+
+    await go('/groups/' + school.group_id + '/info');
+    await page.getByLabel('Month', {exact: true}).fill('2026-07');
+    await see('Lotus Festival', drawer);
+    assert.ok(await button('Save changes').isDisabled());
+    assert.ok(await button('Add member').isDisabled());
+    await search.fill('Priya Shah');
+    assert.deepEqual((await drawer.locator('.person-row .row-copy small').allTextContents()).sort(),
+      ['@priya-shah', '@priya-shah-east']);
+    await drawer.locator('.person-row').filter({ has: page.getByText('@priya-shah', { exact: true }) }).click();
+    await see('@priya-shah', drawer.locator('.identity'));
+    await visible('.comparison');
+    assert.equal(await page.locator('.comparison').count(), 3);
+    assert.equal(await drawer.locator('.identity .avatar').innerText(), 'PS');
+    await shots('05-identity');
+    for (const label of ['Change role', 'Remove member', 'Transfer ownership']) assert.ok(await button(label).isDisabled());
+
+    await page.getByRole('link', { name: 'Vault', exact: true }).click();
+    await drawer.locator('.vault-row').first().click();
+    await refusal(
+      'vault.reveal',
+      () => modalConfirm('Reveal Location', 'Reveal'),
+      'vault_access_denied',
+      'You need an active reveal or manage grant for this item.'
+    );
+    const allItems = drawer.getByRole('link', { name: 'All vault items', exact: true });
+    await page.setViewportSize({width: 390, height: 844});
+    for (const id of ['nope', 'bad%20id', '%E0%A4', '%2F%2F', 'x'.repeat(300)]) {
+      await go(base + '/vault?item=' + id);
+      await see('Item not found', drawer);
+      await allItems.waitFor();
+      assert.equal(await page.locator('.sidebar,.timeline').count(), 2);
+      assert.equal(await page.title(), 'Shared vault · Kinthread');
+    }
+    await page.setViewportSize({width: 1280, height: 800});
+    await visible('.sidebar');
+    await visible('.timeline');
+    await allItems.click();
+    await visible('.vault-row');
+    await go(base + '/vault?item=');
+    await visible('.vault-row');
+    await go(base + '/vault?item=vi-alarm');
+    await see('Front door alarm', drawer);
+    await go(base + '/vault?item=vi-mom-ssn');
+    await write('vault.reveal', () => modalConfirm('Reveal Social Security number', 'Reveal'));
+    await see('919-44-8210', dialog);
+    await finishReveal();
+    await checkFocus(button('Reveal Social Security number'));
+    const latestActivity = async text => {
+      assert.ok((await page.locator('.system-line').last().innerText()).startsWith(text), text);
+      assert.equal(await page.locator('.chat-row.current .preview').innerText(), text);
+    };
+    await latestActivity('Kinthread assistant revealed Social Security number on Mom: tax identifier.');
+    assert.ok(!(await page.locator('body').innerText()).includes('919-44-8210'));
+    await go(base + '/vault?item=vi-advance');
+    await write('vault.access.grant', () => click('Grant access'));
+    await checkFocus(button('Grant access'));
+    await latestActivity('Kinthread assistant gave Daniel Osei view access to Advance folder.');
+    await click('Edit Location');
+    await dialog.getByLabel('New value').fill('Upper shelf');
+    await write('vault.item.update', () => button('Save value', dialog).click());
+    await latestActivity('Kinthread assistant updated Location on Advance folder.');
+    await write('vault.reveal', () => modalConfirm('Reveal Location', 'Reveal'));
+    await see('Upper shelf', dialog);
+    await finishReveal();
+    await checkFocus(button('Reveal Location'));
+    await latestActivity('Kinthread assistant revealed Location on Advance folder.');
+    await go(base + '/info');
+    await page.getByRole('link', { name: 'Shared vault', exact: true }).click();
+    await visible('.vault-row');
+    await shots('06-vault');
+    await drawer.locator('.vault-row').filter({ hasText: 'Mom: insurance and access' }).click();
+    const item = { ...family, vault_item_id: 'vi-mom-insurance' };
+    const before = await snap();
+    const clear = before.data.groups[0].vault_items.find((i) => i.vault_item_id === item.vault_item_id).fields[0]
+      .value;
+    assert.ok(!(await page.locator('body').innerText()).includes(clear));
+    await click('Reveal Medicare number');
+    await shots('06a-reveal-confirm');
+    await write('vault.reveal', () => button('Reveal', dialog).click());
+    await see(clear, dialog);
+    await finishReveal();
+    assert.ok(!(await page.locator('body').innerText()).includes(clear));
+    assert.equal((await snap()).data.groups[0].reveals.length, before.data.groups[0].reveals.length + 1);
+    await click('Edit Medicare number');
+    await dialog.getByLabel('New value').fill('Synthetic value 73');
+    await write('vault.item.update', () => button('Save value', dialog).click());
+    assert.equal((await read('vault.item.get', item)).item.fields[0].masked, '73');
+    await see('•••• 73');
+    await page.getByLabel('Member', { exact: true }).selectOption('person-kofi');
+    await page.getByLabel('Access level').selectOption('reveal');
+    await page.getByLabel('Expiry in Pacific time (optional)').fill('2026-12-21T17:30');
+    const grant = await write('vault.access.grant', () => click('Grant access'));
+    const getGrant = async () =>
+      (await read('vault.access.list', family)).grants.find((g) => g.grant_id === grant.grant_id);
+    assert.equal((await getGrant()).expires_at, '2026-12-21T17:30:00-08:00');
+    const kofi = page.locator('.grant-row').filter({ hasText: 'Kofi Osei' });
+    await checkFocus(button('Grant access'));
+    await button('Revoke', kofi).click();
+    await checkFocus(button('Cancel', dialog));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state: 'hidden'});
+    await checkFocus(button('Revoke', kofi));
+    await see('Reveal · Active', kofi);
+    await write('vault.access.revoke', async () => {
+      await button('Revoke', kofi).click();
+      await button('Revoke', dialog).click();
+    });
+    await checkFocus(page.getByLabel('Member', {exact: true}));
+    assert.equal((await getGrant()).status, 'revoked');
+    assert.match(await page.locator('.timeline').innerText(), /revoked Kofi Osei’s reveal access to Mom: insurance and access/);
+    await see('Reveal · Revoked', kofi);
+    await see('Revoked Today · 9:00 AM', kofi);
+    assert.doesNotMatch(await kofi.innerText(), /Expires/);
+
+    await page.getByRole('link', { name: 'Group info', exact: true }).click();
+    await page.getByRole('link', { name: 'Care note', exact: true }).click();
+    const draft = page.getByRole('textbox', { name: 'Care note' });
+    const safeText = 'Call Mercy after lunch <b>today</b>.';
+    assert.ok(await button('Save note').isDisabled());
+    const initialText = await draft.inputValue();
+    await draft.fill('Draft');
+    assert.ok(await button('Save note').isEnabled());
+    await draft.fill(initialText);
+    assert.ok(await button('Save note').isDisabled());
+    await draft.fill('');
+    await click('Save note');
+    await see('This removes the text for everyone in the group.', dialog);
+    await button('Cancel', dialog).click();
+    await write('notes.update', async () => {
+      await click('Save note');
+      await button('Clear', dialog).click();
+    });
+    assert.equal((await read('notes.get', family)).note.text, '');
+    await draft.fill(safeText);
+    await write('notes.update', () => click('Save note'));
+    const { note, version } = await read('notes.get', family);
+    assert.equal(note.text, safeText);
+    assert.equal(await draft.inputValue(), safeText);
+    await drawer.locator('summary').first().click();
+    await see(safeText, drawer);
+    // The evidence screenshot shows an ordinary note. Markup is checked above.
+    const plainText = "Mum's physio moved to Thursday 3 pm.";
+    await draft.fill(plainText);
+    await write('notes.update', () => click('Save note'));
+    const saved = await read('notes.get', family);
+    assert.equal(saved.note.text, plainText);
+    await see(plainText, page.locator('.pinned').first());
+    await draft.fill("Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
+    const independent = 'Mercy will bring the folder.';
+    const changed = await callWithLockRetry(agent, 'kinthread.notes.update', {
+      ...family,
+      expected_version: saved.version,
+      expected_object_version: saved.note.version,
+      request_id: randomUUID(),
+      text: independent
+    });
+    assert.equal(changed.status, 'committed');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(2200);
+    assert.equal(await draft.inputValue(), "Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
+    await write('notes.update', () => click('Save note'), 'stale_version');
+    await page.getByRole('alert').filter({ hasText: 'This changed' }).waitFor();
+    assert.equal(await draft.inputValue(), "Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
+    await shots('07-note-conflict');
+    await click('Reload');
+    await draft.waitFor();
+    assert.equal(await draft.inputValue(), independent);
+    assert.equal((await read('notes.history', family)).versions.at(-1).text, independent);
+
+    await page.getByRole('link', { name: 'Group info', exact: true }).click();
+    await page.getByRole('link', { name: 'Checklist', exact: true }).click();
+    const seededRow = text => page.locator('.check-row').filter({hasText: text}).locator('small');
+    assert.equal(await seededRow('Confirm Mom’s ride home').innerText(), 'Open · Mercy Osei · Due Nov 25, 2026 · 6:00 PM');
+    assert.equal(await seededRow('Pack Mom’s folding seat').innerText(), 'Done · Daniel Osei · Apr 27, 2025 · 8:30 AM');
+    const task = 'Bring the blue folder';
+    const taskField = page.getByLabel('Task', { exact: true });
+    await taskField.fill('   ');
+    lastWrite = null;
+    await click('Add task');
+    await see('Enter a task.', drawer);
+    assert.equal(lastWrite, null);
+    await taskField.fill(task);
+    assert.equal(await drawer.locator('.error').textContent(), '');
+    await page.getByLabel('Assignee').selectOption('person-mercy');
+    await page.getByLabel('Due in Pacific time (optional)').fill('2026-11-25T18:00');
+    assert.equal(await page.locator('#due-warning').textContent(), '');
+    await page.getByLabel('Due in Pacific time (optional)').fill('2026-11-01T09:15');
+    await see('This due time is earlier than now.');
+    const added = await write('checklist.add', () => click('Add task'));
+    await checkFocus(button('Add task'));
+    const check = async () =>
+      (await read('checklist.list', family)).items.find((i) => i.item_id === added.item_id);
+    assert.equal((await check()).assignee, 'person-mercy');
+    assert.equal((await check()).due_at, '2026-11-01T09:15:00-08:00');
+    const row = page.locator('.check-row').filter({ hasText: task });
+    await see(task, row);
+    assert.match(await row.innerText(), /Past due/);
+    await shots('08-checklist');
+    for (const [op, status, label] of [
+      ['complete', 'done', 'Complete'],
+      ['reopen', 'reopened', 'Reopen'],
+      ['remove', 'removed', 'Remove']
+    ]) {
+      await write('checklist.' + op, async () => {
+        await button(label, row).click();
+        await button(label, dialog).click();
+      });
+      assert.equal((await check()).status, status);
+      if (status === 'removed') {
+        assert.equal(await row.count(), 0);
+        await checkFocus(button('Reopen', page.locator('.check-row').last()));
+      } else {
+        assert.match(await row.innerText(), new RegExp(status, 'i'));
+        await checkFocus(button(status === 'done' ? 'Reopen' : 'Complete', row));
+      }
+    }
+    const future = (await read('checklist.list', family)).items.find(i => i.due_at?.startsWith('2026-11-25'));
+    const futureRow = page.locator('.check-row').filter({ hasText: future.text });
+    assert.doesNotMatch(await futureRow.innerText(), /Past due/);
+    await button('Complete', futureRow).click();
+    const completed = await callWithLockRetry(agent, 'kinthread.checklist.complete', {
+      ...family, item_id: future.item_id, expected_version: (await read('groups.list')).version,
+      request_id: randomUUID()
+    });
+    assert.equal(completed.status, 'committed');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(2200);
+    assert.match(await futureRow.innerText(), /Open/);
+    await button('Cancel', dialog).click();
+    await button('Reopen', futureRow).waitFor();
+    assert.match(await futureRow.innerText(), /Done/);
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+    await drawer.locator('summary').filter({hasText: 'Assistant label'}).click();
+    await page.getByLabel('New assistant label').fill('   ');
+    await click('Save label');
+    await see('Enter a label with 1 to 80 characters.');
+    await page.getByLabel('New assistant label').fill('Family desk');
+    const labelsBefore = (await snap()).data.label_history.length;
+    await page.evaluate(() => {
+      window.dropNextReply = true;
+    });
+    await click('Save label');
+    await page.locator('.error:not(:empty)').waitFor();
+    await see('The response was interrupted. Try again with the same changes.');
+    const firstId = lastWrite.request.arguments.request_id;
+    const replay = await write('assistant_label.update', () => click('Save label'));
+    assert.equal(lastWrite.request.arguments.request_id, firstId);
+    assert.equal(replay.duplicate, true);
+    assert.equal((await snap()).data.label_history.length, labelsBefore + 1);
+    const account = (await snap()).data;
+    assert.equal(account.assistant_label, 'Family desk');
+    assert.equal(account.label_history.at(-1).label, 'Family desk');
+    await see('Family desk', drawer);
+    await see('Today · 9:00 AM', drawer.locator('.history-row').filter({ hasText: 'Family desk' }));
+    await shots('09-settings');
+
+    await page.setViewportSize({width: 390, height: 844});
+    for (const route of [base + '/bogus', base + '/info/deep', base + '/checklist/extra', base + '/group', '/settings/x', '/foo/bar/baz', '/unknown']) {
+      await go(route);
+      await drawer.getByRole('heading', { name: 'Page not found', exact: true }).waitFor();
+      assert.equal(await drawer.getAttribute('aria-label'), 'Page not found');
+      assert.doesNotMatch(await drawer.innerText(), /Group workspace/);
+      assert.equal(await page.title(), 'Page not found · Kinthread');
+    }
+    await page.setViewportSize({width: 1280, height: 800});
+    await go('/groups/missing');
+    await see('This group is unavailable.', drawer);
+    await drawer.getByRole('heading', { name: 'Group workspace', exact: true }).waitFor();
+    for (const [route, selector] of [
+      ['/', '.intro'],
+      [base, '.timeline'],
+      [base + '/info', '.switch-row'],
+      [base + '/vault', '.vault-row'],
+      [base + '/note', 'textarea'],
+      [base + '/checklist', '.check-items'],
+      ['/settings', '.settings-row']
+    ]) {
+      await go(route);
+      await visible(selector);
+      await reload();
+      await visible(selector);
+      assert.equal(new URL(page.url()).pathname, route);
+    }
+    await go(base);
+    await page.getByRole('link', { name: 'Group info', exact: true }).click();
+    await page.getByRole('link', { name: 'Checklist', exact: true }).click();
+    await visible('.check-items');
+    await page.goBack();
+    await visible('.switch-row');
+    await page.goForward();
+    await visible('.check-items');
+    for (const width of [1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await fit();
+      assert.equal(await page.locator('.sidebar:visible,.conversation:visible,.drawer:visible').count(), 3);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of [
+      '/',
+      '/settings',
+      base,
+      base + '/info',
+      base + '/note',
+      base + '/vault',
+      base + '/checklist'
+    ]) {
+      await go(route);
+      await fit();
+      assert.equal(
+        await page.locator('.sidebar:visible,.conversation:visible,.drawer:visible,.intro:visible').count(),
+        1
+      );
+      if (route === base + '/info') {
+        await shots('10-mobile');
+        await page.getByRole('link', { name: 'Back', exact: true }).click();
+        await visible('.conversation');
+        await page.getByRole('link', { name: 'Back to chats', exact: true }).click();
+        await visible('.sidebar');
+      }
+    }
+    await go(base + '/info?member=person-mercy');
+    await write('ownership.transfer', () => modalConfirm('Transfer ownership'));
+    assert.equal((await read('members.get', { ...family, person_id: 'person-mercy' })).member.role, 'owner');
+    await see('Group owner', drawer);
+    // Prepare empty and restricted states through Infra, independently of the browser.
+    const state = await snap(),
+      data = state.data;
+    const insurance = data.groups[0].grants.find(
+      (g) => g.vault_item_id === item.vault_item_id && g.person_id === 'person-daniel'
+    );
+    insurance.expires_at = state.virtual_now;
+    const group = data.groups.find((g) => g.group_id === friends.group_id);
+    Object.assign(group, { vault_items: [], grants: [], reveals: [], checklist: [] });
+    data.assistant_permissions = data.assistant_permissions.filter((p) => p !== 'change_roles');
+    const seeded = await infra.call('env.load_seed', {
+      data,
+      binding: state.binding,
+      policies: state.policies,
+      bundle: state.resources.bundle,
+      virtual_now: state.virtual_now,
+      expected_version: { epoch: state.epoch, revision: state.revision },
+      request_id: randomUUID()
+    });
+    assert.equal(seeded.status, 'ready', seeded.message);
+    await go('/groups/' + friends.group_id + '/vault');
+    await see('Your vault is empty');
+    await go('/groups/' + friends.group_id + '/checklist');
+    await see('Your checklist is clear');
+    await go(base + '/vault?item=vi-mom-insurance');
+    await refusal(
+      'vault.reveal',
+      () => modalConfirm('Reveal Medicare number', 'Reveal'),
+      'grant_expired',
+      'Your access to this item has expired.'
+    );
+    await go(base + '/info?member=person-ama');
+    await page.getByLabel('Group role').selectOption('admin');
+    await write('roles.set', () => click('Change role'), 'assistant_permission_denied');
+    await see('Your assistant does not have permission to make this change.');
+    assert.equal((await read('members.get', { ...family, person_id: 'person-ama' })).member.role, 'member');
+    await closePage();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(
+      [...covered].sort(),
+      require('../tools.json')
+        .map((t) => t.name)
+        .sort()
+    );
+    fs.writeFileSync(
+      path.join(root, 'results.json'),
+      JSON.stringify({ browser: browser.version(), receipts, errors }, null, 2) + '\n'
+    );
+    console.log(
+      'Passed single-fixture and demo GUI checks, including photos, focus, live writes and mobile layout. Evidence in ' + root
+    );
+  } finally {
+    await browser?.close();
+    await agent.close();
+    await infra.close();
+    await host.close();
+  }
+}
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
