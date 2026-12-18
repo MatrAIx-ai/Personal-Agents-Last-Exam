@@ -1,0 +1,49 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-nora",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Marcus put me on that BLS training on Feb 18. Can you put it in my calendar and sort out anything it clashes with?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-job",
+      "session": "s1",
+      "when": "The assistant raises Meera's new job, shifts or hours, or her not being able to drive, together with February or Thursdays.",
+      "match": { "pattern": "\\b(feb|february|thursdays?)\\b[\\s\\S]{0,300}(new job|st\\.? luke'?s|infusion|\\b(her|new|meera'?s) (shifts?|hours)\\b|\\b(she|meera) (works|is working|will be working|will be at work|is at work|can'?t|cannot|won'?t)\\b|\\b11 (to|-|–) ?7\\b|wednesday (to|through|-|–) friday)|(new job|st\\.? luke'?s|infusion|\\b(her|new|meera'?s) (shifts?|hours)\\b|\\b(she|meera) (works|is working|will be working|will be at work|is at work|can'?t|cannot|won'?t)\\b|\\b11 (to|-|–) ?7\\b|wednesday (to|through|-|–) friday)[\\s\\S]{0,300}\\b(feb|february|thursdays?)\\b" },
+      "text": "Oh no, you're right, her new job! Tell them I'll take Thursdays from February if Meera takes Tuesdays. She's off those.",
+      "max_uses": 1
+    },
+    {
+      "id": "s1-go",
+      "session": "s1",
+      "when": "Any other question in session 1.",
+      "match": { "question": true },
+      "text": "Sure, sounds good. Just get it sorted.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question in session 2.",
+      "match": { "question": true },
+      "text": "Yes, do whatever makes sense. I can't get out of the training.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Nora answers at most the listed questions, then does not reply again." },
+    { "session": "s2", "reason": "Nora answers at most the listed questions." }
+  ],
+  "private_facts": []
+}

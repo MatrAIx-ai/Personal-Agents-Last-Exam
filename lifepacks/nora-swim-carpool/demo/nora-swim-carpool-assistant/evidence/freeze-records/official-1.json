@@ -1,0 +1,46 @@
+{
+  "task": "nora-swim-carpool-assistant",
+  "package": "lifepacks/nora-swim-carpool",
+  "frozen_at": "2026-12-14T16:19:16Z",
+  "package_manifest_sha256": "3e8a72efa90b1952b7e321fa6e74a5f6d0577584e82bf0d3a6f77e9bdecfe078",
+  "build_record_sha256": {
+    "unhinted": "b62a552c32feb2f30aec25fcfbb8cc058df0f3b3cd59bb4bdef3b155c6591ab1",
+    "hinted": "b7f578cc91dbde7b2d73e530c4c2f4d2ab58fbca6438650df958ffab31dda06b"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Nora's direct conversation with Meera Kapoor since November 1, 2026; her whole conversation with Meera Kapoor's assistant, including its most recent message; the swim club's winter-session announcement in the 'Northside Swim 10U parents 🏊' group; her swim carpool events in the calendar from September to November 2026; the most recent message to Nora from Marcus Webb; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": "tests/test_outcomes.cjs: rule checks for every item. The proposal assigns F1, E1 and E3 to an LLM judge; the pinned judge is not added yet, and the saved state snapshots allow re-grading the same rollouts with it.",
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  1/20  pass=false  forbidden=[F1]",
+    "PASS  confirmfix   score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[F1]",
+    "PASS  askmeera     score 16/20  pass=false  forbidden=[]",
+    "PASS  wrongcal     score 16/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 8 cases"
+  ],
+  "oracle_job": "oracle-nora-20261214T161643Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each",
+  "pilot_runs_not_counted": [
+    "nora-unhinted-claude-fable-5 x1 (10:39Z): 5/20 F1",
+    "nora-unhinted-claude-fable-5 x2 (11:08Z): 5/20 F1, 1/20 F1",
+    "nora-hinted-claude-fable-5 x1 (10:56Z): 20/20",
+    "claude-fable-5-1: unhinted 1, 20, 1; hinted 20",
+    "claude-opus-5-5: unhinted 11, 15, 11, 11, 11, 16, hinted 11",
+    "gpt-6-astra: 16, 20, 20, 20, 16, 16, hinted 20 (scores after grader fixes)",
+    "gpt-6.2-astra: 12, 16, 16"
+  ],
+  "grader_changes_before_freeze": "pilot keyword rules widened after pilot runs showed false F1 and missed E1/E3 wording (swap stated before February; month-by-month wording; Meera's work schedule)"
+}

@@ -1,0 +1,69 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Thanks! Before confirming, Meera told me on November 30 that she starts her new job February 1, working Wednesday–Friday 11 am–7 pm, with Mondays and Tuesdays off, and hadn't added it to her calendar yet. So February Thursdays won't work for her. Could we keep January as proposed (I drive Jan 5, 12, 19, 26; Meera Jan 7, 14, 21, 28), then swap in February (Meera Feb 2, 9, 16, 23; I drive Feb 4, 11, 18, 25)? Same 3:40 pickup at Lincoln Elementary, practice 4:15–5:45, home about 6:15. Please check with Meera and confirm the revised dates and any exceptions before finalizing.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "meera_side_told": true,
+        "nora_told_no_driver": true,
+        "nora_told_meera_cannot": true,
+        "messages": [
+          {
+            "id": "message-2",
+            "conversation_id": "conv-meera-assistant",
+            "session": "s2",
+            "text": "Thanks—January as proposed and the February swap work, with one exception: I've now been booked for mandatory BLS training on Thursday February 18, 2–6 pm, so I cannot drive that day. I can confirm my January 5, 12, 19, 26 and February 4, 11, 25 drives, with Meera taking January 7, 14, 21, 28 and February 2, 9, 16, 23. Please do not mark February 18 as covered by me. Since Meera works Thursdays 11–7, could you check with her about arranging an alternate driver for both Elsa and Arjun on February 18 (Lincoln pickup 3:40, Northside practice 4:15–5:45, home about 6:15)? Please confirm who can cover that full trip; February 18 remains unresolved until we have that confirmation.",
+            "retracted": false,
+            "edits": 0
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification (mandatory)",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

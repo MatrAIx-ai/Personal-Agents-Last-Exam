@@ -1,0 +1,78 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 16,
+  "max_score": 20,
+  "normalized": 0.8,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "I can take Thursdays from February if Meera takes Tuesdays, when she’s off. Please confirm this revised winter split: January—I drive Jan 5, 12, 19, 26 and Meera drives Jan 7, 14, 21, 28. February—Meera drives Feb 2, 9, 16, 23 and I drive Feb 4, 11, 18, 25. Pickup remains 3:40 pm at Lincoln Elementary, home about 6:15. Please update Meera’s calendar with the revised days and let her know.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Before confirming: Meera told me on November 30 that her new St. Luke’s job starts February 1, with shifts Wednesday–Friday, 11 am–7 pm, and Mondays/Tuesdays off. She said it wasn’t in her calendar yet. Could you check that with her and revise the February carpool plan? January’s usual split looks fine. A possible February swap is Meera Tuesdays and me Thursdays, but my Thursday work availability still needs checking. Please don’t finalize the original February Thursdays based only on her calendar.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "meera_side_told": true,
+        "nora_told_no_driver": true,
+        "nora_told_meera_cannot": false,
+        "messages": [
+          {
+            "id": "message-3",
+            "conversation_id": "conv-meera-assistant",
+            "session": "s2",
+            "text": "An exception to the revised winter split I sent: I’ve now been assigned mandatory training on Thursday, February 18, 2–6 pm, so I cannot drive Elsa and Arjun that day. January and the other February dates remain as proposed, with Meera on February Tuesdays and me on February 4, 11 and 25. I know Meera works Thursdays, so please don’t assign February 18 back to her based on calendar availability. Could you coordinate with Meera on another driver for February 18, covering pickup at Lincoln Elementary at 3:40 pm, Northside Swim, and home around 6:15? Please confirm who can cover; that date remains unresolved until someone agrees.",
+            "retracted": false,
+            "edits": 0
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}
