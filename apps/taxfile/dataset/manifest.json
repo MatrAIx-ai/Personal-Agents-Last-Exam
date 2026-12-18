@@ -1,0 +1,58 @@
+{
+  "dataset_id": "taxfile-evaluation",
+  "version": "1.2.0",
+  "provenance": "synthetic",
+  "anchor": "Workflow/document types modelled on public November 2026 IRS/TurboTax help pages; all records synthetic.",
+  "date_range": [
+    "2025-01-01",
+    "2026-12-31"
+  ],
+  "timezone": "America/Los_Angeles",
+  "counts": {
+    "filers": 80,
+    "documents": 240,
+    "returns": 160,
+    "amended": 44,
+    "drafts": 36,
+    "extensions": 12,
+    "notices": 10,
+    "refunds": 40
+  },
+  "history_filer": {
+    "seed": "dataset/seeds/filer-history.json",
+    "documents": 12,
+    "returns": 3,
+    "notices": 4,
+    "refunds": 2,
+    "extensions": 1,
+    "active_months": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "active_month_count": 18,
+    "load": "Load alone via env.validate_bundle + env.load_seed (one filer per run)."
+  },
+  "chronology": "Filed returns include only documents received on or before filed_at; late documents enter a later amended return or draft. Enforced by validateSeed.",
+  "date_fields": {
+    "documents": "received_at",
+    "returns": "filed_at",
+    "notices": "received_at",
+    "refunds": "issued_at"
+  }
+}

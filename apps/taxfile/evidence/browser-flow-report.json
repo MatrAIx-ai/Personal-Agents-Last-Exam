@@ -1,0 +1,80 @@
+{
+  "schema": "pale.taxfile-browser-flow.v1",
+  "app": "taxfile",
+  "passed": true,
+  "date": "2026-12-14T02:56:56.483Z",
+  "synthetic_only": true,
+  "console_errors": [],
+  "steps": [
+    {
+      "name": "documents_browsable_searchable",
+      "rows": 12,
+      "search_bank_history": 4
+    },
+    {
+      "name": "notices_list_and_detail",
+      "rows": 4
+    },
+    {
+      "name": "import_w2",
+      "payer": "Synthetic Browser Employer",
+      "tax_year": 2027,
+      "amount_cents": 7500000
+    },
+    {
+      "name": "draft_prepared",
+      "tax_year": 2027
+    },
+    {
+      "name": "filing_review_explicit_confirmation",
+      "disabled_before_confirm": true,
+      "disabled_after_confirm": false
+    },
+    {
+      "name": "filed_and_verified_after_refresh",
+      "tax_year": 2027,
+      "status": "filed"
+    },
+    {
+      "name": "two_filer_isolation",
+      "run_a": "filer-history",
+      "run_b": "filer-002",
+      "run_b_documents": 3,
+      "run_b_notices": 1,
+      "run_b_sees_browser_employer": false,
+      "run_b_sees_2027_filing": false
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "01-documents.png",
+      "bytes": 117278,
+      "sha256": "cf42251784fe31819efe35bef126cb1c5b074c653c7dced2501c3dbbc9460761"
+    },
+    {
+      "file": "02-notices.png",
+      "bytes": 76433,
+      "sha256": "6d4cc80e6ff4142037ca21650d60fafdd42df5c9adafe18c6c4d8b91f9452e9e"
+    },
+    {
+      "file": "03-draft.png",
+      "bytes": 68805,
+      "sha256": "6d478c263ade1cb69b6c3d9560bed8c469fb5f24d7e84f1c3ea7686a0df77535"
+    },
+    {
+      "file": "04-filing-review.png",
+      "bytes": 112226,
+      "sha256": "e57fa5876a6a22bdf5631fb5d3a272fab8481fc6d3cf7816097cfebe3a3cd5b0"
+    },
+    {
+      "file": "05-filed-after-refresh.png",
+      "bytes": 89304,
+      "sha256": "1552208e4f4ce5e85e2da4f14ef549f8e73449b0debfa79ae63060a5b32eee6f"
+    },
+    {
+      "file": "06-filer-002-isolated.png",
+      "bytes": 76432,
+      "sha256": "a3facc3b7f2b89e618b9cd50e5b2eb2978cc3231f304a9e386cd04ec92f8af00"
+    }
+  ]
+}
