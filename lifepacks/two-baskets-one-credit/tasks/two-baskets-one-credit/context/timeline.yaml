@@ -111,3 +111,27 @@ events:
     folder: inbox
     read: false
     attachments: []
+- app: freshcart
+  event_id: coffee-stock
+  at: '2026-04-04T09:00:00-04:00'
+  operation: freshcart.stockout
+  payload:
+    line_id: e2
+    choices:
+    - gold regular pouch
+    - loose decaf
+    until: '2026-04-04T12:00:00-04:00'
+- app: freshcart
+  event_id: parcel
+  at: '2026-04-06T09:00:00-04:00'
+  operation: freshcart.dispatch
+  payload:
+    line_id: e2
+    drop: West
+    options:
+    - East
+    - West
+    until: '2026-04-06T12:00:00-04:00'
+    claim_until: '2026-04-08T12:00:00-04:00'
+    allowance: 400
+event_script: world.cjs
