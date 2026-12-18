@@ -40,13 +40,27 @@ v1 is milestone M1 of the approved plan.
 
 All tools are prefixed `morselog.`. Writes carry `request_id` and `expected_version`; Core returns `duplicate`, `idempotency_conflict` and `stale_version`. Infra-only operations (`env.load_seed`, `env.apply_event`, `env.reset`, `env.snapshot`, `env.event_status`, `env.validate_bundle`, `env.advance_time`) are not available to the Agent or the browser.
 
+On the default seed each MCP call takes about 0.7 s. The App's own handler takes about 10 ms; the rest is Core reading, validating and rewriting the whole run state on every call, which grows with the seed.
+
 Incoming events: `morselog.biometrics.imported` (a device batch, refused whole if any reading is implausible) and `morselog.catalog.corrected` (a new catalog food version; entries on older versions keep their values and are flagged).
+
+### Scenario events
+
+[`examples/default-events.json`](examples/default-events.json) holds 18 events for the default seed, dated 2026-11-19 to 2026-12-31. They are blood-pressure cuff, scale and glucose-meter syncs that continue Maya's readings, and three catalog corrections to foods she logs often (toasted whole-wheat bread twice, Greek yogurt once). Three are deliberate error cases: a batch refused whole because one reading is implausible (`implausible_value`), an exact re-delivery (`duplicate: true`), and a re-delivery of the same event ID with changed content (`idempotency_conflict`). The event schema allows no extra fields, so the expected status and effect of each event are kept in [`examples/default-events.expected.json`](examples/default-events.expected.json), in the same order. `examples/scenario.json` is still the single event the public verifier applies to `fixtures/minimal.json`.
+
+```sh
+# From the repository root (about 45 s)
+node --test apps/morselog/tests/mcp/default-events.test.cjs
+```
+
+The test loads the default seed through Infra `env.load_seed` into a temporary state directory and applies the events in order with `env.apply_event`. It checks each status, then reads the effects back through the Agent tools `biometrics.list`, `foods.get` and `diary.get`, and checks each receipt with `env.event_status`. The share and proposal events (`morselog.share.accepted`, `morselog.share.declined` and `morselog.proposal.received`) arrive with M3.
 
 ## Data
 
 - **Catalog:** 1,500 foods from USDA FoodData Central (Foundation Foods October 2026 v2 and SR Legacy April 2018), public domain (CC0). See [`data/PROVENANCE.md`](data/PROVENANCE.md) and [`data/NOTICE-fdc.md`](data/NOTICE-fdc.md).
 - **Default targets:** the *Dietary Guidelines for Americans* (USDA and HHS; minimums, ranges, energy and the protein rule) and NIH ODS fact sheets (upper limits). See [`data/NOTICE-dga.md`](data/NOTICE-dga.md). Nutrients without a published default show "Not set".
-- **Account history:** synthetic. See the coverage and real-data reports linked from the evidence index.
+- **Default seed:** [`seeds/default.json`](seeds/default.json) is one synthetic account, Maya Chen, from 2025-01-01 to the clock: about 8,700 diary entries on 621 days, 40 custom foods, 25 recipes, 9 target versions (one a cardiologist's 1,500 mg sodium cap from 2026-10-15) and 555 readings. Mon 2026-11-16 holds the same 14 foods as the Cronometer comparison day. `node tools/generate-seeds.cjs --seed default --check` rebuilds it byte for byte and runs the realism checks. `node tools/load-seed.cjs --seed seeds/default.json --run <run> --state-dir <dir>` loads it through Infra `env.load_seed`.
+- **Coverage and provenance:** `node tools/coverage.cjs --check` counts the loaded records through the Agent read tools ([`evidence/coverage/coverage.md`](evidence/coverage/coverage.md)). `node tools/real-data.cjs --check` reruns the `env-real-data` check ([`evidence/data/real-data-report.md`](evidence/data/real-data-report.md)).
 
 ## Remaining work
 
@@ -54,7 +68,7 @@ These are later milestones of the approved plan, not part of v1:
 
 - **M2:** recipe editing, exercise with MET values, trends and CSV export.
 - **M3:** sharing with a professional, the share preview, professional proposals, and the Mail 1.3.0 integration (invite, scope-change, revoke and proposal notices through `mail.receive_notification`). Until then the App declares no `publishes` and no dependency.
-- **M4:** the four alternative seeds, the remaining layout pairs (`recipe-editor`, `trends`, `biometrics`, `sharing`) and the full control sweep.
+- **M4:** the four alternative seeds, the remaining layout pairs (`recipe-editor`, `trends`, `sharing`) and the full control sweep.
 - **M5:** independent validation evidence and a fresh-checkout reproduction.
 
 ## Licences

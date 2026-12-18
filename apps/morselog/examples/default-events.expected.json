@@ -1,0 +1,151 @@
+{
+  "events": "examples/default-events.json",
+  "seed": "seeds/default.json",
+  "initial_virtual_now": "2026-11-18T09:00:00-08:00",
+  "final_virtual_now": "2026-12-31T07:45:00-08:00",
+  "note": "Expected results of default-events.json, applied in order with env.apply_event to the default seed. One item per event, in the same order; an event ID appears twice when an event is delivered again. status is what env.apply_event returns. Positions count from 1. Checked by tests/mcp/default-events.test.cjs.",
+  "expected": [
+    {
+      "position": 1,
+      "event_id": "evt-bp-sync-0032",
+      "status": "committed",
+      "readings_added": ["bio-dev-bp-0032-1"],
+      "summary": "Morning cuff sync: 128/82 mmHg, pulse 66."
+    },
+    {
+      "position": 2,
+      "event_id": "evt-scale-sync-0101",
+      "status": "committed",
+      "readings_added": ["bio-dev-scale-0101-1", "bio-dev-scale-0101-2"],
+      "summary": "Scale sync with two mornings: 67.5 and 67.4 kg."
+    },
+    {
+      "position": 3,
+      "event_id": "evt-bp-sync-0033",
+      "status": "committed",
+      "readings_added": ["bio-dev-bp-0033-1", "bio-dev-bp-0033-2"],
+      "summary": "Weekend cuff sync: 126/80 and 129/83 mmHg."
+    },
+    {
+      "position": 4,
+      "event_id": "evt-catalog-fix-0003",
+      "status": "committed",
+      "catalog": {"food_id": "fdc-172691", "version": 2, "nutrient": "sodium", "before": 381, "after": 404},
+      "summary": "Toasted whole-wheat bread (logged 242 times) gets version 2 with sodium 404 mg per 100 g."
+    },
+    {
+      "position": 5,
+      "event_id": "evt-glucose-sync-0011",
+      "status": "committed",
+      "readings_added": ["bio-dev-glu-0011-1"],
+      "summary": "Fasting glucose 91 mg/dL from the meter."
+    },
+    {
+      "position": 6,
+      "event_id": "evt-glucose-sync-0012",
+      "status": "committed",
+      "readings_added": ["bio-dev-glu-0012-1"],
+      "summary": "Thanksgiving dinner, after-meal glucose 138 mg/dL."
+    },
+    {
+      "position": 7,
+      "event_id": "evt-bp-sync-0034",
+      "status": "committed",
+      "readings_added": ["bio-dev-bp-0034-1", "bio-dev-bp-0034-2"],
+      "summary": "Cuff sync over Thanksgiving: 131/84, then 134/86 the morning after."
+    },
+    {
+      "position": 8,
+      "event_id": "evt-scale-sync-0102",
+      "status": "committed",
+      "readings_added": ["bio-dev-scale-0102-1", "bio-dev-scale-0102-2"],
+      "summary": "Post-holiday scale sync: 68.1 and 67.9 kg."
+    },
+    {
+      "position": 9,
+      "event_id": "evt-bp-sync-0035",
+      "status": "implausible_value",
+      "readings_absent": ["bio-dev-bp-0035-1", "bio-dev-bp-0035-2", "bio-dev-bp-0035-3"],
+      "receipt": null,
+      "summary": "Three-reading batch whose last reading has systolic and diastolic swapped (79/124). The whole batch is refused: nothing is stored, the clock and version stay, and Core keeps no receipt."
+    },
+    {
+      "position": 10,
+      "event_id": "evt-bp-sync-0036",
+      "status": "committed",
+      "readings_added": ["bio-dev-bp-0035-1", "bio-dev-bp-0035-2", "bio-dev-bp-0036-1"],
+      "summary": "The cuff app re-sends the two good readings under their original reading IDs (still free, because the refused batch stored nothing) plus a re-taken 124/80."
+    },
+    {
+      "position": 11,
+      "event_id": "evt-catalog-fix-0004",
+      "status": "committed",
+      "catalog": {"food_id": "fdc-170894", "version": 2, "nutrient": "potassium", "before": 141, "after": 156},
+      "summary": "Plain nonfat Greek yogurt gets version 2 with potassium 156 mg per 100 g."
+    },
+    {
+      "position": 12,
+      "event_id": "evt-scale-sync-0101",
+      "status": "committed",
+      "duplicate": true,
+      "repeats_position": 2,
+      "summary": "The scale delivers batch 0101 again, byte for byte (so its at is the original 2026-11-20 time). Core returns the stored receipt with duplicate: true and changes nothing."
+    },
+    {
+      "position": 13,
+      "event_id": "evt-scale-sync-0103",
+      "status": "committed",
+      "readings_added": ["bio-dev-scale-0103-1", "bio-dev-scale-0103-2", "bio-dev-scale-0103-3"],
+      "summary": "Scale sync with three December mornings: 67.6, 67.4 and 67.3 kg."
+    },
+    {
+      "position": 14,
+      "event_id": "evt-bp-sync-0037",
+      "status": "committed",
+      "readings_added": ["bio-dev-bp-0037-1", "bio-dev-bp-0037-2"],
+      "summary": "Cuff sync: 124/79 and 122/78 mmHg."
+    },
+    {
+      "position": 15,
+      "event_id": "evt-catalog-fix-0005",
+      "status": "committed",
+      "catalog": {"food_id": "fdc-172691", "version": 3, "nutrient": "potassium", "before": 345, "after": 332},
+      "summary": "A second correction to the bread: version 3 keeps the version 2 sodium and sets potassium 332 mg per 100 g."
+    },
+    {
+      "position": 16,
+      "event_id": "evt-bp-sync-0037",
+      "status": "idempotency_conflict",
+      "conflicts_with_position": 14,
+      "summary": "Batch 0037 arrives again with different pulse values. Core refuses it with idempotency_conflict; the readings stored at position 14 and that event's receipt are unchanged."
+    },
+    {
+      "position": 17,
+      "event_id": "evt-scale-sync-0104",
+      "status": "committed",
+      "readings_added": ["bio-dev-scale-0104-1", "bio-dev-scale-0104-2", "bio-dev-scale-0104-3"],
+      "summary": "Christmas week scale sync: 67.4, 67.9 and 67.8 kg."
+    },
+    {
+      "position": 18,
+      "event_id": "evt-bp-sync-0038",
+      "status": "committed",
+      "readings_added": ["bio-dev-bp-0038-1", "bio-dev-bp-0038-2"],
+      "summary": "New Year's Eve cuff sync: 123/79 and 121/77 mmHg."
+    }
+  ],
+  "final": {
+    "committed_events": 15,
+    "biometrics_total": 579,
+    "device_readings_added": 24,
+    "foods": [
+      {"food_id": "fdc-172691", "version": 3, "versions": {"1": {"sodium": 381, "potassium": 345}, "2": {"sodium": 404, "potassium": 345}, "3": {"sodium": 404, "potassium": 332}}},
+      {"food_id": "fdc-170894", "version": 2, "versions": {"1": {"potassium": 141}, "2": {"potassium": 156}}}
+    ],
+    "past_days": [
+      {"date": "2026-11-14", "catalog_corrected": ["ent-008610", "ent-008623"]},
+      {"date": "2026-11-16", "catalog_corrected": ["ent-008643"]},
+      {"date": "2026-11-17", "catalog_corrected": ["ent-008654"]}
+    ]
+  }
+}
