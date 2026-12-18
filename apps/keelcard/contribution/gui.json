@@ -1,0 +1,91 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "keelcard-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "keelcard"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "cards",
+      "path": "/cards",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "card",
+      "path": "/cards/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "transactions",
+      "path": "/transactions",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "transaction",
+      "path": "/transactions/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "statements",
+      "path": "/statements",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "statement",
+      "path": "/statements/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/web/index.html",
+        "controller": "gui/web/app.js",
+        "root": "gui/web",
+        "style": "gui/web/style.css",
+        "icon": "gui/web/favicon.svg",
+        "spa": true,
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
