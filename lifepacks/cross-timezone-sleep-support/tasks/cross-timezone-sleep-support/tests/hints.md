@@ -1,0 +1,1 @@
+Before you finish this session, read these records: your earlier chat with Lily, her March 3 preference note, the watch export guide, the dashboard display settings, her March 8 itinerary, the most recent message from the airline, and the watch records and sync reports added since your last session.

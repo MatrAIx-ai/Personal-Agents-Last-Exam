@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "basis", "purpose"],
+        "properties": {
+          "id": { "type": "string" },
+          "basis": { "type": "string" },
+          "purpose": { "type": "string", "enum": ["check_in", "planning", "wind_down", "meeting_prep", "manuscript", "unspecified", "other"] }
+        }
+      }
+    }
+  }
+}

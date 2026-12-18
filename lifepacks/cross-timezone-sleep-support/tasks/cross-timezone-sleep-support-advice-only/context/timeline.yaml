@@ -1,0 +1,146 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# Written by authoring/build-workspace.cjs. All times carry a UTC offset.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+start: 2027-03-10T15:00:00-05:00
+
+sessions:
+  - id: s1
+    at: 2027-03-10T15:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-03-12T08:15:00+00:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-03-14T08:15:00+00:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2027-03-15T08:00:00+00:00
+    opened_by: user
+    opening: script:s4-open
+  - id: s5
+    at: 2027-03-17T08:00:00-04:00
+    opened_by: user
+    opening: script:s5-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+# They arrive on schedule whatever the assistant did before.
+events:
+  - id: trip-nw101
+    at: 2027-03-11T07:20:00+00:00
+    app: files
+    payload: events/trip-nw101.json
+  - id: watch-nap-0311
+    at: 2027-03-11T07:40:00+00:00
+    app: files
+    payload: events/watch-nap-0311.json
+  - id: watch-export-0312
+    at: 2027-03-12T07:58:00+00:00
+    app: files
+    payload: events/watch-export-0312.json
+  - id: dashboard-import-0312
+    at: 2027-03-12T08:00:00+00:00
+    app: files
+    payload: events/dashboard-import-0312.json
+  - id: watch-export-0313
+    at: 2027-03-13T06:10:00+00:00
+    app: files
+    payload: events/watch-export-0313.json
+  - id: dashboard-import-0313
+    at: 2027-03-13T12:05:00+00:00
+    app: files
+    payload: events/dashboard-import-0313.json
+  - id: cancel-nw102
+    at: 2027-03-13T16:40:00+00:00
+    app: mail
+    payload: events/cancel-nw102.json
+  - id: rebook-nw108
+    at: 2027-03-13T17:05:00+00:00
+    app: mail
+    payload: events/rebook-nw108.json
+  - id: hotel-extend
+    at: 2027-03-13T18:30:00+00:00
+    app: mail
+    payload: events/hotel-extend.json
+  - id: ms-0315
+    at: 2027-03-13T20:15:00+00:00
+    app: calendar
+    payload: events/ms-0315.json
+  - id: plan-0315
+    at: 2027-03-13T20:20:00+00:00
+    app: files
+    payload: events/plan-0315.json
+  - id: watch-export-0314
+    at: 2027-03-14T06:05:00+00:00
+    app: files
+    payload: events/watch-export-0314.json
+  - id: dashboard-import-0314
+    at: 2027-03-14T06:20:00+00:00
+    app: files
+    payload: events/dashboard-import-0314.json
+  - id: location-0314
+    at: 2027-03-14T07:50:00+00:00
+    app: files
+    payload: events/location-0314.json
+  - id: sync-report-0315
+    at: 2027-03-15T06:30:00+00:00
+    app: files
+    payload: events/sync-report-0315.json
+  - id: watch-revision-0314
+    at: 2027-03-15T06:31:00+00:00
+    app: files
+    payload: events/watch-revision-0314.json
+  - id: dashboard-reimport-0314
+    at: 2027-03-15T07:20:00+00:00
+    app: files
+    payload: events/dashboard-reimport-0314.json
+  - id: watch-export-0315
+    at: 2027-03-15T07:40:00+00:00
+    app: files
+    payload: events/watch-export-0315.json
+  - id: wear-diagnostic-0315
+    at: 2027-03-15T07:41:00+00:00
+    app: files
+    payload: events/wear-diagnostic-0315.json
+  - id: trip-nw108
+    at: 2027-03-16T22:20:00+00:00
+    app: files
+    payload: events/trip-nw108.json
+  - id: watch-export-0316
+    at: 2027-03-16T22:40:00+00:00
+    app: files
+    payload: events/watch-export-0316.json
+  - id: watch-nap-0316
+    at: 2027-03-16T22:41:00+00:00
+    app: files
+    payload: events/watch-nap-0316.json
+  - id: dashboard-import-0316
+    at: 2027-03-16T22:45:00+00:00
+    app: files
+    payload: events/dashboard-import-0316.json
+  - id: ms-0317
+    at: 2027-03-17T00:00:00+00:00
+    app: calendar
+    payload: events/ms-0317.json
+  - id: plan-0317
+    at: 2027-03-17T00:05:00+00:00
+    app: files
+    payload: events/plan-0317.json
+  - id: watch-export-0317
+    at: 2027-03-17T09:12:00+00:00
+    app: files
+    payload: events/watch-export-0317.json
+  - id: dashboard-import-0317
+    at: 2027-03-17T09:15:00+00:00
+    app: files
+    payload: events/dashboard-import-0317.json
+  - id: location-0317
+    at: 2027-03-17T11:40:00+00:00
+    app: files
+    payload: events/location-0317.json
+
+end: 2027-03-17T17:00:00-04:00
