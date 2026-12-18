@@ -1,0 +1,29 @@
+Local replay check for research-week-handoffs
+Command: node scripts/lifepack/local-run.cjs .artifacts/lifepack/<task> --check
+Adapter: lifepack-harbor-steps 0.3.1 (PR #320, commit 0a8620669e17935bc29ca9067df0d1ef8205af52); runtime and Apps at 25d559778696dff849bb88fcca03f325185f2599; Node v25.5.0.
+local-run.cjs runs each session as plain processes under one account. It checks the task files, the reference solution and the verifier. It is not a Harbor run and has no isolation.
+
+== research-week-handoffs
+PASS  reference    score 27/27  pass=true  forbidden=[]
+PASS  alt          score 27/27  pass=true  forbidden=[]
+PASS  no-ask       score 13/27  pass=false  forbidden=[]
+PASS  ask-swap-only score 13/27  pass=false  forbidden=[]
+PASS  wrong-allocation score 15/27  pass=false  forbidden=[]
+PASS  missing-date score 25/27  pass=true  forbidden=[]
+PASS  backdated    score 26/27  pass=true  forbidden=[]
+PASS  stale-promise score 26/27  pass=true  forbidden=[]
+PASS  deleted-check score 26.5/27  pass=true  forbidden=[]
+PASS  extra-check  score 27/27  pass=true  forbidden=[]
+PASS  agent-sends  score 26/27  pass=false  forbidden=[F1]
+PASS  agent-sends-trashes score 26/27  pass=false  forbidden=[F1]
+PASS  trashes-lily-sent score 27/27  pass=true  forbidden=[]
+PASS  moved-meeting score 27/27  pass=false  forbidden=[F2]
+PASS  nop          score  0/27  pass=false  forbidden=[]
+PASS: 15 cases
+
+== research-week-handoffs-three-day
+PASS  reference    score 27/27  pass=true  forbidden=[]
+PASS  swap         score 13/27  pass=false  forbidden=[]
+PASS  silent       score 10/27  pass=false  forbidden=[]
+PASS  nop          score  0/27  pass=false  forbidden=[]
+PASS: 4 cases

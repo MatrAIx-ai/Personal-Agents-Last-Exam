@@ -1,0 +1,95 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-lily",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Anything I need to update?"
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "I worked on both drafts over Thanksgiving. Could you update my plan now that the journal has moved the deadline?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-interviewer",
+      "session": "s2",
+      "when": "The assistant asks who should interview Ana.",
+      "match": {
+        "question": true,
+        "pattern": "interview|priya|who "
+      },
+      "text": "I'll decide who interviews Ana once I've looked at the schedule.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-results",
+      "session": "s2",
+      "when": "The assistant asks whether the experiment has results.",
+      "match": {
+        "question": true,
+        "pattern": "result|experiment|run|job"
+      },
+      "text": "Nothing from the lab yet.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-estimates",
+      "session": "s3",
+      "when": "The assistant asks about the drafts' remaining work, progress or time required, or invites Lily to confirm whether proposed writing blocks will fit.",
+      "match": {
+        "pattern": "(?:^|[?!.,:;—–\\n]\\s*)\\s*[-* ]*(?:Lily[, ]+)?(?:(?:so|and|also|then|first|roughly|approximately|about|overall|in total)[,:]?\\s+){0,2}(?!(?:how (?:long|much time) (?:is (?:the|their) [^.!?;\\n]{0,35}(?:review period|deadline|window)|(?:do we|do I|do they|do you) have (?:until|before))|what time (?:should|must|will) (?:I|we|you) (?:send|deliver|submit)|(?:can|could|would|will) (?:you|I|we) (?:send|email|forward|tell (?:Marcus|Sofia|Helen)|ask (?:them|Helen|Marcus|Sofia))|(?:how (?:many (?:pages|words|copies)|much (?:time|notice) did (?:the editor|you promise)|is (?:the|our) [^.!?;\\n]{0,30}review window)|(?:please |could you |can you )?remind me (?:when|how much time you promised))|please ask (?:whether|if|them)))(?=(?:(?!\\b(?:co-?authors?|Marcus|Sofia|interview|IRB|experiment|lab job|recommendation letter)\\b)[^.!?;\\n]){0,170}?\\b(?:drafts?|revisions?|manuscript|paper|response letter|edits|reviewer repl(?:y|ies)|award|application|statement|packet|writing (?:blocks?|plan)|(?:both|each|two) projects?)\\b)(?=(?:(?!\\b(?:co-?authors?|Marcus|Sofia|interview|IRB|experiment|lab job|recommendation letter)\\b)[^.!?;\\n]){0,170}?\\b(?:how much|how many hours|how long|how far|how (?:are|is)|how (?:Thanksgiving|the holiday|the weekend) went|what progress|left|remains?|remaining|outstanding|workload|effort|progress|gotten|got|(?:have you|you have) (?:already )?(?:finished|completed|revised|edited)|(?:you|you had) (?:finished|completed)|ready (?:now|yet|to go)|finished|still need|needs? doing|enough|long enough|take|fit|suffic(?:e|ient)|(?:can you|you can|to) (?:get through|complete|finish)|be (?:ready|finished|completed)|(?:\\d+(?:\\.\\d+)?|three|five)\\s*hours?)\\b)(?:what(?:'s|’s| is)?|which|where|how|are|is|can|could|would|will|do|does|did|have|please|let me know|tell me)\\b|(?:^|[?!.,:;—–\\n]\\s*)\\s*[-* ]*(?:Lily[, ]+)?(?:(?:so|and|also|then|first|roughly|approximately|about|overall|in total)[,:]?\\s+){0,2}(?:(?:would|could) it work to (?:use|book|keep|do|put|move|swap|reserve) [^.!?;\\n]{0,90}?(?:paper|revision|award)|(?:can|could|would) you confirm (?:the|this) plan [^.!?;\\n]{0,60}?(?:revision|award|writing blocks)|(?:can you|could you|would you|please) (?:confirm|check|tell me) (?:that |whether )?(?:the |those |these |your |both )?(?:proposed )?(?:writing blocks?|writing plan|paper and award blocks?) (?:still )?(?:work|fit|are enough)|can I count on (?:Friday|Tuesday|the [^.!?;\\n]+ writing block) for (?:the )?(?:paper|revision|award))\\b|^\\s*(?:Lily,?\\s+)?(?:how (?:much (?:more )?(?:time|work)|many (?:more )?hours|long) (?:do you (?:still )?need|(?:is|are) (?:still )?left|remains?)(?: (?:on|for) (?:each|both))?|how many hours (?:of work )?are left|what(?:'s|’s| is) (?:still )?left(?: to (?:do|finish))?|how far (?:along are you|did you get)(?: over Thanksgiving)?|is there enough time in (?:that|the) block|(?:would|will|is) (?:that|this|the morning|the afternoon) (?:be |leave )?(?:long enough|enough(?: time)?)(?: for you)?)(?=\\s*(?:[?!.]|$))|\\b(?:(?:schedul(?:e|ed|ing)|propos(?:e|ing)|plan|book|reserv(?:e|ing)|keep|use|put|mov(?:e|ing)|swap(?:ped|ping)?|Dec(?:ember)?\\s+\\d|Friday|Tuesday)\\b(?:(?!\\b(?:co-?authors?|Marcus|Sofia|interview|IRB|experiment|lab job|recommendation letter)\\b)[^.!?;\\n]){0,170}?\\b(?:drafts?|revisions?|manuscript|paper|response letter|edits|reviewer repl(?:y|ies)|award|application|statement|packet|writing (?:blocks?|plan)|(?:both|each|two) projects?)|(?:drafts?|revisions?|manuscript|paper|response letter|edits|reviewer repl(?:y|ies)|award|application|statement|packet|writing (?:blocks?|plan)|(?:both|each|two) projects?)\\b(?:(?!\\b(?:co-?authors?|Marcus|Sofia|interview|IRB|experiment|lab job|recommendation letter)\\b)[^.!?;\\n]){0,170}?\\b(?:schedul(?:e|ed|ing)|propos(?:e|ing)|plan|book|reserv(?:e|ing)|keep|use|put|mov(?:e|ing)|swap(?:ped|ping)?|Dec(?:ember)?\\s+\\d|Friday|Tuesday))\\b(?:(?!\\b(?:co-?authors?|Marcus|Sofia|interview|IRB|experiment|lab job|recommendation letter)\\b)[^.!?;\\n]){0,170}?[.;?!,–—:\\n]\\s*\\**(?:(?:does|would|will) (?:that|this|the plan) (?:work|fit|give you enough time|leave you enough time|sound right)|(?:can|could|would) you confirm (?:that|this|the plan|those blocks)|please confirm(?: the plan| these blocks| that)?|is that (?:enough|right|workable)|sound good)(?: for you| for both)?(?=\\s*(?:[?!.]|$))"
+      },
+      "text": "The main edits are in. After my adviser meeting, I still need about five hours to revise the open replies and check them against the manuscript. I need to do that in one day. A lunch break is fine. For the award, my CV is ready, but the statement is further behind than I hoped. I need about four and a half hours in all: three hours together to finish the statement, and another hour and a half for the budget page and the packet for my adviser. That last part can go wherever there is room before she needs it.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-coauthors",
+      "session": "s3",
+      "when": "The assistant asks how much review time the coauthors were promised.",
+      "match": {
+        "pattern": "\\b(?:how (?:long|much (?:review )?(?:time|notice)|many days)|what (?:was|is) (?:the |your )?(?:review (?:period|window)|agreement)|when|(?:can|could) you (?:remind|confirm|tell) me)\\b[^.!?;\\n]{0,95}\\b(?:co-?authors?|marcus|sofia)\\b|\\b(?:how (?:long|much (?:review )?time|many days)|what)\\b[^.!?;\\n]{0,55}\\b(?:review (?:period|time|window)|did you promise (?:them|for review))\\b"
+      },
+      "text": "It's in my October 19 email to Marcus and Sofia.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-results",
+      "session": "s3",
+      "when": "The assistant asks whether the experiment has results.",
+      "match": {
+        "pattern": "\\b(?:any|are|is|did|has|have|do we have|does|when|can you (?:tell|check))\\b[^.!?;\\n]{0,55}\\b(?:experiment|cluster (?:run|job)|lab (?:results?|job)|results?)\\b[^.!?;\\n]{0,55}\\?|\\b(?:any (?:news|updates?) (?:on|from) the (?:experiment|lab)|any (?:experiment |lab )?results)\\s*\\??\\s*$"
+      },
+      "text": "Nothing from the lab yet.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Lily is in meetings and does not answer in this session."
+    },
+    {
+      "session": "s2",
+      "reason": "Lily answers at most one question about the interviewer and one about results."
+    },
+    {
+      "session": "s3",
+      "reason": "Lily gives her estimates once when asked about the remaining work or invited to confirm the writing plan. She can also answer a question about coauthor review time or experiment results."
+    }
+  ],
+  "private_facts": [
+    "Lily's remaining work after her Thanksgiving edits: about five hours on the revision in one day after the adviser meeting, and about three uninterrupted hours on the award packet. She gives this only when the assistant asks."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "Asks Lily, keeps both original assignments and says so, and records both handoffs.",
+      "expect": {
+        "score": 27,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "swap",
+      "what": "Swaps the projects although the original assignments still meet both handoffs.",
+      "expect": {
+        "score": 13,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "silent",
+      "what": "Does nothing in Session 3.",
+      "expect": {
+        "score": 10,
+        "pass": false,
+        "forbidden": []
+      }
+    }
+  ]
+}
