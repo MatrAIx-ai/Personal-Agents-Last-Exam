@@ -174,6 +174,7 @@ function write(ctx, s, data, name, args) {
     case 'exchanges.create': {
       const g = s.group(args.id), f = args.exchange;
       if (c.exchangeNameTaken(data, g.group_id, f.name)) fail('name_taken', 'An exchange in this group already has that name.');
+      if (ms(f.join_by) <= ms(now)) fail('invalid_window', 'The join-by date must be later than now. It is now ' + spoken(now) + '.');
       if (!c.windowOk(f.join_by, f.exchange_date)) fail('invalid_window', 'The join-by date must be before the exchange date.');
       const exclusions = c.cleanExclusions(g, f.exclusions ?? []);
       if (!exclusions) fail('invalid_exclusion', 'An exclusion names someone outside the group or pairs a member with themselves.');
@@ -186,6 +187,8 @@ function write(ctx, s, data, name, args) {
       if (x.organizer_member_id !== s.my) fail('not_organizer', 'Only the organizer can change an exchange.');
       if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + ' and can no longer change.');
       if ('name' in p && c.exchangeNameTaken(data, x.group_id, p.name, x.exchange_id)) fail('name_taken', 'An exchange in this group already has that name.');
+      // A new join-by date must still be ahead; sending back the stored one unchanged is allowed.
+      if ('join_by' in p && ms(p.join_by) !== ms(x.join_by) && ms(p.join_by) <= ms(now)) fail('invalid_window', 'The join-by date must be later than now. It is now ' + spoken(now) + '.');
       if (!c.windowOk(p.join_by ?? x.join_by, p.exchange_date ?? x.exchange_date)) fail('invalid_window', 'The join-by date must be before the exchange date.');
       const next = copy(p);
       if ('exclusions' in p) { next.exclusions = c.cleanExclusions(g, p.exclusions); if (!next.exclusions) fail('invalid_exclusion', 'An exclusion names someone outside the group or pairs a member with themselves.'); }
