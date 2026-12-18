@@ -1,0 +1,57 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "keyhollow-minimal",
+  "version": "1.0.0",
+  "description": "Hand-written synthetic smoke fixture: one household with 3 members, 3 vaults and 12 items. The evaluation datasets are described in dataset.evaluation.json and stored in data/evaluation/.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-written synthetic records. Every site and email address uses a .example domain, every card number starts with 9, and every secret is artificial and carries a 10-character canary core. Nothing is scraped or copied.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Keyhollow fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "hibp-breaches",
+      "kind": "collected",
+      "description": "Have I Been Pwned's public list of breaches. Only each breach's date, the time it was added to the list and its exposed data types are kept; every site is renamed onto .example, and no site name, title, description or logo is kept. scripts/breach-sources.cjs keeps the candidates in scripts/breach-candidates.json, and the evaluation datasets' breach reports are drawn from them. The smoke fixture does not use this source.",
+      "uri": "https://haveibeenpwned.com/api/v3/breaches",
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "One request to the public breaches endpoint, which needs no key, saved as one JSON response; the public page of each breach drawn into a dataset saved from the author's browser",
+        "collected_at": "2026-12-14T16:54:22Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Timestamps carry the America/New_York offset in force on each date; records and the empty asset catalog are declared separately."
+  ],
+  "expected_counts": {
+    "records": 12,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
