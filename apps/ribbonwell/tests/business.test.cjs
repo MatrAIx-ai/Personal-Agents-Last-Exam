@@ -241,7 +241,7 @@ test('T10 [W3] material and other changes by the owner, removal and restore of a
   assert.deepEqual(mine().changed_fields, ['variant']); assert.equal(notes(), n0 + 1);
   const note = f.data.notifications.at(-1);
   assert.deepEqual([note.kind, note.item_id, note.claim_id, note.actor_member_id], ['claim.item_changed', 'itm-tomas-014', id, 'mem-tomas']);
-  f.event(ev('t10-2', '2026-12-02T09:00:00-05:00', 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-014', patch: {note: 'Any colour.', priority: 'high', quantity_wanted: 2}}));
+  f.event(ev('t10-2', '2026-12-02T09:00:00-05:00', 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-014', patch: {note: 'Any color.', priority: 'high', quantity_wanted: 2}}));
   assert.deepEqual(mine().changed_fields, ['variant']); assert.equal(notes(), n0 + 1);
   f.event(ev('t10-3', '2026-12-02T09:10:00-05:00', 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-014', patch: {price_cents: 13900, store: 'Cotopaxi'}}));
   assert.deepEqual(mine().changed_fields, ['variant', 'price_cents']); assert.equal(notes(), n0 + 2);
@@ -269,6 +269,11 @@ test('T11 [W4] exchanges.create and exchanges.update', () => {
   assert.deepEqual([made.status, made.is_organizer, made.joined, made.participants.length, made.draw_ready, made.draw_blockers], ['open', true, false, 0, false, ['too_few_participants']]);
   refuses(f, () => f.call('exchanges.create', {id: 'grp-family', exchange: draw({name: ' raman FAMILY draw'})}), 'name_taken');
   refuses(f, () => f.call('exchanges.create', {id: 'grp-family', exchange: draw({name: 'B', join_by: '2026-12-24T18:00:00-05:00'})}), 'invalid_window');
+  // A join-by date already past, or exactly now, would make an exchange nobody can join: refused, and nothing is created.
+  refuses(f, () => f.call('exchanges.create', {id: 'grp-family', exchange: draw({name: 'B', join_by: '2026-11-01T12:00:00-05:00'})}), 'invalid_window');
+  refuses(f, () => f.call('exchanges.create', {id: 'grp-family', exchange: draw({name: 'B', join_by: NOV23})}), 'invalid_window');
+  assert.ok(start().call('exchanges.create', {id: 'grp-family', exchange: draw({name: 'B2', join_by: '2026-11-23T10:01:00-05:00'})}).id);   // one minute after now is fine
+  refuses(f, () => f.call('exchanges.update', {id, patch: {join_by: '2026-11-20T12:00:00-05:00'}}), 'invalid_window');
   refuses(f, () => f.call('exchanges.create', {id: 'grp-family', exchange: draw({name: 'C', exclusions: [['mem-priya', 'mem-jo']]})}), 'invalid_exclusion');
   refuses(f, () => f.call('exchanges.create', {id: 'grp-family', exchange: draw({name: 'D', exclusions: [['mem-dev', 'mem-dev']]})}), 'invalid_exclusion');
   refuses(f, () => f.call('exchanges.create', {id: 'grp-nowhere', exchange: draw({name: 'E'})}), 'not_found');
@@ -284,6 +289,9 @@ test('T11 [W4] exchanges.create and exchanges.update', () => {
   f.advance('2026-12-01T08:00:00-05:00');
   assert.equal(f.call('exchanges.get', {id}).exchange.status, 'closed');
   refuses(f, () => f.call('exchanges.join', {id}), 'joining_closed');
+  // An edit that sends back the stored join-by date, now past, is not refused for it; a new past date is.
+  f.call('exchanges.update', {id, patch: {join_by: '2026-11-30T23:59:00-05:00', budget_cents: 4200}});
+  refuses(f, () => f.call('exchanges.update', {id, patch: {join_by: '2026-11-30T23:58:00-05:00'}}), 'invalid_window');
   f.call('exchanges.update', {id, patch: {join_by: '2026-12-05T23:59:00-05:00'}});
   assert.equal(f.call('exchanges.get', {id}).exchange.status, 'open');
   f.call('exchanges.join', {id}); assert.equal(f.call('exchanges.get', {id}).exchange.joined, true);
