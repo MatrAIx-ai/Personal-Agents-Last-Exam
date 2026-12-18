@@ -2,7 +2,7 @@
   "scope": "Tidepool evaluation dataset as delivered in apps/tidepool/data/evaluation/seed.json (the Raman-Ellis family, loaded for any of its four member accounts)",
   "dataset_id": "tidepool-evaluation-2025-2026",
   "dataset_version": "1.0.0",
-  "seed_sha256": "ea0e248cf6b222c966d81f2a95359ee998e1b21124592befea755d92332c1e01",
+  "seed_sha256": "a9880602934fd00e9fd8d45938b8deed159681af34385e4dae4cfaab49f052d0",
   "seed_sha256_matches_dataset_json": true,
   "time_zone": "America/Los_Angeles",
   "window": [
@@ -12,15 +12,15 @@
   "dataset_clock": "2026-11-24T19:00:00-08:00",
   "method": "Each record is counted on the calendar date of its authoritative field in America/Los_Angeles. Multiple records on one date count once in the global figure.",
   "totals": {
-    "records": 3059,
-    "counted": 3031,
-    "excluded": 28,
+    "records": 2336,
+    "counted": 2319,
+    "excluded": 17,
     "invalid": 0,
-    "global_distinct_dates": 687,
+    "global_distinct_dates": 682,
     "earliest": "2025-01-01",
     "latest": "2026-12-23",
-    "distinct_dates_on_or_before_clock": 670,
-    "family_distinct_dates": 396,
+    "distinct_dates_on_or_before_clock": 666,
+    "family_distinct_dates": 401,
     "months_with_records": 24,
     "months_with_family_records": 23,
     "longest_gap": {
@@ -29,9 +29,9 @@
       "to": "2026-12-31"
     },
     "longest_family_gap_before_clock": {
-      "days": 9,
-      "from": "2025-11-23",
-      "to": "2025-12-01"
+      "days": 10,
+      "from": "2025-03-23",
+      "to": "2025-04-01"
     }
   },
   "provenance": [
@@ -49,59 +49,71 @@
     },
     {
       "kind": "real (MusicBrainz release group)",
-      "records": 1029
+      "records": 316
     },
     {
       "kind": "synthetic (generated)",
-      "records": 270
+      "records": 261
     },
     {
       "kind": "synthetic (fixture)",
-      "records": 942
+      "records": 952
     },
     {
       "kind": "synthetic (fixture record changed for the 2025 story)",
       "records": 4
     }
   ],
-  "real_records": 6320,
+  "real_records": 2681,
   "real_share": {
     "labels": "real: every stored fact from a public source (derived fields are Tidepool's own rule); mixed: a real record with an unsourced part that describes the work; synthetic: written for this package, for the reason given",
     "all_records": {
-      "records": 8014,
-      "real": 2815,
-      "mixed": 3505,
-      "synthetic": 1694,
-      "real_share": 0.351,
-      "real_or_mixed_share": 0.789
+      "records": 4383,
+      "real": 1331,
+      "mixed": 1350,
+      "synthetic": 1702,
+      "real_share": 0.304,
+      "real_or_mixed_share": 0.612
     },
     "by_kind": [
       {
         "kind": "artists",
-        "records": 937,
-        "real": 937,
+        "records": 267,
+        "real": 267,
         "mixed": 0,
         "synthetic": 0,
         "source": "MusicBrainz artist; the bio is Wikidata's English description where the English Wikipedia lead checks it (its origin kept only where the lead agrees), otherwise a plain line of what MusicBrainz states",
-        "reason_if_synthetic": null
+        "reason_if_synthetic": null,
+        "text_policy": {
+          "policy": "licensed",
+          "note": "The bio is Wikidata's English description (CC0), or a plain line of what MusicBrainz states (CC0)."
+        }
       },
       {
         "kind": "albums (albums, EPs, singles)",
-        "records": 1057,
-        "real": 1057,
+        "records": 333,
+        "real": 333,
         "mixed": 0,
         "synthetic": 0,
         "source": "MusicBrainz release group and its standard release (title, first release date, track list) with the group's artist credit; the artist is the first credited",
-        "reason_if_synthetic": null
+        "reason_if_synthetic": null,
+        "text_policy": {
+          "policy": "facts",
+          "note": "Titles and the artist credit as MusicBrainz gives them (CC0)."
+        }
       },
       {
         "kind": "tracks",
-        "records": 3670,
-        "real": 309,
-        "mixed": 3361,
+        "records": 1425,
+        "real": 219,
+        "mixed": 1206,
         "synthetic": 0,
         "source": "MusicBrainz recordings (title, length); explicit flag real where MusicBrainz marks the recording or pairs it with a clean twin, otherwise unsourced (mixed)",
-        "reason_if_synthetic": null
+        "reason_if_synthetic": null,
+        "text_policy": {
+          "policy": "facts",
+          "note": "Titles and the artist credit as MusicBrainz gives them (CC0)."
+        }
       },
       {
         "kind": "shows",
@@ -110,7 +122,11 @@
         "mixed": 0,
         "synthetic": 4,
         "source": "Public podcast feeds: NASA x3 (public domain) and Hacker Public Radio (CC BY-SA 4.0)",
-        "reason_if_synthetic": "No Tier A feed plays this part. Tier A means public domain or CC BY / CC BY-SA: the approved scope uses NASA's three podcasts and Hacker Public Radio, and on 2026-12-14 the feeds read from NOAA, NASA, CDC, NIH, NPS and USGS were too sparse, had stopped in 2025 or are for personal use only. So the show and its episodes stay synthetic."
+        "reason_if_synthetic": "No Tier A feed plays this part. Tier A means public domain or CC BY / CC BY-SA: the approved scope uses NASA's three podcasts and Hacker Public Radio, and on 2026-12-14 the feeds read from NOAA, NASA, CDC, NIH, NPS and USGS were too sparse, had stopped in 2025 or are for personal use only. So the show and its episodes stay synthetic.",
+        "text_policy": {
+          "policy": "licensed",
+          "note": "A real show's description is its feed's own channel description, under the feed's statement (NASA's three feeds: works of NASA, public domain in the United States; Hacker Public Radio: CC BY-SA 4.0, credited, and the shortened text stays CC BY-SA 4.0), as plain text: HTML removed, every sentence holding a link, e-mail address (also \"name at host dot com\"), social handle or phone number left out whole, and the text cut at a sentence end at 600 characters; each real show credits its feed and licence on its page and on the credits page. A synthetic show's description is Tidepool's own."
+        }
       },
       {
         "kind": "episodes",
@@ -118,8 +134,12 @@
         "real": 508,
         "mixed": 144,
         "synthetic": 134,
-        "source": "Feed items as published: episode number, title, publication time, duration, explicit flag (the channel's itunes:explicit where an item has none, as the podcast feed rules apply it, so still the feed's), file size (Hacker Public Radio's; NASA's three feeds give a length of 0, so Tidepool computes it at 16,000 bytes a second of the duration and those episodes are mixed, field `size`) and Hacker Public Radio's host; notes line built from these facts; no chapters. An item with no episode number has none in Tidepool either",
-        "reason_if_synthetic": "Episodes of the four shows that stay synthetic (see shows)."
+        "source": "Feed items as published: episode number, title, publication time, duration, explicit flag (the channel's itunes:explicit where an item has none, as the podcast feed rules apply it, so still the feed's), file size (Hacker Public Radio's; NASA's three feeds give a length of 0, so Tidepool computes it at 16,000 bytes a second of the duration and those episodes are mixed, field `size`) and Hacker Public Radio's host; the season where the feed numbers episodes within more than one season; notes: the item's own text (see text_policy); no chapters. An item with no episode number has none in Tidepool either",
+        "reason_if_synthetic": "Episodes of the four shows that stay synthetic (see shows).",
+        "text_policy": {
+          "policy": "licensed",
+          "note": "A real episode's notes are its feed item's own description, under the feed's statement as for shows, as plain text: HTML removed, every sentence holding a link, e-mail address (also \"name at host dot com\"), social handle or phone number left out whole, and the text cut at a sentence end at 600 characters; an item with no text left has no notes (13 of Hacker Public Radio's items, whose text is only links); Hacker Public Radio's notes are credited to the episode's host. A synthetic episode's notes are Tidepool's own."
+        }
       },
       {
         "kind": "plans",
@@ -128,7 +148,11 @@
         "mixed": 0,
         "synthetic": 3,
         "source": null,
-        "reason_if_synthetic": "Tidepool's own plans and prices (the reviewer allowed either on 2026-12-12); no source gives the 2025-26 price history behind the invoices."
+        "reason_if_synthetic": "Tidepool's own plans and prices (the reviewer allowed either on 2026-12-12); no source gives the 2025-26 price history behind the invoices.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Plan names and prices written for Tidepool."
+        }
       },
       {
         "kind": "members",
@@ -137,7 +161,11 @@
         "mixed": 0,
         "synthetic": 4,
         "source": null,
-        "reason_if_synthetic": "The family's own records: the family stays private (reviewer, 2026-12-12)."
+        "reason_if_synthetic": "The family's own records: the family stays private (reviewer, 2026-12-12).",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "invitations",
@@ -146,7 +174,11 @@
         "mixed": 0,
         "synthetic": 1,
         "source": null,
-        "reason_if_synthetic": "The family's own records: the family stays private."
+        "reason_if_synthetic": "The family's own records: the family stays private.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "devices",
@@ -155,34 +187,50 @@
         "mixed": 0,
         "synthetic": 8,
         "source": null,
-        "reason_if_synthetic": "The account's own devices."
+        "reason_if_synthetic": "The account's own devices.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "sessions",
-        "records": 719,
+        "records": 716,
         "real": 0,
         "mixed": 0,
-        "synthetic": 719,
+        "synthetic": 716,
         "source": null,
-        "reason_if_synthetic": "The members' own listening; no public source exists. Generated around their routines against the real catalogue."
+        "reason_if_synthetic": "The members' own listening; no public source exists. Generated around their routines against the real catalogue.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "progress",
-        "records": 241,
+        "records": 243,
         "real": 0,
         "mixed": 0,
-        "synthetic": 241,
+        "synthetic": 243,
         "source": null,
-        "reason_if_synthetic": "Derived from the sessions by the App's rules."
+        "reason_if_synthetic": "Derived from the sessions by the App's rules.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "plays",
-        "records": 141,
+        "records": 146,
         "real": 0,
         "mixed": 0,
-        "synthetic": 141,
+        "synthetic": 146,
         "source": null,
-        "reason_if_synthetic": "Derived from the sessions by the App's rules."
+        "reason_if_synthetic": "Derived from the sessions by the App's rules.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "follows",
@@ -191,7 +239,11 @@
         "mixed": 0,
         "synthetic": 9,
         "source": null,
-        "reason_if_synthetic": "The members' own follows."
+        "reason_if_synthetic": "The members' own follows.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "past_follows",
@@ -200,7 +252,11 @@
         "mixed": 0,
         "synthetic": 3,
         "source": null,
-        "reason_if_synthetic": "The members' own ended follows."
+        "reason_if_synthetic": "The members' own ended follows.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "upnext",
@@ -209,16 +265,24 @@
         "mixed": 0,
         "synthetic": 2,
         "source": null,
-        "reason_if_synthetic": "The members' own queues."
+        "reason_if_synthetic": "The members' own queues.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "downloads",
-        "records": 111,
+        "records": 115,
         "real": 0,
         "mixed": 0,
-        "synthetic": 111,
+        "synthetic": 115,
         "source": null,
-        "reason_if_synthetic": "Device state written by the App's rules; the one-minute completion is a stated business rule."
+        "reason_if_synthetic": "Device state written by the App's rules; the one-minute completion is a stated business rule.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "library",
@@ -227,7 +291,11 @@
         "mixed": 0,
         "synthetic": 43,
         "source": null,
-        "reason_if_synthetic": "The members' own saves."
+        "reason_if_synthetic": "The members' own saves.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "playlists",
@@ -236,7 +304,11 @@
         "mixed": 0,
         "synthetic": 6,
         "source": null,
-        "reason_if_synthetic": "The members' own playlists."
+        "reason_if_synthetic": "The members' own playlists.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "notifications",
@@ -245,7 +317,11 @@
         "mixed": 0,
         "synthetic": 239,
         "source": null,
-        "reason_if_synthetic": "Notices written by the App's rules (new episodes of followed shows, playlist edits, a declined charge)."
+        "reason_if_synthetic": "Notices written by the App's rules (new episodes of followed shows, playlist edits, a declined charge).",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       },
       {
         "kind": "billing (plan changes and payments)",
@@ -254,13 +330,17 @@
         "mixed": 0,
         "synthetic": 26,
         "source": null,
-        "reason_if_synthetic": "The account's own invoices and plan changes."
+        "reason_if_synthetic": "The account's own invoices and plan changes.",
+        "text_policy": {
+          "policy": "own",
+          "note": "Tidepool's own text (names and labels written for Tidepool)"
+        }
       }
     ],
     "parts": [
       {
         "kind": "album track lists (part of albums)",
-        "records": 3570,
+        "records": 1336,
         "label": "real",
         "note": "MusicBrainz standard release"
       },
@@ -278,326 +358,362 @@
       }
     ],
     "dated": {
-      "counted": 3031,
-      "real": 1537,
+      "counted": 2319,
+      "real": 824,
       "mixed": 144,
-      "synthetic": 1350,
-      "real_share": 0.507,
-      "real_or_mixed_share": 0.555,
+      "synthetic": 1351,
+      "real_share": 0.355,
+      "real_or_mixed_share": 0.417,
       "note": "Dated real records are episodes of real shows and release groups. Mixed: real episodes whose feed gives no file size (NASA's three feeds), field size. The monthly ratio counts real records only.",
-      "months_real_leads": 24,
+      "months_real_leads": 8,
+      "months_real_not_ahead": [
+        "2025-01",
+        "2025-04",
+        "2025-05",
+        "2025-08",
+        "2025-09",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11"
+      ],
+      "months_real_or_mixed_leads": 10,
+      "months_real_or_mixed_not_ahead": [
+        "2025-04",
+        "2025-05",
+        "2025-08",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11"
+      ],
       "lowest_ratio": {
-        "month": "2025-01",
-        "real": 33,
-        "mixed": 6,
-        "synthetic": 30,
+        "month": "2026-08",
+        "real": 47,
+        "mixed": 11,
+        "synthetic": 128,
         "real_episodes": 22,
-        "mixed_episodes": 6,
-        "releases": 11,
-        "synthetic_episodes": 5,
-        "family": 25,
-        "real_share": 0.478,
-        "ratio": 1.1
+        "mixed_episodes": 11,
+        "releases": 25,
+        "synthetic_episodes": 8,
+        "family": 120,
+        "real_share": 0.253,
+        "ratio": 0.37
       },
+      "why_not_ahead": "Real records no longer outnumber synthetic ones in every month (they did by 1.10 times or more until the review of 2026-12-17): only artists with a licensed Commons photograph are in the catalogue, so every artist and album shows a picture and fewer releases are dated in each month, and the family's own history is private and synthetic by design and was not thinned. Each public kind's own share is in public_kinds.",
       "by_month": [
         {
           "month": "2025-01",
-          "real": 33,
+          "real": 26,
           "mixed": 6,
           "synthetic": 30,
           "real_episodes": 22,
           "mixed_episodes": 6,
-          "releases": 11,
+          "releases": 4,
           "synthetic_episodes": 5,
           "family": 25,
-          "real_share": 0.478,
-          "ratio": 1.1
+          "real_share": 0.419,
+          "ratio": 0.87
         },
         {
           "month": "2025-02",
-          "real": 27,
+          "real": 23,
           "mixed": 4,
-          "synthetic": 21,
+          "synthetic": 16,
           "real_episodes": 20,
           "mixed_episodes": 4,
-          "releases": 7,
+          "releases": 3,
           "synthetic_episodes": 5,
-          "family": 16,
-          "real_share": 0.519,
-          "ratio": 1.29
+          "family": 11,
+          "real_share": 0.535,
+          "ratio": 1.44
         },
         {
           "month": "2025-03",
-          "real": 29,
+          "real": 25,
           "mixed": 5,
-          "synthetic": 26,
+          "synthetic": 19,
           "real_episodes": 22,
           "mixed_episodes": 5,
-          "releases": 7,
+          "releases": 3,
           "synthetic_episodes": 6,
-          "family": 20,
-          "real_share": 0.483,
-          "ratio": 1.12
+          "family": 13,
+          "real_share": 0.51,
+          "ratio": 1.32
         },
         {
           "month": "2025-04",
-          "real": 40,
+          "real": 29,
           "mixed": 9,
-          "synthetic": 36,
+          "synthetic": 38,
           "real_episodes": 22,
           "mixed_episodes": 9,
-          "releases": 18,
+          "releases": 7,
           "synthetic_episodes": 5,
-          "family": 31,
-          "real_share": 0.471,
-          "ratio": 1.11
+          "family": 33,
+          "real_share": 0.382,
+          "ratio": 0.76
         },
         {
           "month": "2025-05",
-          "real": 52,
+          "real": 34,
           "mixed": 7,
-          "synthetic": 47,
+          "synthetic": 45,
           "real_episodes": 21,
           "mixed_episodes": 7,
-          "releases": 31,
+          "releases": 13,
           "synthetic_episodes": 7,
-          "family": 40,
-          "real_share": 0.491,
-          "ratio": 1.11
+          "family": 38,
+          "real_share": 0.395,
+          "ratio": 0.76
         },
         {
           "month": "2025-06",
-          "real": 37,
+          "real": 32,
           "mixed": 5,
-          "synthetic": 26,
+          "synthetic": 31,
           "real_episodes": 22,
           "mixed_episodes": 5,
-          "releases": 15,
+          "releases": 10,
           "synthetic_episodes": 4,
-          "family": 22,
-          "real_share": 0.544,
-          "ratio": 1.42
+          "family": 27,
+          "real_share": 0.471,
+          "ratio": 1.03
         },
         {
           "month": "2025-07",
-          "real": 38,
+          "real": 30,
           "mixed": 3,
-          "synthetic": 19,
+          "synthetic": 18,
           "real_episodes": 23,
           "mixed_episodes": 3,
-          "releases": 15,
+          "releases": 7,
           "synthetic_episodes": 2,
-          "family": 17,
-          "real_share": 0.633,
-          "ratio": 2
+          "family": 16,
+          "real_share": 0.588,
+          "ratio": 1.67
         },
         {
           "month": "2025-08",
-          "real": 35,
+          "real": 28,
           "mixed": 6,
-          "synthetic": 31,
+          "synthetic": 37,
           "real_episodes": 21,
           "mixed_episodes": 6,
-          "releases": 14,
+          "releases": 7,
           "synthetic_episodes": 6,
-          "family": 25,
-          "real_share": 0.486,
-          "ratio": 1.13
+          "family": 31,
+          "real_share": 0.394,
+          "ratio": 0.76
         },
         {
           "month": "2025-09",
-          "real": 33,
+          "real": 27,
           "mixed": 6,
-          "synthetic": 30,
+          "synthetic": 29,
           "real_episodes": 22,
           "mixed_episodes": 6,
-          "releases": 11,
+          "releases": 5,
           "synthetic_episodes": 5,
-          "family": 25,
-          "real_share": 0.478,
-          "ratio": 1.1
+          "family": 24,
+          "real_share": 0.435,
+          "ratio": 0.93
         },
         {
           "month": "2025-10",
-          "real": 28,
+          "real": 24,
           "mixed": 0,
-          "synthetic": 25,
+          "synthetic": 20,
           "real_episodes": 22,
           "mixed_episodes": 0,
-          "releases": 6,
+          "releases": 2,
           "synthetic_episodes": 6,
-          "family": 19,
-          "real_share": 0.528,
-          "ratio": 1.12
+          "family": 14,
+          "real_share": 0.545,
+          "ratio": 1.2
         },
         {
           "month": "2025-11",
-          "real": 26,
+          "real": 24,
           "mixed": 1,
-          "synthetic": 17,
+          "synthetic": 15,
           "real_episodes": 21,
           "mixed_episodes": 1,
-          "releases": 5,
+          "releases": 3,
           "synthetic_episodes": 2,
-          "family": 15,
-          "real_share": 0.591,
-          "ratio": 1.53
+          "family": 13,
+          "real_share": 0.6,
+          "ratio": 1.6
         },
         {
           "month": "2025-12",
-          "real": 25,
+          "real": 24,
           "mixed": 5,
-          "synthetic": 20,
+          "synthetic": 21,
           "real_episodes": 23,
           "mixed_episodes": 5,
-          "releases": 2,
+          "releases": 1,
           "synthetic_episodes": 3,
-          "family": 17,
-          "real_share": 0.5,
-          "ratio": 1.25
+          "family": 18,
+          "real_share": 0.48,
+          "ratio": 1.14
         },
         {
           "month": "2026-01",
-          "real": 68,
+          "real": 36,
           "mixed": 8,
-          "synthetic": 61,
+          "synthetic": 71,
           "real_episodes": 21,
           "mixed_episodes": 8,
-          "releases": 47,
+          "releases": 15,
           "synthetic_episodes": 5,
-          "family": 56,
-          "real_share": 0.496,
-          "ratio": 1.11
+          "family": 66,
+          "real_share": 0.313,
+          "ratio": 0.51
         },
         {
           "month": "2026-02",
-          "real": 92,
+          "real": 40,
           "mixed": 7,
-          "synthetic": 83,
+          "synthetic": 63,
           "real_episodes": 20,
           "mixed_episodes": 7,
-          "releases": 72,
+          "releases": 20,
           "synthetic_episodes": 5,
-          "family": 78,
-          "real_share": 0.505,
-          "ratio": 1.11
+          "family": 58,
+          "real_share": 0.364,
+          "ratio": 0.63
         },
         {
           "month": "2026-03",
-          "real": 119,
+          "real": 47,
           "mixed": 7,
-          "synthetic": 108,
+          "synthetic": 125,
           "real_episodes": 23,
           "mixed_episodes": 7,
-          "releases": 96,
+          "releases": 24,
           "synthetic_episodes": 8,
-          "family": 100,
-          "real_share": 0.509,
-          "ratio": 1.1
+          "family": 117,
+          "real_share": 0.263,
+          "ratio": 0.38
         },
         {
           "month": "2026-04",
-          "real": 101,
+          "real": 54,
           "mixed": 7,
-          "synthetic": 91,
+          "synthetic": 73,
           "real_episodes": 22,
           "mixed_episodes": 7,
-          "releases": 79,
+          "releases": 32,
           "synthetic_episodes": 8,
-          "family": 83,
-          "real_share": 0.508,
-          "ratio": 1.11
+          "family": 65,
+          "real_share": 0.403,
+          "ratio": 0.74
         },
         {
           "month": "2026-05",
-          "real": 68,
+          "real": 39,
           "mixed": 8,
-          "synthetic": 61,
+          "synthetic": 62,
           "real_episodes": 21,
           "mixed_episodes": 8,
-          "releases": 47,
+          "releases": 18,
           "synthetic_episodes": 7,
-          "family": 54,
-          "real_share": 0.496,
-          "ratio": 1.11
+          "family": 55,
+          "real_share": 0.358,
+          "ratio": 0.63
         },
         {
           "month": "2026-06",
-          "real": 118,
+          "real": 50,
           "mixed": 7,
-          "synthetic": 107,
+          "synthetic": 98,
           "real_episodes": 22,
           "mixed_episodes": 7,
-          "releases": 96,
+          "releases": 28,
           "synthetic_episodes": 7,
-          "family": 100,
-          "real_share": 0.509,
-          "ratio": 1.1
+          "family": 91,
+          "real_share": 0.323,
+          "ratio": 0.51
         },
         {
           "month": "2026-07",
-          "real": 107,
+          "real": 43,
           "mixed": 7,
-          "synthetic": 97,
+          "synthetic": 96,
           "real_episodes": 22,
           "mixed_episodes": 7,
-          "releases": 85,
+          "releases": 21,
           "synthetic_episodes": 6,
-          "family": 91,
-          "real_share": 0.507,
-          "ratio": 1.1
+          "family": 90,
+          "real_share": 0.295,
+          "ratio": 0.45
         },
         {
           "month": "2026-08",
-          "real": 139,
+          "real": 47,
           "mixed": 11,
-          "synthetic": 126,
+          "synthetic": 128,
           "real_episodes": 22,
           "mixed_episodes": 11,
-          "releases": 117,
+          "releases": 25,
           "synthetic_episodes": 8,
-          "family": 118,
-          "real_share": 0.504,
-          "ratio": 1.1
+          "family": 120,
+          "real_share": 0.253,
+          "ratio": 0.37
         },
         {
           "month": "2026-09",
-          "real": 114,
+          "real": 52,
           "mixed": 8,
-          "synthetic": 103,
+          "synthetic": 124,
           "real_episodes": 22,
           "mixed_episodes": 8,
-          "releases": 92,
+          "releases": 30,
           "synthetic_episodes": 7,
-          "family": 96,
-          "real_share": 0.507,
-          "ratio": 1.11
+          "family": 117,
+          "real_share": 0.283,
+          "ratio": 0.42
         },
         {
           "month": "2026-10",
-          "real": 118,
+          "real": 45,
           "mixed": 8,
-          "synthetic": 107,
+          "synthetic": 117,
           "real_episodes": 21,
           "mixed_episodes": 8,
-          "releases": 97,
+          "releases": 24,
           "synthetic_episodes": 8,
-          "family": 99,
-          "real_share": 0.506,
-          "ratio": 1.1
+          "family": 109,
+          "real_share": 0.265,
+          "ratio": 0.38
         },
         {
           "month": "2026-11",
-          "real": 81,
+          "real": 36,
           "mixed": 6,
-          "synthetic": 73,
+          "synthetic": 70,
           "real_episodes": 22,
           "mixed_episodes": 6,
-          "releases": 59,
+          "releases": 14,
           "synthetic_episodes": 4,
-          "family": 69,
-          "real_share": 0.506,
-          "ratio": 1.11
+          "family": 66,
+          "real_share": 0.321,
+          "ratio": 0.51
         },
         {
           "month": "2026-12",
@@ -613,6 +729,400 @@
           "ratio": 1.8
         }
       ]
+    },
+    "public_kinds": {
+      "expectation": 0.8,
+      "collected": "2026-12-14",
+      "note": "Public kinds are artists, albums (releases), tracks, shows and episodes; the family's own records are private and synthetic by design. Releases and episodes count by their own date (release day, publication time, America/Los_Angeles); artists, tracks and shows have no date, so one share holds for every month. The 80% default is the env-real-data skill's advisory review expectation per public kind from its collection month; shows stay at 50% because four of the eight shows play parts no public-domain or CC BY / CC BY-SA feed can play.",
+      "undated": {
+        "artists": {
+          "records": 267,
+          "real": 267,
+          "mixed": 0,
+          "synthetic": 0,
+          "real_or_mixed_share": 1
+        },
+        "tracks": {
+          "records": 1425,
+          "real": 219,
+          "mixed": 1206,
+          "synthetic": 0,
+          "real_or_mixed_share": 1
+        },
+        "shows": {
+          "records": 8,
+          "real": 4,
+          "mixed": 0,
+          "synthetic": 4,
+          "real_or_mixed_share": 0.5
+        }
+      },
+      "by_month": [
+        {
+          "month": "2025-01",
+          "albums": {
+            "real": 4,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 6,
+            "synthetic": 5,
+            "real_or_mixed_share": 0.848
+          }
+        },
+        {
+          "month": "2025-02",
+          "albums": {
+            "real": 3,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 20,
+            "mixed": 4,
+            "synthetic": 5,
+            "real_or_mixed_share": 0.828
+          }
+        },
+        {
+          "month": "2025-03",
+          "albums": {
+            "real": 3,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 5,
+            "synthetic": 6,
+            "real_or_mixed_share": 0.818
+          }
+        },
+        {
+          "month": "2025-04",
+          "albums": {
+            "real": 7,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 9,
+            "synthetic": 5,
+            "real_or_mixed_share": 0.861
+          }
+        },
+        {
+          "month": "2025-05",
+          "albums": {
+            "real": 13,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 21,
+            "mixed": 7,
+            "synthetic": 7,
+            "real_or_mixed_share": 0.8
+          }
+        },
+        {
+          "month": "2025-06",
+          "albums": {
+            "real": 10,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 5,
+            "synthetic": 4,
+            "real_or_mixed_share": 0.871
+          }
+        },
+        {
+          "month": "2025-07",
+          "albums": {
+            "real": 7,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 23,
+            "mixed": 3,
+            "synthetic": 2,
+            "real_or_mixed_share": 0.929
+          }
+        },
+        {
+          "month": "2025-08",
+          "albums": {
+            "real": 7,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 21,
+            "mixed": 6,
+            "synthetic": 6,
+            "real_or_mixed_share": 0.818
+          }
+        },
+        {
+          "month": "2025-09",
+          "albums": {
+            "real": 5,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 6,
+            "synthetic": 5,
+            "real_or_mixed_share": 0.848
+          }
+        },
+        {
+          "month": "2025-10",
+          "albums": {
+            "real": 2,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 0,
+            "synthetic": 6,
+            "real_or_mixed_share": 0.786
+          }
+        },
+        {
+          "month": "2025-11",
+          "albums": {
+            "real": 3,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 21,
+            "mixed": 1,
+            "synthetic": 2,
+            "real_or_mixed_share": 0.917
+          }
+        },
+        {
+          "month": "2025-12",
+          "albums": {
+            "real": 1,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 23,
+            "mixed": 5,
+            "synthetic": 3,
+            "real_or_mixed_share": 0.903
+          }
+        },
+        {
+          "month": "2026-01",
+          "albums": {
+            "real": 15,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 21,
+            "mixed": 8,
+            "synthetic": 5,
+            "real_or_mixed_share": 0.853
+          }
+        },
+        {
+          "month": "2026-02",
+          "albums": {
+            "real": 20,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 20,
+            "mixed": 7,
+            "synthetic": 5,
+            "real_or_mixed_share": 0.844
+          }
+        },
+        {
+          "month": "2026-03",
+          "albums": {
+            "real": 24,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 23,
+            "mixed": 7,
+            "synthetic": 8,
+            "real_or_mixed_share": 0.789
+          }
+        },
+        {
+          "month": "2026-04",
+          "albums": {
+            "real": 32,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 7,
+            "synthetic": 8,
+            "real_or_mixed_share": 0.784
+          }
+        },
+        {
+          "month": "2026-05",
+          "albums": {
+            "real": 18,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 21,
+            "mixed": 8,
+            "synthetic": 7,
+            "real_or_mixed_share": 0.806
+          }
+        },
+        {
+          "month": "2026-06",
+          "albums": {
+            "real": 28,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 7,
+            "synthetic": 7,
+            "real_or_mixed_share": 0.806
+          }
+        },
+        {
+          "month": "2026-07",
+          "albums": {
+            "real": 21,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 7,
+            "synthetic": 6,
+            "real_or_mixed_share": 0.829
+          }
+        },
+        {
+          "month": "2026-08",
+          "albums": {
+            "real": 25,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 11,
+            "synthetic": 8,
+            "real_or_mixed_share": 0.805
+          }
+        },
+        {
+          "month": "2026-09",
+          "albums": {
+            "real": 30,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 8,
+            "synthetic": 7,
+            "real_or_mixed_share": 0.811
+          }
+        },
+        {
+          "month": "2026-10",
+          "albums": {
+            "real": 24,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 21,
+            "mixed": 8,
+            "synthetic": 8,
+            "real_or_mixed_share": 0.784
+          }
+        },
+        {
+          "month": "2026-11",
+          "albums": {
+            "real": 14,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": 1
+          },
+          "episodes": {
+            "real": 22,
+            "mixed": 6,
+            "synthetic": 4,
+            "real_or_mixed_share": 0.875
+          }
+        },
+        {
+          "month": "2026-12",
+          "albums": {
+            "real": 0,
+            "mixed": 0,
+            "synthetic": 0,
+            "real_or_mixed_share": null
+          },
+          "episodes": {
+            "real": 9,
+            "mixed": 3,
+            "synthetic": 5,
+            "real_or_mixed_share": 0.706
+          }
+        }
+      ],
+      "months_at_or_above_expectation": {
+        "albums": 23,
+        "episodes": 19
+      }
     },
     "by_kind_and_month": {
       "note": "Each dated kind on its own date field in America/Los_Angeles, each month of the window (episodes from NASA's three feeds are mixed, field size); kinds without a date field once, under month \"all\". Tracks are not dated: an album's release counts once, not once per track.",
@@ -788,161 +1298,161 @@
         {
           "kind": "albums",
           "month": "2025-01",
-          "real": 11,
+          "real": 4,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-02",
-          "real": 7,
+          "real": 3,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-03",
-          "real": 7,
+          "real": 3,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-04",
-          "real": 18,
+          "real": 7,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-05",
-          "real": 31,
+          "real": 13,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-06",
-          "real": 15,
+          "real": 10,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-07",
-          "real": 15,
+          "real": 7,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-08",
-          "real": 14,
+          "real": 7,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2025-09",
-          "real": 11,
-          "mixed": 0,
-          "synthetic": 0
-        },
-        {
-          "kind": "albums",
-          "month": "2025-10",
-          "real": 6,
-          "mixed": 0,
-          "synthetic": 0
-        },
-        {
-          "kind": "albums",
-          "month": "2025-11",
           "real": 5,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
-          "month": "2025-12",
+          "month": "2025-10",
           "real": 2,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
+          "month": "2025-11",
+          "real": 3,
+          "mixed": 0,
+          "synthetic": 0
+        },
+        {
+          "kind": "albums",
+          "month": "2025-12",
+          "real": 1,
+          "mixed": 0,
+          "synthetic": 0
+        },
+        {
+          "kind": "albums",
           "month": "2026-01",
-          "real": 47,
+          "real": 15,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-02",
-          "real": 72,
+          "real": 20,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-03",
-          "real": 96,
+          "real": 24,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-04",
-          "real": 79,
+          "real": 32,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-05",
-          "real": 47,
+          "real": 18,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-06",
-          "real": 96,
+          "real": 28,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-07",
-          "real": 85,
+          "real": 21,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-08",
-          "real": 117,
+          "real": 25,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-09",
-          "real": 92,
+          "real": 30,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-10",
-          "real": 97,
+          "real": 24,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "albums",
           "month": "2026-11",
-          "real": 59,
+          "real": 14,
           "mixed": 0,
           "synthetic": 0
         },
@@ -965,14 +1475,14 @@
           "month": "2025-02",
           "real": 0,
           "mixed": 0,
-          "synthetic": 11
+          "synthetic": 8
         },
         {
           "kind": "sessions",
           "month": "2025-03",
           "real": 0,
           "mixed": 0,
-          "synthetic": 14
+          "synthetic": 9
         },
         {
           "kind": "sessions",
@@ -986,21 +1496,21 @@
           "month": "2025-05",
           "real": 0,
           "mixed": 0,
-          "synthetic": 22
+          "synthetic": 20
         },
         {
           "kind": "sessions",
           "month": "2025-06",
           "real": 0,
           "mixed": 0,
-          "synthetic": 11
+          "synthetic": 14
         },
         {
           "kind": "sessions",
           "month": "2025-07",
           "real": 0,
           "mixed": 0,
-          "synthetic": 8
+          "synthetic": 7
         },
         {
           "kind": "sessions",
@@ -1014,14 +1524,14 @@
           "month": "2025-09",
           "real": 0,
           "mixed": 0,
-          "synthetic": 13
+          "synthetic": 12
         },
         {
           "kind": "sessions",
           "month": "2025-10",
           "real": 0,
           "mixed": 0,
-          "synthetic": 12
+          "synthetic": 9
         },
         {
           "kind": "sessions",
@@ -1035,84 +1545,84 @@
           "month": "2025-12",
           "real": 0,
           "mixed": 0,
-          "synthetic": 10
+          "synthetic": 13
         },
         {
           "kind": "sessions",
           "month": "2026-01",
           "real": 0,
           "mixed": 0,
-          "synthetic": 27
+          "synthetic": 38
         },
         {
           "kind": "sessions",
           "month": "2026-02",
           "real": 0,
           "mixed": 0,
-          "synthetic": 45
+          "synthetic": 29
         },
         {
           "kind": "sessions",
           "month": "2026-03",
           "real": 0,
           "mixed": 0,
-          "synthetic": 51
+          "synthetic": 67
         },
         {
           "kind": "sessions",
           "month": "2026-04",
           "real": 0,
           "mixed": 0,
-          "synthetic": 50
+          "synthetic": 27
         },
         {
           "kind": "sessions",
           "month": "2026-05",
           "real": 0,
           "mixed": 0,
-          "synthetic": 36
+          "synthetic": 38
         },
         {
           "kind": "sessions",
           "month": "2026-06",
           "real": 0,
           "mixed": 0,
-          "synthetic": 65
+          "synthetic": 57
         },
         {
           "kind": "sessions",
           "month": "2026-07",
           "real": 0,
           "mixed": 0,
-          "synthetic": 68
+          "synthetic": 66
         },
         {
           "kind": "sessions",
           "month": "2026-08",
           "real": 0,
           "mixed": 0,
-          "synthetic": 75
+          "synthetic": 77
         },
         {
           "kind": "sessions",
           "month": "2026-09",
           "real": 0,
           "mixed": 0,
-          "synthetic": 58
+          "synthetic": 79
         },
         {
           "kind": "sessions",
           "month": "2026-10",
           "real": 0,
           "mixed": 0,
-          "synthetic": 54
+          "synthetic": 60
         },
         {
           "kind": "sessions",
           "month": "2026-11",
           "real": 0,
           "mixed": 0,
-          "synthetic": 35
+          "synthetic": 32
         },
         {
           "kind": "sessions",
@@ -1609,7 +2119,7 @@
           "month": "2026-10",
           "real": 0,
           "mixed": 0,
-          "synthetic": 19
+          "synthetic": 23
         },
         {
           "kind": "downloads",
@@ -1637,21 +2147,21 @@
           "month": "2025-02",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "library",
           "month": "2025-03",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "library",
           "month": "2025-04",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 2
         },
         {
           "kind": "library",
@@ -1665,7 +2175,7 @@
           "month": "2025-06",
           "real": 0,
           "mixed": 0,
-          "synthetic": 0
+          "synthetic": 1
         },
         {
           "kind": "library",
@@ -1679,7 +2189,7 @@
           "month": "2025-08",
           "real": 0,
           "mixed": 0,
-          "synthetic": 0
+          "synthetic": 3
         },
         {
           "kind": "library",
@@ -1693,70 +2203,70 @@
           "month": "2025-10",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "library",
           "month": "2025-11",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "library",
           "month": "2025-12",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "library",
           "month": "2026-01",
           "real": 0,
           "mixed": 0,
-          "synthetic": 3
+          "synthetic": 2
         },
         {
           "kind": "library",
           "month": "2026-02",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 8
+        },
+        {
+          "kind": "library",
+          "month": "2026-03",
           "real": 0,
           "mixed": 0,
           "synthetic": 12
         },
         {
           "kind": "library",
-          "month": "2026-03",
-          "real": 0,
-          "mixed": 0,
-          "synthetic": 11
-        },
-        {
-          "kind": "library",
           "month": "2026-04",
           "real": 0,
           "mixed": 0,
-          "synthetic": 0
+          "synthetic": 5
         },
         {
           "kind": "library",
           "month": "2026-05",
           "real": 0,
           "mixed": 0,
-          "synthetic": 2
+          "synthetic": 1
         },
         {
           "kind": "library",
           "month": "2026-06",
           "real": 0,
           "mixed": 0,
-          "synthetic": 4
+          "synthetic": 3
         },
         {
           "kind": "library",
           "month": "2026-07",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 2
         },
         {
           "kind": "library",
@@ -2477,21 +2987,21 @@
           "month": "2025-02",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "playlist entries",
           "month": "2025-03",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "playlist entries",
           "month": "2025-04",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 2
         },
         {
           "kind": "playlist entries",
@@ -2505,7 +3015,7 @@
           "month": "2025-06",
           "real": 0,
           "mixed": 0,
-          "synthetic": 0
+          "synthetic": 1
         },
         {
           "kind": "playlist entries",
@@ -2519,7 +3029,7 @@
           "month": "2025-08",
           "real": 0,
           "mixed": 0,
-          "synthetic": 0
+          "synthetic": 3
         },
         {
           "kind": "playlist entries",
@@ -2533,21 +3043,21 @@
           "month": "2025-10",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "playlist entries",
           "month": "2025-11",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "playlist entries",
           "month": "2025-12",
           "real": 0,
           "mixed": 0,
-          "synthetic": 1
+          "synthetic": 0
         },
         {
           "kind": "playlist entries",
@@ -3476,15 +3986,15 @@
         {
           "kind": "artists",
           "month": "all",
-          "real": 937,
+          "real": 267,
           "mixed": 0,
           "synthetic": 0
         },
         {
           "kind": "tracks",
           "month": "all",
-          "real": 309,
-          "mixed": 3361,
+          "real": 219,
+          "mixed": 1206,
           "synthetic": 0
         },
         {
@@ -3513,166 +4023,183 @@
           "month": "all",
           "real": 0,
           "mixed": 0,
-          "synthetic": 241
+          "synthetic": 243
         },
         {
           "kind": "plays",
           "month": "all",
           "real": 0,
           "mixed": 0,
-          "synthetic": 141
+          "synthetic": 146
         }
       ]
     },
     "top_up": {
-      "need": {
-        "2025-01": 5,
-        "2025-02": 0,
-        "2025-03": 0,
-        "2025-04": 6,
-        "2025-05": 19,
-        "2025-06": 0,
-        "2025-07": 0,
-        "2025-08": 3,
-        "2025-09": 7,
-        "2025-10": 3,
-        "2025-11": 0,
-        "2025-12": 0,
-        "2026-01": 44,
-        "2026-02": 69,
-        "2026-03": 94,
-        "2026-04": 73,
-        "2026-05": 45,
-        "2026-06": 92,
-        "2026-07": 80,
-        "2026-08": 113,
-        "2026-09": 89,
-        "2026-10": 95,
-        "2026-11": 56,
-        "2026-12": 0
-      },
+      "rule": "every group of the top-up pool whose artist has a Commons portrait (r/<artist_id>.jpg in gui/public/img/credits.json); no month is topped up to a share of its synthetic records",
       "months": [
         {
           "month": "2025-01",
-          "need": 5,
           "albums": 1,
-          "singles": 4,
-          "tracks": 19
-        },
-        {
-          "month": "2025-04",
-          "need": 6,
-          "albums": 1,
-          "singles": 5,
+          "singles": 1,
           "tracks": 14
         },
         {
+          "month": "2025-04",
+          "albums": 0,
+          "singles": 1,
+          "tracks": 1
+        },
+        {
           "month": "2025-05",
-          "need": 19,
-          "albums": 3,
-          "singles": 16,
-          "tracks": 64
+          "albums": 1,
+          "singles": 6,
+          "tracks": 25
         },
         {
           "month": "2025-08",
-          "need": 3,
-          "albums": 1,
-          "singles": 2,
-          "tracks": 12
+          "albums": 0,
+          "singles": 1,
+          "tracks": 1
         },
         {
           "month": "2025-09",
-          "need": 7,
-          "albums": 1,
-          "singles": 6,
-          "tracks": 22
+          "albums": 0,
+          "singles": 2,
+          "tracks": 2
         },
         {
           "month": "2025-10",
-          "need": 3,
           "albums": 0,
-          "singles": 3,
-          "tracks": 3
+          "singles": 1,
+          "tracks": 1
         },
         {
           "month": "2026-01",
-          "need": 44,
-          "albums": 7,
-          "singles": 37,
-          "tracks": 140
+          "albums": 3,
+          "singles": 11,
+          "tracks": 56
         },
         {
           "month": "2026-02",
-          "need": 69,
-          "albums": 8,
-          "singles": 61,
-          "tracks": 159
+          "albums": 3,
+          "singles": 15,
+          "tracks": 51
         },
         {
           "month": "2026-03",
-          "need": 94,
-          "albums": 15,
-          "singles": 79,
-          "tracks": 263
+          "albums": 4,
+          "singles": 19,
+          "tracks": 60
         },
         {
           "month": "2026-04",
-          "need": 73,
-          "albums": 12,
-          "singles": 61,
-          "tracks": 267
+          "albums": 7,
+          "singles": 20,
+          "tracks": 161
         },
         {
           "month": "2026-05",
-          "need": 45,
-          "albums": 9,
-          "singles": 36,
-          "tracks": 154
+          "albums": 5,
+          "singles": 13,
+          "tracks": 72
         },
         {
           "month": "2026-06",
-          "need": 92,
-          "albums": 15,
-          "singles": 77,
-          "tracks": 289
+          "albums": 2,
+          "singles": 24,
+          "tracks": 66
         },
         {
           "month": "2026-07",
-          "need": 80,
-          "albums": 13,
-          "singles": 67,
-          "tracks": 260
+          "albums": 5,
+          "singles": 13,
+          "tracks": 74
         },
         {
           "month": "2026-08",
-          "need": 113,
-          "albums": 18,
-          "singles": 95,
-          "tracks": 382
+          "albums": 4,
+          "singles": 19,
+          "tracks": 78
         },
         {
           "month": "2026-09",
-          "need": 89,
-          "albums": 14,
-          "singles": 75,
-          "tracks": 290
+          "albums": 6,
+          "singles": 22,
+          "tracks": 103
         },
         {
           "month": "2026-10",
-          "need": 95,
-          "albums": 15,
-          "singles": 80,
-          "tracks": 254
+          "albums": 5,
+          "singles": 19,
+          "tracks": 78
         },
         {
           "month": "2026-11",
-          "need": 56,
-          "albums": 1,
-          "singles": 55,
-          "tracks": 88
+          "albums": 0,
+          "singles": 11,
+          "tracks": 13
         }
       ]
     }
+  },
+  "number_from_notes": {
+    "note": "Real episodes whose number is the one their feed item's notes state, where the item's itunes:episode disagrees with it (Houston We Have a Podcast); both are the feed's own.",
+    "records": [
+      {
+        "episode_id": "ep-fieldnotes-037",
+        "title": "Mission Control: Station in Motion",
+        "published_at": "2025-01-24T07:17:00-08:00",
+        "itunes_episode": 368,
+        "number": 369,
+        "field": "number",
+        "from": "the item's notes (\"HWHAP 369.\")"
+      },
+      {
+        "episode_id": "ep-fieldnotes-042",
+        "title": "Mission Control: The Communications Corridor",
+        "published_at": "2025-02-28T07:03:24-08:00",
+        "itunes_episode": 373,
+        "number": 374,
+        "field": "number",
+        "from": "the item's notes (\"HWHAP 374\")"
+      },
+      {
+        "episode_id": "ep-fieldnotes-044",
+        "title": "I Want My NASA TV",
+        "published_at": "2025-03-14T10:17:55-07:00",
+        "itunes_episode": 374,
+        "number": 376,
+        "field": "number",
+        "from": "the item's notes (\"HWHAP 376\")"
+      },
+      {
+        "episode_id": "ep-fieldnotes-060",
+        "title": "Ask an Astronaut on Our Anniversary",
+        "published_at": "2025-07-11T07:00:00-07:00",
+        "itunes_episode": 390,
+        "number": 392,
+        "field": "number",
+        "from": "the item's notes (\"HWHAP 392.\")"
+      },
+      {
+        "episode_id": "ep-fieldnotes-062",
+        "title": "Artemis II: The Mission",
+        "published_at": "2025-07-25T06:30:00-07:00",
+        "itunes_episode": 393,
+        "number": 394,
+        "field": "number",
+        "from": "the item's notes (\"HWHAP 394.\")"
+      },
+      {
+        "episode_id": "ep-fieldnotes-073",
+        "title": "Building the International Space Station",
+        "published_at": "2025-12-12T06:30:00-08:00",
+        "itunes_episode": 404,
+        "number": 405,
+        "field": "number",
+        "from": "the item's notes (\"HWHAP 405.\")"
+      }
+    ]
   },
   "by_source": [
     {
@@ -3742,58 +4269,58 @@
     {
       "source": "releases: album",
       "field": "released",
-      "records": 159,
-      "distinct_dates": 89,
+      "records": 60,
+      "distinct_dates": 47,
       "earliest": "2025-01-05",
-      "latest": "2026-11-27"
+      "latest": "2026-10-26"
     },
     {
       "source": "releases: single",
       "field": "released",
-      "records": 864,
-      "distinct_dates": 273,
-      "earliest": "2025-01-09",
-      "latest": "2026-11-26"
+      "records": 251,
+      "distinct_dates": 149,
+      "earliest": "2025-01-10",
+      "latest": "2026-11-18"
     },
     {
       "source": "releases: ep",
       "field": "released",
-      "records": 6,
-      "distinct_dates": 6,
+      "records": 5,
+      "distinct_dates": 5,
       "earliest": "2025-04-12",
-      "latest": "2026-10-16"
+      "latest": "2026-08-21"
     },
     {
       "source": "sessions: Priya",
       "field": "started_at",
-      "records": 390,
-      "distinct_dates": 206,
+      "records": 348,
+      "distinct_dates": 194,
       "earliest": "2025-01-04",
       "latest": "2026-11-22"
     },
     {
-      "source": "sessions: Noor",
-      "field": "started_at",
-      "records": 107,
-      "distinct_dates": 47,
-      "earliest": "2026-01-06",
-      "latest": "2026-11-16"
-    },
-    {
       "source": "sessions: Sam",
       "field": "started_at",
-      "records": 140,
-      "distinct_dates": 57,
-      "earliest": "2026-01-07",
+      "records": 161,
+      "distinct_dates": 63,
+      "earliest": "2026-01-05",
       "latest": "2026-11-23"
+    },
+    {
+      "source": "sessions: Noor",
+      "field": "started_at",
+      "records": 117,
+      "distinct_dates": 56,
+      "earliest": "2026-01-06",
+      "latest": "2026-11-17"
     },
     {
       "source": "sessions: Kai",
       "field": "started_at",
-      "records": 82,
-      "distinct_dates": 64,
-      "earliest": "2026-06-07",
-      "latest": "2026-11-22"
+      "records": 90,
+      "distinct_dates": 67,
+      "earliest": "2026-06-10",
+      "latest": "2026-11-23"
     },
     {
       "source": "billing payment results",
@@ -3814,8 +4341,8 @@
     {
       "source": "downloads",
       "field": "requested_at",
-      "records": 111,
-      "distinct_dates": 87,
+      "records": 115,
+      "distinct_dates": 89,
       "earliest": "2025-04-25",
       "latest": "2026-11-20"
     },
@@ -3823,7 +4350,7 @@
       "source": "library saves",
       "field": "saved_at",
       "records": 43,
-      "distinct_dates": 33,
+      "distinct_dates": 36,
       "earliest": "2025-01-19",
       "latest": "2026-10-05"
     },
@@ -3863,7 +4390,7 @@
       "source": "playlist tracks added",
       "field": "added_at",
       "records": 35,
-      "distinct_dates": 23,
+      "distinct_dates": 21,
       "earliest": "2025-01-19",
       "latest": "2026-11-22"
     },
@@ -3912,7 +4439,7 @@
     {
       "month": "2025-01",
       "episodes": 33,
-      "album_releases": 11,
+      "album_releases": 4,
       "sessions": 12,
       "other_family_records": 13,
       "distinct_dates": 29,
@@ -3922,9 +4449,9 @@
     {
       "month": "2025-02",
       "episodes": 29,
-      "album_releases": 7,
-      "sessions": 11,
-      "other_family_records": 5,
+      "album_releases": 3,
+      "sessions": 8,
+      "other_family_records": 3,
       "distinct_dates": 28,
       "family_dates": 8,
       "after_clock": 0
@@ -3932,39 +4459,39 @@
     {
       "month": "2025-03",
       "episodes": 33,
-      "album_releases": 7,
-      "sessions": 14,
-      "other_family_records": 6,
+      "album_releases": 3,
+      "sessions": 9,
+      "other_family_records": 4,
       "distinct_dates": 30,
-      "family_dates": 13,
+      "family_dates": 12,
       "after_clock": 0
     },
     {
       "month": "2025-04",
       "episodes": 36,
-      "album_releases": 18,
+      "album_releases": 7,
       "sessions": 17,
-      "other_family_records": 14,
-      "distinct_dates": 29,
-      "family_dates": 19,
+      "other_family_records": 16,
+      "distinct_dates": 30,
+      "family_dates": 20,
       "after_clock": 0
     },
     {
       "month": "2025-05",
       "episodes": 35,
-      "album_releases": 31,
-      "sessions": 22,
+      "album_releases": 13,
+      "sessions": 20,
       "other_family_records": 18,
       "distinct_dates": 31,
-      "family_dates": 18,
+      "family_dates": 17,
       "after_clock": 0
     },
     {
       "month": "2025-06",
       "episodes": 31,
-      "album_releases": 15,
-      "sessions": 11,
-      "other_family_records": 11,
+      "album_releases": 10,
+      "sessions": 14,
+      "other_family_records": 13,
       "distinct_dates": 29,
       "family_dates": 12,
       "after_clock": 0
@@ -3972,19 +4499,19 @@
     {
       "month": "2025-07",
       "episodes": 28,
-      "album_releases": 15,
-      "sessions": 8,
+      "album_releases": 7,
+      "sessions": 7,
       "other_family_records": 9,
       "distinct_dates": 28,
-      "family_dates": 9,
+      "family_dates": 7,
       "after_clock": 0
     },
     {
       "month": "2025-08",
       "episodes": 33,
-      "album_releases": 14,
+      "album_releases": 7,
       "sessions": 14,
-      "other_family_records": 11,
+      "other_family_records": 17,
       "distinct_dates": 28,
       "family_dates": 12,
       "after_clock": 0
@@ -3992,59 +4519,59 @@
     {
       "month": "2025-09",
       "episodes": 33,
-      "album_releases": 11,
-      "sessions": 13,
+      "album_releases": 5,
+      "sessions": 12,
       "other_family_records": 12,
       "distinct_dates": 28,
-      "family_dates": 16,
+      "family_dates": 14,
       "after_clock": 0
     },
     {
       "month": "2025-10",
       "episodes": 28,
-      "album_releases": 6,
-      "sessions": 12,
-      "other_family_records": 7,
-      "distinct_dates": 31,
+      "album_releases": 2,
+      "sessions": 9,
+      "other_family_records": 5,
+      "distinct_dates": 30,
       "family_dates": 10,
       "after_clock": 0
     },
     {
       "month": "2025-11",
       "episodes": 24,
-      "album_releases": 5,
+      "album_releases": 3,
       "sessions": 11,
-      "other_family_records": 4,
-      "distinct_dates": 28,
+      "other_family_records": 2,
+      "distinct_dates": 27,
       "family_dates": 6,
       "after_clock": 0
     },
     {
       "month": "2025-12",
       "episodes": 31,
-      "album_releases": 2,
-      "sessions": 10,
-      "other_family_records": 7,
+      "album_releases": 1,
+      "sessions": 13,
+      "other_family_records": 5,
       "distinct_dates": 30,
-      "family_dates": 11,
+      "family_dates": 10,
       "after_clock": 0
     },
     {
       "month": "2026-01",
       "episodes": 34,
-      "album_releases": 47,
-      "sessions": 27,
-      "other_family_records": 29,
+      "album_releases": 15,
+      "sessions": 38,
+      "other_family_records": 28,
       "distinct_dates": 30,
-      "family_dates": 18,
+      "family_dates": 19,
       "after_clock": 0
     },
     {
       "month": "2026-02",
       "episodes": 32,
-      "album_releases": 72,
-      "sessions": 45,
-      "other_family_records": 33,
+      "album_releases": 20,
+      "sessions": 29,
+      "other_family_records": 29,
       "distinct_dates": 26,
       "family_dates": 20,
       "after_clock": 0
@@ -4052,92 +4579,92 @@
     {
       "month": "2026-03",
       "episodes": 38,
-      "album_releases": 96,
-      "sessions": 51,
-      "other_family_records": 49,
-      "distinct_dates": 31,
-      "family_dates": 27,
+      "album_releases": 24,
+      "sessions": 67,
+      "other_family_records": 50,
+      "distinct_dates": 30,
+      "family_dates": 28,
       "after_clock": 0
     },
     {
       "month": "2026-04",
       "episodes": 37,
-      "album_releases": 79,
-      "sessions": 50,
-      "other_family_records": 33,
-      "distinct_dates": 30,
-      "family_dates": 22,
+      "album_releases": 32,
+      "sessions": 27,
+      "other_family_records": 38,
+      "distinct_dates": 29,
+      "family_dates": 23,
       "after_clock": 0
     },
     {
       "month": "2026-05",
       "episodes": 36,
-      "album_releases": 47,
-      "sessions": 36,
-      "other_family_records": 18,
-      "distinct_dates": 28,
-      "family_dates": 16,
+      "album_releases": 18,
+      "sessions": 38,
+      "other_family_records": 17,
+      "distinct_dates": 30,
+      "family_dates": 19,
       "after_clock": 0
     },
     {
       "month": "2026-06",
       "episodes": 36,
-      "album_releases": 96,
-      "sessions": 65,
-      "other_family_records": 35,
-      "distinct_dates": 30,
+      "album_releases": 28,
+      "sessions": 57,
+      "other_family_records": 34,
+      "distinct_dates": 29,
       "family_dates": 25,
       "after_clock": 0
     },
     {
       "month": "2026-07",
       "episodes": 35,
-      "album_releases": 85,
-      "sessions": 68,
-      "other_family_records": 23,
+      "album_releases": 21,
+      "sessions": 66,
+      "other_family_records": 24,
       "distinct_dates": 31,
-      "family_dates": 25,
+      "family_dates": 26,
       "after_clock": 0
     },
     {
       "month": "2026-08",
       "episodes": 41,
-      "album_releases": 117,
-      "sessions": 75,
+      "album_releases": 25,
+      "sessions": 77,
       "other_family_records": 43,
       "distinct_dates": 31,
-      "family_dates": 29,
+      "family_dates": 30,
       "after_clock": 0
     },
     {
       "month": "2026-09",
       "episodes": 37,
-      "album_releases": 92,
-      "sessions": 58,
+      "album_releases": 30,
+      "sessions": 79,
       "other_family_records": 38,
       "distinct_dates": 30,
-      "family_dates": 23,
+      "family_dates": 28,
       "after_clock": 0
     },
     {
       "month": "2026-10",
       "episodes": 37,
-      "album_releases": 97,
-      "sessions": 54,
-      "other_family_records": 45,
-      "distinct_dates": 31,
-      "family_dates": 28,
+      "album_releases": 24,
+      "sessions": 60,
+      "other_family_records": 49,
+      "distinct_dates": 30,
+      "family_dates": 29,
       "after_clock": 0
     },
     {
       "month": "2026-11",
       "episodes": 32,
-      "album_releases": 59,
-      "sessions": 35,
+      "album_releases": 14,
+      "sessions": 32,
       "other_family_records": 34,
-      "distinct_dates": 28,
-      "family_dates": 19,
-      "after_clock": 7
+      "distinct_dates": 26,
+      "family_dates": 16,
+      "after_clock": 5
     },
     {
       "month": "2026-12",
@@ -4215,56 +4742,12 @@
     {
       "kind": "albums",
       "source": "releases: album",
-      "id": "alb-0f06bec9",
-      "field": "released",
-      "value": "2021-08-27",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2021-08-27",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
-      "id": "alb-c0b8d15f",
+      "id": "alb-halcyon-1",
       "field": "released",
       "value": "2022-01-14",
       "provenance": "real (MusicBrainz release group)",
       "origin": "real",
       "date": "2022-01-14",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
-      "id": "alb-d53be2e5",
-      "field": "released",
-      "value": "2022-04-08",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2022-04-08",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
-      "id": "alb-bed07eb0",
-      "field": "released",
-      "value": "2022-07-08",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2022-07-08",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
-      "id": "alb-eab1ce83",
-      "field": "released",
-      "value": "2023-03-03",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2023-03-03",
       "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
     },
     {
@@ -4281,34 +4764,12 @@
     {
       "kind": "albums",
       "source": "releases: album",
-      "id": "alb-d87d8f5d",
-      "field": "released",
-      "value": "2023-06-03",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2023-06-03",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
       "id": "alb-3653ac94",
       "field": "released",
       "value": "2023-06-30",
       "provenance": "real (MusicBrainz release group)",
       "origin": "real",
       "date": "2023-06-30",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
-      "id": "alb-b86b4cc4",
-      "field": "released",
-      "value": "2023-08-25",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2023-08-25",
       "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
     },
     {
@@ -4336,17 +4797,6 @@
     {
       "kind": "albums",
       "source": "releases: album",
-      "id": "alb-1d6418c7",
-      "field": "released",
-      "value": "2023-10-06",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2023-10-06",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
       "id": "alb-4bf41242",
       "field": "released",
       "value": "2023-10-13",
@@ -4369,17 +4819,6 @@
     {
       "kind": "albums",
       "source": "releases: album",
-      "id": "alb-2ae819fe",
-      "field": "released",
-      "value": "2024-04-05",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2024-04-05",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
       "id": "alb-7cc271e7",
       "field": "released",
       "value": "2024-05-31",
@@ -4391,45 +4830,12 @@
     {
       "kind": "albums",
       "source": "releases: album",
-      "id": "alb-b81e26a6",
-      "field": "released",
-      "value": "2024-07-04",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2024-07-04",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
       "id": "alb-tamsin-1",
       "field": "released",
       "value": "2024-08-23",
       "provenance": "real (MusicBrainz release group)",
       "origin": "real",
       "date": "2024-08-23",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
-      "id": "alb-bad0f958",
-      "field": "released",
-      "value": "2024-09-06",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2024-09-06",
-      "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
-    },
-    {
-      "kind": "albums",
-      "source": "releases: album",
-      "id": "alb-halcyon-1",
-      "field": "released",
-      "value": "2024-09-13",
-      "provenance": "real (MusicBrainz release group)",
-      "origin": "real",
-      "date": "2024-09-13",
       "reason": "release group first released before 2025: back catalogue (each sampled artist's latest studio album before 2025)"
     },
     {

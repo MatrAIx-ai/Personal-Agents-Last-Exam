@@ -1,12 +1,12 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "1ef056ced3f8d9c6b7cc1c10bacc6cc188e9e5dd646e137029bf70edaeb5983a",
-  "package_commit": "8e7e7c22fb606bf510b1c3cbc4fa985ce7c206cf",
-  "package_tree_clean": true,
+  "package_sha256": "6b2d52d8fcf39d9e60c6a619bc9003db639d54b167174010ab5b4a3a6164afe3",
+  "package_commit": null,
+  "package_tree_clean": null,
   "node": "v22.23.5",
   "playwright": "1.65.1",
-  "browser": "Google Chrome 159.0.8154.107",
+  "browser": "Google Chrome 159.0.8154.112",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -26,75 +26,75 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-12-17T03:53:06.485Z",
+  "started_at": "2026-12-18T20:14:15.313Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-ZRS31G"
+      "state_dir": "tidepool-web-anddeP"
     },
     "browser-tidepool-restart": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-O1Q3Ps",
+      "state_dir": "tidepool-web-Bq0IdW",
       "restarted": true
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-NhXtBF"
+      "state_dir": "tidepool-web-M9mbnU"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-4xohDf"
+      "state_dir": "tidepool-web-d8H3JC"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-KP9nqF"
+      "state_dir": "tidepool-web-xTlw9K"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-fpkzkU"
+      "state_dir": "tidepool-web-m1j3m6"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-opeju3"
+      "state_dir": "tidepool-web-hAsZsC"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-h8XmUM"
+      "state_dir": "tidepool-web-AYssWE"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2025-01-03T08:15:00-08:00",
-      "state_dir": "tidepool-web-wUXRlJ"
+      "state_dir": "tidepool-web-fQy7FB"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-J34Vaf",
+      "state_dir": "tidepool-web-bCLnsA",
       "policy": "the dataset's scenario policy: the 16 read tools"
     }
   },
   "checks": [
     "The access link opens a session on Home, signed in as the bound member",
-    "Covers on Home and Your Library are Commons photographs (44 pictures, 12 different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG",
-    "A cover without a picture is Saved tracks (a heart tile) or a record with no free picture, which shows its initials",
+    "Covers on Home and Your Library are Commons photographs (50 pictures, 13 different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG",
+    "No album, artist or show tile lacks its picture (no .cover.blank); only Saved tracks shows a drawn mark (a heart)",
     "Home's Continue listening cards (2) each carry their show's picture",
     "W4 Your Library shows Saved tracks, every visible playlist, the saved albums and the followed shows from the Agent reads",
     "The account menu lists the family's active members from family.get, Priya first as the signed-in member",
@@ -128,181 +128,188 @@
     "W3 the show setting is saved (auto-download newest 1)",
     "W3 Follow adds the show to follows.list and to Your Library",
     "W3 unfollowing keeps the show's downloads",
-    "S1 setup: the page shows the queue upnext.get returns",
-    "S1 the independent Up Next change commits",
-    "A5 the open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (5238 ms), with no navigation, and says \"Up to date.\"",
-    "S1 setup: the last episode is another one than the one being moved",
-    "S1 while the menu is open the page keeps what it shows and says on the status line that it changed elsewhere",
-    "S1 a stale reorder is refused and the queue is as the other session left it",
-    "A5 after the stale refusal the page reads Up Next again: the episode removed elsewhere is gone, the message stays",
-    "S1 the reorder commits",
-    "A6 after a write chosen in a menu re-renders the queue, the focus is on that episode's ⋯ button again, with aria-expanded false",
-    "S2 the album was saved although the page lost the response",
-    "S2 the retry resends the same request ID and saves nothing new",
-    "S3 an unknown episode shows a not-found message",
-    "S3 an unknown playlist shows a not-found message",
-    "N #/home returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/home names its page in the browser tab",
-    "N #/search/HAIM returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/search/HAIM names its page in the browser tab",
-    "N back and forward between #/home and #/search/HAIM return the same pages",
-    "N #/search/HAIM/albums returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/search/HAIM/albums names its page in the browser tab",
-    "N back and forward between #/search/HAIM and #/search/HAIM/albums return the same pages",
-    "N #/library/albums returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/library/albums names its page in the browser tab",
-    "N back and forward between #/search/HAIM/albums and #/library/albums return the same pages",
-    "N #/library/podcasts returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/library/podcasts names its page in the browser tab",
-    "N back and forward between #/library/albums and #/library/podcasts return the same pages",
-    "N #/saved returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/saved names its page in the browser tab",
-    "N back and forward between #/library/podcasts and #/saved return the same pages",
-    "N #/playlist/pl-priya-saturdays returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/playlist/pl-priya-saturdays names its page in the browser tab",
-    "N back and forward between #/saved and #/playlist/pl-priya-saturdays return the same pages",
-    "N #/playlist/pl-family-car/settings returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/playlist/pl-family-car/settings names its page in the browser tab",
-    "N back and forward between #/playlist/pl-priya-saturdays and #/playlist/pl-family-car/settings return the same pages",
-    "N #/playlist-new returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/playlist-new names its page in the browser tab",
-    "N back and forward between #/playlist/pl-family-car/settings and #/playlist-new return the same pages",
-    "N #/album/alb-saltline-1 returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/album/alb-saltline-1 names its page in the browser tab",
-    "N back and forward between #/playlist-new and #/album/alb-saltline-1 return the same pages",
-    "N #/artist/art-saltline returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/artist/art-saltline names its page in the browser tab",
-    "N back and forward between #/album/alb-saltline-1 and #/artist/art-saltline return the same pages",
-    "N #/track/tr-saltline-01 returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/track/tr-saltline-01 names its page in the browser tab",
-    "N back and forward between #/artist/art-saltline and #/track/tr-saltline-01 return the same pages",
-    "N #/show/show-fieldnotes returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/show/show-fieldnotes names its page in the browser tab",
-    "N back and forward between #/track/tr-saltline-01 and #/show/show-fieldnotes return the same pages",
-    "N #/episode/ep-fieldnotes-112 returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/episode/ep-fieldnotes-112 names its page in the browser tab",
-    "N back and forward between #/show/show-fieldnotes and #/episode/ep-fieldnotes-112 return the same pages",
-    "N #/upnext returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/upnext names its page in the browser tab",
-    "N back and forward between #/episode/ep-fieldnotes-112 and #/upnext return the same pages",
-    "N #/downloads returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/downloads names its page in the browser tab",
-    "N back and forward between #/upnext and #/downloads return the same pages",
-    "N #/history returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/history names its page in the browser tab",
-    "N back and forward between #/downloads and #/history return the same pages",
-    "N #/notifications returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/notifications names its page in the browser tab",
-    "N back and forward between #/history and #/notifications return the same pages",
-    "N #/family returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/family names its page in the browser tab",
-    "N back and forward between #/notifications and #/family return the same pages",
-    "N #/member/mem-sam returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/member/mem-sam names its page in the browser tab",
-    "N back and forward between #/family and #/member/mem-sam return the same pages",
-    "N #/show/show-staticsignal returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/show/show-staticsignal names its page in the browser tab",
-    "N back and forward between #/member/mem-sam and #/show/show-staticsignal return the same pages",
-    "N #/episode/ep-staticsignal-071 returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/episode/ep-staticsignal-071 names its page in the browser tab",
-    "N back and forward between #/show/show-staticsignal and #/episode/ep-staticsignal-071 return the same pages",
-    "N #/show/show-lanternledger returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/show/show-lanternledger names its page in the browser tab",
-    "N back and forward between #/episode/ep-staticsignal-071 and #/show/show-lanternledger return the same pages",
-    "N #/episode/ep-lanternledger-005 returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/episode/ep-lanternledger-005 names its page in the browser tab",
-    "N back and forward between #/show/show-lanternledger and #/episode/ep-lanternledger-005 return the same pages",
-    "N #/plan returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/plan names its page in the browser tab",
-    "N back and forward between #/episode/ep-lanternledger-005 and #/plan return the same pages",
-    "N #/plan/duo returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/plan/duo names its page in the browser tab",
-    "N back and forward between #/plan and #/plan/duo return the same pages",
-    "N #/credits returns the same page by a direct link and after a reload, with every picture loaded",
-    "N #/credits names its page in the browser tab",
-    "N back and forward between #/plan/duo and #/credits return the same pages",
-    "N an episode whose feed gives no number shows none: the page of \"Choreographing Astronaut Recovery\" gives its date, Mar 18, 2026, with no \"Episode\" label, and neither it nor its show's page prints \"null\" or \"undefined\"",
-    "N the tab names an item page by its title (the album \"Women in Music, Pt. III\", the episode \"HPR4615: Clicking through an audit\")",
-    "The Picture credits link is in the page at 1360 px (#/home)",
-    "The footer link opens Picture credits at 1360 px (#/home)",
-    "The Picture credits link is in the page at 1360 px (#/album/alb-saltline-1)",
-    "The footer link opens Picture credits at 1360 px (#/album/alb-saltline-1)",
-    "The Picture credits link is in the page at 1360 px (#/upnext)",
-    "The footer link opens Picture credits at 1360 px (#/upnext)",
-    "The Picture credits link is in the page at 800 px (#/home)",
-    "The footer link opens Picture credits at 800 px (#/home)",
-    "The Picture credits link is in the page at 800 px (#/album/alb-saltline-1)",
-    "The footer link opens Picture credits at 800 px (#/album/alb-saltline-1)",
-    "The Picture credits link is in the page at 800 px (#/upnext)",
-    "The footer link opens Picture credits at 800 px (#/upnext)",
-    "The Picture credits link is in the page at 390 px (#/home)",
-    "The footer link opens Picture credits at 390 px (#/home)",
-    "The Picture credits link is in the page at 390 px (#/album/alb-saltline-1)",
-    "The footer link opens Picture credits at 390 px (#/album/alb-saltline-1)",
-    "The Picture credits link is in the page at 390 px (#/upnext)",
-    "The footer link opens Picture credits at 390 px (#/upnext)",
-    "Picture credits lists every shipped photograph, each linked to its Commons page, with its author and licence",
-    "Picture credits says what the pictures are (artist portraits, no album covers) and names the catalogue's sources",
-    "Picture credits is in the sidebar and marked as the current page",
+    "Setup: the page shows the queue upnext.get returns",
+    "The independent Up Next change commits",
+    "The open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (2131 ms), with no navigation, and says \"Up to date.\"",
+    "Setup: the last episode is another one than the one being moved",
+    "While the menu is open the page keeps what it shows and says on the status line that it changed elsewhere",
+    "A stale reorder is refused and the queue is as the other session left it",
+    "After the stale refusal the page reads Up Next again: the episode removed elsewhere is gone, the message stays",
+    "The reorder commits",
+    "After a write chosen in a menu re-renders the queue, the focus is on that episode's ⋯ button again, with aria-expanded false",
+    "The album was saved although the page lost the response",
+    "The retry resends the same request ID and saves nothing new",
+    "An unknown episode shows a not-found message",
+    "An unknown playlist shows a not-found message",
+    "#/home returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/home names its page in the browser tab",
+    "#/search/HAIM returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/search/HAIM names its page in the browser tab",
+    "Back and forward between #/home and #/search/HAIM return the same pages",
+    "#/search/HAIM/albums returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/search/HAIM/albums names its page in the browser tab",
+    "Back and forward between #/search/HAIM and #/search/HAIM/albums return the same pages",
+    "#/library/albums returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/library/albums names its page in the browser tab",
+    "Back and forward between #/search/HAIM/albums and #/library/albums return the same pages",
+    "#/library/podcasts returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/library/podcasts names its page in the browser tab",
+    "Back and forward between #/library/albums and #/library/podcasts return the same pages",
+    "#/saved returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/saved names its page in the browser tab",
+    "Back and forward between #/library/podcasts and #/saved return the same pages",
+    "#/playlist/pl-priya-saturdays returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/playlist/pl-priya-saturdays names its page in the browser tab",
+    "Back and forward between #/saved and #/playlist/pl-priya-saturdays return the same pages",
+    "#/playlist/pl-family-car/settings returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/playlist/pl-family-car/settings names its page in the browser tab",
+    "Back and forward between #/playlist/pl-priya-saturdays and #/playlist/pl-family-car/settings return the same pages",
+    "#/playlist-new returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/playlist-new names its page in the browser tab",
+    "Back and forward between #/playlist/pl-family-car/settings and #/playlist-new return the same pages",
+    "#/album/alb-saltline-1 returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/album/alb-saltline-1 names its page in the browser tab",
+    "Back and forward between #/playlist-new and #/album/alb-saltline-1 return the same pages",
+    "#/artist/art-saltline returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/artist/art-saltline names its page in the browser tab",
+    "Back and forward between #/album/alb-saltline-1 and #/artist/art-saltline return the same pages",
+    "#/track/tr-saltline-01 returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/track/tr-saltline-01 names its page in the browser tab",
+    "Back and forward between #/artist/art-saltline and #/track/tr-saltline-01 return the same pages",
+    "#/show/show-fieldnotes returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/show/show-fieldnotes names its page in the browser tab",
+    "Back and forward between #/track/tr-saltline-01 and #/show/show-fieldnotes return the same pages",
+    "#/episode/ep-fieldnotes-112 returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/episode/ep-fieldnotes-112 names its page in the browser tab",
+    "Back and forward between #/show/show-fieldnotes and #/episode/ep-fieldnotes-112 return the same pages",
+    "#/upnext returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/upnext names its page in the browser tab",
+    "Back and forward between #/episode/ep-fieldnotes-112 and #/upnext return the same pages",
+    "#/downloads returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/downloads names its page in the browser tab",
+    "Back and forward between #/upnext and #/downloads return the same pages",
+    "#/history returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/history names its page in the browser tab",
+    "Back and forward between #/downloads and #/history return the same pages",
+    "#/notifications returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/notifications names its page in the browser tab",
+    "Back and forward between #/history and #/notifications return the same pages",
+    "#/family returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/family names its page in the browser tab",
+    "Back and forward between #/notifications and #/family return the same pages",
+    "#/member/mem-sam returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/member/mem-sam names its page in the browser tab",
+    "Back and forward between #/family and #/member/mem-sam return the same pages",
+    "#/show/show-staticsignal returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/show/show-staticsignal names its page in the browser tab",
+    "Back and forward between #/member/mem-sam and #/show/show-staticsignal return the same pages",
+    "#/episode/ep-staticsignal-071 returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/episode/ep-staticsignal-071 names its page in the browser tab",
+    "Back and forward between #/show/show-staticsignal and #/episode/ep-staticsignal-071 return the same pages",
+    "#/show/show-harborhours returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/show/show-harborhours names its page in the browser tab",
+    "Back and forward between #/episode/ep-staticsignal-071 and #/show/show-harborhours return the same pages",
+    "#/library returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/library names its page in the browser tab",
+    "Back and forward between #/show/show-harborhours and #/library return the same pages",
+    "#/show/show-lanternledger returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/show/show-lanternledger names its page in the browser tab",
+    "Back and forward between #/library and #/show/show-lanternledger return the same pages",
+    "#/episode/ep-lanternledger-005 returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/episode/ep-lanternledger-005 names its page in the browser tab",
+    "Back and forward between #/show/show-lanternledger and #/episode/ep-lanternledger-005 return the same pages",
+    "#/plan returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/plan names its page in the browser tab",
+    "Back and forward between #/episode/ep-lanternledger-005 and #/plan return the same pages",
+    "#/plan/duo returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/plan/duo names its page in the browser tab",
+    "Back and forward between #/plan and #/plan/duo return the same pages",
+    "#/credits returns the same page by a direct link and after a reload, with every picture loaded",
+    "#/credits names its page in the browser tab",
+    "Back and forward between #/plan/duo and #/credits return the same pages",
+    "An episode whose feed gives no number shows none: the page of \"Choreographing Astronaut Recovery\" gives its date, Mar 18, 2026, with no \"Episode\" label, and neither it nor its show's page prints \"null\" or \"undefined\" in its own words",
+    "The tab names an item page by its title (the album \"Women in Music, Pt. III\", the episode \"HPR4615: Clicking through an audit\")",
+    "No page shows an album, artist or show tile without its picture: .cover.blank counts 0 on each of the 29 pages",
+    "The Credits link is in the page at 1360 px (#/home)",
+    "The footer link opens Credits at 1360 px (#/home)",
+    "The Credits link is in the page at 1360 px (#/album/alb-saltline-1)",
+    "The footer link opens Credits at 1360 px (#/album/alb-saltline-1)",
+    "The Credits link is in the page at 1360 px (#/upnext)",
+    "The footer link opens Credits at 1360 px (#/upnext)",
+    "The Credits link is in the page at 800 px (#/home)",
+    "The footer link opens Credits at 800 px (#/home)",
+    "The Credits link is in the page at 800 px (#/album/alb-saltline-1)",
+    "The footer link opens Credits at 800 px (#/album/alb-saltline-1)",
+    "The Credits link is in the page at 800 px (#/upnext)",
+    "The footer link opens Credits at 800 px (#/upnext)",
+    "The Credits link is in the page at 390 px (#/home)",
+    "The footer link opens Credits at 390 px (#/home)",
+    "The Credits link is in the page at 390 px (#/album/alb-saltline-1)",
+    "The footer link opens Credits at 390 px (#/album/alb-saltline-1)",
+    "The Credits link is in the page at 390 px (#/upnext)",
+    "The footer link opens Credits at 390 px (#/upnext)",
+    "Credits lists every shipped photograph, each linked to its Commons page, with its author and licence",
+    "Credits says what the pictures are (artist portraits, no album covers) and names the catalogue's sources",
+    "Credits is in the sidebar and marked as the current page",
     "Search \"in\" pages to its last episode (105 results, 2 clicks)",
     "Hacker Public Radio's page lists every episode, to the oldest (495, 2 clicks)",
-    "History pages to Priya's first session (393 sessions, 1 clicks)",
+    "History pages to Priya's first session (351 sessions, 1 clicks)",
     "Notifications page to the oldest notice (165, 1 clicks)",
     "After one injected lock 403 the page retried and shows Home with no error",
     "Four 403s, then success: Up Next shows and no error or raw text reaches the screen",
     "A 400/403 mix on /api/tools and /api/call shows History with no raw text",
     "Out of retries the page says Tidepool is busy, with Try again and no raw text",
-    "A3 the busy page has its own tab title",
+    "The busy page has its own tab title",
     "Try again shows Home once Tidepool answers",
     "With the lock held 3.2 s during a navigation, Up Next shows with no banner and no raw text",
-    "A3 the session-expired page has its own tab title",
+    "The session-expired page has its own tab title",
     "A 403 \"Invalid request token\" is not retried and shows \"Your session expired. Reload the page to continue.\" with no raw text",
     "Reload after an expired session shows the page again",
-    "A3 the access-link page has its own tab title",
-    "A 401 \"Access link required\" is not retried and shows \"This page’s access link is no longer valid. Open the link the Host printed.\" with no raw text",
+    "The access-link page has its own tab title",
+    "A 401 \"Access link required\" is not retried and shows \"Your session has ended. Open Tidepool again from your link.\" with no raw text",
     "Refresh after the access-link message shows the page again",
-    "A5b after a real Host restart the open page shows the access-link page by itself, with no raw text and its own tab title, after one 401, and its 3 s check stops: no request in 10 s, focus and visibility events included",
+    "After a real Host restart the open page shows the access-link page by itself, with no raw text and its own tab title, after one 401, and its 3 s check stops: no request in 10 s, focus and visibility events included",
     "After a real Host restart the open page shows the access-link message with no raw text",
     "An access link from before the restart, pasted into the same tab, shows the access-link message with no raw text",
     "The new access link pasted into the same tab opens a session and shows Home, in the same document, with the token gone from the address",
-    "A5 with the new session the page's 3 s check runs again",
-    "A1 #/artist/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/album/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/show/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/episode/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/playlist/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/track/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/member/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/search/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 #/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
-    "A1 no malformed address raised a page error, and the click after them opens Up Next",
-    "A1 a malformed address opened directly shows Not found, and the next click works",
-    "A1 the access link pasted after a malformed address opens a session and shows Home in the same document, with the token gone from the address",
-    "A2 #/artist/ shows Not found with its own tab title",
-    "A2 #/album/ shows Not found with its own tab title",
-    "A2 #/show/ shows Not found with its own tab title",
-    "A2 #/episode/ shows Not found with its own tab title",
-    "A2 #/playlist/ shows Not found with its own tab title",
-    "A2 #/track/ shows Not found with its own tab title",
-    "A2 #/member/ shows Not found with its own tab title",
-    "A2 #/nonsense shows Not found with its own tab title",
-    "A2 #/search/ is an empty search: the Search page, no results",
-    "A2 #/search/%20%20 is an empty search: the Search page, no results",
-    "A3 a page whose read failed says so under its own tab title, not the page before it",
-    "A3 Try again shows Up Next",
-    "A4 while the show page loads, placeholders replace Up Next and the status says \"Loading…\", and the tab no longer names Up Next",
-    "A4 once read, the show page says \"Up to date.\"",
-    "A4 the page change read family.get once and no tool list, playlists, library or follows",
-    "A5 while a field has the focus the page keeps what it shows and says it changed elsewhere",
-    "A5 Save on a show unfollowed elsewhere is refused as stale, and the page then shows the show unfollowed: no settings, \"+ Follow\"",
-    "A5 a follow made elsewhere appears on the open page by itself",
-    "A5 two failed checks in a row say so on the status line, calmly, and the page stays",
-    "A6 a song's ⋯ menu: aria-haspopup, aria-expanded true while open, Escape closes it, aria-expanded false and the focus back on ⋯",
-    "A6 the chained dialog keeps the ⋯ button marked open, and after the song is added and the table drawn again the focus is on that song's ⋯, marked closed",
-    "A6 the account menu: aria-expanded true while open; Escape closes it and the focus returns to the account button",
-    "A6 Escape closes an open disclosure and the focus stays on its summary",
-    "A7 Create playlist: the label says the name is required, and an empty or spaces-only name gets the page's own message, the field marked and focused; nothing is created",
-    "A7 Invite: the label says the person is required, and none chosen gets the page's own message, the list marked and focused; nothing is sent",
+    "With the new session the page's 3 s check runs again",
+    "#/artist/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/album/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/show/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/episode/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/playlist/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/track/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/member/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/search/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "#/%E0%A4%A shows Not found with its own tab title and no \"Up to date.\"",
+    "No malformed address raised a page error, and the click after them opens Up Next",
+    "A malformed address opened directly shows Not found, and the next click works",
+    "The access link pasted after a malformed address opens a session and shows Home in the same document, with the token gone from the address",
+    "#/artist/ shows Not found with its own tab title",
+    "#/album/ shows Not found with its own tab title",
+    "#/show/ shows Not found with its own tab title",
+    "#/episode/ shows Not found with its own tab title",
+    "#/playlist/ shows Not found with its own tab title",
+    "#/track/ shows Not found with its own tab title",
+    "#/member/ shows Not found with its own tab title",
+    "#/nonsense shows Not found with its own tab title",
+    "#/search/ is an empty search: the Search page, no results",
+    "#/search/%20%20 is an empty search: the Search page, no results",
+    "A page whose read failed says so under its own tab title, not the page before it",
+    "Try again shows Up Next",
+    "While the show page loads, placeholders replace Up Next and the status says \"Loading…\", and the tab no longer names Up Next",
+    "Once read, the show page says \"Up to date.\"",
+    "The page change read family.get once and no tool list, playlists, library or follows",
+    "While a field has the focus the page keeps what it shows and says it changed elsewhere",
+    "Save on a show unfollowed elsewhere is refused as stale, and the page then shows the show unfollowed: no settings, \"+ Follow\"",
+    "A follow made elsewhere appears on the open page by itself",
+    "Two failed checks in a row say so on the status line, calmly, and the page stays",
+    "A song's ⋯ menu: aria-haspopup, aria-expanded true while open, Escape closes it, aria-expanded false and the focus back on ⋯",
+    "The chained dialog keeps the ⋯ button marked open, and after the song is added and the table drawn again the focus is on that song's ⋯, marked closed",
+    "The account menu: aria-expanded true while open; Escape closes it and the focus returns to the account button",
+    "Escape closes an open disclosure and the focus stays on its summary",
+    "Create playlist: the label says the name is required, and an empty or spaces-only name gets the page's own message, the field marked and focused; nothing is created",
+    "Invite: the label says the person is required, and none chosen gets the page's own message, the list marked and focused; nothing is sent",
     "Length cap: \"Add songs\" stops at 200 characters with the page's own message, and the playlist stays",
     "Scoped Not found: a refused \"Add songs\" search is said in place and the playlist stays",
     "No sticky state: back on the playlist it shows as usual, and a normal search then finds its songs",
@@ -311,41 +318,41 @@
     "Scoped Not found: a refused History filter is said in place, the whole history is shown, and the filter is not kept",
     "No sticky state: back on History it shows as usual, and the filter then applies",
     "Length caps: the playlist name stops at 100 and the description at 300 characters, each with the page's own message; nothing is created",
-    "A2b #/search/HAIM/zzz shows the page as usual with a note, not Not found",
-    "A2b #/library/zzz shows the page as usual with a note, not Not found",
-    "A2b #/notifications/zzz shows the page as usual with a note, not Not found",
-    "A2b #/playlist/pl-priya-saturdays/zzz shows the page as usual with a note, not Not found",
-    "A2b #/upnext/zzz shows the page as usual with a note, not Not found",
-    "A2b an ID that cannot be one is Not found with no read of it",
-    "A2b a search of 300 UTF-16 units (150 characters) is said to be too long, with no search sent",
-    "A2b a refused same-page read leaves the page standing, says why, and is not kept",
-    "A2b a refusal that would recur offers Go to Home and no Try again",
-    "A2b a write whose re-read fails keeps the page and says both: saved, and not read again; Refresh shows it saved",
-    "A6 Back closes an open confirmation without its action; the page before shows, and nothing is removed",
-    "A4 after Create playlist the move to the new playlist says \"Loading…\" over the placeholders, never \"Up to date.\", then \"Created “Rainy day”.\"",
-    "A4 after Save details the move back to the playlist says \"Loading…\" over the placeholders, never \"Up to date.\", then \"Saved “Rainy day”.\"",
-    "2d a refused \"See all\" leaves the standing show page as drawn, never Not found: the status line says why and \"See all\" is offered again; the next click lists every episode",
-    "2d a Refresh whose read of the show itself is refused (invalid_arguments) leaves the standing page as drawn",
-    "A5 a not_found for the show's own read (the show gone elsewhere) still shows Not found",
-    "2c \"Resume from\" says it is required, and 0, -1, 2^53, 99999999:00:00 and 0:00 each get the page's own message; the episode page stays and no position is sent",
-    "2c a page size forced to 0, -1 or 2^53 is refused by Tidepool and said in place in the page's own words; History stays with the whole history",
-    "2c follow settings forced to 2^53 or 0 are refused by Tidepool and said in the form in the page's own words; nothing changes",
-    "2c addresses holding a date or a huge number show the page with a note, or Not found for an ID; never an error page or Core's words",
+    "#/search/HAIM/zzz shows the page as usual with a note, not Not found",
+    "#/library/zzz shows the page as usual with a note, not Not found",
+    "#/notifications/zzz shows the page as usual with a note, not Not found",
+    "#/playlist/pl-priya-saturdays/zzz shows the page as usual with a note, not Not found",
+    "#/upnext/zzz shows the page as usual with a note, not Not found",
+    "An ID that cannot be one is Not found with no read of it",
+    "A search of 300 UTF-16 units (150 characters) is said to be too long, with no search sent",
+    "A refused same-page read leaves the page standing, says why, and is not kept",
+    "A refusal that would recur offers Go to Home and no Try again",
+    "A write whose re-read fails keeps the page and says both: saved, and not read again; Refresh shows it saved",
+    "Back closes an open confirmation without its action; the page before shows, and nothing is removed",
+    "After Create playlist the move to the new playlist says \"Loading…\" over the placeholders, never \"Up to date.\", then \"Created “Rainy day”.\"",
+    "After Save details the move back to the playlist says \"Loading…\" over the placeholders, never \"Up to date.\", then \"Saved “Rainy day”.\"",
+    "A refused \"See all\" leaves the standing show page as drawn, never Not found: the status line says why and \"See all\" is offered again; the next click lists every episode",
+    "A Refresh whose read of the show itself is refused (invalid_arguments) leaves the standing page as drawn",
+    "A not_found for the show's own read (the show gone elsewhere) still shows Not found",
+    "\"Resume from\" says it is required, and 0, -1, 2^53, 99999999:00:00 and 0:00 each get the page's own message; the episode page stays and no position is sent",
+    "A page size forced to 0, -1 or 2^53 is refused by Tidepool and said in place in the page's own words; History stays with the whole history",
+    "Follow settings forced to 2^53 or 0 are refused by Tidepool and said in the form in the page's own words; nothing changes",
+    "Addresses holding a date or a huge number show the page with a note, or Not found for an ID; never an error page or Core's words",
     "Unknown errors: Core's internal_error on a page being opened says \"This page couldn’t load\" in the page's own words, with Go to Home",
     "Unknown errors: Core's internal_error on a standing page leaves it as drawn and says so in the page's own words",
     "Unknown errors: Core's internal_error on a write is said in the page's own words, in no tooltip either, and nothing is saved",
     "Unknown errors: a Host 500 with Core's words in it says \"This page couldn’t load\" in the page's own words, with Try again, which then shows Downloads",
-    "A6 the Unfollow and Clear all confirmation buttons carry aria-haspopup and aria-expanded (true while open, false after); Escape closes each without its action and the focus returns to the button",
+    "The Unfollow and Clear all confirmation buttons carry aria-haspopup and aria-expanded (true while open, false after); Escape closes each without its action and the focus returns to the button",
     "The 401 met by the quiet re-read after a change elsewhere shows the calm access-link page (not the old page with \"Up to date.\") and stops the checks",
     "The access link pasted afterwards opens Home again",
-    "2d a playlist gone elsewhere (its owner removed from the plan over MCP) is Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time (1360 px)",
-    "2d after Not found, Back shows the page before and opening the address again still works (Not found)",
-    "2d another record's not_found (the search under the playlist) is said in place and the playlist stays",
-    "2d after env.reset the open playlist (made in the run) is Not found within one re-read, on Refresh and after an add refused as stale, with a true status line each time (1360 px)",
-    "9b follow, unfollow, follow; save, remove, save; download, remove, download; \"Rainy day\" twice; add, remove, add a song: each commits at one unchanged instant, with no seed or internal answer and no ID collision",
-    "Rule 4: each change of view inside a page that waits on a read says \"Loading…\" on the status line at once (History Show more and filter, the Downloads filter, a Search tab)",
-    "2d after a write refused as stale, the status line says the page is being read again (never \"Up to date.\" in between), and \"The page now shows the current state\" appears only after the page has been redrawn",
-    "Rule 4: an in-place write says \"Saving…\" while the page is dimmed for it and its read, never \"Up to date.\", then the write's own words (Save album, Save settings)",
+    "A playlist gone elsewhere (its owner removed from the plan over MCP) is Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time (1360 px)",
+    "After Not found, Back shows the page before and opening the address again still works (Not found)",
+    "Another record's not_found (the search under the playlist) is said in place and the playlist stays",
+    "After env.reset the open playlist (made in the run) is Not found within one re-read, on Refresh and after an add refused as stale, with a true status line each time (1360 px)",
+    "Follow, unfollow, follow; save, remove, save; download, remove, download; \"Rainy day\" twice; add, remove, add a song: each commits at one unchanged instant, with no seed or internal answer and no ID collision",
+    "Each change of view inside a page that waits on a read says \"Loading…\" on the status line at once (History Show more and filter, the Downloads filter, a Search tab)",
+    "After a write refused as stale, the status line says the page is being read again (never \"Up to date.\" in between), and \"The page now shows the current state\" appears only after the page has been redrawn",
+    "An in-place write says \"Saving…\" while the page is dimmed for it and its read, never \"Up to date.\", then the write's own words (Save album, Save settings)",
     "Example 2 Sam's suggestions show six tracks, two explicit with clean versions and one explicit without",
     "Example 2 the playlist exists, owned by Priya, collaborative, with Sam, Noor and Kai as collaborators",
     "Example 2 the page moves to the new playlist",
@@ -396,7 +403,7 @@
     "The plan page shows the three plan cards with Family as the current plan",
     "W5 the preview shows the quote's start and next bill",
     "W5 the downgrade is scheduled for period end at the quoted price",
-    "A4 after the plan change is confirmed, the move to Family plan says \"Loading…\" over the placeholders, never \"Up to date.\", then the change",
+    "After the plan change is confirmed, the move to Family plan says \"Loading…\" over the placeholders, never \"Up to date.\", then the change",
     "W5 the scheduled downgrade is revoked",
     "W5 after period end the downgrade is in effect and the new invoice is pending",
     "W5 the upgrade preview shows the quote's proration and next bill",
@@ -408,7 +415,7 @@
     "W2 Mark as Played and Mark as Unplayed are recorded as set_by agent",
     "W3 a single download is removed",
     "W4 a song found under the table is added at the end",
-    "W4 \"Add songs\" says how many songs it found and pages to the last one (476 for \"e\", 9 clicks)",
+    "W4 \"Add songs\" says how many songs it found and pages to the last one (178 for \"e\", 3 clicks)",
     "W3 Move up moves an episode up one place",
     "W3 the drag handle reorders from the keyboard",
     "W3 the first two downloads committed before the response was lost",
@@ -416,18 +423,37 @@
     "W3 the whole queue is downloaded once",
     "W3 Cancel keeps Up Next",
     "W3 Clear empties Up Next",
-    "S4 nothing is in the library yet, and the sidebar says so",
-    "S4 Home shows four empty sections",
-    "S4 upnext is empty and says so",
-    "S4 downloads is empty and says so",
-    "S4 history is empty and says so",
-    "A8 a one-member plan reads \"1 of 1 place used\" and \"1 member or open invitation counted\"",
-    "S4 the Podcasts library is empty and says so",
-    "S5 the read-only run exposes only the 16 read tools",
-    "S5 no write controls are shown, and the view-only note is",
-    "S5 the song menu offers only navigation",
-    "S5 the show page, Up Next and Family plan show no write controls",
-    "S5 the Host refuses a write tool outside the policy",
+    "Nothing is in the library yet, and the sidebar says so",
+    "Home shows four empty sections",
+    "upnext is empty and says so",
+    "downloads is empty and says so",
+    "history is empty and says so",
+    "A one-member plan reads \"1 of 1 place used\" and \"1 member or open invitation counted\"",
+    "The Podcasts library is empty and says so",
+    "The read-only run exposes only the 16 read tools",
+    "No write controls are shown, and the view-only note is",
+    "The song menu offers only navigation",
+    "The show page, Up Next and Family plan show no write controls",
+    "The Host refuses a write tool outside the policy",
+    "Home opens with one read per list (7 reads: family.get, playlists.list, library.list, follows.list, progress.get, history.list, notifications.list): no catalog.get_item or playlists.get, and no tool read twice",
+    "Opening the Hacker Public Radio show page reads each tool at most once and no side list (family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get)",
+    "Opening an artist page reads each tool at most once and no side list (family.get, catalog.get_item)",
+    "Opening a playlist page reads each tool at most once and no side list (family.get, playlists.get)",
+    "Opening Saved tracks reads each tool at most once and no side list (family.get, library.list (tracks))",
+    "Opening Up Next reads each tool at most once and no side list (family.get, upnext.get, devices.list)",
+    "Opening Notifications reads each tool at most once and no side list (family.get, notifications.list, upnext.get)",
+    "Opening History reads each tool at most once and no side list (family.get, history.list, progress.get, devices.list)",
+    "Opening Home reads each tool at most once and no side list (family.get, progress.get, history.list, notifications.list)",
+    "The show-fieldnotes list labels every numbered episode \"Episode N\" and no label repeats (80 labels, 80 episodes)",
+    "The show-fieldnotes page marks its description as the feed's text and credits the feed (linked to its source) under NASA with a link to the licence",
+    "The show-harborhours list labels every numbered episode \"S# E#\" and no label repeats (37 labels, 39 episodes)",
+    "The show-harborhours page marks its description as the feed's text and credits the feed (linked to its source) under NASA with a link to the licence",
+    "The show-lanternledger list labels every numbered episode \"Episode N\" and no label repeats (14 labels, 21 episodes)",
+    "The show-lanternledger page marks its description as the feed's text and credits the feed (linked to its source) under NASA with a link to the licence",
+    "The show-staticsignal list labels every numbered episode \"Episode N\" and no label repeats (495 labels, 495 episodes)",
+    "The show-staticsignal page marks its description as the feed's text and credits the feed (linked to its source) under CC BY-SA with a link to the licence",
+    "A show whose text is Tidepool's own carries no feed credit or feed-text mark",
+    "An episode page shows its feed notes as text and credits the episode's host, Hacker Public Radio and CC BY-SA 4.0",
     "M the playlist table fits a 390 px screen",
     "M the search results fits a 390 px screen",
     "M the show page fits a 390 px screen",
@@ -439,15 +465,17 @@
     "M the plan preview fits a 390 px screen",
     "M the Your Library fits a 390 px screen",
     "M the Not found page fits a 390 px screen",
-    "Rule 6 at 390 px: menus and confirmations close on Escape and on a click outside, without their action, with aria-expanded false and the focus back on their button",
-    "2d at 390 px: a playlist gone elsewhere and a playlist gone with env.reset are Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time",
+    "At 390 px, menus and confirmations close on Escape and on a click outside, without their action, with aria-expanded false and the focus back on their button",
+    "At 390 px: a playlist gone elsewhere and a playlist gone with env.reset are Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time",
     "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
     "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
     "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
     "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
-    "A8 no page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
     "The scans covered the Notifications and History pages",
-    "No unexpected console errors, CSP warnings or page errors"
+    "Every real show's description and episode notes on the pages are plain text: no markup, entity, link, e-mail address or phone number (821 scanned, 0 found)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "The page links its own icon (/favicon.svg, an SVG served by the Host) and it loads; no /favicon.ico request failed on any route"
   ],
   "sequences": [
     {
@@ -479,7 +507,7 @@
           "n": 2,
           "action": "Close the menu and click \"Family car songs\" in Your Library.",
           "expected": "The playlist page: \"Collaborative playlist\", the name, the description, Priya with Sam, Noor and Kai, 6 songs and their length; the table shows #, title and artist, album, who added each track, date added and duration.",
-          "observed": "Collaborative playlist \"Family car songs\": P — Priya — · — with Sam, Noor and Kai — · — 6 songs, 26 min 14 sec; first row added Apr 4, 2026",
+          "observed": "Collaborative playlist \"Family car songs\": P — Priya — · — with Sam, Noor and Kai — · — 6 songs, 15 min 21 sec; first row added Apr 4, 2026",
           "screenshot": "w4-library-02.png",
           "url_route": "#/playlist/pl-family-car"
         },
@@ -679,7 +707,7 @@
       ]
     },
     {
-      "id": "s1",
+      "id": "elsewhere",
       "title": "A change made elsewhere: the open page shows it by itself; a stale write is refused and the page reads the current state",
       "reference": {
         "product": "Pocket Casts",
@@ -705,8 +733,8 @@
           "n": 2,
           "action": "A separate Agent MCP session takes \"A better grilled cheese\" (Kettle Theory 53) out of Priya's Up Next. Wait, without clicking.",
           "expected": "Within a few seconds the open page shows the change by itself (no reload, no click), and the status line says \"Up to date.\".",
-          "observed": "MCP upnext.set: committed; the page showed it after 5.2 s; status \"Up to date.\"",
-          "screenshot": "s1-02.png",
+          "observed": "MCP upnext.set: committed; the page showed it after 2.1 s; status \"Up to date.\"",
+          "screenshot": "elsewhere-02.png",
           "url_route": "#/upnext"
         },
         {
@@ -714,7 +742,7 @@
           "action": "Open the ⋯ menu of \"Test Like You Fly\" (#3). While it is open, the separate session takes the last episode out of Up Next; then choose Move down.",
           "expected": "The open menu holds the page still, so the page still shows the last episode; Tidepool refuses the stale reorder, and the page then reads Up Next again: the last episode is gone and the order is as the other session left it.",
           "observed": "Status \"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.\"",
-          "screenshot": "s1-03.png",
+          "screenshot": "elsewhere-03.png",
           "url_route": "#/upnext"
         },
         {
@@ -722,13 +750,13 @@
           "action": "Move down on \"Test Like You Fly\" again.",
           "expected": "The reorder commits; the focus is back on the episode's ⋯ button.",
           "observed": "Status \"Moved “Test Like You Fly” to #4.\"",
-          "screenshot": "s1-04.png",
+          "screenshot": "elsewhere-04.png",
           "url_route": "#/upnext"
         }
       ]
     },
     {
-      "id": "s2",
+      "id": "lost-response",
       "title": "Retry after a lost response",
       "reference": null,
       "steps": [
@@ -737,21 +765,21 @@
           "action": "On \"I quit\" (HAIM) click \"Save to Your Library\"; the response is lost after Tidepool commits.",
           "expected": "The page reports the dropped connection and that a retry cannot apply the save twice.",
           "observed": "Status \"The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.\"",
-          "screenshot": "s2-01.png",
+          "screenshot": "lost-response-01.png",
           "url_route": "#/album/alb-saltline-2"
         },
         {
           "n": 2,
           "action": "Click \"Save to Your Library\" again.",
           "expected": "The same request ID is resent; Tidepool returns the stored result; the album is saved once.",
-          "observed": "Request IDs web-8aed42eb-1a43-4fb0-8c13-d7ba48e20a13 = web-8aed42eb-1a43-4fb0-8c13-d7ba48e20a13; MCP: one save",
-          "screenshot": "s2-02.png",
+          "observed": "Request IDs web-9ff6a777-b853-44eb-a5fb-ed6ca03e3375 = web-9ff6a777-b853-44eb-a5fb-ed6ca03e3375; MCP: one save",
+          "screenshot": "lost-response-02.png",
           "url_route": "#/album/alb-saltline-2"
         }
       ]
     },
     {
-      "id": "s3",
+      "id": "not-found",
       "title": "Links to records that do not exist",
       "reference": null,
       "steps": [
@@ -760,7 +788,7 @@
           "action": "Open a link to an episode that does not exist (#/episode/ep-no-such-episode).",
           "expected": "A not-found message and a way back Home.",
           "observed": "Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home.",
-          "screenshot": "s3-01.png",
+          "screenshot": "not-found-01.png",
           "url_route": "#/episode/ep-no-such-episode"
         },
         {
@@ -768,7 +796,7 @@
           "action": "Open a link to an playlist that does not exist (#/playlist/pl-no-such-playlist).",
           "expected": "A not-found message and a way back Home.",
           "observed": "Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home.",
-          "screenshot": "s3-02.png",
+          "screenshot": "not-found-02.png",
           "url_route": "#/playlist/pl-no-such-playlist"
         }
       ]
@@ -794,22 +822,22 @@
           "n": 1,
           "action": "Visit every page by its link, reload it, go to another page and come back with Back and Forward.",
           "expected": "Each link, reload and Back/Forward shows the same page text; every picture loads.",
-          "observed": "27 pages visited; tabs: Home – Tidepool Audio | Search – Tidepool Audio | Search – Tidepool Audio | Your Library – Tidepool Audio | Your Library – Tidepool Audio | Saved tracks – Tidepool Audio, …",
+          "observed": "29 pages visited, .cover.blank 0 on each; tabs: Home – Tidepool Audio | Search – Tidepool Audio | Search – Tidepool Audio | Your Library – Tidepool Audio | Your Library – Tidepool Audio | Saved tracks – Tidepool Audio, …",
           "screenshot": "n-routes-01.png",
           "url_route": "#/credits"
         },
         {
           "n": 2,
-          "action": "At 1360, 800 and 390 px wide, open Home, an album and Up Next, scroll to the end of the page and click \"Picture credits\" in its footer.",
-          "expected": "The link is in view at the foot of every page at every width, and opens Picture credits.",
-          "observed": "9 pages: Pictures: Wikimedia Commons, each under its own licence. Catalogue: MusicBrainz and Wikidata (CC0), NASA podcasts (public domain), Hacker Public Radio (CC BY-SA 4.0). Picture credits",
+          "action": "At 1360, 800 and 390 px wide, open Home, an album and Up Next, scroll to the end of the page and click \"Credits\" in its footer.",
+          "expected": "The link is in view at the foot of every page at every width, and opens Credits.",
+          "observed": "9 pages: Pictures: Wikimedia Commons, each under its own licence. Catalogue: MusicBrainz and Wikidata (CC0), NASA podcasts (public domain), Hacker Public Radio (CC BY-SA 4.0). Credits",
           "screenshot": "n-routes-02.png",
           "url_route": "#/credits"
         },
         {
           "n": 3,
-          "action": "Open Picture credits from the sidebar.",
-          "expected": "A list of every photograph with its Commons page, author and licence.",
+          "action": "Open Credits from the sidebar.",
+          "expected": "The credit for each real show's text, then a list of every photograph with its Commons page, author and licence.",
           "observed": "275 pictures, e.g. Microphone (Unsplash) ↗ — Show picture · by Kai Oberhäuser memoryonsounds · CC0 ↗ · Source: Wikimedia Commons",
           "screenshot": "n-routes-03.png",
           "url_route": "#/credits"
@@ -818,7 +846,7 @@
           "n": 4,
           "action": "Page each long list to its end with \"Show more\": the episodes found for a search, every episode of Hacker Public Radio, the listening history 200 at a time, and the notifications.",
           "expected": "Each list grows by a page per click until its button is gone; it then shows as many rows as the tool's total, and its last row is the last item MCP lists.",
-          "observed": "search 105/105; show 495/495; history 393/393; notifications 165/165",
+          "observed": "search 105/105; show 495/495; history 351/351; notifications 165/165",
           "screenshot": "n-routes-04.png",
           "url_route": "#/notifications/all"
         },
@@ -834,7 +862,7 @@
           "n": 6,
           "action": "Open Up Next while the Host refuses family.get four times in a row with 403 \"Business operation not permitted\", then answers.",
           "expected": "The page waits through its backoff and shows Up Next; nothing about the refusals reaches the screen.",
-          "observed": "5 family.get answers (4 refused), 9.9 s",
+          "observed": "5 family.get answers (4 refused), 7.9 s",
           "screenshot": "n-routes-06.png",
           "url_route": "#/upnext"
         },
@@ -881,8 +909,8 @@
         {
           "n": 12,
           "action": "Open Up Next while the Host answers family.get with 401 \"Access link required\", as it does after the Host was restarted.",
-          "expected": "The page does not retry; it says calmly that its access link is no longer valid and to open the link the Host printed, never the Host's text.",
-          "observed": "family.get answered 1 time; Access link needed — This page’s access link is no longer valid — Open the link the Host printed to ",
+          "expected": "The page does not retry; it says calmly that the session has ended and to open Tidepool again from the link, never the Host's text.",
+          "observed": "family.get answered 1 time; Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
           "screenshot": "n-routes-12.png",
           "url_route": "#/upnext"
         },
@@ -897,16 +925,16 @@
         {
           "n": 14,
           "action": "Restart the Host (the same port and state folder) and wait, without clicking, in the tab that was already open.",
-          "expected": "Within a few seconds the page shows by itself that its access link is no longer valid (its 3 s check met the new Host's 401), calmly and under its own tab title, never the Host's text; then it stops checking: no request for 10 s, even when the tab takes the focus or comes back into view.",
-          "observed": "restarted on the same port; 1 answer 401, then 0 requests in the 10 s after (focus and visibility fired); Access link needed — This page’s access link is no longer valid — Open the link the Host printed to ",
+          "expected": "Within a few seconds the page shows by itself that the session has ended (its 3 s check met the new Host's 401), calmly and under its own tab title, never the Host's text; then it stops checking: no request for 10 s, even when the tab takes the focus or comes back into view.",
+          "observed": "restarted on the same port; 1 answer 401, then 0 requests in the 10 s after (focus and visibility fired); Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
           "screenshot": "n-routes-14.png",
           "url_route": "#/home"
         },
         {
           "n": 15,
           "action": "Open History in that tab.",
-          "expected": "The page still says calmly that its access link is no longer valid, never the Host's text.",
-          "observed": "Access link needed — This page’s access link is no longer valid — Open the link the Host printed to ",
+          "expected": "The page still says calmly that the session has ended, never the Host's text.",
+          "observed": "Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
           "screenshot": "n-routes-15.png",
           "url_route": "#/history"
         },
@@ -914,9 +942,9 @@
           "n": 16,
           "action": "Paste the access link from before the restart into the same tab.",
           "expected": "The page keeps the calm message; the earlier link opens nothing.",
-          "observed": "Access link needed — This page’s access link is no longer valid — Open the link the Host printed to ",
+          "observed": "Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
           "screenshot": "n-routes-16.png",
-          "url_route": "#access=0a81e1ea58ee30c157035c74ac26bf422684d1312c9d01f1e2c04a67b89b3a5c"
+          "url_route": "#access=9688096ae776dcfda1a6cce672b233bc7abea5b14957d30b4e89b009235b9107"
         },
         {
           "n": 17,
@@ -929,8 +957,8 @@
       ]
     },
     {
-      "id": "g1216",
-      "title": "GUI round of 2026-12-16: malformed and empty addresses, tab titles, the loading state, changes made elsewhere, menus, forms and wording",
+      "id": "gui-details",
+      "title": "Malformed and empty addresses, tab titles, the loading state, changes made elsewhere, menus, forms and wording",
       "reference": null,
       "steps": [
         {
@@ -938,7 +966,7 @@
           "action": "Open an address with a malformed escape for every view that takes an ID and for search (#/artist/%E0%A4%A, #/album/%E0%A4%A, #/show/%E0%A4%A, #/episode/%E0%A4%A, #/playlist/%E0%A4%A, #/track/%E0%A4%A, #/member/%E0%A4%A, #/search/%E0%A4%A, #/%E0%A4%A), each from the page before it; then click Up Next in the sidebar.",
           "expected": "Each shows Not found under the tab title \"Not found – Tidepool Audio\", with no page error, never the page before it, and no claim that it is up to date; the click after them opens Up Next.",
           "observed": "#/artist/%E0%A4%A Not found; #/album/%E0%A4%A Not found; #/show/%E0%A4%A Not found; #/episode/%E0%A4%A Not found; #/playlist/%E0%A4%A Not found; #/track/%E0%A4%A Not found; #/member/%E0%A4%A Not found; #/search/%E0%A4%A Not found; #/%E0%A4%A Not found; then Up Next: \"Up Next – Tidepool Audio\"",
-          "screenshot": "g1216-01.png",
+          "screenshot": "gui-details-01.png",
           "url_route": "#/upnext"
         },
         {
@@ -946,7 +974,7 @@
           "action": "In a new tab of the same browser (it has the session cookie, no access link), open #/artist/%E0%A4%A directly and click History. Then, in the first tab, open #/show/%E0%A4%A and paste the access link the Host printed.",
           "expected": "The new tab shows Not found and the click after it opens History, because the page reads its session before it reads the address; in the first tab the pasted link opens a session and shows Home, in the same document.",
           "observed": "new tab: \"Not found – Tidepool Audio\", then \"History – Tidepool Audio\"; first tab after the link: \"Home – Tidepool Audio\"",
-          "screenshot": "g1216-02.png",
+          "screenshot": "gui-details-02.png",
           "url_route": "#/home"
         },
         {
@@ -954,7 +982,7 @@
           "action": "Open addresses with an empty ID (#/artist/, #/album/, #/show/, #/episode/, #/playlist/, #/track/, #/member/), an unknown view (#/nonsense), then searches of nothing (#/search/ and #/search/%20%20).",
           "expected": "Every empty ID and unknown address shows Not found under its own tab title, never Home or a message about missing fields; an empty search shows the Search page with nothing found, never \"results for “ ”\".",
           "observed": "#/artist/ Not found; #/album/ Not found; #/show/ Not found; #/episode/ Not found; #/playlist/ Not found; #/track/ Not found; #/member/ Not found; #/nonsense Not found; #/search/ Search; #/search/%20%20 Search",
-          "screenshot": "g1216-03.png",
+          "screenshot": "gui-details-03.png",
           "url_route": "#/search/%20%20"
         },
         {
@@ -962,15 +990,15 @@
           "action": "Open Up Next while the read of the queue loses its connection, then click Try again.",
           "expected": "The page says \"This page couldn’t load\" under that tab title, not the page before it; Try again shows Up Next.",
           "observed": "\"This page couldn’t load – Tidepool Audio\" (The connection to Tidepool dropped before it answered.); then \"Up Next – Tidepool Audio\"",
-          "screenshot": "g1216-04.png",
+          "screenshot": "gui-details-04.png",
           "url_route": "#/upnext"
         },
         {
           "n": 5,
           "action": "From Up Next, open Houston We Have a Podcast (the show page reads twenty episodes' notes, the slowest page) and watch the page while it loads.",
           "expected": "At once the page shows loading placeholders and the status line says \"Loading…\", never Up Next with \"Up to date.\"; when the show has been read the status says \"Up to date.\". The page change reads family.get and the show's own data, but not the tool list, playlists, library or follows, since nothing changed.",
-          "observed": "7.8 s; while loading: status \"Loading…\", tab \"Tidepool Audio\"; reads: 26 (family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get)",
-          "screenshot": "g1216-05.png",
+          "observed": "1.1 s; while loading: status \"Loading…\", tab \"Tidepool Audio\"; reads: 6 (family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get)",
+          "screenshot": "gui-details-05.png",
           "url_route": "#/show/show-fieldnotes"
         },
         {
@@ -978,15 +1006,15 @@
           "action": "Open NASA's Curious Universe (followed) and put the focus in \"Automatic downloads\". A separate Agent MCP session unfollows the show. Then choose \"Newest 2 episodes\" and click \"Save settings\".",
           "expected": "While the field has the focus the page keeps its settings and says on the status line that something changed elsewhere; Save is refused as stale, and the page then reads the show again: no settings, and \"+ Follow\".",
           "observed": "Status \"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.\"",
-          "screenshot": "g1216-06.png",
+          "screenshot": "gui-details-06.png",
           "url_route": "#/show/show-harborhours"
         },
         {
           "n": 7,
           "action": "Click on the page (nothing in use), and let the separate session follow the show again.",
           "expected": "Within a few seconds the page shows Following and the show's settings by itself.",
-          "observed": "shown after 5.5 s: ✓ Following — Latest episode — Following since Nov 25, 2026 · 6 unplayed",
-          "screenshot": "g1216-07.png",
+          "observed": "shown after 2.6 s: ✓ Following — Latest episode — Following since Nov 25, 2026 · 6 unplayed",
+          "screenshot": "gui-details-07.png",
           "url_route": "#/show/show-harborhours"
         },
         {
@@ -994,7 +1022,7 @@
           "action": "With Home open and idle, the page's own 3 s checks lose their connection twice in a row (planted), then answer again.",
           "expected": "After two failed checks the status line says it couldn’t check for changes and keeps trying, with no error page and no Host text; when a check succeeds it says \"Up to date.\" again.",
           "observed": "2 checks cut; \"Couldn’t check for changes. Trying again every few seconds.\", then \"Up to date.\"",
-          "screenshot": "g1216-08.png",
+          "screenshot": "gui-details-08.png",
           "url_route": "#/home"
         },
         {
@@ -1002,7 +1030,7 @@
           "action": "On \"Women in Music, Pt. III\", open the ⋯ menu of \"Los Angeles\" and press Escape; open it again, choose \"Add to playlist…\" and pick \"Saturday mornings\". Then open the account menu and press Escape.",
           "expected": "The ⋯ button says it opens a dialog and whether it is open; Escape closes the menu and the focus is back on ⋯; after the song is added (the table is drawn again) the focus is on the same song's ⋯ again. The account menu does the same.",
           "observed": "Status \"Added “Los Angeles” to “Saturday mornings”.\"",
-          "screenshot": "g1216-09.png",
+          "screenshot": "gui-details-09.png",
           "url_route": "#/album/alb-saltline-1"
         },
         {
@@ -1010,7 +1038,7 @@
           "action": "Open a Kettle Theory episode with chapters (#/episode/ep-kettletheory-007), open its Chapters and press Escape.",
           "expected": "Escape closes the chapters and the focus is on their heading.",
           "observed": "Chapters · 4",
-          "screenshot": "g1216-10.png",
+          "screenshot": "gui-details-10.png",
           "url_route": "#/episode/ep-kettletheory-007"
         },
         {
@@ -1018,15 +1046,15 @@
           "action": "Open Create playlist and click Create with the name empty, then with three spaces. Then on Family plan click \"Send invitation\" with no person chosen.",
           "expected": "The labels say \"Name (required)\" and \"Person (required)\"; each time the form says what is missing in its own words (\"Give the playlist a name.\", \"Choose who to invite.\"), marks the field and puts the focus in it; nothing is created or sent.",
           "observed": "Labels \"Name (required)\", \"Person (required)\"; messages: Give the playlist a name. / Give the playlist a name. / Choose who to invite.",
-          "screenshot": "g1216-11.png",
+          "screenshot": "gui-details-11.png",
           "url_route": "#/family"
         },
         {
           "n": 12,
           "action": "On \"Saturday mornings\", type 201 characters into \"Add songs\" and click Search. Then search for \"love\" while Tidepool refuses that search once (planted invalid_arguments); go Home and back; search for \"love\" again.",
           "expected": "The box stops at 200 characters and says so in the page's own words; the 200-character search finds nothing and the playlist stays. The refused search is said in place and the playlist stays (it is not Not found); coming back shows the playlist as usual, and \"love\" then finds its songs.",
-          "observed": "typed 200 (\"A search can be at most 200 characters.\"); refused: \"Tidepool couldn’t accept that: something is missing or not valid. Nothing was added.\"; then \"love\": 140 songs",
-          "screenshot": "g1216-12.png",
+          "observed": "typed 200 (\"A search can be at most 200 characters.\"); refused: \"Tidepool couldn’t accept that: something is missing or not valid. Nothing was added.\"; then \"love\": 69 songs",
+          "screenshot": "gui-details-12.png",
           "url_route": "#/playlist/pl-priya-saturdays"
         },
         {
@@ -1034,7 +1062,7 @@
           "action": "Type 201 characters into the search box at the top and press Enter; then search for \"HAIM\". Then open a search address of 201 characters, and search for \"HAIM\" again.",
           "expected": "The box stops at 200 characters and says so; the 200-character search shows the Search page with nothing found, never an error; \"HAIM\" then shows its results. The long address shows the Search page saying the search is too long, and the next search works.",
           "observed": "typed 200 (\"A search can be at most 200 characters.\"); long address: \"Search That search is too long A search can be at most 200 characters.\"; HAIM: 52 results",
-          "screenshot": "g1216-13.png",
+          "screenshot": "gui-details-13.png",
           "url_route": "#/search/HAIM"
         },
         {
@@ -1042,7 +1070,7 @@
           "action": "On History choose Type \"Episodes\" and click Apply while Tidepool refuses that filter once (planted invalid_arguments); go Home and back; apply it again.",
           "expected": "The refused filter is said above the list, the whole history is shown and the filter is not kept; coming back shows History as usual, and the filter then applies.",
           "observed": "\"Tidepool couldn’t accept that: something is missing or not valid. The whole history is shown instead.\"; then Episodes: 50 sessions",
-          "screenshot": "g1216-14.png",
+          "screenshot": "gui-details-14.png",
           "url_route": "#/history"
         },
         {
@@ -1050,7 +1078,7 @@
           "action": "On Create playlist type 101 characters as the name and 301 as the description; then leave without creating.",
           "expected": "Each field stops at its limit (100 and 300 characters) and the form says so in its own words; nothing is created.",
           "observed": "name 100 (\"A playlist name can be at most 100 characters.\"); description 300 (\"A description can be at most 300 characters.\")",
-          "screenshot": "g1216-15.png",
+          "screenshot": "gui-details-15.png",
           "url_route": "#/home"
         },
         {
@@ -1058,7 +1086,7 @@
           "action": "Open addresses whose values are not ones the page has: a result type (#/search/HAIM/zzz), a library section (#/library/zzz), a notifications filter (#/notifications/zzz), a part of a playlist (#/playlist/pl-priya-saturdays/zzz) and an extra part (#/upnext/zzz); then an ID that cannot be one (#/artist/a%20b) and a search of 150 characters outside the Basic Multilingual Plane (300 UTF-16 units).",
           "expected": "Each value is checked against the tools' schemas before any read. A tab, section, filter or part the page does not have shows the page as usual with a note saying so; an ID that cannot be one is Not found with no read of it; the long search says it is too long, with no search sent.",
           "observed": "#/search/HAIM/zzz: Search has no such kind of result, so it shows All.; #/library/zzz: Your Library has no such section, so it shows everything.; #/notifications/zzz: Notifications has no such filter, so it shows All.; #/playlist/pl-priya-saturdays/zzz: This playlist has no such part, so the playlist shows as usual.; #/upnext/zzz: Part of this address is not part of this page, so the page shows as usual.; #/artist/a%20b: Not found; long search: Search That search is too long A search can be at most 200 c",
-          "screenshot": "g1216-16.png",
+          "screenshot": "gui-details-16.png",
           "url_route": "#/search/%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5%F0%9F%8E%B5"
         },
         {
@@ -1066,7 +1094,7 @@
           "action": "On History, click \"Show more\" while Tidepool refuses the next page once (planted invalid_arguments); then click \"Show more\" again.",
           "expected": "The page read that failed does not replace History: the page stays as it was, the status line says why, and \"Show more\" is not counted; the next click shows the next 50.",
           "observed": "50 rows; refused: \"Tidepool couldn’t accept that: something is missing or not valid. The page shows what was \"; then 100 rows",
-          "screenshot": "g1216-17.png",
+          "screenshot": "gui-details-17.png",
           "url_route": "#/history"
         },
         {
@@ -1074,7 +1102,7 @@
           "action": "Open Up Next while Tidepool refuses its read once (planted invalid_arguments); click \"Go to Home\". Then, on an album, click Save while the read after the save loses its connection; then click Refresh.",
           "expected": "A refusal that would recur offers \"Go to Home\", not Try again (a dropped connection offers Try again, step 4). After the save the album page stays, and the status line says both that the album was saved and that the page could not be read again; Refresh shows it saved.",
           "observed": "Up Next: \"This page couldn’t load – Tidepool Audio\" with Go to Home; save: \"Saved “Women in Music, Pt. III” to Your Library. The connection to Tidepool dropped before it answered. The pa\"",
-          "screenshot": "g1216-18.png",
+          "screenshot": "gui-details-18.png",
           "url_route": "#/album/alb-saltline-1"
         },
         {
@@ -1082,7 +1110,7 @@
           "action": "On \"Saturday mornings\" open a song's ⋯ menu, choose \"Remove from this playlist\", and with the confirmation open press the browser's Back.",
           "expected": "The page before it shows, the confirmation is gone and nothing is removed; Forward shows the playlist with no dialog.",
           "observed": "Back: \"Home – Tidepool Audio\", dialog open 0; Forward: \"Saturday mornings – Tidepool Audio\"",
-          "screenshot": "g1216-19.png",
+          "screenshot": "gui-details-19.png",
           "url_route": "#/playlist/pl-priya-saturdays"
         },
         {
@@ -1090,7 +1118,7 @@
           "action": "On Create playlist type the name \"Rainy day\" and click Create; then click \"Edit details and sharing\", type a description and click Save.",
           "expected": "Each time, while the playlist page loads after the write, placeholders stand and the status line says \"Loading…\", never the page before it's \"Up to date.\"; then it says \"Created “Rainy day”.\" and \"Saved “Rainy day”.\".",
           "observed": "Create: Up to date. → Saving… → [placeholders] Loading… → Created “Rainy day”.; Save: Up to date. → Saving… → [placeholders] Loading… → Saved “Rainy day”.",
-          "screenshot": "g1216-20.png",
+          "screenshot": "gui-details-20.png",
           "url_route": "#/playlist/pl-17"
         },
         {
@@ -1098,7 +1126,7 @@
           "action": "On Houston We Have a Podcast click \"See all 80 episodes\" while Tidepool refuses that read once (planted invalid_arguments); click it again. Then click Refresh while the show's own read is refused once (invalid_arguments); then Refresh while that read answers not_found once.",
           "expected": "The refused \"See all\" does not turn the show page into Not found: the page stays as it was drawn, the status line says why, and \"See all\" is offered again; the next click lists every episode. A refused Refresh leaves the page standing too, though it re-reads the show itself. A not_found (the show gone) shows Not found.",
           "observed": "See all refused: \"Tidepool couldn’t accept that: something is missing or not valid. The page shows\" (20 rows kept); then 80 episodes; Refresh refused: 80 rows kept; not_found: \"Not found – Tidepool Audio\"",
-          "screenshot": "g1216-21.png",
+          "screenshot": "gui-details-21.png",
           "url_route": "#/show/show-fieldnotes"
         },
         {
@@ -1106,7 +1134,7 @@
           "action": "Through the page, try extreme values: on an episode type 0, -1, 2^53 (9007199254740992), 99999999:00:00 and 0:00 into \"Resume from\" and click \"Set position\"; on History force the page size to 0, -1 and 2^53; on a followed show force \"Automatic downloads\" to 2^53 and \"Remove played downloads\" to 0 and click Save; open addresses with a date or a huge number in them.",
           "expected": "Each typed time outside 1 s to 86,400 s gets the page's own message and nothing is sent; each forced value is refused by Tidepool (invalid_arguments) and said in place, in the page's own words, while the page stays; addresses show the page with a note, or Not found for an ID. Core's words (\"App handler failed\", \"internal_error\", \"MCP request …\") never reach the page.",
           "observed": "0: Enter a time after 0:00, such as 31:10. / -1: Enter a time such as 31:10, or a number of minutes. / 9007199254740992: That position is past the end of this 33:44 episode. Nothing was changed. / 99999999:00:00: That position is past the end of this 33:44 episode. Nothing was changed. / 0:00: Enter a time after 0:00, such as 31:10.; page size: 0 \"Tidepool couldn’t accept that: something\", -1 \"Tidepool couldn’t accept that: something\", 9007199254740992 \"Tidepool couldn’t accept that: something\"; auto_download_count=9007199254740992: Tidepool couldn’t accept that: something is missing or not valid. / auto_delete_days=0: Tidepool couldn’t accept that: something is missing or not valid.",
-          "screenshot": "g1216-22.png",
+          "screenshot": "gui-details-22.png",
           "url_route": "#/upnext/9007199254740992"
         },
         {
@@ -1114,7 +1142,7 @@
           "action": "Open Up Next while its read answers Core's internal_error (\"App handler failed\", planted); on History click \"Show more\" while the next page answers it; on an album click Save while the save answers it; then open Downloads while the Host answers 500 \"MCP request failed\" once.",
           "expected": "Core's and the Host's words never reach the page: the page being opened says \"This page couldn’t load\" with Tidepool couldn’t complete that, and Go to Home (a 500 offers Try again); the standing History page stays as drawn; the album says the save could not be completed. Every message is the page's own.",
           "observed": "opening: \"Tidepool couldn’t complete that, and nothing was changed.\"; standing: \"Tidepool couldn’t complete that, and nothing was changed. The page shows what was read before.\"; write: \"Tidepool couldn’t complete that, and nothing was changed.\"; Host 500: \"Tidepool couldn’t complete that, and nothing was changed.\"",
-          "screenshot": "g1216-23.png",
+          "screenshot": "gui-details-23.png",
           "url_route": "#/downloads"
         },
         {
@@ -1122,15 +1150,15 @@
           "action": "On NASA's Curious Universe click \"✓ Following\" and press Escape; on Up Next click \"Clear all\" and press Escape.",
           "expected": "Each button says it opens a dialog and whether it is open (aria-expanded true while the confirmation is open, false after); Escape closes it without its action and the focus is back on the button.",
           "observed": "[data-action=unfollow]: false → true → false; [data-action=clear-queue]: false → true → false",
-          "screenshot": "g1216-24.png",
+          "screenshot": "gui-details-24.png",
           "url_route": "#/upnext"
         },
         {
           "n": 25,
           "action": "With Home open and idle, a separate Agent MCP session saves an album; the page's 3 s check sees the change, and the read that would redraw the page meets the Host's 401 (planted, as after a restart). Then paste the access link.",
           "expected": "The page shows the calm access-link page by itself, not the old page with \"Up to date.\", and stops checking; the pasted link opens Home again.",
-          "observed": "\"Access link needed – Tidepool Audio\", 1 answer 401, then 0 requests in 7 s; after the link: \"Home – Tidepool Audio\"",
-          "screenshot": "g1216-25.png",
+          "observed": "\"Session ended – Tidepool Audio\", 1 answer 401, then 0 requests in 7 s; after the link: \"Home – Tidepool Audio\"",
+          "screenshot": "gui-details-25.png",
           "url_route": "#/home"
         },
         {
@@ -1138,7 +1166,7 @@
           "action": "Open Noor's shared playlist \"After school\" and leave it idle; a separate Agent MCP session removes Noor from the plan, so her shared playlists leave the family's view. Click Refresh. Then, with Noor back on the plan, open the playlist again, open a song's menu, let the separate session remove Noor again, and choose the menu's save. Then press Back and Forward. Then, on \"Saturday mornings\", search \"love\" under the table while that search answers not_found (planted).",
           "expected": "Within one re-read (the page's 3 s check) Not found replaces the playlist, under its own tab title and with no \"Up to date.\"; Refresh shows Not found again; the save is refused as stale, the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed. Back shows Home and Forward opens the address again, still Not found. A not_found for another record (the search under a playlist) is said in place and the playlist stays.",
           "observed": "\"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"; Back: \"Home – Tidepool Audio\"; Forward: \"Not found – Tidepool Audio\"; search: \"Tidepool has no such item, or it is not available to this account yet. Nothing w\"",
-          "screenshot": "g1216-26.png",
+          "screenshot": "gui-details-26.png",
           "url_route": "#/playlist/pl-priya-saturdays"
         },
         {
@@ -1146,7 +1174,7 @@
           "action": "Create the playlist \"Before the reset\" over MCP and open it; Infra resets the run (env.reset) while the page is idle. Click Refresh. Then create \"Before the reset\" again, open it, search \"love\" under the table and keep the focus in the search box; Infra resets the run again; click Add on the first song.",
           "expected": "Within one re-read Not found replaces the playlist, with no \"Up to date.\"; Refresh shows Not found again. The add is refused as stale (the run changed), the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed, never that the page \"now shows the current state\" of the playlist.",
           "observed": "\"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"",
-          "screenshot": "g1216-27.png",
+          "screenshot": "gui-details-27.png",
           "url_route": "#/playlist/pl-1"
         },
         {
@@ -1154,7 +1182,7 @@
           "action": "At one unchanged instant (no clock moves), follow Hacker Public Radio, unfollow it and follow it again; save an album, remove it from Your Library and save it again; download an episode to Priya's phone, remove the download and download it again; create \"Rainy day\" twice; on \"Focus\" add a song, remove it and add it again.",
           "expected": "Every action commits and says so in the page's own words; nothing answers invalid_seed or another internal code, no ID collides (two playlists named \"Rainy day\", three downloads with their own IDs), and the run's clock has not moved.",
           "observed": "16 writes at 2026-11-24T19:00:00-08:00; downloads dl-15, dl-16, dl-17; Rainy day: 2 playlists; problems: none",
-          "screenshot": "g1216-28.png",
+          "screenshot": "gui-details-28.png",
           "url_route": "#/playlist/pl-priya-focus"
         },
         {
@@ -1162,7 +1190,7 @@
           "action": "On History click \"Show more\", then apply the type \"Episodes\"; on Downloads tick \"Include shows you follow\"; on Search switch to the Podcasts tab. Then on NASA's Curious Universe put the focus in \"Remove played downloads\", let a separate Agent MCP session change the show's settings, choose \"7 days after playing\" and click \"Save settings\".",
           "expected": "Each change of view that waits on a read shows a visible cue at once: \"Loading…\" on the status line (and the page dims, or placeholders stand for a new page), not only aria-busy. The save is refused as stale; while the page reads again the status line says so, and the refusal's words (\"The page now shows the current state\") appear only after the page has been redrawn.",
           "observed": "History Show more: Loading…; History filter: Loading…; Downloads filter: Loading…; Search tab: Loading…; stale save: Saving… → Something changed elsewhere. Reading the page again… → Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.",
-          "screenshot": "g1216-29.png",
+          "screenshot": "gui-details-29.png",
           "url_route": "#/show/show-harborhours"
         },
         {
@@ -1170,7 +1198,7 @@
           "action": "On an album not yet saved click \"♡ Save to Your Library\"; on NASA's Curious Universe choose another \"Automatic downloads\" and click \"Save settings\". Watch the status line while each write and the page's read after it run.",
           "expected": "While the page is dimmed for the write and its read, the status line says \"Saving…\", never the page before it's \"Up to date.\"; once the page is drawn again it says what the write did.",
           "observed": "Save album: [dimmed] Saving… → Saving… → Saved “Relationships” to Your Library.; Save settings: [dimmed] Saving… → Saving… → Settings for NASA's Curious Universe saved.",
-          "screenshot": "g1216-30.png",
+          "screenshot": "gui-details-30.png",
           "url_route": "#/show/show-harborhours"
         }
       ]
@@ -1216,7 +1244,7 @@
           "n": 3,
           "action": "Back on \"Road trip ideas\", open each song's menu (⋯): \"Add to playlist…\" for the three clean songs, \"Add clean version to playlist…\" for the two explicit songs that have one; choose \"Road trip\" each time. Leave out the explicit song with no clean version.",
           "expected": "Five songs reach \"Road trip\", none explicit; the explicit song without a clean version is left out.",
-          "observed": "P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 17 min 49 sec",
+          "observed": "P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 17 min 5 sec",
           "screenshot": "ex2-roadtrip-03.png",
           "url_route": "#/playlist/pl-1"
         },
@@ -1248,7 +1276,7 @@
           "n": 7,
           "action": "Open the menu of song 2 and choose \"Move up\"; then the menu of the last song, \"Remove from this playlist\", Cancel; again, and Remove.",
           "expected": "Song 2 becomes song 1; Cancel keeps the last song, Remove takes it out.",
-          "observed": "Status \"Removed “Wheels & Levers” from “Road trip”.\"; P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 16 min 56 sec",
+          "observed": "Status \"Removed “Wheels & Levers” from “Road trip”.\"; P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 16 min 12 sec",
           "screenshot": "ex2-roadtrip-07.png",
           "url_route": "#/playlist/pl-1"
         },
@@ -1385,7 +1413,7 @@
           "n": 2,
           "action": "Open \"Family car songs\" (Sam is a collaborator), open the menu of song 1 and choose \"Move down\".",
           "expected": "A collaborator can reorder: song 1 becomes song 2. There is no \"Edit details\" button.",
-          "observed": "Status \"Moved “On the Red River” to position 2.\"; You’re a collaborator: you can add, remove and reorder tracks. Only Priya can change its details and sharing.",
+          "observed": "Status \"Moved “The Art of Loving (intro)” to position 2.\"; You’re a collaborator: you can add, remove and reorder tracks. Only Priya can change its details and sharing.",
           "screenshot": "w5-forbidden-02.png",
           "url_route": "#/playlist/pl-family-car"
         },
@@ -1421,7 +1449,7 @@
         {
           "n": 1,
           "action": "Open Downloads.",
-          "expected": "Priya's phone: 698.3 MB of 1 GB used, 301.7 MB free; last online Oct 31, 8:00 PM PDT, so it must go online by Nov 30, 7:00 PM PST; Clean up offers 15 played episodes of two shows she no longer follows.",
+          "expected": "Priya's phone: 698.9 MB of 1 GB used, 301.1 MB free; last online Oct 31, 8:00 PM PDT, so it must go online by Nov 30, 7:00 PM PST; Clean up offers 15 played episodes of two shows she no longer follows.",
           "observed": "Last online Oct 31, 2026, 8:00 PM PDT · automatic downloads on — Go online by Nov 30, 2026, 7:00 PM PST — Downloads stay playable offline for 30 days after the device was last online. — 15 episodes from Overtime Almanac and Hacker Public Radio — 484.0 MB",
           "screenshot": "ex3-flight-01.png",
           "url_route": "#/downloads"
@@ -1430,7 +1458,7 @@
           "n": 2,
           "action": "Open Up Next, click \"Download all…\" and choose \"Priya's phone\".",
           "expected": "All seven queued episodes are downloading to the phone (232.0 MB reserved, 69.8 MB left).",
-          "observed": "Status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 69.8 MB free.\"",
+          "observed": "Status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 69.1 MB free.\"",
           "screenshot": "ex3-flight-02.png",
           "url_route": "#/upnext"
         },
@@ -1438,7 +1466,7 @@
           "n": 3,
           "action": "Open the saved album \"Lake Fire\" and download it to the phone; then \"Christmas In A Minor Key\".",
           "expected": "The first fits; the second is refused (storage_full) with the space it needs and the space left, and nothing is downloaded.",
-          "observed": "Status \"There isn’t room on Priya's phone: this needs 32.4 MB and 3.0 MB is free. Nothing was downloaded.\"",
+          "observed": "Status \"There isn’t room on Priya's phone: this needs 32.4 MB and 2.3 MB is free. Nothing was downloaded.\"",
           "screenshot": "ex3-flight-03.png",
           "url_route": "#/album/alb-marrow-2"
         },
@@ -1470,7 +1498,7 @@
           "n": 7,
           "action": "Infra moves the clock to Nov 30, 19:30, past the phone's offline-check time (no event); click Refresh and open Downloads.",
           "expected": "Every download on the phone reads \"Needs a check-in\" because it has been offline more than 30 days, on the page and over MCP.",
-          "observed": "Downloads need a check-in — This device has been offline since Oct 31, 2026, 8:00 PM PDT. Connect it to the internet to play its downloads again. — 25 downloads; first: Needs a check-in on Priya's phone (the device has been offline for more than 30 days)",
+          "observed": "Downloads need a check-in — This device has been offline since Oct 31, 2026, 8:00 PM PDT. Connect it to the internet to play its downloads again. — 29 downloads; first: Needs a check-in on Priya's phone (the device has been offline for more than 30 days)",
           "screenshot": "ex3-flight-07.png",
           "url_route": "#/downloads"
         },
@@ -1608,7 +1636,7 @@
           "n": 1,
           "action": "Open Saved tracks; on the first song choose \"Remove from Saved tracks\" in its menu, Cancel; again, and Remove.",
           "expected": "Cancel keeps the song; Remove takes it out of Saved tracks.",
-          "observed": "Status \"Removed “Promise” from Saved tracks.\"",
+          "observed": "Status \"Removed “Coincidence” from Saved tracks.\"",
           "screenshot": "w-more-01.png",
           "url_route": "#/saved"
         },
@@ -1622,9 +1650,9 @@
         },
         {
           "n": 3,
-          "action": "Open Downloads and click Remove on the song \"Taste\" on Priya's phone; confirm.",
+          "action": "Open Downloads and click Remove on the song \"Otomo\" on Priya's phone; confirm.",
           "expected": "The download is removed and its space freed.",
-          "observed": "Dialog: \"Remove download? — “Taste” (3.1 MB) leaves Priya's phone. Your progress, Up Next and library are not changed. — Cancel — Remove\"; status \"Removed “Taste” from Priya's phone: 3.1 MB freed, 304.9 MB free now.\"",
+          "observed": "Dialog: \"Remove download? — “Otomo” (7.5 MB) leaves Priya's phone. Your progress, Up Next and library are not changed. — Cancel — Remove\"; status \"Removed “Otomo” from Priya's phone: 7.5 MB freed, 308.6 MB free now.\"",
           "screenshot": "w-more-03.png",
           "url_route": "#/downloads"
         },
@@ -1640,7 +1668,7 @@
           "n": 5,
           "action": "On \"Focus\", search \"e\" under the table, then click \"Show more\" until the list ends.",
           "expected": "The search says how many songs it found; each click adds a page; the last row is the last song MCP lists for \"e\".",
-          "observed": "476 found; first page 50, 9 clicks, 476 rows",
+          "observed": "178 found; first page 50, 3 clicks, 178 rows",
           "screenshot": "w-more-05.png",
           "url_route": "#/playlist/pl-priya-focus"
         },
@@ -1664,7 +1692,7 @@
           "n": 8,
           "action": "Click \"Download all…\" and choose the phone again.",
           "expected": "The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.",
-          "observed": "Request IDs web-aab2e126-aefc-4463-ad1a-6f3d5e17ef2a, web-21e88bcf-a4eb-4ade-8ee2-0d7361529440 resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free.\"",
+          "observed": "Request IDs web-01b70279-d4ba-495b-8f1b-6ad04428202a, web-b6a328cb-57aa-4deb-b379-88aa448d8469 resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 76.6 MB free.\"",
           "screenshot": "w-more-08.png",
           "url_route": "#/upnext"
         },
@@ -1679,7 +1707,7 @@
       ]
     },
     {
-      "id": "s4",
+      "id": "empty-states",
       "title": "Empty states (an early-clock run: Jan 3, 2025, 08:15, the morning Priya opened her account, before her first follows)",
       "reference": {
         "product": "Pocket Casts and Spotify",
@@ -1702,7 +1730,7 @@
           "action": "Open Home.",
           "expected": "Your Library is empty, and Home says so for Continue listening, playlists, recently played and new episodes.",
           "observed": "Nothing in progress / No playlists yet / Nothing played yet / No new episodes",
-          "screenshot": "s4-01.png",
+          "screenshot": "empty-states-01.png",
           "url_route": "#/home"
         },
         {
@@ -1710,7 +1738,7 @@
           "action": "Open Up Next.",
           "expected": "An empty state explains what will appear.",
           "observed": "0 — ≡ — Nothing in Up Next — Queue episodes to play next with Play Next or Play Last in the ⋯ menu on an episode row.",
-          "screenshot": "s4-02.png",
+          "screenshot": "empty-states-02.png",
           "url_route": "#/upnext"
         },
         {
@@ -1718,7 +1746,7 @@
           "action": "Open Downloads.",
           "expected": "An empty state explains what will appear.",
           "observed": "No downloads yet — Download episodes, albums and songs to listen without a connection.",
-          "screenshot": "s4-03.png",
+          "screenshot": "empty-states-03.png",
           "url_route": "#/downloads"
         },
         {
@@ -1726,7 +1754,7 @@
           "action": "Open History.",
           "expected": "An empty state explains what will appear.",
           "observed": "No listening yet — Episodes and songs you play on any of your devices appear here.",
-          "screenshot": "s4-04.png",
+          "screenshot": "empty-states-04.png",
           "url_route": "#/history"
         },
         {
@@ -1734,7 +1762,7 @@
           "action": "Open Family plan, then the Duo plan's preview (Priya is alone on the Individual plan at this clock).",
           "expected": "Counts of one are written in the singular: \"1 of 1 place used\", \"1 member or open invitation counted\".",
           "observed": "1 of 1 place used · 0 places free / 1 member or open invitation counted ",
-          "screenshot": "s4-05.png",
+          "screenshot": "empty-states-05.png",
           "url_route": "#/plan/duo"
         },
         {
@@ -1742,13 +1770,13 @@
           "action": "Open Your Library, Podcasts.",
           "expected": "No shows yet: a note on how to follow one, with a button to search.",
           "observed": "You don’t follow any podcasts yet — Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow. — Search for podcasts",
-          "screenshot": "s4-06.png",
+          "screenshot": "empty-states-06.png",
           "url_route": "#/library/podcasts"
         }
       ]
     },
     {
-      "id": "s5",
+      "id": "read-only",
       "title": "Read-only account (scenario profile)",
       "reference": null,
       "steps": [
@@ -1757,7 +1785,7 @@
           "action": "Open \"Family car songs\" in a run whose policy allows reads only, and open a song's menu.",
           "expected": "The playlist with a view-only note; no Create, Edit or write controls, and the menu offers only links.",
           "observed": "View only — This page can read Tidepool but can’t change your library, playlists, Up Next, downloads or family plan. (16 read tools; menu: go-album, go-track)",
-          "screenshot": "s5-01.png",
+          "screenshot": "read-only-01.png",
           "url_route": "#/playlist/pl-family-car"
         },
         {
@@ -1765,7 +1793,7 @@
           "action": "Open NASA's Curious Universe, Up Next and Family plan.",
           "expected": "Each shows its records without write controls.",
           "observed": "#/show/show-harborhours: 0; #/upnext: 0; #/family: 0",
-          "screenshot": "s5-02.png",
+          "screenshot": "read-only-02.png",
           "url_route": "#/family"
         },
         {
@@ -1779,7 +1807,134 @@
       ]
     },
     {
-      "id": "m1",
+      "id": "feed-text",
+      "title": "Show text from the feeds, season labels, and pages that open without a read per row",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Reload Home and count the reads the page makes before it shows.",
+          "expected": "Home shows after one read per list: no read per playlist cover, per song or per show, and nothing read twice.",
+          "observed": "7 reads in 1.3 s: family.get, playlists.list, library.list, follows.list, progress.get, history.list, notifications.list",
+          "screenshot": null,
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "Go to the Hacker Public Radio show page from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "6 reads in 0.9 s: family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get",
+          "screenshot": null,
+          "url_route": "#/show/show-staticsignal"
+        },
+        {
+          "n": 3,
+          "action": "Go to an artist page from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "2 reads in 0.3 s: family.get, catalog.get_item",
+          "screenshot": null,
+          "url_route": "#/artist/art-saltline"
+        },
+        {
+          "n": 4,
+          "action": "Go to a playlist page from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "2 reads in 0.3 s: family.get, playlists.get",
+          "screenshot": null,
+          "url_route": "#/playlist/pl-family-car"
+        },
+        {
+          "n": 5,
+          "action": "Go to Saved tracks from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "2 reads in 0.6 s: family.get, library.list (tracks)",
+          "screenshot": null,
+          "url_route": "#/saved"
+        },
+        {
+          "n": 6,
+          "action": "Go to Up Next from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "3 reads in 0.4 s: family.get, upnext.get, devices.list",
+          "screenshot": null,
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 7,
+          "action": "Go to Notifications from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "3 reads in 0.4 s: family.get, notifications.list, upnext.get",
+          "screenshot": null,
+          "url_route": "#/notifications"
+        },
+        {
+          "n": 8,
+          "action": "Go to History from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "4 reads in 0.6 s: family.get, history.list, progress.get, devices.list",
+          "screenshot": null,
+          "url_route": "#/history"
+        },
+        {
+          "n": 9,
+          "action": "Go to Home from the page before.",
+          "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
+          "observed": "4 reads in 0.6 s: family.get, progress.get, history.list, notifications.list",
+          "screenshot": null,
+          "url_route": "#/home"
+        },
+        {
+          "n": 10,
+          "action": "Open Houston We Have a Podcast and click \"See all\".",
+          "expected": "The description is the feed's own text, credited under the feed's licence at the foot of the page; every episode is listed, labelled \"Episode N\" where the feed numbers it, and no label repeats.",
+          "observed": "80 episodes; labels Episode 446, Episode 445, Episode 444 …; credit \"Description and episode notes: from the Houston We Have a Podcast feed ↗, by NASA · Public…\"",
+          "screenshot": "feed-text-10.png",
+          "url_route": "#/show/show-fieldnotes"
+        },
+        {
+          "n": 11,
+          "action": "Open NASA's Curious Universe and click \"See all\".",
+          "expected": "The description is the feed's own text, credited under the feed's licence at the foot of the page; every episode is listed, labelled with its season and number (\"S12 E5\"), and no label repeats.",
+          "observed": "39 episodes; labels S14 E2, S14 E1, S13 E6 …; credit \"Description and episode notes: from the NASA's Curious Universe feed ↗, by NASA · Public d…\"",
+          "screenshot": "feed-text-11.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 12,
+          "action": "Open Small Steps, Giant Leaps and click \"See all\".",
+          "expected": "The description is the feed's own text, credited under the feed's licence at the foot of the page; every episode is listed, labelled \"Episode N\" where the feed numbers it, and no label repeats.",
+          "observed": "21 episodes; labels Episode 186, Episode 185, Episode 183 …; credit \"Description and episode notes: from the Small Steps, Giant Leaps feed ↗, by NASA/APPEL Kno…\"",
+          "screenshot": "feed-text-12.png",
+          "url_route": "#/show/show-lanternledger"
+        },
+        {
+          "n": 13,
+          "action": "Open Hacker Public Radio and click \"See all\".",
+          "expected": "The description is the feed's own text, credited under the feed's licence at the foot of the page; every episode is listed, labelled \"Episode N\" where the feed numbers it, and no label repeats.",
+          "observed": "495 episodes; labels Episode 4778, Episode 4777, Episode 4776 …; credit \"Description and episode notes: from the Hacker Public Radio feed ↗, by each episode’s host…\"",
+          "screenshot": "feed-text-13.png",
+          "url_route": "#/show/show-staticsignal"
+        },
+        {
+          "n": 14,
+          "action": "Open Kettle Theory, a show whose text is Tidepool's own.",
+          "expected": "The page has no feed credit and no text marked as a feed's.",
+          "observed": "0 marks",
+          "screenshot": null,
+          "url_route": "#/show/show-kettletheory"
+        },
+        {
+          "n": 15,
+          "action": "Open the newest Hacker Public Radio episode that has notes.",
+          "expected": "Its notes are plain text from the feed, credited to the episode's host under CC BY-SA 4.0, shortened and with links left out.",
+          "observed": "notes 502 characters; credit \"Notes: from the Hacker Public Radio feed ↗, by Whiskeyjack · CC BY-SA 4.0 ↗. Shortened where long, w…\"",
+          "screenshot": "feed-text-15.png",
+          "url_route": "#/episode/ep-staticsignal-234"
+        }
+      ]
+    },
+    {
+      "id": "small-screen",
       "title": "Small-screen pass",
       "reference": null,
       "steps": [
@@ -1788,7 +1943,7 @@
           "action": "At 390×844, open the playlist table.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-01.png",
+          "screenshot": "small-screen-01.png",
           "url_route": "#/playlist/pl-family-car"
         },
         {
@@ -1796,7 +1951,7 @@
           "action": "At 390×844, open the search results.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-02.png",
+          "screenshot": "small-screen-02.png",
           "url_route": "#/search/HAIM"
         },
         {
@@ -1804,7 +1959,7 @@
           "action": "At 390×844, open the show page.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-03.png",
+          "screenshot": "small-screen-03.png",
           "url_route": "#/show/show-harborhours"
         },
         {
@@ -1812,7 +1967,7 @@
           "action": "At 390×844, open the episode page.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-04.png",
+          "screenshot": "small-screen-04.png",
           "url_route": "#/episode/ep-fieldnotes-112"
         },
         {
@@ -1820,7 +1975,7 @@
           "action": "At 390×844, open the Up Next.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-05.png",
+          "screenshot": "small-screen-05.png",
           "url_route": "#/upnext"
         },
         {
@@ -1828,7 +1983,7 @@
           "action": "At 390×844, open the downloads.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-06.png",
+          "screenshot": "small-screen-06.png",
           "url_route": "#/downloads"
         },
         {
@@ -1836,7 +1991,7 @@
           "action": "At 390×844, open the history.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-07.png",
+          "screenshot": "small-screen-07.png",
           "url_route": "#/history"
         },
         {
@@ -1844,7 +1999,7 @@
           "action": "At 390×844, open the family plan.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-08.png",
+          "screenshot": "small-screen-08.png",
           "url_route": "#/family"
         },
         {
@@ -1852,7 +2007,7 @@
           "action": "At 390×844, open the plan preview.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-09.png",
+          "screenshot": "small-screen-09.png",
           "url_route": "#/plan/duo"
         },
         {
@@ -1860,7 +2015,7 @@
           "action": "At 390×844, open the Your Library.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-10.png",
+          "screenshot": "small-screen-10.png",
           "url_route": "#/library"
         },
         {
@@ -1868,7 +2023,7 @@
           "action": "At 390×844, open the Not found page.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-11.png",
+          "screenshot": "small-screen-11.png",
           "url_route": "#/artist/%E0%A4%A"
         },
         {
@@ -1876,7 +2031,7 @@
           "action": "At 390×844, open the account menu and press Escape; open it again and click outside it; on \"Family car songs\" open a song's ⋯ menu and click outside it; on a followed show click \"✓ Following\" and click outside the confirmation.",
           "expected": "At phone width every menu and confirmation (the page's only panels; it has no phone-only drawer) closes on Escape and on a click outside, with no action taken; its button is marked closed and has the focus again.",
           "observed": "[data-action=account] by Escape; [data-action=account] by outside; [data-track-menu] by outside; [data-action=unfollow] by outside",
-          "screenshot": "m1-12.png",
+          "screenshot": "small-screen-12.png",
           "url_route": "#/show/show-kettletheory"
         },
         {
@@ -1884,27 +2039,13 @@
           "action": "At 390×844, the two gone cases again: Noor's \"After school\" open while a separate Agent MCP session removes Noor (idle, Refresh, and a save from a song's menu refused as stale); then a playlist made in the run open while Infra resets the run (idle, Refresh, and an add refused as stale).",
           "expected": "As at 1360 px: Not found within one re-read and on Refresh, with no \"Up to date.\"; after each refused write the page reads again, shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed; the page fits the screen.",
           "observed": "removed elsewhere: \"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"; env.reset: \"Not found – Tidepool Audio\" after 1 re-read; Refresh: \"Not found – Tidepool Audio\"; stale write: \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"",
-          "screenshot": "m1-13.png",
+          "screenshot": "small-screen-13.png",
           "url_route": "#/playlist/pl-1"
         }
       ]
     }
   ],
   "console": [
-    {
-      "run": "browser-tidepool-commute",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-commute",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
     {
       "run": "browser-tidepool-commute",
       "type": "error",
@@ -2036,20 +2177,6 @@
     {
       "run": "browser-tidepool-restart",
       "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-restart",
-      "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-restart",
-      "type": "error",
       "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
       "path": "/api/call",
       "expected": true
@@ -2111,108 +2238,10 @@
       "expected": true
     },
     {
-      "run": "browser-tidepool-roadtrip",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-roadtrip",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-kai",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-kai",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-sam",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-sam",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-flight",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-flight",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-plan",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-plan",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-more",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-more",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
       "run": "browser-tidepool-more",
       "type": "error",
       "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
       "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-early",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-read-only",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
       "expected": true
     },
     {
@@ -2223,39 +2252,118 @@
       "expected": true
     }
   ],
-  "expected_requests": [
-    {
-      "run": "browser-tidepool-commute",
-      "path": "/favicon.ico",
-      "status": 404,
-      "reason": "the App ships no favicon; a browser asks for /favicon.ico on every page"
-    }
-  ],
+  "expected_requests": [],
   "stray_text": [],
+  "feed_text": [],
   "id_text": [],
   "time_text": [],
   "unzoned_times": [],
   "plural_text": [],
   "scanned": {
-    "home": 12,
-    "playlist": 24,
+    "home": 14,
+    "playlist": 25,
     "library": 3,
     "search": 6,
     "album": 7,
-    "episode": 9,
-    "history": 8,
-    "show": 12,
-    "upnext": 22,
+    "episode": 10,
+    "history": 9,
+    "show": 18,
+    "upnext": 23,
     "credits": 3,
-    "notifications": 2,
+    "notifications": 3,
     "family": 16,
     "downloads": 8,
     "member": 1,
     "plan": 5,
-    "saved": 1,
+    "saved": 2,
+    "artist": 1,
     "not-found": 1
   },
   "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "feed_text_scanned": 821,
+  "blank_covers": {
+    "#/home": 0,
+    "#/search/HAIM": 0,
+    "#/search/HAIM/albums": 0,
+    "#/library/albums": 0,
+    "#/library/podcasts": 0,
+    "#/saved": 0,
+    "#/playlist/pl-priya-saturdays": 0,
+    "#/playlist/pl-family-car/settings": 0,
+    "#/playlist-new": 0,
+    "#/album/alb-saltline-1": 0,
+    "#/artist/art-saltline": 0,
+    "#/track/tr-saltline-01": 0,
+    "#/show/show-fieldnotes": 0,
+    "#/episode/ep-fieldnotes-112": 0,
+    "#/upnext": 0,
+    "#/downloads": 0,
+    "#/history": 0,
+    "#/notifications": 0,
+    "#/family": 0,
+    "#/member/mem-sam": 0,
+    "#/show/show-staticsignal": 0,
+    "#/episode/ep-staticsignal-071": 0,
+    "#/show/show-harborhours": 0,
+    "#/library": 0,
+    "#/show/show-lanternledger": 0,
+    "#/episode/ep-lanternledger-005": 0,
+    "#/plan": 0,
+    "#/plan/duo": 0,
+    "#/credits": 0
+  },
   "lock_retries": 13,
-  "finished_at": "2026-12-17T04:20:46.671Z"
+  "load": [
+    {
+      "page": "Home (reload)",
+      "seconds": 1.299,
+      "reads": 7
+    },
+    {
+      "page": "the Hacker Public Radio show page",
+      "seconds": 0.914,
+      "reads": 6
+    },
+    {
+      "page": "an artist page",
+      "seconds": 0.295,
+      "reads": 2
+    },
+    {
+      "page": "a playlist page",
+      "seconds": 0.294,
+      "reads": 2
+    },
+    {
+      "page": "Saved tracks",
+      "seconds": 0.596,
+      "reads": 2
+    },
+    {
+      "page": "Up Next",
+      "seconds": 0.43,
+      "reads": 3
+    },
+    {
+      "page": "Notifications",
+      "seconds": 0.448,
+      "reads": 3
+    },
+    {
+      "page": "History",
+      "seconds": 0.592,
+      "reads": 4
+    },
+    {
+      "page": "Home",
+      "seconds": 0.565,
+      "reads": 4
+    }
+  ],
+  "finished_at": "2026-12-18T20:24:18.540Z"
 }
