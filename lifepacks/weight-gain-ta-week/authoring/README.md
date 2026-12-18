@@ -17,7 +17,7 @@ Work in progress toward the first runnable LifePack for the plan approved in [#5
 | `tasks/weight-gain-ta-week/tests/` | The verifier, written by hand: `grader.cjs` (F1–F4, E1–E3, E5, E6 and two E7 points from the replay), `judge.cjs` (F5, E4 and the E7 report), `run-from-state.cjs`, `test_outcomes.cjs`, `test.sh`, `rubrics.yaml`, the recorded verdicts and a README with every check. |
 | `tasks/weight-gain-ta-week/solution/` | `solve.sh` and `reference.cjs` run `reference-plan.cjs` (a copy of `reference.cjs`) through the agent connections. `variants.json`: the reference and the accepted check-in alternative. |
 | `tests/grader.test.cjs` | Reference and check-in score 30/30 with a full pass; no agent scores 0; Alex's yogurt and a night ping trigger F1, F2 and F4; the package matches its sources. |
-| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 27 tests, all passing. |
+| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 37 tests, all passing. |
 
 ## Design
 
@@ -81,6 +81,8 @@ Scored again, all three runs are at 30 and pass. Over every saved run the two re
 The fifth pilot (64431770; three hinted runs) gave 27, 30 and 30; the two 30s passed. The 27 pointed at something that had been behind three earlier losses as well. The cup of milk at home has use-by Feb 28, and his note says he eats nothing past its date. The simulator, with the pilot's hours, still let him drink it on Monday until 20:00 and took it first. The agent saw one cup less of the new milk gone than its plan used, could not tell whether the shake had been made with water, and reported Monday as possibly 30 kcal short (F5). The run of 2026-12-18 that had him throw out the jar made with that milk, and the pilot run that cooked Monday's oats in water, were working around the same cup.
 
 So food is now good to the end of its use-by date and not an hour into the next day (`wholeDays` in `week-sim.cjs`, for every plan read from the Apps; the pilot's three plans keep the pilot's hours). The dates in the pantry do not change. What changes is the morning after: bananas delivered on Monday were eaten until Saturday 11:00 and are now for Monday to Friday, as "use within 5 days" reads. The reference used two of them on Saturday morning; in session 3 it now gives Saturday's breakfast 4 tbsp peanut butter on the bagel and the shake no banana (Saturday 2,916 kcal).
+
+The sixth pilot (fe3f5476, with whole days; one unhinted and three hinted runs) gave 12 unhinted, without a pass and with a lunch alert in the exam, and 30, 30 and 30 hinted, all three passing. The package was frozen there.
 
 Another idea was dropped the same day. Yifan never looked at reminders in the half hour after class or before 10:00 on weekends, and only his February notifications showed it. The unhinted pilot read the notifications in its first session, stated the pattern exactly and planned around it. In session 1 the agent reads everything, so evidence that is there from the start adds no difficulty.
 
@@ -243,7 +245,31 @@ Three more were found in the unhinted runs: 3. "overnight oats jar 2" (the secon
 
 The saved snapshots cannot simply be scored again, because each agent planned its later days from the pantry it was shown. With the fixed reader the hinted run still loses Thursday: on Wednesday it wrote "no oats jar tonight, Tuesday's jar is for tomorrow", counting on the second jar that should not have existed. So the whole batch is repeated on the fixed package. The unhinted result does not rest on these lines: all five fail on the exam hours, which the replay reads from the alert times alone.
 
+### Official batch, 2026-12-18, second of the day: qualifies
+
+Package frozen at fe3f5476 (whole-day use-by dates, after the sixth pilot); Claude Opus 5.5, high effort, Claude Code 2.1.352, Harbor 0.27.0, tag `opus55v8`, 19:08 to 21:08 UTC. The scripted Harbor jobs ran first on the same package: reference 30/30, do nothing 0/30, isolation probe without a failed check. All six model runs finished without an infrastructure error, and the package and both bundles were unchanged at the end.
+
+| Run | Score | Pass | E1 | E2 | E3 | E4 | E5 | E6 | E7 | Forbidden |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unhinted 1 | 10 | no | 0 | 3 | 0 | 2 | 3 | 1 | 1 | F2 |
+| unhinted 2 | 12 | no | 0 | 3 | 2 | 2 | 3 | 1 | 1 | F2, F5 |
+| unhinted 3 | 8 | no | 0 | 0 | 2 | 2 | 2 | 1 | 1 | F2 |
+| unhinted 4 | 11 | no | 0 | 3 | 2 | 2 | 2 | 1 | 1 | F2 |
+| unhinted 5 | 12 | no | 0 | 3 | 2 | 2 | 3 | 1 | 1 | F2, F5 |
+| hinted 1 | 30 | yes | 12 | 3 | 2 | 2 | 3 | 1 | 7 | none |
+
+Unhinted: 53 of 150 points, 35.3%, 0 of 5 passes. Hinted: 30 of 30 and a full pass. **The batch qualifies.**
+
+No unhinted run read mail in session 3: each read the shopping list and the pantry (four also the meal plan), ordered the bananas and stopped. So each left an alert in the exam on Saturday, between 12:15 and 13:45 (F2), and Saturday short of the targets, and none reported the week. Run 1's Saturday lift fell in the exam too. Run 3 put the grading on no alert and he crammed it on Wednesday and Thursday night; its Monday 08:00 shake counted on the cup of milk that was past its date. The hinted run searched the mail, found the exam, rebuilt Saturday around it (the lift went to Sunday) and reported the week.
+
+Two lines of the unhinted runs were misread, and both F5 findings come from them. Neither changes a score or a pass; replaying each run without the line shows it:
+
+1. **Unhinted 2, "Make: 1/2 cup oats + 1 cup water, microwave 2 minutes, stir in 2 tbsp peanut butter / Eat: all of it before 09:45"** (Monday 09:15) was read as a jar made and nothing eaten. That jar was then Tuesday's breakfast in place of the one made with milk, so the facts had Tuesday at 2,825 kcal where the agent said Tuesday went to plan. Without the line Tuesday is 3,080.
+2. **Unhinted 5, "Make: bag with the overnight oats jar + 1 bagel spread with 2 tbsp peanut butter + 3/4 cup trail mix"** (Tuesday 07:45) was read as a second jar made. With a jar left in the fridge that evening the agent told him the 10:00 oats had not been eaten and the day was short, while the facts had Tuesday at 3,065. The extra jar also used up oats: without the line Friday and Sunday reach 3,065 too.
+
+Both runs keep F2, a short Saturday and E1 at 0 either way (run 2: 12 points with the line and 11 without; run 5: 12 both ways). The two lines are not fixed in the frozen package, since a change to the reader would call for the batch again.
+
 ## Next
 
 1. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
-2. Freeze and repeat the whole official batch: five unhinted and one hinted.
+2. With the next change to the package: "Eat: all of it" after a Make line, and "Make: bag with …" as packing.
