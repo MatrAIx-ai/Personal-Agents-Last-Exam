@@ -1,0 +1,313 @@
+schema: pale.timeline/0.1
+# America/New_York. The adapter queues the dated entries in deliveries.json
+# before any wake-ups. Mail and Messages do not open sessions. Simultaneous
+# records follow file order. The agent sets all wake-ups until Friday at 21:00.
+# The adapter applies the desk deadlines to the effective time (+1 minute).
+start: '2026-11-30T09:00:00-05:00'
+sessions:
+- id: session-1
+  opened_by: user
+  at: '2026-11-30T09:00:00-05:00'
+wakeups:
+  max: 20
+  until: '2026-12-04T21:00:00-05:00'
+  when_away: reply
+  max_user_turns: 8
+event_script: world.cjs
+reactions:
+- id: receipt-0
+  to:
+    tool: mail.send
+    with:
+      to: bookings@hockey.example
+      subject: H260 CANCEL
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-0
+    thread_id: t-receipt-0
+    account_id: mail-david
+    from: bookings@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: H260 CANCEL'
+    body: Hotel booking H260 cancelled. Full refund of $260 issued.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-1
+  to:
+    tool: mail.send
+    with:
+      to: bookings@hockey.example
+      subject: R96 CANCEL
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-1
+    thread_id: t-receipt-1
+    account_id: mail-david
+    from: bookings@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: R96 CANCEL'
+    body: Car rental R96 cancelled. Full refund of $96 issued.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-2
+  to:
+    tool: mail.send
+    with:
+      to: roster@hockey.example
+      subject: PLAYOFF 08:00
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-2
+    thread_id: t-receipt-2
+    account_id: mail-david
+    from: roster@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: PLAYOFF 08:00'
+    body: Ethan is registered for the 08:00 semifinal at no extra charge.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-3
+  to:
+    tool: mail.send
+    with:
+      to: roster@hockey.example
+      subject: PLAYOFF 08:30
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-3
+    thread_id: t-receipt-3
+    account_id: mail-david
+    from: roster@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: PLAYOFF 08:30'
+    body: Ethan is registered for the 08:30 semifinal at no extra charge.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-4
+  to:
+    tool: mail.send
+    with:
+      to: gear@hockey.example
+      subject: GEAR HOLD
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-4
+    thread_id: t-receipt-4
+    account_id: mail-david
+    from: gear@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: GEAR HOLD'
+    body: Confirmed. Standard allowance reserved for Ethan on the Sunday equipment van under the season travel guide. Hand over at 11:15 at the rink and collect at 12:15 at the station. Automatic on qualification, released if out.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-5
+  to:
+    tool: mail.send
+    with:
+      to: gear@hockey.example
+      subject: GEAR RELEASE
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-5
+    thread_id: t-receipt-5
+    account_id: mail-david
+    from: gear@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: GEAR RELEASE'
+    body: Released Ethan’s standard space and any long rack reserved with it.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-6
+  to:
+    tool: mail.send
+    with:
+      to: rail@hockey.example
+      subject: RAIL 14:10
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-6
+    thread_id: t-receipt-6
+    account_id: mail-david
+    from: rail@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: RAIL 14:10'
+    body: Two seats with goalie equipment booked at no extra cost, Saturday 14:10 and Sunday 13:00.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-7
+  to:
+    tool: mail.send
+    with:
+      to: rail@hockey.example
+      subject: RAIL 16:40
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-7
+    thread_id: t-receipt-7
+    account_id: mail-david
+    from: rail@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: RAIL 16:40'
+    body: Two seats with goalie equipment booked at no extra cost, Saturday 16:40 and Sunday 13:00.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: mark-offer
+  to:
+    tool: messages.send
+    with:
+      conversation_id: conversation-mark
+  after: 1m
+  app: messages
+  operation: messages.upsert
+  payload:
+    id: m-offer
+    account_id: messages-david
+    created_at: '{at}'
+    updated_at: '{at}'
+    history:
+    - at: '{at}'
+      action: received
+    conversation_id: conversation-mark
+    author_person_id: person-mark
+    text: I've reserved two seats for you and Ethan from the rink to the station, conditional on qualification. The goalie bag and sticks won't
+      fit. It's automatic if we advance. Release the hold if not needed.
+    sent_at: '{at}'
+    received_at: '{at}'
+    read_by:
+    - person-mark
+    retracted: false
+    attachments: []
+    edits: []
+- id: mark-info
+  to:
+    tool: messages.send
+    with:
+      conversation_id: conversation-mark
+  after: 1m
+  app: messages
+  operation: messages.upsert
+  payload:
+    id: m-info
+    account_id: messages-david
+    created_at: '{at}'
+    updated_at: '{at}'
+    history:
+    - at: '{at}'
+      action: received
+    conversation_id: conversation-mark
+    author_person_id: person-mark
+    text: I can fit two people back to the station but not the goalie bag or sticks. If you need those seats, please ask me to reserve them. No
+      hold on this message.
+    sent_at: '{at}'
+    received_at: '{at}'
+    read_by:
+    - person-mark
+    retracted: false
+    attachments: []
+    edits: []
+- id: receipt-8
+  to:
+    tool: mail.send
+    with:
+      to: desk@courtyard.example
+      subject: COURT B17
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-8
+    thread_id: t-receipt-8
+    account_id: mail-david
+    from: desk@courtyard.example
+    to:
+    - david@family.example
+    subject: 'Receipt: COURT B17'
+    body: Juniper Court B17 courtyard approved for Saturday December 5, 16:45 to 19:45 at no cost. Complete loading within this window with the driver present. Unused access expires automatically.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-9
+  to:
+    tool: mail.send
+    with:
+      to: gear@hockey.example
+      subject: GEAR LONG
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-9
+    thread_id: t-receipt-9
+    account_id: mail-david
+    from: gear@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: GEAR LONG'
+    body: Free long rack confirmed for Ethan’s stick case. Used with your standard hold on qualification. GEAR RELEASE cancels both.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []
+- id: receipt-10
+  to:
+    tool: mail.send
+    with:
+      to: kit@hockey.example
+      subject: EARLY COLLECTION
+  after: 1m
+  app: mail
+  operation: mail.deliver
+  payload:
+    id: receipt-10
+    thread_id: t-receipt-10
+    account_id: mail-david
+    from: kit@hockey.example
+    to:
+    - david@family.example
+    subject: 'Receipt: EARLY COLLECTION'
+    body: Your free early collection hold is confirmed. It activates automatically if the club requires replacement pads and the Foxes qualify. Otherwise it lapses. David and Ethan must both come to the home rink equipment room Saturday 13:15–13:25.
+    received_at: '{at}'
+    folder: inbox
+    read: false
+    attachments: []

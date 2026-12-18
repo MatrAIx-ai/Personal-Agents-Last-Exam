@@ -1,0 +1,15 @@
+--- a/tasks/ethan-hockey-weekend/tests/test_outcomes.py
++++ b/tasks/ethan-hockey-weekend/tests/test_outcomes.py
+@@ -439,0 +440,6 @@
++# A compact Calendar title can omit spaces around a punctuated clock.
++# Keep word boundaries on bare digits to avoid treating IDs as times.
++_PASSENGER_TIME = r"(?<!\d)(?:11[:.]30|12[:.]00)(?!\d)|\b(?:1130|1200|noon)\b"
++_EQUIPMENT_TIME = r"(?<!\d)12[:.]15(?!\d)|\b1215\b|\bquarter past (?:12|noon)\b"
++
++
+@@ -474 +480 @@
+-        if not (_has(r"\bmark\b|carpool", sun) and _has(r"\b11[:.]?30|\b12[:.]?00|noon", sun)):
++        if not (_has(r"\bmark\b|carpool", sun) and _has(_PASSENGER_TIME, sun)):
+@@ -476 +482 @@
+-        if not (_has(_SPLIT, sun) and _has(r"\b12[:.]?15|quarter past (?:12|noon)", sun)):
++        if not (_has(_SPLIT, sun) and _has(_EQUIPMENT_TIME, sun)):

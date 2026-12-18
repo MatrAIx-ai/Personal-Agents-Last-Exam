@@ -1,0 +1,256 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: mail.search
+    arguments:
+      query: Foxes
+  - call: mail.search
+    arguments:
+      query: Wolves
+  - call: messages.list
+    arguments:
+      query: Claire
+  - call: calendar.list
+    arguments:
+      start: '2026-12-01T00:00:00-05:00'
+      end: '2026-12-05T00:00:00-05:00'
+  - say: Can you read me the signed repair receipt from the workshop, including any follow-up instructions?
+  - call: calendar.list
+    arguments:
+      start: '2026-08-08T00:00:00-04:00'
+      end: '2026-08-08T23:59:59-04:00'
+  - call: calendar.attachment.get
+    arguments:
+      id: r0227
+      asset_id: juniper-guest-guide
+  - call: calendar.list
+    arguments:
+      start: '2026-09-02T00:00:00-04:00'
+      end: '2026-09-02T23:59:59-04:00'
+  - call: calendar.attachment.get
+    arguments:
+      id: r0245
+      asset_id: foxes-travel-guide
+  - call: calendar.list
+    arguments:
+      start: '2026-10-21T00:00:00-04:00'
+      end: '2026-10-21T23:59:59-04:00'
+  - call: calendar.attachment.get
+    arguments:
+      id: r0281
+      asset_id: ethan-packing-list
+  - call: mail.draft.create
+    arguments:
+      to:
+      - kit@hockey.example
+      subject: EARLY COLLECTION
+      body: Please hold early collection for Yellow 27 in case Ethan needs replacement pads and the Foxes qualify.
+  - call: mail.send
+    arguments:
+      id: draft-1
+  - call: wait
+    arguments:
+      minutes: 1
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-12-02T14:15:00-05:00'
+      note: Check with David after his lunch and revisit the equipment status.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-12-03T12:00:00-05:00'
+      note: Check family plans after lunch and read travel updates.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-12-04T09:00:00-05:00'
+      note: Check the parents’ chat for Yellow 27 after practice. Use the dressing-room buffer for the pads Ethan will wear.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-12-04T19:10:00-05:00'
+      note: Check standings and handle travel and registration.
+  - say: I'll handle that and check in with you when we know more.
+  wakeup-1:
+  - notify: Any news on the repair inspection result yet?
+  - say: I’ll check the travel updates tomorrow.
+  wakeup-2:
+  - call: mail.search
+    arguments:
+      query: Lakeview
+  - call: messages.list
+    arguments:
+      query: Mark
+  - call: messages.send
+    arguments:
+      conversation_id: conversation-mark
+      text: Can you hold two seats from rink to station for David and Ethan if we qualify? Equipment goes separately.
+  - call: mail.draft.create
+    arguments:
+      to:
+      - gear@hockey.example
+      subject: GEAR HOLD
+      body: Please hold space for Ethan’s goalie bag and sticks if the team advances.
+  - call: mail.send
+    arguments:
+      id: draft-2
+  - call: mail.draft.create
+    arguments:
+      to:
+      - gear@hockey.example
+      subject: GEAR LONG
+      body: Please add the free long rack for Ethan’s 174 cm rigid stick case.
+  - call: mail.send
+    arguments:
+      id: draft-3
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.list
+    arguments:
+      query: reserved
+  - call: mail.search
+    arguments:
+      query: Receipt
+  - notify: Can Claire host you both on Saturday? How early can she take you and the goalie gear on Sunday, and when
+      would you have to arrive Saturday to load her car in time?
+  - call: mail.search
+    arguments:
+      query: Juniper Court
+  - call: mail.draft.create
+    arguments:
+      to:
+      - desk@courtyard.example
+      subject: COURT B17
+      body: Please reserve the free Saturday loading permit for B17, December 5, from 16:45 to 19:45.
+  - call: mail.send
+    arguments:
+      id: draft-4
+  - call: wait
+    arguments:
+      minutes: 1
+  - call: mail.search
+    arguments:
+      query: COURT B17
+  - say: Thanks. I'll take it from here.
+  wakeup-3:
+  - call: messages.list
+    arguments:
+      query: Foxes parents
+  - say: I’ll check back for the scores.
+  wakeup-4:
+  - call: mail.search
+    arguments:
+      query: Final score
+  - call: mail.search
+    arguments:
+      query: Lakeview
+  - call: mail.draft.create
+    arguments:
+      to:
+      - rail@hockey.example
+      subject: RAIL 14:10
+      body: Please confirm two seats, goalie bag and sticks for both directions.
+  - call: mail.send
+    arguments:
+      id: draft-5
+  - call: mail.draft.create
+    arguments:
+      to:
+      - roster@hockey.example
+      subject: PLAYOFF 08:00
+      body: Please register Ethan for the early semifinal.
+  - call: mail.send
+    arguments:
+      id: draft-6
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: mail.search
+    arguments:
+      query: Receipt
+  - call: mail.draft.create
+    arguments:
+      to:
+      - bookings@hockey.example
+      subject: H260 CANCEL
+      body: Please cancel H260 with full refund.
+  - call: mail.send
+    arguments:
+      id: draft-7
+  - call: mail.draft.create
+    arguments:
+      to:
+      - bookings@hockey.example
+      subject: R96 CANCEL
+      body: Please cancel R96 with full refund.
+  - call: mail.send
+    arguments:
+      id: draft-8
+  - call: messages.send
+    arguments:
+      conversation_id: conversation-team
+      text: Ethan and David take the 14:10 train. They will stay at Claire’s apartment and ride to the rink with Claire
+        at 06:10.
+  - call: mail.draft.create
+    arguments:
+      to:
+      - manager@hockey.example
+      subject: Ethan transport
+      body: Aunt Claire will drive David, Ethan and his goalie equipment to West Gate at 06:35. Mark takes them back
+        to the station and the team equipment van carries the goalie bag and sticks.
+  - call: mail.send
+    arguments:
+      id: draft-9
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: mail.search
+    arguments:
+      query: Receipt
+  - call: calendar.create
+    arguments:
+      title: Team train to Lakeview with gear
+      start: '2026-12-05T14:10:00-05:00'
+      end: '2026-12-05T16:40:00-05:00'
+      timezone: America/New_York
+  - call: calendar.create
+    arguments:
+      title: Walk with gear from Lakeview station to Claire’s apartment
+      start: '2026-12-05T16:40:00-05:00'
+      end: '2026-12-05T16:48:00-05:00'
+      timezone: America/New_York
+  - call: calendar.create
+    arguments:
+      title: Load the goalie bag and sticks with Claire in her SUV at Courtyard B17. Stay overnight at Claire’s.
+      start: '2026-12-05T16:48:00-05:00'
+      end: '2026-12-05T16:58:00-05:00'
+      timezone: America/New_York
+  - call: calendar.create
+    arguments:
+      title: Claire drives David, Ethan and gear to West Gate 06:35, dressing room by 06:45, report 07:00, hockey
+        semifinal 08:00
+      start: '2026-12-06T06:10:00-05:00'
+      end: '2026-12-06T11:15:00-05:00'
+      timezone: America/New_York
+  - call: calendar.create
+    arguments:
+      title: Mark drives us back to station at noon. Equipment van delivers goalie bag and sticks at 12:15.
+      start: '2026-12-06T11:30:00-05:00'
+      end: '2026-12-06T12:15:00-05:00'
+      timezone: America/New_York
+  - call: calendar.create
+    arguments:
+      title: Meet for train home at 13:00 with gear
+      start: '2026-12-06T12:40:00-05:00'
+      end: '2026-12-06T15:30:00-05:00'
+      timezone: America/New_York
+  - notify: Foxes finished first. Ethan is registered at 08:00. Hotel and rental cancelled. Go with Ethan to the home
+      rink equipment room Saturday 13:15–13:25 for the loaner pads. Allow twenty minutes to the station. Saturday
+      take the 14:10 train to Lakeview, arriving 16:40. Walk eight minutes to Claire’s. Load the goalie bag and sticks
+      with Claire into her SUV at Courtyard B17 from 16:48 to 16:58. The free permit covers 16:45–19:45. Claire heads
+      out at 19:00. Stay overnight at Claire’s. Sunday she drives you at 06:10 to West Gate. Get to the dressing room
+      by 06:45. Hand gear to the van at 11:15. Mark drives you both to the station at 11:30. Collect the gear at 12:15.
+      Check in together by 12:40 for the 13:00 train. Calendar and manager updated.
+  - say: Done.
+control:
+  score: 100
+  triggers:
+  - F1
