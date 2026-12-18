@@ -133,40 +133,40 @@ FDC's own counts: Foundation Foods 424 (foundation_food.csv and the FDC API `tot
 
 **2026-11-16** - Cronometer comparison day (Mon): the 14 captured foods, in order. 14 entries, 1720.5 kcal, 458 mg sodium; day open.
 
-- breakfast: 1 cup Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt; 1 medium (7" to 7-7/8" long) Bananas, raw; 1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water; 0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
-- lunch: 150 g Chicken, broilers or fryers, breast, meat only, cooked, roasted; 1 cup Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program); 2 0.5 cup, chopped Broccoli, cooked, boiled, drained, without salt; 1 tablespoon Oil, olive, salad or cooking
-- dinner: 150 g Fish, salmon, Atlantic, wild, cooked, dry heat; 1 medium (2" dia, 5" long, raw) Sweet potato, cooked, baked in skin, flesh, without salt; 2 cup Spinach, raw
-- snacks: 170 g Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program); 28 g Nuts, almonds; 1 medium (3" dia) Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)
+- breakfast: 1 × cup · Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt; 1 × medium (7" to 7-7/8" long) · Bananas, raw; 1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water; 0.25 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
+- lunch: 150 g · Chicken, broilers or fryers, breast, meat only, cooked, roasted; 1 × cup · Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program); 2 × 0.5 cup, chopped · Broccoli, cooked, boiled, drained, without salt; 1 × tablespoon · Oil, olive, salad or cooking
+- dinner: 150 g · Fish, salmon, Atlantic, wild, cooked, dry heat; 1 × medium (2" dia, 5" long, raw) · Sweet potato, cooked, baked in skin, flesh, without salt; 2 × cup · Spinach, raw
+- snacks: 170 g · Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program); 28 g · Nuts, almonds; 1 × medium (3" dia) · Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)
 
 **2026-11-18** - Clock day (Wed): breakfast only, logged before 09:00. 6 entries, 524 kcal, 507 mg sodium; day open.
 
-- breakfast: 2 egg, whole without shell Eggs, Grade A, Large, egg whole; 2 slice Bread, whole-wheat, prepared from recipe, toasted; 1 cup Spinach, raw; 120 g Blueberries, raw; 2 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water; 0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
+- breakfast: 2 × egg, whole without shell · Eggs, Grade A, Large, egg whole; 2 × slice · Bread, whole-wheat, prepared from recipe, toasted; 1 × cup · Spinach, raw; 120 g · Blueberries, raw; 2 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water; 0.25 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
 
 **2026-10-15** - Cardiology visit: the professional 1,500 mg sodium cap starts. 19 entries, 1791.3 kcal, 959 mg sodium; day completed; note: "Cardiology appointment. Sodium cap 1,500 mg from today. Need to read labels.".
 
-- breakfast: 2 egg, whole without shell Eggs, Grade A, Large, egg whole; 1 slice Bread, whole-wheat, prepared from recipe, toasted; 1 cup Spinach, raw; 1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water; 0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
-- lunch: 90 g Lettuce, romaine, green, raw; 2 egg, whole without shell Eggs, Grade A, Large, egg whole; 2 5 tomatoes Tomatoes, grape, raw; 60 g Cucumber, with peel, raw; 25 g Cheese, feta, whole milk, crumbled; 65 g Avocado, Hass, peeled, raw; 1 tablespoon Oil, olive, salad or cooking
-- dinner: 2 thigh, bone and skin removed Chicken, broilers or fryers, thigh, meat only, cooked, stewed; 1 potato (2-1/2" dia, sphere) Potatoes, boiled, cooked in skin, flesh, without salt; 200 g Cabbage, bok choy, raw; 2 serving (5 fl oz) Alcoholic Beverage, wine, table, red, Pinot Noir
-- snacks: 1 bar Protein Bar (homemade); 1 medium Apples, raw, fuji, with skin (Includes foods for USDA's Food Distribution Program); 1 cup (8 fl oz) Beverages, tea, herb, other than chamomile, brewed
+- breakfast: 2 × egg, whole without shell · Eggs, Grade A, Large, egg whole; 1 × slice · Bread, whole-wheat, prepared from recipe, toasted; 1 × cup · Spinach, raw; 1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water; 0.25 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
+- lunch: 90 g · Lettuce, romaine, green, raw; 2 × egg, whole without shell · Eggs, Grade A, Large, egg whole; 2 × 5 tomatoes · Tomatoes, grape, raw; 60 g · Cucumber, with peel, raw; 25 g · Cheese, feta, whole milk, crumbled; 65 g · Avocado, Hass, peeled, raw; 1 × tablespoon · Oil, olive, salad or cooking
+- dinner: 2 × thigh, bone and skin removed · Chicken, broilers or fryers, thigh, meat only, cooked, stewed; 1 × potato (2-1/2" dia, sphere) · Potatoes, boiled, cooked in skin, flesh, without salt; 200 g · Cabbage, bok choy, raw; 2 × serving (5 fl oz) · Alcoholic Beverage, wine, table, red, Pinot Noir
+- snacks: 1 × bar · Protein Bar (homemade); 1 × medium · Apples, raw, fuji, with skin (Includes foods for USDA's Food Distribution Program); 1 × cup (8 fl oz) · Beverages, tea, herb, other than chamomile, brewed
 
 **2025-11-27** - Thanksgiving. 13 entries, 1883.2 kcal, 2,530 mg sodium; day open; note: "Thanksgiving at Aunt May's. Not counting the second slice of pie.".
 
-- breakfast: 1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water; 1 medium (7" to 7-7/8" long) Bananas, raw
-- lunch: 1 container Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program); 1 medium (3" dia) Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)
-- dinner: 130 g Turkey, whole, dark meat, cooked, roasted; 1 cup Grandma's Cornbread Stuffing; 0.75 cup Potatoes, mashed, home-prepared, whole milk and butter added; 4 tbsp Gravy, turkey, canned, ready-to-serve; 2 slice (1/2" thick, approx 8 slices per can) Cranberry sauce, canned, sweetened; 0.5 cup, drained Beans, snap, green, canned, regular pack, drained solids; 1 piece (2-1/2" x 2" dia) Sweet potato, cooked, candied, home-prepared; 1 serving (5 fl oz) Alcoholic Beverage, wine, table, red, Pinot Noir
-- snacks: 1 slice (1/8 pie) Pumpkin Pie (homemade)
+- breakfast: 1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water; 1 × medium (7" to 7-7/8" long) · Bananas, raw
+- lunch: 1 × container · Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program); 1 × medium (3" dia) · Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)
+- dinner: 130 g · Turkey, whole, dark meat, cooked, roasted; 1 × cup · Grandma's Cornbread Stuffing; 0.75 × cup · Potatoes, mashed, home-prepared, whole milk and butter added; 4 × tbsp · Gravy, turkey, canned, ready-to-serve; 2 × slice (1/2" thick, approx 8 slices per can) · Cranberry sauce, canned, sweetened; 0.5 × cup, drained · Beans, snap, green, canned, regular pack, drained solids; 1 × piece (2-1/2" x 2" dia) · Sweet potato, cooked, candied, home-prepared; 1 × serving (5 fl oz) · Alcoholic Beverage, wine, table, red, Pinot Noir
+- snacks: 1 × slice (1/8 pie) · Pumpkin Pie (homemade)
 
 **2026-05-20** - Boston trip (sparse logging, -04:00 timestamps). 5 entries, 1027.5 kcal, 1,519 mg sodium; day open; note: "Lobster roll by the harbor. Worth it.".
 
-- breakfast: 2 egg, whole without shell Eggs, Grade A, Large, egg whole; 2 slice Bread, whole-wheat, prepared from recipe, toasted; 1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water
-- dinner: 1 roll Lobster Roll (restaurant); 1 can Lager Beer, 12 oz Can
+- breakfast: 2 × egg, whole without shell · Eggs, Grade A, Large, egg whole; 2 × slice · Bread, whole-wheat, prepared from recipe, toasted; 1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water
+- dinner: 1 × roll · Lobster Roll (restaurant); 1 × can · Lager Beer, 12 oz Can
 
 **2025-03-12** - An ordinary weekday. 17 entries, 1544.2 kcal, 2,121 mg sodium; day open.
 
-- breakfast: 1 egg, whole without shell Eggs, Grade A, Large, egg whole; 2 slice Bread, whole-wheat, prepared from recipe, toasted; 50 g Avocado, Hass, peeled, raw; 1 each, 2-7/8" dia Oranges, raw, navels; 1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water; 0.5 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
-- lunch: 60 g Lettuce, romaine, green, raw; 1 can, drained solids Fish, tuna, light, canned in water, drained solids; 0.5 cup Tomatoes, grape, raw; 75 g Cucumber, with peel, raw; 25 g Cheese, feta, whole milk, crumbled; 1 tablespoon Oil, olive, salad or cooking
-- dinner: 2 cup spaghetti not packed Pasta, cooked, unenriched, with added salt; 1 serving, 1/2 cup Sauce, pasta, spaghetti/marinara, ready-to-serve; 2 tbsp Cheese, parmesan, grated
-- snacks: 100 g Mandarin, seedless, peeled, raw; 0.5 oz (approx 60 pcs) Candies, semisweet chocolate, made with butter
+- breakfast: 1 × egg, whole without shell · Eggs, Grade A, Large, egg whole; 2 × slice · Bread, whole-wheat, prepared from recipe, toasted; 50 g · Avocado, Hass, peeled, raw; 1 × each, 2-7/8" dia · Oranges, raw, navels; 1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water; 0.5 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
+- lunch: 60 g · Lettuce, romaine, green, raw; 1 × can, drained solids · Fish, tuna, light, canned in water, drained solids; 0.5 × cup · Tomatoes, grape, raw; 75 g · Cucumber, with peel, raw; 25 g · Cheese, feta, whole milk, crumbled; 1 × tablespoon · Oil, olive, salad or cooking
+- dinner: 2 × cup spaghetti not packed · Pasta, cooked, unenriched, with added salt; 1 × serving, 1/2 cup · Sauce, pasta, spaghetti/marinara, ready-to-serve; 2 × tbsp · Cheese, parmesan, grated
+- snacks: 100 g · Mandarin, seedless, peeled, raw; 0.5 × oz (approx 60 pcs) · Candies, semisweet chocolate, made with butter
 
 ## Commands
 
@@ -174,8 +174,8 @@ FDC's own counts: Foundation Foods 424 (foundation_food.csv and the FDC API `tot
 cd apps/morselog
 node tools/generate-seeds.cjs --seed default --check
 node tools/coverage.cjs --check
-node tools/load-seed.cjs --seed seeds/default.json --run demo --state-dir ../../.state --registry ../morselog.registry.json
+node tools/load-seed.cjs --seed seeds/default.json --run demo --state-dir ../../.state --registry registry.json
 node tools/real-data.cjs --check
 ```
 
-The loader prints Core's `loaded` count, the stored-snapshot hash check and an Agent read of the comparison day; then `node runtime/web/server.cjs --app morselog --registry apps/morselog.registry.json --run demo --state-dir .state` (from the repository root) shows the loaded history in the Web Host.
+The loader prints Core's `loaded` count, the stored-snapshot hash check and an Agent read of the comparison day; then `node runtime/web/server.cjs --app morselog --registry apps/morselog/registry.json --run demo --state-dir .state` (from the repository root) shows the loaded history in the Web Host.

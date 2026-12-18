@@ -12,4 +12,4 @@ returned afterwards.
 | 2 | [02-sorted-name.png](02-sorted-name.png) | Choose “Name, A to Z” | `morselog.foods.search` |  | ok (read), version 2.20 | foods.search recipes sort name: first Baked Oatmeal |
 | 3 | [03-detail.png](03-detail.png) | Search “soup”, open Lentil Soup: ingredients and nutrition per serving; Edit recipe is disabled “Coming in a later version” | `morselog.foods.search` |  | ok (read), version 2.20 | recipes.get rcp-0015: 5 ingredients, 8 servings |
 |  |  |  | `morselog.recipes.get` | recipe rcp-0015 v3 | ok (read), version 2.20 |  |
-| 4 | [04-logged.png](04-logged.png) | Log this recipe: 1 serving to Dinner today | `morselog.entries.add` | entry ent-008695 rev 1 | committed, version 2.21, request_id ml-web-c9867556-fd9b-40eb-a4fe-6511db5f5f7c | diary.get: ent-008695 recipe rcp-0015 dinner |
+| 4 | [04-logged.png](04-logged.png) | Log this recipe: 1 serving to Dinner today | `morselog.entries.add` | entry ent-008695 rev 1 | committed, version 2.21, request_id ml-web-49d06d54-0542-48da-b2fe-0f33984307ff | diary.get: ent-008695 recipe rcp-0015 dinner |

@@ -4,7 +4,9 @@ Six Morselog pages were measured against six saved Cronometer Basic pages with t
 (`skills/env/skills/gui-layout-compare`). Every pair is scored and the result is **average 0.93 over 6 pages, pass
 mark 0.50: pass**. Two of the six scores, add-food and biometrics, measure only the dimmed diary behind the dialog
 (see below). **Without those two pairs the average is 0.90 over 4 pages** (diary, custom-foods, recipes, targets),
-also a pass. Each Morselog page is in its natural state: nothing was typed or filtered to stage a comparison.
+also a pass. Each Morselog page shows the state its reference shows, reached by its address alone: the Add Food
+pair carries the search `q=apple`, because the reference was saved with "apple" searched; no other page was typed
+into or filtered, and nothing was set up to raise a score.
 
 The pass rule of the approving review is by eye: set beside Cronometer's, each page reads as the same page to someone
 who uses Cronometer, at a glance, and every difference that remains is recorded with its reason. The last column
@@ -45,7 +47,8 @@ shows that file as source.
 region: its options are the pages, `--width`, `--height`, `--browser`, `--settle-ms`, `--first`, `--click` and
 `--shots`, and its measuring script always walks the whole `document.body` against the window. So the add-food and
 biometrics facts are those of the dimmed diary behind each dialog: the list measured (rows of 578 and 572 px with 4
-cells) is the diary's meal rows, not the dialog's, and the rail and the two columns are the diary's. Their 1.00
+cells) is the diary's nutrient-table rows (name, amount, bar, percent), not the dialog's, and the rail and the two
+columns are the diary's. Their 1.00
 says the page around the dialog matches the reference; it says nothing about the dialog. The dialog bodies are
 compared by eye, in the last column above and in the by-eye notes below.
 
@@ -78,7 +81,7 @@ none shows an email, a person's name or an account ID (the top bar reads only "A
 
 | Item | Value |
 | --- | --- |
-| App | Commit `105e0fab6faadc82f8d1cade53f228d1bc0ce058` |
+| App | Commit `7a5b2ca5862b914ffbdf238230ae21c104b104c4` |
 | Seed | `apps/morselog/seeds/default.json`, 1,703,505 B, sha256 `b4babc28b22916c4ab55e282aaf657ed8a3673fd14603837a2ead18007067af4` |
 | Run and account | Fresh synthetic run `ml-layout`, profile `sandbox`; the seed's account is Maya Chen (`acct-maya`, time zone America/Los_Angeles); virtual today is Wednesday, November 18, 2026 |
 | Host | `runtime/web/server.cjs` on Node v22.20.0 in `mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a` (the browser tests' image), started by `apps/morselog/tests/browser/support/host.cjs`, bound to 127.0.0.1 |
@@ -135,13 +138,9 @@ python3 ../../../../skills/env/skills/gui-layout-compare/scripts/layout_compare.
 `candidate.json` records the address each page settled on. The App adds the default meal to the Add Food address,
 so it reads `?add=food&meal=breakfast&q=apple`; the Add Biometric address stays `?add=biometric`, because the dialog
 opens on its picker and no measure is chosen yet. The Host port in the recorded addresses was 47812. This round
-measured Morselog's side again (steps 1, 2, 4 and 5). The reference side was not measured again: the archives have not
-changed, and when step 3 was last rerun its facts equalled those committed and its six pictures were byte-identical,
-so `reference.json` and `shots-ref/` are unchanged. Against the previous measurement, the add-food and custom-foods
-pictures are byte-identical. The diary, recipes, targets and biometrics pictures changed: the diary toolbar now has a
-reason line for EXERCISE and one for FAST; the recipes banner has a line for IMPORT RECIPE; the targets page has the
-new rail note and the "not offered" lines; and the biometrics dialog shows its picker where it showed the weight form.
-Of the facts only one moved, the biometrics content width (1,184 to 1,190 px, still 98%), and no score changed.
+measured Morselog's side again (steps 1, 2, 4 and 5) at the App commit above. The reference side was not measured
+again: the archives have not changed, and when step 3 was last rerun its facts equalled those committed and its six
+pictures were byte-identical, so `reference.json` and `shots-ref/` are unchanged.
 
 ## References
 
@@ -231,7 +230,8 @@ juice forms.
 - Other names, another order and other sources: Cronometer lists "Apple, Fresh, With Skin" first and mixes NCCDB
   dishes such as Apple Crisp and Apple Strudel into its first ten, while Morselog's one dish, "Strudel, apple", is
   20th; the Source column reads "USDA Foundation" or "USDA SR Legacy", the FDC dataset the App reports, where
-  Cronometer's reads NCCDB or USDA (Data). A status line counts the matches (Design).
+  Cronometer's reads NCCDB or USDA (Data). A status line counts the matches, and Show more lists up to 50 of them
+  (Design).
 - A panel under the results for the chosen food, with the amount, the food's own units, the meal and a live
   preview (Design, the plan's live preview).
 - CANCEL and a disabled ADD TO DIARY at the bottom right; with no food chosen, the captured reference shows no
