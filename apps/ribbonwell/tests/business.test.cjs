@@ -490,6 +490,9 @@ test('T16 [all] seed validation, the bound member, and one activity row per comm
   invalid(s => { s.items[0].updated_at = '2026-11-18T12:00:01-05:00'; }, /after the current time/);
   invalid(s => { s.notifications[0].at = '2026-11-18T09:00:01-08:00'; }, /after the current time/);
   { const s = seed(); s.lists[0].created_at = '2025-01-01T00:00:00Z'; plugin.validateSeed(ctx, s); }     // last year's history loads
+  // An occasion is a name with a date, or neither.
+  invalid(s => { const l = s.lists.find(l => l.occasion_name); l.occasion_date = null; }, /occasion needs both/);
+  invalid(s => { const l = s.lists.find(l => !l.occasion_name); l.occasion_date = '2026-12-24T18:00:00-05:00'; }, /occasion needs both/);
   assert.ok(Date.parse(seed().lists.map(l => l.created_at).sort()[0]) < Date.parse('2026-01-01T00:00:00Z'), 'the fixture carries 2025 history');
   // The bound member is whoever carries the account owner's person_id; the display name plays no part.
   const renamed = seed(); renamed.members[0].name = 'P. Raman-Varga';
@@ -532,6 +535,18 @@ test('fixtures: generated history is consistent, dated from 2025 and matches the
   assert.ok([...s.items, ...s.claims, ...s.notifications, ...s.activity].every(r => /[+-]\d{2}:\d{2}$/.test(r.created_at || r.at)), 'every time carries its offset');
   assert.equal(require('../contribution/dataset.json').expected_counts.records, plugin.records(s).length);
   assert.equal(plugin.records(s).length, plugin.objects(s).length);
+});
+
+test('T12 lists.update keeps an occasion whole; receipt notes only on bought claims', () => {
+  const f = start();
+  refuses(f, () => f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: 'Birthday', occasion_date: null}}), 'incomplete_occasion');
+  refuses(f, () => f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: null, occasion_date: '2026-12-24T18:00:00-05:00'}}), 'incomplete_occasion');
+  f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: 'Birthday', occasion_date: '2027-03-02T12:00:00-05:00'}});
+  f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: null, occasion_date: null}});
+  const l = f.call('lists.get', {id: 'lst-priya-family'}).list; assert.deepEqual([l.occasion_name, l.occasion_date], [null, null]);
+  f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: 'Birthday', occasion_date: '2027-03-02T12:00:00-05:00'}});
+  refuses(f, () => f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_date: null}}), 'incomplete_occasion');
+  for (const c of seed().claims) if (/receipt/i.test(c.note ?? '')) assert.equal(c.status, 'purchased', c.claim_id + ' has a receipt note');
 });
 
 test('fixtures: history covers every month of 2025 and 2026 to the clock, from the first spring on for claims and notifications', () => {

@@ -244,6 +244,30 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('.rw-account'); await page.waitForSelector('.rw-drawer.open');
     await page.locator('.rw-drawer a', {hasText: 'My shopping list'}).click(); await h2('Shopping list');
     check('The account panel opens, its links work and it closes', await page.locator('.rw-drawer.open').count() === 0);
+    check('While closed, the account panel is inert and hidden, so Tab never reaches its links', await page.evaluate(() => { const d = document.querySelector('.rw-drawer'); return d.inert && getComputedStyle(d).visibility === 'hidden'; }));
+    const icon = await page.request.get(host.url + '/favicon.svg');
+    check('The tab icon is served by the Host as an App file', icon.status() === 200 && /image\/svg\+xml/.test(icon.headers()['content-type']) && await page.locator('link[rel=icon][href="/favicon.svg"]').count() === 1);
+    for (const address of ['#/find', '#/find/%20', '#/find/%E0%A4%A']) { await page.goto(host.url + '/' + address); await h2('All wish lists'); }
+    check('An empty or unreadable search address shows all wish lists, not empty quotes', !/“”/.test(await page.textContent('.detail')));
+    await page.goto(host.url + '/#/find/kamala'); await h2('Members matching');
+    check('One match reads "1 wish list", and no count reads "1 items", "1 wish lists" or "1 people"', /\b1 wish list\. Choose one\./.test(await page.textContent('.detail')) &&
+      !/\b1 (items|wish lists|people)\b/.test(await page.textContent('body')));
+    { const rows = await data(), lapsed = rows.claims.find(c => c.member_id === 'mem-priya' && c.status === 'reserved' && Date.parse(c.reserved_until) < Date.parse('2026-11-18T12:00:00-05:00'));
+      const it = rows.items.find(i => i.item_id === lapsed.item_id);
+      await page.goto(host.url + '/#/lists/' + it.list_id); await h2('’s list');
+      const row = itemCard(it.item_id);
+      check('While her own hold has lapsed, Reserve is not offered and the row points to My shopping', await row.locator('[data-lapsed]').count() === 1 && /Your hold has lapsed/.test(await row.textContent()) &&
+        await row.locator('[data-action="claims.reserve"]').count() === 0 && !/\(the hold has lapsed\)|Your hold on/.test(await row.textContent()));
+      await row.evaluate(n => n.scrollIntoView({block: 'center'})); await shot('w3-06-lapsed-hold', 'W3: an item whose own hold has lapsed; Reserve is not offered'); }
+    { const rows = await data(), itemOf = c => rows.items.find(i => i.item_id === c.item_id), listOf = c => rows.lists.find(l => l.list_id === itemOf(c).list_id);
+      const c = rows.claims.find(c => c.member_id === 'mem-priya' && c.status !== 'released' && !c.changed_fields.length && !c.for_exchange_id && itemOf(c).status === 'listed' && !listOf(c).managed_by && listOf(c).owner_member_id !== 'mem-noor');
+      const it = itemOf(c), l = listOf(c);
+      await infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {event_id: 'web-removed', at: '2026-11-24T21:00:00-05:00', operation: 'ribbonwell.item.changed', payload: {actor_member_id: l.owner_member_id, item_id: it.item_id, removed: true}}});
+      await page.goto(host.url + '/#/claims'); await h2('Shopping list');
+      check('When the only change is the removal, My shopping says "it was taken off the list" with no empty "changed"', /Since you claimed it, it was taken off the list\./.test(await claimCard(c.claim_id).textContent()));
+      await claimCard(c.claim_id).locator('button', {hasText: 'Edit'}).click(); await formOpen();
+      check('"Gift for an exchange" offers only exchanges where the list owner is her giftee', (await page.locator('dialog select[name=exchange] option').allTextContents()).join('|') === 'Not for an exchange');
+      await page.click('dialog button:has-text("Cancel")'); await page.waitForFunction(() => !document.querySelector('dialog').open); }
     await page.goto(host.url + '/#/nowhere'); await h2('Raman family');
     check('An unknown address opens Groups', await page.locator('[data-view=home][aria-current=page]').count() === 1);
     // Two failures are caused on purpose above: the dropped response of the retry check and the refused management request.
