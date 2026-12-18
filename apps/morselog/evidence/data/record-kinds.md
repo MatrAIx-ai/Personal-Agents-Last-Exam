@@ -11,9 +11,9 @@ Window: 2025-01-01 to 2026-12-31. Counting timezone: America/Los_Angeles (`timez
 | default targets (`data/dri.json`) | yes | no | `dga`, `nih-ods` | transcribed tables (see `data/PROVENANCE.md`) | package data, no record IDs | real, not a checked kind | reference values without record IDs; values unchanged from DGA and ODS |
 | profile | no | no | `seed-generator` |  | 1 | 0 / 0 / 0 / 1 | the account holder (invented: Maya Chen) |
 | days (notes, completed, reopened) | no | no | `seed-generator` |  | 146 | 0 / 0 / 0 / 146 | her own diary |
-| entries | no | no | `seed-generator` |  | 8,699 | 0 / 0 / 0 / 8,699 | her own diary; live entries pin 7,339 catalog foods, 623 custom foods, 620 recipes |
+| entries | no | no | `seed-generator` |  | 8,675 | 0 / 0 / 0 / 8,675 | her own diary; live entries pin 7,307 catalog foods, 625 custom foods, 625 recipes |
 | custom foods | no | no | `seed-generator` |  | 40 | 0 / 0 / 0 / 40 | typed in by her (labels, restaurant estimates) |
-| recipes | no | no | `seed-generator` |  | 25 | 0 / 0 / 0 / 25 (mixed in content) | her own; all 160 ingredient rows pin real foods (158 catalog, 2 her granola); a private kind must be labelled synthetic |
+| recipes | no | no | `seed-generator` |  | 25 | 0 / 0 / 0 / 25 (mixed in content) | her own; all 173 ingredient rows pin real foods (171 catalog, 2 her granola); a private kind must be labelled synthetic |
 | target versions | no | no | `seed-generator` |  | 9 | 0 / 0 / 0 / 9 | her own targets; tv-0007 is the cardiologist's 1,500 mg sodium cap |
 | biometrics | no | no | `seed-generator` |  | 555 | 0 / 0 / 0 / 555 | her own readings |
 | catalog corrections, exercise, grants, proposals, notices | no | no |  |  | 0 | - | later milestones (v1) or Infra events; empty |
@@ -36,7 +36,7 @@ Advisory notes and exceptions:
 - **Recipes.** The proposal calls recipes built from real foods `mixed`. They are private records, and the check requires private records to be `synthetic`, so `labels.json` labels them synthetic with that reason; `evidence/coverage/coverage.md` shows them as mixed.
 - **Default targets** (`data/dri.json`, DGA and NIH ODS) are real public reference values but have no record IDs and their raw sources are PDFs and fact sheets, not the FDC parsed file; they are declared in `contribution/dataset.json` (`dga`, `nih-ods`) and documented in `data/PROVENANCE.md`, not counted as a kind here.
 - **Filter groups.** `cereals` (5 foods) and `meals-sides` (13) are small because FDC's Breakfast Cereals and Meals groups are small after brand names are removed; the check flags groups under five.
-- **Examples.** The check draws three catalog foods with a seed taken from `labels.json`; each picture in `evidence/data/examples/<id>.png` puts the FoodData Central food page (fdc.nal.usda.gov, nutrients per 100 g) beside the stored record. `evidence/data/examples/capture.py` makes them (Playwright in the `mcr.microsoft.com/playwright/python:v1.56.0-noble` image); no personal data is on either side. The FDC page shows rounded display values (water 50.1 g for 173666); the record keeps the release CSV values to four significant digits (50.09 g).
+- **Examples.** The check draws three catalog foods with a seed taken from `labels.json`; each picture in `evidence/data/examples/<id>.png` puts the FoodData Central food page (fdc.nal.usda.gov, nutrients per 100 g) beside the stored record. `evidence/data/examples/capture.py` makes them (Playwright in the `mcr.microsoft.com/playwright/python:v1.56.0-noble` image); no personal data is on either side. The FDC page shows rounded display values (water 71 g for 2644286); the record keeps the release CSV values to four significant digits (70.96 g).
 - The full-window coverage and loading evidence is `evidence/coverage/coverage.md` (`tools/coverage.cjs`).
 
 Commands (from the repository root):

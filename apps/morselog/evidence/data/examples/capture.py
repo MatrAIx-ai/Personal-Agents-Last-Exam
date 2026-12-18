@@ -6,19 +6,20 @@ https://fdc.nal.usda.gov/food-details/<fdc_id>/nutrients (nutrients per 100 g), 
 (top of the page). Right: the same food as stored in apps/morselog/data/catalog.json, with every nutrient
 value per 100 g, the FDC ID, the release and the portions. No personal data is on either side.
 
-Run with Playwright's image (Python 1.56.0), Playwright installed into /tmp/pwdeps on the host
-(pip install --target /tmp/pwdeps playwright==1.56.0), from the repository root:
+Run with Playwright's image (Python 1.56.0), with Playwright installed into a local folder <pwdeps>
+(pip install --target <pwdeps> playwright==1.56.0) and an empty local folder <pages>, from the repository root:
 
-    docker run --rm -v /tmp/pwdeps:/tmp/pwdeps:ro -v "$PWD/apps/morselog:/app:ro" \
-      -v "$PWD/apps/morselog/evidence/data/examples:/out" -v /tmp/fdc-pages:/pages \
+    docker run --rm -v <pwdeps>:/deps:ro -v "$PWD/apps/morselog:/app:ro" \
+      -v "$PWD/apps/morselog/evidence/data/examples:/out" -v <pages>:/pages \
       mcr.microsoft.com/playwright/python:v1.56.0-noble \
-      python3 -I /out/capture.py /app /pages /out fdc-170151 fdc-173666 fdc-173973
+      python3 -I /out/capture.py /app /pages /out fdc-170005 fdc-172892 fdc-2644286
 
-/pages receives the raw page screenshots and their text (keep them local; they are not committed).
+/deps, /app, /out and /pages are paths inside the container. /pages receives the raw page screenshots and their
+text (keep them local; they are not committed).
 """
 import sys
 
-sys.path.insert(0, "/tmp/pwdeps")
+sys.path.insert(0, "/deps")  # the container mount of <pwdeps>
 import base64, datetime, html, json, os  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 

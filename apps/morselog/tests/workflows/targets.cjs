@@ -227,3 +227,24 @@ test('targets: history lists every version in effective order and filters by nut
   assert.deepEqual(f.call(T('targets.history'), {nutrient: 'zinc'}).versions, []);
   schemaRefuses(f, T('targets.history'), {nutrient: 'flavour'});
 });
+
+test('targets: targets.get reports the profile facts its defaults use on that date', () => {
+  const f = fixture();
+  const p = f.call(T('targets.get'), {date: DAY}).profile;
+  assert.deepEqual(p, {display_name: 'Maya Chen', timezone: 'America/Los_Angeles', sex: 'female', birth_date: '1988-03-14', age: 38,
+    height_cm: 165, activity_level: 'moderately_active', weight_kg: 68.4, life_stage: null});
+  // Age in whole years on the requested date; the latest weight on or before it (lb converted to kg), or null.
+  assert.equal(f.call(T('targets.get'), {date: '2026-03-13'}).profile.age, 37);
+  assert.equal(f.call(T('targets.get'), {date: '2026-03-14'}).profile.age, 38);
+  close(f.call(T('targets.get'), {date: '2026-11-17'}).profile.weight_kg, 150.2 * 0.45359237, 1e-6);
+  assert.equal(f.call(T('targets.get'), {date: '2026-11-13'}).profile.weight_kg, null);
+  assert.equal(f.call(T('targets.get')).profile.weight_kg, f.call(T('targets.get'), {date: '2026-11-17'}).profile.weight_kg, 'today');
+  // Pregnancy (trimester) and lactation (whole months since the birth) as the defaults see them.
+  const seed = structuredClone(require('../../fixtures/minimal.json'));
+  seed.profile.life_stage = [{kind: 'pregnancy', from: '2026-01-05', to: '2026-09-30'}, {kind: 'lactation', from: '2026-10-01', to: null}];
+  const g = fixture({seed});
+  const stage = date => g.call(T('targets.get'), {date}).profile.life_stage;
+  assert.equal(stage('2025-12-31'), null);
+  assert.deepEqual(stage('2026-04-06'), {kind: 'pregnancy', from: '2026-01-05', to: '2026-09-30', trimester: 2, postpartum_months: null});
+  assert.deepEqual(stage('2027-05-01'), {kind: 'lactation', from: '2026-10-01', to: null, trimester: null, postpartum_months: 7});
+});

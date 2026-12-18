@@ -7,7 +7,7 @@ Collected sources (dataset.json): fdc-foundation-2026-10 (2026-12-18), fdc-sr-le
 | catalog_foods | all | 1500 | 0 | 0 | 0 | real+mixed 100% |
 | profile | all | 0 | 0 | 0 | 1 | private |
 | days | all | 0 | 0 | 0 | 146 | private |
-| entries | all | 0 | 0 | 0 | 8699 | private |
+| entries | all | 0 | 0 | 0 | 8675 | private |
 | custom_foods | all | 0 | 0 | 0 | 40 | private |
 | recipes | all | 0 | 0 | 0 | 25 | private |
 | target_versions | all | 0 | 0 | 0 | 9 | private |
@@ -30,7 +30,7 @@ Collected sources (dataset.json): fdc-foundation-2026-10 (2026-12-18), fdc-sr-le
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- catalog_foods: fdc-170151, fdc-173666, fdc-173973
+- catalog_foods: fdc-170005, fdc-172892, fdc-2644286
 
 ## Review notes (advisory)
 

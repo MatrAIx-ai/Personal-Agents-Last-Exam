@@ -157,7 +157,9 @@ const per100 = openMap(num, 'Nutrient id -> amount per 100 g. An absent id is no
 const serving = obj({label: unit, grams: nonneg, amount: nonneg, unit});
 const foodSummary = obj({id, version: int(1), latest_version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'),
   name: str(1, 300), category: nullable(category), status: oneOfValues('active', 'archived')});
-const entryView = obj({id, date, meal, food: foodSummary, amount: num, unit, grams: num, energy: nullable(num),
+// Macros are grams for the entry's amount from its pinned version; null = that version does not report the nutrient.
+const entryMacros = obj({protein: nullable(num), carbs: nullable(num), fat: nullable(num)});
+const entryView = obj({id, date, meal, food: foodSummary, amount: num, unit, grams: num, energy: nullable(num), macros: entryMacros,
   state: oneOfValues('logged', 'edited', 'deleted'), rev: int(1), logged_at: instant, updated_at: instant,
   catalog_corrected: bool, history: arr(entryEdit, 200)});
 const dayView = obj({date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(0),
@@ -178,13 +180,21 @@ const macroTarget = nullable(obj({mode: oneOfValues('grams', 'percent'), protein
   grams: obj({protein: nullable(num), carbs: nullable(num), fat: nullable(num)}), set_by: oneOfValues('self', 'professional'),
   version_id: id}));
 const macroProgress = obj({consumed: num, target: nullable(num)});
+const account = obj({display_name: str(1, 200), timezone: str(1, 64)});
+const lifeStageView = nullable(obj({kind: oneOfValues('pregnancy', 'lactation'), from: date, to: nullable(date),
+  trimester: nullable(int(1)), postpartum_months: nullable(int(0))}));
+const profileView = obj({display_name: str(1, 200), timezone: str(1, 64), sex: oneOfValues('female', 'male'), birth_date: date,
+  age: int(0), height_cm: num, activity_level: oneOfValues('sedentary', 'moderately_active', 'active'), weight_kg: nullable(num),
+  life_stage: lifeStageView});
 const foodView = obj({...foodSummary.properties, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
   portions: arr(portion, 100), serving, units: arr(unit, 110),
   versions: arr(obj({version: int(1), name: str(1, 300), created_at: nullable(instant), note: nullable(str(0, 500))}), 200),
   source: nullable(obj({dataset: str(1, 100), release: id, fdc_id: int(1)})),
   corrections: arr(obj(omit(correction.properties, 'id', 'food_id')), 1000)});
+// created_at / updated_at: the first and the latest version's created_at of a custom food or recipe (null for catalog foods).
 const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), name: str(1, 300),
-  category: nullable(category), serving, energy_per_serving: num, energy_per_100g: num});
+  category: nullable(category), serving, energy_per_serving: num, energy_per_100g: num, created_at: nullable(instant),
+  updated_at: nullable(instant)});
 const ingredientView = obj({food: foodSummary, amount: num, unit, grams: num, energy: nullable(num)});
 const recipeRow = obj({id, version: int(1), name: str(1, 200), status: oneOfValues('active', 'archived'), servings: num,
   ingredient_count: int(1), serving, energy_per_serving: nullable(num), created_at: instant, updated_at: instant});
@@ -213,8 +223,8 @@ const readingInput = {weight: num, systolic: num, diastolic: num, pulse: num, gl
 const limitInput = {type: 'object', properties: {minimum: nullable(num), maximum: nullable(num)}, required: [], additionalProperties: false};
 
 tool('diary.get', true,
-  'Read one diary day (default: today in the profile time zone): live entries by meal, biometric readings, nutrient totals with the number of entries missing each nutrient, and every target judged by the target version in effect on that date.',
-  {date}, {date, today: date, day: dayView,
+  'Read one diary day (default: today in the profile time zone): the account name and time zone, live entries by meal (each with energy and protein, carbs and fat in grams), biometric readings, nutrient totals with the number of entries missing each nutrient, and every target judged by the target version in effect on that date.',
+  {date}, {date, today: date, account, day: dayView,
     meals: obj(Object.fromEntries(MEALS.map(m => [m, arr(entryView, 2000)]))), biometrics: arr(readingView, 500),
     totals: obj({nutrients: nutrientValues, missing: missingCounts, entries: int(0)}),
     targets: obj({version_id: nullable(id), effective_from: nullable(date), rows: arr(diaryRow, NUTRIENTS.length)}),
@@ -226,22 +236,23 @@ tool('diary.range', true,
     entries: int(0), energy: num, over: arr(nutrientId, NUTRIENTS.length), under: arr(nutrientId, NUTRIENTS.length), has_note: bool}), 92)},
   ['from', 'to']);
 tool('foods.search', true,
-  'Search loggable foods by name tokens (case-insensitive) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. Ranked by match quality, then name.',
+  'Search loggable foods by name (case-insensitive; every query word must appear) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. sort "relevance" ranks names whose first comma segment is the query (or its plural), then names starting with it as a word, then containing it as a word, then other matches; ties go to fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in scope custom or recipes, otherwise "relevance" (alphabetical when the query is empty).',
   {query: str(0, 200), scope: oneOfValues('all', 'catalog', 'custom', 'recipes'), filters: arr(filter, 10),
-    limit: {type: 'integer', minimum: 1, maximum: 50}},
+    limit: {type: 'integer', minimum: 1, maximum: 50}, sort: oneOfValues('relevance', 'recent', 'name')},
   {items: arr(searchItem, 50), total: int(0)}, []);
 tool('foods.get', true,
   'Read one food version (default: latest) of a catalog food (fdc-*), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list.',
   {food_id: id, version: int(1)}, {food: foodView}, ['food_id']);
-tool('recipes.list', true, 'List recipes (read-only in v1) with servings and energy per serving. Archived recipes are listed only when requested.',
+tool('recipes.list', true, 'List recipes (read-only in v1), most recently updated first, with servings and energy per serving. Archived recipes are listed only when requested.',
   {include_archived: bool}, {recipes: arr(recipeRow, 1000)}, []);
 tool('recipes.get', true, 'Read one recipe version (default: latest) with named ingredients, gram weights and computed nutrition per serving.',
   {recipe_id: id, version: int(1)}, {recipe: recipeView}, ['recipe_id']);
 tool('targets.get', true,
-  'Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit.',
+  'Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit, plus the profile facts the defaults use on that date (age, latest weight, pregnancy or lactation).',
   {date}, {date, version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, NUTRIENTS.length),
     energy: energyTarget, macros: macroTarget,
-    defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 20)})});
+    defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 20)}),
+    profile: profileView});
 tool('targets.history', true, 'List every target version in effect order (effective_from, then creation), optionally only versions that set one nutrient.',
   {nutrient: nutrientId}, {versions: arr(targetVersionOut, 500)}, []);
 tool('biometrics.list', true, 'List weight, blood pressure and glucose readings whose local date is from `from` to `to` (inclusive, at most 92 days), oldest first, with values in the original and the preferred unit.',

@@ -8,27 +8,88 @@ const GRANOLA = 'cf-0001', SOUP = 'cf-0002', OATS = 'rcp-0001';
 const bar = (extra = {}) => ({name: 'Trail mix bar', category: 'snacks', serving: {label: 'bar', grams: 30},
   nutrients: {energy: 130, protein: 3, fat: 5, carbs: 19, sodium: 140}, ...extra});
 
-test('foods: search ranks exact, prefix, word-start then substring matches and reports the total', () => {
+// The ranking tiers of foods.search, written out independently: 0 first comma segment is q or q+"s"/q+"es",
+// 1 starts with q as a word, 2 q is a word anywhere, 3 any other match.
+function tierOf(name, q) {
+  const n = name.toLowerCase(), first = n.split(',')[0].trim(), word = /[\p{L}\p{N}]/u;
+  if ([q, q + 's', q + 'es'].includes(first)) return 0;
+  if (n.startsWith(q) && !word.test(n.charAt(q.length))) return 1;
+  for (let i = n.indexOf(q); i >= 0; i = n.indexOf(q, i + 1)) {
+    if ((i === 0 || !word.test(n[i - 1])) && !word.test(n.charAt(i + q.length))) return 2;
+  }
+  return 3;
+}
+
+test('foods: search ranks by tier (first segment, leading word, word, substring), then fewer segments and shorter names', () => {
   const f = fixture();
   const exact = f.call(T('foods.search'), {query: 'homemade MAPLE granola'});
   assert.equal(exact.items[0].id, GRANOLA);
-  assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'category', 'serving', 'energy_per_serving', 'energy_per_100g']);
-  const banana = food(x => x.id === 'fdc-173944');
-  const res = f.call(T('foods.search'), {query: 'banana', scope: 'catalog', limit: 50});
-  assert.ok(res.total >= 1 && res.items.length === Math.min(50, res.total));
-  assert.ok(res.items.some(i => i.id === banana.id));
-  assert.ok(res.items.every(i => i.kind === 'catalog' && i.name.toLowerCase().includes('banana')));
-  const words = n => n.toLowerCase().split(/[\s,()/]+/);
-  const firstSubstring = res.items.findIndex(i => !words(i.name).some(w => w.startsWith('banana')));
-  if (firstSubstring >= 0) assert.ok(res.items.slice(firstSubstring).every(i => !words(i.name).some(w => w.startsWith('banana'))));
+  assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'category', 'serving', 'energy_per_serving',
+    'energy_per_100g', 'created_at', 'updated_at']);
+  // "apple": the raw apples come before juices, sauces and pies; fdc 171688 is in the top 3.
+  const apple = f.call(T('foods.search'), {query: '  Apple ', scope: 'catalog', limit: 50});
+  const ids = apple.items.map(i => i.id);
+  assert.ok(ids.slice(0, 3).includes('fdc-171688'), 'Apples, raw, with skin ranks in the top 3: ' + ids.slice(0, 3));
+  assert.equal(apple.items[0].name, 'Apples, raw, without skin');
+  const juice = apple.items.findIndex(i => i.name.startsWith('Apple juice'));
+  assert.ok(juice > 0 && apple.items.slice(0, juice).every(i => i.name.startsWith('Apples, ')), 'every "Apples, ..." food before juice');
+  assert.equal(apple.total, catalog().foodList.filter(x => x.name.toLowerCase().includes('apple')).length);
+  // Tiers never go back down, and within a tier: fewer comma segments, then the shorter name, then the name.
+  const key = i => [tierOf(i.name, 'apple'), i.name.split(',').length, i.name.length];
+  for (let k = 1; k < apple.items.length; k++) {
+    const [a, b] = [key(apple.items[k - 1]), key(apple.items[k])];
+    const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || apple.items[k - 1].name.localeCompare(apple.items[k].name, 'en');
+    assert.ok(cmp < 0, apple.items[k - 1].name + ' before ' + apple.items[k].name);
+  }
+  assert.deepEqual([...new Set(apple.items.map(i => tierOf(i.name, 'apple')))], [0, 1, 2, 3], 'all four tiers occur for "apple"');
+  for (const i of apple.items) assert.deepEqual([i.created_at, i.updated_at], [null, null], 'catalog foods have no recency');
+  // The plural rule ("Bananas, raw" for "banana"), and multi-word queries still match every word anywhere.
+  assert.equal(f.call(T('foods.search'), {query: 'banana', scope: 'catalog'}).items[0].id, 'fdc-173944');
+  const words = f.call(T('foods.search'), {query: 'chicken breast', scope: 'catalog', limit: 50});
+  assert.ok(words.total > 0 && words.items.every(i => ['chicken', 'breast'].every(w => i.name.toLowerCase().includes(w))));
   const all = f.call(T('foods.search'), {});
   assert.equal(all.total, catalog().foodList.length + 2 + 1, 'every catalog food, both custom foods and the recipe');
   assert.equal(all.items.length, 20, 'the default limit is 20');
+  const sorted = all.items.map(i => i.name);
+  assert.deepEqual(sorted, [...sorted].sort((a, b) => a.localeCompare(b, 'en')), 'an empty query lists by name');
   assert.deepEqual(f.call(T('foods.search'), {query: 'zzqx no such food'}), {items: [], total: 0});
   assert.deepEqual(f.call(T('foods.search'), {scope: 'recipes'}).items.map(i => [i.id, i.kind, i.serving.unit]), [[OATS, 'recipe', 'serving']]);
-  assert.deepEqual(f.call(T('foods.search'), {scope: 'custom'}).items.map(i => i.id).sort(), [GRANOLA, SOUP]);
   schemaRefuses(f, T('foods.search'), {limit: 51});
   schemaRefuses(f, T('foods.search'), {scope: 'everything'});
+  schemaRefuses(f, T('foods.search'), {sort: 'newest'});
+});
+
+test('foods: custom foods and recipes carry created_at/updated_at; sort recent, name or relevance', () => {
+  const f = fixture();
+  const custom = f.call(T('foods.search'), {scope: 'custom'});
+  // Default for an empty query in scope custom/recipes: most recently updated first.
+  assert.deepEqual(custom.items.map(i => [i.id, i.created_at, i.updated_at]), [
+    [GRANOLA, '2026-10-02T10:15:00-07:00', '2026-11-15T10:20:00-08:00'],
+    [SOUP, '2026-11-03T12:40:00-08:00', '2026-11-03T12:40:00-08:00']]);
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'custom', sort: 'name'}).items.map(i => i.id), [SOUP, GRANOLA]);
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'custom', sort: 'relevance'}).items.map(i => i.id), [SOUP, GRANOLA],
+    'relevance with no query is alphabetical');
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'recipes'}).items.map(i => [i.id, i.created_at, i.updated_at]),
+    [[OATS, '2026-11-15T10:30:00-08:00', '2026-11-15T10:30:00-08:00']]);
+  // With a query the default is relevance, even in scope custom.
+  assert.deepEqual(f.call(T('foods.search'), {query: 'soup', scope: 'custom'}).items.map(i => i.id), [SOUP]);
+  // Scope all, recent: custom foods and recipes by updated_at (newest first), then catalog foods by name; total unchanged.
+  const recent = f.call(T('foods.search'), {sort: 'recent', limit: 50});
+  assert.deepEqual(recent.items.slice(0, 3).map(i => i.id), [OATS, GRANOLA, SOUP]);
+  assert.ok(recent.items.slice(3).every(i => i.kind === 'catalog' && i.updated_at === null));
+  assert.equal(recent.total, catalog().foodList.length + 3);
+  const rest = recent.items.slice(3).map(i => i.name);
+  assert.deepEqual(rest, [...rest].sort((a, b) => a.localeCompare(b, 'en')));
+  // A new version moves a food to the top; a new food is newest of all.
+  f.advance('2026-11-18T10:00:00-08:00');
+  f.call(T('foods.update_custom'), {food_id: SOUP, name: 'Cafeteria lentil soup (large)'});
+  f.advance('2026-11-18T10:05:00-08:00');
+  const id = f.call(T('foods.create_custom'), bar()).food.id;
+  const after = f.call(T('foods.search'), {scope: 'custom'}).items;
+  assert.deepEqual(after.map(i => i.id), [id, SOUP, GRANOLA]);
+  assert.deepEqual([after[1].created_at, after[1].updated_at], ['2026-11-03T12:40:00-08:00', '2026-11-18T10:00:00-08:00']);
+  assert.deepEqual([after[0].created_at, after[0].updated_at], ['2026-11-18T10:05:00-08:00', '2026-11-18T10:05:00-08:00']);
+  assert.equal(f.call(T('foods.search'), {scope: 'custom', limit: 1}).total, 3);
 });
 
 test('foods: nutrient filters work per serving or per 100 g and exclude foods that do not report the nutrient', () => {
@@ -159,6 +220,22 @@ test('foods: recipes are read-only, sum their pinned ingredients, and log by the
     if (id === GRANOLA) return f.data.custom_foods[0].versions[1].nutrients[n];
     return per100(id, n);
   }
+});
+
+test('foods: recipes.list is most recently updated first, with created_at and updated_at', () => {
+  const seed = structuredClone(require('../../fixtures/minimal.json'));
+  const banana = {food: {id: 'fdc-173944', version: 1}, amount: 100, unit: 'g'};
+  const version = (n, name, at) => ({version: n, name, servings: 1, ingredients: [banana], created_at: at});
+  seed.recipes.push({id: 'rcp-0002', status: 'active', versions: [version(1, 'Banana cup', '2026-11-01T08:00:00-07:00'),
+    version(2, 'Banana cup', '2026-11-17T08:00:00-08:00')]});
+  seed.recipes.push({id: 'rcp-0003', status: 'active', versions: [version(1, 'Plain banana cup', '2026-11-05T08:00:00-08:00')]});
+  seed.recipes.push({id: 'rcp-0004', status: 'active', versions: [version(1, 'Apple banana cup', '2026-11-05T08:00:00-08:00')]});
+  seed.counters.recipe = 4;
+  const f = fixture({seed});
+  const rows = f.call(T('recipes.list')).recipes;
+  assert.deepEqual(rows.map(r => r.id), ['rcp-0002', OATS, 'rcp-0004', 'rcp-0003'], 'newest update first; ties by name');
+  assert.deepEqual([rows[0].created_at, rows[0].updated_at, rows[0].version], ['2026-11-01T08:00:00-07:00', '2026-11-17T08:00:00-08:00', 2]);
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'recipes'}).items.map(i => i.id), rows.map(r => r.id), 'the same order in search');
 });
 
 test('foods: archived recipes are listed only on request (seeded state)', () => {

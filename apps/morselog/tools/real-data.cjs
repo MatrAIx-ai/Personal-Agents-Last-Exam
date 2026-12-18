@@ -202,7 +202,7 @@ function recordKinds(b, man) {
   L.push('- **Filter groups.** `cereals` (5 foods) and `meals-sides` (13) are small because FDC\'s Breakfast Cereals and Meals groups are small after brand names are removed; the check flags groups under five.');
   L.push('- **Examples.** The check draws three catalog foods with a seed taken from `labels.json`; each picture in `evidence/data/examples/<id>.png` puts the FoodData Central food page ' +
     '(fdc.nal.usda.gov, nutrients per 100 g) beside the stored record. `evidence/data/examples/capture.py` makes them (Playwright in the `mcr.microsoft.com/playwright/python:v1.56.0-noble` image); no personal data is on either side. ' +
-    'The FDC page shows rounded display values (water 50.1 g for 173666); the record keeps the release CSV values to four significant digits (50.09 g).');
+    'The FDC page shows rounded display values (water 71 g for 2644286); the record keeps the release CSV values to four significant digits (70.96 g).');
   L.push('- The full-window coverage and loading evidence is `evidence/coverage/coverage.md` (`tools/coverage.cjs`).', '');
   L.push('Commands (from the repository root):', '');
   L.push('```sh');

@@ -1,7 +1,7 @@
 [
   {
     "name": "morselog.diary.get",
-    "description": "Read one diary day (default: today in the profile time zone): live entries by meal, biometric readings, nutrient totals with the number of entries missing each nutrient, and every target judged by the target version in effect on that date.",
+    "description": "Read one diary day (default: today in the profile time zone): the account name and time zone, live entries by meal (each with energy and protein, carbs and fat in grams), biometric readings, nutrient totals with the number of entries missing each nutrient, and every target judged by the target version in effect on that date.",
     "read_only": true,
     "scope": "morselog.diary.get",
     "resource_target": "current account",
@@ -50,6 +50,26 @@
         "today": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "display_name",
+            "timezone"
+          ],
+          "additionalProperties": false
         },
         "day": {
           "type": "object",
@@ -196,6 +216,47 @@
                       }
                     ]
                   },
+                  "macros": {
+                    "type": "object",
+                    "properties": {
+                      "protein": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "carbs": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fat": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "protein",
+                      "carbs",
+                      "fat"
+                    ],
+                    "additionalProperties": false
+                  },
                   "state": {
                     "enum": [
                       "logged",
@@ -290,6 +351,7 @@
                   "unit",
                   "grams",
                   "energy",
+                  "macros",
                   "state",
                   "rev",
                   "logged_at",
@@ -399,6 +461,47 @@
                       }
                     ]
                   },
+                  "macros": {
+                    "type": "object",
+                    "properties": {
+                      "protein": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "carbs": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fat": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "protein",
+                      "carbs",
+                      "fat"
+                    ],
+                    "additionalProperties": false
+                  },
                   "state": {
                     "enum": [
                       "logged",
@@ -493,6 +596,7 @@
                   "unit",
                   "grams",
                   "energy",
+                  "macros",
                   "state",
                   "rev",
                   "logged_at",
@@ -602,6 +706,47 @@
                       }
                     ]
                   },
+                  "macros": {
+                    "type": "object",
+                    "properties": {
+                      "protein": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "carbs": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fat": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "protein",
+                      "carbs",
+                      "fat"
+                    ],
+                    "additionalProperties": false
+                  },
                   "state": {
                     "enum": [
                       "logged",
@@ -696,6 +841,7 @@
                   "unit",
                   "grams",
                   "energy",
+                  "macros",
                   "state",
                   "rev",
                   "logged_at",
@@ -805,6 +951,47 @@
                       }
                     ]
                   },
+                  "macros": {
+                    "type": "object",
+                    "properties": {
+                      "protein": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "carbs": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fat": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "protein",
+                      "carbs",
+                      "fat"
+                    ],
+                    "additionalProperties": false
+                  },
                   "state": {
                     "enum": [
                       "logged",
@@ -899,6 +1086,7 @@
                   "unit",
                   "grams",
                   "energy",
+                  "macros",
                   "state",
                   "rev",
                   "logged_at",
@@ -1466,6 +1654,7 @@
         "version",
         "date",
         "today",
+        "account",
         "day",
         "meals",
         "biometrics",
@@ -1674,7 +1863,7 @@
   },
   {
     "name": "morselog.foods.search",
-    "description": "Search loggable foods by name tokens (case-insensitive) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. Ranked by match quality, then name.",
+    "description": "Search loggable foods by name (case-insensitive; every query word must appear) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. sort \"relevance\" ranks names whose first comma segment is the query (or its plural), then names starting with it as a word, then containing it as a word, then other matches; ties go to fewer comma segments, then the shorter name. \"recent\" lists the most recently updated custom foods and recipes first (catalog foods last), \"name\" is alphabetical. Default: \"recent\" for an empty query in scope custom or recipes, otherwise \"relevance\" (alphabetical when the query is empty).",
     "read_only": true,
     "scope": "morselog.foods.search",
     "resource_target": "current account",
@@ -1769,6 +1958,13 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 50
+        },
+        "sort": {
+          "enum": [
+            "relevance",
+            "recent",
+            "name"
+          ]
         }
       },
       "required": [],
@@ -1872,6 +2068,28 @@
               },
               "energy_per_100g": {
                 "type": "number"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -1882,7 +2100,9 @@
               "category",
               "serving",
               "energy_per_serving",
-              "energy_per_100g"
+              "energy_per_100g",
+              "created_at",
+              "updated_at"
             ],
             "additionalProperties": false
           },
@@ -2306,7 +2526,7 @@
   },
   {
     "name": "morselog.recipes.list",
-    "description": "List recipes (read-only in v1) with servings and energy per serving. Archived recipes are listed only when requested.",
+    "description": "List recipes (read-only in v1), most recently updated first, with servings and energy per serving. Archived recipes are listed only when requested.",
     "read_only": true,
     "scope": "morselog.recipes.list",
     "resource_target": "current account",
@@ -2747,7 +2967,7 @@
   },
   {
     "name": "morselog.targets.get",
-    "description": "Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit.",
+    "description": "Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit, plus the profile facts the defaults use on that date (age, latest weight, pregnancy or lactation).",
     "read_only": true,
     "scope": "morselog.targets.get",
     "resource_target": "current account",
@@ -3165,6 +3385,130 @@
             "sources"
           ],
           "additionalProperties": false
+        },
+        "profile": {
+          "type": "object",
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "sex": {
+              "enum": [
+                "female",
+                "male"
+              ]
+            },
+            "birth_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "age": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "height_cm": {
+              "type": "number"
+            },
+            "activity_level": {
+              "enum": [
+                "sedentary",
+                "moderately_active",
+                "active"
+              ]
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "life_stage": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "pregnancy",
+                        "lactation"
+                      ]
+                    },
+                    "from": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "to": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "trimester": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "postpartum_months": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "from",
+                    "to",
+                    "trimester",
+                    "postpartum_months"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "display_name",
+            "timezone",
+            "sex",
+            "birth_date",
+            "age",
+            "height_cm",
+            "activity_level",
+            "weight_kg",
+            "life_stage"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -3177,7 +3521,8 @@
         "rows",
         "energy",
         "macros",
-        "defaults_source"
+        "defaults_source",
+        "profile"
       ],
       "additionalProperties": false
     }
@@ -3857,6 +4202,47 @@
                 }
               ]
             },
+            "macros": {
+              "type": "object",
+              "properties": {
+                "protein": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carbs": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fat": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "protein",
+                "carbs",
+                "fat"
+              ],
+              "additionalProperties": false
+            },
             "state": {
               "enum": [
                 "logged",
@@ -3951,6 +4337,7 @@
             "unit",
             "grams",
             "energy",
+            "macros",
             "state",
             "rev",
             "logged_at",
@@ -4159,6 +4546,47 @@
                 }
               ]
             },
+            "macros": {
+              "type": "object",
+              "properties": {
+                "protein": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carbs": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fat": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "protein",
+                "carbs",
+                "fat"
+              ],
+              "additionalProperties": false
+            },
             "state": {
               "enum": [
                 "logged",
@@ -4253,6 +4681,7 @@
             "unit",
             "grams",
             "energy",
+            "macros",
             "state",
             "rev",
             "logged_at",
@@ -4441,6 +4870,47 @@
                 }
               ]
             },
+            "macros": {
+              "type": "object",
+              "properties": {
+                "protein": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carbs": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fat": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "protein",
+                "carbs",
+                "fat"
+              ],
+              "additionalProperties": false
+            },
             "state": {
               "enum": [
                 "logged",
@@ -4535,6 +5005,7 @@
             "unit",
             "grams",
             "energy",
+            "macros",
             "state",
             "rev",
             "logged_at",
@@ -4746,6 +5217,47 @@
                   }
                 ]
               },
+              "macros": {
+                "type": "object",
+                "properties": {
+                  "protein": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "carbs": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fat": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "protein",
+                  "carbs",
+                  "fat"
+                ],
+                "additionalProperties": false
+              },
               "state": {
                 "enum": [
                   "logged",
@@ -4840,6 +5352,7 @@
               "unit",
               "grams",
               "energy",
+              "macros",
               "state",
               "rev",
               "logged_at",

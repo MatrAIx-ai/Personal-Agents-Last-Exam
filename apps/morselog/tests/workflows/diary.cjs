@@ -205,3 +205,52 @@ test('diary: today defaults to the local date of the virtual clock; ranges are c
   assert.ok(d16.over.includes('sodium'), 'the 1,500 mg professional cap is exceeded on 2026-11-16');
   assert.deepEqual(range.days.find(d => d.date === '2026-11-01'), {date: '2026-11-01', status: 'open', entries: 0, energy: 0, over: [], under: [], has_note: false});
 });
+
+test('diary: every entry view carries protein, carbs and fat in grams for its amount from its pinned version', () => {
+  const f = fixture();
+  const macrosOf = (id, grams) => Object.fromEntries(['protein', 'carbs', 'fat'].map(n => [n, grams / 100 * per100(id, n)]));
+  const closeMacros = (got, want) => { for (const n of ['protein', 'carbs', 'fat']) close(got[n], want[n], 1e-5); };
+  const {entry} = f.call(T('entries.add'), {date: '2026-11-18', meal: 'lunch', food_id: SALMON, amount: 150, unit: 'g'});
+  assert.deepEqual(Object.keys(entry.macros), ['protein', 'carbs', 'fat']);
+  closeMacros(entry.macros, macrosOf(SALMON, 150));
+  const edited = f.call(T('entries.update'), {entry_id: entry.id, amount: 2, unit: 'oz'}).entry;
+  closeMacros(edited.macros, macrosOf(SALMON, 2 * 28.349523125));
+  // Custom food: one serving logs the per-serving values typed in.
+  const bar = f.call(T('foods.create_custom'), {name: 'Macro bar', category: 'snacks', serving: {label: 'bar', grams: 40},
+    nutrients: {energy: 180, protein: 12, fat: 6, carbs: 21}}).food;
+  const logged = f.call(T('entries.add'), {date: '2026-11-18', meal: 'snacks', food_id: bar.id, amount: 1, unit: 'bar'}).entry;
+  assert.deepEqual(logged.macros, {protein: 12, carbs: 21, fat: 6});
+  // Recipe: the sum over the pinned ingredients for the servings logged.
+  const {recipe} = f.call(T('recipes.get'), {recipe_id: 'rcp-0001'});
+  const oats = f.call(T('entries.add'), {date: '2026-11-18', meal: 'breakfast', food_id: 'rcp-0001', amount: 1.5, unit: 'serving'}).entry;
+  for (const n of ['protein', 'carbs', 'fat']) close(oats.macros[n], 1.5 * recipe.per_serving[n], 1e-5);
+  // Macros of a day's entries add up to its totals, and copies and deletes carry them too.
+  const day = f.call(T('diary.get'), {date: DAY});
+  for (const n of ['protein', 'carbs', 'fat']) close(entriesOf(day).reduce((s, e) => s + e.macros[n], 0), day.totals.nutrients[n], 1e-5);
+  const copies = f.call(T('entries.copy'), {from_date: DAY, meal: 'lunch', to_date: '2026-11-19'}).entries;
+  assert.deepEqual(copies.map(e => e.macros), day.meals.lunch.map(e => e.macros));
+  assert.deepEqual(f.call(T('entries.delete'), {entry_id: copies[0].id}).entry.macros, copies[0].macros);
+});
+
+test('diary: entry macros are null only when no part of the pinned version reports the nutrient', () => {
+  const {macrosIn} = require('../../src/foods.cjs');
+  const plain = {kind: 'custom', nutrients: {protein: 10, carbs: 50}};
+  assert.deepEqual(macrosIn(plain, 50), {protein: 5, carbs: 25, fat: null}, 'an absent value is null, never 0');
+  assert.deepEqual(macrosIn({kind: 'catalog', nutrients: {protein: 0, carbs: 0, fat: 0}}, 80), {protein: 0, carbs: 0, fat: 0});
+  // A recipe without a per-100 g fat value (one ingredient lacks it) sums the ingredients that report it.
+  const withFat = {kind: 'catalog', nutrients: {protein: 20, carbs: 0, fat: 10}};
+  const recipe = {kind: 'recipe', nutrients: {protein: 15, carbs: 25}, total_grams: 200,
+    parts: [{food: plain, grams: 100}, {food: withFat, grams: 100}]};
+  assert.deepEqual(macrosIn(recipe, 100), {protein: 15, carbs: 25, fat: 5}, 'half the recipe holds half of the 10 g fat');
+  const noFat = {...recipe, parts: [{food: plain, grams: 100}, {food: plain, grams: 100}]};
+  assert.equal(macrosIn(noFat, 100).fat, null, 'no ingredient reports fat');
+});
+
+test('diary: diary.get names the account and its time zone', () => {
+  const f = fixture();
+  assert.deepEqual(f.call(T('diary.get'), {date: DAY}).account, {display_name: 'Maya Chen', timezone: 'America/Los_Angeles'});
+  const seed = structuredClone(require('../../fixtures/minimal.json'));
+  seed.profile.display_name = 'M. Chen';
+  seed.profile.time_zone = 'America/New_York';
+  assert.deepEqual(fixture({seed}).call(T('diary.get')).account, {display_name: 'M. Chen', timezone: 'America/New_York'});
+});

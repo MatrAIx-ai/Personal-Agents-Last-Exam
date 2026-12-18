@@ -7,11 +7,11 @@ Written by `tools/coverage.cjs` (do not edit by hand). Every number below was co
 | Item | Value |
 | :--- | :--- |
 | Seed file | `apps/morselog/seeds/default.json` |
-| Bytes / SHA-256 | 1,700,938 / `3642321503b6a0e6bf7b5c8b26da102860a47c91d020f2c37b417e697d634e1f` |
+| Bytes / SHA-256 | 1,703,207 / `ce29f2ca8916ea2af4ed94e1f19bf19bb4cb5674c91cfc9dedd035a192c9e7a1` |
 | Clock (`virtual_now`) | 2026-11-18T09:00:00-08:00 |
 | Time zone (all local dates) | America/Los_Angeles |
 | Report window | 2025-01-01 to 2026-12-31 (history runs 2025-01-01 to 2026-11-18, 687 days) |
-| Core `env.load_seed` `loaded` | 9,474 objects = 9,474 seed records (profile and counters are not records); stored snapshot equals the seed: true |
+| Core `env.load_seed` `loaded` | 9,450 objects = 9,450 seed records (profile and counters are not records); stored snapshot equals the seed: true |
 | Provenance bundle | `morselog-default` (contribution/dataset.json scoped to the seed), Core automated check: pass |
 | Agent reads | 8 windows of at most 92 days each for `diary.range` and `biometrics.list`, plus `recipes.list`, `foods.search`, `foods.get`, `targets.history`, `diary.get` |
 
@@ -34,9 +34,9 @@ Cross-checks (Agent view against the seed file):
 
 ## Headline
 
-- 8,699 diary entries (8,582 live, 117 deleted, 400 edited; 546 history rows) on 621 of 687 days (90.4% logged; 66 unlogged days, 9.6%).
-- Live entries pin 2,698 Foundation and 4,641 SR Legacy catalog foods (121 distinct), 623 custom foods and 620 recipes.
-- 146 day records (51 open, 90 completed, 5 reopened; 62 notes), 40 custom foods (50 versions), 25 recipes (32 versions), 9 target versions (8 self, 1 professional), 555 readings (306 weight, 226 blood pressure, 23 glucose; 513 from a device).
+- 8,675 diary entries (8,557 live, 118 deleted, 425 edited; 572 history rows) on 621 of 687 days (90.4% logged; 66 unlogged days, 9.6%).
+- Live entries pin 2,681 Foundation and 4,626 SR Legacy catalog foods (121 distinct), 625 custom foods and 625 recipes.
+- 146 day records (51 open, 90 completed, 5 reopened; 62 notes), 40 custom foods (53 versions), 25 recipes (35 versions), 9 target versions (8 self, 1 professional), 555 readings (306 weight, 226 blood pressure, 23 glucose; 513 from a device).
 - Exercise, grants, proposals, notices and catalog corrections: 0 (later milestones; v1 does not implement them).
 - Distinct local dates over all dated records (deduplicated across kinds): 654, from 2025-01-02 to 2026-11-30.
 
@@ -49,7 +49,7 @@ Labels follow `evidence/data/labels.json` (the env-real-data format; see `eviden
 | `catalog_foods` | package data (data/catalog.json), not in the seed | 1,500 | 1,500 | 0 | 0 | `fdc-foundation-2026-10` 359, `fdc-sr-legacy-2018-04` 1,141 | no (FDC release dates 2026-10-29 and 2018-04; collected 2026-12-18) |
 | `profile` | seed | 1 | 0 | 0 | 1 | `seed-generator` 1 | no |
 | `days` | seed | 146 | 0 | 0 | 146 | `seed-generator` 146 | date |
-| `entries` | seed | 8,699 | 0 | 0 | 8,699 | `seed-generator` 8,699 | date |
+| `entries` | seed | 8,675 | 0 | 0 | 8,675 | `seed-generator` 8,675 | date |
 | `custom_foods` | seed | 40 | 0 | 0 | 40 | `seed-generator` 40 | versions[].created_at |
 | `recipes` | seed | 25 | 0 | 25 | 0 | `seed-generator` 25 | versions[].created_at |
 | `target_versions` | seed | 9 | 0 | 0 | 9 | `seed-generator` 9 | effective_from |
@@ -60,7 +60,7 @@ Labels follow `evidence/data/labels.json` (the env-real-data format; see `eviden
 | `proposals` | seed | 0 | 0 | 0 | 0 | - | - |
 | `notices` | seed | 0 | 0 | 0 | 0 | - | - |
 
-Recipes are counted as mixed in the proposal's sense: all 160 ingredient rows pin real foods (85 fdc-sr-legacy-2018-04, 73 fdc-foundation-2026-10, 2 custom-food; 64 distinct catalog foods; the custom-food rows are her Homemade Granola), while the composition, servings and names are generated. The env-real-data checker requires private records to be labelled synthetic, so `labels.json` says synthetic with that reason.
+Recipes are counted as mixed in the proposal's sense: all 173 ingredient rows pin real foods (96 fdc-sr-legacy-2018-04, 75 fdc-foundation-2026-10, 2 custom-food; 64 distinct catalog foods; the custom-food rows are her Homemade Granola), while the composition, servings and names are generated. The env-real-data checker requires private records to be labelled synthetic, so `labels.json` says synthetic with that reason.
 
 ## By month (local dates, America/Los_Angeles)
 
@@ -90,20 +90,20 @@ Records are dated by their own field: entries and days by `date`, readings by th
 | 2026-08 | 404 (399) | 2 | 26 | 0 | 0 | 0 | 432 | 0 | 30 | 29 | 125 | 197 | 22 | 55 |
 | 2026-09 | 342 (339) | 7 | 29 | 0 | 0 | 0 | 378 | 0 | 28 | 27 | 99 | 172 | 28 | 40 |
 | 2026-10 | 433 (430) | 19 | 43 | 1 | 6 | 4 | 502 | 4 | 31 | 31 | 120 | 227 | 43 | 40 |
-| 2026-11 | 271 (267) | 14 | 26 | 2 | 1 | 0 | 314 | 0 | 19 | 18 | 89 | 143 | 16 | 19 |
+| 2026-11 | 247 (242) | 14 | 26 | 2 | 4 | 3 | 293 | 3 | 19 | 18 | 72 | 128 | 18 | 24 |
 | 2026-12 | 0 (0) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | 8,699 (8,582) | 146 | 555 | 9 | 50 | 32 | 9,459 | 32 | 654 (dedup.) | 621 | 2,698 | 4,641 | 623 | 620 |
+| **Total** | 8,675 (8,557) | 146 | 555 | 9 | 53 | 35 | 9,438 | 35 | 654 (dedup.) | 621 | 2,681 | 4,626 | 625 | 625 |
 
-The month table counts custom-food and recipe versions (50 and 32), so its synthetic plus mixed total (9,491) exceeds the 9,474 records by the 17 later versions; the profile (1 record, synthetic) has no date.
+The month table counts custom-food and recipe versions (53 and 35), so its synthetic plus mixed total (9,473) exceeds the 9,450 records by the 23 later versions; the profile (1 record, synthetic) has no date.
 
 ## Dates per kind
 
 | Kind | Records | Distinct dates | Earliest | Latest |
 | :--- | ---: | ---: | :--- | :--- |
 | `days` | 146 | 146 | 2025-01-02 | 2026-11-17 |
-| `entries` | 8,699 | 621 | 2025-01-02 | 2026-11-18 |
-| `custom_food_versions` | 50 | 47 | 2025-01-06 | 2026-11-08 |
-| `recipe_versions` | 32 | 31 | 2025-02-16 | 2026-10-26 |
+| `entries` | 8,675 | 621 | 2025-01-02 | 2026-11-18 |
+| `custom_food_versions` | 53 | 50 | 2025-01-06 | 2026-11-13 |
+| `recipe_versions` | 35 | 34 | 2025-02-16 | 2026-11-14 |
 | `target_versions` | 9 | 9 | 2025-01-02 | 2026-11-30 |
 | `biometrics` | 555 | 420 | 2025-01-02 | 2026-11-18 |
 | **All (deduplicated)** |  | 654 | 2025-01-02 | 2026-11-30 |
@@ -138,9 +138,9 @@ FDC's own counts: Foundation Foods 424 (foundation_food.csv and the FDC API `tot
 - dinner: 150 g Fish, salmon, Atlantic, wild, cooked, dry heat; 1 medium (2" dia, 5" long, raw) Sweet potato, cooked, baked in skin, flesh, without salt; 2 cup Spinach, raw
 - snacks: 170 g Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program); 28 g Nuts, almonds; 1 medium (3" dia) Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)
 
-**2026-11-18** - Clock day (Wed): breakfast only, logged before 09:00. 3 entries, 362.7 kcal, 106 mg sodium; day open.
+**2026-11-18** - Clock day (Wed): breakfast only, logged before 09:00. 6 entries, 524 kcal, 507 mg sodium; day open.
 
-- breakfast: 1 serving Overnight Oats; 1 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water; 0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
+- breakfast: 2 egg, whole without shell Eggs, Grade A, Large, egg whole; 2 slice Bread, whole-wheat, prepared from recipe, toasted; 1 cup Spinach, raw; 120 g Blueberries, raw; 2 cup (8 fl oz) Beverages, coffee, brewed, prepared with tap water; 0.25 cup Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
 
 **2026-10-15** - Cardiology visit: the professional 1,500 mg sodium cap starts. 19 entries, 1791.3 kcal, 959 mg sodium; day completed; note: "Cardiology appointment. Sodium cap 1,500 mg from today. Need to read labels.".
 

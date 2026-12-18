@@ -1,7 +1,7 @@
 'use strict';
 // Diary: entries (logged -> edited -> deleted, with history), copy, day notes and complete/reopen.
 // Entries pin a food version and store no nutrients; totals are computed when read.
-const {resolver, summary} = require('./foods.cjs');
+const {resolver, summary, macrosIn} = require('./foods.cjs');
 const units = require('./units.cjs');
 const nutrients = require('./nutrients.cjs');
 const targets = require('./targets.cjs');
@@ -25,8 +25,8 @@ function measure(r, e) {
 function entryView(r, e) {
   const {food, grams} = measure(r, e), meta = entryMeta(e), energy = food.nutrients.energy;
   return {id: e.id, date: e.date, meal: e.meal, food: summary(food), amount: e.amount, unit: e.unit, grams: round(grams),
-    energy: energy === undefined ? null : round(grams / 100 * energy), state: meta.state, rev: meta.rev, logged_at: e.logged_at,
-    updated_at: meta.updated_at, catalog_corrected: food.kind === 'catalog' && food.version < food.latest_version,
+    energy: energy === undefined ? null : round(grams / 100 * energy), macros: macrosIn(food, grams), state: meta.state, rev: meta.rev,
+    logged_at: e.logged_at, updated_at: meta.updated_at, catalog_corrected: food.kind === 'catalog' && food.version < food.latest_version,
     history: copy(e.history || [])};
 }
 function findEntry(state, id) {
@@ -81,7 +81,8 @@ function diaryGet(ctx, state, args) {
   const macro = (id, grams) => ({consumed: totals.nutrients[id] ?? 0, target: grams === undefined ? null : grams});
   const g = t.macros ? t.macros.grams : {};
   return {
-    date, today: now, day: dayView(state, date), meals, biometrics: biometrics.onDate(state, date),
+    date, today: now, account: {display_name: state.profile.display_name, timezone: state.profile.time_zone},
+    day: dayView(state, date), meals, biometrics: biometrics.onDate(state, date),
     totals: {...totals, entries: live.length},
     targets: {version_id: t.version_id, effective_from: t.effective_from, rows},
     energy: {consumed, target, remaining: target === null ? null : round(target - consumed)},

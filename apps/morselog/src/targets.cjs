@@ -169,10 +169,23 @@ function planner(state) {
 const forDate = (state, date) => planner(state)(date);
 
 // ---- tools ----
+// The profile facts the defaults for a date depend on: age on that date, the latest weight on or before it (kg) and
+// the pregnancy (trimester) or lactation (whole months since the birth) period in effect, or null when none is.
+function profileOn(state, date) {
+  const p = state.profile, stage = lifeStage(p, date), kg = biometrics.weightLookup(state)(date);
+  let life = null;
+  if (stage.kind !== 'general') {
+    const period = p.life_stage.find(x => x.kind === stage.kind && x.from <= date && (x.to === null || date <= x.to));
+    life = {kind: stage.kind, from: period.from, to: period.to, trimester: stage.kind === 'pregnancy' ? stage.trimester : null,
+      postpartum_months: stage.kind === 'lactation' ? stage.months : null};
+  }
+  return {display_name: p.display_name, timezone: p.time_zone, sex: p.sex, birth_date: p.birth_date, age: ageOn(p.birth_date, date),
+    height_cm: p.height_cm, activity_level: p.activity, weight_kg: kg === null ? null : round(kg), life_stage: life};
+}
 function get(ctx, state, args) {
   const date = args.date === undefined ? today(ctx, state) : requireDate(args.date);
   const {versionSides: _internal, ...view} = forDate(state, date);
-  return view;
+  return {...view, profile: profileOn(state, date)};
 }
 
 function history(ctx, state, args) {

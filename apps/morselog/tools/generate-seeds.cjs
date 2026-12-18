@@ -145,7 +145,8 @@ const U = {
 // archived. Values are typed per serving, as a person copies them from a label or estimates a restaurant
 // dish, and stored per 100 g exactly as morselog.foods.create_custom would store them. A food is first
 // logged right after it is created (or revised), under `meal` or the meal its creation time falls in; `off`
-// is the local offset where it was created (Boston).
+// is the local offset where it was created (Boston). The three Cronometer custom foods were revised last, in early
+// November 2026, so "most recent" lists them as captured: Protein Smoothie, Veggie Wrap, Homemade Granola.
 // n = [kcal, protein, carbs, fat, fiber, sugars, sodium mg, saturated] per serving (+ extra per-serving values).
 const CUSTOM = [
   {key: 'oat_latte', archived: '2026-01-25', category: 'beverages', v: [
@@ -153,14 +154,16 @@ const CUSTOM = [
   {key: 'granola', category: 'cereals', v: [
     {at: '2025-01-12T10:05', name: 'Homemade Granola', serving: ['1/2 cup', 55], n: [265, 6, 32, 13, 4, 12, 40, 2.5]},
     {at: '2025-09-14T09:40', name: 'Homemade Granola', serving: ['1/2 cup', 55], more: [['1/4 cup', 28]], n: [255, 7, 28, 14, 4.5, 8, 35, 2.2]},
-    {at: '2026-10-18T10:15', name: 'Homemade Granola', serving: ['1/2 cup', 55], more: [['1/4 cup', 28]], n: [255, 7, 28, 14, 4.5, 8, 5, 2.2]}]},
+    {at: '2026-10-18T10:15', name: 'Homemade Granola', serving: ['1/2 cup', 55], more: [['1/4 cup', 28]], n: [255, 7, 28, 14, 4.5, 8, 5, 2.2]},
+    {at: '2026-11-08T10:10', name: 'Homemade Granola', serving: ['1/2 cup', 55], more: [['1/4 cup', 28]], n: [250, 7, 27, 14, 5, 6, 5, 2.2]}]},
   {key: 'cafeteria_soup', category: 'soups-sauces', v: [
     {at: '2025-01-14T12:35', name: 'Office Cafeteria Lentil Soup', serving: ['bowl', 350], n: [230, 13, 36, 4, 12, 5, 980, 0.8], x: {potassium: 610}}]},
   {key: 'dumplings', category: 'meals-sides', v: [
     {at: '2025-01-29T17:30', name: "Mom's Pork & Chive Dumplings", serving: ['dumpling', 28], n: [62, 3, 6.5, 2.6, 0.4, 0.3, 140, 0.9]}]},
   {key: 'veggie_wrap', category: 'meals-sides', v: [
     {at: '2025-02-03T12:10', name: 'Veggie Wrap', serving: ['wrap', 230], n: [410, 14, 52, 16, 9, 6, 780, 4]},
-    {at: '2026-10-19T12:05', name: 'Veggie Wrap', serving: ['wrap', 230], n: [380, 14, 50, 14, 10, 6, 420, 3.5]}]},
+    {at: '2026-10-19T12:05', name: 'Veggie Wrap', serving: ['wrap', 230], n: [380, 14, 50, 14, 10, 6, 420, 3.5]},
+    {at: '2026-11-10T12:10', name: 'Veggie Wrap', serving: ['wrap', 230], n: [370, 15, 47, 14, 12, 5, 390, 3.5]}]},
   {key: 'pho', category: 'soups-sauces', v: [
     {at: '2025-02-08T12:50', name: 'Pho Tai, Large (restaurant)', serving: ['bowl', 900], n: [520, 32, 68, 11, 2, 6, 1900, 4]}]},
   {key: 'burrito_bowl', category: 'meals-sides', v: [
@@ -170,7 +173,8 @@ const CUSTOM = [
     {at: '2025-03-01T18:40', name: 'Margherita Pizza, 1 Slice', serving: ['slice', 105], n: [250, 11, 30, 9, 2, 3, 560, 4.5]}]},
   {key: 'protein_smoothie', category: 'beverages', v: [
     {at: '2025-03-15T08:30', name: 'Protein Smoothie', serving: ['16 oz glass', 450], n: [320, 28, 38, 7, 5, 24, 180, 2], x: {calcium: 420, potassium: 720}},
-    {at: '2025-08-02T08:45', name: 'Protein Smoothie', serving: ['16 oz glass', 450], n: [360, 30, 36, 11, 6, 22, 210, 2.5], x: {calcium: 430, potassium: 780}}]},
+    {at: '2025-08-02T08:45', name: 'Protein Smoothie', serving: ['16 oz glass', 450], n: [360, 30, 36, 11, 6, 22, 210, 2.5], x: {calcium: 430, potassium: 780}},
+    {at: '2026-11-13T08:15', name: 'Protein Smoothie', serving: ['16 oz glass', 450], n: [340, 31, 33, 10, 7, 18, 190, 2.2], x: {calcium: 450, potassium: 800}}]},
   {key: 'blueberry_muffin', category: 'baked-goods', v: [
     {at: '2025-03-22T09:50', name: 'Cafe Blueberry Muffin', serving: ['muffin', 113], n: [420, 6, 58, 18, 1.5, 32, 380, 3.5]}]},
   {key: 'poke', category: 'fish-seafood', v: [
@@ -237,19 +241,22 @@ const CUSTOM = [
     {at: '2026-10-18T17:40', name: 'Low-Sodium Turkey Meatballs', serving: ['3 meatballs', 90], n: [170, 18, 5, 8.5, 0.5, 1, 140, 2.5]}]},
   {key: 'black_bean_soup', category: 'soups-sauces', v: [
     {at: '2026-10-25T17:30', name: 'Unsalted Black Bean Soup (homemade)', serving: ['cup', 250], n: [220, 13, 38, 2.5, 13, 4, 120, 0.4], x: {potassium: 690}},
-    {at: '2026-11-08T17:15', name: 'Unsalted Black Bean Soup (homemade)', serving: ['cup', 250], n: [240, 12, 44, 2.5, 13, 7, 125, 0.4], x: {potassium: 760}}]}
+    {at: '2026-11-01T17:15', name: 'Unsalted Black Bean Soup (homemade)', serving: ['cup', 250], n: [240, 12, 44, 2.5, 13, 7, 125, 0.4], x: {potassium: 760}}]}
 ];
 
 // Recipes: 25, built from real catalog foods (and, for the parfait, her granola). Ingredient units are the
 // foods' FDC portion labels or mass units. The three Cronometer recipes are rcp keys overnight_oats,
-// chicken_stir_fry and lentil_soup; their latest versions have 4, 4 and 5 ingredients.
+// chicken_stir_fry and lentil_soup; their latest versions have 4, 4 and 5 ingredients and are the three most
+// recent recipe versions (November 2026), newest first as captured: Lentil Soup, Chicken Stir-Fry, Overnight Oats.
 const RECIPES = [
   {key: 'chicken_stir_fry', v: [
     {at: '2025-02-16T17:45', name: 'Chicken Stir-Fry', servings: 3, ing: [['chicken_raw', 450, 'g'], ['bell_pepper', 2, U.pepper], ['soy_sauce', 2, 'tbsp'], ['soybean_oil', 1, 'tablespoon']]},
-    {at: '2026-10-17T17:30', name: 'Chicken Stir-Fry', servings: 3, ing: [['chicken_raw', 450, 'g'], ['bell_pepper', 2, U.pepper], ['soy_sauce', 1, 'tbsp'], ['canola', 1, 'tbsp']]}]},
+    {at: '2026-10-17T17:30', name: 'Chicken Stir-Fry', servings: 3, ing: [['chicken_raw', 450, 'g'], ['bell_pepper', 2, U.pepper], ['soy_sauce', 1, 'tbsp'], ['canola', 1, 'tbsp']]},
+    {at: '2026-11-08T17:30', name: 'Chicken Stir-Fry', servings: 3, ing: [['chicken_raw', 450, 'g'], ['bell_pepper', 2, U.pepper], ['soy_sauce_ls', 1, 'tbsp'], ['canola', 1, 'tbsp']]}]},
   {key: 'overnight_oats', meal: 'breakfast', prepared: true, v: [
     {at: '2025-03-02T20:30', name: 'Overnight Oats', servings: 1, ing: [['oats_dry', 0.5, 'cup'], ['chia', 12, 'g'], ['milk2', 0.75, 'cup'], ['honey', 1, 'tbsp']]},
-    {at: '2025-07-20T20:10', name: 'Overnight Oats', servings: 2, ing: [['oats_dry', 1, 'cup'], ['chia', 24, 'g'], ['milk2', 1.5, 'cup'], ['maple', 1, 'tbsp']]}]},
+    {at: '2025-07-20T20:10', name: 'Overnight Oats', servings: 2, ing: [['oats_dry', 1, 'cup'], ['chia', 24, 'g'], ['milk2', 1.5, 'cup'], ['maple', 1, 'tbsp']]},
+    {at: '2026-11-03T20:20', name: 'Overnight Oats', servings: 2, ing: [['oats_dry', 1, 'cup'], ['chia', 24, 'g'], ['milk2', 1.5, 'cup'], ['maple', 0.5, 'tbsp']]}]},
   {key: 'pancakes', v: [
     {at: '2025-03-09T09:20', name: 'Banana Oat Pancakes', servings: 2, ing: [['banana', 2, U.banana], ['oats_dry', 1, 'cup'], ['egg', 2, 'egg, whole without shell'], ['milk2', 0.5, 'cup'], ['canola', 1, 'tsp']]}]},
   {key: 'parfait', v: [
@@ -278,7 +285,8 @@ const RECIPES = [
     {at: '2025-09-07T18:10', name: 'Garlic Bok Choy', servings: 3, ing: [['bok_choy', 400, 'g'], ['garlic', 10, 'g'], ['canola', 1, 'tbsp'], ['soy_sauce', 1, 'tsp']]}]},
   {key: 'lentil_soup', v: [
     {at: '2025-10-12T16:30', name: 'Lentil Soup', servings: 6, ing: [['carrots', 2, 'medium'], ['celery', 120, 'g'], ['onion', 1, U.onion], ['lentils', 3, 'cup'], ['soup_broth', 1, 'carton (32 oz)'], ['tomatoes_diced', 1, 'cup']]},
-    {at: '2026-10-18T16:00', name: 'Lentil Soup', servings: 6, ing: [['carrots', 2, 'medium'], ['celery', 120, 'g'], ['onion', 1, U.onion], ['lentils', 3, 'cup'], ['soup_broth', 1, 'carton (32 oz)']]}]},
+    {at: '2026-10-18T16:00', name: 'Lentil Soup', servings: 6, ing: [['carrots', 2, 'medium'], ['celery', 120, 'g'], ['onion', 1, U.onion], ['lentils', 3, 'cup'], ['soup_broth', 1, 'carton (32 oz)']]},
+    {at: '2026-11-14T16:30', name: 'Lentil Soup', servings: 8, ing: [['carrots', 3, 'medium'], ['celery', 150, 'g'], ['onion', 1, U.onion], ['lentils', 4, 'cup'], ['soup_broth', 1.5, 'carton (32 oz)']]}]},
   {key: 'turkey_chili', v: [
     {at: '2025-10-19T17:00', name: 'Turkey Black Bean Chili', servings: 5, ing: [['turkey_ground_raw', 450, 'g'], ['black_beans', 400, 'g'], ['tomatoes_crushed', 400, 'g'], ['onion', 1, U.onion], ['canola', 1, 'tbsp']]},
     {at: '2026-10-25T16:45', name: 'Turkey Bean Chili (low sodium)', servings: 5, ing: [['turkey_ground_raw', 450, 'g'], ['kidney_beans', 2, 'cup'], ['tomatoes_crushed', 400, 'g'], ['onion', 1, U.onion], ['canola', 1, 'tbsp']]}]},
@@ -1305,6 +1313,18 @@ function check(seed, text, unlogged) {
   if (!['fdc-173904', 'fdc-170554', 'fdc-746778'].every(id => oatIds.includes(id)) || !oatIds.some(id => id === 'fdc-169661' || id === 'fdc-169640')) fail('Overnight Oats ingredients');
   const soup = recipeNamed('Lentil Soup'), soupIds = soup ? soup.versions[soup.versions.length - 1].ingredients.map(i => i.food.id).sort() : [];
   if (JSON.stringify(soupIds) !== JSON.stringify(['fdc-170000', 'fdc-170393', 'fdc-171583', 'fdc-172421', 'fdc-2346405'].sort())) fail('Lentil Soup ingredients');
+  // The capture's "Sorted by Most Recent" lists: the three named foods and recipes are the three most recently
+  // updated (latest version created_at, newest first), each revised in November 2026 before the clock.
+  const RECENT = [['custom_foods', ['Protein Smoothie', 'Veggie Wrap', 'Homemade Granola']], ['recipes', ['Lentil Soup', 'Chicken Stir-Fry', 'Overnight Oats']]];
+  for (const [key, names] of RECENT) {
+    const latest = seed[key].filter(x => x.status === 'active').map(x => x.versions[x.versions.length - 1])
+      .sort((a, b) => ms(b.created_at) - ms(a.created_at)).slice(0, 3);
+    if (JSON.stringify(latest.map(v => v.name)) !== JSON.stringify(names)) fail(key + ': the most recent three are ' + latest.map(v => v.name).join(', '));
+    if (!latest.every(v => v.created_at >= '2026-11-01' && ms(v.created_at) < CLOCK_MS)) fail(key + ': the most recent three must be revised in November 2026');
+  }
+  stats.most_recent = Object.fromEntries(RECENT.map(([key]) => [key, seed[key].filter(x => x.status === 'active')
+    .map(x => [x.id, x.versions[x.versions.length - 1]]).sort((a, b) => ms(b[1].created_at) - ms(a[1].created_at)).slice(0, 4)
+    .map(([id, v]) => id + ' ' + v.name + ' v' + v.version + ' ' + v.created_at)]));
   const cap = seed.target_versions.find(t => t.set_by === 'professional' && t.nutrients.sodium && t.nutrients.sodium.maximum === 1500);
   if (!cap || cap.effective_from !== '2026-10-15' || !cap.reason || cap.nutrients.sodium.set_by !== 'professional') fail('the professional 1,500 mg sodium cap from 2026-10-15 is missing');
   for (const k of ['exercise', 'grants', 'proposals', 'notices', 'catalog_corrections']) if (seed[k].length) fail(k + ' must be empty in v1');
