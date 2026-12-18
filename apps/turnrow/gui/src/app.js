@@ -534,6 +534,9 @@ function fail(error) {
 function loading(value) {
   root.setAttribute('aria-busy', String(value));
   for (const b of main.querySelectorAll('button')) if (value) b.disabled = true; else if (!b.dataset.keepDisabled) b.disabled = false;
+  // The header Refresh is off while a write is pending (or its words wait for a page change still drawing): a Refresh
+  // then would draw the page under "Up to date." before the write has answered.
+  refreshButton.disabled = busy || !!outcome;
 }
 // The tab title follows the page: "<page or item> · Turnrow".
 const setTitle = text => {document.title = text ? text + ' · Turnrow' : 'Turnrow';};
@@ -544,10 +547,20 @@ const placeholder = () => el('div', {class: 'tr-loading', 'data-loading': ''}, e
 // The views paint through paint(): only the render that is still current may replace the page, and only then does the
 // page take that render's version (see pageVersion above).
 let ticket = 0;
+// A write and a page change (or the read after it) can overlap: a tab clicked while a delist is pending. `drawing` is the
+// ticket of the newest non-quiet refresh still reading, `outcome` the words of a write that answered while that refresh
+// was still drawing. Whichever of the two finishes last releases the page (loading(false)): a refresh that ends while a
+// write is pending keeps "Saving…" and the busy state; a write that ends while a current refresh is still drawing leaves
+// its words to that refresh, which says them after its redraw, never "Up to date." in their place.
+let drawing = 0, outcome = null;
+const settleWrite = words => {if (drawing && drawing === ticket) outcome = words; else words();};
 function paint(r, ...nodes) {
   if (r.ticket !== ticket) return false;
   main.replaceChildren(...nodes);
   pageVersion = r.version || latest;
+  // A page drawn while a write is pending (another page opened meanwhile, or the background check's) stays busy, its
+  // buttons off, until the write has answered.
+  if (busy || outcome) loading(true);
   return true;
 }
 
@@ -764,11 +777,11 @@ async function write(tool, args, {done, quiet = false} = {}) {
     // and the status line says both: what was done, and that the page shows what was read before. If the page's own
     // record is gone by then, the page is Not found and the status line says that too.
     const drawn = await refresh({keepStatus: true});
-    if (!quiet) {
+    if (!quiet) settleWrite(() => {
       if (drawn === false) {fail(Object.assign(Error(done + ' ' + status.textContent), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
       else if (drawn === 'gone') sayState('gone', done + ' ' + MESSAGES.gone, 'not_found');
       else say(done);
-    }
+    });
     return result;
   } catch (error) {
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
@@ -778,14 +791,17 @@ async function write(tool, args, {done, quiet = false} = {}) {
       try {drawn = await refresh({keepStatus: true});} catch {/* the page shows what failed */}
       error.message = drawn === true ? MESSAGES.stale_version : drawn === 'gone' ? MESSAGES.stale_gone
         : drawn === false ? MESSAGES.stale_kept + ' ' + status.textContent : MESSAGES.stale_unread;
-      fail(error);
-      if (drawn === false) status.dataset.kept = 'true';
+      settleWrite(() => {fail(error); if (drawn === false) status.dataset.kept = 'true';});
       throw error;
     }
     if (error.code === 'access_link') {if (dialog.open) dialog.close(); linkView(); throw error;}
-    fail(error);
+    settleWrite(() => fail(error));
     throw error;
-  } finally {busy = false; loading(false);}
+  } finally {
+    // The write releases the page unless a page change it did not start is still drawing: that refresh releases it.
+    busy = false;
+    if (!(drawing && drawing === ticket)) loading(false);
+  }
 }
 // The same, for a form in a dialog: a refusal is shown in the dialog as well, which stays open.
 async function writeFrom(tool, args, done, {error}) {
@@ -1677,9 +1693,11 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
   pendingFocus = null;
   if (!same && !quiet) moreShown = false;
   if (!quiet) {
+    drawing = mine;
     if (record !== lastRecord) {lastRecord = record; main.replaceChildren(placeholder()); setTitle('Loading…');}
     loading(true);
-    if (!keepStatus) sayState('loading', 'Loading…');
+    // While a write is pending (or its words wait for this refresh) the status line keeps "Saving…".
+    if (!keepStatus && !busy && !outcome) sayState('loading', 'Loading…');
   }
   refreshing++;
   try {
@@ -1733,8 +1751,9 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
       root.dataset.syncs = String(++syncs);
       return lost ? 'gone' : true;
     }
-    // Not found for an address being opened shows no data, so the status line claims nothing about it.
-    if (!keepStatus) {if (lost) goneNow(); else if (flash) say(flash); else current();}
+    // Not found for an address being opened shows no data, so the status line claims nothing about it. While a write is
+    // pending, or its words wait for this refresh (said in `finally`, below), nothing else is said.
+    if (!keepStatus && !busy && !outcome) {if (lost) goneNow(); else if (flash) say(flash); else current();}
     flash = null;
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
@@ -1747,7 +1766,9 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     // refused, or that a busy Host or a dropped connection kept from being read. An expired session still says Reload.
     if (standing && error.code !== 'session_expired') {
       keepDrawn(drawnHash);
-      kept(error);
+      // A page change made while a write is pending keeps "Saving…"; the write's own read (keepStatus) says why it kept
+      // the page, and the write adds what it did.
+      if (keepStatus || !busy) kept(error);
       if (keyBefore) refocus(keyBefore);
       root.dataset.renders = String(++renders);
       return false;
@@ -1755,7 +1776,16 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     lastRecord = null;
     if (error.code === 'busy') busyView(r); else failedView(r, error);
   }
-  finally {refreshing--; if (mine === ticket && !quiet) loading(false);}
+  finally {
+    refreshing--;
+    if (drawing === mine) drawing = 0;
+    // The last to finish releases the page: a refresh only when no write is pending, saying first the words of a write
+    // that answered while it was drawing.
+    if (mine === ticket && !quiet && !busy) {
+      if (outcome) {const words = outcome; outcome = null; words();}
+      loading(false);
+    }
+  }
 }
 // The Host stayed busy past the retries: a calm page in place of this one, with Try again, never the Host's words.
 function busyView(r) {
@@ -1851,6 +1881,8 @@ async function poll() {
   let seen = null;
   try {
     const out = await request('/api/call', 'POST', {name: T.account, arguments: {}});
+    // A write or a page change that started while the check was reading goes first: the check draws and says nothing.
+    if (busy || refreshing) return;
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
     syncFailures = 0; seen = out.version;
     if (sameVersion(out.version, pageVersion) || sameVersion(out.version, unread)) {
@@ -1863,6 +1895,7 @@ async function poll() {
   } catch (error) {
     if (error.code === 'session_expired') {expired(); return;}
     if (error.code === 'access_link') {linkView(); return;}
+    if (busy || refreshing) return;
     // The check itself answered, but Turnrow refused the page's re-read (invalid_arguments, another record's not_found,
     // a code the page does not know): the page is standing, so it stays as drawn and says so (STANDARD 2d). Its own
     // record gone is not refused here: refresh() has drawn Not found. A busy Host, a dropped connection or the Host's own

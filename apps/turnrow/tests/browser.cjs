@@ -2403,6 +2403,134 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       if (viewport.width === 800) await pg.context().close();
     }
 
+    // C. A write still pending while the person goes on: the header Refresh, another page, a stale delete. Whichever of
+    // the write and the page change finishes last releases the page; until the write has answered every frame says
+    // "Saving…", the page stays busy, its buttons and the header Refresh stay off, and "Up to date." is never said in
+    // place of the write's own words. Every painted frame is sampled. Its own run, at 1360 px.
+    sequence('c1', 'A write still pending: Refresh, another page, and a stale delete', null);
+    const c = await host('browser-turnrow-concurrent');
+    // The dataset's account has no active listing at its clock: one is listed over MCP, with two price alerts that cannot
+    // trigger (€1.00), before the page opens.
+    const heldC = (await c.agent.call('turnrow.wallet.list', {show_id: SC, status: ['held']})).tickets.map(k => k.ticket_id);
+    const listedC = (await c.write('turnrow.listings.create', {ticket_ids: heldC.slice(0, 1), price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+    const alertsC = [];
+    for (const quantity of [3, 4]) alertsC.push((await c.write('turnrow.alerts.create', {show_id: WP, quantity, max_all_in_per_ticket_cents: 100, adjacent_only: false})).alert);
+    const pageC = await open(c);
+    const frames = {
+      start: pg => pg.evaluate(() => {
+        window.trFrames = []; window.trFramesOn = true;
+        const tick = () => {
+          if (!window.trFramesOn) return;
+          const app = document.querySelector('#app'), st = document.querySelector('#status');
+          window.trFrames.push({t: performance.now(), status: st.textContent.trim(), code: st.dataset.code || '', busy: app.getAttribute('aria-busy'), view: app.dataset.view,
+            enabled: [...document.querySelectorAll('#main button')].filter(b => !b.disabled).length, refreshOff: document.querySelector('[data-action=refresh]').disabled});
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+      stop: pg => pg.evaluate(() => {window.trFramesOn = false; return window.trFrames;}),
+      now: pg => pg.evaluate(() => performance.now()),
+    };
+    const waitHeld = async (pg, gate) => {const t0 = Date.now(); while (!gate.held.n && Date.now() - t0 < 10000) await pg.waitForTimeout(25); return gate.held.n;};
+    // A click on the header Refresh as a script would make it (the button is off, so the browser sends no click):
+    // no /api/tools read may follow.
+    const tryRefresh = async pg => {
+      const asked = []; const listen = req => {if (new URL(req.url()).pathname === '/api/tools') asked.push(1);};
+      pg.on('request', listen);
+      const off = await pg.isDisabled('[data-action=refresh]');
+      await pg.evaluate(() => document.querySelector('[data-action=refresh]').click());
+      await pg.waitForTimeout(600);
+      pg.off('request', listen);
+      return {off, reads: asked.length};
+    };
+    const heldFrames = (list, until) => list.filter(f => f.t < until);
+    const pendingOk = list => list.length > 0 && list.every(f => f.status === 'Saving…' && f.busy === 'true' && f.enabled === 0 && f.refreshOff);
+    const summary = list => ({frames: list.length, statuses: [...new Set(list.map(f => f.status))], busy: [...new Set(list.map(f => f.busy))], maxEnabled: Math.max(0, ...list.map(f => f.enabled)), refreshOn: list.filter(f => !f.refreshOff).length});
+    await step(pageC, 'On My listings, click "Delist" on an active listing and confirm, while Turnrow is slow to answer the delist (held back until checked); meanwhile click the header "Refresh". Then let the delist answer.',
+      'While the delist is pending every frame says "Saving…", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when the delist answers, the page is read again and says "Listing taken down; the seats are back in your wallet.", and only then is it released. No frame says "Up to date.".', async () => {
+      await tab(pageC, 'listings');
+      const id = listedC.listing_id;
+      await pageC.waitForSelector('[data-listing="' + id + '"] [data-action=delist]');
+      const gate = await holdBack(pageC, 'turnrow.listings.delist');
+      await pageC.click('[data-listing="' + id + '"] [data-action=delist]'); await dialog(pageC);
+      await pageC.click('dialog [data-action=dialog-confirm]');
+      await frames.start(pageC);
+      const held = await waitHeld(pageC, gate);
+      const tried = await tryRefresh(pageC);
+      await pageC.waitForTimeout(400);
+      const released = await frames.now(pageC);
+      gate.release();
+      await pageC.waitForFunction(() => /^Listing taken down/.test(document.querySelector('#status').textContent) && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      const list = await frames.stop(pageC);
+      await unplant(pageC);
+      const during = heldFrames(list, released), firstFree = list.find(f => f.busy === 'false');
+      const after = (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === id);
+      check('C a pending delist keeps "Saving…", the busy page and every button off, and the header Refresh off (its click reads nothing)',
+        held === 1 && pendingOk(during) && tried.off && tried.reads === 0, {held, tried, during: summary(during)});
+      check('C the delist releases the page only with its own words, after the read again; no frame says "Up to date."',
+        !list.some(f => f.status === 'Up to date.') && firstFree && /^Listing taken down/.test(firstFree.status) && after.status === 'delisted', {first: firstFree, status: after.status});
+      return during.length + ' frames while pending: ' + summary(during).statuses.join(', ') + ', aria-busy ' + summary(during).busy.join('/') + ', at most ' + summary(during).maxEnabled + ' buttons on, Refresh off; the click read the tool list ' + tried.reads + ' times; then "' + firstFree.status + '"; MCP: the listing is ' + after.status;
+    });
+    await step(pageC, 'On Price alerts, click "Delete" on an alert and confirm, while Turnrow is slow to answer the delete (held back until checked); meanwhile click the "Sales" tab. Then let the delete answer.',
+      'Sales opens, but while the delete is pending every frame says "Saving…" and the page stays busy with its buttons off; when the delete answers, Sales is read again and says "Price alert deleted.", and only then is it released. No frame says "Up to date.".', async () => {
+      await tab(pageC, 'alerts');
+      const id = alertsC[0].alert_id;
+      await pageC.waitForSelector('[data-alert="' + id + '"] [data-action=delete-alert]');
+      const gate = await holdBack(pageC, 'turnrow.alerts.delete');
+      await pageC.click('[data-alert="' + id + '"] [data-action=delete-alert]'); await dialog(pageC);
+      await pageC.click('dialog [data-action=dialog-confirm]');
+      await frames.start(pageC);
+      const held = await waitHeld(pageC, gate);
+      await pageC.click('.tr-nav [data-tab=sales]');
+      await pageC.waitForFunction(() => document.querySelector('#app').dataset.view === 'sales' && !document.querySelector('#main [data-loading]'));
+      await pageC.waitForTimeout(400);
+      const released = await frames.now(pageC);
+      gate.release();
+      await pageC.waitForFunction(() => document.querySelector('#status').textContent === 'Price alert deleted.' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      const list = await frames.stop(pageC);
+      await unplant(pageC);
+      const during = heldFrames(list, released), salesWhilePending = during.filter(f => f.view === 'sales'), firstFree = list.find(f => f.busy === 'false');
+      const sales = (await c.agent.call('turnrow.sales.list', {})).sales.length, gone = !(await c.agent.call('turnrow.alerts.list', {})).alerts.some(a => a.alert_id === id && a.status === 'active');
+      check('C a page opened while a delete is pending is drawn busy, "Saving…", with its buttons off',
+        held === 1 && pendingOk(during) && salesWhilePending.length > 0, {held, during: summary(during), sales: salesWhilePending.length});
+      check('C the delete releases the new page with its own words after reading it again; no frame says "Up to date."',
+        !list.some(f => f.status === 'Up to date.') && firstFree && firstFree.status === 'Price alert deleted.' && firstFree.view === 'sales' && (await pageC.locator('[data-sale]').count()) === sales && gone,
+        {first: firstFree, sales, gone});
+      return during.length + ' frames while pending (' + salesWhilePending.length + ' of them on Sales): ' + summary(during).statuses.join(', ') + ', aria-busy ' + summary(during).busy.join('/') + ', at most ' + summary(during).maxEnabled + ' buttons on; then "' + firstFree.status + '" on ' + firstFree.view + '; MCP: ' + sales + ' sales, the alert deleted';
+    });
+    await step(pageC, 'On Price alerts, with the cursor in the search box, a second client changes another alert over MCP (the page says a change is waiting); click "Delete" on an alert and confirm: Turnrow refuses it as stale, and the page reads the alerts again (held back until checked); meanwhile click the header "Refresh", then the "Sales" tab. Then let that read answer.',
+      'The header Refresh stays off while the refused delete reads again; Sales opens, busy; no frame says "Up to date."; when the read answers, the page is released with the refusal, "Something changed since this page was loaded …, and nothing was changed. Check the page, then try again.", never hidden. The alert is not deleted.', async () => {
+      await tab(pageC, 'alerts');
+      const target = alertsC[1].alert_id;
+      const other = (await pageC.locator('[data-alert]:has([data-action=delete-alert])').evaluateAll(xs => xs.map(x => x.dataset.alert))).find(x => x !== target);
+      const before = (await c.agent.call('turnrow.alerts.list', {})).alerts.find(a => a.alert_id === other);
+      await pageC.focus('input[name=query]');
+      const moved = await c.write('turnrow.alerts.update', {id: other, patch: {max_all_in_per_ticket_cents: before.max_all_in_per_ticket_cents + 100}});
+      await pageC.waitForSelector('#status[data-state=changed]', {timeout: 10000});
+      const gate = await holdBack(pageC, 'turnrow.alerts.list');
+      await pageC.click('[data-alert="' + target + '"] [data-action=delete-alert]'); await dialog(pageC);
+      await pageC.click('dialog [data-action=dialog-confirm]');
+      await frames.start(pageC);
+      const held = await waitHeld(pageC, gate);
+      const tried = await tryRefresh(pageC);
+      await pageC.click('.tr-nav [data-tab=sales]');
+      await pageC.waitForFunction(() => document.querySelector('#app').dataset.view === 'sales' && !document.querySelector('#main [data-loading]'));
+      await pageC.waitForTimeout(400);
+      const released = await frames.now(pageC);
+      gate.release();
+      await pageC.waitForFunction(() => document.querySelector('#status').dataset.code === 'stale_version' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      const list = await frames.stop(pageC);
+      await unplant(pageC);
+      const during = heldFrames(list, released), firstFree = list.find(f => f.busy === 'false'), said = await text(pageC, '#status');
+      const still = (await c.agent.call('turnrow.alerts.list', {})).alerts.find(a => a.alert_id === target);
+      check('C while a refused delete reads again, the page stays busy with its buttons off and the header Refresh off (its click reads nothing)',
+        moved.status === 'committed' && held >= 1 && during.length > 0 && during.every(f => f.busy === 'true' && f.enabled === 0 && f.refreshOff) && tried.off && tried.reads === 0, {held, tried, during: summary(during)});
+      check('C the refusal of a stale delete is never hidden by "Up to date.": the page is released with it',
+        !list.some(f => f.status === 'Up to date.') && firstFree && firstFree.code === 'stale_version' && /nothing was changed/.test(said) && still.status === 'active', {first: firstFree, said, status: still.status});
+      return 'Second client: alerts.update ' + moved.status + '; ' + during.length + ' frames while the read was held: ' + summary(during).statuses.join(', ') + ', aria-busy ' + summary(during).busy.join('/') + ', at most ' + summary(during).maxEnabled + ' buttons on, Refresh off (the click read the tool list ' + tried.reads + ' times); then "' + said + '"; MCP: the alert is still ' + still.status;
+    });
+    await pageC.context().close();
+
     const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));
     check('Every step is confirmed over MCP by a separate Agent session (proposal line 141)', unconfirmed.length === 0, unconfirmed);
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
