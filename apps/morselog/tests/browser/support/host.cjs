@@ -14,7 +14,7 @@ const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
 const APP_DIR = path.join(ROOT, 'apps', 'morselog');
-const REGISTRY = path.join(ROOT, 'apps', 'morselog.registry.json');
+const REGISTRY = path.join(ROOT, 'apps', 'morselog', 'registry.json');
 const {start} = require(path.join(ROOT, 'runtime', 'web', 'server.cjs'));
 const {Client} = require(path.join(ROOT, 'runtime', 'client.cjs'));
 
@@ -40,7 +40,9 @@ async function loadSeed(infra, data, requestId = 'browser-seed-' + crypto.random
   const r = await infra.call('env.load_seed', {
     expected_version: snap.version, request_id: requestId, data,
     binding: readJson(path.join(APP_DIR, 'fixtures', 'binding.json')),
-    policies: readJson(path.join(APP_DIR, 'fixtures', 'policies.json'))
+    policies: readJson(path.join(APP_DIR, 'fixtures', 'policies.json')),
+    // The clock every Morselog seed is built for (also the registry's initial_time), passed as Infra does.
+    virtual_now: readJson(path.join(APP_DIR, 'fixtures', 'clock.json')).initial_time
   });
   if (!['ok', 'committed', 'ready', 'loaded'].includes(r.status)) throw new Error('env.load_seed failed: ' + JSON.stringify(r).slice(0, 400));
   return r;

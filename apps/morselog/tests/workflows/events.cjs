@@ -37,6 +37,7 @@ test('events: one implausible reading refuses the whole batch; malformed batches
     [batch([reading('bio-dev-a'), reading('bio-dev-a')]), 'invalid_event'],
     [batch([reading('bio-000001')]), 'invalid_event'],
     [batch([reading('bio-999999')]), 'invalid_event'],   // unused, but in the App's own ID sequence
+    [batch([reading('bio-dev-late', {taken_at: '2026-11-19T07:30:00-08:00'})]), 'implausible_value'],   // after the event's own time
     [batch([{reading_id: 'bio-dev-w', kind: 'weight', taken_at: '2026-11-19T07:05:00-08:00', weight: 70}]), 'invalid_event'],
     [batch([{reading_id: 'bio-dev-g', kind: 'glucose', taken_at: '2026-11-19T07:05:00-08:00', unit: 'mg/dL', glucose: 96}]), 'invalid_event'],
     [batch([reading('bio-dev-a', {unit: 'kg'})]), 'invalid_event']

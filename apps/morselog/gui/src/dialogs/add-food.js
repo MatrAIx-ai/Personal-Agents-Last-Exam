@@ -1,6 +1,8 @@
 // Add Food: search with scope tabs and a nutrient filter, a Description / Source results table, then the chosen
 // food with an amount, a unit limited to that food's own units, the meal, and a live nutrient preview.
 // The search, scope and filter are kept in the page query (?add=food&q=…), so a reload reopens the same state.
+// A search shows the first 20 matches; "Show more" asks again for the first 50 (the most morselog.foods.search
+// returns) and adds more=1 to the query. Any new search starts again at 20.
 import {h, icon, clear} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
@@ -46,20 +48,23 @@ export function preview(food, grams, ids = PREVIEW) {
   }));
 }
 
-export function openAddFood({date, meal, refresh, query = '', scope = 'all', filter = null}) {
+const FIRST = 20, MOST = 50;
+
+export function openAddFood({date, meal, refresh, query = '', scope = 'all', filter = null, more = false}) {
   if (document.querySelector('dialog.modal-food')) return;
   const m = modal({title: 'Add Food', cls: 'modal-food', subtitle: dateMedium(date)});
-  const state = {query, scope: TABS.some(t => t[0] === scope) ? scope : 'all', meal: MEALS.some(x => x.id === meal) ? meal : 'breakfast', food: null, seq: 0};
+  const state = {query, scope: TABS.some(t => t[0] === scope) ? scope : 'all', meal: MEALS.some(x => x.id === meal) ? meal : 'breakfast', food: null, seq: 0,
+    more: !!more};
   const w = writer(m, {reload: () => refresh()});
 
   // ---- search controls ----
   const input = h('input', {type: 'search', class: 'search-input', placeholder: 'Food or recipe name…', 'aria-label': 'Search foods', value: query, autocomplete: 'off'});
-  const searchForm = h('form', {class: 'search-row', onsubmit: ev => { ev.preventDefault(); search(); }},
+  const searchForm = h('form', {class: 'search-row', onsubmit: ev => { ev.preventDefault(); fresh(); }},
     h('span', {class: 'search-box'}, icon('search', 'icon search-icon'), input),
     h('button', {type: 'submit', class: 'btn btn-text search-btn'}, 'SEARCH'));
   const tabs = h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Food sources'}, TABS.map(([id, label]) =>
     h('button', {type: 'button', role: 'tab', class: 'tab', dataset: {scope: id}, 'aria-selected': String(id === state.scope),
-      onclick: () => { state.scope = id; markTabs(); search(); }}, label)));
+      onclick: () => { state.scope = id; markTabs(); fresh(); }}, label)));
   const markTabs = () => { for (const t of tabs.children) t.setAttribute('aria-selected', String(t.dataset.scope === state.scope)); };
   const fNut = select([['', 'No nutrient filter'], ...NUTRIENTS.map(n => [n.id, n.name])], filter ? filter.nutrient : '', {'aria-label': 'Filter nutrient', class: 'f-nutrient'});
   const fOp = select(OPS, filter ? filter.op : 'lt', {'aria-label': 'Filter comparison', class: 'f-op'});
@@ -73,15 +78,17 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', fil
   };
   fNut.addEventListener('change', syncFilter);
   const filterRow = h('div', {class: 'filter-row'}, h('span', {class: 'filter-label'}, 'Nutrient filter'), fNut, fOp, fVal, fUnit, fPer,
-    h('button', {type: 'button', class: 'btn btn-small', onclick: () => search()}, 'Apply'),
-    h('button', {type: 'button', class: 'link-btn', onclick: () => { fNut.value = ''; fVal.value = ''; syncFilter(); search(); }}, 'Clear'));
+    h('button', {type: 'button', class: 'btn btn-small', onclick: () => fresh()}, 'Apply'),
+    h('button', {type: 'button', class: 'link-btn', onclick: () => { fNut.value = ''; fVal.value = ''; syncFilter(); fresh(); }}, 'Clear'));
   syncFilter();
 
   // ---- results and the chosen food ----
   const tbody = h('tbody', {});
   const status = h('p', {class: 'results-status', role: 'status'});
+  const moreBtn = h('button', {type: 'button', class: 'link-btn more-btn', hidden: true, onclick: () => { state.more = true; search(); }}, 'Show more');
   const results = h('div', {class: 'results-block'}, h('div', {class: 'results-wrap'}, h('table', {class: 'results'},
-    h('thead', {}, h('tr', {}, h('th', {class: 'r-desc'}, 'Description'), h('th', {class: 'r-src'}, 'Source'))), tbody)), status);
+    h('thead', {}, h('tr', {}, h('th', {class: 'r-desc'}, 'Description'), h('th', {class: 'r-src'}, 'Source'))), tbody)),
+    h('div', {class: 'results-foot'}, status, moreBtn));
   const detail = h('div', {class: 'food-detail'}, h('p', {class: 'detail-empty'}, 'Search, then choose a food to see its nutrition and add it to your diary.'));
   const addBtn = h('button', {type: 'button', class: 'btn btn-primary', disabled: true, title: 'Choose a food first', onclick: () => add()}, 'ADD TO DIARY');
   m.body.append(searchForm, tabs, filterRow, results, detail);
@@ -90,19 +97,22 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', fil
 
   function remember() {
     const f = fNut.value ? {fn: fNut.value, fop: fOp.value, fv: fVal.value, fper: fPer.value} : {};
-    setQuery({add: 'food', meal: state.meal, q: state.query, scope: state.scope !== 'all' ? state.scope : '', ...f});
+    setQuery({add: 'food', meal: state.meal, q: state.query, scope: state.scope !== 'all' ? state.scope : '', ...f, more: state.more ? '1' : ''});
   }
+  // A new search (SEARCH, a tab, Apply or Clear) shows the first 20 again.
+  function fresh() { state.more = false; search(); }
 
   async function search() {
     state.query = input.value.trim();
     remember();
-    const args = {query: state.query, scope: state.scope, limit: 20};
+    const limit = state.more ? MOST : FIRST;
+    const args = {query: state.query, scope: state.scope, limit};
     if (fNut.value) {
       if (fVal.value === '') { status.textContent = 'Enter an amount for the nutrient filter, or clear it.'; status.dataset.code = 'filter'; return; }
       args.filters = [{nutrient: fNut.value, op: fOp.value, value: Number(fVal.value), per: fPer.value}];
     }
     const my = ++state.seq;
-    status.textContent = 'Searching…'; delete status.dataset.code;
+    status.textContent = 'Searching…'; delete status.dataset.code; moreBtn.hidden = true;
     m.el.setAttribute('aria-busy', 'true');
     try {
       const r = await read('foods.search', args);
@@ -115,7 +125,12 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', fil
         h('td', {class: 'r-src'}, h('span', {class: 'source ' + cls}, src)));
         return row;
       }));
-      status.textContent = r.total ? 'Showing ' + r.items.length + ' of ' + r.total + (r.total === 1 ? ' match' : ' matches') : 'No foods match this search.';
+      const shown = 'Showing ' + r.items.length + ' of ' + r.total + (r.total === 1 ? ' match' : ' matches');
+      status.textContent = !r.total ? 'No foods match this search.'
+        : r.total > r.items.length && limit === MOST ? shown + '. Only the first ' + r.items.length + ' are listed; type more of the name to narrow the list.'
+          : shown;
+      moreBtn.hidden = !(r.total > r.items.length && limit < MOST);
+      if (!moreBtn.hidden) moreBtn.textContent = 'Show more (up to ' + Math.min(r.total, MOST) + ')';
     } catch (e) {
       if (my !== state.seq) return;
       clear(tbody);

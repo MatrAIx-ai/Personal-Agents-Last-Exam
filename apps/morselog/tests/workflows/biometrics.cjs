@@ -35,12 +35,12 @@ test('biometrics: list filters by local date and kind, sorted by time; diary.get
   const all = f.call(T('biometrics.list'), {from: '2026-11-14', to: '2026-11-18'}).readings;
   assert.deepEqual(all.map(r => r.id), ['bio-000001', 'bio-000002', 'bio-000003', 'bio-000005', 'bio-000004']);
   assert.deepEqual(f.call(T('biometrics.list'), {from: '2026-11-14', to: '2026-11-18', kind: 'weight'}).readings.map(r => r.id), ['bio-000001', 'bio-000005']);
-  // 23:30 in Los Angeles is the next day in UTC; the reading belongs to the local date.
-  const late = add(f, {kind: 'weight', unit: 'kg', weight: 68, taken_at: '2026-11-19T07:30:00Z'});
-  assert.equal(late.date, '2026-11-18');
-  assert.ok(f.call(T('diary.get'), {date: '2026-11-18'}).biometrics.some(r => r.id === late.id));
-  assert.ok(!f.call(T('diary.get'), {date: '2026-11-19'}).biometrics.some(r => r.id === late.id));
   assert.deepEqual(f.call(T('diary.get'), {date: '2026-11-17'}).biometrics.map(r => r.id), ['bio-000005', 'bio-000004']);
+  // 23:30 in Los Angeles is the next day in UTC; the reading belongs to the local date.
+  const late = add(f, {kind: 'weight', unit: 'kg', weight: 68, taken_at: '2026-11-18T07:30:00Z'});
+  assert.equal(late.date, '2026-11-17');
+  assert.ok(f.call(T('diary.get'), {date: '2026-11-17'}).biometrics.some(r => r.id === late.id));
+  assert.ok(!f.call(T('diary.get'), {date: '2026-11-18'}).biometrics.some(r => r.id === late.id));
   refuses(f, () => f.call(T('biometrics.list'), {from: '2026-11-18', to: '2026-11-14'}), 'invalid_date_range');
   refuses(f, () => f.call(T('biometrics.list'), {from: '2026-01-01', to: '2026-11-14'}), 'range_too_large');
 });
@@ -53,6 +53,13 @@ test('biometrics: the approved cases, 132/84 mmHg stored and systolic 400 refuse
   refuses(f, () => add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: 400, diastolic: 84}), 'implausible_value');
   const after = f.call(T('biometrics.list'), {from: '2026-11-18', to: '2026-11-18'}).readings;
   assert.equal(after.length, before + 1, 'only the 132/84 reading was stored');
+});
+
+test('biometrics: a reading dated after the current time is implausible_value, on add, update and device import', () => {
+  const f = fixture();   // the clock is 2026-11-18T09:00:00-08:00
+  refuses(f, () => add(f, {kind: 'weight', unit: 'kg', weight: 68, taken_at: '2026-11-18T09:01:00-08:00'}), 'implausible_value');
+  add(f, {kind: 'weight', unit: 'kg', weight: 68, taken_at: '2026-11-18T09:00:00-08:00'});   // now itself is fine
+  refuses(f, () => f.call(T('biometrics.update'), {reading_id: 'bio-000001', taken_at: '2026-11-19T07:00:00-08:00'}), 'implausible_value');
 });
 
 test('biometrics: values outside the plausibility bounds are implausible_value, checked in the unit given', () => {

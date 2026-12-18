@@ -28,7 +28,10 @@ const plugin = require('../plugin.cjs');
 const ZONE = 'America/Los_Angeles';
 const WINDOW = ['2025-01-01', '2026-12-31'];
 const OUT_DIR = path.join(APP_DIR, 'evidence', 'coverage');
-const REGISTRY = path.join(REPO, 'apps', 'morselog.registry.json');
+// A mass amount reads "150 g"; a portion reads "2 × 0.5 cup, chopped", as the GUI shows it.
+const MASS_UNITS = new Set(['g', 'kg', 'mg', 'oz', 'lb']);
+const amountText = e => MASS_UNITS.has(e.unit) ? e.amount + ' ' + e.unit : e.amount + ' × ' + e.unit;
+const REGISTRY = path.join(REPO, 'apps', 'morselog', 'registry.json');
 const SAMPLE_DAYS = [
   ['2026-11-16', 'Cronometer comparison day (Mon): the 14 captured foods, in order'],
   ['2026-11-18', 'Clock day (Wed): breakfast only, logged before 09:00'],
@@ -236,13 +239,13 @@ function report(seedFile, text, seed, s, a, checks) {
     },
     samples: a.samples.map(({date, label, view}) => ({date, label, status: view.day.status, note: view.day.note, entries: view.totals.entries,
       energy_kcal: Math.round(view.totals.nutrients.energy * 10) / 10, sodium_mg: Math.round(view.totals.nutrients.sodium ?? 0),
-      meals: Object.fromEntries(Object.entries(view.meals).map(([m, list]) => [m, list.map(e => e.amount + ' ' + e.unit + ' ' + e.food.name)]))})),
+      meals: Object.fromEntries(Object.entries(view.meals).map(([m, list]) => [m, list.map(e => amountText(e) + ' · ' + e.food.name)]))})),
     catalog: cat,
     commands: [
       'cd apps/morselog',
       'node tools/generate-seeds.cjs --seed default --check',
       'node tools/coverage.cjs --check',
-      'node tools/load-seed.cjs --seed seeds/default.json --run demo --state-dir ../../.state --registry ../morselog.registry.json',
+      'node tools/load-seed.cjs --seed seeds/default.json --run demo --state-dir ../../.state --registry registry.json',
       'node tools/real-data.cjs --check'
     ]
   };
@@ -340,7 +343,7 @@ function report(seedFile, text, seed, s, a, checks) {
   }
   L.push('## Commands', '');
   L.push('```sh', ...json.commands, '```', '');
-  L.push('The loader prints Core\'s `loaded` count, the stored-snapshot hash check and an Agent read of the comparison day; then `node runtime/web/server.cjs --app morselog --registry apps/morselog.registry.json --run demo --state-dir .state` (from the repository root) shows the loaded history in the Web Host.', '');
+  L.push('The loader prints Core\'s `loaded` count, the stored-snapshot hash check and an Agent read of the comparison day; then `node runtime/web/server.cjs --app morselog --registry apps/morselog/registry.json --run demo --state-dir .state` (from the repository root) shows the loaded history in the Web Host.', '');
   return {json, md: L.join('\n')};
 }
 

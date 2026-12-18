@@ -9,7 +9,7 @@ every change is a `morselog.*` tool call.
 ## Running it
 
 ```sh
-node runtime/web/server.cjs --app morselog --registry apps/morselog.registry.json \
+node runtime/web/server.cjs --app morselog --registry apps/morselog/registry.json \
   --run my-run --state-dir .state --profile sandbox
 ```
 
@@ -59,7 +59,8 @@ Both list pages are one `morselog.foods.search` call (scope `custom` or `recipes
 query, and the sort menu keeps the query.
 
 Dialogs: Add Food (search, All / Common Foods / Custom / Recipes tabs, results in the App's order with a Source
-column, nutrient filter, unit list limited to the food's own units, live preview), Edit Diary Entry (amount, unit,
+column, the first 20 matches with Show more for up to 50, the most `morselog.foods.search` returns (above 50 it says
+so and asks for more of the name; `more=1` keeps it in the address), nutrient filter, unit list limited to the food's own units, live preview), Edit Diary Entry (amount, unit,
 meal, date, delete), Copy meal or day, Day Note, Add and Edit Biometric (below), Create and Edit Custom Food (an empty
 required field is marked "Required" in place and nothing is sent), Edit nutrient target (with the override reason a
 professional limit needs), and Edit energy and macro targets (shares that do not add up to 100% are named as such).
@@ -107,6 +108,10 @@ visible line that states the same reason. There are two reasons (`LATER` and `NO
   Custom measure in Add Biometric, which are in no milestone.
 
 Water tracking and account settings are left out entirely.
+
+One control is disabled by the day's state rather than by the plan: a meal's copy button while the meal has no foods.
+Its title is "This meal has no foods to copy", and it points at the meal's line "No foods logged, so there is nothing
+to copy".
 
 ## Files
 
@@ -164,10 +169,13 @@ Besides the workflows, the tests check:
 - that no page or dialog they open shows the text "null" or "undefined" or contains "NaN" (`support/browser.cjs`
   `strayText`, run each time the GUI settles; the last test fails on any finding);
 - the approved plan's accepted cases with its exact values, through the GUI: 150 g of a food logged to Lunch on
-  2026-11-16 (Add Food), a 132/84 mmHg reading stored, and systolic 400 refused with `implausible_value` and nothing
+  2026-11-16 (Add Food), the nutrient filter example (chicken, sodium less than 140 mg per serving: 24 of 60), a 132/84 mmHg reading stored, and systolic 400 refused with `implausible_value` and nothing
   stored (Add Biometric, opened directly as `?add=biometric&kind=blood_pressure`);
 - that each disabled control's title is its own reason and its visible note states that reason (Exercise and
-  Fast, the rail items, CREATE RECIPE and IMPORT RECIPE, Edit recipe, Edit profile, weight goals, Custom measure);
+  Fast, the rail items, CREATE RECIPE and IMPORT RECIPE, Edit recipe, Edit profile, weight goals, Custom measure, and
+  the copy button of an empty meal);
+- Show more in Add Food: 20 matches, then all 33 for "apple" (kept across a reload), and the first 50 of 60 for
+  "chicken" with the note to narrow the search;
 - the Add Biometric picker: the search box, the two tabs, the disabled Custom measure with its reason, the Recently
   used measures and their latest readings against `morselog.biometrics.list`, search, Enter, Back, and the picker's
   address state across a reload;

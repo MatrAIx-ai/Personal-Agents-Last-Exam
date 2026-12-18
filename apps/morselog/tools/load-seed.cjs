@@ -4,10 +4,10 @@
 // env.load_seed), so the local Web Host and any Agent connection then see it. Node built-ins only, offline.
 //
 //   node apps/morselog/tools/load-seed.cjs --seed apps/morselog/seeds/default.json --run demo --state-dir .state \
-//        [--registry apps/morselog.registry.json] [--profile sandbox|scenario]
+//        [--registry apps/morselog/registry.json] [--profile sandbox|scenario]
 //
 // Then open the same run in the Web Host:
-//   node runtime/web/server.cjs --app morselog --registry apps/morselog.registry.json --run demo --state-dir .state
+//   node runtime/web/server.cjs --app morselog --registry apps/morselog/registry.json --run demo --state-dir .state
 //
 // What it does, in order:
 //   1. starts an Infra connection for --run in --state-dir (a new run starts in --profile, default sandbox);
@@ -51,7 +51,7 @@ function bundleFor(seed, seedName) {
 }
 
 function parseArgs(argv) {
-  const opts = {registry: path.join(REPO, 'apps', 'morselog.registry.json'), profile: null};
+  const opts = {registry: path.join(REPO, 'apps', 'morselog', 'registry.json'), profile: null};
   for (let i = 0; i < argv.length; i += 2) {
     const k = argv[i], v = argv[i + 1];
     if (!['--seed', '--run', '--state-dir', '--registry', '--profile'].includes(k) || v === undefined) return null;
@@ -113,7 +113,7 @@ async function load({seed: seedFile, run, state_dir: stateDir, registry, profile
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts) {
-    console.error('Usage: node tools/load-seed.cjs --seed <file> --run <run> --state-dir <dir> [--registry apps/morselog.registry.json] [--profile sandbox|scenario]');
+    console.error('Usage: node tools/load-seed.cjs --seed <file> --run <run> --state-dir <dir> [--registry apps/morselog/registry.json] [--profile sandbox|scenario]');
     process.exit(2);
   }
   const summary = await load(opts);

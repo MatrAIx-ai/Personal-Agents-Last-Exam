@@ -85,7 +85,12 @@ function find(state, id) {
   if (!b) fail('not_found', 'No reading has this ID.');
   return b;
 }
+// A reading is a measurement already taken: one dated after the current (virtual) time is refused.
+function notInFuture(ctx, takenAt) {
+  if (Date.parse(takenAt) > Date.parse(ctx.virtual_now)) fail('implausible_value', 'A reading cannot be dated after the current time.');
+}
 function add(ctx, state, args) {
+  notInFuture(ctx, args.taken_at);
   const values = pickValues(args), context = args.context ?? null;
   checkReading(args.kind, args.unit, values, context);
   const b = {id: nextId(state, 'biometric'), kind: args.kind, taken_at: args.taken_at, values, unit: args.unit, context,
@@ -104,6 +109,7 @@ function update(ctx, state, args) {
   }
   const values = {...b.values, ...pickValues(args)}, unit = args.unit ?? b.unit, context = args.context ?? b.context;
   checkReading(b.kind, unit, values, context);
+  if (args.taken_at !== undefined) notInFuture(ctx, args.taken_at);
   Object.assign(b, {taken_at: args.taken_at ?? b.taken_at, values, unit, context, rev: b.rev + 1});
   log(ctx, 'morselog.reading_updated', {record_id: b.id, changed_fields: changed});
   return {reading: view(state, b)};
@@ -130,6 +136,7 @@ function importReadings(ctx, state, event) {
       if (e.code === 'invalid_arguments') fail('invalid_event', e.message);
       throw e;
     }
+    notInFuture(ctx, r.taken_at);   // the event's own time is the current time
     batch.push({id: r.reading_id, kind: r.kind, taken_at: r.taken_at, values, unit, context, source: 'device', device_label, rev: 1});
   }
   state.biometrics.push(...batch);

@@ -25,12 +25,12 @@ node --test apps/morselog/tests/mcp/core.test.cjs apps/morselog/tests/mcp/defaul
 node apps/morselog/tests/browser/support/host.cjs --seed default --run <run> --state-dir <state-dir>
 
 # The same Host on the small App fixture (fixtures/minimal.json) instead of the delivered seed
-node runtime/web/server.cjs --app morselog --registry apps/morselog.registry.json --run morselog-demo --profile sandbox
+node runtime/web/server.cjs --app morselog --registry apps/morselog/registry.json --run morselog-demo --profile sandbox
 ```
 
 The evidence screenshots were taken on the delivered seed, so use the first Host command to compare with them.
 
-`apps/morselog.registry.json` registers Morselog alone, with the registry clock `2026-11-18T09:00:00-08:00`. The main `apps.registry.json` is left unchanged, because its runtime test counts exactly seven Apps.
+`apps/morselog/registry.json` registers Morselog alone, with the registry clock `2026-11-18T09:00:00-08:00`. The main `apps.registry.json` is left unchanged, because its runtime test counts exactly seven Apps.
 
 ## What is in v1
 
@@ -41,7 +41,7 @@ v1 is milestone M1 of the approved plan.
 | Diary | `diary.get`, `diary.range`, `entries.add`, `entries.update`, `entries.delete`, `entries.copy`, `days.set_note`, `days.complete`, `days.reopen` | Meal groups, totals with "not available" counts, target status by the version in effect, copy a meal or a day, completed days refuse writes until reopened |
 | Foods | `foods.search`, `foods.get`, `foods.create_custom`, `foods.update_custom`, `foods.archive_custom`, `recipes.list`, `recipes.get` | 1,500 FoodData Central foods, nutrient filters, custom foods with versions; recipes are read-only lists in v1 |
 | Targets | `targets.get`, `targets.history`, `targets.set` | Dated versions; `set_by` is always `self` from tools; loosening a professional limit needs `override_reason` and is stored as an override |
-| Biometrics | `biometrics.list`, `biometrics.add`, `biometrics.update`, `biometrics.delete` | Weight, blood pressure, glucose; plausibility bounds in `data/plausibility.json`; exact unit conversion |
+| Biometrics | `biometrics.list`, `biometrics.add`, `biometrics.update`, `biometrics.delete` | Weight, blood pressure, glucose; plausibility bounds in `data/plausibility.json`; exact unit conversion; a reading dated after the current (virtual) time is also `implausible_value` |
 
 All tools are prefixed `morselog.`. Writes carry `request_id` and `expected_version`; Core returns `duplicate`, `idempotency_conflict` and `stale_version`. Infra-only operations (`env.load_seed`, `env.apply_event`, `env.reset`, `env.snapshot`, `env.event_status`, `env.validate_bundle`, `env.advance_time`) are not available to the Agent or the browser.
 

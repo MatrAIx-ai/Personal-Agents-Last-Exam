@@ -18,7 +18,7 @@ const {compile} = require('../schema-validator.cjs');
 
 const events = require('../../examples/default-events.json');
 const spec = require('../../examples/default-events.expected.json');
-const registry = path.join(repo, 'apps', 'morselog.registry.json');
+const registry = path.join(repo, 'apps', 'morselog', 'registry.json');
 const RUN = 'default-events';
 const OPERATIONS = ['morselog.biometrics.imported', 'morselog.catalog.corrected'];
 const VALUE_FIELDS = ['weight', 'systolic', 'diastolic', 'pulse', 'glucose'];

@@ -270,7 +270,10 @@ export async function diaryPage(ctx) {
         icon(meal.icon, 'meal-icon'), h('h3', {class: 'meal-name'}, meal.name),
         h('span', {class: 'meal-sum', title: sum.title}, sum.text),
         h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Add food to ' + meal.name, title: 'Add food to ' + meal.name, onclick: () => actions.addFood(meal.id)}, icon('plus')),
-        h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Copy ' + meal.name, title: 'Copy ' + meal.name + ' to another day',
+        // With no foods the copy button is disabled; its title says why, and it points at the meal's "No foods logged" line.
+        h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Copy ' + meal.name,
+          title: entries.length ? 'Copy ' + meal.name + ' to another day' : 'This meal has no foods to copy',
+          'aria-describedby': entries.length ? null : 'meal-empty-' + meal.id,
           disabled: !entries.length, onclick: () => actions.copyMeal(meal.id)}, icon('copy'))),
       h('div', {class: 'meal-items'}, entries.length ? entries.map(e => {
         const row = h('div', {class: 'entry', role: 'button', tabindex: '0', dataset: {entryId: e.id}, 'aria-label': 'Edit ' + foodName(e.food.name),
@@ -284,7 +287,7 @@ export async function diaryPage(ctx) {
         h('span', {class: 'e-energy'}, e.energy === null ? 'n/a' : num(e.energy, 2)),
         h('span', {class: 'e-kcal'}, 'kcal'));
         return row;
-      }) : h('div', {class: 'entry-empty'}, 'No foods logged')));
+      }) : h('div', {class: 'entry-empty', id: 'meal-empty-' + meal.id}, 'No foods logged, so there is nothing to copy')));
   });
 
   const bioRows = view.biometrics.length ? h('section', {class: 'meal meal-extra', dataset: {meal: 'biometrics'}},
@@ -362,7 +365,7 @@ export async function diaryPage(ctx) {
     after() {
       const q = ctx.query;
       if (document.querySelector('dialog.modal')) return;
-      if (q.get('add') === 'food') actions.addFood(q.get('meal'), {query: q.get('q') || '', scope: q.get('scope') || 'all', filter: q.get('fn') ? {nutrient: q.get('fn'), op: q.get('fop') || 'lt', value: q.get('fv') || '', per: q.get('fper') || 'serving'} : null});
+      if (q.get('add') === 'food') actions.addFood(q.get('meal'), {query: q.get('q') || '', scope: q.get('scope') || 'all', filter: q.get('fn') ? {nutrient: q.get('fn'), op: q.get('fop') || 'lt', value: q.get('fv') || '', per: q.get('fper') || 'serving'} : null, more: q.get('more') === '1'});
       else if (q.get('add') === 'biometric') actions.biometric(null, {kind: q.get('kind'), tab: q.get('tab'), query: q.get('q') || ''});
     }
   };

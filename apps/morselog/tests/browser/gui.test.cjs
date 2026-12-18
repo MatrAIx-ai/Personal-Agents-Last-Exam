@@ -167,9 +167,14 @@ test('diary: today, day navigation, calendar, rail and controls not in v1', asyn
   // reason; the ⋯ menu lists the day actions.
   await reasonShown(page, btn(page, 'EXERCISE'), LATER, noteFor('Exercise', LATER), 'EXERCISE');
   await reasonShown(page, btn(page, 'FAST'), NOT_OFFERED, noteFor('Fasting', NOT_OFFERED), 'FAST');
+  // An empty meal has nothing to copy: its copy button is disabled, and says so.
+  assert.equal((await diary(TODAY)).meals.lunch.length, 0, 'Lunch on Nov 18 is empty');
+  await reasonShown(page, btn(page, 'Copy Lunch'), 'This meal has no foods to copy', 'No foods logged, so there is nothing to copy', 'Copy Lunch');
+  assert.equal(await btn(page, 'Copy Breakfast').isEnabled(), true, 'a meal with foods can be copied');
   await act(page, page.getByRole('button', {name: 'Day actions'}));
   assert.equal(await page.getByRole('menuitem').count(), 3);
-  await seq.step(page, 'day-menu', 'Open the ⋯ day menu (copy day, note, complete); EXERCISE is disabled “Coming in a later version” and FAST “Not offered in Morselog”');
+  await seq.step(page, 'day-menu', 'Open the ⋯ day menu (copy day, note, complete); EXERCISE is disabled “Coming in a later version” and FAST “Not offered in Morselog”; ' +
+    'the copy button of an empty meal is disabled “This meal has no foods to copy”');
   await page.keyboard.press('Escape');
   await act(page, page.locator('.diary-cols'));
 
@@ -232,13 +237,35 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   const dim = await shade(page);
   assert.ok(dim.on && dim.content !== 'none', 'the page is dimmed behind the dialog');
   assert.ok(dim.page > 1000 && dim.height >= dim.page - 1, 'the shade runs the full page (' + dim.height + ' of ' + dim.page + ' px), not only the window');
+  assert.ok(searched.total > searched.items.length && searched.total <= 50, 'apple has more matches than the first 20, and no more than 50');
+  assert.equal(await btn(d, 'Show more (up to ' + searched.total + ')').isVisible(), true, 'a way to the rest of the matches');
   await seq.step(page, 'search-apple', 'FOOD, type “apple”, SEARCH: raw apples first; the whole page is dimmed behind the dialog', {since: m,
     readback: 'foods.search apple: ' + searched.total + ' matches, first “' + searched.items[0].name + '”'});
+
+  // Show more asks for the first 50 (the most foods.search returns); the address keeps it, so a reload shows the same.
+  m = mark(page);
+  await act(page, btn(d, 'Show more (up to ' + searched.total + ')'));
+  assert.equal(lastCall(page, m).args.limit, 50);
+  const searched50 = await host.agent.call('morselog.foods.search', {query: 'apple', scope: 'all', limit: 50});
+  assert.equal(await d.locator('tr.result').count(), searched50.items.length);
+  assert.equal(searched50.items.length, searched.total, 'every apple match is listed');
+  assert.equal(await d.locator('.results-status').innerText(), 'Showing ' + searched.total + ' of ' + searched.total + ' matches');
+  assert.equal(await d.locator('.more-btn').isVisible(), false, 'nothing more to show');
+  assert.equal(new URL(page.url()).searchParams.get('more'), '1');
+  await seq.step(page, 'show-more', 'Show more: all ' + searched.total + ' apple matches; the address keeps more=1 (a reload after this step shows the same list)', {since: m,
+    readback: 'foods.search apple limit 50: ' + searched50.items.length + ' of ' + searched50.total});
+  const beforeReload = mark(page);
+  await page.reload(); await idle(page);
+  assert.equal(await dlg(page, 'Add Food').locator('tr.result').count(), searched.total, 'a reload shows the same ' + searched.total + ' rows');
+  const again = page.morselog.calls.slice(beforeReload).filter(c => c.name === 'morselog.foods.search').pop();
+  assert.equal(again && again.args.limit, 50, 'and asks for them again with limit 50');
 
   m = mark(page);
   await d.getByLabel('Search foods').fill('granola');
   await act(page, d.getByRole('tab', {name: 'Custom'}));
   assert.equal(lastCall(page, m).args.scope, 'custom');
+  assert.equal(lastCall(page, m).args.limit, 20, 'a new search starts again at 20');
+  assert.equal(new URL(page.url()).searchParams.get('more'), null);
   assert.ok(await d.locator('tr.result', {hasText: 'Homemade Granola'}).count() >= 1);
   await seq.step(page, 'custom-tab', 'Type “granola”, Custom tab: only her own foods', {since: m});
   m = mark(page);
@@ -250,20 +277,40 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   assert.equal(lastCall(page, m).args.scope, 'catalog');
   await seq.step(page, 'recipes-and-common', 'Recipes tab with “soup”, then Common Foods (catalog only)', {since: m});
 
+  // More than 50 matches: Show more lists the first 50 and says so.
   m = mark(page);
-  await d.getByLabel('Search foods').fill('apple');
+  await d.getByLabel('Search foods').fill('chicken');
   await act(page, d.getByRole('tab', {name: 'All'}));
-  await d.getByLabel('Filter nutrient').selectOption('sugars');
-  await d.getByLabel('Filter comparison').selectOption('lte');
-  await d.getByLabel('Filter amount').fill('5');
-  await d.getByLabel('Filter basis').selectOption('100g');
+  const chicken = await host.agent.call('morselog.foods.search', {query: 'chicken', scope: 'all', limit: 50});
+  assert.equal(chicken.total, 60, 'the catalog and her foods have 60 chicken matches');
+  await act(page, btn(d, 'Show more (up to 50)'));
+  assert.equal(await d.locator('tr.result').count(), 50);
+  assert.equal(await d.locator('.results-status').innerText(),
+    'Showing 50 of 60 matches. Only the first 50 are listed; type more of the name to narrow the list.');
+  assert.equal(await d.locator('.more-btn').isVisible(), false, '50 is the most the App returns');
+  await seq.step(page, 'show-more-many', 'Search “chicken” (60 matches), Show more: the first 50, and the page says to type more of the name', {since: m,
+    readback: 'foods.search chicken limit 50: ' + chicken.items.length + ' of ' + chicken.total});
+
+  // The plan's example: sodium under 140 mg per serving narrows the chicken matches.
+  m = mark(page);
+  await d.getByLabel('Filter nutrient').selectOption('sodium');
+  await d.getByLabel('Filter comparison').selectOption('lt');
+  await d.getByLabel('Filter amount').fill('140');
+  await d.getByLabel('Filter basis').selectOption('serving');
   await act(page, btn(d, 'Apply'));
   const filtered = lastCall(page, m);
-  assert.deepEqual(filtered.args.filters, [{nutrient: 'sugars', op: 'lte', value: 5, per: '100g'}]);
-  const readFiltered = await host.agent.call('morselog.foods.search', filtered.args);
-  assert.equal(await d.locator('tr.result').count(), readFiltered.items.length);
-  assert.equal(new URL(page.url()).searchParams.get('fn'), 'sugars', 'the filter is kept in the URL');
-  await seq.step(page, 'nutrient-filter', 'Nutrient filter: Total Sugars at most 5 g per 100 g, Apply', {since: m, readback: 'foods.search with the filter: ' + readFiltered.total + ' matches'});
+  assert.deepEqual(filtered.args.filters, [{nutrient: 'sodium', op: 'lt', value: 140, per: 'serving'}]);
+  const readFiltered = await host.agent.call('morselog.foods.search', {...filtered.args, limit: 50});
+  assert.equal(readFiltered.total, 24, 'sodium under 140 mg per serving: 24 of the 60');
+  assert.equal(await d.locator('.results-status').innerText(), 'Showing 20 of 24 matches', 'a new search starts again at 20');
+  await act(page, btn(d, 'Show more (up to 24)'));
+  assert.deepEqual(await d.locator('tr.result').evaluateAll(rs => rs.map(r => r.dataset.foodId)), readFiltered.items.map(i => i.id), 'the 24 the App returns, in its order');
+  assert.equal(new URL(page.url()).searchParams.get('fn'), 'sodium', 'the filter is kept in the URL');
+  const menu = async label => d.getByLabel(label).evaluate(sel => sel.options[sel.selectedIndex].text);
+  const said = [await menu('Filter nutrient'), await menu('Filter comparison'), '140', await d.locator('.f-unit').innerText(), await menu('Filter basis')].join(' ');
+  assert.equal(said, 'Sodium less than 140 mg per serving', 'the caption below uses the menus’ own words');
+  await seq.step(page, 'nutrient-filter', 'Nutrient filter: ' + said + ', Apply: ' + readFiltered.total + ' of the ' + chicken.total + ' chicken matches; Show more lists all ' + readFiltered.total,
+    {since: m, readback: 'foods.search chicken, sodium lt 140 per serving: ' + readFiltered.total + ' matches'});
   m = mark(page);
   await act(page, btn(d, 'Clear'));
   assert.equal(lastCall(page, m).args.filters, undefined);
