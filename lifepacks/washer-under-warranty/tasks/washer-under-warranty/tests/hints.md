@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the washer in Hearth's inventory, all Hearth maintenance issues, both residents' Hearth profiles, and Daniel's emails from Larkspur and Corvel, including the most recent one.

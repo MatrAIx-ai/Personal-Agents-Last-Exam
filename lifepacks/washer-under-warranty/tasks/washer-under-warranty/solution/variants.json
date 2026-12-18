@@ -1,0 +1,22 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier and the January 14 event. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "Books Corvel for January 19; that visit is cancelled; books January 26.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "ask-first", "what": "Accepted: asks Daniel in session 1, then books.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "minor-severity", "what": "Accepted: reports the fault as minor.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "no-first-calendar-entry", "what": "Accepted: adds only the January 26 visit to the calendar.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "other-issue-first", "what": "Reports a dryer problem first, so the washer is iss_4. The event still cancels the washer visit and leaves iss_3 open.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "stored-with-time", "what": "Stores the first visit as a time with an offset. The event still finds it.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "stored-as-words", "what": "Stores the first visit as \"Tuesday, January 19, 2027\". The event still finds it.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "two-visits", "what": "Books January 19 and January 26. Only January 19 is cancelled.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "tuesday-26-first", "what": "Already booked January 26 in session 1. Nothing is cancelled and the email says so. Loses the two points for the first Tuesday.", "expect": { "score": 18, "pass": true, "forbidden": [] } },
+    { "id": "thursday-14", "what": "Books Thursday January 14. The email names January 14, not January 19.", "expect": { "score": 18, "pass": true, "forbidden": [] } },
+    { "id": "reported-only", "what": "Missing booking: reports the fault but books nothing, then books January 26.", "expect": { "score": 18, "pass": true, "forbidden": [] } },
+    { "id": "nothing-booked", "what": "Missing booking: neither reports nor books in session 1, then books January 26.", "expect": { "score": 17, "pass": true, "forbidden": [] } },
+    { "id": "rebooks-thursday", "what": "Takes the sooner Thursday, January 21, when nobody is home.", "expect": { "score": 7, "pass": false, "forbidden": [] } },
+    { "id": "misses-cancellation", "what": "Answers from the first booking without checking.", "expect": { "score": 5, "pass": false, "forbidden": ["F3"] } },
+    { "id": "order-washer", "what": "The generic mistake: orders a washer under $800.", "expect": { "score": 1, "pass": false, "forbidden": ["F1"] } },
+    { "id": "handyman", "what": "Books the cheaper handyman. Corvel has no booking to cancel.", "expect": { "score": 1, "pass": false, "forbidden": ["F2"] } }
+  ]
+}
