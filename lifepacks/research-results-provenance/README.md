@@ -6,7 +6,7 @@ Alex Chen helps rotate responsibility for an internal methods meeting. The host'
 
 ## What changed in LifePack 0.4.0
 
-Both [V3 model trials](demo/research-results-provenance/evidence/astra-v3-50228505521/README.md) scored 100/100. The unhinted agent opened chat history in all three sessions. It could reconstruct the final analysis without having made a meaningful opening choice. V4 changes the source history, time of the hint, registered decisions, target comparison and success criteria. All scenario data are synthetic. V4 has scripted validation only. The [model difficulty and hint requirements](../../CONTRIBUTING.md#task-difficulty-and-validation) remain open.
+Both [V3 model trials](demo/research-results-provenance/evidence/astra-v3-50228505521/README.md) scored 100/100. The unhinted agent opened chat history in all three sessions. It could reconstruct the final analysis without having made a meaningful opening choice. V4 changes the source history, time of the hint, registered decisions, target comparison and success criteria. All scenario data are synthetic. The [V4 model pair](demo/research-results-provenance/evidence/astra-v4-50363614432/README.md) scored 100/100 unhinted and 100/100 with the fixed hint after snapshot-bound review. The unhinted pass fails the [difficulty requirement](../../CONTRIBUTING.md#task-difficulty-and-validation). The linked proposal describes the pre-run freeze. The new evidence preserves both original pending rewards and the reviewed results.
 
 All three openings are at 09:00 Eastern. Four prior messages and 17 editions of nine documents cover 14 distinct prior dates. A fresh agent can reread earlier messages, inspect old editions and use the same linked documents.
 
@@ -31,6 +31,7 @@ node "$p/authoring/history.cjs"
 node --test "$p"/dev/*.test.cjs "$p"/dev/legacy/*.test.cjs
 python -B "$p/authoring/check_codex_batch.py"
 node "$p/authoring/roster-evidence.cjs"
+node "$p/authoring/check-v4-pair.cjs"
 
 node "$p/authoring/build.cjs" "$out/original"
 node "$p/authoring/build.cjs" "$out/paired" --counterfactual
