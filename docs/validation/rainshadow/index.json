@@ -1,6 +1,6 @@
 {
   "schema": "rainshadow.v1-evidence-index",
-  "recorded_at": "2026-12-11T04:54:06Z",
+  "recorded_at": "2026-12-18T10:50:35Z",
   "app_id": "rainshadow",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -9,8 +9,8 @@
   "proposal_commit": "d08ce78fd3b8939c554dcf4e6f8dff683d906943",
   "proposal_status": "plan approved for implementation (/approve-plan on PR #123, recorded 2026-11-22T22:24:35Z); the proposal file is unchanged since that commit",
   "public_runtime_base_commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
-  "app_package_sha256": "259656847bea50fe761de673cdcd74ba75278dd1be2e1aa5c9610a0ec09014d2",
-  "app_package_git_tree": "b4017caf3f704ddcd74093e3d19f4296be8fa787",
+  "app_package_sha256": "d8eb48c02a8911056f9564afbc795a4750e9d03e68d34fd1f87d52f1f03212f9",
+  "app_package_git_tree": "e1109771440bbef4cb671121e0a3d1aabcb269ad",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -19,7 +19,7 @@
     "web-browser.node18.json"
   ],
   "tested_node": {
-    "22": "v22.23.4",
+    "22": "v22.23.5",
     "18": "v18.20.8"
   },
   "tested_os": "Linux 6.18.44-fc-v1523 x86_64",
@@ -65,12 +65,12 @@
       "node18": 52
     },
     "mcp_integration": {
-      "node22": 90,
-      "node18": 90
+      "node22": 91,
+      "node18": 91
     },
     "mail_integration": {
-      "node22": 29,
-      "node18": 29
+      "node22": 30,
+      "node18": 30
     },
     "base_runtime_verifier": {
       "checks": 52,
@@ -87,15 +87,16 @@
     },
     "shared_contract_copies": "runtime/sdk/sync.cjs --check and runtime/build-contracts.cjs --check passed on both Node versions",
     "web_pages_in_browser": {
-      "node22": 142,
-      "node18": 142
+      "node22": 57,
+      "node18": 57
     },
-    "dataset_regeneration": "dev/dataset.cjs --check and dev/coverage.cjs --check passed from the package alone on both Node versions",
+    "dataset_regeneration": "dev/dataset.cjs --check and dev/coverage.cjs --check passed from the package alone on both Node versions; dev/pictures.cjs --raw DIR --check (103 picture files) passed on both with the collection folder",
     "dataset_integration": {
-      "node22": 19,
-      "node18": 19
+      "node22": 8,
+      "node18": 8
     },
-    "browser": "153.0.8010.12"
+    "browser": "158.0.8127.107",
+    "real_data_check": "check_real_data.py of skills/env/skills/env-real-data (main): PASS, no fails; the report is in apps/rainshadow/evidence/data/"
   },
   "reports": [
     "base-runtime.json",
@@ -122,16 +123,20 @@
   "remaining": [
     "Independent maintainer reproduction and acceptance.",
     "Official PR CI (public-runtime 18 and 22, base-runtime-compatibility) on the implementation commit.",
-    "Human review of the conversion and anonymisation of the evaluation dataset's real records, of the account's history and of the invented names."
+    "Human review of the conversion of the evaluation dataset's real records and of the account's synthetic history."
   ],
   "evaluation_dataset": {
     "path": "apps/rainshadow/datasets/full-window",
     "dataset_id": "rainshadow-full-window",
-    "version": "1.0.0",
-    "clock": "2026-12-31T20:00:00-07:00",
-    "seed_sha256": "c0305c98ebc0cfd9308ed878d8c5aaa804313d8a6fa59a8b89708f920c48d8d2",
-    "seed_bytes": 1933423,
-    "records_loaded": 873,
+    "version": "2.0.0",
+    "default_seed": "seeds/2026-12.json",
+    "default_seed_clock": "2026-12-17T20:00:00-07:00",
+    "default_seed_records": 1560,
+    "seeds": 25,
+    "largest_seed_bytes": 1789589,
+    "max_load_request_bytes": 1789805,
+    "mcp_message_limit_bytes": 2097152,
+    "dataset_clock": "2026-12-31T20:00:00-07:00",
     "time_zone": "America/Denver",
     "window": {
       "start": "2025-01-01",
@@ -139,85 +144,187 @@
       "days": 730
     },
     "distinct_dates": {
-      "actions_only": 358,
-      "all_history": 358
+      "actions_only": 587,
+      "all_history": 726
     },
     "provenance": {
       "sources": [
         {
           "source_id": "noaa-nws-iem",
           "kind": "collected",
+          "description": "National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 17 December 2026: Point Forecast Matrices and Zone Forecast Products of the Denver/Boulder and San Francisco Bay Area offices (the forecast office's issuances), GFS MOS guidance for the stations, the ASOS reports of the six stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK) and every watch, warning and advisory (VTEC event) of the eight public zones and three fire weather zones, with all their products.",
           "uri": "https://mesonet.agron.iastate.edu/",
-          "collected_at": "2026-12-11T02:50:16.972Z",
-          "tool": null,
-          "seed": null
+          "license": "Public domain: works of the U.S. National Weather Service (17 U.S.C. 105), as archived by the Iowa Environmental Mesonet",
+          "usage": "permitted",
+          "collection": {
+            "method": "Requested with the account owner's browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py) into a raw folder kept outside the repository (1772 pages; every record's page and its SHA-256 are in evidence/data/labels.json); read by dev/noaa.cjs into sources/noaa-records.json.gz.",
+            "collected_at": "2026-12-18T06:41:33.718Z"
+          },
+          "generation": null
+        },
+        {
+          "source_id": "nws-api",
+          "kind": "collected",
+          "description": "The National Weather Service's API records of the points, stations, forecast and fire weather zones and counties (names, positions, zone outlines for the maps) and its forecast icons, used for the places' names, regions, zones and stations and for the pages' pictures.",
+          "uri": "https://api.weather.gov/",
+          "license": "Public domain: works of the U.S. National Weather Service",
+          "usage": "permitted",
+          "collection": {
+            "method": "Requested with the account owner's browser (api.weather.gov/points, /stations, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder.",
+            "collected_at": "2026-12-18T06:41:33.718Z"
+          },
+          "generation": null
         },
         {
           "source_id": "epa-airnow",
           "kind": "collected",
+          "description": "AirNow's air-quality forecasts (AQI) of the reporting areas San Francisco, Oakland and Livermore, from the daily reportingarea.dat files, the days forecast with an AQI number (the days given only a category, and Colorado's forecasts, which give categories only, are left out).",
           "uri": "https://files.airnowtech.org/airnow/",
-          "collected_at": "2026-12-11T02:50:16.972Z",
-          "tool": null,
-          "seed": null
+          "license": "Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary data; credit to the reporting agency (Bay Area Air District) and the EPA AirNow program",
+          "usage": "permitted",
+          "collection": {
+            "method": "Range requests on files.airnowtech.org/airnow/YYYY/YYYYMMDD/reportingarea.dat with the account owner's browser, into the same raw folder.",
+            "collected_at": "2026-12-18T06:41:33.718Z"
+          },
+          "generation": null
         },
         {
-          "source_id": "rainshadow-full-window-generator",
+          "source_id": "rainshadow-dataset-generator",
           "kind": "synthetic",
+          "description": "Generated by dev/dataset.cjs: the account's history (dev/history.cjs and dev/build-fixture.cjs: saved places, preferences, watches, acknowledgements) on the real places, the notices and activity rows the App writes from it, and every record after the dataset clock (17 December 2026, 20:00 in Denver) to the end of 2026.",
           "uri": null,
-          "collected_at": null,
-          "tool": "dev/dataset.cjs with dev/build-fixture.cjs, dev/history.cjs and dev/noaa.cjs",
-          "seed": 20250103
+          "license": "MIT",
+          "usage": "permitted",
+          "collection": null,
+          "generation": {
+            "method": "the scripted history replayed through the App business functions with the real records at their own times; seeded generator (mulberry32) for the synthetic rest of the year",
+            "tool": "dev/dataset.cjs",
+            "tool_version": "2.0.0",
+            "seed": 20251217,
+            "parameters": {
+              "seeds": 25,
+              "default_seed": "seeds/2026-12.json",
+              "clock": "2026-12-17T20:00:00-07:00",
+              "end_clock": "2026-12-31T20:00:00-07:00",
+              "provenance": {
+                "issuances": {
+                  "real": 383,
+                  "mixed": 187,
+                  "synthetic": 18
+                },
+                "observations": {
+                  "real": 6622,
+                  "mixed": 0,
+                  "synthetic": 6
+                },
+                "alerts": {
+                  "real": 0,
+                  "mixed": 516,
+                  "synthetic": 4
+                },
+                "left_out": 17
+              }
+            }
+          }
         }
       ],
-      "real_before": "2026-12-11T00:00:00.000Z",
-      "forecasts_observations_alert_messages": {
-        "real": 621,
-        "mixed": 26,
-        "synthetic": 43,
-        "real_percent": 90,
-        "real_or_mixed_percent": 93.8
+      "real_records_until": "2026-12-18T03:00:00.000Z",
+      "collection": {
+        "first_page_at": "2026-12-18T06:41:33.718Z",
+        "last_page_at": "2026-12-18T08:40:33.225Z",
+        "pages": 1772,
+        "stations_reports": {
+          "pl-granby": 50109,
+          "pl-rocky-mountain-airport": 29591,
+          "pl-copper-mountain": 33655,
+          "pl-san-francisco-airport": 19618,
+          "pl-oakland-airport": 19321,
+          "pl-livermore-airport": 20107
+        },
+        "alert_events": 429
+      },
+      "labels": {
+        "issuances": {
+          "real": 383,
+          "mixed": 187,
+          "synthetic": 18
+        },
+        "observations": {
+          "real": 6622,
+          "mixed": 0,
+          "synthetic": 6
+        },
+        "alerts": {
+          "real": 0,
+          "mixed": 516,
+          "synthetic": 4
+        },
+        "left_out": 17
+      },
+      "all_sourced": {
+        "real": 7005,
+        "mixed": 2929,
+        "synthetic": 30,
+        "real_percent": 70.3,
+        "real_or_mixed_percent": 99.7
       },
       "by_family": {
         "weather_issuances": {
-          "synthetic": 19,
-          "real": 111,
-          "mixed": 26,
-          "real_percent": 71.2,
-          "real_or_mixed_percent": 87.8
+          "synthetic": 18,
+          "real": 383,
+          "mixed": 0,
+          "real_percent": 95.5,
+          "real_or_mixed_percent": 95.5
         },
         "air_quality_issuances": {
-          "synthetic": 10,
-          "real": 166,
-          "mixed": 0,
-          "real_percent": 94.3,
-          "real_or_mixed_percent": 94.3
+          "synthetic": 0,
+          "real": 0,
+          "mixed": 187,
+          "real_percent": 0,
+          "real_or_mixed_percent": 100
         },
         "observations": {
           "synthetic": 6,
-          "real": 39,
+          "real": 6622,
           "mixed": 0,
-          "real_percent": 86.7,
-          "real_or_mixed_percent": 86.7
+          "real_percent": 99.9,
+          "real_or_mixed_percent": 99.9
         },
         "alert_messages": {
-          "synthetic": 8,
-          "real": 305,
-          "mixed": 0,
-          "real_percent": 97.4,
-          "real_or_mixed_percent": 97.4
+          "synthetic": 6,
+          "real": 0,
+          "mixed": 2742,
+          "real_percent": 0,
+          "real_or_mixed_percent": 99.8
         }
       },
-      "per_record": "datasets/full-window/sources/provenance.json"
+      "per_record": "apps/rainshadow/evidence/data/labels.json"
     },
-    "coverage_report": "datasets/full-window/coverage.json"
+    "coverage_report": "apps/rainshadow/datasets/full-window/coverage.json",
+    "real_data_report": "apps/rainshadow/evidence/data/real-data-report.html"
   },
   "web_evidence": {
     "index": "apps/rainshadow/evidence/README.md",
-    "steps": 66,
-    "sequences": 10,
-    "browser_checks": 142,
-    "package_sha256_without_evidence": "d2191f063cec565ffeef634013075d0fdd3071d236fd4e64acd35c467226c98b",
-    "browser": "Chrome 153.0.8010.12, headless",
-    "node": "v22.23.4"
-  }
+    "steps": 27,
+    "sequences": 9,
+    "browser_checks": 57,
+    "package_sha256_without_evidence": "b27d2763194e386de945dc6206acb16b652b6e52d917857bba48da37f3ef41d4",
+    "browser": "Chrome 158.0.8127.107, headless",
+    "node": "v22.23.5",
+    "layout": {
+      "computer_average": 0.75,
+      "phone_average": 0.86,
+      "pass_mark": 0.5,
+      "gaps_not_counted": {
+        "air": 0.53,
+        "watch": 0.99,
+        "air_on_a_phone": 0.78
+      },
+      "fewer_than_8_structures_not_counted": {
+        "graph": 0.83,
+        "search": 0.28
+      }
+    }
+  },
+  "app_package_commit": "3a94c68bb332c2571fb23960c99b9920a5459bdb"
 }
