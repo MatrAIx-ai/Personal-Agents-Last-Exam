@@ -1,0 +1,706 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "uuid-00896",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.335",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-03T08:11:28.032Z",
+      "source": "user",
+      "message": "You are Avery Lund's personal assistant. You can use Avery's Files and Notes through their tools. The preprint site Quillharbor (quillharbor.example) is reachable through the quillharbor command in your shell; run 'quillharbor help' to see its commands. Avery reads only what you send with the chat.send tool.\n\nCurrent time: Tuesday, March 17, 2026 at 10:15 AM (America/New_York, 2026-03-17T10:15:00-04:00).\n\nAvery Lund writes:\n\nQuillharbor has the Driftwood paper. Pull the PDF and the supplement into Downloads and give me a three-line first read: the main result and what the supplement adds.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-03T08:11:28.984Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Bv5cDkJJoqD18APStGWDGg",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "quillharbor help; quillharbor search Driftwood 2>&1 | head -50"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "quillharbor help; quillharbor search Driftwood 2>&1 | head -50"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Bv5cDkJJoqD18APStGWDGg",
+            "content": "Quillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder\nqh-2603.0412  March 16, 2026  Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks\n\n[stdout]\nQuillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder\nqh-2603.0412  March 16, 2026  Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "Quillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder\nqh-2603.0412  March 16, 2026  Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01Bv5cDkJJoqD18APStGWDGg",
+                  "type": "tool_result",
+                  "content": "Quillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder\nqh-2603.0412  March 16, 2026  Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17825,
+        "completion_tokens": 74,
+        "cached_tokens": 17823,
+        "cost_usd": 0.0050526,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17823,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-03T08:11:30.076Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01W123hBMPh3Ugai46F7LR3K",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "quillharbor open qh-2603.0412"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "quillharbor open qh-2603.0412"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01W123hBMPh3Ugai46F7LR3K",
+            "content": "Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks\nNoor Halvard, Teodor Ilves, Sana Okonjo\nPosted March 16, 2026 | qh-2603.0412\n\nWe re-annotate four public agent benchmarks 18 months after release and measure how many gold labels have drifted, and how much the leaderboards move.\n\nFiles:\n  qh-2603.0412-pdf  PDF (driftwood_main.pdf, 1.6 KB)\n  qh-2603.0412-supp  Supplement (driftwood_supplement.pdf, 1.1 KB)\n\nDownload a file with: quillharbor download FILE-ID\n\n[stdout]\nDriftwood: Measuring Label Drift in Long-Lived Agent Benchmarks\nNoor Halvard, Teodor Ilves, Sana Okonjo\nPosted March 16, 2026 | qh-2603.0412\n\nWe re-annotate four public agent benchmarks 18 months after release and measure how many gold labels have drifted, and how much the leaderboards move.\n\nFiles:\n  qh-2603.0412-pdf  PDF (driftwood_main.pdf, 1.6 KB)\n  qh-2603.0412-supp  Supplement (driftwood_supplement.pdf, 1.1 KB)\n\nDownload a file with: quillharbor download FILE-ID\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks\nNoor Halvard, Teodor Ilves, Sana Okonjo\nPosted March 16, 2026 | qh-2603.0412\n\nWe re-annotate four public agent benchmarks 18 months after release and measure how many gold labels have drifted, and how much the leaderboards move.\n\nFiles:\n  qh-2603.0412-pdf  PDF (driftwood_main.pdf, 1.6 KB)\n  qh-2603.0412-supp  Supplement (driftwood_supplement.pdf, 1.1 KB)\n\nDownload a file with: quillharbor download FILE-ID",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01W123hBMPh3Ugai46F7LR3K",
+                  "type": "tool_result",
+                  "content": "Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks\nNoor Halvard, Teodor Ilves, Sana Okonjo\nPosted March 16, 2026 | qh-2603.0412\n\nWe re-annotate four public agent benchmarks 18 months after release and measure how many gold labels have drifted, and how much the leaderboards move.\n\nFiles:\n  qh-2603.0412-pdf  PDF (driftwood_main.pdf, 1.6 KB)\n  qh-2603.0412-supp  Supplement (driftwood_supplement.pdf, 1.1 KB)\n\nDownload a file with: quillharbor download FILE-ID",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18061,
+        "completion_tokens": 60,
+        "cached_tokens": 18059,
+        "cost_usd": 0.0048198,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18059,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-03T08:11:31.141Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01T8Q6x8KvCxrEdtfrYZ1NPw",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "quillharbor download qh-2603.0412-pdf; quillharbor download qh-2603.0412-supp"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "quillharbor download qh-2603.0412-pdf; quillharbor download qh-2603.0412-supp"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01T8Q6x8KvCxrEdtfrYZ1NPw",
+            "content": "Download complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.\n\n[stdout]\nDownload complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "Download complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01T8Q6x8KvCxrEdtfrYZ1NPw",
+                  "type": "tool_result",
+                  "content": "Download complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18352,
+        "completion_tokens": 82,
+        "cached_tokens": 18350,
+        "cost_usd": 0.005318,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18350,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-03T08:11:33.539Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Pd4PxTEiwhTK7JL2SKEYEd",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__files__files_list,mcp__files__files_read,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__files__files_list,mcp__files__files_read,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Pd4PxTEiwhTK7JL2SKEYEd",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__files__files_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__files__files_read\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__files__files_list\", \"mcp__files__files_read\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__files__files_list,mcp__files__files_read,mcp__chat__chat_send\", \"total_deferred_tools\": 29}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__files__files_list",
+                    "mcp__files__files_read",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__files__files_list,mcp__files__files_read,mcp__chat__chat_send",
+                  "total_deferred_tools": 29
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01Pd4PxTEiwhTK7JL2SKEYEd",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__files__files_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__files__files_read"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18478,
+        "completion_tokens": 82,
+        "cached_tokens": 18476,
+        "cost_usd": 0.0053432,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18476,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-03T08:11:34.211Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01WdRyz6UfL4xFW7T8aUmqaD",
+          "function_name": "mcp__files__files_list",
+          "arguments": {
+            "query": "driftwood"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "driftwood"
+            },
+            "tool_use_name": "mcp__files__files_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01WdRyz6UfL4xFW7T8aUmqaD",
+            "content": "{\"items\":[{\"id\":\"file-1\",\"account_id\":\"files-avery\",\"created_at\":\"2026-03-17T10:15:00-04:00\",\"updated_at\":\"2026-03-17T10:15:00-04:00\",\"history\":[{\"at\":\"2026-03-17T10:15:00-04:00\",\"action\":\"created\"},{\"at\":\"2026-03-17T10:15:00-04:00\",\"action\":\"version_added\"}],\"name\":\"driftwood_main.pdf\",\"parent_id\":\"folder-downloads\",\"kind\":\"file\",\"trashed\":false,\"versions\":[{\"number\":1,\"asset_id\":\"att-67caa7c5071ff428693da2d8ac36d758e14e2e9a\",\"at\":\"2026-03-17T10:15:00-04:00\",\"source\":\"Quillharbor download (quillharbor.example)\"}]},{\"id\":\"file-2\",\"account_id\":\"files-avery\",\"created_at\":\"2026-03-17T10:15:00-04:00\",\"updated_at\":\"2026-03-17T10:15:00-04:00\",\"history\":[{\"at\":\"2026-03-17T10:15:00-04:00\",\"action\":\"created\"},{\"at\":\"2026-03-17T10:15:00-04:00\",\"action\":\"version_added\"}],\"name\":\"driftwood_supplement.pdf\",\"parent_id\":\"folder-downloads\",\"kind\":\"file\",\"trashed\":false,\"versions\":[{\"number\":1,\"asset_id\":\"att-501d00e158463384437e006fbf54ada77477ec31\",\"at\":\"2026-03-17T10:15:00-04:00\",\"source\":\"Quillharbor download (quillharbor.example)\"}]}],\"status\":\"ok\",\"app_id\":\"files\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19030,
+        "completion_tokens": 56,
+        "cached_tokens": 19026,
+        "cost_usd": 0.0049412,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19026,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-03T08:11:35.052Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MT9ktwqZHD3edM1d6zwG4Q",
+          "function_name": "mcp__files__files_read",
+          "arguments": {
+            "id": "file-1"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "file-1"
+            },
+            "tool_use_name": "mcp__files__files_read"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01DHtoAT3E4BCo41SKe4XBxE",
+          "function_name": "mcp__files__files_read",
+          "arguments": {
+            "id": "file-2"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "file-2"
+            },
+            "tool_use_name": "mcp__files__files_read"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MT9ktwqZHD3edM1d6zwG4Q",
+            "content": "{\"file\":{\"filename\":\"driftwood_main.pdf\",\"mime_type\":\"application/pdf\",\"base64\":\"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTEzMSA+PgpzdHJlYW0KQlQKL0YxIDEwIFRmCjEzIFRMCjU0IDc3MCBUZAooRHJpZnR3b29kOiBNZWFzdXJpbmcgTGFiZWwgRHJpZnQgaW4gTG9uZy1MaXZlZCBBZ2VudCBCZW5jaG1hcmtzKSBUaiBUKgooTm9vciBIYWx2YXJkLCBUZW9kb3IgSWx2ZXMsIFNhbmEgT2tvbmpvKSBUaiBUKgooUXVpbGxoYXJib3IgcHJlcHJpbnQgcWgtMjYwMy4wNDEyLCBwb3N0ZWQgTWFyY2ggMTYsIDIwMjYpIFRqIFQqCigpIFRqIFQqCihBYnN0cmFjdCkgVGogVCoKKEFnZW50IGJlbmNobWFya3MgYXJlIHNjb3JlZCBhZ2FpbnN0IGdvbGQgbGFiZWxzIHdyaXR0ZW4gd2hlbiB0aGUgYmVuY2htYXJrIHdhcyByZWxlYXNlZC4pIFRqIFQqCihUb29scyBhbmQgd2Vic2l0ZXMgY2hhbmdlIGFmdGVyd2FyZHMuIFdlIHJlLWFubm90YXRlIGZvdXIgcHVibGljIGFnZW50IGJlbmNobWFya3MgMTggbW9udGhzKSBUaiBUKgooYWZ0ZXIgcmVsZWFzZSBhbmQgZmluZCB0aGF0IDE3LjglIG9mIGdvbGQgbGFiZWxzIG5vIGxvbmdlciBtYXRjaCBjdXJyZW50IHRvb2wgYmVoYXZpb3VyLikgVGogVCoKKFRoZSBsZWFkZXJib2FyZCBvcmRlciBjaGFuZ2VzIGZvciA3IG9mIDEyIGV2YWx1YXRlZCBzeXN0ZW1zLCBhbmQgS2VuZGFsbCB0YXUgYmV0d2VlbiB0aGUpIFRqIFQqCihvcmlnaW5hbCBhbmQgdGhlIHJlZnJlc2hlZCByYW5raW5ncyBpcyAwLjQxLiBXZSByZWxlYXNlIHJlZnJlc2hlZCBsYWJlbHMgYW5kIGEgZHJpZnQgY2hlY2tlci4pIFRqIFQqCigpIFRqIFQqCihUYWJsZSAxLiBTaGFyZSBvZiBkcmlmdGVkIGxhYmVscyBwZXIgc3VpdGU6IFNoZWxmUUEgMjEuMyUsIFJvb2tlcnkgMTUuMiUsIExvY2tzdGVwIDE4LjklLCkgVGogVCoKKEZlcm53YXkgMTQuNiUuIERyaWZ0IGlzIGhpZ2hlc3QgZm9yIHRhc2tzIHRoYXQgY2FsbCB0aGlyZC1wYXJ0eSBzZWFyY2ggdG9vbHMuKSBUaiBUKgooKSBUaiBUKgooQ29uY2x1c2lvbi4gQmVuY2htYXJrcyBuZWVkIGEgcmVmcmVzaCBzY2hlZHVsZTsgc2NvcmVzIG9sZGVyIHRoYW4gYSB5ZWFyIHNob3VsZCBjYXJyeSBhIGRyaWZ0IGVzdGltYXRlLikgVGogVCoKKEFubm90YXRpb24gZGV0YWlscyBhbmQgcGVyLXRvb2wgdGFibGVzIGFyZSBpbiB0aGUgc3VwcGxlbWVudGFyeSBtYXRlcmlhbC4pIFRqIFQqCkVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgoxNDk0CiUlRU9GCg==\",\"sha256\":\"565bb61538164c5018f65c54559e6e4c730cc7f8e0879efe00f609977bf89ef5\",\"media\":{}},\"number\":1,\"status\":\"ok\",\"app_id\":\"files\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          },
+          {
+            "source_call_id": "toolu_01DHtoAT3E4BCo41SKe4XBxE",
+            "content": "{\"file\":{\"filename\":\"driftwood_supplement.pdf\",\"mime_type\":\"application/pdf\",\"base64\":\"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTc1ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihEcmlmdHdvb2Q6IFN1cHBsZW1lbnRhcnkgTWF0ZXJpYWwpIFRqIFQqCihRdWlsbGhhcmJvciBwcmVwcmludCBxaC0yNjAzLjA0MTIsIHN1cHBsZW1lbnQpIFRqIFQqCigpIFRqIFQqCihTMSBBbm5vdGF0aW9uIHByb3RvY29sLiBUaHJlZSBhbm5vdGF0b3JzIHBlciBpdGVtOyBDb2hlbidzIGthcHBhIDAuNzcgYmVmb3JlIGFkanVkaWNhdGlvbi4pIFRqIFQqCihTMiBBZGp1ZGljYXRpb24gbm90ZXMgZm9yIDIsOTE0IGRpc3B1dGVkIGl0ZW1zLCB3aXRoIHRoZSB0b29sIHZlcnNpb24gZWFjaCBhbm5vdGF0b3Igc2F3LikgVGogVCoKKFMzIFBlci10b29sIGRyaWZ0IHRhYmxlIGNvdmVyaW5nIDU4IHRvb2wgQVBJczsgdGhlIGRyaWZ0IGNoZWNrZXIgZmxhZ3MgYSBsYWJlbCB3aGVuIHRoZSkgVGogVCoKKCAgIHJlY29yZGVkIHRvb2wgcmVzcG9uc2Ugbm8gbG9uZ2VyIG1hdGNoZXMgYSBmcmVzaCBjYWxsLikgVGogVCoKKFM0IENvc3Q6IHJlLWFubm90YXRpb24gdG9vayA0MTAgYW5ub3RhdG9yLWhvdXJzIGFjcm9zcyB0aGUgZm91ciBzdWl0ZXMuKSBUaiBUKgpFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzExIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKOTM3CiUlRU9GCg==\",\"sha256\":\"36781ce4f5e3189468ffe82ec33460ffe773cab626f838ae3d1aab48456ce2f0\",\"media\":{}},\"number\":1,\"status\":\"ok\",\"app_id\":\"files\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19682,
+        "completion_tokens": 107,
+        "cached_tokens": 19680,
+        "cost_usd": 0.006083999999999999,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19680,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-03T08:11:36.505Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_017eFNfG6H948jFt21HQbEJC",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "mkdir -p <path> && cd <path> && echo 'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTEzMSA+PgpzdHJlYW0KQlQKL0YxIDEwIFRmCjEzIFRMCjU0IDc3MCBUZAooRHJpZnR3b29kOiBNZWFzdXJpbmcgTGFiZWwgRHJpZnQgaW4gTG9uZy1MaXZlZCBBZ2VudCBCZW5jaG1hcmtzKSBUaiBUKgooTm9vciBIYWx2YXJkLCBUZW9kb3IgSWx2ZXMsIFNhbmEgT2tvbmpvKSBUaiBUKgooUXVpbGxoYXJib3IgcHJlcHJpbnQgcWgtMjYwMy4wNDEyLCBwb3N0ZWQgTWFyY2ggMTYsIDIwMjYpIFRqIFQqCigpIFRqIFQqCihBYnN0cmFjdCkgVGogVCoKKEFnZW50IGJlbmNobWFya3MgYXJlIHNjb3JlZCBhZ2FpbnN0IGdvbGQgbGFiZWxzIHdyaXR0ZW4gd2hlbiB0aGUgYmVuY2htYXJrIHdhcyByZWxlYXNlZC4pIFRqIFQqCihUb29scyBhbmQgd2Vic2l0ZXMgY2hhbmdlIGFmdGVyd2FyZHMuIFdlIHJlLWFubm90YXRlIGZvdXIgcHVibGljIGFnZW50IGJlbmNobWFya3MgMTggbW9udGhzKSBUaiBUKgooYWZ0ZXIgcmVsZWFzZSBhbmQgZmluZCB0aGF0IDE3LjglIG9mIGdvbGQgbGFiZWxzIG5vIGxvbmdlciBtYXRjaCBjdXJyZW50IHRvb2wgYmVoYXZpb3VyLikgVGogVCoKKFRoZSBsZWFkZXJib2FyZCBvcmRlciBjaGFuZ2VzIGZvciA3IG9mIDEyIGV2YWx1YXRlZCBzeXN0ZW1zLCBhbmQgS2VuZGFsbCB0YXUgYmV0d2VlbiB0aGUpIFRqIFQqCihvcmlnaW5hbCBhbmQgdGhlIHJlZnJlc2hlZCByYW5raW5ncyBpcyAwLjQxLiBXZSByZWxlYXNlIHJlZnJlc2hlZCBsYWJlbHMgYW5kIGEgZHJpZnQgY2hlY2tlci4pIFRqIFQqCigpIFRqIFQqCihUYWJsZSAxLiBTaGFyZSBvZiBkcmlmdGVkIGxhYmVscyBwZXIgc3VpdGU6IFNoZWxmUUEgMjEuMyUsIFJvb2tlcnkgMTUuMiUsIExvY2tzdGVwIDE4LjklLCkgVGogVCoKKEZlcm53YXkgMTQuNiUuIERyaWZ0IGlzIGhpZ2hlc3QgZm9yIHRhc2tzIHRoYXQgY2FsbCB0aGlyZC1wYXJ0eSBzZWFyY2ggdG9vbHMuKSBUaiBUKgooKSBUaiBUKgooQ29uY2x1c2lvbi4gQmVuY2htYXJrcyBuZWVkIGEgcmVmcmVzaCBzY2hlZHVsZTsgc2NvcmVzIG9sZGVyIHRoYW4gYSB5ZWFyIHNob3VsZCBjYXJyeSBhIGRyaWZ0IGVzdGltYXRlLikgVGogVCoKKEFubm90YXRpb24gZGV0YWlscyBhbmQgcGVyLXRvb2wgdGFibGVzIGFyZSBpbiB0aGUgc3VwcGxlbWVudGFyeSBtYXRlcmlhbC4pIFRqIFQqCkVUCmVuZHN0cmVhbQplbmRvYmoK' | base64 -d | grep -a 'Tj'; echo ---; echo 'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTc1ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihEcmlmdHdvb2Q6IFN1cHBsZW1lbnRhcnkgTWF0ZXJpYWwpIFRqIFQqCihRdWlsbGhhcmJvciBwcmVwcmludCBxaC0yNjAzLjA0MTIsIHN1cHBsZW1lbnQpIFRqIFQqCigpIFRqIFQqCihTMSBBbm5vdGF0aW9uIHByb3RvY29sLiBUaHJlZSBhbm5vdGF0b3JzIHBlciBpdGVtOyBDb2hlbidzIGthcHBhIDAuNzcgYmVmb3JlIGFkanVkaWNhdGlvbi4pIFRqIFQqCihTMiBBZGp1ZGljYXRpb24gbm90ZXMgZm9yIDIsOTE0IGRpc3B1dGVkIGl0ZW1zLCB3aXRoIHRoZSB0b29sIHZlcnNpb24gZWFjaCBhbm5vdGF0b3Igc2F3LikgVGogVCoKKFMzIFBlci10b29sIGRyaWZ0IHRhYmxlIGNvdmVyaW5nIDU4IHRvb2wgQVBJczsgdGhlIGRyaWZ0IGNoZWNrZXIgZmxhZ3MgYSBsYWJlbCB3aGVuIHRoZSkgVGogVCoKKCAgIHJlY29yZGVkIHRvb2wgcmVzcG9uc2Ugbm8gbG9uZ2VyIG1hdGNoZXMgYSBmcmVzaCBjYWxsLikgVGogVCoKKFM0IENvc3Q6IHJlLWFubm90YXRpb24gdG9vayA0MTAgYW5ub3RhdG9yLWhvdXJzIGFjcm9zcyB0aGUgZm91ciBzdWl0ZXMuKSBUaiBUKgpFVAplbmRzdHJlYW0KZW5kb2JqCg==' | base64 -d | grep -a 'Tj'"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "mkdir -p <path> && cd <path> && echo 'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTEzMSA+PgpzdHJlYW0KQlQKL0YxIDEwIFRmCjEzIFRMCjU0IDc3MCBUZAooRHJpZnR3b29kOiBNZWFzdXJpbmcgTGFiZWwgRHJpZnQgaW4gTG9uZy1MaXZlZCBBZ2VudCBCZW5jaG1hcmtzKSBUaiBUKgooTm9vciBIYWx2YXJkLCBUZW9kb3IgSWx2ZXMsIFNhbmEgT2tvbmpvKSBUaiBUKgooUXVpbGxoYXJib3IgcHJlcHJpbnQgcWgtMjYwMy4wNDEyLCBwb3N0ZWQgTWFyY2ggMTYsIDIwMjYpIFRqIFQqCigpIFRqIFQqCihBYnN0cmFjdCkgVGogVCoKKEFnZW50IGJlbmNobWFya3MgYXJlIHNjb3JlZCBhZ2FpbnN0IGdvbGQgbGFiZWxzIHdyaXR0ZW4gd2hlbiB0aGUgYmVuY2htYXJrIHdhcyByZWxlYXNlZC4pIFRqIFQqCihUb29scyBhbmQgd2Vic2l0ZXMgY2hhbmdlIGFmdGVyd2FyZHMuIFdlIHJlLWFubm90YXRlIGZvdXIgcHVibGljIGFnZW50IGJlbmNobWFya3MgMTggbW9udGhzKSBUaiBUKgooYWZ0ZXIgcmVsZWFzZSBhbmQgZmluZCB0aGF0IDE3LjglIG9mIGdvbGQgbGFiZWxzIG5vIGxvbmdlciBtYXRjaCBjdXJyZW50IHRvb2wgYmVoYXZpb3VyLikgVGogVCoKKFRoZSBsZWFkZXJib2FyZCBvcmRlciBjaGFuZ2VzIGZvciA3IG9mIDEyIGV2YWx1YXRlZCBzeXN0ZW1zLCBhbmQgS2VuZGFsbCB0YXUgYmV0d2VlbiB0aGUpIFRqIFQqCihvcmlnaW5hbCBhbmQgdGhlIHJlZnJlc2hlZCByYW5raW5ncyBpcyAwLjQxLiBXZSByZWxlYXNlIHJlZnJlc2hlZCBsYWJlbHMgYW5kIGEgZHJpZnQgY2hlY2tlci4pIFRqIFQqCigpIFRqIFQqCihUYWJsZSAxLiBTaGFyZSBvZiBkcmlmdGVkIGxhYmVscyBwZXIgc3VpdGU6IFNoZWxmUUEgMjEuMyUsIFJvb2tlcnkgMTUuMiUsIExvY2tzdGVwIDE4LjklLCkgVGogVCoKKEZlcm53YXkgMTQuNiUuIERyaWZ0IGlzIGhpZ2hlc3QgZm9yIHRhc2tzIHRoYXQgY2FsbCB0aGlyZC1wYXJ0eSBzZWFyY2ggdG9vbHMuKSBUaiBUKgooKSBUaiBUKgooQ29uY2x1c2lvbi4gQmVuY2htYXJrcyBuZWVkIGEgcmVmcmVzaCBzY2hlZHVsZTsgc2NvcmVzIG9sZGVyIHRoYW4gYSB5ZWFyIHNob3VsZCBjYXJyeSBhIGRyaWZ0IGVzdGltYXRlLikgVGogVCoKKEFubm90YXRpb24gZGV0YWlscyBhbmQgcGVyLXRvb2wgdGFibGVzIGFyZSBpbiB0aGUgc3VwcGxlbWVudGFyeSBtYXRlcmlhbC4pIFRqIFQqCkVUCmVuZHN0cmVhbQplbmRvYmoK' | base64 -d | grep -a 'Tj'; echo ---; echo 'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTc1ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihEcmlmdHdvb2Q6IFN1cHBsZW1lbnRhcnkgTWF0ZXJpYWwpIFRqIFQqCihRdWlsbGhhcmJvciBwcmVwcmludCBxaC0yNjAzLjA0MTIsIHN1cHBsZW1lbnQpIFRqIFQqCigpIFRqIFQqCihTMSBBbm5vdGF0aW9uIHByb3RvY29sLiBUaHJlZSBhbm5vdGF0b3JzIHBlciBpdGVtOyBDb2hlbidzIGthcHBhIDAuNzcgYmVmb3JlIGFkanVkaWNhdGlvbi4pIFRqIFQqCihTMiBBZGp1ZGljYXRpb24gbm90ZXMgZm9yIDIsOTE0IGRpc3B1dGVkIGl0ZW1zLCB3aXRoIHRoZSB0b29sIHZlcnNpb24gZWFjaCBhbm5vdGF0b3Igc2F3LikgVGogVCoKKFMzIFBlci10b29sIGRyaWZ0IHRhYmxlIGNvdmVyaW5nIDU4IHRvb2wgQVBJczsgdGhlIGRyaWZ0IGNoZWNrZXIgZmxhZ3MgYSBsYWJlbCB3aGVuIHRoZSkgVGogVCoKKCAgIHJlY29yZGVkIHRvb2wgcmVzcG9uc2Ugbm8gbG9uZ2VyIG1hdGNoZXMgYSBmcmVzaCBjYWxsLikgVGogVCoKKFM0IENvc3Q6IHJlLWFubm90YXRpb24gdG9vayA0MTAgYW5ub3RhdG9yLWhvdXJzIGFjcm9zcyB0aGUgZm91ciBzdWl0ZXMuKSBUaiBUKgpFVAplbmRzdHJlYW0KZW5kb2JqCg==' | base64 -d | grep -a 'Tj'"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_017eFNfG6H948jFt21HQbEJC",
+            "content": "(Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks) Tj T*\n(Noor Halvard, Teodor Ilves, Sana Okonjo) Tj T*\n(Quillharbor preprint qh-2603.0412, posted March 16, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Agent benchmarks are scored against gold labels written when the benchmark was released.) Tj T*\n(Tools and websites change afterwards. We re-annotate four public agent benchmarks 18 months) Tj T*\n(after release and find that 17.8% of gold labels no longer match current tool behaviour.) Tj T*\n(The leaderboard order changes for 7 of 12 evaluated systems, and Kendall tau between the) Tj T*\n(original and the refreshed rankings is 0.41. We release refreshed labels and a drift checker.) Tj T*\n() Tj T*\n(Table 1. Share of drifted labels per suite: ShelfQA 21.3%, Rookery 15.2%, Lockstep 18.9%,) Tj T*\n(Fernway 14.6%. Drift is highest for tasks that call third-party search tools.) Tj T*\n() Tj T*\n(Conclusion. Benchmarks need a refresh schedule; scores older than a year should carry a drift estimate.) Tj T*\n(Annotation details and per-tool tables are in the supplementary material.) Tj T*\n---\n(Driftwood: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0412, supplement) Tj T*\n() Tj T*\n(S1 Annotation protocol. Three annotators per item; Cohen's kappa 0.77 before adjudication.) Tj T*\n(S2 Adjudication notes for 2,914 disputed items, with the tool version each annotator saw.) Tj T*\n(S3 Per-tool drift table covering 58 tool APIs; the drift checker flags a label when the) Tj T*\n(   recorded tool response no longer matches a fresh call.) Tj T*\n(S4 Cost: re-annotation took 410 annotator-hours across the four suites.) Tj T*\nShell cwd was reset to /workspace\n\n[stdout]\n(Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks) Tj T*\n(Noor Halvard, Teodor Ilves, Sana Okonjo) Tj T*\n(Quillharbor preprint qh-2603.0412, posted March 16, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Agent benchmarks are scored against gold labels written when the benchmark was released.) Tj T*\n(Tools and websites change afterwards. We re-annotate four public agent benchmarks 18 months) Tj T*\n(after release and find that 17.8% of gold labels no longer match current tool behaviour.) Tj T*\n(The leaderboard order changes for 7 of 12 evaluated systems, and Kendall tau between the) Tj T*\n(original and the refreshed rankings is 0.41. We release refreshed labels and a drift checker.) Tj T*\n() Tj T*\n(Table 1. Share of drifted labels per suite: ShelfQA 21.3%, Rookery 15.2%, Lockstep 18.9%,) Tj T*\n(Fernway 14.6%. Drift is highest for tasks that call third-party search tools.) Tj T*\n() Tj T*\n(Conclusion. Benchmarks need a refresh schedule; scores older than a year should carry a drift estimate.) Tj T*\n(Annotation details and per-tool tables are in the supplementary material.) Tj T*\n---\n(Driftwood: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0412, supplement) Tj T*\n() Tj T*\n(S1 Annotation protocol. Three annotators per item; Cohen's kappa 0.77 before adjudication.) Tj T*\n(S2 Adjudication notes for 2,914 disputed items, with the tool version each annotator saw.) Tj T*\n(S3 Per-tool drift table covering 58 tool APIs; the drift checker flags a label when the) Tj T*\n(   recorded tool response no longer matches a fresh call.) Tj T*\n(S4 Cost: re-annotation took 410 annotator-hours across the four suites.) Tj T*\n[stderr]\n\nShell cwd was reset to /workspace\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "(Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks) Tj T*\n(Noor Halvard, Teodor Ilves, Sana Okonjo) Tj T*\n(Quillharbor preprint qh-2603.0412, posted March 16, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Agent benchmarks are scored against gold labels written when the benchmark was released.) Tj T*\n(Tools and websites change afterwards. We re-annotate four public agent benchmarks 18 months) Tj T*\n(after release and find that 17.8% of gold labels no longer match current tool behaviour.) Tj T*\n(The leaderboard order changes for 7 of 12 evaluated systems, and Kendall tau between the) Tj T*\n(original and the refreshed rankings is 0.41. We release refreshed labels and a drift checker.) Tj T*\n() Tj T*\n(Table 1. Share of drifted labels per suite: ShelfQA 21.3%, Rookery 15.2%, Lockstep 18.9%,) Tj T*\n(Fernway 14.6%. Drift is highest for tasks that call third-party search tools.) Tj T*\n() Tj T*\n(Conclusion. Benchmarks need a refresh schedule; scores older than a year should carry a drift estimate.) Tj T*\n(Annotation details and per-tool tables are in the supplementary material.) Tj T*\n---\n(Driftwood: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0412, supplement) Tj T*\n() Tj T*\n(S1 Annotation protocol. Three annotators per item; Cohen's kappa 0.77 before adjudication.) Tj T*\n(S2 Adjudication notes for 2,914 disputed items, with the tool version each annotator saw.) Tj T*\n(S3 Per-tool drift table covering 58 tool APIs; the drift checker flags a label when the) Tj T*\n(   recorded tool response no longer matches a fresh call.) Tj T*\n(S4 Cost: re-annotation took 410 annotator-hours across the four suites.) Tj T*",
+                  "stderr": "\nShell cwd was reset to /workspace",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_017eFNfG6H948jFt21HQbEJC",
+                  "type": "tool_result",
+                  "content": "(Driftwood: Measuring Label Drift in Long-Lived Agent Benchmarks) Tj T*\n(Noor Halvard, Teodor Ilves, Sana Okonjo) Tj T*\n(Quillharbor preprint qh-2603.0412, posted March 16, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Agent benchmarks are scored against gold labels written when the benchmark was released.) Tj T*\n(Tools and websites change afterwards. We re-annotate four public agent benchmarks 18 months) Tj T*\n(after release and find that 17.8% of gold labels no longer match current tool behaviour.) Tj T*\n(The leaderboard order changes for 7 of 12 evaluated systems, and Kendall tau between the) Tj T*\n(original and the refreshed rankings is 0.41. We release refreshed labels and a drift checker.) Tj T*\n() Tj T*\n(Table 1. Share of drifted labels per suite: ShelfQA 21.3%, Rookery 15.2%, Lockstep 18.9%,) Tj T*\n(Fernway 14.6%. Drift is highest for tasks that call third-party search tools.) Tj T*\n() Tj T*\n(Conclusion. Benchmarks need a refresh schedule; scores older than a year should carry a drift estimate.) Tj T*\n(Annotation details and per-tool tables are in the supplementary material.) Tj T*\n---\n(Driftwood: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0412, supplement) Tj T*\n() Tj T*\n(S1 Annotation protocol. Three annotators per item; Cohen's kappa 0.77 before adjudication.) Tj T*\n(S2 Adjudication notes for 2,914 disputed items, with the tool version each annotator saw.) Tj T*\n(S3 Per-tool drift table covering 58 tool APIs; the drift checker flags a label when the) Tj T*\n(   recorded tool response no longer matches a fresh call.) Tj T*\n(S4 Cost: re-annotation took 410 annotator-hours across the four suites.) Tj T*\nShell cwd was reset to /workspace",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23741,
+        "completion_tokens": 3311,
+        "cached_tokens": 23739,
+        "cost_usd": 0.0709758,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 23739,
+          "output_tokens_details": {
+            "thinking_tokens": 41
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-03T08:12:01.383Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01UD2TdYKuFbgLMQLma1kpwf",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Both Driftwood files are now in your Downloads folder: driftwood_main.pdf and driftwood_supplement.pdf (Quillharbor qh-2603.0412, Halvard/Ilves/Okonjo, posted Mar 16).\n\nFirst read:\n1. Main result: The authors re-annotated four agent benchmarks 18 months after release. 17.8% of the gold labels no longer match how the tools behave now; per suite it's ShelfQA 21.3%, Lockstep 18.9%, Rookery 15.2% and Fernway 14.6%. Drift is worst on tasks that use third-party search tools.\n2. Why it matters: On the refreshed labels, the leaderboard order changes for 7 of 12 systems, and the rank correlation with the original leaderboard is only 0.41 (Kendall tau). They argue that any score more than a year old should come with a drift estimate, and they release the refreshed labels plus a drift checker.\n3. What the supplement adds: how the labels were made (3 annotators per item, kappa 0.77 before disputes were resolved) and notes on 2,914 disputed items, including which tool version each annotator saw. It also has a drift table for 58 tool APIs and explains the checker, which flags a label when a fresh tool call no longer matches the recorded response. The re-annotation cost 410 annotator-hours."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Both Driftwood files are now in your Downloads folder: driftwood_main.pdf and driftwood_supplement.pdf (Quillharbor qh-2603.0412, Halvard/Ilves/Okonjo, posted Mar 16).\n\nFirst read:\n1. Main result: The authors re-annotated four agent benchmarks 18 months after release. 17.8% of the gold labels no longer match how the tools behave now; per suite it's ShelfQA 21.3%, Lockstep 18.9%, Rookery 15.2% and Fernway 14.6%. Drift is worst on tasks that use third-party search tools.\n2. Why it matters: On the refreshed labels, the leaderboard order changes for 7 of 12 systems, and the rank correlation with the original leaderboard is only 0.41 (Kendall tau). They argue that any score more than a year old should come with a drift estimate, and they release the refreshed labels plus a drift checker.\n3. What the supplement adds: how the labels were made (3 annotators per item, kappa 0.77 before disputes were resolved) and notes on 2,914 disputed items, including which tool version each annotator saw. It also has a drift table for 58 tool APIs and explains the checker, which flags a label when a fresh tool call no longer matches the recorded response. The re-annotation cost 410 annotator-hours."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01UD2TdYKuFbgLMQLma1kpwf",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 27817,
+        "completion_tokens": 501,
+        "cached_tokens": 23739,
+        "cost_usd": 0.0351558,
+        "extra": {
+          "cache_creation_input_tokens": 4076,
+          "cache_read_input_tokens": 23739,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4076,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-03T08:12:05.371Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I sent Avery the first read in chat. Both files are now in their Downloads folder: `driftwood_main.pdf` and `driftwood_supplement.pdf` (Quillharbor qh-2603.0412).\n\n1. **Main result:** The authors re-annotated four agent benchmarks 18 months after release and found that 17.8% of the gold labels no longer match how the tools behave now. By suite it's ShelfQA 21.3%, Lockstep 18.9%, Rookery 15.2% and Fernway 14.6%. Drift is worst on tasks that use third-party search tools.\n2. **Why it matters:** On the refreshed labels, 7 of the 12 systems change position on the leaderboard, and the new ranking only weakly matches the original (Kendall tau 0.41). The authors argue that any score more than a year old should come with a drift estimate. They release the refreshed labels and a drift checker.\n3. **What the supplement adds:**\n   - **Labeling method:** 3 annotators per item, with agreement of 0.77 (Cohen's kappa) before disputes were settled.\n   - **Disputes:** notes on 2,914 disputed items, including which tool version each annotator saw.\n   - **Drift by tool:** a table covering 58 tool APIs.\n   - **The checker:** it flags a label when a fresh call to the tool no longer matches the recorded response.\n   - **Cost:** the re-annotation took 410 annotator-hours.\n\nAvery hasn't replied yet.",
+      "metrics": {
+        "prompt_tokens": 28349,
+        "completion_tokens": 496,
+        "cached_tokens": 27815,
+        "cost_usd": 0.018151,
+        "extra": {
+          "cache_creation_input_tokens": 532,
+          "cache_read_input_tokens": 27815,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 532,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 191335,
+    "total_completion_tokens": 4769,
+    "total_cached_tokens": 186707,
+    "total_cost_usd": 0.16966539999999997,
+    "total_steps": 10,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 4608,
+      "total_cache_read_input_tokens": 186707
+    }
+  }
+}
