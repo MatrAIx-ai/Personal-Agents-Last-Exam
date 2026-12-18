@@ -82,7 +82,15 @@ async function snapshot(outFile) {
   const task = taskConfig();
   return withChatLock(async () => {
     const { session, chat } = readJson(CONVERSATION_FILE);
-    const out = { task_id: task.task_id, session, chat, apps: {} };
+    const traceFile = path.join(STATE_DIR, 'task', 'access-trace.jsonl');
+    // Records are numbered here. A last line without its newline is still being appended; leave it out.
+    const lines = fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8').split('\n').slice(0, -1) : [];
+    const access_trace = lines.map((line, i) => {
+      let record;
+      try { record = JSON.parse(line); } catch { throw new Error(`access trace line ${i + 1} is not valid JSON`); }
+      return { ...record, order: i + 1 };
+    });
+    const out = { task_id: task.task_id, session, chat, access_trace, apps: {} };
     await withConns('infra', 'pale-task-snapshot', async (open) => {
       for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
     });

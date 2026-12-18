@@ -3,7 +3,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const {Client}=require('../client.cjs');
 const {createRuntime}=require('../core/runtime.cjs');
 const root=path.resolve(__dirname,'../..');
-async function start({app,registry=path.join(root,'apps.registry.json'),run='web-demo',stateDir=path.join(root,'.state'),profile='sandbox',port=0}={}){
+async function start({app,registry=path.join(root,'apps.registry.json'),run='web-demo',stateDir=path.join(root,'.state'),profile='sandbox',port=0,accessSource}={}){
   if(!/^[a-z][a-z0-9-]*$/.test(app||'') || !/^[-a-zA-Z0-9_]{1,80}$/.test(run))throw Error('Invalid App/run');
   if(!['sandbox','scenario'].includes(profile))throw Error('Choose sandbox or scenario');
   registry=path.resolve(registry);stateDir=path.resolve(stateDir);
@@ -19,7 +19,8 @@ async function start({app,registry=path.join(root,'apps.registry.json'),run='web
   try{
     await infra.initialize();
   }finally{await infra.close();}
-  const client=new Client(app,'agent',run,stateDir,'pale-business-web',{registry});
+  // Optional `accessSource` ('web') turns on the run's access trace. It is a trusted launcher option, unlike MCP clientInfo.name.
+  const client=new Client(app,'agent',run,stateDir,'pale-business-web',{registry,accessSource});
   await client.initialize();
   const token=crypto.randomBytes(32).toString('hex'),cookie=crypto.randomBytes(32).toString('hex'),csrf=crypto.randomBytes(32).toString('hex');
   const cookieName='pale_'+crypto.randomBytes(8).toString('hex');
