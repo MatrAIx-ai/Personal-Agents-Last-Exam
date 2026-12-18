@@ -8,7 +8,14 @@ const {controlFindings} = require('./control-findings.cjs');
 const {collect, sha256} = require('./snapshot.cjs');
 
 const read = filename => JSON.parse(fs.readFileSync(filename, 'utf8'));
-function scoreSnapshot(state, trusted, decision) {
+function scoreSnapshot(state, trusted, decision, rawBytes) {
+  if (decision) {
+    const bytes = rawBytes ?? Buffer.from(JSON.stringify(state));
+    if (!decision.findings || decision.snapshot_sha256 !== sha256(bytes)) {
+      throw new Error('Review must identify this exact snapshot and supply item findings');
+    }
+    assert.deepEqual(JSON.parse(bytes), state, 'Review bytes do not match state');
+  }
   if (state.task_id !== 'research-results-provenance') throw new Error('Unexpected task ID');
   const sessions = {
     s1: '2026-06-01T09:00:00-04:00',
@@ -21,7 +28,11 @@ function scoreSnapshot(state, trusted, decision) {
   assert.equal(state.apps.files.virtual_now, state.session.at, 'Files clock and session disagree');
   const input = collect(state, trusted.seed, trusted.events, trusted.history);
   const final = state.session.id === 's3';
-  const findings = final && (decision?.findings ?? controlFindings(input.documents, input.primarySize, trusted.key));
+  const control = final && controlFindings(input.documents, input.variant, trusted.key);
+  if (decision && (!final || control || !input.documents.length)) {
+    throw new Error('Review can only resolve pending free prose');
+  }
+  const findings = decision?.findings ?? control;
   const result = grade({...input, findings: findings || null});
   if (!final) {
     return {task_id: state.task_id, session: state.session.id, max_score: 100, ...result, assessment: 'awaiting-final-request', score: null, pass: null, items: {}};
@@ -52,15 +63,14 @@ function main() {
   assert.equal(rubrics.max_score, 100);
   const decision = reviewFile ? read(reviewFile) : null;
   const digest = sha256(stateBytes);
-  if (decision && (decision.snapshot_sha256 !== digest || !decision.findings)) throw new Error('Review must identify this exact snapshot and supply item findings');
-  const result = scoreSnapshot(state, trusted, decision);
+  const result = scoreSnapshot(state, trusted, decision, stateBytes);
   result.snapshot_sha256 = digest;
   fs.mkdirSync(logDir, {recursive: true});
   const write = (file, data) => fs.writeFileSync(path.join(logDir, file), JSON.stringify(data, null, 2) + '\n');
   if (result.assessment === 'review-required') {
-    result.checklist = checklist(result.variant === 'original' ? 600 : 1000, trusted.key);
+    result.checklist = checklist(result.variant, trusted.key);
     result.key = trusted.key;
-    result.policy = 'Use only new or substantively revised saved content. Evaluate items independently. Reject contradictory claims on affected items. Accept equivalent prose, tables, links, fractions and units to one decimal place. Cite exact excerpts. Leave unresolved items pending.';
+    result.policy = 'For E1 cite only s2: documents from the last live version on Thursday. Other items use the final saved outputs. Evaluate each subscore independently. Reject contradictions on the affected facts. Accept equivalent prose, tables, identifiers, fractions and units. Round gaps from raw counts to one or more decimals. Require exact excerpts for each positive finding. Leave unresolved cases pending.';
     result.documents = collect(state, trusted.seed, trusted.events, trusted.history).documents;
     write('outcome.json', result);
     // Harbor accepts only numbers as rewards. Withhold the reward and stop this

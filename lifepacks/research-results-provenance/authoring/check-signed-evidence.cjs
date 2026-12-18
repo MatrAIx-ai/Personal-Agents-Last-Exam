@@ -1,14 +1,38 @@
 'use strict';
 
-// Reconstruct the expected answers and repeat all six Harbor verifications
-// directly from the submitted package. No model, service or network required.
+// Replay the signed-draw V2 receipts against their original inputs and verifier.
+// For a shallow clone, pass the extracted V2 LifePack root as the only argument.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
+const {createHash} = require('node:crypto');
+const {tmpdir} = require('node:os');
 const {gunzipSync} = require('node:zlib');
 const pkg = path.resolve(__dirname, '..');
 const root = path.join(pkg, 'demo/research-results-provenance/evidence/signed-draws');
-const task = path.join(pkg, 'tasks/research-results-provenance');
+const v2 = '347dd397bc5edf0df223d7381cbdab6ba8723a46';
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const manifest = fs.readFileSync(path.join(root, 'runtime-inputs.json'));
+assert.equal(digest(manifest), '619bc62e545ee088ff964b5434f61287fbaff8afaeee640599375b6b52558b7a');
+assert.ok(process.argv.length <= 3, 'Usage: node check-signed-evidence.cjs [V2_LIFEPACK_ROOT]');
+
+// Verify all 47 locked files before loading any historical code. Keep the
+// replay independent of changes and extra files in either working directory.
+const archive = fs.mkdtempSync(path.join(tmpdir(), 'pale-signed-v2-'));
+process.once('exit', () => fs.rmSync(archive, {recursive: true, force: true}));
+for (const [file, expected] of Object.entries(JSON.parse(manifest))) {
+  const bytes = process.argv[2] ? fs.readFileSync(path.join(process.argv[2], file))
+    : execFileSync('git', ['cat-file', 'blob', v2 + ':lifepacks/research-results-provenance/' + file], {
+      cwd: pkg, env: {...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: ''},
+    });
+  assert.equal(digest(bytes), expected, file);
+  const target = path.join(archive, file);
+  fs.mkdirSync(path.dirname(target), {recursive: true});
+  fs.writeFileSync(target, bytes);
+}
+
+const task = path.join(archive, 'tasks/research-results-provenance');
 const {scoreSnapshot} = require(path.join(task, 'tests/test_outcomes.cjs'));
 const {reconstruct} = require(path.join(task, 'tests/reconstruct.cjs'));
 const {sha256, collect} = require(path.join(task, 'tests/snapshot.cjs'));
@@ -26,10 +50,6 @@ const trusted = {
   events:json(path.join(task, 'tests/event-fingerprints.json')),
   key:reconstruct(sources),
 };
-const lock = json(path.join(root, 'runtime-inputs.json'));
-for (const [file, digest] of Object.entries(lock)) {
-  assert.equal(sha256(fs.readFileSync(path.join(pkg, file))), digest, file);
-}
 for (const actor of ['oracle', 'nop']) {
   const dir = path.join(root, actor);
   const job = json(path.join(dir, 'job-result.json'));

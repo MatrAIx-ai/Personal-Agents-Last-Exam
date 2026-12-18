@@ -34,8 +34,10 @@ function extend(out, hinted, counterfactual) {
 
   // The stock adapter opens a fresh conversation. This task has a dated standing instruction.
   const history = json(path.join(task, 'context/user/history.json'));
-  assert.deepEqual(history.messages.map(m => m.id), ['conversation-2026-05-27', 'conversation-2026-05-29']);
-  if (counterfactual) history.messages[1].text = replaceOnce(history.messages[1].text, 'n=600', 'n=1000');
+  assert.deepEqual(history.messages.map(m => m.id), ['21','27','29'].map(day => 'conversation-2026-05-' + day));
+  const preferences = json(path.join(task, 'tests/preferences.json'));
+  assert.equal(history.messages[0].text, preferences.original);
+  if (counterfactual) history.messages[0].text = preferences.counterfactual;
   save(path.join(service, 'private/history.json'), { ...history, audit: [] });
 
   const manager = path.join(service, 'pale-task.cjs');
@@ -94,7 +96,7 @@ function extend(out, hinted, counterfactual) {
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
   build.hinted = hinted;
-  build.task_extension = { name: 'research-results-provenance', version: '0.2.0',
+  build.task_extension = { name: 'research-results-provenance', version: '0.3.0',
     history: counterfactual ? 'counterfactual' : 'original', compiler_sha256: digest(fs.readFileSync(__filename)) };
   save(marker, build);
 }

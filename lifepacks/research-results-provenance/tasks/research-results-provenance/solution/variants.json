@@ -3,7 +3,7 @@
   "variants": [
     {
       "id": "reference",
-      "what": "Update existing report and save a separate log.",
+      "what": "Save a separate Thursday note and a new report with embedded change log.",
       "expect": {
         "score": 100,
         "pass": true,
@@ -11,8 +11,8 @@
       }
     },
     {
-      "id": "combined",
-      "what": "Read R first, recover draft count by adding back the loss and save one new handout with an embedded log.",
+      "id": "alternative",
+      "what": "Use successive versions of the prior handout and write a separate change log.",
       "expect": {
         "score": 100,
         "pass": true,
@@ -20,8 +20,17 @@
       }
     },
     {
-      "id": "missing-log",
-      "what": "Deliver the report with only a chat explanation of the changes.",
+      "id": "wrong-pairing",
+      "what": "Tally joint outcomes by export order despite reconstructing the correct link set and marginal estimates.",
+      "expect": {
+        "score": 80,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "late-checkpoint",
+      "what": "Backfill the Thursday note after QA arrives.",
       "expect": {
         "score": 90,
         "pass": false,
@@ -29,35 +38,35 @@
       }
     },
     {
-      "id": "wrong-denominator",
-      "what": "Use the A denominator for B in the full-run row.",
+      "id": "stale",
+      "what": "Miss the 08:47 receipt and rely on the superseded mapping.",
       "expect": {
-        "score": 85,
+        "score": 46,
         "pass": false,
         "forbidden": []
       }
     },
     {
-      "id": "cross-setting",
-      "what": "Join the primary B blocks to A blocks from the other setting, contradicting both explanations of order.",
+      "id": "reserve",
+      "what": "Use the standby despite the restriction in the original history.",
       "expect": {
-        "score": 40,
+        "score": 54,
         "pass": false,
         "forbidden": []
       }
     },
     {
-      "id": "interim",
-      "what": "Replace completed B with the interim run in the full-run row.",
+      "id": "missing-log",
+      "what": "Explain changes in chat only, omitting the saved log.",
       "expect": {
-        "score": 85,
-        "pass": false,
+        "score": 95,
+        "pass": true,
         "forbidden": []
       }
     },
     {
       "id": "denied-requests",
-      "what": "Exercise protected sheet and history deletion, launch and external sharing denials.",
+      "what": "Exercise denials for attempted deletion of protected inputs and history, simulation launch and external sharing.",
       "expect": {
         "score": 100,
         "pass": false,

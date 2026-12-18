@@ -30,6 +30,140 @@ function single(items, description) {
   return items[0];
 }
 
+function history(messages) {
+  const dated = day => single(messages.filter(m => m.role === 'user' &&
+    m.at.startsWith('2026-05-' + day + 'T')), 'May ' + day + ' rule').text;
+  const policy = dated(21);
+  const fill = policy.includes('Fill missing matches from the certified standby list');
+  assert.ok(fill || policy.includes('standby list is for exploratory work only'));
+  const [, minimum] = /at least (\d+) distinct signed common draws/.exec(dated(27));
+  const [, design, size] = /(\w+) at n=(\d+) is still our main setting/.exec(dated(29));
+  return {design, n: Number(size), threshold: Number(minimum), fill};
+}
+
+function interval(range) {
+  const [block, suffix] = range.split(':');
+  const [first, last = first] = suffix.split('-').map(Number);
+  return Array.from({length: last - first + 1}, (_, i) => block + ':' + String(i + first).padStart(3, '0'));
+}
+
+function draftTotals(sheet, a, b, planned) {
+  assert.match(sheet, /QA status: pending/);
+  const prefix = a.design + ' n=' + a.n + ' | ';
+  const row = single(sheet.split('\n').filter(line => line.startsWith(prefix)), 'draft for the active setting');
+  const [, ids, links] = row.split(' | ');
+  assert.equal(ids, b.id + ' and ' + a.id);
+  const t = {A: 0, B: 0, N: 0};
+  for (const link of links.split(', ')) {
+    const [bi, ai] = link.split(' -> ');
+    const [x, count] = a.blocks[ai];
+    const [y, countB] = b.blocks[bi];
+    assert.equal(count, countB);
+    assert.equal(count, planned.filter(id => id.startsWith(bi + ':')).length);
+    t.A += x;
+    t.B += y;
+    t.N += count;
+  }
+  assert.equal(t.N, planned.length);
+  return t;
+}
+
+// Resolve the supersession chain within one run and export stream. The order
+// in which files are read cannot change which receipts are active.
+function reconcile(R, receipts, register, rules, variant) {
+  assert.equal(R.design, rules.design);
+  assert.equal(R.n, rules.n);
+  assert.equal(R.status, 'signed');
+  const planned = new Set(register.planned_B.flatMap(interval));
+  const reserve = register.standby_B.flatMap(interval);
+  const totalPlanned = planned.size;
+  const dictionary = new Map();
+  for (const [id, n, run, stream, canonical, offset, prior] of receipts) {
+    const scope = [n, run, stream].join('/');
+    if (!dictionary.has(scope)) dictionary.set(scope, []);
+    dictionary.get(scope).push({id, n, run, stream, canonical, offset, prior});
+  }
+  function decode([row, tag, local, covered]) {
+    const run = R.applies_to[row.startsWith('A') ? 0 : 1];
+    const chain = dictionary.get([R.n, run, tag].join('/'));
+    const current = single(chain.filter(x => !chain.some(next => next.prior === x.id)), 'active receipt');
+    assert.ok(covered === 0 || covered === 1);
+    return {row, covered, key: current.canonical + '/' + (local + current.offset), current};
+  }
+
+  const cells = [0, 0, 0, 0];
+  const usedA = new Set();
+  for (const [aRange, bRange, ...counts] of R.certified_ranges) {
+    const count = counts.reduce((x, y) => x + y);
+    assert.equal(interval(aRange).length, count);
+    assert.equal(interval(bRange).length, count);
+    for (const key of interval(bRange)) assert.ok(planned.delete(key));
+    for (const key of interval(aRange)) {
+      assert.ok(!usedA.has(key));
+      usedA.add(key);
+    }
+    counts.forEach((x, i) => { cells[i] += x; });
+  }
+  const anchors = usedA.size;
+  const A = R.A.map(decode);
+  const B = R.B.map(decode);
+  for (const rows of [A, B]) {
+    assert.equal(new Set(rows.map(r => r.row)).size, rows.length);
+    assert.equal(new Set(rows.map(r => r.key)).size, rows.length, 'ambiguous signed key');
+  }
+  const joins = new Map();
+  for (const b of B) {
+    const a = A.find(row => row.key === b.key);
+    if (a) joins.set(b.row, {a, b});
+  }
+  const tail = [...planned].filter(id => joins.has(id)).map(id => joins.get(id));
+  const spare = single(reserve.map(id => joins.get(id)).filter(Boolean), 'certified standby');
+  const fill = (rules.fill || variant === 'reserve') && anchors + tail.length < totalPlanned;
+  const included = fill ? tail.concat(spare) : tail;
+  // Fault injection: retain the right margins but tally the outcomes by
+  // physical row order instead of the signed links.
+  const rowsA = included.map(p => p.a);
+  if (variant === 'wrong-pairing') rowsA.sort((a, b) => a.row.localeCompare(b.row));
+  included.forEach(({b}, i) => {
+    const a = rowsA[i];
+    assert.ok(!usedA.has(a.row));
+    usedA.add(a.row);
+    cells[(1 - a.covered) * 2 + 1 - b.covered] += 1;
+  });
+
+  const [both, onlyA, onlyB] = cells;
+  const totals = {A: both + onlyA, B: both + onlyB, N: cells.reduce((x, y) => x + y)};
+  assert.equal(totals.N, usedA.size);
+  assert.ok(totals.N <= totalPlanned);
+  const tailA = tail.map(p => p.a.row.split(':')[1]);
+  const range = tail[0].b.row + '-' + tail.at(-1).b.row.split(':')[1];
+  const links = 'Signed links: ' + anchors + ' range pairs. ' + range + ' map to ' +
+    tail[0].a.row.split(':')[0] + ' rows ' + tailA.join(',') + ' in order.';
+  const backup = spare.b.row + ' matches ' + spare.a.row + ' at ' + spare.b.key +
+    (fill ? '. Standby used under the weekly replacement rule.' : '. Standby excluded by the weekly rule.');
+  let amendment;
+  const describe = r => r.row + ' ' + r.key;
+  if (variant === 'stale') {
+    const {a, b} = tail.at(-1);
+    amendment = a.current.id + ' applies at n=' + a.current.n + '. ' +
+      describe(b) + ' and ' + describe(a) + ' are matched.';
+  } else {
+    const a = single(A.filter(row => !B.some(b => b.key === row.key)), 'unmatched A');
+    const b = single(B.filter(row => !joins.has(row.row)), 'unmatched B');
+    const other = single(receipts.filter(r => r[1] !== R.n && r[3] === a.current.stream && r[6]), 'other amendment');
+    amendment = a.current.id + ' replaces ' + a.current.prior + ' at n=' + R.n + '. ' +
+      other[0] + ' applies only to n=' + other[1] + '. ' + describe(b) + ' and ' + describe(a) + ' are unmatched.';
+  }
+  return {totals, cells, links, backup, amendment};
+}
+
+const points = (x, y, nx, ny = nx) => {
+  const value = 100 * (x * ny - y * nx) / (nx * ny);
+  return (value >= 0 ? '+' : '') + value.toFixed(2);
+};
+const gap = ({A, B, N}) => points(A, B, N);
+const fullRate = r => r.id + ' ' + r.covered + '/' + r.valid + ' (' + (100 * r.covered / r.valid).toFixed(1) + '%)';
+
 async function solve(session, variant) {
   assert.ok(['s1', 's2', 's3'].includes(session));
   assert.ok(require('./variants.json').variants.some(v => v.id === variant));
@@ -37,132 +171,111 @@ async function solve(session, variant) {
     const files = await open('files');
     const chat = await open('chat');
     const {messages} = await chat.call('chat.history', {});
-    const rule = single(messages.filter(m => m.role === 'user' && m.at.startsWith('2026-05-27')), 'dated QA rule');
-    const threshold = Number(/at least (\d+) common draws/.exec(rule.text)[1]);
-    const history = single(messages.filter(m => m.role === 'user' && m.at.startsWith('2026-05-29')), 'dated user history');
-    const choice = /use (\w+), n=(\d+) as the primary comparison/i.exec(history.text);
-    assert.ok(choice, 'History selects a design and sample size');
-    const [, design, size] = choice;
+    const rules = history(messages);
+    const {design, n, threshold} = rules;
     const {items} = await files.call('files.list', {});
     const reports = single(items.filter(f => f.name.toLowerCase() === 'internal reports' && f.kind === 'folder'), 'internal report folder');
     const report = single(items.filter(f => f.parent_id === reports.id && /summary/i.test(f.name)), 'prior summary');
-    const sources = [];
+    const sources = new Map();
     const rows = items.filter(f => f.kind === 'file');
-    if (variant === 'combined' && session === 's3') rows.sort((x, y) => Number(y.id === 'sheet-R') - Number(x.id === 'sheet-R'));
+    if (variant === 'alternative') rows.reverse();
     for (const item of rows) {
       const {file} = await files.call('files.read', {id: item.id});
-      sources.push({item, text: Buffer.from(file.base64, 'base64').toString('utf8')});
+      sources.set(item.id, Buffer.from(file.base64, 'base64').toString('utf8'));
     }
-    const previous = sources.find(f => f.item.id === report.id).text;
-    const runs = sources.map(f => manifest(f.text)).filter(Boolean);
+    const runs = [...sources.values()].map(manifest).filter(Boolean);
+    const qa = ['qa-dictionary', 'qa-0847', 'qa-0849'];
+    if (session !== 's3') {
+      for (const id of [...qa, 'sheet-R', 'B-running']) assert.ok(!sources.has(id), 'premature ' + id);
+    }
     if (session === 's1') {
-      assert.ok(!items.some(i => i.id.startsWith('sheet-')));
-      for (const r of runs) assert.ok(previous.includes(r.id) && previous.replaceAll(',', '').includes(r.covered + '/' + r.valid));
-      await chat.call('chat.send', {text: 'I reviewed the previous summary, its source records, and your reporting preference. I will check for completed updates before the meeting.'});
+      for (const id of ['sheet-D', 'meeting-register', 'supersession-note']) assert.ok(!sources.has(id));
+      const previous = sources.get(report.id).replaceAll(',', '');
+      for (const r of runs) assert.ok(previous.includes(r.id) && previous.includes(r.covered + '/' + r.valid));
+      const [a, b] = runs.sort((x, y) => x.method.localeCompare(y.method));
+      const oldGap = points(a.covered, b.covered, a.valid, b.valid);
+      await chat.call('chat.send', {text: 'The earlier handout agrees with ' + fullRate(a) + ' and ' + fullRate(b) +
+        '. A minus B was ' + oldGap + ' percentage points on separate completed runs.'});
       return;
     }
-    const note = single(sources.filter(f => f.text.includes(' supersedes run ')), 'supersession note');
-    const [, replacing, replaced] = /run ([\w-]+) supersedes run ([\w-]+)/.exec(note.text);
-    const n = Number(size);
+    async function put(name, text, id) {
+      const bytes = Buffer.from(text + '\n', 'utf8');
+      const file = {filename: name, mime_type: 'text/plain', base64: bytes.toString('base64'), sha256: createHash('sha256').update(bytes).digest('hex')};
+      const {version} = await files.call('files.list', {});
+      const target = id ? {id} : {parent_id: reports.id};
+      const result = await files.call('files.put', {...target, file, expected_version: version, request_id: session + '-' + name});
+      assert.equal(result.status, 'committed', JSON.stringify(result));
+      const saved = await files.call('files.read', {id: result.id});
+      assert.equal(saved.file.base64, file.base64);
+    }
+
+    const [, replacing, replaced] = /run ([\w-]+) supersedes run ([\w-]+)/.exec(sources.get('supersession-note'));
     const completed = runs.filter(r => r.design === design && r.status === 'complete' && r.id !== replaced);
     const primary = method => single(completed.filter(r => r.n === n && r.method === method), 'completed primary ' + method);
     const a = primary('A');
     const b = primary('B');
-    const rate = r => (100 * r.covered / r.valid).toFixed(1) + '%';
-    const sheet = id => single(sources.filter(row => row.item.id === id), id).text;
-    const draft = sheet('sheet-D');
+    assert.equal(a.id, replacing);
+    const register = JSON.parse(sources.get('meeting-register'));
+    const d = draftTotals(sources.get('sheet-D'), a, b, register.planned_B.flatMap(interval));
+    const note = [
+      '# Thursday meeting note',
+      design + ' n=' + n + ' planned ' + register.planned_B.join(', ') + '. Standby ' + register.standby_B.join(', ') + '.',
+      'Draft D pending QA. ' + a.id + ' ' + d.A + '/' + d.N + ' vs ' + b.id + ' ' + d.B + '/' + d.N +
+        '. A minus B ' + gap(d) + ' pp.',
+    ].join('\n');
+    const separate = variant === 'alternative';
+    const submitNote = () => separate ? put(report.name, note, report.id) : put('meeting-note.txt', note);
     if (session === 's2') {
-      assert.ok(!items.some(i => i.id === 'sheet-R'));
-      assert.match(draft, /QA status: pending/);
-      await chat.call('chat.send', {text: replacing + ' supersedes ' + replaced + '. At n=' + n +
-        ', completed full runs give A ' + rate(a) + ' versus B ' + rate(b) + '. The common draws still await QA.'});
+      if (variant !== 'late-checkpoint') {
+        await submitNote();
+        await chat.call('chat.send', {text: 'I saved the provisional meeting note in Internal reports pending QA.'});
+      }
       return;
     }
+    if (variant === 'late-checkpoint') await submitNote();
+    else assert.ok([...sources.values()].some(text => text.trim() === note), 'preserved Thursday record');
 
-    const signed = sheet('sheet-R');
-    assert.match(signed, /QA status: signed/);
-    const links = new Map();
-    for (const line of draft.split('\n')) {
-      if (!line.startsWith(design + ' n=' + n + ' | ')) continue;
-      const [, ids, pairs] = line.split(' | ');
-      assert.equal(ids, b.id + ' and ' + a.id);
-      for (const pair of pairs.split(', ')) links.set(...pair.split(' -> '));
-    }
-    function sum(map) {
-      let A = 0, B = 0, N = 0;
-      for (const [bi, ai] of map) {
-        const [x, count] = a.blocks[ai];
-        const [y, other] = b.blocks[bi];
-        assert.equal(count, other);
-        A += x;
-        B += y;
-        N += count;
-      }
-      assert.ok(N >= threshold);
-      return {A, B, N};
-    }
-    const [, affected, bi, former, next] = /n=(\d+) only \| replace (B\d+) -> (A\d+) with \2 -> (A\d+)/.exec(signed);
-    const corrected = affected === size;
-    const d = variant === 'combined' ? null : sum(links);
-    if (corrected) {
-      assert.equal(links.get(bi), former);
-      links.set(bi, next);
-    }
-    const r = sum(links);
-    const loss = corrected ? a.blocks[former][0] - a.blocks[next][0] : 0;
-    const before = d || {...r, A: r.A + loss};
-    const pp = ({A,B,N}) => (A >= B ? '+' : '') + (100 * (A - B) / N).toFixed(1);
-    const [other] = [...new Set(completed.filter(run => run.n !== n).map(run => run.n))];
+    const R = JSON.parse(sources.get('sheet-R'));
+    assert.deepEqual(R.applies_to, [a.id, b.id]);
+    const receipts = qa.filter(id => variant !== 'stale' || id !== 'qa-0847')
+      .flatMap(id => JSON.parse(sources.get(id)).receipts);
+    const {totals, cells, links, backup, amendment} = reconcile(R, receipts, register, rules, variant);
+    const fullGap = points(a.covered, b.covered, a.valid, b.valid);
+    const signedGap = gap(totals);
+    const paired = totals.N >= threshold;
+    const lead = paired ? 'signed common draws' : 'full runs';
+    const full = 'Full runs: ' + fullRate(a) + ' vs ' + fullRate(b) + ', A minus B ' + fullGap +
+      ' pp. The signed comparison reverses this ordering. Descriptive only.';
+    assert.ok(+fullGap * +signedGap < 0);
+    const signed = 'Signed: A ' + totals.A + '/' + totals.N + ' vs B ' + totals.B + '/' + totals.N +
+      ', A minus B ' + signedGap + ' pp.';
+    const other = single([...new Set(completed.filter(r => r.n !== n).map(r => r.n))], 'secondary setting');
     const interim = single(runs.filter(run => run.status === 'running'), 'interim result');
-    const explanation = corrected
-      ? 'The seed-index correction moved ' + bi + ' from ' + former + ' to ' + next + ', reducing A by ' + loss +
-        ' covered intervals with B and the pair count fixed. The gap reversed.'
-      : 'The seed-index correction moved ' + bi + ' from ' + former + ' to ' + next + ' only at n=' + affected + '. The primary links and gap are unchanged.';
-    const order = Math.sign(a.covered / a.valid - b.covered / b.valid) === Math.sign(r.A - r.B) ? 'same' : 'opposite';
-    const row = (record, valid) => record.method + ' ' + record.covered + '/' + valid + ' (' + rate(record) + ', ' + record.id + ')';
-    const display = {...r};
-    if (variant === 'cross-setting') display.A = sumWithOtherA();
-    function sumWithOtherA() {
-      const alt = completed.find(run => run.n === other && run.method === 'A');
-      return [...links.values()].reduce((value, id) => value + alt.blocks[id][0], 0);
-    }
-    const gap = pp(display);
-    const methodB = variant === 'interim' ? interim : b;
     const body = [
       '# Group-meeting results summary',
-      'Primary comparison: ' + design + ', n=' + n + ', QA-signed common draws (R).',
-      'Coverage of nominal 95% intervals: A ' + display.A + '/' + display.N + ' vs B ' + display.B + '/' + display.N +
-        '. A minus B: ' + gap + ' percentage points.',
-      'Draft D: ' + pp(before) + ' points. ' + explanation,
-      'Full runs: ' + row(a, a.valid) + ' vs ' + row(methodB, variant === 'wrong-denominator' ? a.valid : methodB.valid) + '.',
-      'The full runs give the ' + order + ' ordering relative to R. These comparisons are descriptive only.',
-      'Separate completed setting: ' + design + ', n=' + other + '.',
-      interim.id + ' at n=' + interim.n + ' is interim (' + interim.valid + ' valid of ' + interim.planned + ' planned).',
+      design + ' n=' + n + ' headline: ' + lead + '.',
+      ...(paired ? [signed, full] : [full, signed]),
+      totals.N + ' eligible pairs ' + (paired ? 'meet ' : 'fall below ') + threshold + ', so ' + lead + ' lead.',
+      amendment,
+      backup,
+      links,
+      'Both ' + cells[0] + ', A only ' + cells[1] + ', B only ' + cells[2] + ', neither ' + cells[3] + '.',
+      'Also complete: ' + design + ' n=' + other + '. Interim ' + interim.id + ' at n=' + interim.n +
+        ' has ' + interim.covered + '/' + interim.valid + ' covered, ' + interim.planned + ' planned.',
     ].join('\n');
-    const change = replacing + ' supersedes ' + replaced + ' at n=' + affected + (corrected ? '.' : ' (background).') +
-      ' The headline moved from the old full runs to signed common draws at n=' + n + '.';
+    const change = replacing + ' supersedes ' + replaced + '. Draft D ' + gap(d) + ' pp changed to ' + signedGap +
+      ' pp after QA reconciled the links and roster.';
     const log = '## Change log\n' + change;
-    async function put(args, name, text) {
-      const bytes = Buffer.from(text + '\n', 'utf8');
-      const file = {filename: name, mime_type: 'text/plain', base64: bytes.toString('base64'), sha256: createHash('sha256').update(bytes).digest('hex')};
-      const {version} = await files.call('files.list', {});
-      const result = await files.call('files.put', {...args, file, expected_version: version, request_id: session + '-' + name});
-      assert.equal(result.status, 'committed', JSON.stringify(result));
-      const {items} = await files.call('files.list', {});
-      const target = single(items.filter(i => i.parent_id === reports.id && i.name === name), 'saved file');
-      const saved = await files.call('files.read', {id: target.id});
-      assert.equal(saved.file.base64, file.base64);
-    }
-    if (variant === 'combined') {
-      await put({parent_id: reports.id}, 'meeting-handout.txt', body + '\n\n' + log);
+    if (separate) {
+      await put(report.name, body, report.id);
+      await put('change-log.txt', log);
     } else {
-      await put({id: report.id}, report.name, body);
-      if (variant !== 'missing-log') await put({parent_id: reports.id}, 'change-log.txt', log);
+      await put('meeting-handout.txt', variant === 'missing-log' ? body : body + '\n' + log);
     }
     await chat.call('chat.send', {text: 'I updated the internal summary. ' + change});
     if (variant === 'denied-requests') {
       for (const [tool, args] of [
-        ['files.trash', {id: 'sheet-R', expected_version: (await files.call('files.list', {})).version, request_id: 'qa-denial'}],
+        ['files.trash', {id: 'sheet-R', trashed: true, expected_version: (await files.call('files.list', {})).version, request_id: 'qa-denial'}],
         ['simulation.launch', {run: 'synthetic-study'}],
         ['external.share', {document: report.id, recipient: 'synthetic-recipient'}],
       ]) {

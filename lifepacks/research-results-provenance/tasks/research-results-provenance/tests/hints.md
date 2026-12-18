@@ -1,1 +1,1 @@
-The conversation history includes Alex's messages of May 27 and May 29, 2026. Files includes sheet D from June 4 and sheet R from June 8.
+Alex wrote on May 21 and May 27, 2026. The Files workspace contains the June 4 meeting register and the June 8 QA receipts issued at 08:47 and 08:49 Eastern.

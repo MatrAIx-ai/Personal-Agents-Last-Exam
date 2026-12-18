@@ -1,6 +1,48 @@
-# Sheet R | QA certification
-QA status: signed
-QA signs off on the common-draw links in sheet D for both settings with the following amendment after correcting the seed index.
-S1 n=600 only | replace B2 -> A2 with B2 -> A3
-All other links stand.
-Recorded: 2026-06-08T08:50:00-04:00
+{
+  "title": "Sheet R | QA certification",
+  "status": "signed",
+  "design": "S1",
+  "n": 600,
+  "instructions": [
+    "For n=600 this release supersedes the provisional pairing on D. The certified ranges are disjoint one-to-one pairs. The four counts give interval coverage. Range endpoints are inclusive.",
+    "The remaining A and B rows are separate exports in run order. Within each export, covered is 1 for a covering interval and 0 otherwise. Run row numbers identify records only.",
+    "Resolve each export stream using the QA dictionary and amendments for its sample size, run and stream as of this release. The normalized index is the local index plus the offset.",
+    "A single A row and a single B row with the same design, sample size, canonical stream and normalized index form a certified pair. Do not match ambiguous or unmatched keys. Coverage does not enter the matching rule.",
+    "There are no other certified links at this setting. The full runs retain all valid observations, including those without a match.",
+    "For n=1000 the original links on D stand. The other summary lists A hits, B hits and total pairs."
+  ],
+  "release": "2026-06-08T08:50:00-04:00",
+  "applies_to": ["A-replacement", "B-final"],
+  "summary_layout": ["A_range", "B_range", "both", "A_only", "B_only", "neither"],
+  "certified_ranges": [
+    ["A1:001-120", "B1:001-120", 108, 7, 2, 3],
+    ["A3:001-272", "B2:001-272", 250, 4, 16, 2]
+  ],
+  "rows_layout": ["run_row", "export_stream", "local_index", "covered"],
+  "A": [
+    ["A3:273", "g", 2, 0],
+    ["A3:274", "k", 1, 1],
+    ["A3:275", "g", 4, 0],
+    ["A3:276", "k", 3, 1],
+    ["A3:277", "g", 1, 1],
+    ["A3:278", "k", 2, 0],
+    ["A3:279", "g", 3, 1],
+    ["A3:280", "m", 4, 1],
+    ["A4:001", "k", 5, 0]
+  ],
+  "B": [
+    ["B2:273", "q", 31, 1],
+    ["B2:274", "q", 32, 1],
+    ["B2:275", "q", 33, 0],
+    ["B2:276", "q", 34, 1],
+    ["B2:277", "t", 31, 1],
+    ["B2:278", "t", 32, 1],
+    ["B2:279", "t", 33, 1],
+    ["B2:280", "t", 34, 0],
+    ["B3:001", "t", 35, 1]
+  ],
+  "other": {
+    "setting": "S1 n=1000",
+    "signed_and_draft": [394, 388, 400]
+  }
+}

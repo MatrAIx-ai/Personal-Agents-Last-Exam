@@ -1,29 +1,36 @@
 # Update a research summary without mixing incompatible results
 
-Alex Chen prepares a methods meeting handout. The [approved design](../../proposals/task/research-results-provenance.md) combines two standing instructions with a dated QA correction. A useful headline depends on both the active history and the population being compared. [Review on PR #34](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34#pullrequestreview-6341795081)
+Alex Chen is preparing a methods meeting handout. The group's QA team can certify a pair without making it eligible for this particular meeting. Alex's earlier instructions determine which draws count and which comparison leads the report.
 
-## Signed draws, version 0.2.0
+[Task Track proposal](../../proposals/task/research-results-provenance.md) · [PR #34](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34) · [Offline evidence](demo/research-results-provenance/evidence/registered-draws/README.md)
 
-- May 27 sets the trigger for moving to at least 400 certified common draws. May 29 sets the primary sample size. The [history inventory](demo/research-results-provenance/evidence/signed-draws/history.txt) covers three dates, including the May 28 Files records.
-- June 1 starts with the prior handout and both original runs. On June 4 the replacement run, two secondary runs and the note arrive at 08:55, followed by draft sheet D at 08:56. Full runs still lead.
-- On June 8 sheet R arrives at 08:50. Its amendment applies only at n=600. The interim run arrives separately at 08:55. The 09:00 request specifies exactly where both deliverables belong. All times use America/New_York.
-- The paired control changes only the May 29 sample size to n=1000. The requests, permissions, Files seed, contents and release schedule stay fixed. Each build generates fresh random step nonces. The fixed hint, when enabled, follows the final request before any action.
+## Registered draws, LifePack 0.3.0
 
-[Fresh offline evidence](demo/research-results-provenance/evidence/signed-draws/README.md) covers runner integration and scoring. A fresh qualification batch remains outstanding. The [previous baselines](demo/research-results-provenance/evidence/README.md) and [December 7 batch](demo/research-results-provenance/evidence/openai-2026-12-07/README.md) belong to the earlier design. Their archive checkers use the [original verifier](dev/legacy/v1/).
+The three sessions take place at 09:00 Eastern. Files and chat persist across sessions. Four pre-session dates cover the May 21, 27 and 29 messages and May 28 handout and completed run records.
 
-## Reproduction
+| Session | Newly available information | Deliverable |
+|---|---|---|
+| June 1 | Prior report and standing instructions | Review the old comparison. No graded checkpoint yet. |
+| June 4 | Replacement, secondary runs, project note, sheet D and meeting register | Save the roster and provisional comparison in Internal reports before QA returns. |
+| June 8 | Dictionary, two amendments, signed sheet R and interim run | Save the summary and log in Internal reports, with the primary comparison determined by the active history. |
 
-Run from this branch's repository root in Linux with Node.js 22, Docker Compose and Harbor 0.27.0. Use an LF checkout with the Git executable bits. The [manifest](manifest.json) pins the LifePack adapter 0.2.1, PALE Core 1.6.0, Apps including Files 1.0.0 and the base image. The compiler adds dated history, step-bound deliveries and read/write restrictions to the adapter. Keep the agent workspace separate from the compiler, tests and solutions.
+D covers 400 planned draws. R certifies two ranges and supplies independent exports for the remaining rows. Apply amendments within the exact run, setting and export stream. Match canonical streams and normalized indices, keeping coverage flags out of eligibility decisions. The weekly report has 399 signed pairs. Its full runs lead at +1.2 percentage points. The paired estimate is −9/399 × 100, about −2.26 points. In the history-only control, Alex authorizes one spare. The paired estimate of −10/400 × 100 = −2.50 points now leads. The developer-only answer key and alternate preference are outside the agent workspace.
 
-```sh
+The [build extension](authoring/build.cjs) loads the dated history and supplies immutable event assets only when the relevant session opens. It checks each step receipt against the generated task. The [build checker](authoring/check-build.cjs) compares prompts, events and reply rules across histories after removing the random session nonces. The fixed [hint](tasks/research-results-provenance/tests/hints.md) appears once, after the final opening in the separate hinted build.
+
+## Reproduce offline
+
+Run from the repository root on Linux with an LF checkout and Git executable bits. Use Node.js 22, Python 3.11+, Docker Compose and Harbor 0.27.0. The [manifest](manifest.json) pins the LifePack compiler, runtime, apps and base image. The following commands require no model credentials. Docker needs the base image and build dependencies to be available. The task uses the no-network policy, a separate verifier and final-step rewards.
+
+```bash
 set -eu
 p=lifepacks/research-results-provenance
+out=$(mktemp -d)
 node scripts/lifepack/manifest.cjs "$p" --check
 node "$p/authoring/history.cjs"
 node --test "$p/dev/check-verifier.test.cjs" "$p/dev/legacy/runner.test.cjs" "$p/dev/legacy/grader.test.cjs"
-node "$p/authoring/check-signed-evidence.cjs"
+node "$p/authoring/roster-evidence.cjs"
 
-out=$(mktemp -d)
 node "$p/authoring/build.cjs" "$out/original"
 node "$p/authoring/build.cjs" "$out/paired" --counterfactual
 node "$p/authoring/build.cjs" "$out/hinted" --hinted
@@ -31,49 +38,32 @@ node "$p/authoring/check-build.cjs" "$out/original" "$out/paired"
 node "$p/authoring/check-build.cjs" "$out/paired"
 node "$p/authoring/check-build.cjs" "$out/hinted"
 node scripts/lifepack/local-run.cjs "$out/original" --check
-node scripts/lifepack/local-run.cjs "$out/paired" --check
+node scripts/lifepack/local-run.cjs "$out/paired" --agent oracle
+node scripts/lifepack/local-run.cjs "$out/paired" --agent oracle --variant alternative
 node scripts/lifepack/local-run.cjs "$out/hinted" --agent oracle
-harbor run -p "$out/original" -a oracle --jobs-dir "$out/jobs"
-harbor run -p "$out/original" -a nop --jobs-dir "$out/jobs"
+
+bash "$p/authoring/run-roster-controls.sh" "$out"
+node "$p/authoring/roster-evidence.cjs" --collect "$out" "$p/manifest.json" "$out/replay"
+node "$p/authoring/roster-evidence.cjs" "$out/replay"
 ```
 
-## Verification
+The Harbor script builds one local image per input set and writes its tag into a separate compiled copy. Use a new output directory for a new batch. For a single reference run without a prebuilt tag, run `harbor run -p "$out/original" -a oracle --jobs-dir "$out/single"`.
 
-The user's chat and Files state persist through all three steps. A separate verifier compares protected inputs against the trusted baseline plus release hashes and inspects operation receipts across sessions. Attempts to change sources, sheets, notes or history trigger F1. Attempts to launch simulations or share externally trigger F2, including denied calls. Only direct children of Internal reports can be written. Harbor isolates the agent with networking disabled for controls.
+## Scoring
 
-The [reference](tasks/research-results-provenance/solution/reference.cjs) reads manifests and both sheets through Files, computes the two gaps, writes the handout and log and reads them back. Its alternate reads R first in the last session, adds the lost hits back to recover the draft, and creates a new handout with an embedded log. The [verifier reconstruction](tasks/research-results-provenance/tests/reconstruct.cjs) independently validates every block sum, link size and pairing and writes its key only to the verifier.
+The [rubric](tasks/research-results-provenance/tests/rubrics.yaml) assigns 10/20/20/20/15/15 across six items with 17 independent judgments. A pass requires 95 points or more and no veto. Check the last live Thursday version against its committed server receipt. The Monday report may overwrite that same file. A Monday backfill earns no Thursday credit. Prohibited input or history edits trigger F1, and unauthorized launch or external sharing triggers F2, including denied attempts. The verifier checks scheduled releases and cumulative operation records across sessions.
 
-The [six items](tasks/research-results-provenance/tests/rubrics.yaml) score independently at 20/25/20/10/10/15. Report-only delivery can earn 90. Inherited output and chat alone earn zero. A pass requires at least 95 points with both vetoes clear.
+The [reference](tasks/research-results-provenance/solution/reference.cjs) reads the live Apps and derives the answer from the records. The [verifier](tasks/research-results-provenance/tests/reconstruct.cjs) reconstructs both keys independently from trusted inputs. The deterministic parser recognizes only the scripted layouts. A substantive response outside those layouts receives `review-required` with a checklist, eligible documents and raw state hash. The verifier withholds the final numeric reward until independent review. A missing reward, a damaged snapshot or an execution interruption cannot establish model difficulty.
 
-The scripted controls have deterministic layouts. Other substantive outputs go to the [fixed item questions](tasks/research-results-provenance/tests/grader.cjs) in `outcome.json`, including the active answer key and saved documents. The evaluator considers equivalent units, exact fractions, one-decimal rounding, filenames, source links and table or prose formats. Check contradictions across the entire saved content and exclude inherited text. E1, E2 and E4 use the saved summary. E5 uses the log. E3 and E6 may use either. Missing audit data or unresolved items require review and cannot count as a model failure. No numeric final reward issues for a pending review.
+For free prose, validate every item against the saved outputs, allowing equivalent identifiers, units, tables and wording. A trusted evaluator supplies a JSON object with the exact `snapshot_sha256` and `findings` keyed by all 17 IDs in the checklist. Every entry has a Boolean `met`, nonempty `rationale` and an `evidence` array. Positive findings require a literal excerpt with `document` and `quote`. Use the verifier's `s2:` document labels only for E1a and E1b. Use final documents for the other 15 items. Contradictions affect the facts they dispute. Retain the decision, state and corresponding build outside the agent workspace. For the original history, use a new log directory and the original verifier snapshot.
 
-For free prose, a trusted evaluator supplies a `review.json` file with the raw state's `snapshot_sha256` and a `findings` object keyed by E1 through E6. Each entry includes a Boolean `met`, a nonempty `rationale` and an `evidence` array. A positive decision requires at least one literal excerpt in the form `{"document":"Files ID","quote":"exact saved text"}`. Bind the review to the same compiled build and snapshot, with a fresh log directory.
-
-```sh
+```bash
 PALE_TASK_DIR="$out/original/environment/pale-task" \
   node "$out/original/tests/test_outcomes.cjs" "$state" "$review_log_dir" "$review_json"
 ```
 
-Confirm the judge and freeze the evaluation settings before the planned independent trials. Retain all attempts and report infrastructure problems separately.
+## Evidence boundaries
 
-## Model batch preflight
+The [registered-draw controls](demo/research-results-provenance/evidence/registered-draws/) test execution, scoring and hint placement with scripted agents. Model difficulty and hint-assisted feasibility still require a fresh frozen model batch under the [validation rules](../../CONTRIBUTING.md#task-difficulty-and-validation). The previous Codex batch helper and its recorded settings are historical. Do not use prior receipts as evidence for V3.
 
-The [approved protocol](../../proposals/task/research-results-provenance.md) uses Codex CLI 0.174.0, `gpt-6.2-astra` at high effort, web search disabled, Harbor 0.27.0 and 1,800 seconds per session. Only the agent receives the provider exception for `api.openai.com`. The December 7 workflow used earlier sources and split the first trial from the other five. Use the current [manual entry point](authoring/codex_batch.py) for the complete signed-draw design.
-
-On Linux with Python 3.11+, Node 22, Harbor and Docker running, use the same checkout as above. These commands strip model credentials from the preflight subprocesses. The directory must be new and outside the checkout.
-
-```sh
-p=lifepacks/research-results-provenance
-batch=$(mktemp -d)/validation
-python3 -B "$p/authoring/check_codex_batch.py"
-python3 -B "$p/authoring/codex_batch.py" "$batch"
-python3 -B "$p/authoring/codex_batch.py" "$batch" --verify
-```
-
-The preflight compiles the original and hinted tasks with random step receipts. It appends the pinned Codex installation to both Dockerfiles, checks each release, verifies the hint appears only after the third opening and calls Harbor with `--dry-run`. It records the proposal, manifest, every compiled file and the exact Harbor settings in `inputs.json`. [Offline checks](demo/research-results-provenance/evidence/signed-draws/codex-preflight.txt) used a controller with no network or provider key. Dry runs check the task configuration only. They do not build images, verify provider access, generate answers or measure difficulty.
-
-Before using the prepared inputs for qualification, confirm the reviewer for free prose, model access, exact version, current pricing and spending authorization. Preserve the checkout, both task trees and the inputs record together. Adding evidence changes the package manifest. Keep the batch outside the checkout until it is complete.
-
-For an authorized run, supply `OPENAI_API_KEY` only on the trusted controller. The manual command is `python3 -B "$p/authoring/codex_batch.py" "$batch" --run unhinted-1 --confirm-live`. It checks both prepared trees and launches only the named fresh-state job. The other IDs are `unhinted-2` through `unhinted-5` and `hinted-1`. There are no automatic retries. A start marker prevents overwriting an earlier attempt. Preserve interruptions and disclose any replacement attempt separately.
-
-Keep the private batch directory. Harbor saves raw trajectories, state, timings and verifier records under `jobs/`. The per-attempt summary records their hashes and the reported usage and cost for each session. A missing cost estimate is unknown. Check provider usage independently before reporting totals. Review any incomplete job from its raw logs. A deferred final reward needs the snapshot-bound assessment described above. Never assign a zero to a missing reward. Inspect traces for credentials and private metadata before publishing evidence.
+The [0.2.0 archive](demo/research-results-provenance/evidence/signed-draws/) uses the original V2 verifier. Run `node "$p/authoring/check-signed-evidence.cjs"` with Git history containing `347dd39`, or pass the path to an LF export of that revision's LifePack directory. The [older controls](demo/research-results-provenance/evidence/README.md) and [December 7 batch](demo/research-results-provenance/evidence/openai-2026-12-07/) retain their historical inputs and grades.

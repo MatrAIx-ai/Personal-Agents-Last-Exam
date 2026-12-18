@@ -11,11 +11,16 @@ const read = p => fs.readFileSync(path.join(dir, p), 'utf8');
 const source = p => fs.readFileSync(path.join(task, p), 'utf8');
 const build = JSON.parse(read('lifepack-build.json'));
 const prior = JSON.parse(source('context/user/history.json')).messages;
-assert.equal(prior.length, 2);
-if (build.task_extension.history === 'counterfactual') prior[1].text = prior[1].text.replace('n=600', 'n=1000');
+const preferences = JSON.parse(source('tests/preferences.json'));
+assert.equal(build.task_extension.version, '0.3.0');
+assert.deepEqual(prior.map(m=>m.id), ['21','27','29'].map(day=>'conversation-2026-05-'+day));
+assert.equal(prior[0].text, preferences.original);
+assert.notEqual(preferences.original, preferences.counterfactual);
+if (build.task_extension.history === 'counterfactual') prior[0].text = preferences.counterfactual;
 const history = JSON.parse(read('environment/pale-task/private/history.json')).messages;
 assert.deepEqual(history, prior);
-assert.match(history[0].text, /at least 400 common draws/);
+assert.match(history[1].text, /at least 400 distinct signed common draws/);
+assert.match(history[2].text, /n=600/);
 const seed = JSON.parse(read('environment/pale-task/private/seed/files.json'));
 assert.deepEqual(Object.keys(seed.bundle.blobs).sort(), ['A-old-text','B-final-text','group-meeting-summary-text']);
 for (const [id, blob] of Object.entries(seed.bundle.blobs)) {
@@ -24,8 +29,8 @@ for (const [id, blob] of Object.entries(seed.bundle.blobs)) {
 }
 const schedule = [
   ['2026-06-01', []],
-  ['2026-06-04', ['A-replacement', 'A-other', 'B-other', 'supersession-note', 'sheet-D']],
-  ['2026-06-08', ['sheet-R', 'B-running']],
+  ['2026-06-04', ['A-replacement', 'A-other', 'B-other', 'supersession-note', 'sheet-D', 'meeting-register']],
+  ['2026-06-08', ['qa-dictionary', 'qa-0847', 'qa-0849', 'sheet-R', 'B-running']],
 ];
 const messages = JSON.parse(source('context/user/script.json')).messages;
 const hint = source('tests/hints.md').trim();
@@ -43,7 +48,8 @@ for (const [i, step] of build.steps.entries()) {
   assert.deepEqual(data.events.map(d => d.event.payload.id), due);
   for (const entry of data.events) {
     const id = entry.event.payload.id;
-    const time = id === 'sheet-D' ? '08:56' : id === 'sheet-R' ? '08:50' : '08:55';
+    const time = ({'sheet-D':'08:56', 'meeting-register':'08:56', 'qa-dictionary':'08:40',
+      'qa-0847':'08:47', 'qa-0849':'08:49', 'sheet-R':'08:50'})[id] || '08:55';
     assert.equal(entry.event.at, date + 'T' + time + ':00-04:00');
     assert.equal(entry.content, source('context/events/assets/' + id + '.txt'));
   }
@@ -55,11 +61,17 @@ for (const [i, step] of build.steps.entries()) {
   if (showHint) assert.ok(instruction.indexOf(hint) > instruction.indexOf(request));
 }
 const key = JSON.parse(read('tests/key.json'));
-assert.deepEqual(key[600].draft, {a:386, b:382, total:400, gap:1});
-assert.deepEqual(key[600].signed, {a:374, b:382, total:400, gap:-2});
-assert.deepEqual(key[1000].draft, {a:394, b:388, total:400, gap:1.5});
-assert.deepEqual(key[1000].signed, key[1000].draft);
-console.log('Matched both chats, initial report, dated block releases, requests, receipts, hint placement and independent keys (' +
+assert.deepEqual(key.original.draft, {a:386, b:382, total:400, gap:1});
+assert.deepEqual(key.original.signed, {a:373, b:382, total:399, gap:-900/399});
+assert.deepEqual(key.counterfactual.signed, {a:373, b:383, total:400, gap:-2.5});
+assert.deepEqual(key.original.cells, [361,12,21,5]);
+assert.deepEqual(key.counterfactual.cells, [361,12,22,5]);
+assert.deepEqual(key.original.other.draft, {a:394, b:388, total:400, gap:1.5});
+assert.equal(key.original.lead, 'full');
+assert.equal(key.counterfactual.lead, 'common');
+assert.ok(!fs.existsSync(path.join(dir, 'environment/pale-task/private/key.json')));
+assert.ok(!fs.existsSync(path.join(dir, 'tests/hints.md')));
+console.log('Matched three chats, initial report, timed records, requests, receipts, hint placement and both keys (' +
   build.task_extension.history + ', ' + (build.hinted ? 'hinted' : 'unhinted') + ').');
 
 if (process.argv[3]) {
@@ -68,7 +80,12 @@ if (process.argv[3]) {
   const seedPath = 'environment/pale-task/private/seed/files.json';
   assert.equal(read(seedPath), peer(seedPath));
   const historyPath = 'environment/pale-task/private/history.json';
-  assert.equal(read(historyPath).replace('n=1000','n=600'), peer(historyPath).replace('n=1000','n=600'));
+  const alt = JSON.parse(peer(historyPath));
+  assert.notEqual(alt.messages[0].text, history[0].text);
+  assert.equal(alt.messages[0].text, preferences[JSON.parse(peer('lifepack-build.json')).task_extension.history]);
+  alt.messages[0].text = history[0].text;
+  assert.deepEqual(JSON.parse(read(historyPath)), alt);
+  assert.equal(read('tests/key.json'), peer('tests/key.json'));
   for (const {id} of build.steps) {
     const step = 'steps/' + id;
     assert.equal(read(step+'/instruction.md'), peer(step+'/instruction.md'));

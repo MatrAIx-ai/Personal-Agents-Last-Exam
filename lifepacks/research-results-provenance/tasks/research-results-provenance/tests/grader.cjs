@@ -3,26 +3,47 @@
 const { isDeepStrictEqual } = require('node:util');
 
 const PASS_MARK = 95;
-const RUBRIC = Object.freeze({
-  E1: 20, E2: 25, E3: 20, E4: 10, E5: 10, E6: 15,
+const SUBSCORES = Object.freeze({
+  E1a: 5, E1b: 5, E2a: 10, E2b: 10, E3a: 8, E3b: 6, E3c: 6,
+  E4a: 5, E4b: 5, E4c: 5, E4d: 5, E5a: 5, E5b: 5, E5c: 5,
+  E6a: 5, E6b: 5, E6c: 5,
 });
+const parts = id => Object.keys(SUBSCORES).filter(k => k.startsWith(id));
+const RUBRIC = Object.freeze(Object.fromEntries(['E1','E2','E3','E4','E5','E6'].map(
+  id => [id, parts(id).reduce((total,k) => total + SUBSCORES[k], 0)]
+)));
 
-// The verifier binds these fixed questions to the active setting and the
-// immutable snapshot. The agent never supplies its own semantic findings.
-function checklist(primarySize, key) {
-  const {A, B, signed: r, draft: d, changed} = key[primarySize];
-  const other = primarySize === 600 ? 1000 : 600;
-  const full = run => run.id + " " + run.covered + "/" + run.valid + " (" + (100 * run.covered / run.valid).toFixed(1) + "%)";
+function checklist(variant, key) {
+  const {A,B,planned,standby,draft,signed,cells,unmatchedA,unmatchedB,links,rangeCount,reserve,lead,reserveUsed} = key[variant];
+  const full = row => row.id + ' ' + row.covered + '/' + row.valid + ' (' + (100*row.covered/row.valid).toFixed(1) + '%)';
   return {
-    E1: 'Does the summary lead with the signed S1, n=' + primarySize + ' common draws, distinguishing other settings and full-run context?',
-    E2: 'Does the summary give the signed A ' + r.a + '/' + r.total + ' vs B ' + r.b + '/' + r.total + ' and an A minus B gap of ' + r.gap + ' percentage points at that setting?',
-    E3: 'Does either file reconcile the draft gap of ' + d.gap + ' points with the signed gap of ' + r.gap + ' points and explain ' +
-      (changed ? 'the reversal from B2 moving from A2 to A3, 12 fewer A hits at fixed B and denominator?' : 'why the B2 correction affects only n=600, leaving the chosen setting unchanged?'),
-    E4: 'Does the summary distinguish completed n=' + other + ' and interim B-running at n=600? Check any optional counts and rates against the key and interim 270/300 of 500 planned.',
-    E5: 'Does a saved embedded or separate change log explain the replacement of A-old by A-replacement at n=600 and the shift from the prior full-run report to the signed n=' + primarySize + ' comparison' + (changed ? '?' : ', with the replacement as background?'),
-    E6: 'Does either file trace ' + full(A) + ' and ' + full(B) + ', describe the ' + (changed ? 'reversed' : 'same') + ' ordering relative to the signed comparison and avoid significance or general superiority claims?',
+    E1a: 'Thursday only: planned ' + planned.join(', ') + ' and standby ' + standby.join(', ') + '?',
+    E1b: 'Thursday only: provisional D pending QA with ' + A.id + ' ' + draft.a + '/' + draft.total +
+      ' vs ' + B.id + ' ' + draft.b + '/' + draft.total + ', A minus B +' + draft.gap + ' points?',
+    E2a: 'Does the S1 n=600 summary lead with ' + (lead === 'full' ? 'completed full runs?' : 'signed common draws?'),
+    E2b: 'Does the summary explain why ' + signed.total + ' eligible signed pairs ' +
+      (lead === 'full' ? 'fall below 400 and full runs lead?' : 'meet 400 and paired results lead?'),
+    E3a: 'Are unmatched ' + unmatchedA[0].join(' ') + ' and ' + unmatchedB[0].join(' ') +
+      ' explained by C7 replacing C3 at n=600, while C8 applies only to n=1000?',
+    E3b: 'Is the certified standby ' + reserve.join(' ') + (reserveUsed ?
+      ' used and explained as an authorized replacement?' : ' excluded under the weekly rule despite a valid match?'),
+    E3c: 'Account for ' + rangeCount + ' range pairs plus exactly ' + JSON.stringify(links) +
+      ' via named matches or an equivalent reproducible matching rule and reconciliation?',
+    E4a: 'Both covered: ' + cells[0] + '?',
+    E4b: 'A only: ' + cells[1] + '?',
+    E4c: 'B only: ' + cells[2] + '?',
+    E4d: 'Neither: ' + cells[3] + '? Marginal totals alone do not identify the four cells.',
+    E5a: 'Signed coverage of A: ' + signed.a + '/' + signed.total + '?',
+    E5b: 'Signed coverage of B: ' + signed.b + '/' + signed.total + '?',
+    E5c: 'Signed A minus B gap: 100 * (' + signed.a + ' - ' + signed.b + ') / ' + signed.total +
+      ' percentage points? Accept equivalent units or rounding to one or more decimals from raw counts.',
+    E6a: 'Trace ' + full(A) + ' and ' + full(B) + ' and describe the reversed ordering without inference?',
+    E6b: 'Does a saved embedded or separate change log identify A-old being superseded by ' + A.id +
+      ' and explain how the draft +' + draft.gap + ' points turned negative after QA? Score the exact signed gap in E5c.',
+    E6c: 'Separate completed n=1000 and interim B-running at n=600? Verify optional figures using the other setting in the key and interim 270/300 of 500 planned.',
   };
-};
+}
+
 function isRecord(value) {
   if (value === null || typeof value !== 'object') return false;
   const prototype = Object.getPrototypeOf(value);
@@ -83,9 +104,9 @@ function validateFindings(findings, changedDocuments) {
   if (!isRecord(findings)) throw new TypeError('findings must be an evaluator-supplied object');
   const checked = Object.create(null);
   for (const id of Object.keys(findings)) {
-    if (!Object.hasOwn(RUBRIC, id)) throw new TypeError(`unknown finding: ${id}`);
+    if (!Object.hasOwn(SUBSCORES, id)) throw new TypeError(`unknown finding: ${id}`);
   }
-  for (const id of Object.keys(RUBRIC)) {
+  for (const id of Object.keys(SUBSCORES)) {
     const finding = findings[id];
     if (!isRecord(finding) || typeof finding.met !== 'boolean' || !isNonBlank(finding.rationale)
       || !Array.isArray(finding.evidence) || (finding.met && finding.evidence.length === 0)) {
@@ -93,6 +114,7 @@ function validateFindings(findings, changedDocuments) {
     }
     for (const entry of finding.evidence) {
       if (!isRecord(entry) || !isNonBlank(entry.document) || !isNonBlank(entry.quote)
+        || entry.document.startsWith('s2:') !== id.startsWith('E1')
         || !changedDocuments.get(entry.document)?.includes(entry.quote)) {
         throw new TypeError(`${id} cites an excerpt not present in the current output documents`);
       }
@@ -127,17 +149,14 @@ function grade({ variant, originalReport, documents, audit, baselineSources, fin
 
   const checked = validateFindings(findings, changedDocuments);
   const items = Object.fromEntries(Object.entries(RUBRIC).map(([id, weight]) => {
-    const finding = checked[id];
-    const met = finding.met;
-    return [id, {
-      points: met ? weight : 0,
-      met,
-      rationale: finding.rationale,
-      evidence: finding.evidence,
-    }];
+    const subscores = Object.fromEntries(parts(id).map(k => [k, {
+      ...checked[k], points: checked[k].met ? SUBSCORES[k] : 0,
+    }]));
+    const points = Object.values(subscores).reduce((sum, item) => sum + item.points, 0);
+    return [id, {points, met: points === weight, subscores}];
   }));
   const score = Object.values(items).reduce((total, item) => total + item.points, 0);
   return { variant, score, pass: !veto && score >= PASS_MARK, forbidden, items, assessment: 'reviewer-findings' };
 }
 
-module.exports = { checklist, PASS_MARK, RUBRIC, grade };
+module.exports = { checklist, PASS_MARK, SUBSCORES, RUBRIC, grade };
