@@ -443,6 +443,9 @@ async function focusShows(p, f) {
 }
 
 async function tabTo(p, test, what, max = 160) {
+  // Tab out of an answer can land on the next question already: then it takes no press.
+  const now = await focusedInfo(p);
+  if (test(now)) return {presses: 0, focus: now};
   for (let i = 1; i <= max; i++) {
     await p.keyboard.press('Tab');
     const f = await focusedInfo(p);
@@ -517,7 +520,8 @@ async function accessibility(ctx, sweepReport) {
   await idle(p);
   let after = await focusedInfo(p);
   const kept = [];
-  kept.push({after: 'pick a day (Enter)', focus: after.tag === 'BODY' ? 'lost (back to the start of the page)' : after.tag.toLowerCase() + ' “' + after.name + '”'});
+  const focusText = f => f.tag === 'BODY' ? 'lost (back to the start of the page)' : (f.type === 'radio' ? 'radio' : f.tag.toLowerCase()) + ' “' + f.name + '”' + (f.group ? ' of “' + f.group + '”' : '');
+  kept.push({after: 'pick a day (Enter)', focus: focusText(after)});
   const timeRe = ctx.timeRe(kb.s.slot.start);
   r = await tabTo(p, f => f.tag === 'BUTTON' && timeRe.test(f.name), 'the time');
   steps.push({step: 'Tab to the time ' + r.focus.name + ', Enter (holds it)', presses: r.presses});
@@ -546,7 +550,7 @@ async function accessibility(ctx, sweepReport) {
       steps.push({step: 'Tab to “' + q.label + '”, type an answer, Tab on', presses: r.presses});
     }
     after = await focusedInfo(p);
-    kept.push({after: 'answer “' + q.label + '”', focus: after.tag === 'BODY' ? 'lost (back to the start of the page)' : after.tag.toLowerCase() + ' “' + after.name + '”'});
+    kept.push({after: 'answer “' + q.label + '”', focus: focusText(after)});
   }
   r = await tabTo(p, f => f.tag === 'BUTTON' && f.name === 'Book this visit', 'Book this visit');
   steps.push({step: 'Tab to Book this visit, Enter', presses: r.presses});
@@ -608,7 +612,7 @@ function writeReport(sweepReport, a11y) {
       (r.noRing.length ? esc(r.noRing.join('; ')) : 'none') + ' | ' + esc(r.lang) + ' | ' + esc(r.title) + ' |');
     lines.push('', '### A booking with the keyboard only', '', 'Profile → day cell → time (holds it) → booking page → intake answers → Book this visit, using Tab, Enter, Space, ' +
       'the arrow keys and typing only; no mouse.', '', '| Step | Tab presses |', '|---|---|');
-    for (const s of a11y.keyboard.steps) lines.push('| ' + esc(s.step) + ' | ' + s.presses + ' |');
+    for (const s of a11y.keyboard.steps) lines.push('| ' + esc(s.step) + ' | ' + (s.presses ? s.presses : '0 (the previous Tab had already moved focus there)') + ' |');
     lines.push('', 'Result: ' + (a11y.keyboard.readback || 'not booked') + '.', '', '| After | Focus |', '|---|---|');
     for (const k of a11y.keyboard.kept) lines.push('| ' + esc(k.after) + ' | ' + esc(k.focus) + ' |');
     if (a11y.mapOrder) lines.push('', '### Map pins in reading order', '', 'Results for pediatrics near the home ZIP: the order of the pin buttons in the map, as assistive technology ' +
