@@ -2,6 +2,10 @@
 
 Scope baseline: PR #250, approved commit `2e8678e52e00e6aa83ee8c5a6b1d5e37885ea9d2`, @Jasonya’s approval and delivery notes dated 2026-11-30 UTC. The approved proposal is unchanged. This document supplies implementation decisions and payload shapes for review.
 
+## Revised scope · December 17
+
+The [scope confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7826504080) adds an owner booking fee of 11% capped at USD 50, sitter-specific cancellation terms and permission-based use of anonymized public sitter facts. Public observations and any filled data are labelled separately. The household’s bookings, activity and care instructions remain private synthetic scenarios. The nine generated images are illustrative App assets.
+
 ## Household surface and modes
 
 | Agent operation | Mode | Outcome |

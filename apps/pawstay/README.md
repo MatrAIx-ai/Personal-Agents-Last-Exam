@@ -1,5 +1,11 @@
 # PawStay
 
+## Revised scope · December 17
+
+[Scope confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7826504080). Owner prices include an 11% booking fee capped at $50. Refunds follow the selected sitter’s cancellation policy. The public sitter directory may use permitted, anonymized listings with documented selection, availability, prices and provenance. Private household stays and care records remain synthetic because they are unavailable publicly. Only redacted public reference captures may be published.
+
+The nine local portraits and interior images are an additional scope revision. They were generated with OpenAI ImageGen on December 7, 2026 for PawStay, exported as JPEG and distributed with the App under its MIT license to the extent of the contributor’s rights. They portray fictional subjects and do not identify the people in source listings.
+
 Synthetic overnight dog boarding for Cedar Bay. Household requests, provider offers, confirmed reservations, accepted care revisions and provider-recorded service remain separate. No external service or real payment is used.
 
 From the repository root (Node 18+; no install needed for the App):
