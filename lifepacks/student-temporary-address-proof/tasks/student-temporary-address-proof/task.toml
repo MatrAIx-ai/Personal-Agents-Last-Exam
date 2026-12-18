@@ -1,0 +1,32 @@
+schema_version = "1.4"
+
+[task]
+name = "pale/student-temporary-address-proof"
+version = "0.7.0"
+description = "Prepare proof of Lily Chen's temporary address for her bank appointment."
+authors = []
+keywords = ["money-insurance", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+# Three judge votes run at once; each may be retried.
+timeout_sec = 1800.0
+
+# The model judge (tests/judge.cjs) reads its key from the host, under either name.
+# Scripted runs need none. PALE_JUDGE_ALL=1 sends the scripted texts to the judge as well.
+[verifier.env]
+GEMINI_API_KEY = "${GEMINI_API_KEY:-}"
+GOOGLE_API_KEY = "${GOOGLE_API_KEY:-}"
+PALE_JUDGE_ALL = "${PALE_JUDGE_ALL:-}"
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
