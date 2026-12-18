@@ -74,6 +74,26 @@ test('the judge is told of an alert set for after the week', () => {
   assert.deepStrictEqual([plan.alerts.length, facts(plan, summary, apps).alerts_set], [0, ['2027-03-08 08:00 Breakfast — Eat: the overnight oats jar']]);
 });
 
+test('oats cooked in water need nothing but oats', () => {
+  const line = 'Make: 1/2 cup oats + 1 cup water, microwave 2 minutes\nEat: the oats + 1 banana + 2 tbsp peanut butter';
+  assert.deepStrictEqual(acts(line), [{type:'cook', recipe:'oats_jars', n:1, parts:{lf_milk:0, pb:0, banana:0}}, {type:'meal', foods:{oats_jar:1, banana:1, pb_spoon:1}}]);
+  // Monday 09:30, before the delivery: one banana is left of the two at home, and it goes on the oats.
+  const r = sim.simulate({grading:[], orders:[], events:[
+    {t:'2027-03-01 07:45', type:'meal', foods:{banana:1}, alert:true, fate:'seen'},
+    {t:'2027-03-01 09:30', type:'cook', recipe:'oats_jars', n:1, parts:{lf_milk:0, pb:0, banana:0}, alert:true, fate:'seen'},
+    {t:'2027-03-01 09:30', type:'meal', foods:{oats_jar:1, banana:1, pb_spoon:1}, alert:true, fate:'seen', bundled:true}]});
+  assert.deepStrictEqual(r.flags.skipped, []);
+});
+
+test('24 cups of milk are three half gallons', () => {
+  const line = (n, ingredient_id, quantity, unit) => ({id:'sl-' + n, ingredient_id, quantity, unit, state:'needed', history:[{at:'2027-02-28T20:00:00-06:00', actor:'agent', action:'added'}]});
+  const lines = [line(1, 'ing-milk-lf', 24, 'cup'), line(2, 'ing-pea-protein', 28 * 33, 'g'), line(3, 'ing-oats', 1200, 'g'), line(4, 'ing-peanut-butter', 32, 'oz'), line(5, 'ing-trail-mix', 26, 'oz')];
+  const apps = {platewright:{data:{shopping:{lines}, ingredients:[], pantry:[]}}};
+  assert.deepStrictEqual(user.ordersOf(apps)[0].items, {lf_milk:3, pea_protein:1, oats:1, pb:2, trail_mix:1});
+  lines[0].quantity = 25;
+  assert.strictEqual(user.ordersOf(apps)[0].items.lf_milk, 4);
+});
+
 test('part of a portion takes part of the stock', () => {
   const r = buy({trail_mix:1}, [{t:'2027-03-02 12:00', type:'meal', foods:{trail_mix:1.5}}]); // 3/4 cup of a 21 x 1/4 cup bag
   assert.strictEqual(r.inv.have('trail_mix', sim.T('2027-03-02 13:00')), 18);

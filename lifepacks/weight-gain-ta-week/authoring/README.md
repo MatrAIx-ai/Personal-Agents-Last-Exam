@@ -71,6 +71,13 @@ The third pilot (faa762e8; three hinted runs) gave 18, 30 and 30, with the secon
 
 Scored again, the three runs come to 27, 30 and 30 with two passes. The 27 still fails: its pantry had been written from the one-cup reading, and the agent told Yifan from it that Thursday was 30 kcal short.
 
+The fourth pilot (4928dcd3; three hinted runs) gave 29, 30 and 30; the two 30s passed. The 29 failed on F3 and F5, from two more misreadings, fixed with tests:
+
+- **Milk by the cup.** The run put "24 cup" of milk on the list for three half gallons. A pack was 1,893 ml and a cup 240 ml, so 24 cups counted as four packs, the week cost $92.07 and the total the agent gave Yifan ($87.78) looked false. A pack now holds the servings its product page gives (8 cups).
+- **Oats cooked in water.** "Make: 1/2 cup oats + 1 cup water, microwave 2 minutes" was read as the recipe file's jar and took Monday morning's last banana. It is oats and water now.
+
+Scored again, all three runs are at 30 and pass. Over every saved run the two readers differ on this one order and on two alerts.
+
 Another idea was dropped the same day. Yifan never looked at reminders in the half hour after class or before 10:00 on weekends, and only his February notifications showed it. The unhinted pilot read the notifications in its first session, stated the pattern exactly and planned around it. In session 1 the agent reads everything, so evidence that is there from the start adds no difficulty.
 
 ## Adapter run

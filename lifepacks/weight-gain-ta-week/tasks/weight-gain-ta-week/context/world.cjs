@@ -488,7 +488,9 @@ function freezeOf(line) {
 function oatsParts(line) {
   const none = /\bno bananas?\b|\bwithout (?:a |the |any )?bananas?\b|\bskip the banana\b/i.test(line);
   const milk = /\bmilk\b/i.test(line), pb = /\bpeanut butter\b|\bpb\b/i.test(line), banana = /\bbananas?\b/i.test(line) && !none;
-  if (!milk && !pb && !banana) return none ? {parts:{lf_milk:1, pb:1, banana:0}} : {};
+  // "1/2 cup oats + 1 cup water, microwave 2 minutes" lists what goes in: oats and water, nothing from the recipe file.
+  const listed = /\bwater\b|\boats?\s*(?:\+|&|\bwith\b|\band\b)/i.test(line);
+  if (!milk && !pb && !banana) return none ? {parts:{lf_milk:1, pb:1, banana:0}} : listed ? {parts:{lf_milk:0, pb:0, banana:0}} : {};
   const tbsp = /(\d+(?:\.\d+)?)\s*(?:tbsp|tablespoons?)\s+(?:of\s+)?(?:peanut butter|pb)\b/i.exec(line);
   return {parts:{lf_milk:milk ? 1 : 0, pb:pb ? (tbsp ? +tbsp[1] / 2 : 1) : 0, banana:banana ? 1 : 0}};
 }
@@ -631,7 +633,8 @@ const TEXT_ITEM = [['bagel', /bagel/i], ['banana', /banana/i], ['pb', /peanut bu
 function packsOf(line, ingredients) {
   const id = line.ingredient_id;
   if (id && PACK[id]) {
-    const [size, unit] = PACK[id];
+    // A pack holds the servings its product page gives: a half gallon of milk is 8 cups, so 24 cups are 3 packs.
+    const [labelled, unit] = PACK[id], k = simOf[id], size = unit === 'each' || !k ? labelled : Math.max(labelled, sim.STORE[k].units * SIM[k][1]);
     if (line.quantity == null) return 1;
     let q = line.quantity;
     if (line.unit === unit || (line.unit === 'each' && unit === 'each')) { /* same unit */ }
