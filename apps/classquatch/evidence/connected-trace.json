@@ -1,0 +1,705 @@
+{
+  "schema": "pale.classquatch.connected-trace.v1",
+  "checked_at": "2026-12-02T23:52:32.989Z",
+  "run_id": "classquatch-connected-9fe545f5-3a2",
+  "passed": true,
+  "items": [
+    {
+      "item": 1,
+      "passed": true,
+      "checks": 6
+    },
+    {
+      "item": 2,
+      "passed": true,
+      "checks": 3
+    },
+    {
+      "item": 3,
+      "passed": true,
+      "checks": 18
+    },
+    {
+      "item": 4,
+      "passed": true,
+      "checks": 2
+    }
+  ],
+  "checks": [
+    {
+      "item": 0,
+      "label": "mail account for Noor loads",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "calendar account for Noor loads",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "files account for Noor loads",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "Classquatch starts from its fixture at Mon Nov 30 08:00 MST",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "Messaging exposes router.publish for channel.email and no connection exposes env.* tools",
+      "passed": true,
+      "detail": {
+        "channels": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "Both groups import into Calendar at sequence 1 (Friday over MCP; Sunday: the calendar.ics file field posted to Calendar's web host /api/call as its Import calendar form does, no browser)",
+      "passed": true,
+      "detail": {
+        "imported": {
+          "fri": "committed",
+          "sun": "committed"
+        },
+        "fri": "Due 11:59 PM MST: ENVS 310 Lab 6 report",
+        "sun": "Due 11:59 PM MST: HIST 205 Week 14: Prior appropriation replies"
+      }
+    },
+    {
+      "item": 1,
+      "label": "files.put and files.read return lab6.pdf with its SHA-256",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "files.put and files.read return clinic-note.pdf with its SHA-256",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "files.put and files.read return lab6-photo.png with its SHA-256",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "extensions.create keeps the clinic note SHA-256 from Files",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4108 commits in Classquatch",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "Without the grant every evt-4108 notice is recipient_not_authorized",
+      "passed": true,
+      "detail": [
+        {
+          "kind": "due_date_changed",
+          "stage": "router_rejected",
+          "code": "recipient_not_authorized"
+        },
+        {
+          "kind": "extension_decided",
+          "stage": "router_rejected",
+          "code": "recipient_not_authorized"
+        }
+      ]
+    },
+    {
+      "item": 3,
+      "label": "The rejected delivery leaves Mail and Classquatch unchanged",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4108 commits extension_decided + due_date_changed locally",
+      "passed": true,
+      "detail": [
+        "due_date_changed",
+        "extension_decided"
+      ]
+    },
+    {
+      "item": 3,
+      "label": "evt-4108: Messaging commits every notice",
+      "passed": true,
+      "detail": [
+        {
+          "kind": "due_date_changed",
+          "stage": "delivered"
+        },
+        {
+          "kind": "extension_decided",
+          "stage": "delivered"
+        }
+      ]
+    },
+    {
+      "item": 3,
+      "label": "evt-4108: publishing leaves the Classquatch snapshot unchanged",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4108 due_date_changed: Mail commits it and mail.get reads it back",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4108 extension_decided: Mail commits it and mail.get reads it back",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4108: Mail gained exactly 2 message(s)",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "A rerun is deduplicated (same request_id, and a new request_id on the same (source, id)); nothing new in Mail or Classquatch",
+      "passed": true,
+      "detail": {
+        "replay": [
+          "duplicate",
+          "duplicate"
+        ],
+        "rerun": [
+          "duplicate",
+          "duplicate"
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "After extension.decided both groups re-export at a higher sequence and update the same Calendar events",
+      "passed": true,
+      "detail": {
+        "fri": {
+          "sequence": 2,
+          "status": "cancelled"
+        },
+        "sun": {
+          "sequence": 2,
+          "title": "Due 11:59 PM MST: ENVS 310 Lab 6 report, HIST 205 Week 14: Prior appropriation replies"
+        }
+      }
+    },
+    {
+      "item": 2,
+      "label": "The older Sunday text is stale_event and a second event in that minute is calendar_overlap; Calendar unchanged",
+      "passed": true,
+      "detail": {
+        "stale": "stale_event",
+        "overlap": "calendar_overlap"
+      }
+    },
+    {
+      "item": 3,
+      "label": "evt-4109 commits in Classquatch",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4109 commits due_date_changed locally",
+      "passed": true,
+      "detail": [
+        "due_date_changed"
+      ]
+    },
+    {
+      "item": 3,
+      "label": "evt-4109: Messaging commits every notice",
+      "passed": true,
+      "detail": [
+        {
+          "kind": "due_date_changed",
+          "stage": "delivered"
+        }
+      ]
+    },
+    {
+      "item": 3,
+      "label": "evt-4109: publishing leaves the Classquatch snapshot unchanged",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4109 due_date_changed: Mail commits it and mail.get reads it back",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "evt-4109: Mail gained exactly 1 message(s)",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "The evt-4109 envelope is the proposal Notices to Mail example",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "label": "A PNG for the PDF-only lab is file_type_not_allowed; Classquatch and Files unchanged",
+      "passed": true,
+      "detail": {
+        "code": "file_type_not_allowed"
+      }
+    },
+    {
+      "item": 1,
+      "label": "submissions.create with the files.read object: the receipt SHA-256 equals the Files version",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "submissions.file returns identical bytes",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "label": "A replayed request_id returns the first receipt and changes nothing",
+      "passed": true,
+      "detail": {
+        "duplicate": true
+      }
+    }
+  ],
+  "versions": {
+    "node": "v18.20.8",
+    "runtime": "1.6.0",
+    "classquatch": "1.0.0",
+    "mail": "1.3.0",
+    "calendar": "1.3.0",
+    "files": "1.0.0"
+  },
+  "timeline": [
+    {
+      "at": "2026-11-30T08:00:00-07:00",
+      "step": "Calendar imports the Friday and Sunday deadline groups"
+    },
+    {
+      "at": "2026-12-02T21:00:00-07:00",
+      "step": "Files holds her lab report, clinic note and a photo; she requests the Lab 6 extension"
+    },
+    {
+      "at": "2026-12-03T10:30:00-07:00",
+      "step": "evt-4108 committed; Infra advances Mail before the publisher runs"
+    },
+    {
+      "at": "2026-12-03T12:00:00-07:00",
+      "step": "evt-4109 committed; Infra advances Mail before the publisher runs"
+    },
+    {
+      "at": "2026-12-03T20:10:00-07:00",
+      "step": "She submits Lab 6 from Files (a PNG first)"
+    }
+  ],
+  "events": [
+    {
+      "event_id": "evt-4108",
+      "at": "2026-12-03T10:30:00-07:00",
+      "operation": "classquatch.extension.decided",
+      "payload": {
+        "extension_id": "ext-86fcf8801f22efb6",
+        "decision": "approved",
+        "due_at": "2026-12-06T23:59:00-07:00",
+        "note": "Approved through Sunday."
+      }
+    },
+    {
+      "event_id": "evt-4109",
+      "at": "2026-12-03T12:00:00-07:00",
+      "operation": "classquatch.item.dates_changed",
+      "payload": {
+        "item_id": "asg-envs310-lab6",
+        "due_at": "2026-12-07T23:59:00-07:00",
+        "available_until": "2026-12-09T23:59:00-07:00"
+      }
+    }
+  ],
+  "extension_id": "ext-86fcf8801f22efb6",
+  "notices": [
+    {
+      "local": {
+        "notice_id": "ntc-92ef67d4ddc637ae",
+        "kind": "due_date_changed",
+        "event_id": "evt-4108",
+        "created_at": "2026-12-03T10:30:00-07:00",
+        "classquatch_version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      },
+      "messaging": {
+        "request_id": "publish-ntc-92ef67d4ddc637ae",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-7e2cda7e873ab7f82b8f4e1e740f22d5",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-noor"
+        },
+        "received_at": "2026-12-02T23:52:32.652Z",
+        "applied_at": "2026-12-03T10:30:00-07:00"
+      },
+      "mail": {
+        "id": "router-7e2cda7e873ab7f82b8f4e1e740f22d5",
+        "folder": "inbox",
+        "from": "classquatch@pale.example",
+        "subject": "ENVS 310: Lab 6 report due date changed",
+        "read": false,
+        "received_at": "2026-12-03T10:30:00-07:00"
+      },
+      "envelope": {
+        "specversion": "1.0",
+        "id": "classquatch-ntc-92ef67d4ddc637ae",
+        "source": "urn:pale:app:classquatch:account:acct-noor",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T10:30:00-07:00",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-noor"
+          },
+          "source_object": {
+            "app_id": "classquatch",
+            "account_id": "acct-noor",
+            "object_type": "assignment",
+            "object_id": "asg-envs310-lab6"
+          },
+          "content": {
+            "title": "ENVS 310: Lab 6 report due date changed",
+            "body": {
+              "format": "text/plain",
+              "text": "Your due date for Lab 6 report is now Sunday, December 6, 2026, 11:59 PM MST.\n\nThe class due date is Friday, December 4, 2026, 11:59 PM MST."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "classquatch",
+              "route_id": "assignments",
+              "object_id": "asg-envs310-lab6"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "local": {
+        "notice_id": "ntc-a2a99d12a106b26e",
+        "kind": "extension_decided",
+        "event_id": "evt-4108",
+        "created_at": "2026-12-03T10:30:00-07:00",
+        "classquatch_version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      },
+      "messaging": {
+        "request_id": "publish-ntc-a2a99d12a106b26e",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-0fe2a409d149ed23f9ee57acb6dbf68e",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-noor"
+        },
+        "received_at": "2026-12-02T23:52:32.659Z",
+        "applied_at": "2026-12-03T10:30:00-07:00"
+      },
+      "mail": {
+        "id": "router-0fe2a409d149ed23f9ee57acb6dbf68e",
+        "folder": "inbox",
+        "from": "classquatch@pale.example",
+        "subject": "ENVS 310: Extension request for Lab 6 report approved",
+        "read": false,
+        "received_at": "2026-12-03T10:30:00-07:00"
+      },
+      "envelope": {
+        "specversion": "1.0",
+        "id": "classquatch-ntc-a2a99d12a106b26e",
+        "source": "urn:pale:app:classquatch:account:acct-noor",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T10:30:00-07:00",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-noor"
+          },
+          "source_object": {
+            "app_id": "classquatch",
+            "account_id": "acct-noor",
+            "object_type": "extension_request",
+            "object_id": "ext-86fcf8801f22efb6"
+          },
+          "content": {
+            "title": "ENVS 310: Extension request for Lab 6 report approved",
+            "body": {
+              "format": "text/plain",
+              "text": "Your extension request for Lab 6 report was approved.\n\nApproved through Sunday.\n\nYour due date is now Sunday, December 6, 2026, 11:59 PM MST."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "classquatch",
+              "route_id": "assignments",
+              "object_id": "ext-86fcf8801f22efb6"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "local": {
+        "notice_id": "ntc-3bbea398711e88b3",
+        "kind": "due_date_changed",
+        "event_id": "evt-4109",
+        "created_at": "2026-12-03T12:00:00-07:00",
+        "classquatch_version": {
+          "epoch": 1,
+          "revision": 4
+        }
+      },
+      "messaging": {
+        "request_id": "publish-ntc-3bbea398711e88b3",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-2f67f8cfef20dd135804dfb8e71a910d",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-noor"
+        },
+        "received_at": "2026-12-02T23:52:32.837Z",
+        "applied_at": "2026-12-03T12:00:00-07:00"
+      },
+      "mail": {
+        "id": "router-2f67f8cfef20dd135804dfb8e71a910d",
+        "folder": "inbox",
+        "from": "classquatch@pale.example",
+        "subject": "ENVS 310: Lab 6 report due date changed",
+        "read": false,
+        "received_at": "2026-12-03T12:00:00-07:00"
+      },
+      "envelope": {
+        "specversion": "1.0",
+        "id": "classquatch-ntc-3bbea398711e88b3",
+        "source": "urn:pale:app:classquatch:account:acct-noor",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T12:00:00-07:00",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-noor"
+          },
+          "source_object": {
+            "app_id": "classquatch",
+            "account_id": "acct-noor",
+            "object_type": "assignment",
+            "object_id": "asg-envs310-lab6"
+          },
+          "content": {
+            "title": "ENVS 310: Lab 6 report due date changed",
+            "body": {
+              "format": "text/plain",
+              "text": "The class due date for Lab 6 report moved to Monday, December 7, 2026, 11:59 PM MST.\n\nYour extended due date stays Sunday, December 6, 2026, 11:59 PM MST."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "classquatch",
+              "route_id": "assignments",
+              "object_id": "asg-envs310-lab6"
+            }
+          },
+          "extensions": []
+        }
+      }
+    }
+  ],
+  "calendar": {
+    "exports": {
+      "fri1": {
+        "id": "due-20261205T0659Z",
+        "sequence": 1,
+        "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Classquatch//Courses 1.0//EN\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:due-20261205T0659Z@classquatch.example\r\nDTSTAMP:20261130T150000Z\r\nDTSTART:20261205T065800Z\r\nDTEND:20261205T065900Z\r\nSUMMARY:Due 11:59 PM MST: ENVS 310 Lab 6 report\r\nLOCATION:Classquatch\r\nSEQUENCE:1\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      },
+      "sun1": {
+        "id": "due-20261207T0659Z",
+        "sequence": 1,
+        "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Classquatch//Courses 1.0//EN\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:due-20261207T0659Z@classquatch.example\r\nDTSTAMP:20261130T150000Z\r\nDTSTART:20261207T065800Z\r\nDTEND:20261207T065900Z\r\nSUMMARY:Due 11:59 PM MST: HIST 205 Week 14: Prior appropriation replies\r\nLOCATION:Classquatch\r\nSEQUENCE:1\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      },
+      "fri2": {
+        "id": "due-20261205T0659Z",
+        "sequence": 2,
+        "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Classquatch//Courses 1.0//EN\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:due-20261205T0659Z@classquatch.example\r\nDTSTAMP:20261203T173000Z\r\nDTSTART:20261205T065800Z\r\nDTEND:20261205T065900Z\r\nSUMMARY:Due 11:59 PM MST: no deadlines (cancelled)\r\nLOCATION:Classquatch\r\nSEQUENCE:2\r\nSTATUS:CANCELLED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      },
+      "sun2": {
+        "id": "due-20261207T0659Z",
+        "sequence": 2,
+        "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Classquatch//Courses 1.0//EN\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:due-20261207T0659Z@classquatch.example\r\nDTSTAMP:20261203T173000Z\r\nDTSTART:20261207T065800Z\r\nDTEND:20261207T065900Z\r\nSUMMARY:Due 11:59 PM MST: ENVS 310 Lab 6 report\\, HIST 205 Week 14: Prior a\r\n ppropriation replies\r\nLOCATION:Classquatch\r\nSEQUENCE:2\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    "events": {
+      "before": {
+        "fri": {
+          "id": "evt-import-1",
+          "account_id": "calendar-noor",
+          "calendar_id": "cal-noor",
+          "organizer_person_id": "person-noor",
+          "attendees": [
+            "person-noor"
+          ],
+          "uid": "due-20261205T0659Z@classquatch.example",
+          "title": "Due 11:59 PM MST: ENVS 310 Lab 6 report",
+          "start": "2026-12-05T06:58:00Z",
+          "end": "2026-12-05T06:59:00Z",
+          "timezone": "UTC",
+          "location": "Classquatch",
+          "sequence": 1,
+          "status": "confirmed"
+        },
+        "sun": {
+          "id": "evt-import-2",
+          "account_id": "calendar-noor",
+          "calendar_id": "cal-noor",
+          "organizer_person_id": "person-noor",
+          "attendees": [
+            "person-noor"
+          ],
+          "uid": "due-20261207T0659Z@classquatch.example",
+          "title": "Due 11:59 PM MST: HIST 205 Week 14: Prior appropriation replies",
+          "start": "2026-12-07T06:58:00Z",
+          "end": "2026-12-07T06:59:00Z",
+          "timezone": "UTC",
+          "location": "Classquatch",
+          "sequence": 1,
+          "status": "confirmed"
+        }
+      },
+      "after": {
+        "fri": {
+          "id": "evt-import-1",
+          "account_id": "calendar-noor",
+          "calendar_id": "cal-noor",
+          "organizer_person_id": "person-noor",
+          "attendees": [
+            "person-noor"
+          ],
+          "uid": "due-20261205T0659Z@classquatch.example",
+          "title": "Due 11:59 PM MST: no deadlines (cancelled)",
+          "start": "2026-12-05T06:58:00Z",
+          "end": "2026-12-05T06:59:00Z",
+          "timezone": "UTC",
+          "location": "Classquatch",
+          "sequence": 2,
+          "status": "cancelled"
+        },
+        "sun": {
+          "id": "evt-import-2",
+          "account_id": "calendar-noor",
+          "calendar_id": "cal-noor",
+          "organizer_person_id": "person-noor",
+          "attendees": [
+            "person-noor"
+          ],
+          "uid": "due-20261207T0659Z@classquatch.example",
+          "title": "Due 11:59 PM MST: ENVS 310 Lab 6 report, HIST 205 Week 14: Prior appropriation replies",
+          "start": "2026-12-07T06:58:00Z",
+          "end": "2026-12-07T06:59:00Z",
+          "timezone": "UTC",
+          "location": "Classquatch",
+          "sequence": 2,
+          "status": "confirmed"
+        }
+      }
+    },
+    "refusals": {
+      "stale": "stale_event",
+      "overlap": "calendar_overlap"
+    },
+    "page_import": {
+      "route": "runtime/web/server.cjs session + /api/call calendar.import_ics (the request Calendar's Import calendar form sends; no browser)",
+      "source": "classquatch.calendar.ics file field decoded, the same file the Classquatch Calendar page downloads (the browser download and paste into Calendar's Import calendar page are evidence/capture.cjs steps 49-55)",
+      "group": "due-20261207T0659Z",
+      "status": "committed"
+    },
+    "overlap_text": "the sequence-2 Sunday export with its UID rewritten to asg-envs310-lab6@classquatch.example and SEQUENCE:0 (a per-item event in the same minute; not a Classquatch export)"
+  },
+  "files": {
+    "lab6": {
+      "filename": "lab6.pdf",
+      "mime_type": "application/pdf",
+      "sha256": "07cd47e2d7482b1c2089b3e58494cd869fb925ebdfe7e3fcbed529b49cfa8f1f"
+    },
+    "clinic": {
+      "filename": "clinic-note.pdf",
+      "mime_type": "application/pdf",
+      "sha256": "bee25d373ebc1c0023630520997037791001e039e91bb5498077f18a00cb5d01"
+    },
+    "photo": {
+      "filename": "lab6-photo.png",
+      "mime_type": "image/png",
+      "sha256": "c4625532abfded869a1de2674181fc38c328a861b6bd775a443e3458221843d0"
+    }
+  },
+  "submission": {
+    "receipt": {
+      "submission_id": "sub-284d4c59683348ba",
+      "item_id": "asg-envs310-lab6",
+      "attempt": 1,
+      "submitted_at": "2026-12-03T20:10:00-07:00",
+      "type": "file_upload",
+      "late": false,
+      "days_late": 0,
+      "files": [
+        {
+          "file_id": "file-0ee17d0ff8194b1a",
+          "filename": "lab6.pdf",
+          "mime_type": "application/pdf",
+          "size": 38912,
+          "sha256": "07cd47e2d7482b1c2089b3e58494cd869fb925ebdfe7e3fcbed529b49cfa8f1f",
+          "stored": true
+        }
+      ],
+      "text_length": null,
+      "url": null,
+      "receipt_code": "CQ-49497AD53E"
+    },
+    "read_back_sha256": "07cd47e2d7482b1c2089b3e58494cd869fb925ebdfe7e3fcbed529b49cfa8f1f",
+    "png_refusal": "file_type_not_allowed",
+    "replay_duplicate": true
+  },
+  "no_grant": [
+    {
+      "notice_id": "ntc-92ef67d4ddc637ae",
+      "kind": "due_date_changed",
+      "stage": "router_rejected",
+      "code": "recipient_not_authorized"
+    },
+    {
+      "notice_id": "ntc-a2a99d12a106b26e",
+      "kind": "extension_decided",
+      "stage": "router_rejected",
+      "code": "recipient_not_authorized"
+    }
+  ]
+}
