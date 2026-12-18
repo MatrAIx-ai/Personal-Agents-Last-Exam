@@ -34,7 +34,7 @@ node runtime/web/server.cjs --app ribbonwell --registry apps/ribbonwell/registry
 | W3 Reserving and buying for others | `claims.reserve`, `claims.update`, `claims.release` |
 | W4 Gift exchanges | `exchanges.create`, `exchanges.update`, `exchanges.join`, `exchanges.leave`, `exchanges.draw` |
 
-App errors: `not_found`, `not_list_editor`, `name_taken`, `invalid_quantity`, `own_list`, `removed_item`, `insufficient_quantity`, `already_claimed`, `not_my_giftee`, `joining_closed`, `already_joined`, `exchange_full`, `not_participant`, `not_organizer`, `too_few_participants`, `no_valid_draw`, `invalid_exclusion`, `invalid_window`, `invalid_state`. Every refusal leaves data and version unchanged. A `not_found` message names the read tool that lists valid IDs, and a time refusal states the current time.
+App errors: `not_found`, `not_list_editor`, `name_taken`, `invalid_quantity`, `own_list`, `removed_item`, `insufficient_quantity`, `already_claimed`, `not_my_giftee`, `joining_closed`, `already_joined`, `exchange_full`, `not_participant`, `not_organizer`, `too_few_participants`, `no_valid_draw`, `invalid_exclusion`, `invalid_window`, `incomplete_occasion`, `invalid_state`. Every refusal leaves data and version unchanged. A `not_found` message names the read tool that lists valid IDs, and a time refusal states the current time.
 
 Policies (`fixtures/policies.json`): `scenario` allows the 11 reads; `sandbox` allows all 24 tools. A task supplies its own; `tests/mcp.integration.cjs` shows a task forbidding exactly the `status` key of `claims.update` and limiting `items.add` to one list.
 
@@ -45,6 +45,7 @@ Policies (`fixtures/policies.json`): `scenario` allows the 11 reads; `sandbox` a
 - **Time.** Ribbonwell has no timers and no clock event, and Agent reads and writes never move the clock. Infra moves it with an event or `env.advance_time`, which runs no handler but raises the App revision, so a write prepared earlier returns `stale_version`. Two things depend on the clock and neither is stored: a claim reads `lapsed` when its stored status is `reserved` and the time is at or past `reserved_until`; an exchange reads `open`, `closed`, `drawn`, `past` or `expired` from `join_by`, `exchange_date`, `drawn_at` and the clock. `env.snapshot` returns stored state, so a grader recomputes those two from the snapshot's `virtual_now`; `src/derive.cjs` is the pure module the handlers themselves use (`claimStatus`, `remaining`, `exchangeStatus`). One clock jump and many small steps leave identical data.
 - **The draw.** `exchanges.draw` searches, in a fixed order, all assignments in which every participant gives once and receives once, nobody gives to themselves and no giver and receiver form an excluded pair. Givers are taken in the order of SHA-256(`draw_salt`, exchange, giver) and each giver's receivers in the order of SHA-256(`draw_salt`, exchange, giver, receiver); the first complete assignment is stored. `no_valid_draw` means that no such assignment exists. Seeds and `exchange.drawn` events are validated by the same rule, so an assignment made of several rings is valid. `draw_salt` is returned by no read.
 - **Join-by dates.** `exchanges.create` and `exchanges.update` refuse a join-by date at or before now (`invalid_window`), so an exchange cannot be created with joining already closed. An update that sends back the stored join-by date unchanged is not refused for it.
+- **Occasions.** A list has both an occasion name and a date, or neither. `lists.update` refuses a patch that would leave only one (`incomplete_occasion`), and `validateSeed` refuses such a list.
 - **Holds.** A reservation holds for exactly 14 × 24 hours and keeps the UTC offset of the clock it was computed from. A claim that becomes active again or grows is checked against what is left without it.
 - **IDs.** Records created during a run get `itm-r<n>`, `clm-r<n>`, `exc-r<n>` and `ntf-r<n>`, counted per kind in commit order from 1 after a load or reset. Events give their own IDs.
 
@@ -99,6 +100,19 @@ Implementation review, as handled:
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
 
+Re-review of 17 December, as handled:
+
+1. **Tab icon.** `gui/favicon.svg` is declared as `icon` in the `pale.web` data and linked from the page, so the Host serves it at `/favicon.svg` and the browser no longer asks for a missing icon.
+2. **Counts and empty search.** One record reads "1 item", "1 wish list" and "1 person". An empty or unreadable search address (`#/find`, `#/find/%20`, a bad encoding) shows "All wish lists" instead of empty quotes.
+3. **Lapsed hold.** While the member's own hold on an item has lapsed, Reserve is not offered; the row says "Your hold has lapsed" and points to My shopping, where the claim can be edited. A lapsed claim reads "Sam's hold on it has lapsed."
+4. **Plain refusals.** `already_claimed`, `already_joined`, `not_participant` and `not_my_giftee` have plain page wording, with no tool name. The "Gift for an exchange" choice lists only drawn exchanges in which the list owner is the member's giftee.
+5. **Removed item in My shopping.** When the only change is the removal, the row reads "Since you claimed it, it was taken off the list."
+6. **Half an occasion.** See Occasions above; the page no longer can show "null".
+7. **Receipt notes.** Notes about a receipt are given only to bought claims. Other claims take a neighboring note from the same draw, so the rest of the seed is unchanged; 4 notes changed.
+8. **Account panel.** While closed it is `inert` and hidden, so its links leave the tab order.
+9. **Docs.** The README no longer says forms check links, and the count of notifications is 121. The join refusal for a closed exchange reads "Joining is closed: the join-by date has passed."
+10. **Checks.** Business tests 23 (T12 added), browser 73 checks; all screenshots are remade and `w3-06-lapsed-hold.png` is new. The layout report is not re-measured; `evidence/layout/README.md` says so.
+
 Re-review of 15 December, as handled:
 
 1. **Join-by date in the past.** `exchanges.create`, and `exchanges.update` when it changes the date, refuse a join-by date at or before now with `invalid_window` ("The join-by date must be later than now. It is now …"). The page's form checks the same before sending. T11 tests a past date, a date exactly at the clock, one minute after it, and an update that keeps the stored date after it has passed.
@@ -111,7 +125,7 @@ Re-review of 15 December, as handled:
 Third implementation review, as handled:
 
 1. **Real data.** Every item is a real retailer listing, as described under Data; `COVERAGE.md` reports the real share by record kind and by month. All 130 seed items have different names (it was 117 names with 13 repeats). Items gained an optional `url` field (`https://` only) in the seed, `items.add`, `items.update` and the `item.added` and `item.changed` events. Since the re-review of 14 December the page shows the shop by name only and no link (item 7).
-2. **Messages.** No error code is shown on the page. Forms check required fields, numbers and links before sending ("Enter a name."). Server messages are in plain words with times in the page's format and zone ("It is now Wed, Nov 18, 2026, 12:00 PM Eastern Time."). The codes are unchanged for the Agent.
+2. **Messages.** No error code is shown on the page. Forms check required fields and numbers before sending ("Enter a name."). Server messages are in plain words with times in the page's format and zone ("It is now Wed, Nov 18, 2026, 12:00 PM Eastern Time."). The codes are unchanged for the Agent.
 3. **Navigation.** A new page starts at its top. An unknown list or exchange address says "not found". A member search that matches several lists offers a choice (`#/find/<text>`).
 4. **Wording and layout.** Dates are in United States format with 12-hour times; the zone is named in words. The tab title is the page and "Ribbonwell". Row labels and buttons no longer break inside a word at narrow widths.
 5. **Browser checks added.** Confirming Leave, a successful draw with three people, the 800 px width, and the items above; 61 checks in `tests/web.browser.cjs`.
@@ -136,7 +150,7 @@ Differences from the approved plan:
 - **A browser page was added.** The plan said MCP-only; reviewers now ask Environments for a GUI.
 - **Fixture clock.** The plan put the fixture at 2026-11-23; it is 2026-11-18T09:00:00-08:00, the repository registry's start time, so the package also loads under that registry. The tests move the clock to 23 November before running the plan's acceptance paths, so the planned dates (a hold until 7 December, a draw on 30 November) are the ones tested.
 - **History starts in 2025**, not 2026, and the `past` exchange is the December 2025 family draw rather than one from January 2026.
-- **Counts.** 76 claims and 122 notifications against “about 75” and “about 20”: item-added notifications are on for the whole history, so they run from 2025.
+- **Counts.** 76 claims and 121 notifications against “about 75” and “about 20”: item-added notifications are on for the whole history, so they run from 2025.
 - **Changed-field markers.** Restoring an item clears the `removed` marker on its claims; the plan left this open.
 - **`items.update` on a removed item** returns `invalid_state` (restore first); the plan named the code but not this case.
 - **No time-zone field.** No rule depends on a local calendar date, so the account stores none.
