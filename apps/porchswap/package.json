@@ -1,0 +1,25 @@
+{
+  "name": "@pale/app-porchswap",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/business.test.cjs",
+    "test:mcp": "node --test tests/mcp.test.cjs",
+    "test:history": "node --test tests/history.test.cjs",
+    "example": "node examples/run.cjs",
+    "build": "node scripts/build-contracts.cjs && node scripts/build-fixture.cjs && node scripts/build-history.cjs && node scripts/coverage.cjs --build",
+    "check:fixture": "node scripts/check-fixture.cjs",
+    "coverage:build": "node scripts/coverage.cjs --build",
+    "coverage:check": "node scripts/coverage.cjs --check",
+    "coverage:query": "node scripts/coverage.cjs --query",
+    "web": "node ../../runtime/web/server.cjs --app porchswap --registry web.registry.json --run porchswap-web --profile sandbox",
+    "test:web": "node --test tests/web.test.cjs",
+    "test:browser": "node tests/web.browser.cjs",
+    "test:controls": "node tests/web.controls.cjs",
+    "previews:check": "node scripts/build-previews.cjs --check"
+  }
+}
