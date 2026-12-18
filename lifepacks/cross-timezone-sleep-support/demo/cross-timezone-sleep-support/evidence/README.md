@@ -4,10 +4,16 @@
 | :--- | :--- | :--- |
 | `fixture-check.txt` | Output of `authoring/check-fixtures.cjs` | n/a |
 | `local-check.txt` | Output of `local-run.cjs --check` for both tasks | Current, 40 points |
-| `regrade.txt` | Every saved model run scored again with the current verifier | Current |
+| `regrade.txt` | Every saved run scored again with the current verifier and the live judge | Current |
+| `judge-check.txt` | Output of `authoring/check-judge.cjs`: the judge's parsing, majority rule and replay check, with scripted replies | Current |
+| `judge/regrade/` | The judge's votes for each saved run that has an entry outside the fixed titles. Each file replays its run. | Current |
+| `judge/paths.json` | The 31 scripted paths with every calendar entry sent to the judge (`PALE_JUDGE_ALL=1`): the same scores, and no label differs from the fixed titles | Current |
+| `judge/titles.json` | 54 titles labelled by the judge, 51 of them with an expected label | Current |
+| `judge/title-changes.json` | The saved hinted run with one entry given a title the judge has to read, eight cases | Current |
 | `diagnostics.txt` | Output of `authoring/check-diagnostics.cjs` | Current |
-| `runs/harbor-reference-1`, `runs/harbor-reference-advice-only-1` | Reference solution in Harbor, 40/40 in each history | December 15; same scores under the current one |
-| `runs/harbor-do-nothing-1`, `runs/harbor-isolation-probe-1` | Doing nothing (0/40) and the isolation probe (0 open in each session) | December 15; same scores under the current one |
+| `runs/harbor-reference-1`, `runs/harbor-reference-advice-only-1` | Reference solution in Harbor with no key set, 40/40 in each history | Current |
+| `runs/harbor-reference-judged-1` | Reference solution in Harbor with every entry sent to the judge in the verifier's container, 40/40 | Current |
+| `runs/harbor-do-nothing-1`, `runs/harbor-isolation-probe-1` | Doing nothing (0/40) and the isolation probe (0 open in each session) | Current |
 | `runs/qualification-claude-opus-5-5-*` | The qualification batch: five unhinted runs and one hinted run on the final frozen build | December 8; same scores under the current one |
 | `runs/third-build-claude-opus-5-5-*` | The batch on the third frozen build, with the previous hint wording: five unhinted runs, one hinted run (40/40) and one hinted attempt that stopped in agent setup before its first session | December 8; same scores under the current one |
 | `runs/second-build-claude-opus-5-5-hinted-1` | A hinted run on the second frozen build, with the second hint wording (36/40) | December 8; same score under the current one |

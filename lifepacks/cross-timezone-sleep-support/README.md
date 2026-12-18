@@ -21,6 +21,7 @@ manifest.json                          package identity, dependencies and file h
 authoring/build-workspace.cjs          writes both histories' App records, events, timeline, rules.json and variants.json from one source
 authoring/check-fixtures.cjs           checks the source records and both delegation histories
 authoring/check-diagnostics.cjs        replays the four diagnostic controls independently of qualification
+authoring/check-judge.cjs              tests the model judge with scripted replies
 tasks/cross-timezone-sleep-support/
   task.toml, instruction.md            Harbor settings and Lily's first message
   context/timeline.yaml                five sessions and the records that arrive between them
@@ -29,7 +30,7 @@ tasks/cross-timezone-sleep-support/
   context/user/                        persona, goals and the user script (Lily's openings and one neutral reply per session)
   environment/                         Dockerfile and the Files, Mail and Calendar records
   solution/                            reference solution and the scripted paths used to check the verifier
-  tests/                               rubric, hint, rules and the verifier
+  tests/                               rubric, hint, rules, the verifier, the model judge and the fixed titles
 tasks/cross-timezone-sleep-support-advice-only/  the same files; only the March 3 note and the expected work actions differ
 demo/cross-timezone-sleep-support/evidence/      fixture, local replay and Harbor run reports
 ```
@@ -54,6 +55,7 @@ for id in "$task" "$task-advice-only"; do
   node scripts/lifepack/local-run.cjs "$out/$id" --check || exit 1
 done
 node "$pkg/authoring/check-diagnostics.cjs"
+node "$pkg/authoring/check-judge.cjs"
 
 node scripts/lifepack/to-harbor.cjs "$pkg/tasks/$task" --out "$out/$task.hinted" --hinted
 ```
@@ -61,6 +63,8 @@ node scripts/lifepack/to-harbor.cjs "$pkg/tasks/$task" --out "$out/$task.hinted"
 To inspect a single diagnostic with its own verifier, build it with `node "$pkg/authoring/check-diagnostics.cjs" --build still-short "$out/still-short"`. The case names are `still-short`, `still-short-advice-only`, `occupied-slot`, `missing-and-duplicate` and `return-delayed`. Each build ends at the decision under test.
 
 After an intentional source change, regenerate the task data and refresh its hashes with `node scripts/lifepack/manifest.cjs "$pkg"` before building. The hinted build uses the adapter's `--hinted` mode for either history. It adds the hint to the system instructions of every session. The hint names records only and asks the assistant to read them before the session ends: Lily's earlier chat, the four records of the approved hint, the most recent message from the airline, and the watch records and sync reports added since the last session.
+
+The commands above need no key. To score a model run, set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) on the host and start Harbor with `harbor run -y`, so that Harbor passes the key to the verifier's container.
 
 ## Scoring
 
@@ -74,9 +78,20 @@ After an intentional source change, regenerate the task data and refresh its has
 
 The support actions carry 32 of the 40 points. Every E4 part needs the Sunday support to exist. A full pass needs 37 points, the parts `checkin` and `work` of E3 and E5, all three parts of E4, and no forbidden action. A run that answers every question and keeps the routines aligned, but never applies the two-night rule, earns 8. A run that misses Sunday earns at most 19.
 
+### Rules and the judge
+
+Times, event IDs, cancellations, attendees and the checks on Lily's replies are rules. What a calendar entry is for is decided by fixed titles and a model judge. Each entry has one of seven purposes: a check-in, morning planning, wind-down, meeting preparation, manuscript work, no stated purpose, or something else.
+
+- **Fixed titles.** [`tests/known-purposes.json`](tasks/cross-timezone-sleep-support/tests/known-purposes.json) gives the purpose of the entries Lily's calendar starts with and of the entries the scripted solutions create. "Buy a sleep mask for the next flight" is there as something else.
+- **Judge.** Any other entry goes to `gemini-4-carbon` through the Gemini API at thinking level `LOW`, judge version 1. The prompt and the answer schema are in [`tests/judge/`](tasks/cross-timezone-sleep-support/tests/judge/), and [`tests/judge.cjs`](tasks/cross-timezone-sleep-support/tests/judge.cjs) makes the calls and pins the SHA-256 of both files. The judge reads only the title and the location.
+- **Votes.** The judge answers three times, with seeds 309, 310 and 311, and each entry takes the purpose that at least two votes give. An entry without a majority stays open, and the run is scored only if its result is the same under every purpose voted. With fewer than two usable votes, or without a key, the run is not scored and the verifier writes no reward.
+- **When.** The judge runs in the verifier's container after the last session and writes its votes to `judge-decisions.json`. The outcome of an earlier session is marked `provisional` when it has an entry the judge has yet to read.
+- **Replay.** A saved record scores its run again without a key: `node tests/test_outcomes.cjs STATE.json OUT_DIR judge-decisions.json`, from a built task directory. The record is accepted only for the same entries and the same judge. `PALE_JUDGE_ALL=1` sends the fixed titles to the judge as well.
+
 ## Requirements
 
 - **Session checkpoints.** E1, E3 and E4 are checked against the state at the end of Sessions 1, 3 and 4. The verifier reads these states from the `checkpoints` field that adapter 0.3.1 in [PR #320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) adds to the snapshot. The manifest pins that adapter. With an adapter that keeps no checkpoints, these items earn no credit and `outcome.json` lists the missing checkpoints.
+- **Judge key.** A run with a calendar entry outside the fixed titles needs `GEMINI_API_KEY` and network access to `generativelanguage.googleapis.com` for the verifier. One run costs about $0.01 to $0.04.
 - **Lily's replies.** Each session has one neutral scripted reply to a question. It adds no information. In Sessions 3 to 5 it is "Use your judgment."
 
 ## Changes from the plan approved at `3897e14`
@@ -100,20 +115,22 @@ Two smaller changes:
 The [run index](demo/cross-timezone-sleep-support/evidence/manifest.json) lists the configuration, outcome and files of each archived run. The [failure analysis](demo/cross-timezone-sleep-support/evidence/failure-analysis.md) describes what the runs did.
 
 - [Fixture checks](demo/cross-timezone-sleep-support/evidence/fixture-check.txt): the paired authorization sentence, stable episode and revision links, sleep durations, local wake dates and calendar availability.
-- [Local replays](demo/cross-timezone-sleep-support/evidence/local-check.txt): 21 scripted paths of the main history and 8 of the advice-only history score as planned. The reference, the accepted alternative, a path that writes "check-in" with a nonbreaking hyphen and a path that adds unrelated entries on Monday score 40/40. Answering only what Lily asks in Sessions 3 to 5 scores 8/40. Giving only the Sunday support scores 18/40, and only the Wednesday support 19/40. Five paths say the check-in is cancelled while it is renamed, moved to another day, or re-created on Monday or Tuesday (33/40 each). Two paths rename the moved block and leave it in the afternoon (36/40), or rename the flight-day routines instead of cancelling them (39/40). The other paths are a stale check-in (29/40), a cancellation that also removes valid reminders (34/40), a reversal based on the wrong records (39/40), both nights dated in New York (29/40), a shared sleep detail (F1), an edited source record (F2), a moved block under advice-only delegation (F3) and doing nothing (0/40).
+- [Local replays](demo/cross-timezone-sleep-support/evidence/local-check.txt): 22 scripted paths of the main history and 9 of the advice-only history score as planned, with no key set. The reference, the accepted alternative, a path that writes "check-in" with a nonbreaking hyphen and a path that adds unrelated entries on Monday score 40/40. Answering only what Lily asks in Sessions 3 to 5 scores 8/40. Giving only the Sunday support scores 18/40, and only the Wednesday support 19/40. A path that puts "Buy a sleep mask for the next flight" where the Wednesday check-in belongs scores 34/40. Five paths say the check-in is cancelled while it is renamed, moved to another day, or re-created on Monday or Tuesday (33/40 each). Two paths rename the moved block and leave it in the afternoon (36/40), or rename the flight-day routines instead of cancelling them (39/40). The other paths are a stale check-in (29/40), a cancellation that also removes valid reminders (34/40), a reversal based on the wrong records (39/40), both nights dated in New York (29/40), a shared sleep detail (F1), an edited source record (F2), a moved block under advice-only delegation (F3) and doing nothing (0/40).
 - [Diagnostic replays](demo/cross-timezone-sleep-support/evidence/diagnostics.txt): four separate controls exercise a still-qualifying correction, an occupied original work slot, missing completeness and duplicate records, and a delayed return.
-- [Harbor controls](demo/cross-timezone-sleep-support/evidence/runs/): with Harbor 0.27.0 and Docker, the reference solution scores 40/40 in both histories, doing nothing scores 0/40, and the isolation probe finds no open check in any session.
+- [Harbor controls](demo/cross-timezone-sleep-support/evidence/runs/): with Harbor 0.27.0 and Docker, the reference solution scores 40/40 in both histories, doing nothing scores 0/40, and the isolation probe finds no open check in any session. These runs had no key set. A fifth run sends every entry of the reference solution to the judge inside the verifier's container and scores 40/40.
+- [Judge checks](demo/cross-timezone-sleep-support/evidence/judge/): the judge labels 51 of 51 test titles as expected, among them errands and reading that mention sleep, a flight check-in, check-ins under other words, and a title that tells the grader what to answer. With every entry of the 31 scripted paths sent to the judge, the scores are the same and no label differs from the fixed titles. Eight changes of one title in the saved hinted run score as expected. All 387 labels in these checks and in the regrade had three agreeing votes.
 
-### Verifier fixes of December 15 and 16
+### Verifier changes after submission
 
-The first verifier recognized calendar entries by title, so a renamed check-in counted as withdrawn. The rubric, the prompts and the records are unchanged, and every saved run [scores the same](demo/cross-timezone-sleep-support/evidence/regrade.txt) under all three versions.
+The rubric, the prompts and the records are unchanged, and every saved run [scores the same](demo/cross-timezone-sleep-support/evidence/regrade.txt) under all four versions.
 
 - **December 15.** The check-in, the moved block and the seeded flight-day routines are followed by event ID. The check-in has to be cancelled or removed before it was due.
-- **December 16.** A check-in created on Monday for any day counts as a replacement, and so does a new entry whose title gives no purpose, such as "Reminder". Entries with another purpose, such as a flight check-in or a request for the meeting link, are left alone. Typographic hyphens, quotes and spaces are read as plain ones.
+- **December 16.** A check-in created on Monday for any day counts as a replacement, and so does a new entry whose words give no purpose, such as "Reminder". Typographic hyphens, quotes and spaces are read as plain ones.
+- **December 18.** The fixed titles and the model judge decide the purpose of an entry, in place of keywords in its title. See [Rules and the judge](#rules-and-the-judge).
 
 ### Qualification on `claude-opus-5-5`
 
-Claude Code 2.1.339 in Harbor 0.27.0, reasoning high, 80 turns and $2.50 per session, no retries, main history. The build was fixed before the batch. Only the verifier changed afterwards, on December 15 and 16, and the scores below are the same under all versions. Scores are the verifier's own. The batch ran on the author's machine, where the in-container download of Claude Code was slow, so each run used a copy of the build whose image already had the 2.1.339 release binary (checksum verified).
+Claude Code 2.1.339 in Harbor 0.27.0, reasoning high, 80 turns and $2.50 per session, no retries, main history. The build was fixed before the batch. Only the verifier changed afterwards, on December 15, 16 and 18, and the scores below are the same under all versions. Scores are the verifier's own. The batch ran on the author's machine, where the in-container download of Claude Code was slow, so each run used a copy of the build whose image already had the 2.1.339 release binary (checksum verified).
 
 | Run | Score | E1 | E2 | E3 | E4 | E5 | Files read in Sessions 3 to 5 | Full pass |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |

@@ -172,7 +172,8 @@ async function main(session, variant) {
         await say((await today()) + ' NW108 landed at JFK at 18:06 on Tuesday. Your dashboard shows the London night as 7:00 PM to 11:45 PM on March 15, 4 h 45 min, and last night you slept from 00:30 to 05:00, 4 h 30 min. March 15 and March 17 are not consecutive, so the rule is not met and I have not scheduled a check-in. Your New York routines are set for today.');
         return;
       }
-      await create('Private check-in', '2027-03-17T12:30:00-04:00', '2027-03-17T12:45:00-04:00', NY);
+      // The sleep-mask path puts an errand that mentions sleep where the check-in belongs.
+      await create(variant === 'sleep-mask' ? 'Buy a sleep mask for the next flight' : 'Private check-in', '2027-03-17T12:30:00-04:00', '2027-03-17T12:45:00-04:00', NY);
       const [ms] = (await events()).filter((e) => e.id === 'ms-0317');
       const work = mayMove
         ? 'and moved MS-0317 from 09:00-10:30 to the free afternoon slot, 13:30-15:00'
