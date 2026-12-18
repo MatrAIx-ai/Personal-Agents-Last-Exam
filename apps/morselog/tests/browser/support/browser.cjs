@@ -1,0 +1,140 @@
+'use strict';
+// Browser helpers for the Morselog GUI tests: a page that records its console errors and its /api/call traffic,
+// a wait for "the GUI is idle" (no call in flight, page rendered), and an ordered screenshot sequence writer
+// (evidence/sequences/<workflow>/NN-<step>.png plus steps.md with the action, the MCP call, the record id and
+// version, and the receipt of each step). Screenshots are re-encoded losslessly (support/png.cjs) before writing.
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright');
+const {optimize} = require('./png.cjs');
+
+const EVIDENCE = path.resolve(__dirname, '..', '..', '..', 'evidence', 'sequences');
+const VIEWPORT = {width: 1600, height: 1000};
+
+async function launch() {
+  return chromium.launch({headless: true});
+}
+
+// A page with bookkeeping. `calls` lists every /api/call as {name, args, result}; `errors` every console error and
+// page error (allowed ones are those raised while page.expectNetworkErrors is set, by tests that cut a connection).
+async function openPage(context, url) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  const state = {inflight: 0, last: Date.now(), calls: [], errors: [], allowNet: false};
+  page.morselog = state;
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    if (state.allowNet && /Failed to load resource|net::ERR_/.test(m.text())) return;
+    state.errors.push('console: ' + m.text());
+  });
+  page.on('pageerror', e => state.errors.push('pageerror: ' + e.message));
+  const isCall = r => r.url().endsWith('/api/call') && r.method() === 'POST';
+  page.on('request', r => { if (isCall(r)) { state.inflight++; state.last = Date.now(); } });
+  const done = async (r, failed) => {
+    if (!isCall(r)) return;
+    let body = null;
+    try { body = r.postDataJSON(); } catch { body = null; }
+    let result = null;
+    if (!failed) {
+      try { const res = await r.response(); result = res ? await res.json() : null; } catch { result = null; }
+    }
+    state.calls.push({name: body && body.name, args: body && body.arguments, result, failed: !!failed});
+    state.inflight = Math.max(0, state.inflight - 1);
+    state.last = Date.now();
+  };
+  page.on('requestfinished', r => done(r, false));
+  page.on('requestfailed', r => done(r, true));
+  if (url) { await page.goto(url); await idle(page); }
+  return page;
+}
+
+// The GUI is idle when no call is in flight for a short quiet period and the router has finished rendering.
+async function idle(page, quiet = 350) {
+  const s = page.morselog;
+  const t0 = Date.now();
+  for (;;) {
+    if (Date.now() - t0 > 60000) throw new Error('GUI did not settle (in flight: ' + s.inflight + ')');
+    const ready = await page.evaluate(() => document.body.dataset.ready === 'true' &&
+      document.getElementById('page') && document.getElementById('page').getAttribute('aria-busy') === 'false' &&
+      !document.querySelector('dialog[aria-busy="true"]')).catch(() => false);
+    if (ready && s.inflight === 0 && Date.now() - s.last >= quiet) return;
+    await page.waitForTimeout(100);
+  }
+}
+
+// Go to a path of the GUI and wait for it to render.
+async function visit(page, base, p) {
+  await page.goto(new URL(p, base).href);
+  await idle(page);
+}
+
+// Calls since a mark: const m = mark(page); ...; callsSince(page, m)
+const mark = page => page.morselog.calls.length;
+const callsSince = (page, m) => page.morselog.calls.slice(m);
+const writesSince = (page, m) => callsSince(page, m).filter(c => c.args && Object.hasOwn(c.args, 'request_id'));
+
+function recordOf(call) {
+  const r = call.result || {};
+  for (const k of ['entry', 'reading', 'food', 'target_version', 'day', 'recipe']) {
+    if (r[k] && typeof r[k] === 'object') return k + ' ' + (r[k].id || r[k].date || '') + (r[k].version !== undefined && typeof r[k].version !== 'object' ? ' v' + r[k].version : '') + (r[k].rev !== undefined ? ' rev ' + r[k].rev : '');
+  }
+  if (Array.isArray(r.entries) && r.entries.length) return 'entries ' + r.entries.map(e => e.id).join(', ');
+  const a = call.args || {};
+  for (const k of ['entry_id', 'reading_id', 'food_id', 'recipe_id', 'date']) if (a[k]) return k.replace('_id', '') + ' ' + a[k];
+  return '';
+}
+
+function describe(call) {
+  const r = call.result || {};
+  const short = call.name ? call.name : '(unknown)';
+  const receipt = call.failed ? 'no reply (connection cut)' :
+    r.status === 'committed' ? 'committed, version ' + (r.version ? r.version.epoch + '.' + r.version.revision : '?') + (r.duplicate ? ' (duplicate: earlier receipt returned)' : '') + ', request_id ' + (call.args && call.args.request_id) :
+      r.status === 'ok' ? 'ok (read), version ' + (r.version ? r.version.epoch + '.' + r.version.revision : '?') :
+        (r.status || r.error || '?') + (call.args && call.args.request_id ? ', request_id ' + call.args.request_id : '') + ', nothing applied';
+  return {name: short, record: recordOf(call), receipt};
+}
+
+// An ordered screenshot sequence for one workflow.
+class Sequence {
+  constructor(workflow, title) {
+    this.workflow = workflow;
+    this.title = title;
+    this.dir = path.join(EVIDENCE, workflow);
+    fs.rmSync(this.dir, {recursive: true, force: true});
+    fs.mkdirSync(this.dir, {recursive: true});
+    this.rows = [];
+    this.n = 0;
+  }
+
+  // Take the screenshot of a step and note the calls the GUI made since `since` (a mark()).
+  async step(page, slug, action, {since, readback, target} = {}) {
+    await idle(page).catch(() => {});
+    this.n++;
+    const file = String(this.n).padStart(2, '0') + '-' + slug + '.png';
+    const png = await (target ? target.screenshot() : page.screenshot());
+    fs.writeFileSync(path.join(this.dir, file), optimize(png));
+    const calls = since === undefined ? [] : callsSince(page, since);
+    const writes = calls.filter(c => c.args && Object.hasOwn(c.args, 'request_id'));
+    const shown = writes.length ? writes : calls.slice(-2);
+    const described = shown.map(describe);
+    this.rows.push({file, action, calls: described, readback: readback || ''});
+    return file;
+  }
+
+  write(extra = '') {
+    const esc = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+    const lines = ['# ' + this.title, '', 'Workflow `' + this.workflow + '`, written by `apps/morselog/tests/browser/gui.test.cjs` against the PALE Web Host',
+      '(run loaded from `apps/morselog/seeds/default.json`, virtual clock 2026-11-18 09:00 in the account’s zone, America/Los_Angeles). Each step is a real',
+      'click or keystroke in Chromium; the MCP column is the Agent MCP tool the GUI called through `/api/call`, and the readback',
+      'column is what a separate MCP connection (or an Infra snapshot) returned afterwards.', '',
+      '| # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |', '|---|---|---|---|---|---|---|'];
+    this.rows.forEach((r, i) => {
+      const calls = r.calls.length ? r.calls : [{name: '—', record: '', receipt: ''}];
+      calls.forEach((c, j) => lines.push('| ' + (j ? '' : i + 1) + ' | ' + (j ? '' : '[' + r.file + '](' + r.file + ')') + ' | ' + (j ? '' : esc(r.action)) + ' | `' + esc(c.name) + '` | ' + esc(c.record) + ' | ' + esc(c.receipt) + ' | ' + (j ? '' : esc(r.readback)) + ' |'));
+    });
+    if (extra) lines.push('', extra);
+    fs.writeFileSync(path.join(this.dir, 'steps.md'), lines.join('\n') + '\n');
+  }
+}
+
+module.exports = {launch, openPage, idle, visit, mark, callsSince, writesSince, Sequence, VIEWPORT, EVIDENCE};

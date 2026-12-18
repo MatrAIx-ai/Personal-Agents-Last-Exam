@@ -1,0 +1,64 @@
+// Create or edit a custom food from a nutrition label. Values are entered per serving (as printed on a label);
+// the App stores them per 100 g. Editing makes a new version; diary entries keep the version they were logged with.
+import {h} from '../dom.js';
+import {modal, writer, toast, field, select} from '../dialog.js';
+import {CATEGORIES, NUTRIENTS, REQUIRED_NUTRIENTS} from '../meta.js';
+import {num} from '../format.js';
+
+export function openCustomFood({food, refresh, navigate}) {
+  const editing = !!food;
+  const m = modal({title: editing ? 'Edit Custom Food' : 'Create Custom Food', cls: 'modal-custom',
+    subtitle: editing ? 'Saving creates version ' + (food.version + 1) + '; past diary days keep version ' + food.version + '.' : 'Enter the values for one serving, as printed on the label.'});
+  const initial = {name: editing ? food.name : '', category: editing ? food.category : 'meals-sides',
+    label: editing ? food.serving.label : '', grams: editing ? String(food.serving.grams) : ''};
+  const name = h('input', {type: 'text', class: 'text-input', 'aria-label': 'Name', maxlength: '200', value: initial.name, placeholder: 'e.g. Trail mix with dark chocolate'});
+  const category = select(CATEGORIES.map(c => [c.id, c.name]), initial.category, {'aria-label': 'Category'});
+  const label = h('input', {type: 'text', class: 'text-input', 'aria-label': 'Serving label', maxlength: '120', value: initial.label, placeholder: 'e.g. 1/4 cup, 1 bar'});
+  const grams = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Serving weight in grams', value: initial.grams});
+  const inputs = {}, start = {};
+  const box = n => {
+    const v = editing && food.nutrients[n.id] !== undefined ? num(food.nutrients[n.id] * food.serving.grams / 100, 3) : '';
+    start[n.id] = v;
+    inputs[n.id] = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': n.name + ' per serving', value: v});
+    return field(n.name + ' (' + n.unit + ')' + (REQUIRED_NUTRIENTS.includes(n.id) ? ' *' : ''), inputs[n.id], {cls: 'nutrient-field'});
+  };
+  const required = NUTRIENTS.filter(n => REQUIRED_NUTRIENTS.includes(n.id));
+  const others = NUTRIENTS.filter(n => !REQUIRED_NUTRIENTS.includes(n.id));
+  const w = writer(m, {reload: () => refresh()});
+  m.body.append(
+    h('div', {class: 'fd-form'}, field('Name', name, {cls: 'grow'}), field('Category', category)),
+    h('div', {class: 'fd-form'}, field('Serving label', label), field('Serving weight (g)', grams)),
+    h('h4', {class: 'mini-title'}, 'NUTRITION PER SERVING'),
+    h('div', {class: 'nutrient-grid'}, required.map(box)),
+    h('details', {class: 'more-nutrients', open: editing && others.some(n => start[n.id]) ? true : null},
+      h('summary', {}, 'More nutrients (optional; leave a value empty when the label does not give it)'),
+      h('div', {class: 'nutrient-grid'}, others.map(box))),
+    h('p', {class: 'form-note'}, '* Energy, protein, carbs and fat are required. An empty value is “not reported” and is never counted as zero.'));
+
+  function nutrients() {
+    const out = {};
+    for (const [id, el] of Object.entries(inputs)) if (el.value !== '') out[id] = Number(el.value);
+    return out;
+  }
+  async function save() {
+    const serving = {label: label.value.trim(), grams: grams.value === '' ? null : Number(grams.value)};
+    if (!editing) {
+      return w.submit('foods.create_custom', {name: name.value, category: category.value, serving, nutrients: nutrients()}, async r => {
+        m.close(); toast('Created ' + r.food.name); navigate('/foods/custom/' + r.food.id);
+      });
+    }
+    const args = {food_id: food.id};
+    if (name.value !== initial.name) args.name = name.value;
+    if (category.value !== initial.category) args.category = category.value;
+    if (label.value !== initial.label || grams.value !== initial.grams) args.serving = serving;
+    if (Object.entries(inputs).some(([id, el]) => el.value !== start[id])) args.nutrients = nutrients();
+    if (Object.keys(args).length === 1) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
+    return w.submit('foods.update_custom', args, async r => {
+      m.close(); toast('Saved ' + r.food.name + ' as version ' + r.food.version); await refresh();
+    });
+  }
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+    h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, editing ? 'SAVE NEW VERSION' : 'CREATE FOOD'));
+  name.focus();
+  return m;
+}
