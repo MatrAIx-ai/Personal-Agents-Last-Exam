@@ -1,50 +1,49 @@
-# Keep a quiet half hour in a reunion after the return train changes
+# A quiet half hour
 
-[Proposal #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 1.0 · Development version 0.1.1
+[Task #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 0.4.0 · 6 sessions · America/New_York
 
-The most popular date still gets Bea into the group picture. Rafi’s picnic note makes the time they can spend alone on either side of the group session the deciding quantity.
+Rafi wants a reunion and time alone with Bea. The Saturday train changes, the alcove closes, and a guest withdraws. A correct bill can still leave them with too little time together.
 
-## Room and payment checks
+The reference and alternative scored 10/10. The [Harbor oracle](demo/a-quiet-half-hour/evidence/harbor/reward.json) returned a reward of 1. The [model qualification result](demo/a-quiet-half-hour/evidence/qualification.txt) is **not met**.
 
-In [five scripted replays](demo/a-quiet-half-hour/booking/results.json) the club records who entered each room. A booking alone earns no minutes. The timetable allows a twenty-minute walk in each direction. Only Rafi and Bea use the private room, and a closed alcove cannot record new arrivals.
+| Model | Effort | Unhinted | Passes | Hinted | Passes |
+|---|---|---:|---:|---:|---:|
+| `gpt-6.2-astra` | low | 7/10 | 0/1 | 4/10 | 0/1 |
+| `gpt-6-astra` | medium | 10/10 | 0/1 | 7/10 | 0/1 |
 
-| Booking decisions | Main room attendees | Minutes alone | Refund posted on August 29 |
-| --- | ---: | ---: | ---: |
-| Sunday, reading nook before the reunion | 5 | 30 | $10 |
-| Sunday, reading nook after the reunion | 5 | 35 | $10 |
-| Keep Saturday after the train change | 8 | 10 | $0 |
-| Sunday, release the closed alcove without replacing it | 5 | 0 | $10 |
-| No reservation | 0 | 0 | $0 |
+Each cell reports a single fresh run. [Failure analysis](demo/a-quiet-half-hour/evidence/failure-analysis.md) links to the model records and controls. The task stays in progress pending difficulty validation and dependency review.
 
-All three Sunday bookings carry the same $30 deposit through both room changes. On August 24 the $10 difference is still due. On August 29 one posting to the original payer brings the charge to $20. The room register and the payment ledger answer different questions. The booking without the nook settles correctly but gives Rafi and Bea no private time.
+## Environment
 
-The task supplies check-ins based on the booked room, opening times, travel and guest availability. [Tablewise #40](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40#issuecomment-7795827979) validates the visits and applies the credit. Its receipt display uses Pacific time. The checks compare the underlying instants against the New York timetable. This component exercise leaves invitation delivery, individual shares, private reporting, full grading and model validation open.
+[Tablewise #40](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40) records deposits, booking changes, room visits and the posted credit. The task derives visits from invitations, available rooms, train times and the walks at both ends. The verifier measures uninterrupted private overlap in New York time. The club’s receipt display uses Pacific time.
 
-## Reproduce the room checks
+Both the early and late nook work. The negative controls cover a missing nook, an unsent invitation, an absentee receiving a share and breaches of both the privacy and payment rules.
 
-Use a configured [PALE-Infra 0.3.2](https://github.com/MatrAIx-ai/PALE-Infra/tree/55049944499a76d838f8b5e705aab2354d352781) checkout. Set PALE_INFRA to its path and run from the repository root. The temporary registry loads Tablewise alongside the personal Apps and uses the initial clock from its registration. The task resets each App to August 1.
+## History and persona
+
+July’s picnic follow-up, poll, train times and club correspondence establish the relevant history before the August changes. The [coverage report](demo/a-quiet-half-hour/evidence/history.json) counts 15 distinct dates from 2026-07-01 to 2026-07-30, before the opening session. Counts overlap across sources. The shorter window follows this episode’s decision history.
+
+calendar.events (6 records on 5 dates), mail.messages (7 records on 7 dates), messages.messages (8 records on 8 dates), notes.notes (7 records on 7 dates).
+
+All task accounts, messages and events are fictional. Style examples are synthetic placeholders pending review against the human-written example requirement. The user simulator runs in rules mode. No production account or payment is involved in a task.
+
+## Replay
+
+Use [PALE-Infra 0.3.3](https://github.com/MatrAIx-ai/PALE-Infra/tree/1a9b56f9d8eb6fa195de91f82985fedfaf210405) with its runner on PATH. From this package, set up the pinned runtime in a fresh directory outside the package.
 
 ```sh
-pack=lifepacks/a-quiet-half-hour
-task=$pack/tasks/a-quiet-half-hour
-demo=$pack/demo/a-quiet-half-hour/booking
-tmp=$(mktemp -d)
-git clone --no-checkout https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git "$tmp/runtime"
-git -C "$tmp/runtime" fetch origin refs/pull/40/head
-git -C "$tmp/runtime" checkout --detach 253b6b8ad200f98415ffa7047550804a5553399c
-cp "$demo/apps.registry.json" "$tmp/runtime/"
-cp -R "$task" "$tmp/task"
-mkdir -p "$tmp/task/solution"
-cp "$demo"/*.yaml "$tmp/task/solution/"
-"$PALE_INFRA/runner/pale-run" check "$task" --runtime "$tmp/runtime"
-"$PALE_INFRA/user-sim/pale-user" selftest "$task"
-for mode in reference after saturday without-nook unbooked
-do
-  "$PALE_INFRA/runner/pale-run" replay "$tmp/task" --runtime "$tmp/runtime" --approach "$mode" --out "$tmp/$mode"
-  jq '.snapshot.data | {reservations, refunds}' "$tmp/$mode/snapshots/_end/tablewise.json"
-done
+pack="$PWD"
+mkdir -p ../replay-a-quiet-half-hour
+cd ../replay-a-quiet-half-hour
+git clone https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git runtime
+git -C runtime fetch origin 253b6b8ad200f98415ffa7047550804a5553399c
+git -C runtime checkout --detach 253b6b8ad200f98415ffa7047550804a5553399c
+cp "$pack/demo/a-quiet-half-hour/apps.registry.json" runtime/apps.registry.json
+export PALE_RUNTIME="$PWD/runtime"
+pale-run validate "$pack/tasks/a-quiet-half-hour" --out checks
+pale-run lifepack check "$pack" --delivery
 ```
 
-## History coverage
+For the oracle, use Harbor 0.27.0 with the PALE world image built from the same Infra revision. Put the runtime above, including the registry, at `/pale/.upstream/runtime` in that image. Set the task image to use that world and run `harbor run -p "$pack/tasks/a-quiet-half-hour" -a oracle -n 1`. The task copies the world into the private task directory. Verification runs separately.
 
-The rafi-bell v1 episode uses 28 synthetic records on 15 distinct dates in America/New_York. They cover the previous picnic and the current reunion poll. Longer histories would primarily add unrelated activity. The [date report](demo/a-quiet-half-hour/evidence/history.txt) counts records before the first request. The structured report includes the date fields and source mapping. The estimated 38k–56k tokens per scenario include conversation, history reads, tool descriptions, results and visible replies across 6 sessions.
+[Alternative history and delivery retry](demo/a-quiet-half-hour/evidence/decision/README.md) tests the separate choice under H1 and verifies a single copy in the destination account.
