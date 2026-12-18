@@ -411,9 +411,13 @@
     {
       "package": "bce0188",
       "note": "2026-12-17: 32c14b9: a ticket in a live sale is never read as voided after its listing; the audit of aac934b's nits (code hash 4c46059a); see revision_2026_12_16_audit_c"
+    },
+    {
+      "package": "5de1c57",
+      "note": "2026-12-18: the GUI findings of the re-review of 2026-12-17 of PR #216 checked here: plain session wording, malformed links for every view, the page's icon checked, fewer reads before a page shows (code 629c057, code hash c2d9213e); see revision_2026_12_18"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_extremes, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The package c9870af (code d3032e5) is superseded too. The package aac934b (code 4908b08) is superseded too. The current package is bce0188 (package hash 3361c28d566caa0e0d878d19bca2a09d86bcdf6f6dc200b9e8a03209ccf891b2; code 32c14b9, code hash 4c46059ab3fafaa88c97f90da012871f9391f7e9c0800ad083c29069df49d549): see current_package and revision_2026_12_16_audit_c.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_extremes, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The package c9870af (code d3032e5) is superseded too. The package aac934b (code 4908b08) is superseded too. The package bce0188 (code 32c14b9) is superseded too. The current package is 5de1c57 (package hash 18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335; code 629c057, code hash c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb): see current_package and revision_2026_12_18.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -533,11 +537,11 @@
     }
   },
   "current_package": {
-    "commit": "bce01886c166928c148f2f263dc81d2e341b6cec",
-    "sha256": "3361c28d566caa0e0d878d19bca2a09d86bcdf6f6dc200b9e8a03209ccf891b2",
-    "code_commit": "32c14b94bd7c0d01b3aef49c9fae2c13766ec807",
-    "code_sha256": "4c46059ab3fafaa88c97f90da012871f9391f7e9c0800ad083c29069df49d549",
-    "see": "revision_2026_12_16_audit_c"
+    "commit": "5de1c57d82bb141dc42e01b7dac7ed1d80c279e4",
+    "sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335",
+    "code_commit": "629c057f161aff8dd84184bb65b3367bafae250c",
+    "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
+    "see": "revision_2026_12_18"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -2274,5 +2278,351 @@
         "public text names the rules in plain words; the business tests' names drop their internal labels"
       ]
     }
+  },
+  "revision_2026_12_18": {
+    "recorded_at": "2026-12-18",
+    "review": "the implementation re-review of 2026-12-17 of another App (Tidepool Audio, PR #216), whose GUI findings apply to every App: checked here",
+    "answers": {
+      "session_wording": "fixed in 629c057: an ended session says \"Your session has ended. Open Turnrow again from your link.\" (tab title \"Session ended\"); an old link pasted into an open page says \"That link no longer opens Turnrow; this page stays as it was.\"; the read-only note and the permission and not-available refusals speak of \"you\" and \"here\", not \"this run\". No string of gui/src/app.js or gui/src/view.js, and no text src/ writes for the page, names the Host, the runtime, Core, MCP, a tool, the seed, fixtures, synthetic or demo data, an environment, an agent or an access link; the browser test scans every page state for those words",
+      "favicon": "did not apply: the page names its icon (/favicon.svg from gui/public/), so the browser asks for no /favicon.ico; the browser test now checks every file each page loads (the icon answered 200 331 times, no /favicon.ico, no 4xx or 5xx)",
+      "malformed_links": "did not apply: route() catches the decoding error and shows Not found; the browser test now opens a malformed address for all twelve views and in place of the view, followed from an open page and opened directly (g1 steps 1-2: 13 of 13 each way, 0 script errors)",
+      "load_time": "fixed in 629c057: the list of every event is read once and reused while the version is unchanged (Explore and a category's See all confirm it with one turnrow.account.get); the pages that show seats of any event read the venues once per page load, the event and Sell pages only their own venue, Explore and Picture credits none; a reschedule notice takes its time from that list when current. Refresh reads everything again. See load_time below and load-time.json",
+      "template_text": "did not apply: real records (703 shows, 3 venues and their sections) have no description, notes, bio or summary field; the page never shows a line made from a record's own fields",
+      "drawn_tiles": "did not apply: all 703 shows have a Commons photograph (63 their own; 640 one shared by a series: 557 Volksoper productions and 35 concerts use one of seven Volksoper genre photographs, 48 Hertha BSC home games the club's photograph, recurring events their series' photograph); 3 of 3 venues, 78 section views and 3 seating plans; nothing is drawn in place of a missing picture",
+      "numbering": "did not apply: no sequence number is shown; the eight pairs of performances with one title on one day are told apart by their start time",
+      "upstream_main": "upstream main is 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (PR #633: documentation, a skill and its test; no runtime file); git merge-tree --write-tree of 5de1c57 with it is clean (merged tree 21e22c8f47bd0c173cf909a826740f753f47c490)"
+    },
+    "load_time": {
+      "measured": "Headless Google Chrome driven by Playwright (channel chrome), viewport 1360x900, browser zone Europe/Berlin, against apps/turnrow/examples/web.cjs on a fresh run of the evaluation dataset at its clock (one run before, another after). open: a new tab loads the page at its address with the session cookie already set, so the page starts from nothing; reload: the browser reload of that tab; in-app: a click or an address change in an open page; in-page: Show more on an event page. Each page is closed after its measurement (an open page checks the account every 3 s). seconds: from the start of the navigation (or of the click) until #app shows the expected view, is no longer busy and has no loading panel; api_calls: the /api requests (the tool list and the business calls) started before that moment (Resource Timing). The Host answers one call at a time: six shows.search calls sent at once took 1,050 ms, six in a row 1,051 ms; one call takes about 0.18 s here.",
+      "file": "docs/validation/turnrow/load-time.json",
+      "before_code": "32c14b94bd7c0d01b3aef49c9fae2c13766ec807",
+      "after_code": "629c057f161aff8dd84184bb65b3367bafae250c",
+      "browser": "Google Chrome 159.0.8154.112",
+      "first_open_through_the_access_link": {
+        "before": {
+          "seconds": 3.56,
+          "calls": 19
+        },
+        "after": {
+          "seconds": 1.72,
+          "calls": 9
+        }
+      },
+      "explore_open": {
+        "before": {
+          "seconds": 3.8,
+          "calls": 19
+        },
+        "after": {
+          "seconds": 1.56,
+          "calls": 9
+        }
+      },
+      "explore_reload": {
+        "before": {
+          "seconds": 3.6,
+          "calls": 19
+        },
+        "after": {
+          "seconds": 1.55,
+          "calls": 9
+        }
+      },
+      "my_tickets_open": {
+        "before": {
+          "seconds": 3.75,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.44,
+          "calls": 13
+        }
+      },
+      "my_tickets_reload": {
+        "before": {
+          "seconds": 3.83,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.37,
+          "calls": 13
+        }
+      },
+      "my_listings_open": {
+        "before": {
+          "seconds": 3.74,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.38,
+          "calls": 13
+        }
+      },
+      "sales_open": {
+        "before": {
+          "seconds": 3.75,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.39,
+          "calls": 13
+        }
+      },
+      "purchases_open": {
+        "before": {
+          "seconds": 3.76,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.29,
+          "calls": 13
+        }
+      },
+      "payments_open": {
+        "before": {
+          "seconds": 2.41,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.33,
+          "calls": 13
+        }
+      },
+      "claims_open": {
+        "before": {
+          "seconds": 2.46,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.33,
+          "calls": 13
+        }
+      },
+      "price_alerts_open": {
+        "before": {
+          "seconds": 2.4,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.39,
+          "calls": 13
+        }
+      },
+      "notices_open": {
+        "before": {
+          "seconds": 2.46,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.23,
+          "calls": 13
+        }
+      },
+      "event_page_open": {
+        "before": {
+          "seconds": 2.97,
+          "calls": 16
+        },
+        "after": {
+          "seconds": 1,
+          "calls": 6
+        }
+      },
+      "sell_open": {
+        "before": {
+          "seconds": 2.67,
+          "calls": 14
+        },
+        "after": {
+          "seconds": 0.8,
+          "calls": 5
+        }
+      },
+      "picture_credits_open": {
+        "before": {
+          "seconds": 2.29,
+          "calls": 12
+        },
+        "after": {
+          "seconds": 0.28,
+          "calls": 2
+        }
+      },
+      "back_to_explore_in_app": {
+        "before": {
+          "seconds": 1.5,
+          "calls": 7
+        },
+        "after": {
+          "seconds": 0.21,
+          "calls": 1
+        }
+      },
+      "see_all_theatre_in_app": {
+        "before": {
+          "seconds": 1.28,
+          "calls": 6
+        },
+        "after": {
+          "seconds": 0.22,
+          "calls": 1
+        }
+      },
+      "my_tickets_from_explore_in_app": {
+        "before": {
+          "seconds": 1.7,
+          "calls": 8
+        },
+        "after": {
+          "seconds": 0.77,
+          "calls": 4
+        }
+      },
+      "show_more": {
+        "before": {
+          "seconds": 0.03,
+          "calls": 0
+        },
+        "after": {
+          "seconds": 0.03,
+          "calls": 0
+        }
+      },
+      "remaining": "the pages that show seats of any event make 13 calls, 7 of them the list of every event (shows.search pages of at most 100); a larger page size would change the tool's published schema and is not made",
+      "per_row_reads": "none on page open; a reschedule notice reads its event only when the list is not current or the notice is of an earlier reschedule of that event"
+    },
+    "g1_steps_renumbered": "g1 gained step 2 (malformed links opened directly) and step 10 (the calls before a page shows): its older steps 2-8 are now 3-9 and 9-17 are now 11-19; the entries of 2026-12-16 above keep the numbers of their runs",
+    "commits": {
+      "docs_wording": {
+        "commits": [
+          "38d53cac79ac5872f1f34b7a6f85a8c30cc1d818",
+          "d79dc8a7d543fdb7e39cdd1c5cf0d2c7e53ad42c"
+        ],
+        "scope": "docs/validation/ only",
+        "note": "the GUI points in plain words; superseded in this branch by this record"
+      },
+      "code": {
+        "commit": "629c057f161aff8dd84184bb65b3367bafae250c",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb"
+      },
+      "evidence_superseded": {
+        "commit": "7e65cd9be60f75c154a02b4fb6cbeb863c091e51",
+        "scope": "apps/turnrow/evidence/ only",
+        "note": "named the browser of the runs as 159.0.8154.107 (the version of the runs before) and kept the old totals in its runs table; superseded in this branch"
+      },
+      "evidence": {
+        "commit": "5de1c57d82bb141dc42e01b7dac7ed1d80c279e4",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": "the docs commit that records this entry",
+      "superseded_in_this_branch": [
+        "bce01886 evidence and 6b562168 docs (the package of 2026-12-17)",
+        "38d53cac and d79dc8a7 docs (wording)",
+        "7e65cd9b evidence"
+      ]
+    },
+    "commits_since_a0817c4": 44,
+    "hashes": {
+      "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
+      "package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335"
+    },
+    "app_package_commit": "5de1c57d82bb141dc42e01b7dac7ed1d80c279e4",
+    "app_package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335",
+    "app_package_git_tree": "ba0318aceed7915ed5076783697ae1d42a74af67",
+    "app_package_files": 357,
+    "app_package_bytes": 44506044,
+    "evidence_files": 183,
+    "evidence_bytes": 35151116,
+    "code_files": 174,
+    "code_bytes": 9354928,
+    "checks": {
+      "business_tests": "55/55 in apps/turnrow; 55/55 in a git archive of apps/turnrow at 5de1c57 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0",
+      "pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage": "byte-identical to coverage.json",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a, from the candidate checkout and from an unmodified export of main at 2fab224d: both selected turnrow only (full: false), turnrow: PASS, 49 checks, the same package hash",
+      "offline_rebuild": "git archive of 629c057: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser": {
+        "passed": true,
+        "checks": 241,
+        "steps": 164,
+        "sequences": 24,
+        "mcp_confirmations": 504,
+        "image_requests": 1432,
+        "aborted_by_navigation": 0,
+        "page_states_scanned": 164,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 331
+        },
+        "browser": "Google Chrome 159.0.8154.112",
+        "playwright": "1.56.1",
+        "code_commit": "629c057f161aff8dd84184bb65b3367bafae250c",
+        "code_tree_clean": true,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        }
+      },
+      "browser_from_git_archive": {
+        "of": "7e65cd9 (apps/turnrow/ outside evidence/ as at 5de1c57)",
+        "passed": true,
+        "checks": 241,
+        "steps": 164,
+        "sequences": 24,
+        "mcp_confirmations": 504,
+        "page_states_scanned": 164,
+        "scan_hits": 0,
+        "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
+        "code_commit": null,
+        "note": "no .git in the archive, so no commit is named"
+      },
+      "load_check": {
+        "passed": true,
+        "totals": {
+          "page_answers": 170,
+          "page_400_403": 1,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 129,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2428,
+          "mcp_reads_locked": 3
+        },
+        "slowest_navigation_render_ms": 2969
+      },
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 629c057 gave the same facts",
+      "merge_with_main": "git merge-tree --write-tree of 5de1c57 with upstream main 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (in the local repository; not merged) is clean (merged tree 21e22c8f47bd0c173cf909a826740f753f47c490); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 55/55"
+    },
+    "not_rerun": [
+      "Node 18",
+      "the repository suite (npm test at the root)",
+      "a browser run in Playwright's own Chromium",
+      "the same-instant probes and enumerations of 2026-12-17 (src/ unchanged since 32c14b9)"
+    ]
   }
 }
