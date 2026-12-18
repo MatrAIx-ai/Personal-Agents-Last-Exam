@@ -1,0 +1,88 @@
+{
+ "schema_version": "pale.gui.v1",
+ "status": "declared",
+ "surface_id": "chalkline",
+ "audience": [
+  "reviewer"
+ ],
+ "state_connection": {
+  "app_ids": [
+   "chalkline"
+  ],
+  "adapter": "pale.mcp_bridge",
+  "authoritative_state": "app_runtime"
+ },
+ "routes": [
+  {
+   "route_id": "cl-membership",
+   "path": "#/cl-membership",
+   "asset_bindings": []
+  },
+  {
+   "route_id": "cl-certifications",
+   "path": "#/cl-certifications",
+   "asset_bindings": []
+  },
+  {
+   "route_id": "cl-guest-passes",
+   "path": "#/cl-guest-passes",
+   "asset_bindings": []
+  },
+  {
+   "route_id": "cl-routes",
+   "path": "#/cl-routes",
+   "asset_bindings": []
+  },
+  {
+   "route_id": "cl-sends",
+   "path": "#/cl-sends",
+   "asset_bindings": []
+  },
+  {
+   "route_id": "cl-competitions",
+   "path": "#/cl-competitions",
+   "asset_bindings": []
+  }
+ ],
+ "content_policy": {
+  "untrusted_html": "text_only",
+  "svg": "disabled",
+  "remote_fetch": "disabled",
+  "remote_allowlist": [],
+  "missing_asset_behavior": "placeholder"
+ },
+ "observation": {
+  "mechanism": "screen_observation",
+  "payload_policy": "visible_surface_only"
+ },
+ "extensions": [
+  {
+   "namespace": "pale.web",
+   "version": "1",
+   "required": false,
+   "data": {
+    "page": "gui/index.html",
+    "controller": "gui/src/app.js",
+    "audience": [
+     "agent",
+     "reviewer"
+    ],
+    "host": "runtime/web/server.cjs",
+    "transport": "agent-mcp-bridge",
+    "status": "implemented",
+    "style": "gui/style.css",
+    "root": "gui",
+    "picture_manifest": "gui/pictures/manifest.json",
+    "picture_slots": {
+     "cl-membership": "wall pictures + plan cards",
+     "cl-certifications": "class-01..06 card pictures",
+     "cl-guest-passes": "wall-boulder hero",
+     "cl-routes": "route-<wall>-1..4 route-set pictures",
+     "cl-sends": "wall-lead hero",
+     "cl-competitions": "event-01..12 card pictures"
+    }
+   }
+  }
+ ],
+ "renderer_ref": "gui/src/view.js"
+}

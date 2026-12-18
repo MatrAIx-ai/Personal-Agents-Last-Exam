@@ -1,0 +1,90 @@
+/* Chalkline GUI: full-width hero, dark header band, yellow membership button,
+   card grids — modelled on the reference gym's public pages. */
+:root{--ink:#14202b;--teal:#0d5c63;--yellow:#f5c518;--paper:#f7f4ec;--card:#fff;--muted:#5b6b76;--line:#ddd5c4}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
+a{color:var(--teal)}
+.loading{padding:3rem;text-align:center;color:var(--muted)}
+.utility{background:#0b161d;color:#cfe3e6;display:flex;gap:1.5rem;justify-content:flex-end;padding:.45rem 1.5rem;font-size:.85rem}
+.utility a{color:#cfe3e6;text-decoration:none}
+.topbar{background:#10222e;color:#fff;display:flex;align-items:center;gap:2rem;padding:.8rem 1.5rem;flex-wrap:wrap}
+.logo{color:#fff;font-size:1.7rem;font-weight:800;text-decoration:none;letter-spacing:.02em}
+.logo span{color:var(--yellow)}
+.mainnav{display:flex;gap:1.2rem;flex-wrap:wrap;flex:1}
+.mainnav a{color:#e8f2f3;text-decoration:none;font-weight:600}
+.mainnav a[aria-current="page"]{color:var(--yellow);border-bottom:3px solid var(--yellow)}
+.join-btn{background:var(--yellow);color:#14202b!important;padding:.55rem 1rem;border-radius:6px;font-weight:700;text-decoration:none}
+.hero{position:relative;background:#0d5c63;color:#fff}
+.hero img.hero-photo{width:100%;height:340px;object-fit:cover;display:block;opacity:.92}
+.hero-inner{max-width:1180px;margin:0 auto;padding:1.4rem 1.5rem 1.8rem}
+.hero h1{margin:.2rem 0;font-size:2.2rem}
+.hero p{margin:.2rem 0;max-width:44rem}
+.facts{display:flex;gap:2.2rem;flex-wrap:wrap;margin-top:1rem}
+.fact b{display:block;font-size:1.6rem;color:var(--yellow)}
+.fact span{font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+.photo-credit{font-size:.72rem;color:var(--muted);margin:.3rem 0 0}
+.hero .photo-credit{color:#cfe3e6;padding:0 1.5rem .6rem;max-width:1180px;margin:0 auto}
+.wrap{max-width:1180px;margin:0 auto;padding:1.2rem 1.5rem 3rem}
+.status-line{min-height:1.4rem;font-weight:600}
+.status-line.error{color:#a11}
+.toolbar{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;margin:1rem 0}
+.search{flex:1;min-width:220px;padding:.6rem .8rem;border:1px solid var(--line);border-radius:8px;font-size:1rem}
+select,input[type="date"],input[type="text"],input[type="number"]{padding:.55rem .7rem;border:1px solid var(--line);border-radius:8px;font-size:1rem;background:#fff}
+.btn{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:8px;padding:.55rem 1rem;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--teal);color:#fff}
+.btn.yellow{background:var(--yellow);border-color:var(--yellow);color:#14202b}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+.chip{border:1px solid var(--teal);background:#fff;border-radius:999px;padding:.35rem .9rem;cursor:pointer;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--teal);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card img.photo{width:100%;height:190px;object-fit:cover;display:block}
+.card .photo-credit{padding:.3rem 1rem 0}
+.card-body{padding:.9rem 1.1rem 1.1rem;display:flex;flex-direction:column;gap:.45rem;flex:1}
+.card h2{margin:0;font-size:1.25rem}
+.meta{color:var(--muted);font-size:.92rem}
+.price{font-size:1.15rem;font-weight:800}
+.price small{font-weight:600;color:var(--muted)}
+.pill{align-self:flex-start;background:#e3f0ee;color:var(--teal);border-radius:999px;padding:.15rem .7rem;font-size:.8rem;font-weight:700}
+.pill.warn{background:#fdeec9;color:#7a5200}
+.pill.done{background:#e8e8e8;color:#555}
+.card-actions{margin-top:auto;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1.1rem 0}
+.panel h2{margin-top:0}
+.form-row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:end}
+.form-row label{display:flex;flex-direction:column;gap:.3rem;font-weight:600;font-size:.9rem}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.stats{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:.9rem 1.2rem;min-width:150px}
+.stat b{display:block;font-size:1.5rem}
+.stat span{color:var(--muted);font-size:.85rem}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:2rem;text-align:center;color:var(--muted)}
+.count-line{color:var(--muted);font-weight:600}
+.foot{background:#10222e;color:#cfe3e6;padding:1.6rem 1.5rem}
+.foot .credits{font-size:.8rem;columns:2}
+.foot a{color:var(--yellow)}
+.swatch{display:inline-block;width:.95rem;height:.95rem;border-radius:50%;border:1px solid #999;vertical-align:-.15rem;margin-right:.4rem}
+@media(max-width:700px){.hero img.hero-photo{height:210px}.hero h1{font-size:1.6rem}.foot .credits{columns:1}}
+.swatch-coral{background:#ff7f50}.swatch-mint{background:#98ff98}
+.hero-tall img.hero-photo{height:440px}
+.wrap-wide{max-width:1240px}
+.crumb{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;margin:.4rem 0}
+.page-title{font-size:3.4rem;margin:.2rem 0 1rem}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.6rem;align-items:start}
+.cal-day{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:150px;padding:.45rem}
+.cal-blank{background:repeating-linear-gradient(45deg,#f1ecdf,#f1ecdf 8px,#eae3d2 8px,#eae3d2 16px)}
+.cal-day-head{display:flex;justify-content:space-between;color:var(--muted);font-size:.78rem;letter-spacing:.06em;border-bottom:1px solid var(--line);padding-bottom:.3rem;margin-bottom:.45rem}
+.cal-day-head b{color:var(--ink);font-size:.95rem}
+.cal-card{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:.5rem;background:#fff}
+.cal-card img.cal-photo{width:100%;height:64px;object-fit:cover;display:block}
+.cal-card .photo-credit{padding:.2rem .5rem 0;font-size:.62rem}
+.cal-card-body{padding:.45rem .55rem .55rem;display:flex;flex-direction:column;gap:.3rem}
+.cal-card h3{margin:0;font-size:.92rem;line-height:1.25}
+.cal-time{font-weight:800;font-size:.85rem}
+.cal-card .meta{font-size:.78rem}
+.cal-card .btn{padding:.35rem .6rem;font-size:.82rem}
+.intro-panel p{max-width:46rem;line-height:1.55}
+@media(max-width:900px){.cal-grid{grid-template-columns:repeat(2,1fr)}.page-title{font-size:2.2rem}}

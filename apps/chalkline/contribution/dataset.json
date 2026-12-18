@@ -1,0 +1,67 @@
+{
+ "schema_version": "pale.dataset.v1",
+ "dataset_id": "chalkline-evaluation",
+ "version": "1.0.0",
+ "description": "One-gym seed bundle 2025-01-01..2026-12-31. Revised scope (agreed on the PR 2026-12-17, approved proposal unchanged): published classes, membership plans/prices and calendar events are real records alongside the gym facts; current routes are mixed (published counts, generated colour/grade), retired route sets and competition history are filled from the published shape, member histories are synthetic and fictional.",
+ "record_source_ids": [
+  "movement-portland-public",
+  "synthetic-generator"
+ ],
+ "sources": [
+  {
+   "source_id": "movement-portland-public",
+   "kind": "collected",
+   "description": "Public pages: gym facts, climbing classes with durations/prices, membership plans and guest-pass terms, December 2026 calendar events. Facts only; descriptions rewritten, instructors invented, no address or link in the seed.",
+   "uri": "https://movementgyms.com/portland/",
+   "license": "terms as stated by source; facts only",
+   "usage": "permitted",
+   "collection": {
+    "method": "public web page facts",
+    "collected_at": "2026-12-17T12:00:00-08:00"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "synthetic-generator",
+   "kind": "synthetic",
+   "description": "Seeded generator; fictional members only.",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "collection": null,
+   "generation": {
+    "method": "seeded-generator",
+    "tool": "scripts/generate-dataset.py",
+    "tool_version": "2.0.0",
+    "seed": 357,
+    "parameters": {
+     "members": 900,
+     "certifications": 700,
+     "guest_passes": 900,
+     "routes": 720,
+     "sends": 3000,
+     "competitions": 36
+    }
+   }
+  }
+ ],
+ "transformations": [
+  "Current route set sized to the published 149 rope + 129 boulder counts; colour/grade per route generated.",
+  "Event instructors invented and the gym name/address/link removed (anonymised).",
+  "Class capacity is an operational setting, not a published fact."
+ ],
+ "expected_counts": {
+  "records": 6276,
+  "assets": 24
+ },
+ "quality_policy": {
+  "duplicate_records": "reject",
+  "duplicate_assets": "reject",
+  "missing_assets": "allow_declared"
+ },
+ "review": {
+  "status": "pending",
+  "reviewer": null,
+  "notes": "Human provenance/media review pending."
+ }
+}
