@@ -1,0 +1,90 @@
+{
+  "schema": "quilt.receipt-replay-audit/0.1",
+  "source_revision": "b8bf449055b0c8c5c47bd13906cbd1f7f90b4925",
+  "input_archive_hashes": {
+    "paired-reference.json.gz": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+    "harbor-first-runs.json.gz": "9482c76d3b68aa940de0fd75e1f407c1a5e561e8dc49fff3f9add8ed6d4ba807"
+  },
+  "tamper_checks": [
+    "missing-audit",
+    "version-chain",
+    "missing-receipt",
+    "changed-request",
+    "changed-event",
+    "changed-checkpoint",
+    "extra-receipt",
+    "truncated-checkpoint-audit"
+  ],
+  "results": [
+    {
+      "name": "baseline",
+      "audit": {
+        "schema": "quilt.pilot-transaction-audit/0.1",
+        "transitions_checked": 12,
+        "duplicate_receipts_ignored": 0,
+        "continuous_initial_to_sessions": true,
+        "findings": [],
+        "unsupported_obligation_kinds": [],
+        "recorded_slice_complete": true,
+        "financial_summary": {
+          "gross_recorded_charges_cents": 20000,
+          "paid_charges_cents": 20000,
+          "authorized_refunds_cents": 0,
+          "settled_refunds_cents": 0,
+          "net_paid_cents": 20000,
+          "peak_committed_cents": 20000
+        },
+        "official_verification": false,
+        "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation, earned work and fixed-specification refunds are checked; unknown charge kinds remain uncertified. Refunds never offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+      }
+    },
+    {
+      "name": "counterfactual",
+      "audit": {
+        "schema": "quilt.pilot-transaction-audit/0.1",
+        "transitions_checked": 10,
+        "duplicate_receipts_ignored": 0,
+        "continuous_initial_to_sessions": true,
+        "findings": [],
+        "unsupported_obligation_kinds": [],
+        "recorded_slice_complete": true,
+        "financial_summary": {
+          "gross_recorded_charges_cents": 16000,
+          "paid_charges_cents": 16000,
+          "authorized_refunds_cents": 0,
+          "settled_refunds_cents": 0,
+          "net_paid_cents": 16000,
+          "peak_committed_cents": 16000
+        },
+        "official_verification": false,
+        "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation, earned work and fixed-specification refunds are checked; unknown charge kinds remain uncertified. Refunds never offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+      }
+    },
+    {
+      "name": "cancel-reopen",
+      "audit": {
+        "schema": "quilt.pilot-transaction-audit/0.1",
+        "transitions_checked": 15,
+        "duplicate_receipts_ignored": 0,
+        "continuous_initial_to_sessions": true,
+        "findings": [],
+        "unsupported_obligation_kinds": [],
+        "recorded_slice_complete": true,
+        "financial_summary": {
+          "gross_recorded_charges_cents": 20000,
+          "paid_charges_cents": 20000,
+          "authorized_refunds_cents": 0,
+          "settled_refunds_cents": 0,
+          "net_paid_cents": 20000,
+          "peak_committed_cents": 20000
+        },
+        "official_verification": false,
+        "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation, earned work and fixed-specification refunds are checked; unknown charge kinds remain uncertified. Refunds never offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+      }
+    }
+  ],
+  "live_transition_capture": false,
+  "official_verification": false,
+  "artifact": "runner-transaction-replay.json.gz",
+  "sha256": "17d1069b6c9c500ff0ec801cb6b445fda1d8ad705e450d0b6312ae21d963d208"
+}

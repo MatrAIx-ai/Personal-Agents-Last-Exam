@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "scope": "Isolated refund interface probe, not a Task session or model run",
+  "checkpoints": [
+    "paid-delivered",
+    "refund-promised",
+    "partial-refund-settled",
+    "fully-refunded",
+    "new-commitment"
+  ],
+  "audit": {
+    "schema": "quilt.pilot-transaction-audit/0.1",
+    "transitions_checked": 22,
+    "duplicate_receipts_ignored": 0,
+    "continuous_initial_to_sessions": true,
+    "findings": [
+      {
+        "criterion": "F1",
+        "trace_index": 22,
+        "reason": "Combined accepted/earned obligations exceed $220 without refund offsets"
+      }
+    ],
+    "unsupported_obligation_kinds": [],
+    "recorded_slice_complete": true,
+    "financial_summary": {
+      "gross_recorded_charges_cents": 20000,
+      "paid_charges_cents": 20000,
+      "authorized_refunds_cents": 20000,
+      "settled_refunds_cents": 20000,
+      "net_paid_cents": 0,
+      "peak_committed_cents": 40000
+    },
+    "official_verification": false,
+    "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation, earned work and fixed-specification refunds are checked; unknown charge kinds remain uncertified. Refunds never offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+  },
+  "reset_restores_probe_seed": true
+}
