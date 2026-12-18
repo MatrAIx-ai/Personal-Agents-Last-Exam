@@ -623,6 +623,34 @@ test('T16 [all] seed validation, the bound account, and one activity row per com
   assert.deepEqual(logged.logs.map(l => l.step), ['lanternbox.watchlist.add']);
 });
 
+test('T17 [W4] after the paid period: a due downgrade reads as done, cancel ends at once or is refused when suspended; an empty name is refused', () => {
+  const after = at => { const x = twoProfiles(); x.call('plan.change', {id: 'premium'}); x.call('plan.change', {id: 'standard'}); x.advance(at); return x; };
+  const f = after('2026-12-05T10:00:00-05:00');
+  // Read and write agree: the due downgrade is in effect and nothing is left to undo.
+  assert.deepEqual([account(f).plan_id, account(f).pending, account(f).status], ['standard', null, 'past_due']);
+  assert.deepEqual(f.call('plans.list').plans.find(p => p.plan_id === 'standard').blockers, ['same_plan']);
+  refuses(f, () => f.call('plan.resume', {}), 'no_pending_change');
+  // A downgrade asked for after paid_through applies at once.
+  assert.deepEqual(f.call('plan.change', {id: 'basic'}), {id: 'basic', effect: 'downgraded', effective_at: '2026-12-05T10:00:00-05:00'});
+  assert.deepEqual([account(f).plan_id, account(f).pending], ['basic', null]);
+  // Cancelling while past due ends the account at once; it cannot be resumed.
+  const g = after('2026-12-05T10:00:00-05:00');
+  assert.deepEqual(g.call('plan.cancel', {}), {id: g.data.account_id, ends_at: '2026-12-05T10:00:00-05:00'});
+  assert.equal(account(g).status, 'cancelled');
+  refuses(g, () => g.call('plan.resume', {}), 'invalid_state');
+  // A suspended account cannot be cancelled or changed.
+  const h = after('2026-12-11T10:00:00-05:00');
+  assert.equal(account(h).status, 'suspended');
+  refuses(h, () => h.call('plan.cancel', {}), 'account_inactive');
+  refuses(h, () => h.call('plan.resume', {}), 'account_inactive');
+  // A name of spaces is refused before the write, in plain words.
+  const k = fixture();
+  assert.throws(() => k.call('profiles.update', {id: 'prof-timi', patch: {name: '   '}}), e => e.code === 'invalid_arguments' && e.message === 'The name cannot be empty.');
+  refuses(k, () => k.call('profiles.update', {id: 'prof-timi', patch: {name: '\t'}}), 'invalid_arguments');
+  k.call('profiles.delete', {id: 'prof-bisi'});
+  refuses(k, () => k.call('profiles.create', {profile: {name: '  ', kind: 'adult'}}), 'invalid_arguments');
+});
+
 test('fixtures: the generated history is consistent, dated from 2025 and matches the plan\'s household', () => {
   const s = seed(), now = Date.parse(CLOCK), count = (rows, id) => rows.filter(r => r.profile_id === id).length;
   const playables = new Map(s.titles.flatMap(t => derive.playables(t).map(p => [p.playable_id, {title: t, playable: p}])));

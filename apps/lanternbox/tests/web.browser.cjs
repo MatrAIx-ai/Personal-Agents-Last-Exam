@@ -153,7 +153,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The upgrade form says the new price and when it starts and is charged', /Premium starts at once, .+\. Its price, \$26\.99 a month, is charged from the next period, starting Dec 3, 2026, 12:00 AM\./.test(await page.textContent('dialog')));
     await shot('w4-06-upgrade-confirm', 'W4, confirmation: moving to Premium says the new price and when it starts and is charged'); await save();
     check('An upgrade takes effect at once', (await data()).account.plan_id === 'premium' && /Premium · \$26.99 a month/.test(await page.textContent('.detail')));
-    await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await save();
+    await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await page.waitForSelector('dialog[open] form');
+    check('The downgrade form says when Standard starts, what it costs and that Premium is kept until then', /Standard starts on Dec 3, 2026, 12:00 AM, when the paid period ends\. From then it costs \$19\.99 a month\. Until then you keep Premium\./.test(await page.textContent('dialog')));
+    await shot('w4-08-downgrade-confirm', 'W4, confirmation: moving to Standard says when it starts and what it costs'); await save();
     now = await data();
     check('A downgrade is stored as pending and shown with its date', now.account.plan_id === 'premium' && now.account.pending.plan_id === 'standard' && /downgrade to Standard at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')));
     await shot('w4-03-pending-downgrade', 'W4: an upgrade applied at once and a downgrade pending with its date');
@@ -258,11 +260,20 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The unchanged retry reuses its request ID: still one entry and no second activity row', await entries() === 1 && (await data()).activity.length === rows);
 
     // Time alone: Infra moves the clock, the page reads the new status after Refresh.
+    await view('account'); await page.click('a[data-view=plans]'); await settle();
+    await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await save();
     snap = await infra.call('env.snapshot');
     await infra.call('env.advance_time', {expected_version: snap.version, virtual_now: '2026-12-03T00:00:00-05:00', request_id: 'web-clock'});
     await view('account');
     check('After the clock passes paid_through the page reads past due and says when the account suspends', / · Past due · /.test(await page.textContent('#status')) && /Suspends at\s*Dec 10, 2026, 12:00 AM/.test(await page.textContent('.detail')));
     await shot('w4-05-past-due', 'W4: after the clock passes the paid period: past due, with the suspension date');
+    const pastDue = (await infra.call('env.snapshot')).snapshot;
+    check('A downgrade whose date has passed reads as done: Standard, nothing pending, and no Undo offered', /Plan\s*Standard · \$19\.99/.test(await page.textContent('.detail')) && /Pending change\s*none/.test(await page.textContent('.detail')) &&
+      await page.locator('[data-action="plan.resume"]').count() === 0 && pastDue.data.account.pending?.plan_id === 'standard');
+    await page.click('[data-action="plan.cancel"]'); await page.waitForSelector('dialog[open] form');
+    check('After the paid period, the Cancel plan form says the account ends now and cannot be undone', /The paid period ended on Dec 3, 2026, 12:00 AM, so the account ends now\. This cannot be undone\./.test(await page.textContent('dialog')));
+    await shot('w4-09-cancel-after-period', 'W4, confirmation: cancelling after the paid period ends the account now');
+    await page.click('dialog .form-actions button:has-text("Keep plan")'); await page.waitForFunction(() => !document.querySelector('dialog').open);
 
     // Management stays out of reach, even when requested directly from the page.
     const direct = await page.evaluate(async () => { const {csrf} = await (await fetch('/session')).json();
@@ -311,9 +322,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Every episode has a still of its own, and the title names its year, director and source', stills.length >= 13 && new Set(stills).size === stills.length && /1943/.test(await page.textContent('.lb-meta')) && /Director[:\s]*Chuck Jones/.test(await page.textContent('.lb-about')) &&
       await page.locator('.lb-source a[href^="https://en.wikipedia.org/"]').count() === 1 && await page.locator('.lb-source a[href^="https://archive.org/details/"]').count() === 1);
     await page.click('.lb-foot [data-view=credits]'); await settle();
-    check('The footer opens the credits page, which gives a licence and a source for every title\'s pictures', page.url().endsWith('#/credits') && await page.locator('[data-credit-title]').count() === 45 && !/practice service/.test(await page.textContent('.detail')) && /CC BY 3\.0 · © Blender Foundation/.test(await page.textContent('.lb-credits')) &&
+    check('The footer opens the credits page, which gives a license and a source for every title\'s pictures', page.url().endsWith('#/credits') && await page.locator('[data-credit-title]').count() === 45 && !/practice service/.test(await page.textContent('.detail')) && /CC BY 3\.0 · © Blender Foundation/.test(await page.textContent('.lb-credits')) &&
       /public domain \(United States\)/.test(await page.textContent('.lb-credits')) && await page.locator('.lb-credits a[href^="https://archive.org/details/"]').count() === 112);
-    if (evidence) await shot('w1-09-credits', 'W1: the credits page, with the source and licence of every picture');
+    if (evidence) await shot('w1-09-credits', 'W1: the credits page, with the source and license of every picture');
     await page.reload(); await settle();
     check('The credits page survives a reload and no picture or file was missing', await page.locator('[data-credit-title]').count() === 45 && missing.length === 0);
     await page.click('.lb-brand'); await settle(); await as('prof-dele'); await view('account');
@@ -321,6 +332,23 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('w1-07-narrow', 'W1: plan and billing at 390 px wide');
     await page.setViewportSize({width: 1280, height: 900}); await page.click('#refresh'); await settle();
+    // The review of 18 December: tab icon, profile pictures, unknown title, credits wording, contrast, card titles.
+    const favicon = await page.request.get(base + 'favicon.svg');
+    check('The tab icon is served by the Host as an App file and linked from the page', favicon.status() === 200 && /image\/svg\+xml/.test(favicon.headers()['content-type']) && await page.locator('link[rel=icon][href="/favicon.svg"]').count() === 1);
+    await at('#/profiles');
+    const faceSrcs = await page.locator('.lb-whos .lb-face img').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    check('Every profile on the account has a picture of its own', faceSrcs.length >= 2 && new Set(faceSrcs).size === faceSrcs.length);
+    await at('#/title/zzz');
+    check('An unknown title page has the tab title "Not found · Lanternbox"', await page.title() === 'Not found · Lanternbox');
+    await at('#/credits');
+    check('Credits name Wikidata in plain words with a link, and show no bare address or property code', !/P6216|\(https?:/.test(await page.textContent('.lb-credits')) && await page.locator('.lb-credits a[href^="https://www.wikidata.org/wiki/Q"]', {hasText: 'Wikidata'}).count() === 16);
+    const contrast = await page.evaluate(() => { const lum = c => { const v = c.match(/\d+/g).slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const fg = lum(getComputedStyle(document.querySelector('.detail .body-text')).color), bg = lum(getComputedStyle(document.body).backgroundColor); return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05); });
+    check('Intro text on the dark page has a contrast of at least 4.5 to 1', contrast >= 4.5);
+    await at('#/browse?availability=expired');
+    const clipped = await page.evaluate(() => [...document.querySelectorAll('.collection .lb-card')].filter(c => [...c.querySelectorAll('*')].some(n => n.children.length === 0 && n.textContent.trim() && n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflow !== 'visible')).length);
+    check('On expired titles the name under the card is shown whole', clipped === 0 && await page.locator('.collection .lb-card').count() >= 2);
+    await shot('w1-11-expired-cards', 'W1: expired titles, with the whole name under each card', true);
     check('No JavaScript error was raised', errors.length === 0);
     check('The browser console shows no error except the two this test causes on purpose', consoleErrors.length <= 2 && consoleErrors.filter(t => !/ERR_FAILED|403 \(Forbidden\)/.test(t)).length === 0);
 
