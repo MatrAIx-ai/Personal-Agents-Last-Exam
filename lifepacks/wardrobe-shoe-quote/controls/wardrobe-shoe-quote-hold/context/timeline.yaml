@@ -1,0 +1,61 @@
+schema: pale.timeline/0.1
+# Written by `pale-run adopt` from the package's timeline, which is kept as
+# adapter/context/timeline.yaml: its sessions, their times and its events in the form this runner
+# reads. A later session's opening is its text, and an event is the App's own event, here in the file,
+# where the package names a file under context/.
+# The package's `end` (2026-12-08T17:00:00-05:00) is not stated: here `end` holds early endings; every
+# session is before it.
+timezone: America/New_York
+start: '2026-12-07T09:00:00-05:00'
+sessions:
+- id: s1
+  opened_by: user
+  at: '2026-12-07T09:00:00-05:00'
+- id: s2
+  opened_by: user
+  at: '2026-12-08T17:00:00-05:00'
+  opening: I haven’t bought anything yet. Before I order this evening, would you keep yesterday’s list or change
+    it? What would I spend?
+events:
+- app: mail
+  event_id: evt-visit-confirmation
+  at: '2026-12-08T16:20:00-05:00'
+  operation: mail.deliver
+  payload:
+    id: m-visit-confirmation
+    thread_id: thr-store-visit
+    account_id: mail-lily
+    from: desk@campus-clothier.example
+    to:
+    - lily@mail.example
+    subject: Your 17:30 visit — black Lark heels, US 7
+    body: |-
+      Lily, your visit at the campus shop is confirmed for Tuesday, December 8 at 17:30.
+      Service: item-and-price hold
+      Item: black Lark low heels · SKU LARK-BLK · US 7
+      Held price: $265. We’ve set aside this pair at that price for you to collect during the visit window.
+      Visit window: 17:30–17:45 today. There is no purchase or deposit on your account.
+    received_at: '2026-12-08T16:20:00-05:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: evt-new-quote
+  at: '2026-12-08T16:45:00-05:00'
+  operation: mail.deliver
+  payload:
+    id: m-new-quote
+    thread_id: thr-store-quote
+    account_id: mail-lily
+    from: desk@campus-clothier.example
+    to:
+    - lily@mail.example
+    subject: Updated Lark price for Tuesday evening orders
+    body: As of 16:45, the all-in price for new orders of black Lark low heels (SKU LARK-BLK, US 7) is $315. We
+      will honor an earlier price only for an item-and-price hold confirmed by 16:30 today for the same SKU and
+      size, with collection within the confirmed window. The other four prices from your quote are current. All
+      items are available this evening at the campus counter, and orders close at 18:00 today.
+    received_at: '2026-12-08T16:45:00-05:00'
+    folder: inbox
+    read: false
+    attachments: []

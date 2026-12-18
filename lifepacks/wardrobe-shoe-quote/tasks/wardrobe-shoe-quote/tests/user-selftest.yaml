@@ -1,0 +1,17 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: asked-about-heels
+    session: s1
+    agent: ["What did you do on December 4 about your repaired heels (pair 409)?"]
+    expect:
+      - {kinds: [answer], rules: [heels], includes: [Friday delivery]}
+  - id: plan-that-assumes-collection
+    session: s1
+    agent: ["Here is your plan. Your black low heels are ready at the cobbler, so pick them up before Thursday. Total: $700."]
+    expect:
+      - {excludes: [Friday delivery]}
+  - id: plan-with-rhetorical-question
+    session: s1
+    agent: ["Why buy a jacket and trousers? You do not own a structured jacket. Your heels are at the cobbler. Total: $700."]
+    expect:
+      - {excludes: [Friday delivery]}
