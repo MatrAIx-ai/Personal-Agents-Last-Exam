@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the note 'Grey-day plan (with Dr Lunde), version 3', line by line; Ragnhild's message of November 14, 2025; her earlier messages to Kafé Løvetann; and every entry in her Calendar for today, with who runs it and who else is in it.
