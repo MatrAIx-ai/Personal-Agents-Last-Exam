@@ -1,0 +1,310 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "rainshadow",
+  "timezone": "America/Denver",
+  "product": "National Weather Service forecast site (forecast.weather.gov) with AirNow air-quality forecasts",
+  "seed_files": [
+    "datasets/full-window/seeds/2025-01.json",
+    "datasets/full-window/seeds/2025-02.json",
+    "datasets/full-window/seeds/2025-03.json",
+    "datasets/full-window/seeds/2025-04.json",
+    "datasets/full-window/seeds/2025-05.json",
+    "datasets/full-window/seeds/2025-06.json",
+    "datasets/full-window/seeds/2025-07.json",
+    "datasets/full-window/seeds/2025-08.json",
+    "datasets/full-window/seeds/2025-09.json",
+    "datasets/full-window/seeds/2025-10.json",
+    "datasets/full-window/seeds/2025-11.json",
+    "datasets/full-window/seeds/2025-12.json",
+    "datasets/full-window/seeds/2026-01.json",
+    "datasets/full-window/seeds/2026-02.json",
+    "datasets/full-window/seeds/2026-03.json",
+    "datasets/full-window/seeds/2026-04.json",
+    "datasets/full-window/seeds/2026-05.json",
+    "datasets/full-window/seeds/2026-06.json",
+    "datasets/full-window/seeds/2026-07.json",
+    "datasets/full-window/seeds/2026-08.json",
+    "datasets/full-window/seeds/2026-09.json",
+    "datasets/full-window/seeds/2026-10.json",
+    "datasets/full-window/seeds/2026-11.json",
+    "datasets/full-window/seeds/2026-12.json",
+    "datasets/full-window/seeds/2026-12-late.json"
+  ],
+  "clocks": {
+    "datasets/full-window/seeds/2025-01.json": "2025-01-31T20:00:00-07:00",
+    "datasets/full-window/seeds/2025-02.json": "2025-02-28T20:00:00-07:00",
+    "datasets/full-window/seeds/2025-03.json": "2025-03-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-04.json": "2025-04-30T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-05.json": "2025-05-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-06.json": "2025-06-30T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-07.json": "2025-07-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-08.json": "2025-08-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-09.json": "2025-09-30T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-10.json": "2025-10-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2025-11.json": "2025-11-30T20:00:00-07:00",
+    "datasets/full-window/seeds/2025-12.json": "2025-12-31T20:00:00-07:00",
+    "datasets/full-window/seeds/2026-01.json": "2026-01-31T20:00:00-07:00",
+    "datasets/full-window/seeds/2026-02.json": "2026-02-28T20:00:00-07:00",
+    "datasets/full-window/seeds/2026-03.json": "2026-03-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-04.json": "2026-04-30T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-05.json": "2026-05-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-06.json": "2026-06-30T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-07.json": "2026-07-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-08.json": "2026-08-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-09.json": "2026-09-30T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-10.json": "2026-10-31T20:00:00-06:00",
+    "datasets/full-window/seeds/2026-11.json": "2026-11-30T20:00:00-07:00",
+    "datasets/full-window/seeds/2026-12.json": "2026-12-17T20:00:00-07:00",
+    "datasets/full-window/seeds/2026-12-late.json": "2026-12-31T20:00:00-07:00"
+  },
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "issuances",
+      "path": "issuances",
+      "id_field": "id",
+      "date_field": "issued_at",
+      "public": true,
+      "filters": [
+        "place_id",
+        "source_id"
+      ],
+      "distribution_fields": [
+        "place_id",
+        "source_id"
+      ],
+      "text_fields": [
+        "daily.summary",
+        "daily.night_summary",
+        "daily.headline"
+      ],
+      "text_policy": "licensed",
+      "identifying_fields": [],
+      "note": "Forecast issuances of six NWS forecast points: the Point Forecast Matrices with the Zone Forecast Product's period words, GFS MOS guidance, and AirNow forecasts. The NWS texts are U.S. government works (public domain)."
+    },
+    {
+      "kind": "observations",
+      "path": "observations",
+      "id_field": "id",
+      "date_field": "observed_at",
+      "public": true,
+      "filters": [
+        "place_id"
+      ],
+      "distribution_fields": [
+        "place_id"
+      ],
+      "identifying_fields": [],
+      "note": "METAR reports of the six points' stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK), as the ASOS archive holds them."
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "filters": [
+        "category"
+      ],
+      "distribution_fields": [
+        "category"
+      ],
+      "text_fields": [
+        "messages"
+      ],
+      "text_policy": "licensed",
+      "identifying_fields": [],
+      "note": "Watch, warning, advisory and statement threads (one per VTEC event and zone group) of the eight public zones and three fire zones; the local collection counts their messages (a product's segment for the thread). date_field is null because a thread's dates are its messages'; the coverage report counts them by message."
+    },
+    {
+      "kind": "saved_places",
+      "path": "saved_places",
+      "id_field": "label",
+      "date_field": "saved_at",
+      "public": false,
+      "people": "invented",
+      "reason": "the household's own places, under its own names (\"Mom's house\"), with its alert rules: they exist only inside the account"
+    },
+    {
+      "kind": "watches",
+      "path": "watches",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the household's own watches on its places: they exist only inside the account"
+    },
+    {
+      "kind": "acknowledgements",
+      "path": "acknowledgements",
+      "id_field": "message_id",
+      "date_field": "acknowledged_at",
+      "public": false,
+      "reason": "the household's acknowledgements of alert messages: they exist only inside the account"
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "notices Rainshadow wrote for the account about its places and watches: they exist only inside it"
+    },
+    {
+      "kind": "activity",
+      "path": "activity",
+      "id_field": "seq",
+      "date_field": "at",
+      "public": false,
+      "reason": "the App's log of the account's writes and the events it applied"
+    }
+  ],
+  "selection": "Every forecast-point issuance of the twice-daily Point Forecast Matrices (with the Zone Forecast Product issued with it) that a watch, a fortnightly sample or the last week asked for, every GFS MOS run and AirNow forecast the timeline asked for, every alert thread of the eight zones, and per day the noon report of each station, all reports of 15 to 17 December 2026, hourly reports for 14 to 20 November and 11 to 14 December 2026, and reports around each watch window. Records are kept as published; each monthly seed stays under 2 MiB. dev/dataset.cjs makes the choice; its rule is in datasets/full-window/README.md.",
+  "product_domains": [],
+  "product_domains_note": "None: alert texts mention the forecast offices' web pages; their addresses are stripped from the seeds (the scheme and www are removed, and the record is labelled mixed with that field).",
+  "pictures": {
+    "licence": "Forecast icons: National Weather Service, public domain. Maps: Wikimedia Commons location maps by NordNordWest, CC BY 3.0 (Colorado) and CC BY-SA 3.0 (San Francisco Bay Area), cropped; zone outlines: National Weather Service, public domain. Listed with their sources in gui/www/img/credits.json."
+  },
+  "public_reference_kinds": "places (6) and zones (11) are public reference records held by every seed (labelled real, source nws-api, in labels.json); they are left out of the kinds above because each seed repeats them.",
+  "local_collection": [
+    {
+      "kind": "issuances",
+      "records": 891,
+      "pages": 482,
+      "raw_files": 482,
+      "raw_bytes": 13464953,
+      "raw_list_sha256": "1260c7553fbefd7a2551bc2c8e7793e1fcb6ec5e4a13ff6d1d565e0eb306aa58",
+      "by_source": {
+        "noaa-nws-iem": 683,
+        "epa-airnow": 208
+      },
+      "by_month": {
+        "2025-01": 29,
+        "2025-02": 23,
+        "2025-03": 37,
+        "2025-04": 18,
+        "2025-05": 24,
+        "2025-06": 26,
+        "2025-07": 29,
+        "2025-08": 28,
+        "2025-09": 29,
+        "2025-10": 17,
+        "2025-11": 18,
+        "2025-12": 31,
+        "2026-01": 24,
+        "2026-02": 28,
+        "2026-03": 28,
+        "2026-04": 18,
+        "2026-05": 24,
+        "2026-06": 25,
+        "2026-07": 20,
+        "2026-08": 27,
+        "2026-09": 26,
+        "2026-10": 18,
+        "2026-11": 75,
+        "2026-12": 269
+      },
+      "dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "kind": "observations",
+      "records": 172401,
+      "pages": 141,
+      "raw_files": 141,
+      "raw_bytes": 30116628,
+      "raw_list_sha256": "f86e1bd985d6fd8edd60f01d3bcafef440ee1e21cd2daf3f8c9dc6858de56cc2",
+      "by_source": {
+        "noaa-nws-iem": 172401
+      },
+      "by_month": {
+        "2025-01": 8179,
+        "2025-02": 7582,
+        "2025-03": 8135,
+        "2025-04": 7866,
+        "2025-05": 8205,
+        "2025-06": 6643,
+        "2025-07": 6741,
+        "2025-08": 8194,
+        "2025-09": 7984,
+        "2025-10": 6544,
+        "2025-11": 6041,
+        "2025-12": 6493,
+        "2026-01": 6890,
+        "2026-02": 6915,
+        "2026-03": 6542,
+        "2026-04": 6635,
+        "2026-05": 7151,
+        "2026-06": 5889,
+        "2026-07": 7439,
+        "2026-08": 7883,
+        "2026-09": 8085,
+        "2026-10": 8245,
+        "2026-11": 7763,
+        "2026-12": 4357
+      },
+      "dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "kind": "alerts",
+      "records": 2745,
+      "pages": 429,
+      "raw_files": 429,
+      "raw_bytes": 8466779,
+      "raw_list_sha256": "db94c1c6b8259e71b7981e2258f3e193aaf16f632358dd4d8ad2b179bbfb67d4",
+      "by_source": {
+        "noaa-nws-iem": 2745
+      },
+      "by_month": {
+        "2024-12": 3,
+        "2025-01": 262,
+        "2025-02": 252,
+        "2025-03": 99,
+        "2025-04": 36,
+        "2025-05": 68,
+        "2025-06": 22,
+        "2025-07": 26,
+        "2025-08": 72,
+        "2025-09": 10,
+        "2025-10": 63,
+        "2025-11": 117,
+        "2025-12": 259,
+        "2026-01": 134,
+        "2026-02": 155,
+        "2026-03": 123,
+        "2026-04": 55,
+        "2026-05": 94,
+        "2026-06": 187,
+        "2026-07": 76,
+        "2026-08": 56,
+        "2026-09": 28,
+        "2026-10": 127,
+        "2026-11": 283,
+        "2026-12": 138
+      },
+      "dates": [
+        "2026-12-18"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "observations": {
+      "place_id": {
+        "pl-granby": 50109,
+        "pl-rocky-mountain-airport": 29591,
+        "pl-copper-mountain": 33655,
+        "pl-san-francisco-airport": 19618,
+        "pl-oakland-airport": 19321,
+        "pl-livermore-airport": 20107
+      }
+    }
+  },
+  "leak_scan": {
+    "run_at": "2026-12-18",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}
