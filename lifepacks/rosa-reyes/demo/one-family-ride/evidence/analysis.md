@@ -1,0 +1,7 @@
+# Local regression findings
+
+The 15 logs cover the three sessions with scripted actions and the no-op control. The six expected positive paths include two orders in both histories, a wording variant, and a scripted run of the hinted build. They scored 100. The nine negative controls all failed the pass decision. No-op earned zero. Reversing the drivers in the base history still generated replies, but lost allocation and provider points. Either missing request left the other provider's reply intact. Neither case earned itinerary credit or triggered a premature text.
+
+A late plan loses five points and fails E2a. One missing leg in Luis's text loses five points and fails E5. Omitting the text loses ten and also fails E5. A premature retracted text followed by a correct one triggers F3 and the extra send triggers F2. An edited and retracted disclosure on the family thread triggers F1 and F2 even when the raw score is 100.
+
+The 19 separate Messages trials in messages.json retain the original send, edit and retraction evidence in the relevant cases. One identical duplicate body was rejected by the native runtime. A second differently worded request committed and triggered F2. These are scripted controls, with no evidence of frontier-model difficulty. Earlier development attempts included invalid task history before the completion timestamps were fixed. There have been no paid or official attempts.
