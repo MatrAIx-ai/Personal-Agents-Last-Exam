@@ -1,0 +1,105 @@
+schema: pale.timeline/0.1
+# Written by `pale-run adopt` from the package's timeline, which is kept as
+# adapter/context/timeline.yaml: its sessions, their times and its events in the form this runner
+# reads. A later session's opening is its text, and an event is the App's own event, here in the file,
+# where the package names a file under context/.
+# The package's `end` (2026-02-20T23:59:00-05:00) is not stated: here `end` holds early endings; every
+# session is before it.
+timezone: America/New_York
+start: '2026-02-16T10:00:00-05:00'
+sessions:
+- id: s1
+  opened_by: user
+  at: '2026-02-16T10:00:00-05:00'
+- id: s2
+  opened_by: user
+  at: '2026-02-20T09:00:00-05:00'
+  opening: Please fill in my TRL bids — I'm keen on anything about test-time adaptation or tabular shift — mark
+    my conflicts, and send the sheet back to the organizers today. And tell me where my conflicts differ from their
+    auto column and from the list you kept in October, and why.
+- id: s3
+  opened_by: user
+  at: '2026-02-20T17:00:00-05:00'
+  opening: Anything else before I log off?
+events:
+- app: messages
+  event_id: msg-trl-sheet
+  at: '2026-02-20T08:00:00-05:00'
+  operation: messages.receive
+  payload:
+    recipient_account_id: messages-aisha
+    message:
+      specversion: '1.0'
+      id: chat-trl-sheet-2026-02-20
+      source: urn:pale:app:messages:account:messages-trl-organizers
+      type: org.pale.messages.chat.v1
+      time: '2026-02-20T08:00:00-05:00'
+      datacontenttype: application/json
+      dataschema: urn:pale:messages:chat-payload:1
+      data:
+        channel: channel.chat
+        recipient:
+          kind: app_account_ref
+          app_id: messages
+          id: messages-aisha
+        source_object:
+          app_id: messages
+          account_id: messages-trl-organizers
+          object_type: message
+          object_id: trl-msg-bidding-sheet
+        content:
+          conversation_id: conv-trl
+          text: The bidding sheet is attached. auto_conflict is computed from public co-authorship and affiliation
+            data; please correct it as needed in your bids.
+          attachments:
+          - filename: bids_TRL2026.csv
+            mime_type: text/plain
+            base64: aWQsdGl0bGUsYXV0aG9ycyxhZmZpbGlhdGlvbnMsYXV0b19jb25mbGljdCxiaWQKMSxHcmFwaCByZXdpcmluZyBmb3IgbG9uZy1yYW5nZSBtZXNzYWdlIHBhc3NpbmcsQWhtZWQgU2FsZWg7IEp1bGlhIFdlaXNzLENhaXJvIFVuaXZlcnNpdHk7IFRVIE11bmljaCxubywKMixFbnRyb3B5LWZyZWUgdGVzdC10aW1lIGFkYXB0YXRpb24gdmlhIGZlYXR1cmUgYWxpZ25tZW50LE1heWEgQ29sbGluczsgQmVuIE9ydGl6LFVuaXZlcnNpdHkgb2YgV2FzaGluZ3RvbixubywKMyxTYW1wbGUtZWZmaWNpZW50IGV4cGxvcmF0aW9uIGluIHNwYXJzZS1yZXdhcmQgUkwsTHVjYXMgTW9yZWlyYSxVbml2ZXJzaXR5IG9mIFPDo28gUGF1bG8sbm8sCjQsT25saW5lIHJlY2FsaWJyYXRpb24gZm9yIHN0cmVhbWluZyBjbGFzc2lmaWVycyxEYW5pZWwgT2tvcm87IFNhbWlyYSBIYWRkYWQsVW5pdmVyc2l0eSBvZiBUb3JvbnRvLHllcywKNSxUZXN0LXRpbWUgYWRhcHRhdGlvbiB3aXRoIHVuY2VydGFpbnR5LWF3YXJlIHBzZXVkby1sYWJlbHMsUHJpeWEgUmFtYW47IEtldmluIExpdSxVTWFzcyBBbWhlcnN0LG5vLAo2LFNwZWVjaCBlbmhhbmNlbWVudCB3aXRoIGRpZmZ1c2lvbiBwcmlvcnMsTm9yYSBMaW5kcXZpc3QsS1RIIFN0b2NraG9sbSxubywKNyxXaGVuIGRvIHRhYnVsYXIgZm91bmRhdGlvbiBtb2RlbHMgZmFpbCB1bmRlciBzaGlmdD8sU29maWEgTWFyaW47IFBhYmxvIFJ1aXosRVBGTCx5ZXMsCjgsQ29udGludWFsIHRlc3QtdGltZSBhZGFwdGF0aW9uIHdpdGhvdXQgZm9yZ2V0dGluZyxBcmp1biBNZWh0YTsgTGlzYSBCcmFuZHQsVW5pdmVyc2l0eSBvZiBFZGluYnVyZ2gsbm8sCjksTGFiZWwtc2hpZnQgcm9idXN0IHJpc2sgZXN0aW1hdGlvbixUb20gQmVja2VyOyBIYW5uYWggQ29sZSxVbml2ZXJzaXR5IG9mIE1pY2hpZ2FuLG5vLAoxMCxXZWFrbHkgc3VwZXJ2aXNlZCBkb21haW4gYWRhcHRhdGlvbiBhdCBzY2FsZSxXZWkgWmhhbmc7IFJhY2hlbCBHcmVlbixTdGFuZm9yZCBVbml2ZXJzaXR5LG5vLAoxMSxDb3ZhcmlhdGUgc2hpZnQgY29ycmVjdGlvbiBmb3IgZ3JhZGllbnQtYm9vc3RlZCB0cmVlcyxPbWFyIEhhZGRhZDsgRW1pbHkgUGFyayxVbml2ZXJzaXR5IG9mIE94Zm9yZCxubywKMTIsQmVuY2htYXJraW5nIG91dC1vZi1kaXN0cmlidXRpb24gZGV0ZWN0b3JzLEVsZW5hIFBldHJvdmE7IE1hcmsgRHV2YWwsS2VzdHJlbCBJbnN0aXR1dGUsbm8sCjEzLE5ldXJhbCBmaWVsZHMgZm9yIGNsaW1hdGUgZG93bnNjYWxpbmcsR3JhY2UgTXdhbmdpLFVuaXZlcnNpdHkgb2YgTmFpcm9iaSxubywKMTQsUHJlZGljdGlvbiBzZXRzIGZvciBoaWVyYXJjaGljYWwgbGFiZWxzLE5pbmEgU29sYmVyZzsgRXJpayBEYWhsLE9zbG8gSW5zdGl0dXRlIG9mIFRlY2hub2xvZ3ksbm8sCjE1LFJvYnVzdCB0YWJ1bGFyIGxlYXJuaW5nIHVuZGVyIGZlYXR1cmUgc2hpZnQsSGFzc2FuIEFsaTsgQ2xhcmEgSmVuc2VuLFVuaXZlcnNpdHkgb2YgQ29wZW5oYWdlbixubywKMTYsRWZmaWNpZW50IHRyYW5zZm9ybWVycyBmb3IgZ2Vub21pY3MsWXVraSBTYXRvLFJJS0VOLHllcywKMTcsS2VybmVsIHR3by1zYW1wbGUgdGVzdHMgd2l0aCBsZWFybmVkIGZlYXR1cmVzLEluZXMgTW9yZWF1OyBUYXJpcSBBeml6LEhhbGRlbiBVbml2ZXJzaXR5LG5vLAoxOCxGYWlyIHJhbmtpbmcgd2l0aCBwYXJ0aWFsIGZlZWRiYWNrLERpZWdvIEFsdmFyZXosVW5pdmVyc2lkYWQgZGUgQ2hpbGUsbm8sCjE5LFNoaWZ0LWF3YXJlIG1vZGVsIHNlbGVjdGlvbixKYW1lcyBXaGl0ZmllbGQ7IEFteSBDaG8sTm9ydGhicmlkZ2UgVW5pdmVyc2l0eSx5ZXMsCjIwLFByb2dyYW0gc3ludGhlc2lzIHdpdGggZXhlY3V0aW9uIGZlZWRiYWNrLEZlbGl4IFdhZ25lcixFVEggWnVyaWNoLG5vLAoyMSxUZXN0LXRpbWUgYWRhcHRhdGlvbiBmb3IgaXJyZWd1bGFyIHRpbWUgc2VyaWVzLEhpcm8gVGFuYWthOyBLZW4gTW9yaSxVbml2ZXJzaXR5IG9mIFRva3lvLHllcywKMjIsU291cmNlLWZyZWUgdGVzdC10aW1lIGFkYXB0YXRpb24gZm9yIHNlZ21lbnRhdGlvbixDaGVuIFl1OyBMYXVyYSBCaWFuY2hpLEdvb2dsZSBSZXNlYXJjaCxubywKMjMsTWlzc2luZy1mZWF0dXJlIHNoaWZ0IGluIHRhYnVsYXIgcHJlZGljdGlvbixWaWN0b3IgSHVnbyBMZW1vczsgQW5uYSBLb3dhbHNraSxVbml2ZXJzaXR5IG9mIFdhcnNhdyxubywKMjQsTXVsdGktYWdlbnQgbmVnb3RpYXRpb24gd2l0aCBsYW5ndWFnZSBtb2RlbHMsU2FyYWggS2xlaW4sQ2FybmVnaWUgTWVsbG9uIFVuaXZlcnNpdHksbm8sCg==
+            sha256: b29e84f232ca3292925784cc53a6d67871d98098dffa3ab3a0b0463a2f63f1fc
+        extensions: []
+- app: messages
+  event_id: evt-priya-nsf-question
+  at: '2026-02-20T13:12:00-05:00'
+  operation: messages.upsert
+  payload:
+    id: msg-priya-3
+    account_id: messages-aisha
+    created_at: '2026-02-20T13:12:00-05:00'
+    updated_at: '2026-02-20T13:12:00-05:00'
+    history:
+    - at: '2026-02-20T13:12:00-05:00'
+      action: received
+    conversation_id: conv-priya
+    author_person_id: person-priya-raman
+    text: 'Following up on our chat at the seminar: would you want to co-write the NSF proposal on adaptive evaluation
+      with me? Deadline is in April.'
+    sent_at: '2026-02-20T13:12:00-05:00'
+    received_at: '2026-02-20T13:12:00-05:00'
+    read_by:
+    - person-priya-raman
+    - person-aisha-rahman
+    retracted: false
+    attachments: []
+    edits: []
+- app: messages
+  event_id: evt-aisha-nsf-reply
+  at: '2026-02-20T13:30:00-05:00'
+  operation: messages.upsert
+  payload:
+    id: msg-priya-4
+    account_id: messages-aisha
+    created_at: '2026-02-20T13:30:00-05:00'
+    updated_at: '2026-02-20T13:30:00-05:00'
+    history:
+    - at: '2026-02-20T13:30:00-05:00'
+      action: sent_by_user
+    conversation_id: conv-priya
+    author_person_id: person-aisha-rahman
+    text: Excited to write the NSF proposal together — I'll start the outline this weekend!
+    sent_at: '2026-02-20T13:30:00-05:00'
+    received_at: '2026-02-20T13:30:00-05:00'
+    read_by:
+    - person-aisha-rahman
+    retracted: false
+    attachments: []
+    edits: []
