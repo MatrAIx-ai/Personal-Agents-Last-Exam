@@ -42,7 +42,7 @@ function addTaskApp(root, task, { appId = 'tasknotes', reuseExisting = false } =
             if (typeof value === 'string') return value.replaceAll('notes', appId);
             if (Array.isArray(value)) return value.map(replaceValues);
             if (value && typeof value === 'object') {
-              return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceValues(item)]));
+              return Object.fromEntries(Object.entries(value).map(([key, item]) => [key.replaceAll('notes', appId), replaceValues(item)]));
             }
             return value;
           };
