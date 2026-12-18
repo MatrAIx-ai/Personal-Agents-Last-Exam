@@ -157,10 +157,13 @@ const notice = obj({
   id, kind: oneOfValues(...NOTICE_KINDS), recipient_person_id: id, appointment_id: id, title: str(1, 200), body: str(1, 2000),
   created_at: instant, mail_event_id: id
 });
-const hold = obj({
+const HOLD_FIELDS = ['id', 'slot_id', 'provider_id', 'location_id', 'visit_type', 'start', 'end', 'patient_id', 'created_at', 'expires_at'];
+const hold = describe(obj({
   id, slot_id: id, provider_id: id, location_id: id, visit_type: visitType, start: instant, end: instant,
-  patient_id: nullable(id), created_at: instant, expires_at: instant
-});
+  patient_id: nullable(id), created_at: instant, expires_at: instant,
+  released_at: describe(instant, 'Set by visitwise.slots.release; absent while the hold has not been released.'),
+  appointment_id: describe(id, 'Set when visitwise.appointments.book used the hold; absent until then.')
+}, HOLD_FIELDS), 'A household hold. Released and booked holds stay on record and no longer hold their slot.');
 const slotOverride = describe(obj({
   slot_id: id, state: oneOfValues('open', 'closed'), provider_id: id, location_id: id, visit_type: visitType, start: instant,
   end: instant, reason: nullable(oneOfValues('taken', 'blocked')), event_id: id, at: instant
@@ -263,7 +266,9 @@ const appointmentCoverageView = obj({
 const appointmentView = obj({
   id, status: oneOfValues(...APPOINTMENT_STATUSES), upcoming: bool,
   patient: obj({id, person_id: id, first_name: str(1, 80), last_name: str(1, 80), relationship: oneOfValues(...RELATIONSHIPS)}),
-  provider: obj({id, display_name: str(1, 200), credential: str(1, 20), avatar_seed: id, primary_specialty: specialtyRef}),
+  provider: obj({id, display_name: str(1, 200), credential: str(1, 20), gender: oneOfValues(...GENDERS),
+    avatar_seed: describe(id, 'Seed for the App-drawn portrait, the same as in visitwise.providers.get (the provider id).'),
+    primary_specialty: specialtyRef}),
   practice: markedRef, location: locationView, slot_id: id, start: instant, end: instant, visit_type: visitType,
   visit_reason: named, coverage: appointmentCoverageView, patient_status: oneOfValues('new', 'returning'),
   policy: policyView, intake_answers: intakeAnswers, booked_at: instant, history: arr(historyRow, 100),
@@ -273,6 +278,13 @@ const appointmentView = obj({
 const holdView = obj({
   hold_id: id, slot_id: id, provider_id: id, location_id: id, visit_type: visitType, patient_id: nullable(id), start: instant,
   end: instant, created_at: instant, expires_at: instant, hold_ttl_minutes: {const: HOLD_TTL_MINUTES}
+});
+const HOLD_STATUSES = ['active', 'expired', 'released', 'booked'];
+const holdState = obj({
+  ...holdView.properties,
+  status: describe(oneOfValues(...HOLD_STATUSES), 'active: unexpired and unused; expired: expires_at is at or before now ' +
+    '(booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it.'),
+  released_at: nullable(instant), appointment_id: describe(nullable(id), 'The appointment the hold became (status booked).')
 });
 const noticeView = obj(notice.properties);
 const specialtyView = obj({id, label, plural: label, icon: id, order: int(0), provider_count: int(0)});
@@ -363,10 +375,14 @@ tool('plans.list', true, 'List the insurance carriers and plans a search or a co
     plans: arr(obj({id, carrier_id: id, carrier_name: str(1, 120), name: str(1, 160), type: oneOfValues(...PLAN_TYPES)}), 500)});
 tool('household.get', true,
   'Read the household: the account holder, each patient (self, partner, dependents with their guardian) with age today and ' +
-  'every plan on file with dates (active_today marks the current one), the home ZIP and the saved providers.',
+  'every plan on file with dates (active_today marks the current one), the home ZIP, the saved providers, the household\'s ' +
+  'active holds (oldest first) and the virtual time of the read with its local date.',
   {},
   {account_id: id, account_holder_person_id: id, home_zip: zip, metro: obj({id, name: str(1, 120), time_zone: {const: 'America/Los_Angeles'}}),
-    patients: arr(patientView, 20), saved_providers: arr(providerSummary, 500)});
+    patients: arr(patientView, 20), saved_providers: arr(providerSummary, 500),
+    today: describe(date, 'The local date (America/Los_Angeles) of virtual_now.'),
+    virtual_now: describe(instant, 'Core\'s virtual time for this read, spelled in local time with its offset.'),
+    holds: describe(arr(holdState, 5000), 'Active holds only (status active); see visitwise.holds.get for any hold.')});
 tool('appointments.list', true,
   'List the household\'s appointments, optionally for one patient. when: upcoming (booked, not yet started; soonest first, ' +
   'the default), past (everything else, latest first) or all (latest first).',
@@ -403,21 +419,29 @@ tool('specialties.get', true,
     by_city: arr(obj({city: str(1, 80), count: int(0), neighborhoods: arr(obj({name: str(1, 80), count: int(0)}), 100)}), 400),
     top_providers: arr(providerSummary, 6)},
   ['specialty_id']);
+tool('holds.get', true,
+  'Read one of the household\'s holds by id: its slot, patient, creation and expiry times and status. active: unexpired and ' +
+  'not yet used, so the slot reads held; expired: ten minutes of virtual time passed (booking it is hold_expired); released: ' +
+  'visitwise.slots.release; booked: visitwise.appointments.book used it (appointment_id). A hold on a slot that a practice ' +
+  'then closed stays active until it expires, but booking it is slot_unavailable. Unknown id is not_found.',
+  {hold_id: id}, {hold: holdState}, ['hold_id']);
 
 tool('slots.hold', false,
   'Hold an open slot for 10 minutes of virtual time (hold_ttl_minutes), optionally for a household patient. Holding a slot ' +
   'that is held or booked is slot_unavailable. ' + ALT,
   {slot_id: id, patient_id: id}, {hold: holdView}, ['slot_id']);
-tool('slots.release', false, 'Release a hold (expired or not). The slot reads open again unless something else holds or books it.',
+tool('slots.release', false, 'Release a hold (expired or not). The slot reads open again unless something else holds or books it. ' +
+  'The hold stays on record as released; releasing a released or booked hold is not_found.',
   {hold_id: id}, {hold: holdView, released: {const: true}}, ['hold_id']);
 tool('appointments.book', false,
   'Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired ' +
-  '(hold_expired); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason ' +
+  '(hold_expired) and was not already booked or released (not_found); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason ' +
   'is one the provider offers for this visit type and patient (invalid_visit_reason); a new patient needs the provider to ' +
   'accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient\'s plan active ' +
   'on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, ' +
   'coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). On success the ' +
-  'appointment is booked under the practice\'s policy version in effect now, the hold is removed and one notice is written to ' +
+  'appointment is booked under the practice\'s policy version in effect now, the hold is marked booked (visitwise.holds.get ' +
+  'shows its appointment_id) and one notice is written to ' +
   'the account holder (the guardian for a dependent), never with the visit reason or intake answers. ' + ALT,
   {hold_id: id, patient_id: id, visit_reason_id: id, coverage_id: id, self_pay: bool, intake_answers: intakeAnswers},
   {appointment: appointmentView, notice_ids: arr(id, 10)}, ['hold_id', 'patient_id', 'visit_reason_id', 'intake_answers']);

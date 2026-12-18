@@ -7,6 +7,9 @@ const {log} = require('./diagnostics.cjs');
 const APP = 'visitwise';
 const TZ = 'America/Los_Angeles';
 const HOLD_TTL_MINUTES = 10;   // a package constant, returned on every hold receipt
+// A hold ends when it is released (released_at) or booked (appointment_id). Ended holds stay on record for
+// visitwise.holds.get but no longer hold their slot.
+const holdEnded = h => Boolean(h.released_at || h.appointment_id);
 const MAX_RANGE_DAYS = 14;     // availability and search ranges, inclusive
 
 // ---- deterministic ids -------------------------------------------------------------------------
@@ -176,7 +179,7 @@ const fold = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const round1 = x => Math.round(x * 10) / 10;
 const round2 = x => Math.round(x * 100) / 100;
 
-module.exports = {APP, TZ, HOLD_TTL_MINUTES, MAX_RANGE_DAYS, ID_FORMATS, fail, copy, log, idNumber, highestId, nextId,
+module.exports = {APP, TZ, HOLD_TTL_MINUTES, holdEnded, MAX_RANGE_DAYS, ID_FORMATS, fail, copy, log, idNumber, highestId, nextId,
   isDate, requireDate, addDays, daysBetween, isoWeekday, dateRange, checkRange, ageOn, activeOn, minutesOf, hhmmOf,
   wallClock, offsetAt, localIso, fixedOffset, localToMs, localStamp, nowMs, nowIso, today, dayInfo, localDateOf, spokenTime,
   fnv1a32, fold, round1, round2};

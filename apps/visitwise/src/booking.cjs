@@ -7,14 +7,16 @@
 //   6 a new patient needs the provider accepting new patients on the visit date (not_accepting_new_patients)
 //   7 the plan is in network on the visit date unless self_pay (out_of_network; coverage_inactive, coverage_required)
 //   8 required intake questions answered (invalid_intake_answer, intake_required)
-// On success: one booked appointment pinned to the practice's policy version in effect now, the hold removed and one
-// booking notice to the account holder (the guardian for a dependent).
+// On success: one booked appointment pinned to the practice's policy version in effect now, the hold marked booked
+// (appointment_id; it no longer holds the slot) and one booking notice to the account holder (the guardian for a dependent).
+// A hold that was already booked or released is not_found at step 1.
 const catalog = require('./catalog.cjs');
 const network = require('./network.cjs');
 const notices = require('./notices.cjs');
 const appointments = require('./appointments.cjs');
+const holds = require('./holds.cjs');
 const {findSlot, unavailable} = require('./availability.cjs');
-const {fail, nextId, nowMs, nowIso, activeOn, localDateOf, log} = require('./common.cjs');
+const {fail, nextId, nowMs, nowIso, activeOn, localDateOf, holdEnded, log} = require('./common.cjs');
 
 function checkIntake(questions, answers) {
   const byId = new Map(questions.map(q => [q.id, q]));
@@ -30,8 +32,9 @@ function checkIntake(questions, answers) {
 
 function book(ctx, data, args) {
   const ix = catalog.index(data), now = nowMs(ctx);
-  const hold = (data.holds || []).find(h => h.id === args.hold_id);
+  const hold = holds.findHold(data, args.hold_id);
   if (!hold) fail('not_found', 'No hold has the id ' + args.hold_id + '.');
+  if (holdEnded(hold)) holds.ended(hold);
   if (Date.parse(hold.expires_at) <= now) fail('hold_expired', 'The hold expired at ' + hold.expires_at + '; hold the slot again.');
   const slot = findSlot(ix, ctx, hold.slot_id, {ignoreHoldId: hold.id});
   if (!slot || slot.state !== 'open') unavailable(ix, ctx, hold.slot_id, 'The held slot is no longer available.');
@@ -79,7 +82,7 @@ function book(ctx, data, args) {
     history: [{at, action: 'booked', by: data.household.account_holder_person_id}]
   };
   data.appointments.push(appointment);
-  data.holds = data.holds.filter(h => h.id !== hold.id);
+  hold.appointment_id = appointment.id;
   const notice = notices.bookingNotice(ix, ctx, data, appointment, at);
   catalog.invalidate(data);
   log(ctx, 'visitwise.appointment.booked', {appointment_id: appointment.id, hold_id: hold.id, notice_id: notice.id, policy_version: policy.version});

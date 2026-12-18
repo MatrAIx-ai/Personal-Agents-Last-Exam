@@ -162,6 +162,9 @@ function validateSeed(ctx, d) {
       slotMatches(x, 'Hold ' + x.id);
       if (x.patient_id !== null && !patients.has(x.patient_id)) bad('Hold ' + x.id + ' has an unknown patient.');
       if (Date.parse(x.expires_at) <= Date.parse(x.created_at)) bad('Hold ' + x.id + ' expires before it was created.');
+      if (x.released_at !== undefined && x.appointment_id !== undefined) bad('Hold ' + x.id + ' cannot be both released and booked.');
+      if (x.released_at !== undefined && Date.parse(x.released_at) < Date.parse(x.created_at)) bad('Hold ' + x.id + ' was released before it was created.');
+      if (x.appointment_id !== undefined && appointments.get(x.appointment_id)?.slot_id !== x.slot_id) bad('Hold ' + x.id + ' was booked as an unknown appointment or one on another slot.');
     }
     const overridden = new Set();
     for (const o of d.slot_overrides || []) {

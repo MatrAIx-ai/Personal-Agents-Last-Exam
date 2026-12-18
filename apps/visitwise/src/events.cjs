@@ -7,7 +7,7 @@
 //                          book returns slot_unavailable). Refused with slot_booked when the household booked it.
 const catalog = require('./catalog.cjs');
 const {parseSlotId, slotIdFor, daySlots, takenByOthers} = require('./availability.cjs');
-const {fail, APP, localDateOf, localIso, localToMs, wallClock, nowMs, log} = require('./common.cjs');
+const {fail, APP, localDateOf, localIso, localToMs, wallClock, nowMs, holdEnded, log} = require('./common.cjs');
 
 function slotTarget(ix, slotId) {
   const p = parseSlotId(slotId);
@@ -64,7 +64,7 @@ function closed(ctx, data, event) {
   setOverride(data, {slot_id: x.slot_id, state: 'closed', provider_id: provider.id, location_id: p.location_id, visit_type: p.visit_type,
     start: localIso(startMs), end: localIso(startMs + existing.length * 60000), reason: x.reason, event_id: event.event_id, at: localIso(nowMs(ctx))});
   catalog.invalidate(data);
-  log(ctx, 'visitwise.slot.closed', {event_id: event.event_id, provider_id: provider.id, held: (data.holds || []).some(h => h.slot_id === x.slot_id)});
+  log(ctx, 'visitwise.slot.closed', {event_id: event.event_id, provider_id: provider.id, held: (data.holds || []).some(h => h.slot_id === x.slot_id && !holdEnded(h))});
   return data;
 }
 

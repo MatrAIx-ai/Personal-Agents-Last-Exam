@@ -1798,6 +1798,16 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set by visitwise.slots.release; absent while the hold has not been released."
+          },
+          "appointment_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+            "description": "Set when visitwise.appointments.book used the hold; absent until then."
           }
         },
         "required": [
@@ -1812,7 +1822,8 @@
           "created_at",
           "expires_at"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A household hold. Released and booked holds stay on record and no longer hold their slot."
       },
       "maxItems": 5000
     },

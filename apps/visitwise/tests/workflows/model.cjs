@@ -63,7 +63,16 @@ test('model: invalid seeds are refused with invalid_seed', () => {
       d.holds = [{id: 'hold-0001', slot_id: 'slot:prv-001:loc-003:in_person:20261119T0900', provider_id: 'prv-001', location_id: 'loc-003',
         visit_type: 'in_person', start: '2026-11-19T09:00:00-08:00', end: '2026-11-19T09:30:00-08:00', patient_id: null,
         created_at: clock, expires_at: clock}];
-    }, /expires before/]
+    }, /expires before/],
+    ...[['hold both released and booked', {released_at: clock, appointment_id: 'appt-0004'}, /both released and booked/],
+      ['hold released before it was created', {released_at: '2026-11-18T08:59:00-08:00'}, /released before/],
+      ['hold booked as an unknown appointment', {appointment_id: 'appt-0999'}, /unknown appointment or one on another slot/],
+      ['hold booked as an appointment on another slot', {appointment_id: 'appt-0004'}, /unknown appointment or one on another slot/]
+    ].map(([label, extra, message]) => [label, d => {
+      d.holds = [{id: 'hold-0001', slot_id: 'slot:prv-001:loc-003:in_person:20261119T0900', provider_id: 'prv-001', location_id: 'loc-003',
+        visit_type: 'in_person', start: '2026-11-19T09:00:00-08:00', end: '2026-11-19T09:30:00-08:00', patient_id: null,
+        created_at: clock, expires_at: '2026-11-18T09:10:00-08:00', ...extra}];
+    }, message])
   ];
   for (const [label, change, message] of cases) {
     const d = seed();
@@ -88,7 +97,7 @@ test('contracts: generated files, policies, events, constants and the Mail depen
     assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), JSON.stringify(value, null, 2) + '\n', file + ' is generated (node tools/build-tools.cjs)');
   }
   const tools = read('tools.json'), names = tools.map(t => t.name);
-  assert.equal(names.length, 18);
+  assert.equal(names.length, 19);
   assert.equal(new Set(names).size, names.length);
   for (const t of tools) {
     assert.ok(t.name.startsWith('visitwise.'));
@@ -96,7 +105,7 @@ test('contracts: generated files, policies, events, constants and the Mail depen
     if (!t.read_only) assert.deepEqual(['request_id', 'expected_version'].filter(k => t.inputSchema.required.includes(k)), ['request_id', 'expected_version'], t.name);
     for (const k of ['status', 'app_id', 'version']) assert.ok(t.outputSchema.properties[k], t.name + ' output allows ' + k);
   }
-  assert.deepEqual(Object.keys(require('../../src/operations.cjs').READS).length + Object.keys(require('../../src/operations.cjs').WRITES).length, 18);
+  assert.deepEqual(Object.keys(require('../../src/operations.cjs').READS).length + Object.keys(require('../../src/operations.cjs').WRITES).length, 19);
   const policies = read('fixtures/policies.json');
   for (const profile of ['scenario', 'sandbox']) {
     assert.deepEqual([...policies[profile].allow].sort(), [...names].sort(), profile + ' allows every tool');
@@ -139,7 +148,8 @@ const READS = [
   ['providers.get', {provider_id: 'prv-003', patient_id: MIA}], ['providers.availability', {provider_id: 'prv-004'}],
   ['practices.get', {practice_id: 'prac-002'}], ['plans.list', {}], ['household.get', {}], ['appointments.list', {when: 'all'}],
   ['appointments.get', {appointment_id: 'appt-0004'}], ['reviews.list', {provider_id: 'prv-001', sort: 'lowest'}], ['notices.list', {}],
-  ['notices.outbound', {notice_id: 'ntc-0001'}], ['specialties.list', {}], ['specialties.get', {specialty_id: 'family-medicine'}]
+  ['notices.outbound', {notice_id: 'ntc-0001'}], ['specialties.list', {}], ['specialties.get', {specialty_id: 'family-medicine'}],
+  ['holds.get', {hold_id: 'hold-0001'}]
 ];
 const deepFreeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); for (const v of Object.values(o)) deepFreeze(v); } return o; };
 

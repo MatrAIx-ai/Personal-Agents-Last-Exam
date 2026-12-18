@@ -36,8 +36,9 @@ test('book: hold and book for Mia as her guardian, with her plan and the intake 
   assert.deepEqual(a.history, [{at: '2026-11-18T09:04:00-08:00', action: 'booked', by: HOLDER}]);
   assert.deepEqual(out.notice_ids, ['ntc-0003']);
   assert.deepEqual(a.notice_ids, ['ntc-0003']);
-  // The hold is gone and the slot reads booked for everyone.
-  assert.deepEqual(f.data.holds, []);
+  // The hold stays on record marked booked, and the slot reads booked for everyone.
+  assert.deepEqual(f.data.holds.map(h => [h.id, h.appointment_id, h.released_at]), [[hold.hold_id, a.id, undefined]]);
+  assert.deepEqual(f.call(T('household.get')).holds, []);
   assert.equal(stateOf(f, slot.slot_id), 'booked');
   assert.equal(f.call(T('appointments.get'), {appointment_id: a.id}).appointment.status, 'booked');
   assert.ok(f.call(T('appointments.list'), {patient_id: MIA}).appointments.some(x => x.id === a.id));

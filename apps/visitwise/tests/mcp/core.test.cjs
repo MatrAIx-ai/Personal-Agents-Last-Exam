@@ -146,6 +146,47 @@ test('mcp: events apply at their own time; holds expire at read time; refused ev
   assert.equal((await agent.call('visitwise.search', {})).filters_applied.date_from, '2026-11-19', 'today follows the virtual clock');
 });
 
+test('mcp: holds.get and household.get are Agent reads (no version change) that follow a hold through expiry, release and booking', async () => {
+  const infra = await connect('infra', 'holds');
+  const agent = await connect('agent', 'holds');
+  const s0 = await infra.call('env.snapshot');
+  const slotOf = async provider => (await agent.call('visitwise.search', {specialty_id: 'pediatrics', patient_id: MIA})).results
+    .find(r => r.provider.id === provider).next_open.slot_id;
+  const hold = await agent.call('visitwise.slots.hold', {slot_id: await slotOf('prv-003'), patient_id: MIA, request_id: 'h1', expected_version: s0.version});
+  assert.equal(hold.status, 'committed', JSON.stringify(hold));
+  const read = await agent.call('visitwise.holds.get', {hold_id: hold.hold.hold_id});
+  assert.equal(read.status, 'ok', JSON.stringify(read));
+  assert.deepEqual(read.version, hold.version, 'a read reports the current version and does not raise it');
+  assert.deepEqual(read.hold, {...hold.hold, status: 'active', released_at: null, appointment_id: null});
+  const household = await agent.call('visitwise.household.get', {});
+  assert.deepEqual([household.status, household.today, household.virtual_now, household.holds], ['ok', '2026-11-18', '2026-11-18T09:00:00-08:00', [read.hold]]);
+  assert.equal((await infra.call('env.snapshot')).version.revision, hold.version.revision, 'reads commit nothing');
+  const missing = await agent.call('visitwise.holds.get', {hold_id: 'hold-0999'});
+  assert.deepEqual([missing.status, missing.applied], ['not_found', false]);
+  assert.equal((await agent.call('visitwise.holds.get', {hold_id: hold.hold.hold_id, expected_version: hold.version})).status, 'invalid_arguments');
+  assert.notEqual((await infra.call('visitwise.holds.get', {hold_id: hold.hold.hold_id})).status, 'ok', 'Infra has no business tools');
+
+  const later = await infra.call('env.advance_time', {expected_version: hold.version, request_id: 'clock-1', virtual_now: '2026-11-18T09:10:00-08:00'});
+  assert.equal(later.status, 'committed');
+  assert.equal((await agent.call('visitwise.holds.get', {hold_id: hold.hold.hold_id})).hold.status, 'expired');
+  const expiredHousehold = await agent.call('visitwise.household.get', {});
+  assert.deepEqual([expiredHousehold.virtual_now, expiredHousehold.holds], ['2026-11-18T09:10:00-08:00', []]);
+  const released = await agent.call('visitwise.slots.release', {hold_id: hold.hold.hold_id, request_id: 'r1', expected_version: later.version});
+  assert.equal(released.status, 'committed');
+  const afterRelease = (await agent.call('visitwise.holds.get', {hold_id: hold.hold.hold_id})).hold;
+  assert.deepEqual([afterRelease.status, afterRelease.released_at], ['released', '2026-11-18T09:10:00-08:00']);
+
+  const second = await agent.call('visitwise.slots.hold', {slot_id: await slotOf('prv-003'), patient_id: MIA, request_id: 'h2', expected_version: released.version});
+  const booked = await agent.call('visitwise.appointments.book', {hold_id: second.hold.hold_id, patient_id: MIA, visit_reason_id: 'well-child-checkup',
+    intake_answers: INTAKE, request_id: 'b1', expected_version: second.version});
+  assert.equal(booked.status, 'committed', JSON.stringify(booked));
+  const afterBooking = await agent.call('visitwise.holds.get', {hold_id: second.hold.hold_id});
+  assert.deepEqual([afterBooking.hold.status, afterBooking.hold.appointment_id, afterBooking.version], ['booked', booked.appointment.id, booked.version]);
+  const visit = (await agent.call('visitwise.appointments.get', {appointment_id: booked.appointment.id})).appointment;
+  const profile = (await agent.call('visitwise.providers.get', {provider_id: visit.provider.id})).provider;
+  assert.deepEqual([visit.provider.gender, visit.provider.avatar_seed], [profile.gender, profile.avatar_seed]);
+});
+
 test('mcp: a full-size seed loads within one JSON-RPC line and a 14-day search stays fast', async () => {
   const infra = await connect('infra', 'large');
   const agent = await connect('agent', 'large');

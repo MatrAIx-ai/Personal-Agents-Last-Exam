@@ -25,7 +25,8 @@ const READS = {
   'notices.list': notices.list,
   'notices.outbound': notices.outbound,
   'specialties.list': specialties.list,
-  'specialties.get': specialties.get
+  'specialties.get': specialties.get,
+  'holds.get': holds.get
 };
 const WRITES = {
   'slots.hold': holds.hold,

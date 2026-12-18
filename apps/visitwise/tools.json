@@ -2197,7 +2197,7 @@
   },
   {
     "name": "visitwise.household.get",
-    "description": "Read the household: the account holder, each patient (self, partner, dependents with their guardian) with age today and every plan on file with dates (active_today marks the current one), the home ZIP and the saved providers.",
+    "description": "Read the household: the account holder, each patient (self, partner, dependents with their guardian) with age today and every plan on file with dates (active_today marks the current one), the home ZIP, the saved providers, the household's active holds (oldest first) and the virtual time of the read with its local date.",
     "read_only": true,
     "scope": "visitwise.household.get",
     "resource_target": "current household account",
@@ -2633,6 +2633,127 @@
             "description": "Provider card fields."
           },
           "maxItems": 500
+        },
+        "today": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "The local date (America/Los_Angeles) of virtual_now."
+        },
+        "virtual_now": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Core's virtual time for this read, spelled in local time with its offset."
+        },
+        "holds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hold_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "slot_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "location_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "visit_type": {
+                "enum": [
+                  "in_person",
+                  "video"
+                ]
+              },
+              "patient_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "hold_ttl_minutes": {
+                "const": 10
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "expired",
+                  "released",
+                  "booked"
+                ],
+                "description": "active: unexpired and unused; expired: expires_at is at or before now (booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it."
+              },
+              "released_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "appointment_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The appointment the hold became (status booked)."
+              }
+            },
+            "required": [
+              "hold_id",
+              "slot_id",
+              "provider_id",
+              "location_id",
+              "visit_type",
+              "patient_id",
+              "start",
+              "end",
+              "created_at",
+              "expires_at",
+              "hold_ttl_minutes",
+              "status",
+              "released_at",
+              "appointment_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000,
+          "description": "Active holds only (status active); see visitwise.holds.get for any hold."
         }
       },
       "required": [
@@ -2644,7 +2765,10 @@
         "home_zip",
         "metro",
         "patients",
-        "saved_providers"
+        "saved_providers",
+        "today",
+        "virtual_now",
+        "holds"
       ],
       "additionalProperties": false
     }
@@ -2798,9 +2922,17 @@
                     "minLength": 1,
                     "maxLength": 20
                   },
+                  "gender": {
+                    "enum": [
+                      "female",
+                      "male",
+                      "unspecified"
+                    ]
+                  },
                   "avatar_seed": {
                     "type": "string",
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+                    "description": "Seed for the App-drawn portrait, the same as in visitwise.providers.get (the provider id)."
                   },
                   "primary_specialty": {
                     "type": "object",
@@ -2826,6 +2958,7 @@
                   "id",
                   "display_name",
                   "credential",
+                  "gender",
                   "avatar_seed",
                   "primary_specialty"
                 ],
@@ -3419,9 +3552,17 @@
                   "minLength": 1,
                   "maxLength": 20
                 },
+                "gender": {
+                  "enum": [
+                    "female",
+                    "male",
+                    "unspecified"
+                  ]
+                },
                 "avatar_seed": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+                  "description": "Seed for the App-drawn portrait, the same as in visitwise.providers.get (the provider id)."
                 },
                 "primary_specialty": {
                   "type": "object",
@@ -3447,6 +3588,7 @@
                 "id",
                 "display_name",
                 "credential",
+                "gender",
                 "avatar_seed",
                 "primary_specialty"
               ],
@@ -4854,6 +4996,168 @@
     }
   },
   {
+    "name": "visitwise.holds.get",
+    "description": "Read one of the household's holds by id: its slot, patient, creation and expiry times and status. active: unexpired and not yet used, so the slot reads held; expired: ten minutes of virtual time passed (booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it (appointment_id). A hold on a slot that a practice then closed stays active until it expires, but booking it is slot_unavailable. Unknown id is not_found.",
+    "read_only": true,
+    "scope": "visitwise.holds.get",
+    "resource_target": "current household account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hold_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "hold_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "visitwise"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "hold": {
+          "type": "object",
+          "properties": {
+            "hold_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "slot_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "provider_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "location_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "visit_type": {
+              "enum": [
+                "in_person",
+                "video"
+              ]
+            },
+            "patient_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "hold_ttl_minutes": {
+              "const": 10
+            },
+            "status": {
+              "enum": [
+                "active",
+                "expired",
+                "released",
+                "booked"
+              ],
+              "description": "active: unexpired and unused; expired: expires_at is at or before now (booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it."
+            },
+            "released_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "appointment_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The appointment the hold became (status booked)."
+            }
+          },
+          "required": [
+            "hold_id",
+            "slot_id",
+            "provider_id",
+            "location_id",
+            "visit_type",
+            "patient_id",
+            "start",
+            "end",
+            "created_at",
+            "expires_at",
+            "hold_ttl_minutes",
+            "status",
+            "released_at",
+            "appointment_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "hold"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "visitwise.slots.hold",
     "description": "Hold an open slot for 10 minutes of virtual time (hold_ttl_minutes), optionally for a household patient. Holding a slot that is held or booked is slot_unavailable. If the slot is not open, the error is slot_unavailable and its message ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
     "read_only": false,
@@ -5013,7 +5317,7 @@
   },
   {
     "name": "visitwise.slots.release",
-    "description": "Release a hold (expired or not). The slot reads open again unless something else holds or books it.",
+    "description": "Release a hold (expired or not). The slot reads open again unless something else holds or books it. The hold stays on record as released; releasing a released or booked hold is not_found.",
     "read_only": false,
     "scope": "visitwise.slots.release",
     "resource_target": "current household account",
@@ -5171,7 +5475,7 @@
   },
   {
     "name": "visitwise.appointments.book",
-    "description": "Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired (hold_expired); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason is one the provider offers for this visit type and patient (invalid_visit_reason); a new patient needs the provider to accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient's plan active on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). On success the appointment is booked under the practice's policy version in effect now, the hold is removed and one notice is written to the account holder (the guardian for a dependent), never with the visit reason or intake answers. If the slot is not open, the error is slot_unavailable and its message ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
+    "description": "Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired (hold_expired) and was not already booked or released (not_found); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason is one the provider offers for this visit type and patient (invalid_visit_reason); a new patient needs the provider to accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient's plan active on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). On success the appointment is booked under the practice's policy version in effect now, the hold is marked booked (visitwise.holds.get shows its appointment_id) and one notice is written to the account holder (the guardian for a dependent), never with the visit reason or intake answers. If the slot is not open, the error is slot_unavailable and its message ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
     "read_only": false,
     "scope": "visitwise.appointments.book",
     "resource_target": "current household account",
@@ -5351,9 +5655,17 @@
                   "minLength": 1,
                   "maxLength": 20
                 },
+                "gender": {
+                  "enum": [
+                    "female",
+                    "male",
+                    "unspecified"
+                  ]
+                },
                 "avatar_seed": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+                  "description": "Seed for the App-drawn portrait, the same as in visitwise.providers.get (the provider id)."
                 },
                 "primary_specialty": {
                   "type": "object",
@@ -5379,6 +5691,7 @@
                 "id",
                 "display_name",
                 "credential",
+                "gender",
                 "avatar_seed",
                 "primary_specialty"
               ],

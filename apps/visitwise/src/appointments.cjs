@@ -18,7 +18,8 @@ function view(ix, ctx, a) {
   return {
     id: a.id, status: a.status, upcoming: a.status === 'booked' && Date.parse(a.start) > nowMs(ctx),
     patient: {id: patient.id, person_id: patient.person_id, first_name: patient.first_name, last_name: patient.last_name, relationship: patient.relationship},
-    provider: {id: provider.id, display_name: provider.display_name, credential: provider.credential, avatar_seed: provider.id,
+    provider: {id: provider.id, display_name: provider.display_name, credential: provider.credential, gender: provider.gender,
+      avatar_seed: provider.id,
       primary_specialty: catalog.specialtyRef(ix, provider.primary_specialty_id)},
     practice: catalog.markedRef(practice), location: catalog.locationView(ix, ix.locations.get(a.location_id)),
     slot_id: a.slot_id, start: a.start, end: a.end, visit_type: a.visit_type,

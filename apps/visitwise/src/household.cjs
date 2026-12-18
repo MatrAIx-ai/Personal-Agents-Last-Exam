@@ -1,8 +1,10 @@
 'use strict';
-// The household: account holder, patients with guardians and plans on file, and saved providers.
+// The household: account holder, patients with guardians and plans on file, saved providers and active holds, with
+// the virtual time and local date the read was made at.
 const catalog = require('./catalog.cjs');
 const network = require('./network.cjs');
-const {fail, today, ageOn, log} = require('./common.cjs');
+const holds = require('./holds.cjs');
+const {fail, today, nowIso, ageOn, log} = require('./common.cjs');
 
 function patientView(ix, p, d) {
   const current = network.coverageOn(p, d);
@@ -17,7 +19,8 @@ function get(ctx, data) {
   return {account_id: data.account_id, account_holder_person_id: data.household.account_holder_person_id, home_zip: data.metro.home_zip,
     metro: {id: data.metro.id, name: data.metro.name, time_zone: data.metro.time_zone},
     patients: data.household.patients.map(p => patientView(ix, p, d)),
-    saved_providers: data.household.saved_provider_ids.map(id => catalog.providerSummary(ix, ix.providers.get(id)))};
+    saved_providers: data.household.saved_provider_ids.map(id => catalog.providerSummary(ix, ix.providers.get(id))),
+    today: d, virtual_now: nowIso(ctx), holds: holds.active(ctx, data)};
 }
 
 function savedAdd(ctx, data, args) {

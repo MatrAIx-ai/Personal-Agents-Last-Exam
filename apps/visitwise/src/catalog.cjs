@@ -2,7 +2,7 @@
 // Per-call indexes over the seed (Core hands every call a fresh copy, so nothing is cached across calls) plus the
 // summary views shared by several tools. Building the index is linear in the seed (~3,000 records for seed 1).
 const packageData = require('./data.cjs');
-const {fail, activeOn, round1, localDateOf} = require('./common.cjs');
+const {fail, activeOn, round1, localDateOf, holdEnded} = require('./common.cjs');
 
 const cache = new WeakMap();   // data object -> index, for the duration of one call
 
@@ -36,7 +36,7 @@ function build(data) {
     appointmentsByProvider: groupBy(data.appointments, a => a.provider_id),
     appointmentsBySlot: groupBy(data.appointments.filter(a => a.status === 'booked'), a => a.slot_id),
     holds: new Map((data.holds || []).map(h => [h.id, h])),
-    holdsByProvider: groupBy(data.holds || [], h => h.provider_id),
+    holdsByProvider: groupBy((data.holds || []).filter(h => !holdEnded(h)), h => h.provider_id),
     overrides: new Map((data.slot_overrides || []).map(o => [o.slot_id, o])),
     overridesByProviderDate: groupBy(data.slot_overrides || [], o => o.provider_id + '|' + localDateOf(o.start)),
     noticesByAppointment: groupBy(data.notices, n => n.appointment_id),
