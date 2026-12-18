@@ -4,6 +4,8 @@ Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compa
 
 **Result: 0.92 over three pairs, pass (mark 0.50).** Four pairs are N/A, with the reason below.
 
+Not measured again after the re-review of 18 December. The scores and pictures in `report/` predate that round: since then a card can grow with its text, body text is lighter and each profile has its own picture. The current page is shown in `../screens/`.
+
 | Pair | Reference (live page, signed out, measured 2026-12-06) | Lanternbox page | Score |
 | :--- | :--- | :--- | ---: |
 | `browse` | https://www.netflix.com/browse/genre/34399 | Home, `#/browse` | 0.94 |
