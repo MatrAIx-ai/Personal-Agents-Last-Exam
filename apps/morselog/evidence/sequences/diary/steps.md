@@ -1,9 +1,10 @@
 # Diary: open, move between days, calendar, navigation rail
 
 Workflow `diary`, written by `apps/morselog/tests/browser/gui.test.cjs` against the PALE Web Host
-(run loaded from `apps/morselog/seeds/default.json`, virtual clock 2026-11-18 09:00 in the account’s zone, America/Los_Angeles). Each step is a real
-click or keystroke in Chromium; the MCP column is the Agent MCP tool the GUI called through `/api/call`, and the readback
-column is what a separate MCP connection (or an Infra snapshot) returned afterwards.
+(run loaded from `apps/morselog/seeds/default.json`, virtual clock 2026-11-18 09:00 in the account’s zone, America/Los_Angeles). Unless its row
+says otherwise, each step is a real click, keystroke or page load in Chromium; the MCP column is the Agent MCP tool the GUI called through
+`/api/call`, the receipt is the reply the page got, and the readback column is what a separate MCP connection (or an Infra snapshot)
+returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
@@ -15,5 +16,5 @@ column is what a separate MCP connection (or an Infra snapshot) returned afterwa
 |  |  |  | `morselog.diary.get` | day 2026-11-18 rev 0 | ok (read), version 2.0 |  |
 | 6 | [06-day-menu.png](06-day-menu.png) | Open the ⋯ day menu (copy day, note, complete); Exercise and Fast are disabled “Coming in a later version” | `—` |  |  |  |
 | 7 | [07-rail-open.png](07-rail-open.png) | Expand Trends, Foods, More and About in the rail; later-version items are greyed with the reason | `—` |  |  |  |
-| 8 | [08-links.png](08-links.png) | EDIT TARGETS and the DAILY TARGETS card open Targets; Back and the rail’s Diary return | `morselog.biometrics.list` |  | ok (read), version 2.0 |  |
+| 8 | [08-links.png](08-links.png) | EDIT TARGETS and the TARGETS IN EFFECT card open Targets; Back and the rail’s Diary return | `morselog.biometrics.list` |  | ok (read), version 2.0 |  |
 |  |  |  | `morselog.diary.get` | day 2026-11-18 rev 0 | ok (read), version 2.0 |  |

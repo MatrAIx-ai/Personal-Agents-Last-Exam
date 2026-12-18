@@ -1,0 +1,206 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "morselog",
+  "app_version": "1.0.0",
+  "package_sha256": "2ab55acc24037d5ec8f5892ef313783538835975bd8ff3e504a3883708b27576",
+  "node": "v22.24.0",
+  "verified_at": "2026-12-18T09:16:42.694Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.diary.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.diary.range",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.foods.search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.foods.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.recipes.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.recipes.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.targets.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.targets.history",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for morselog.biometrics.list",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: model: the minimal fixture is a valid seed; records and objects have one row per stored record\nok 1 - model: the minimal fixture is a valid seed; records and objects have one row per stored record\n  ---\n  duration_ms: 55.364431\n  type: 'test'\n  ...\n# Subtest: model: the seed schema refuses unknown fields and malformed records\nok 2 - model: the seed schema refuses unknown fields and malformed records\n  ---\n  duration_ms: 3.394435\n  type: 'test'\n  ...\n# Subtest: model: validateSeed refuses inconsistent accounts with invalid_seed\nok 3 - model: validateSeed refuses inconsistent accounts with invalid_seed\n  ---\n  duration_ms: 23.747096\n  type: 'test'\n  ...\n# Subtest: model: messages name records by ID and never echo notes or personal text\nok 4 - model: messages name records by ID and never echo notes or personal text\n  ---\n  duration_ms: 0.78332\n  type: 'test'\n  ...\n# Subtest: contract: tools.json and the schemas are what tools/build-tools.cjs generates\nok 5 - contract: tools.json and the schemas are what tools/build-tools.cjs generates\n  ---\n  duration_ms: 173.614961\n  type: 'test'\n  ...\n# Subtest: contract: every tool is implemented, strict, and writes carry request_id and expected_version\nok 6 - contract: every tool is implemented, strict, and writes carry request_id and expected_version\n  ---\n  duration_ms: 2.40045\n  type: 'test'\n  ...\n# Subtest: contract: cases.json runs through the plugin\nok 7 - contract: cases.json runs through the plugin\n  ---\n  duration_ms: 13.565911\n  type: 'test'\n  ...\n# Subtest: data: the catalog is consistent with the nutrient registry and the unit rules\nok 8 - data: the catalog is consistent with the nutrient registry and the unit rules\n  ---\n  duration_ms: 26.185614\n  type: 'test'\n  ...\n# Subtest: invariance: read tools never mutate data, even internally (deep-frozen input)\nok 9 - invariance: read tools never mutate data, even internally (deep-frozen input)\n  ---\n  duration_ms: 20.480223\n  type: 'test'\n  ...\n# Subtest: diagnostics: ctx.log gets IDs, counts and field names only\nok 10 - diagnostics: ctx.log gets IDs, counts and field names only\n  ---\n  duration_ms: 16.919494\n  type: 'test'\n  ...\n# Subtest: diary: 150 g logged to lunch is a logged entry at rev 1 and the day totals and target status update\nok 11 - diary: 150 g logged to lunch is a logged entry at rev 1 and the day totals and target status update\n  ---\n  duration_ms: 10.886541\n  type: 'test'\n  ...\n# Subtest: diary: 2 \"cups\" of a food with no cup portion is no_conversion and the day is unchanged\nok 12 - diary: 2 \"cups\" of a food with no cup portion is no_conversion and the day is unchanged\n  ---\n  duration_ms: 4.068821\n  type: 'test'\n  ...\n# Subtest: diary: mass units and portion labels convert exactly to grams\nok 13 - diary: mass units and portion labels convert exactly to grams\n  ---\n  duration_ms: 10.625482\n  type: 'test'\n  ...\n# Subtest: diary: amounts must be greater than 0 and at most 10000 (invalid_amount)\nok 14 - diary: amounts must be greater than 0 and at most 10000 (invalid_amount)\n  ---\n  duration_ms: 7.932508\n  type: 'test'\n  ...\n# Subtest: diary: unknown foods, versions and entries are not_found; bad dates are invalid_arguments\nok 15 - diary: unknown foods, versions and entries are not_found; bad dates are invalid_arguments\n  ---\n  duration_ms: 9.702548\n  type: 'test'\n  ...\n# Subtest: diary: an entry pins its food version, so a later custom-food edit never rewrites a logged day\nok 16 - diary: an entry pins its food version, so a later custom-food edit never rewrites a logged day\n  ---\n  duration_ms: 18.129366\n  type: 'test'\n  ...\n# Subtest: diary: edits keep history (logged -> edited -> deleted) and deleted entries leave totals and meals\nok 17 - diary: edits keep history (logged -> edited -> deleted) and deleted entries leave totals and meals\n  ---\n  duration_ms: 26.216023\n  type: 'test'\n  ...\n# Subtest: diary: a completed day refuses entry and note writes (day_completed) until it is reopened\nok 18 - diary: a completed day refuses entry and note writes (day_completed) until it is reopened\n  ---\n  duration_ms: 22.33939\n  type: 'test'\n  ...\n# Subtest: diary: copy a meal or a whole day to another date with new ids and the same pinned versions\nok 19 - diary: copy a meal or a whole day to another date with new ids and the same pinned versions\n  ---\n  duration_ms: 18.76264\n  type: 'test'\n  ...\n# Subtest: diary: day notes set and clear, and errors never echo the note text\nok 20 - diary: day notes set and clear, and errors never echo the note text\n  ---\n  duration_ms: 9.521185\n  type: 'test'\n  ...\n# Subtest: diary: missing nutrients are counted, never treated as zero, and null when no food reports them\nok 21 - diary: missing nutrients are counted, never treated as zero, and null when no food reports them\n  ---\n  duration_ms: 11.65729\n  type: 'test'\n  ...\n# Subtest: diary: today defaults to the local date of the virtual clock; ranges are checked\nok 22 - diary: today defaults to the local date of the virtual clock; ranges are checked\n  ---\n  duration_ms: 15.652697\n  type: 'test'\n  ...\n# Subtest: diary: every entry view carries protein, carbs and fat in grams for its amount from its pinned version\nok 23 - diary: every entry view carries protein, carbs and fat in grams for its amount from its pinned version\n  ---\n  duration_ms: 16.105633\n  type: 'test'\n  ...\n# Subtest: diary: entry macros are null only when no part of the pinned version reports the nutrient\nok 24 - diary: entry macros are null only when no part of the pinned version reports the nutrient\n  ---\n  duration_ms: 0.383067\n  type: 'test'\n  ...\n# Subtest: diary: diary.get names the account and its time zone\nok 25 - diary: diary.get names the account and its time zone\n  ---\n  duration_ms: 8.135558\n  type: 'test'\n  ...\n# Subtest: foods: search ranks by tier (first segment, leading word, word, substring), then fewer segments and shorter names\nok 26 - foods: search ranks by tier (first segment, leading word, word, substring), then fewer segments and shorter names\n  ---\n  duration_ms: 33.683981\n  type: 'test'\n  ...\n# Subtest: foods: custom foods and recipes carry created_at/updated_at; sort recent, name or relevance\nok 27 - foods: custom foods and recipes carry created_at/updated_at; sort recent, name or relevance\n  ---\n  duration_ms: 22.691264\n  type: 'test'\n  ...\n# Subtest: foods: nutrient filters work per serving or per 100 g and exclude foods that do not report the nutrient\nok 28 - foods: nutrient filters work per serving or per 100 g and exclude foods that do not report the nutrient\n  ---\n  duration_ms: 17.154367\n  type: 'test'\n  ...\n# Subtest: foods: foods.get shows per-100 g values, the missing list, units, versions and the FDC source\nok 29 - foods: foods.get shows per-100 g values, the missing list, units, versions and the FDC source\n  ---\n  duration_ms: 8.642034\n  type: 'test'\n  ...\n# Subtest: foods: a custom food stores per-serving input per 100 g, and one serving logs exactly the values given\nok 30 - foods: a custom food stores per-serving input per 100 g, and one serving logs exactly the values given\n  ---\n  duration_ms: 6.951153\n  type: 'test'\n  ...\n# Subtest: foods: custom-food names are unique among active foods (case-insensitive); bad fields are refused\nok 31 - foods: custom-food names are unique among active foods (case-insensitive); bad fields are refused\n  ---\n  duration_ms: 12.80782\n  type: 'test'\n  ...\n# Subtest: foods: editing a custom food appends an immutable version; archived foods stay readable but cannot be logged\nok 32 - foods: editing a custom food appends an immutable version; archived foods stay readable but cannot be logged\n  ---\n  duration_ms: 26.534228\n  type: 'test'\n  ...\n# Subtest: foods: recipes are read-only, sum their pinned ingredients, and log by the serving\nok 33 - foods: recipes are read-only, sum their pinned ingredients, and log by the serving\n  ---\n  duration_ms: 11.871589\n  type: 'test'\n  ...\n# Subtest: foods: recipes.list is most recently updated first, with created_at and updated_at\nok 34 - foods: recipes.list is most recently updated first, with created_at and updated_at\n  ---\n  duration_ms: 6.029068\n  type: 'test'\n  ...\n# Subtest: foods: archived recipes are listed only on request (seeded state)\nok 35 - foods: archived recipes are listed only on request (seeded state)\n  ---\n  duration_ms: 5.035518\n  type: 'test'\n  ...\n# Subtest: targets: the seed resolves professional, self and default rows for a date\nok 36 - targets: the seed resolves professional, self and default rows for a date\n  ---\n  duration_ms: 9.069182\n  type: 'test'\n  ...\n# Subtest: targets: defaults come from the DRI group of the profile and cite their sources\nok 37 - targets: defaults come from the DRI group of the profile and cite their sources\n  ---\n  duration_ms: 3.851919\n  type: 'test'\n  ...\n# Subtest: targets: macro defaults follow the documented rule (RDA vs AMDR, protein per kg of the latest weight)\nok 38 - targets: macro defaults follow the documented rule (RDA vs AMDR, protein per kg of the latest weight)\n  ---\n  duration_ms: 12.542256\n  type: 'test'\n  ...\n# Subtest: targets: the default energy uses the DRI row for sex, age and activity, open-ended for 76 and older\nok 39 - targets: the default energy uses the DRI row for sex, age and activity, open-ended for 76 and older\n  ---\n  duration_ms: 7.083912\n  type: 'test'\n  ...\n# Subtest: targets: pregnancy trimesters and lactation months select their DRI group and energy adjustment\nok 40 - targets: pregnancy trimesters and lactation months select their DRI group and energy adjustment\n  ---\n  duration_ms: 29.262046\n  type: 'test'\n  ...\n# Subtest: targets: a new version applies from its date; past days stay judged by the targets of their own date\nok 41 - targets: a new version applies from its date; past days stay judged by the targets of their own date\n  ---\n  duration_ms: 30.412598\n  type: 'test'\n  ...\n# Subtest: targets: loosening a professional limit needs override_reason; tightening does not and does not release it\nok 42 - targets: loosening a professional limit needs override_reason; tightening does not and does not release it\n  ---\n  duration_ms: 21.390084\n  type: 'test'\n  ...\n# Subtest: targets: a professional minimum cannot be lowered without a reason (seeded professional row)\nok 43 - targets: a professional minimum cannot be lowered without a reason (seeded professional row)\n  ---\n  duration_ms: 5.863489\n  type: 'test'\n  ...\n# Subtest: targets: invalid ranges, unknown nutrients and empty changes are refused\nok 44 - targets: invalid ranges, unknown nutrients and empty changes are refused\n  ---\n  duration_ms: 16.805184\n  type: 'test'\n  ...\n# Subtest: targets: history lists every version in effective order and filters by nutrient\nok 45 - targets: history lists every version in effective order and filters by nutrient\n  ---\n  duration_ms: 8.714702\n  type: 'test'\n  ...\n# Subtest: targets: targets.get reports the profile facts its defaults use on that date\nok 46 - targets: targets.get reports the profile facts its defaults use on that date\n  ---\n  duration_ms: 22.68923\n  type: 'test'\n  ...\n# Subtest: biometrics: readings are stored in their unit and shown converted to the preferred unit\nok 47 - biometrics: readings are stored in their unit and shown converted to the preferred unit\n  ---\n  duration_ms: 8.609607\n  type: 'test'\n  ...\n# Subtest: biometrics: list filters by local date and kind, sorted by time; diary.get shows the day readings\nok 48 - biometrics: list filters by local date and kind, sorted by time; diary.get shows the day readings\n  ---\n  duration_ms: 14.319294\n  type: 'test'\n  ...\n# Subtest: biometrics: values outside the plausibility bounds are implausible_value, checked in the unit given\nok 49 - biometrics: values outside the plausibility bounds are implausible_value, checked in the unit given\n  ---\n  duration_ms: 14.734655\n  type: 'test'\n  ...\n# Subtest: biometrics: readings need fields and units that fit their kind\nok 50 - biometrics: readings need fields and units that fit their kind\n  ---\n  duration_ms: 10.528516\n  type: 'test'\n  ...\n# Subtest: biometrics: update bumps rev and re-checks the reading; delete removes it\nok 51 - biometrics: update bumps rev and re-checks the reading; delete removes it\n  ---\n  duration_ms: 14.515444\n  type: 'test'\n  ...\n# Subtest: events: a device batch adds readings with source device at the event time\nok 52 - events: a device batch adds readings with source device at the event time\n  ---\n  duration_ms: 6.99232\n  type: 'test'\n  ...\n# Subtest: events: one implausible reading refuses the whole batch; malformed batches are invalid_event\nok 53 - events: one implausible reading refuses the whole batch; malformed batches are invalid_event\n  ---\n  duration_ms: 8.014166\n  type: 'test'\n  ...\n# Subtest: events: a catalog correction appends a version, flags older entries and never changes logged totals\nok 54 - events: a catalog correction appends a version, flags older entries and never changes logged totals\n  ---\n  duration_ms: 19.85077\n  type: 'test'\n  ...\n# Subtest: events: corrections of unknown foods, in the wrong unit, or of unknown nutrients are refused\nok 55 - events: corrections of unknown foods, in the wrong unit, or of unknown nutrients are refused\n  ---\n  duration_ms: 5.081005\n  type: 'test'\n  ...\n# Subtest: perf: an ~8,500-entry account fits the load cap, validates and reads quickly\nok 56 - perf: an ~8,500-entry account fits the load cap, validates and reads quickly\n  ---\n  duration_ms: 411.982663\n  type: 'test'\n  ...\n# entries=8531 bytes=1515470 bytes_per_1000_entries=177161\n# schema=68.6ms validateSeed=22.0ms diary.get=1.3ms diary.range(92d)=21.9ms foods.search=2.5ms targets.get=0.3ms\n# entries.add incl. seed validation=127.2ms\n1..56\n# tests 56\n# suites 0\n# pass 56\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1643.541685\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"example\": \"morselog\",\n  \"mode\": \"local business functions (tests/harness.cjs)\",\n  \"events\": [\n    {\n      \"event_id\": \"evt-bp-sync-0031\",\n      \"at\": \"2026-11-19T07:15:00-08:00\",\n      \"operation\": \"morselog.biometrics.imported\"\n    },\n    {\n      \"event_id\": \"evt-catalog-fix-0002\",\n      \"at\": \"2026-11-19T12:00:00-08:00\",\n      \"operation\": \"morselog.catalog.corrected\"\n    }\n  ],\n  \"biometrics_imported\": [\n    {\n      \"id\": \"bio-dev-0031-1\",\n      \"kind\": \"blood_pressure\",\n      \"taken_at\": \"2026-11-19T07:02:00-08:00\",\n      \"values\": {\n        \"systolic\": 128,\n        \"diastolic\": 82,\n        \"pulse\": 66\n      },\n      \"source\": \"device\"\n    }\n  ],\n  \"catalog_correction\": {\n    \"id\": \"cc-0001\",\n    \"food_id\": \"fdc-171148\",\n    \"from_version\": 1,\n    \"to_version\": 2,\n    \"nutrient\": \"sodium\",\n    \"value\": 410,\n    \"unit\": \"mg\",\n    \"per\": \"100 g\",\n    \"note\": \"Sodium value corrected in the catalog release.\",\n    \"at\": \"2026-11-19T12:00:00-08:00\"\n  },\n  \"food_after_correction\": {\n    \"id\": \"fdc-171148\",\n    \"version\": 2,\n    \"sodium_per_100g\": 410\n  },\n  \"diary_2026_11_15\": {\n    \"sodium_before\": 1418.2,\n    \"sodium_after\": 1418.2,\n    \"flagged_entries\": [\n      {\n        \"id\": \"ent-000011\",\n        \"food\": \"fdc-171148@1\",\n        \"catalog_corrected\": true\n      }\n    ]\n  },\n  \"virtual_now\": \"2026-11-19T12:00:00-08:00\"\n}\nPASS: local App event example. Platform MCP, permissions and persistence are validated separately.\n{\n  \"diagnostic_steps\": [\n    {\n      \"step\": \"morselog.readings_imported\",\n      \"details\": {\n        \"count\": 1,\n        \"event_id\": \"evt-bp-sync-0031\"\n      }\n    },\n    {\n      \"step\": \"morselog.catalog_corrected\",\n      \"details\": {\n        \"record_id\": \"cc-0001\",\n        \"food_id\": \"fdc-171148\",\n        \"to_version\": 2\n      }\n    }\n  ]\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}
