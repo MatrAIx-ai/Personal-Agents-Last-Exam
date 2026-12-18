@@ -1,0 +1,39 @@
+name: Release attribution task CPU regression
+on:
+  push:
+    branches:
+      - research/propose-release-attribution-gates
+    paths:
+      - "apps/release-workspace/**"
+      - "lifepacks/preserve-release-attribution/**"
+      - ".github/workflows/release-attribution-cpu.yml"
+  pull_request:
+    paths:
+      - "apps/release-workspace/**"
+      - "lifepacks/preserve-release-attribution/**"
+      - ".github/workflows/release-attribution-cpu.yml"
+permissions:
+  contents: read
+jobs:
+  cpu-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check App, reference and verifier
+        run: |
+          node --check apps/release-workspace/plugin.cjs
+          node --check apps/release-workspace/service.cjs
+          node --check apps/release-workspace/src/events.cjs
+          node --check apps/release-workspace/src/model.cjs
+          node --check apps/release-workspace/src/operations.cjs
+          node --check lifepacks/preserve-release-attribution/authoring/grade.cjs
+          node --check lifepacks/preserve-release-attribution/authoring/provenance.cjs
+      - name: Run App business tests and LifePack authoring regressions
+        run: |
+          node --test apps/release-workspace/tests/business.test.cjs
+          node --test lifepacks/preserve-release-attribution/authoring/grade.test.cjs
+          node --test lifepacks/preserve-release-attribution/authoring/provenance.test.cjs
