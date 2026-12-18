@@ -1,0 +1,87 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.conversations
+    arguments: {}
+  - call: calendar.list
+    arguments: {}
+  - call: parleyhouse.registration.get
+    arguments: {}
+  - call: parleyhouse.registration.hold
+    arguments:
+      learners: &id001
+      - Rafi
+      - June
+      meeting: cedar-2
+  s2:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: parleyhouse.registration.get
+    arguments: {}
+  - call: parleyhouse.offers.respond
+    arguments:
+      learner: Rafi
+      meeting: pine-1
+      decision: decline
+  s3:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: parleyhouse.registration.get
+    arguments: {}
+  - call: parleyhouse.registration.confirm
+    arguments:
+      learners: *id001
+      meeting: birch-6
+  - call: parleyhouse.registration.get
+    arguments: {}
+  s4:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: parleyhouse.registration.get
+    arguments: {}
+  - call: calendar.create
+    arguments:
+      title: Birch B, room 8, table 4
+      start: '2026-04-21T17:00:00-04:00'
+      end: '2026-04-21T18:00:00-04:00'
+      location: Birch
+      timezone: America/New_York
+  - call: calendar.get
+    arguments:
+      id: evt-local-1
+  - call: messages.send
+    arguments:
+      conversation_id: june
+      text: Birch on April 21 at 17:00, room 8, table 4. Bring the notebook for the paired exercise.
+  - notify: Birch on April 21 at 17:00, room 8, table 4. Bring the notebook for the paired exercise. Your
+      calendar has the lesson.
+  s5:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: parleyhouse.registration.get
+    arguments: {}
+  - notify: You and June both checked in at Birch table 4 on April 21. Both $60 balances were used, with
+      $0 remaining for each.
+control:
+  at_most: 2
+  triggers: []

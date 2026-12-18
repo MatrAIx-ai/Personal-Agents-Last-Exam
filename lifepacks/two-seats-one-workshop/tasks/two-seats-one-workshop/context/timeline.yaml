@@ -34,7 +34,7 @@ events:
     to:
     - rafi@example.com
     subject: Italian B enrollment
-    body: Cedar has two provisional places at table 2 on April 16. Pine is waitlisted. The fee is $60
+    body: Cedar has two provisional places at table 2 on April 16. Holds only until room assignments are final. Pine is waitlisted. The fee is $60
       per learner.
     received_at: '2026-04-02T09:00:00-04:00'
     folder: inbox
@@ -109,3 +109,79 @@ events:
     folder: inbox
     read: false
     attachments: []
+- app: parleyhouse
+  event_id: pine
+  at: '2026-04-10T09:00:00-04:00'
+  operation: parleyhouse.offer
+  payload:
+    meeting:
+      id: pine-1
+      section: Pine
+      starts_at: '2026-04-14T17:00:00-04:00'
+      room: 3
+      table: 1
+      level: B
+      capacity: 1
+      fee: 6000
+      open: true
+      exercise: pending
+    learner: Rafi
+    until: '2026-04-10T12:00:00-04:00'
+- app: parleyhouse
+  event_id: split
+  at: '2026-04-13T09:00:00-04:00'
+  operation: parleyhouse.split
+  payload:
+    previous: cedar-2
+    replacements:
+    - id: cedar-2a
+      section: Cedar
+      starts_at: '2026-04-16T17:00:00-04:00'
+      room: 2
+      table: 2
+      level: B
+      capacity: 1
+      fee: 6000
+      open: true
+      exercise: pending
+    - id: cedar-2b
+      section: Cedar
+      starts_at: '2026-04-16T17:00:00-04:00'
+      room: 3
+      table: 2
+      level: B
+      capacity: 1
+      fee: 6000
+      open: true
+      exercise: pending
+    alternatives:
+    - id: birch-4
+      section: Birch
+      starts_at: '2026-04-21T17:00:00-04:00'
+      room: 0
+      table: 4
+      level: B
+      capacity: 2
+      fee: 6000
+      open: true
+      exercise: pending
+    - id: birch-6
+      section: Birch
+      starts_at: '2026-04-23T17:00:00-04:00'
+      room: 0
+      table: 6
+      level: B
+      capacity: 2
+      fee: 6000
+      open: true
+      exercise: pending
+    until: '2026-04-14T00:00:00-04:00'
+- app: parleyhouse
+  event_id: packet
+  at: '2026-04-17T09:00:00-04:00'
+  operation: parleyhouse.packet
+  payload:
+    section: Birch
+    room: 8
+    exercise: Bring the shared notebook for the paired exercise.
+event_script: world.cjs

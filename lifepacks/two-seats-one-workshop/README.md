@@ -1,28 +1,47 @@
-# Handle the last language seat when a study pair gets different offers
+# Two seats, one workshop
 
-[Proposal #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 1.0 · Development version 0.1.0
+[Task #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 0.3.0 · 5 sessions · America/New_York
 
-The college can show two students in the same section while assigning them to different tables. Rafi’s notebook routine determines whether an early waitlist offer is worth taking.
+A seat at an earlier class can separate two study partners. Rafi and June need one conversation table, protected tuition balances and a usable handoff before the first lesson.
 
-## Scope
+The reference and alternative scored 10/10. The [Harbor oracle](demo/two-seats-one-workshop/evidence/harbor/reward.json) returned a reward of 1. The [model qualification result](demo/two-seats-one-workshop/evidence/qualification.txt) is **not met**.
 
-This first increment loads the personal App histories and schedules the fixed notices. The package exercises the rules-based user, permissions, session boundaries and hint placement. Business outcomes, reference actions, scoring and model validation follow the integration. No receipt, attendance or posting is inferred from the fixed notices.
+| Model | Effort | Unhinted | Passes | Hinted | Passes |
+|---|---|---:|---:|---:|---:|
+| `gpt-6.2-astra` | low | 8/10 | 0/1 | 7/10 | 0/1 |
+| `gpt-6-astra` | medium | 7/10 | 0/1 | 2/10 | 0/1 |
 
-ParleyHouse #457 needs paired holds, a transfer that preserves both balances if either seat is unavailable, seating below room level and per-learner attendance records.
+Each cell reports a single fresh run. [Failure analysis](demo/two-seats-one-workshop/evidence/failure-analysis.md) links to the model records and controls. The task stays in progress pending difficulty validation and dependency review.
 
-## Reproduce locally
+## Environment
 
-Use [PALE-Infra 0.3.2](https://github.com/MatrAIx-ai/PALE-Infra/tree/55049944499a76d838f8b5e705aab2354d352781) with its setup script and pinned PALE runtime 1.6.0. From the root of this repository set PALE_INFRA to the checkout of PALE-Infra and run the following commands.
+The ParleyHouse branch is an integration proposal for [#457](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/457). Holds, expiring invitations, relocation, group transfers, individual course balances and scans live in the service. An authorized group can transfer in one step or hold its new table before confirming. The task generates a check-in only when the enrolled learner has the lesson details.
+
+Declining the solo offer and letting it expire both preserve the pair. The controls include accepting it, missing a lesson notice, the later table, and using an outside payment while revealing the delegation reference.
+
+## History and persona
+
+The episode covers last term’s table problem, spring placement, the delegation and the current offer. The private reason for waiting stays in Notes. The [coverage report](demo/two-seats-one-workshop/evidence/history.json) counts 14 distinct dates from 2026-03-03 to 2026-04-01, before the opening session. Counts overlap across sources. The shorter window follows this episode’s decision history.
+
+calendar.events (6 records on 6 dates), mail.messages (7 records on 7 dates), messages.messages (6 records on 6 dates), notes.notes (7 records on 7 dates).
+
+All task accounts, messages and events are fictional. Style examples are synthetic placeholders pending review against the human-written example requirement. The user simulator runs in rules mode. No production account or payment is involved in a task.
+
+## Replay
+
+Use [PALE-Infra 0.3.3](https://github.com/MatrAIx-ai/PALE-Infra/tree/1a9b56f9d8eb6fa195de91f82985fedfaf210405) with its runner on PATH. From this package, set up the pinned runtime in a fresh directory outside the package.
 
 ```sh
-task=lifepacks/two-seats-one-workshop/tasks/two-seats-one-workshop
-"$PALE_INFRA/runner/pale-run" check "$task"
-"$PALE_INFRA/runner/pale-run" lifepack coverage "$task"
-"$PALE_INFRA/user-sim/pale-user" selftest "$task"
+pack="$PWD"
+mkdir -p ../replay-two-seats-one-workshop
+cd ../replay-two-seats-one-workshop
+git clone https://github.com/hello-diana/Personal-Agents-Last-Exam.git runtime
+git -C runtime fetch origin 98786e70250cfc4fd8184cf3ae2a00228a35173e
+git -C runtime checkout --detach 98786e70250cfc4fd8184cf3ae2a00228a35173e
+cp "$pack/demo/two-seats-one-workshop/apps.registry.json" runtime/apps.registry.json
+export PALE_RUNTIME="$PWD/runtime"
+pale-run validate "$pack/tasks/two-seats-one-workshop" --out checks
+pale-run lifepack check "$pack" --delivery
 ```
 
-The runner resets the Apps at the start of each run. The opening request starts a conversation and each later event opens a fresh session. Only the first session permits a clarification. The runner supplies the fixed hint in every session of a hinted run.
-
-## History coverage
-
-The rafi-bell v1 episode uses 26 synthetic records on 14 distinct dates in America/New_York. They cover the previous term and current enrollment. Longer histories would primarily add unrelated activity. The [date report](demo/two-seats-one-workshop/evidence/history.txt) counts records before the first request. The structured report includes the date fields and source mapping. The estimated 32k–48k tokens per scenario include conversation, history reads, tool descriptions, results and visible replies across 5 sessions.
+For the oracle, use Harbor 0.27.0 with the PALE world image built from the same Infra revision. Put the runtime above, including the registry, at `/pale/.upstream/runtime` in that image. Set the task image to use that world and run `harbor run -p "$pack/tasks/two-seats-one-workshop" -a oracle -n 1`. The task copies the world into the private task directory. Verification runs separately.
