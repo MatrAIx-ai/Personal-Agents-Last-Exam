@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your January 12, 2025 conversation with Anjali (it is also pinned in Notes); her messages with Baba of January 11 and 12, 2025; the league's rules in Files; and the notes for her games with Baba, to see which of them are finished.
