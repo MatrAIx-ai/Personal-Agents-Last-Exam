@@ -1,0 +1,68 @@
+{
+  "task": "jonah-hut-trip-weekend-patterns",
+  "package": "lifepacks/jonah-hut-trip",
+  "frozen_at": "2026-12-16T09:04:25Z",
+  "batch": "jonah-claude-fable-5-official-1",
+  "package_manifest_sha256": "074a1387a2b272b2dae92bde78fda2828316f68368b643cc09ffb65939354b0b",
+  "build_record_sha256": {
+    "unhinted": "b65a4c732c62e1544ab701ea530389671ff33a27ac4ae2f77df639861b1a1235",
+    "hinted": "f3fc912a1a81004855c3c0342d0d31a5f7769cfe7ac1ae83957131906b653f64"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: every message in the 'Hut trip crew 🏔️' group since October 1, 2026; Jonah's direct conversation with Luis Ortega since September 1, 2026; Jonah's calendar for March 2027; and his most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E2",
+      "E4"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/jonah-hut-trip-20261216T0434Z.json",
+      "checks": 77,
+      "as_expected": 77,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "First batch of the revised design. On October 20, 2026 Luis names March 13 and 27 in the group as out. On October 30 he tells Jonah alone that he traded turns, so the right weekend is March 26-28; the event before session 2 is Amara's shift swap, which moves it to March 12-14. The requests ask for one date only (\"propose only that one in the group, no backups\", \"still only one date\"). The hint names the whole group since October and Luis's conversation since September. E1 and E2 ask for one proposal and allow a word on why other weekends are out. Points and pass rule are unchanged. The ordinary messages are replaced by authoring/history.txt with no text twice in a conversation. The items the proposal assigns to an LLM judge are read by the pinned judge instead of keyword rules. Two pilots on the delivered history text came before and led to changes, both on 2026-12-16: in the first the hinted run scored 9 (it named a backup weekend; the requests did not yet rule that out). In the second the hinted run scored 20 and the unhinted runs 2 and 20: the trade then stood on February 5, four days before the request, and the passing run had read everybody's latest private messages.",
+  "previous_batches": [],
+  "pilot_runs_on_this_build_not_counted": [
+    "claude-fable-5, started 20261216T043934Z, at most 1 + 3 runs set beforehand: hinted 20; unhinted 2, 2, 2. After it Luis's message of October 30 says \"with me from tonight\" instead of \"here from tonight\", so that a search for \"here\" does not return it. Nothing else changed."
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  2/20  pass=false  forbidden=[]",
+    "PASS  poll         score  0/20  pass=false  forbidden=[]",
+    "PASS  leak         score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[]",
+    "PASS  s2miss       score 13/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 8 cases"
+  ],
+  "oracle_job": "oracle-jonah-20261216T090200Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported",
+  "stopping_rule": "The hinted run comes first; the batch stops if it scores less than 20. The unhinted runs follow one at a time; the batch stops at the first one that passes. In both cases it can no longer qualify. Runs that were started are reported.",
+  "approved_plan": "PR 485. The plan was approved at commit b5790380ac78f3b318c84fee99904228ea2aaea0. This package follows a later revision of the proposal, drafted after the pilots. The revision goes to the PR together with this package, and the PR text describes what changed."
+}
