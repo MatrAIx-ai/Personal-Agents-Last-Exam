@@ -45,3 +45,5 @@ pale-run lifepack check "$pack" --delivery
 ```
 
 For the oracle, use Harbor 0.27.0 with the PALE world image built from the same Infra revision. Put the runtime above, including the registry, at `/pale/.upstream/runtime` in that image. Set the task image to use that world and run `harbor run -p "$pack/tasks/two-baskets-one-credit" -a oracle -n 1`. The task copies the world into the private task directory. Verification runs separately.
+
+[Alternative history and delivery retry](demo/two-baskets-one-credit/evidence/decision/README.md) tests the separate choice under H3 and verifies a single copy in the destination account.
