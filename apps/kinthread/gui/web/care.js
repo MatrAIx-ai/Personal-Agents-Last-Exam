@@ -29,6 +29,16 @@ import {
 
 const kindIcon = { id_document: 'card', card_image: 'image', login: 'key', code: 'vault', note: 'note' };
 const mask = (f) => '•••• ' + f.masked;
+function vaultPicture(item, large = false) {
+  if (item.card_asset_id) {
+    return el('img', {
+      class: large ? 'card-photo' : 'card-thumbnail',
+      src: '/cards/' + encodeURIComponent(item.card_asset_id) + '.png',
+      alt: item.title + ' photo'
+    });
+  }
+  return box('file-icon ' + item.kind + (large ? ' large' : ''), icon(kindIcon[item.kind]));
+}
 export async function vaultPage(g, restriction) {
   const args = { group_id: g.group_id };
   const items = g.items;
@@ -44,7 +54,7 @@ export async function vaultPage(g, restriction) {
               link(
                 path + '?item=' + encodeURIComponent(item.vault_item_id),
                 'vault-row',
-                box('file-icon ' + item.kind, icon(kindIcon[item.kind])),
+                vaultPicture(item),
                 box(
                   'row-copy',
                   el('strong', {}, item.title),
@@ -75,7 +85,7 @@ export async function vaultPage(g, restriction) {
     link(path, 'text-link', icon('back'), 'All vault items'),
     box(
       'identity',
-      box('file-icon large ' + item.kind, icon(kindIcon[item.kind])),
+      vaultPicture(item, true),
       title(2, item.title),
       p(human(item.kind))
     ),
@@ -91,14 +101,15 @@ export async function vaultPage(g, restriction) {
           box(
             'actions',
             action('Reveal ' + human(f.name), {
-              name: 'vault.reveal',
+              name: 'vault.reveal', focusKey: 'reveal-' + f.name,
               version,
               args: () => target,
               submit: 'Reveal',
               fields: () => [p('Show this value once? Kinthread records the reveal in group activity.')],
-              after: (result) => {
-                const d = modal(human(f.name), box('clear-value', result.value));
-                d.append(btn('Done', () => d.close(), 'primary'));
+              after: (result, restoreFocus) => {
+                const d = modal(human(f.name), [
+                  box('clear-value', result.value), btn('Done', () => d.close(), 'primary')
+                ]);
                 // A browser history entry must never restore a revealed value.
                 const forget = () => d.remove();
                 window.addEventListener('pagehide', forget, { once: true });
@@ -106,14 +117,14 @@ export async function vaultPage(g, restriction) {
                   'close',
                   () => {
                     window.removeEventListener('pagehide', forget);
-                    refreshSaved();
+                    refreshSaved(result, restoreFocus);
                   },
                   { once: true }
                 );
               }
             }),
             action('Edit ' + human(f.name), {
-              name: 'vault.item.update', reason: restriction('manage_vault_access'),
+              name: 'vault.item.update', focusKey: 'edit-' + f.name, reason: restriction('manage_vault_access'),
               version,
               submit: 'Save value',
               fields: () => [
@@ -131,8 +142,9 @@ export async function vaultPage(g, restriction) {
     section(
       'Access',
       access.length
-        ? access.map((gr) =>
-            box(
+        ? access.map((gr, index) => {
+            const next = access.slice(index + 1).find(grant => grant.status === 'active');
+            return box(
               'grant-row',
               box(
                 'row-copy',
@@ -144,13 +156,15 @@ export async function vaultPage(g, restriction) {
               ),
               gr.status === 'active' &&
                 action('Revoke', {
-                  name: 'vault.access.revoke', reason: restriction('manage_vault_access'),
+                  name: 'vault.access.revoke', focusKey: 'revoke-' + gr.grant_id,
+                  focusFallback: next ? 'revoke-' + next.grant_id : 'vault.access.grant-field',
+                  reason: restriction('manage_vault_access'),
                   version,
                   args: () => ({ ...args, grant_id: gr.grant_id }),
                   fields: () => [p('Revoke ' + memberName(g, gr.person_id) + '’s ' + gr.level + ' access?')]
                 })
-            )
-          )
+            );
+          })
         : p('No grants for this item.')
     ),
     section(
@@ -211,6 +225,17 @@ export async function notePage(g, restriction) {
   ];
 }
 
+function checklistSummary(g, item) {
+  const done = item.status === 'done';
+  const completion = done && item.history?.findLast(row => row.action === 'complete');
+  const at = done ? (item.completed_at || completion?.at) : item.due_at;
+  const person = (done && completion?.person_id) || item.assignee;
+  return [
+    human(item.status), !done && isPast(at) && 'Past due',
+    person ? memberName(g, person) : 'Unassigned',
+    at && (done ? '' : 'Due ') + stamp(at)
+  ].filter(Boolean).join(' · ');
+}
 export async function checklistPage(g, restriction) {
   const args = { group_id: g.group_id },
     { items, version } = await call('checklist.list', args);
@@ -233,22 +258,14 @@ export async function checklistPage(g, restriction) {
     visible.length
       ? box(
           'check-items',
-          visible.map((i) =>
-            box(
+          visible.map((i, index) => {
+            const neighbor = visible[index + 1] || visible[index - 1];
+            return box(
               'check-row',
               box(
                 'row-copy',
                 el('strong', { class: i.status === 'done' ? 'completed' : '' }, i.text),
-                small(
-                  [
-                    human(i.status),
-                    i.status !== 'done' && isPast(i.due_at) && 'Past due',
-                    i.assignee ? memberName(g, i.assignee) : 'Unassigned',
-                    i.due_at && stamp(i.due_at)
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                )
+                small(checklistSummary(g, i))
               ),
               box(
                 'actions',
@@ -258,6 +275,8 @@ export async function checklistPage(g, restriction) {
                     {
                       name: 'checklist.' + op, reason: restriction('edit_care_note'),
                       version,
+                      focusKey: (op === 'remove' ? 'remove-' : 'toggle-') + i.item_id,
+                      focusFallback: neighbor ? 'toggle-' + neighbor.item_id : 'checklist.add',
                       args: () => ({ ...args, item_id: i.item_id }),
                       fields: () => [p(i.text)]
                     },
@@ -265,8 +284,8 @@ export async function checklistPage(g, restriction) {
                   )
                 )
               )
-            )
-          )
+            );
+          })
         )
       : empty('list', 'Your checklist is clear', 'Add a task for someone in the group.'),
     section(

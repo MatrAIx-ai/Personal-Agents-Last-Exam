@@ -1,6 +1,5 @@
 let csrf;
 let visibleTools;
-export let run;
 const errors = {
   stale_version: 'This changed since you opened it. Reload to see the latest version before editing again.',
   assistant_permission_denied: 'Your assistant does not have permission to make this change.',
@@ -38,7 +37,6 @@ export async function connect() {
   ({ csrf } = await request('/session', token ? { token } : undefined));
   if (token) history.replaceState(null, '', location.pathname + location.search);
   const catalog = await request('/api/tools');
-  run = catalog.run;
   visibleTools = new Set(catalog.tools.map((t) => t.name));
 }
 export const has = (name) => visibleTools.has('kinthread.' + name);

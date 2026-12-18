@@ -50,7 +50,7 @@ function demoSeed() {
   return {data, binding, policies: fixture(family, 'policies'), bundle, virtual_now: now};
 }
 
-async function startDemo() {
+async function startDemo(seed = demoSeed()) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kinthread-web-'));
   const installation = localRegistry();
   const {registry} = installation;
@@ -65,7 +65,7 @@ async function startDemo() {
     const loaded = await infra.call('env.load_seed', {
       expected_version: version,
       request_id: randomUUID(),
-      ...demoSeed()
+      ...seed
     });
     if (loaded.status !== 'ready') throw Error(loaded.message || loaded.status);
     await infra.close();

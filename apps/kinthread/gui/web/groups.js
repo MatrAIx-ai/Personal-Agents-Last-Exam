@@ -10,7 +10,7 @@ import {
   groupAvatar,
   human,
   route,
-  active,
+  countLabel,
   restricted,
   stamp,
   input,
@@ -18,7 +18,6 @@ import {
   field,
   section,
   action,
-  modal,
   btn,
   editForm,
   link
@@ -49,40 +48,23 @@ function addMember(g, groups, roles, version, reason) {
   if (!has('members.add')) return null;
   if (reason) return restricted(btn('Add member', null, 'primary'), reason);
   if (!contacts.size) return p('Everyone in your group directory already belongs to this group.');
-  return btn(
-    'Add member',
-    () => {
-      const who = select([...contacts.values()].map((m) => [m.person_id, m.display_name + ' · @' + m.handle]));
-      const role = select(
-        roles.filter((r) => r.role !== 'owner').map((r) => [r.role, human(r.role)]),
-        'member'
-      );
-      modal(
-        'Add member',
-        editForm({
-          name: 'members.add',
-          version,
-          dialog: true,
-          submit: 'Add member',
-          fields: [field('Contact', who), field('Group role', role)],
-          args: () => {
-            const m = contacts.get(who.value);
-            return {
-              group_id: g.group_id,
-              person_id: m.person_id,
-              display_name: m.display_name,
-              handle: m.handle,
-              kind: m.kind,
-              role: role.value,
-              avatar_asset_id:
-                g.members.find((existing) => existing.person_id === m.person_id)?.avatar_asset_id || null
-            };
-          }
-        })
-      );
+  let who, role;
+  return action('Add member', {
+    name: 'members.add', version, focusFallback: 'find-members',
+    fields: () => {
+      who = select([...contacts.values()].map(m => [m.person_id, m.display_name + ' · @' + m.handle]));
+      role = select(roles.filter(r => r.role !== 'owner').map(r => [r.role, human(r.role)]), 'member');
+      return [field('Contact', who), field('Group role', role)];
     },
-    'primary'
-  );
+    args: () => {
+      const m = contacts.get(who.value);
+      return {
+        group_id: g.group_id, person_id: m.person_id, display_name: m.display_name,
+        handle: m.handle, kind: m.kind, role: role.value,
+        avatar_asset_id: g.members.find(existing => existing.person_id === m.person_id)?.avatar_asset_id || null
+      };
+    }
+  }, 'primary');
 }
 
 // Compare the Latin and Cyrillic lookalikes used in the roster. This visual aid
@@ -118,7 +100,7 @@ async function memberDetail(g, id, roles, restriction) {
   );
   const history = m.profile_history.slice().reverse();
   return [
-    link(route(g, 'info'), 'text-link', icon('back'), 'All members'),
+    el('a', {href: route(g, 'info'), class: 'text-link', 'data-focus-key': 'all-members'}, icon('back'), 'All members'),
     box(
       'identity',
       avatar(m, true),
@@ -179,7 +161,7 @@ async function memberDetail(g, id, roles, restriction) {
         box(
           'actions',
           action('Transfer ownership', {
-            name: 'ownership.transfer', reason: restriction('ownership'),
+            name: 'ownership.transfer', focusFallback: 'all-members', reason: restriction('ownership'),
             version,
             args: () => args,
             fields: () => [
@@ -189,7 +171,7 @@ async function memberDetail(g, id, roles, restriction) {
           action(
             'Remove member',
             {
-              name: 'members.remove', reason: restriction('remove_members'),
+              name: 'members.remove', focusFallback: 'all-members', reason: restriction('remove_members'),
               version,
               args: () => args,
               fields: () => [
@@ -268,7 +250,7 @@ export async function infoPage(g, groups, self, version, roles, restriction) {
   const lookup = input({
     type: 'search',
     placeholder: 'Find by name or @handle',
-    'aria-label': 'Find members'
+    'aria-label': 'Find members', 'data-focus-key': 'find-members'
   });
   const fold = value => value.normalize('NFKC').toLowerCase().replaceAll('ß', 'ss').replaceAll('ς', 'σ');
   lookup.oninput = () => {
@@ -278,7 +260,7 @@ export async function infoPage(g, groups, self, version, roles, restriction) {
   };
   const find = box('lookup', lookup);
   return [
-    box('identity', groupAvatar(g, true), title(2, g.name), p('Group · ' + active(g).length + ' members')),
+    box('identity', groupAvatar(g, true), title(2, g.name), p('Group · ' + countLabel(g.member_count, 'member'))),
     el('nav', {class: 'section', 'aria-label': 'Group tools'},
       [['vault', 'Shared vault', 'vault'], ['note', 'Care note', 'pin'], ['checklist', 'Checklist', 'list']].map(
         ([page, label, graphic]) => link(route(g, page), 'section-row', icon(graphic), label, icon('next'))

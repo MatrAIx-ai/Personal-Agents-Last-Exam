@@ -1,4 +1,4 @@
-import { connect, call, has, run } from './api.js';
+import { connect, call, has } from './api.js';
 import { infoPage } from './groups.js';
 import { vaultPage, notePage, checklistPage } from './care.js';
 import { settingsPage } from './settings.js';
@@ -10,6 +10,7 @@ import {
   title,
   icon,
   human,
+  countLabel,
   link,
   btn,
   avatar,
@@ -60,19 +61,26 @@ function activityText(a, g) {
   }
   if (a.kind === 'checklist' && a.text.includes('updated checklist item '))
     return (a.label || 'A group member') + ' updated a checklist item.';
-  return a.text
-    .replace(/@[a-z][a-z0-9-]*/g, (h) => {
-      const member = g.members.find((m) => m.handle === h.slice(1));
-      if (!member) return h;
-      if (a.kind === 'profile' && a.text.endsWith(' to ' + member.display_name + '.')) return h;
-      const profile = member.profile_history
-        .filter((row) =>
-          a.kind === 'profile' ? Date.parse(row.at) < Date.parse(a.at) : Date.parse(row.at) <= Date.parse(a.at)
-        )
-        .at(-1);
-      return profile?.display_name || member.display_name;
-    })
-    .replace(/\b(medicare_number|member_id)\b/g, (s) => s.replace('_', ' '));
+  let text = a.text;
+  if (a.kind === 'vault_reveal' || a.kind === 'vault_item') {
+    // Older activity can contain a field key between the actor and item title.
+    const actor = a.label || '@' + g.members.find(m => m.person_id === a.person_id)?.handle;
+    if (text.startsWith(actor + ' ')) {
+      text = actor + text.slice(actor.length).replace(/^ (revealed|updated) ([a-z][a-z0-9_]*) on /,
+        (_, verb, key) => ' ' + verb + ' ' + human(key) + ' on ');
+    }
+  }
+  return text.replace(/@[a-z][a-z0-9-]*/g, (h) => {
+    const member = g.members.find((m) => m.handle === h.slice(1));
+    if (!member) return h;
+    if (a.kind === 'profile' && a.text.endsWith(' to ' + member.display_name + '.')) return h;
+    const profile = member.profile_history
+      .filter((row) =>
+        a.kind === 'profile' ? Date.parse(row.at) < Date.parse(a.at) : Date.parse(row.at) <= Date.parse(a.at)
+      )
+      .at(-1);
+    return profile?.display_name || member.display_name;
+  });
 }
 const iconLink = (href, name, graphic, cls = '') =>
   el('a', { href, title: name, 'aria-label': name, class: 'icon-link ' + cls }, icon(graphic));
@@ -89,7 +97,7 @@ function rail(groups, group, page) {
   );
 }
 const chatState = {filter: 'All', term: ''};
-function chatList(groups, current, self) {
+function chatList(groups, current, self, user) {
   const search = el('input', { type: 'search', placeholder: 'Search groups', 'aria-label': 'Search groups' });
   const rows = box('chats'),
     chips = box('chips');
@@ -118,16 +126,6 @@ function chatList(groups, current, self) {
         return b;
       })
     );
-    if (!self && groups.some((g) => g.owner_membership === 'member') && filter !== 'All') {
-      rows.replaceChildren(
-        box(
-          'empty',
-          p('Choose your profile to filter your groups.'),
-          link('/settings', 'text-link', 'Choose profile')
-        )
-      );
-      return;
-    }
     rows.replaceChildren(
       ...(found.length
         ? found.map((g) => {
@@ -157,14 +155,13 @@ function chatList(groups, current, self) {
   search.value = chatState.term;
   search.oninput = redraw;
   redraw();
-  const user = groups.flatMap((g) => g.members).find((m) => m.person_id === self);
   return el(
     'aside',
     { class: 'sidebar', 'aria-label': 'Group chats' },
     box(
       'chat-top',
       box('wordmark', 'Kinthread'),
-      box('list-heading', title(1, 'Chats'), small(groups.length + ' groups')),
+      box('list-heading', title(1, 'Chats'), small(countLabel(groups.length, 'group'))),
       el('label', { class: 'search' }, icon('search'), search),
       chips
     ),
@@ -278,17 +275,9 @@ async function main(listed, canRender = () => true) {
     (a, b) =>
       Date.parse(b.activity.at(-1)?.at || b.updated_at) - Date.parse(a.activity.at(-1)?.at || a.updated_at)
   );
-  // The account belongs to every listed active group. Only label an unambiguous person.
-  const joined = groups.filter((g) => g.owner_membership === 'member');
-  const common = joined.length
-    ? active(joined[0]).filter((m) => joined.every((g) => active(g).some((p) => p.person_id === m.person_id)))
-    : [];
-  const actor = joined.flatMap((g) => g.activity).find((a) =>
-    a.acting_via === 'assistant' && common.some(m => m.person_id === a.person_id)
-  );
-  const profileKey = 'kinthread-profile:' + run + ':' + listed.version.epoch;
-  const identified = common.length === 1 ? common[0].person_id : actor?.person_id;
-  const self = identified || common.find((m) => m.person_id === sessionStorage.getItem(profileKey))?.person_id;
+  const self = listed.owner_person_id;
+  const profiles = groups.flatMap(g => g.members.filter(m => m.person_id === self));
+  const user = profiles.find(m => m.avatar_asset_id) || profiles[0];
   const group = path[0] === 'groups' && groups.find((g) => g.group_id === path[1]);
   let page = 'not-found';
   if (!path.length) page = 'chats';
@@ -298,11 +287,11 @@ async function main(listed, canRender = () => true) {
     else if (path.length === 2) page = 'group';
     else if (path.length === 3 && Object.hasOwn(sections, path[2])) page = path[2];
   }
-  const panes = [rail(groups, group, page), chatList(groups, group?.group_id, self)];
+  const panes = [rail(groups, group, page), chatList(groups, group?.group_id, self, user)];
   if (page === 'chats') panes.push(intro());
   else if (page === 'settings')
     panes.push(
-      drawer('Settings', '/', settingsPage(groups, self, listed.version, identified ? [] : common, profileKey))
+      drawer('Settings', '/', await settingsPage(user))
     );
   else if (page === 'group' || sections[page]) {
     const args = { group_id: group.group_id };
@@ -334,6 +323,7 @@ async function main(listed, canRender = () => true) {
     [selector, shell.querySelector(selector)?.scrollTop]);
   const openSections = new Set(Array.from(shell.querySelectorAll('details[open] > summary'), node => node.textContent));
   shell.replaceChildren(...panes);
+  shell.dataset.ready = location.pathname + location.search;
   editorValues = Array.from(shell.querySelectorAll('.editor input, .editor select, .editor textarea'),
     field => [field, fieldValue(field)]);
   renderedVersion = listed.version;

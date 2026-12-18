@@ -21,6 +21,7 @@ export const select = (options, current) =>
     {},
     options.map(([value, name]) => el('option', { value, selected: current === value }, name))
   );
+export const countLabel = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's');
 export const human = (value) =>
   ({
     owner: 'Group owner',
@@ -28,7 +29,8 @@ export const human = (value) =>
     id_document: 'Identity document',
     card_image: 'Card',
     ssn: 'Social Security number',
-    member_id: 'Member number',
+    where: 'Location',
+    member_id: 'Member ID',
     edit_care_note: 'Edit care notes',
     edit_settings: 'Edit group settings',
     manage_vault_access: 'Manage vault access'
@@ -87,19 +89,24 @@ export function icon(name) {
 const graphemes = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
 export function avatar(member, large = false) {
   const name = member?.display_name || 'Your account';
+  const size = large ? ' large' : '';
+  if (member?.avatar_asset_id) {
+    return el('img', { class: 'avatar person' + size, src: '/avatars/' + encodeURIComponent(member.avatar_asset_id) + '.png',
+      alt: name + ' profile picture' });
+  }
   const words = name.trim().split(/\s+/u);
   const initials = [words[0], ...(words.length > 1 ? [words.at(-1)] : [])]
     .map(word => graphemes.segment(word.toUpperCase()).containing(0)?.segment).join('');
   let color = 0;
   for (const char of member?.person_id || name) color = (color * 31 + char.codePointAt(0)) % 6;
-  return el('span', {class: 'avatar person tone-' + color + (large ? ' large' : ''), 'aria-hidden': 'true'}, initials);
+  return el('span', {class: 'avatar person tone-' + color + size, 'aria-hidden': 'true'}, initials);
 }
 
 export function roleRestrictions(g, self, roles) {
   const member = active(g).find(m => m.person_id === self);
   const permissions = roles.find(row => row.role === member?.role)?.permissions || [];
   return power => {
-    if (!member) return '';
+    if (!member) return 'This change requires group membership.';
     if (power === 'ownership') return member.role === 'owner' ? '' : 'Only the group owner can transfer ownership.';
     if (power === 'edit_settings' && g.settings.admins_only_settings && !['admin', 'owner'].includes(member.role))
       return 'Only admins can change these settings.';
@@ -178,11 +185,26 @@ let renderCurrentPage;
 export function onRefresh(render) {
   renderCurrentPage = render;
 }
-export async function refreshSaved() {
+// Capture logical controls while the original row still exists. A save replaces the drawer.
+function focusAfterRedraw(opener) {
+  const keys = [opener.dataset.focusKey, opener.dataset.focusFallback].filter(Boolean);
+  return () => {
+    for (const key of keys) {
+      const control = document.querySelector('[data-focus-key="' + CSS.escape(key) + '"]:not(:disabled)');
+      if (control) {
+        control.focus({ preventScroll: true });
+        return;
+      }
+    }
+    document.querySelector('.drawer-head a')?.focus({ preventScroll: true });
+  };
+}
+export async function refreshSaved(_result, restoreFocus) {
   const notice = el('div', {class: 'toast', role: 'status'}, 'Saved');
   document.querySelector('.toast')?.remove();
   try {
     await renderCurrentPage();
+    restoreFocus();
     document.body.append(notice);
     setTimeout(() => notice.remove(), 2400);
   } catch {
@@ -202,13 +224,21 @@ export function confirmClear() {
 // Each form owns its read version, validation, pending request and inline feedback.
 export let pendingWrites = 0;
 export function editForm({ name, version, fields = [], args, submit = 'Save changes', dialog = false,
-  after = refreshSaved, reason, dirty = () => true, confirm, submitIcon }) {
+  after = refreshSaved, reason, dirty = () => true, confirm, submitIcon, restoreFocus }) {
   const alert = el('div', { role: 'alert', class: 'error' });
   const save = el('button', {type: 'submit', class: submitIcon ? 'primary round' : 'primary',
     'aria-label': submit, title: reason || submit}, submitIcon ? icon(submitIcon) : submit);
   const cancel = dialog && btn('Cancel', () => form.closest('dialog').close(), 'secondary');
   const blocked = reason || (!has(name) && 'Editing is unavailable.');
   const form = el('form', { class: 'editor' }, fields, blocked && small(blocked), alert, box('actions', cancel, save));
+  if (!dialog) {
+    save.dataset.focusKey = name;
+    const firstField = form.querySelector('input,select,textarea');
+    if (firstField) {
+      firstField.dataset.focusKey = name + '-field';
+      save.dataset.focusFallback = firstField.dataset.focusKey;
+    }
+  }
   if (blocked) form.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
   let pending = false;
   const sync = () => { save.disabled = Boolean(blocked || pending || !dirty()); };
@@ -223,6 +253,7 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
     event.preventDefault();
     if (save.disabled) return;
     const shell = form.closest('dialog');
+    const restore = restoreFocus || focusAfterRedraw(save);
     pending = true;
     pendingWrites++;
     sync();
@@ -234,7 +265,7 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
       if (confirm && !(await confirm(payload))) return;
       const result = await write(payload);
       shell?.close();
-      await after(result);
+      await after(result, restore);
     } catch (e) {
       alert.textContent = e.message;
       if (e.code === 'stale_version') alert.append(' ', btn('Reload', () => location.reload(), 'text-button'));
@@ -244,14 +275,21 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
       sync();
       if (cancel) cancel.disabled = false;
       shell?.removeEventListener('cancel', guard);
+      if (form.isConnected && document.activeElement === document.body) save.focus({ preventScroll: true });
     }
   };
   return form;
 }
 export function action(label, options, cls = 'secondary') {
   if (!has(options.name)) return null;
-  const button = btn(label, () => modal(label, editForm({
-    ...options, fields: options.fields?.() || [], submit: options.submit || label, dialog: true
-  })), cls);
+  const button = btn(label, () => {
+    button.focus({ preventScroll: true });
+    const restoreFocus = focusAfterRedraw(button);
+    modal(label, editForm({
+      ...options, fields: options.fields?.() || [], submit: options.submit || label, dialog: true, restoreFocus
+    }));
+  }, cls);
+  button.dataset.focusKey = options.focusKey || options.name;
+  if (options.focusFallback) button.dataset.focusFallback = options.focusFallback;
   return restricted(button, options.reason);
 }
