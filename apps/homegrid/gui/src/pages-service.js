@@ -32,10 +32,24 @@ function serviceRow(s) {
         ['active', 'pending_stop'].includes(s.status) ? el('a', {href: `/outages/report?premise=${s.premise_id}&service=${s.service_type}`, class: 'hg-btn secondary'}, 'Report a problem') : null,
         s.status === 'active' ? el('a', {href: '/services/stop?service=' + s.service_id, class: 'hg-btn secondary'}, 'Stop service') : null,
         others.length ? el('details', {class: 'hg-inline'}, el('summary', {}, 'Plans at this address'), el('ul', {class: 'hg-plain', id: key}, ...others.map(p => el('li', {},
-          el('strong', {}, p.name), p.plan_id === s.plan_id ? ' (your plan)' : '', ` · ${p.monthly_cents ? money(p.monthly_cents) + '/mo' : ''}${p.tariff ? `${p.tariff.per_unit_cents}¢ per ${p.tariff.unit} + ${money(p.tariff.customer_charge_cents)} a month` : ''}${p.speed_mbps ? ` · ${p.speed_mbps} Mbps` : ''}`)))) : null)));
+          el('strong', {}, p.name), p.plan_id === s.plan_id ? ' (your plan)' : '', ` · ${p.monthly_cents ? money(p.monthly_cents) + '/mo' : ''}${p.tariff ? rateText(p.tariff) : ''}${p.speed_mbps ? ` · ${p.speed_mbps} Mbps` : ''}`)))) : null)));
 }
 const orderTitle = o => (o.type === 'temporary_internet' ? `Hotspot loan at ${street(o.premise_id)}` : `${cap(o.type)} ${label(o.service_type)} at ${street(o.premise_id)}`);
 const orderWhen = o => { const appt = o.appointments.find(x => x.status === 'booked'); return o.temp ? `${date(o.temp.from)} – ${date(o.temp.to)}` : o.date ? day(o.date) : appt ? `${day(appt.date)}, ${SLOT[appt.slot]}` : o.needs === 'technician' ? 'Installation window not booked' : '—'; };
+// Today's rates as a utility's rate page states them.
+const c3 = d => `${(d * 100).toFixed(3)}¢`;
+function rateText(t) {
+  if (t.unit === 'kwh') return `${c3(t.tier1)} per kWh up to your baseline (${t.baseline_kwh_per_day.summer} kWh a day in summer, ${t.baseline_kwh_per_day.winter} in winter), ${c3(t.tier2)} above it` +
+    (t.base_services_daily ? `, plus a base services charge of ${c3(t.base_services_daily)} a day` : t.minimum_daily ? `, minimum ${c3(t.minimum_daily)} a day` : '');
+  const [a, b, c] = t.tiers, u = t.tier_unit === 'gpd' ? ' gallons a day' : ' units';
+  return `${money(Math.round(t.service_monthly * 100))} a month, then per unit of 748 gallons: ${money(Math.round(a[1] * 100))} up to ${a[0]}${u}, ${money(Math.round(b[1] * 100))} up to ${b[0]}${u}, ${money(Math.round(c[1] * 100))} above`;
+}
+// A "Show all | Hide all" pair over an accordion group, as a utility's help pages carry over each group.
+function accToggles(groupId) {
+  const all = open => () => document.querySelectorAll(`#${groupId} > details`).forEach(d => { d.open = open; });
+  return el('div', {class: 'hg-acctoggle'}, el('button', {type: 'button', class: 'hg-linkbtn', 'data-action': 'show-all', onclick: all(true)}, 'Show all'),
+    el('span', {'aria-hidden': 'true'}, '|'), el('button', {type: 'button', class: 'hg-linkbtn', 'data-action': 'hide-all', onclick: all(false)}, 'Hide all'));
+}
 export function services() {
   const a = data, byPlace = {};
   for (const s of a.services) (byPlace[s.premise_id] = byPlace[s.premise_id] || []).push(s);
@@ -64,14 +78,15 @@ export function services() {
           gear.length ? table(['Equipment', 'Address', 'Status', 'Return by', ''], gear.map(e => [cap(e.kind), street(e.premise_id), cap(e.status) + (e.return_method ? ` (${label(e.return_method)})` : ''),
             e.return_due ? day(e.return_due) : '—', ['return_due', 'delivered', 'in_use'].includes(e.status) && e.return_due && !e.return_method ? (ret === e.equipment_id ? returnForm(e) : el('a', {href: `/services?return=${e.equipment_id}#equipment`}, 'Arrange return')) : ''])) : el('p', {class: 'hg-sub'}, 'No equipment on loan.'),
           el('h2', {id: 'history', class: 'hg-h2'}, 'History'),
-          el('details', {class: 'hg-acc'}, el('summary', {}, `Earlier addresses (${past.length})`), past.length ? el('ul', {class: 'hg-plain'}, ...past.map(([id, ss]) => el('li', {}, `${address(id)}: ${ss.map(s => `${SERVICE[s.service_type]} ${shortDay(s.start_date)} – ${date(s.stop_date)}`).join(', ')}`))) : el('p', {class: 'hg-sub'}, 'None.')),
+          accToggles('history-accs'),
+          el('div', {id: 'history-accs'}, el('details', {class: 'hg-acc'}, el('summary', {}, `Earlier addresses (${past.length})`), past.length ? el('ul', {class: 'hg-plain'}, ...past.map(([id, ss]) => el('li', {}, `${address(id)}: ${ss.map(s => `${SERVICE[s.service_type]} ${shortDay(s.start_date)} – ${date(s.stop_date)}`).join(', ')}`))) : el('p', {class: 'hg-sub'}, 'None.')),
           el('details', {class: 'hg-acc'}, el('summary', {}, `Completed and cancelled orders (${done.length})`), done.length ? table(['Order', 'Date', 'Status'], done.map(o => [el('a', {href: '/services/orders/' + o.order_id}, orderTitle(o)), o.date ? day(o.date) : o.temp ? day(o.temp.from) : '—', cap(o.status)])) : el('p', {class: 'hg-sub'}, 'None.')),
           el('details', {class: 'hg-acc'}, el('summary', {}, `Returned equipment (${returned.length})`), returned.length ? el('ul', {class: 'hg-plain'}, ...returned.map(e => el('li', {}, `${cap(e.kind)} from ${street(e.premise_id)} returned ${when(e.returned_at)}`))) : el('p', {class: 'hg-sub'}, 'None.')),
           el('details', {class: 'hg-acc'}, el('summary', {}, 'Lead times and fees'), el('ul', {class: 'hg-plain'},
             el('li', {}, 'Electricity and water start or stop on a business day at least 2 business days ahead.'),
             el('li', {}, 'Internet starts with a technician visit in a 4-hour window, or with a self-install kit where the address allows it.'),
             el('li', {}, 'Changing an installation window within 24 hours of its start costs $25.00.'),
-            el('li', {}, 'A move schedules the stop and the start together, and the review shows any days without service or billed twice.'))))))];
+            el('li', {}, 'A move schedules the stop and the start together, and the review shows any days without service or billed twice.')))))))];
 }
 function returnForm(e) {
   const m = select([['dropoff', 'Drop off at a store'], ['prepaid_label', 'Ship it with a prepaid label']], 'dropoff', {'data-return': 'method', 'aria-label': 'Return method'});

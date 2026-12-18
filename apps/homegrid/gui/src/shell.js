@@ -57,6 +57,22 @@ function header(section) {
         text, id === 'notices' && unread ? el('span', {class: 'hg-badge', 'aria-label': `${unread} unread`}, String(unread)) : null))),
       el('a', {href: '/account', class: 'hg-account' + (section === 'account' ? ' current' : ''), 'aria-current': section === 'account' ? 'page' : false}, name ? name.split(' ')[0] : 'Account', img('/img/person.svg', '', {class: 'hg-ico'}))));
 }
+// The Outage Center is its own sub-site, as a utility's outage centre is: its wordmark beside the logo, a two-item
+// navigation (Home and an Outage Tools menu), a link back to the main site and the phone line, and no account controls.
+const TOOLS = [['/outages/report', 'Report an outage'], ['/outages#map', 'Outage map'], ['/outages#current', 'Current outages'], ['/account#alerts', 'Outage alerts'], ['/notices?filter=outage', 'Outage notices']];
+function outageHeader(page) {
+  const menu = el('details', {class: 'hg-toolsmenu' + (page === 'report' ? ' current' : '')},
+    el('summary', {'data-action': 'outage-tools'}, 'Outage Tools'),
+    el('ul', {}, ...TOOLS.map(([href, text]) => el('li', {}, el('a', {href, onclick: () => menu.removeAttribute('open')}, text)))));
+  return el('header', {class: 'hg-header hg-ocheader'},
+    el('div', {class: 'hg-wrap hg-ocbar'},
+      el('a', {href: '/outages', class: 'hg-logo hg-oclogo', 'aria-label': 'Homegrid Outage Center home'}, img('/img/logo.svg', '', {width: 58, height: 64}), el('span', {}, 'Outage', el('br'), 'Center')),
+      el('nav', {class: 'hg-nav hg-ocnav', 'aria-label': 'Outage Center'},
+        el('a', {href: '/outages', 'aria-current': page === 'center' ? 'page' : false}, 'Home'), menu),
+      el('div', {class: 'hg-ocutil'},
+        el('a', {href: '/', class: 'hg-util-link', 'data-action': 'visit-account'}, img('/img/external.svg', '', {class: 'hg-ico'}), 'Visit your account'),
+        el('span', {class: 'hg-util-link'}, img('/img/phone.svg', '', {class: 'hg-ico'}), '1-800-555-0142'))));
+}
 // The outage pages carry a status strip, like a utility's outage centre.
 function alertBar() {
   const live = data.outages ? currentAlerts() : [];
@@ -102,7 +118,7 @@ export async function render(reload = false, navigated = false) {
     if (ticket !== rendering) return;
     document.title = (typeof opts.title === 'function' ? opts.title(match) : opts.title) + ' · Homegrid';
     document.body.dataset.section = opts.section || '';
-    root().replaceChildren(...[el('a', {href: '#main', class: 'hg-skip'}, 'Skip to main content'), opts.outageSite ? alertBar() : null, header(opts.section),
+    root().replaceChildren(...[el('a', {href: '#main', class: 'hg-skip'}, 'Skip to main content'), opts.outageSite ? alertBar() : null, opts.outageSite ? outageHeader(opts.outageSite) : header(opts.section),
       el('main', {id: 'main', class: opts.tint ? 'tint' : ''}, main), footer()].filter(Boolean));
     if (navigated) { const target = location.hash && document.getElementById(location.hash.slice(1)); if (target) target.scrollIntoView(); else window.scrollTo(0, 0); }
   } finally { if (ticket === rendering) root().setAttribute('aria-busy', 'false'); }

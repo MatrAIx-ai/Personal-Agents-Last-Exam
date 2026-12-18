@@ -62,6 +62,8 @@ const defs = {
     created_at: time, note: text(500, 0)}),
   charge: obj({charge_id: id, premise_id: id, kind: text(40), ref: nullable(id), description: text(200), amount_cents: cents, created_at: time, billed_in: nullable(id)}),
   ignored_event: obj({event_id: id, at: time, operation: text(60), reason: text(200)}),
+  // A published rate revision the account is billed with (src/catalog.cjs RATE_RECORDS): its values as the sheet gives them.
+  rate: obj({rate_id: id, service: enumOf(['electricity', 'water']), effective_from: date, values: {type: 'object'}}),
   bill_line: obj({kind: text(40), description: text(200), amount_cents: cents}),
   usage: {type: 'object', additionalProperties: obj({kwh: {type: 'number', minimum: 0}, gal: {type: 'number', minimum: 0}}, [])},
   bill: obj({bill_id: id, premise_id: id, period: obj({from: date, to: date}), closed_at: time, due_date: date,
@@ -86,7 +88,7 @@ const seed = {
     advisories: arr(def('advisory'), 1000), reports: arr(def('report'), 1000), charges: arr(def('charge'), 5000),
     bills: arr(def('bill'), 2000), payments: arr(def('payment'), 5000), autopay: obj({payment_method_id: nullable(id)}),
     arrangements: arr(def('arrangement'), 100), notifications: arr(def('notification'), 20000),
-    ignored_events: arr(def('ignored_event'), 5000)}),
+    ignored_events: arr(def('ignored_event'), 5000), rates: arr(def('rate'), 50)}),
   $defs: defs
 };
 

@@ -24,6 +24,13 @@ function validateSeed(ctx, data) {
   const now = ctx.virtual_now;
   if (!validZone(data.preferences.time_zone)) fail('invalid_seed', 'Unknown account time zone.');
   for (const t of TYPES) if (!data.preferences.types[t]) fail('invalid_seed', 'Missing preference for ' + t + '.');
+  // The rates the account is billed with: at least one electricity and one water revision, the baseline table and
+  // the climate credit months.
+  unique(data.rates, 'rate_id', 'rate');
+  for (const [test, what] of [[r => /^el-\d/.test(r.rate_id), 'an electricity revision'], [r => /^wa-\d/.test(r.rate_id), 'a water revision'],
+    [r => r.rate_id === 'el-baseline', 'the baseline quantities'], [r => r.rate_id === 'el-climate-credits', 'the climate credit months']]) {
+    if (!data.rates.some(test)) fail('invalid_seed', 'The rates need ' + what + '.');
+  }
   const areas = unique(data.areas, 'area_id', 'area');
   for (const a of data.areas) if (!validZone(a.time_zone)) fail('invalid_seed', 'Unknown area time zone.');
   const premises = unique(data.premises, 'premise_id', 'premise');

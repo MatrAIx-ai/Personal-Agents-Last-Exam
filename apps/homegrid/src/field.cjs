@@ -1,5 +1,5 @@
 'use strict';
-const {fail, premise: getPremise, zoneOf, localDate, addBusinessDays, dayOfWeek, addDays, nextId, stamp, instantOf, money, windowText} = require('./common.cjs');
+const {fail, premise: getPremise, zoneOf, localDate, addBusinessDays, dayOfWeek, addDays, nextId, stamp, instantOf, money, windowText, dateText} = require('./common.cjs');
 const {SLOTS, DEFAULT_CAPACITY, POLICY, FEES, PLANS} = require('./catalog.cjs');
 const {charge} = require('./billing.cjs');
 const {notify} = require('./notify.cjs');
@@ -35,7 +35,7 @@ const missedInstall = (data, premiseId) => data.appointments.some(a => a.status 
 function checkWindow(data, p, date, slot, now, except, order) {
   if (!slotsOn(data, date).includes(slot)) fail('invalid_date', 'No installation window then.');
   const first = earliestDate(data, p, now, order);
-  if (date < first) fail('lead_time_not_met', 'The earliest window is on ' + first + '.');
+  if (date < first) fail('lead_time_not_met', 'The earliest window is on ' + dateText(first) + '.');
   if (windowStart(data, p.premise_id, date, slot) <= Date.parse(now)) fail('invalid_date', 'That window has already started.');
   if (capacity(data, p.area_id, date, slot) - booked(data, p.area_id, date, slot, except) <= 0) fail('window_full', 'That window is full.');
 }
@@ -73,7 +73,7 @@ function reschedule(ctx, data, id, date, slot) {
   const a = getAppointment(data, id), o = data.orders.find(x => x.order_id === a.order_id), p = getPremise(data, o.premise_id);
   checkWindow(data, p, date, slot, ctx.virtual_now, a, o);
   const fee = lateFee(ctx, data, a, 'reschedule');
-  a.date = date; a.slot = slot; a.history.push({at: stamp(ctx, data), action: `rescheduled to ${date} ${slot}` + (fee ? ' (fee)' : '')});
+  a.date = date; a.slot = slot; a.history.push({at: stamp(ctx, data), action: `rescheduled to ${windowText(date, slot)}` + (fee ? ' (fee)' : '')});
   notify(ctx, data, {type: 'appointment', source: {kind: 'appointment', id: a.appointment_id, version: a.history.length}, premiseId: o.premise_id, title: 'Installation rescheduled',
     body: `Your installation at ${p.address} is now on ${windowText(date, slot)}.` + (fee ? ` A ${money(fee)} late-change fee will appear on your next bill.` : '')});
   return {appointment_id: a.appointment_id, fee_cents: fee};

@@ -164,6 +164,13 @@
         "$ref": "seed.schema.json#/$defs/ignored_event"
       },
       "maxItems": 5000
+    },
+    "rates": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/rate"
+      },
+      "maxItems": 50
     }
   },
   "required": [
@@ -189,7 +196,8 @@
     "autopay",
     "arrangements",
     "notifications",
-    "ignored_events"
+    "ignored_events",
+    "rates"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -1298,6 +1306,35 @@
         "at",
         "operation",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "rate": {
+      "type": "object",
+      "properties": {
+        "rate_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "service": {
+          "enum": [
+            "electricity",
+            "water"
+          ]
+        },
+        "effective_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "rate_id",
+        "service",
+        "effective_from",
+        "values"
       ],
       "additionalProperties": false
     },

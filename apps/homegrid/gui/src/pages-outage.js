@@ -102,7 +102,7 @@ export function report() {
   for (const n of [where, what, note]) n.addEventListener('input', keep);
   const submit = () => run(() => write('homegrid.outages.report', {premise_id: where.value, service_type: what.value, ...(note.value ? {note: note.value} : {})}),
     r => { draft.clear('report'); return r.outage_id ? `Thanks, your report is linked to a known outage at ${street(where.value)}. Restoration updates will appear in the outage center.` : `Thanks, we are investigating your report for ${street(where.value)}. If we find an outage, your report is linked to it.`; });
-  return [crumbs(['/outages', 'Outages'], ['/outages', 'Outage Tools'], ['', 'Report an Outage']), el('div', {class: 'hg-wrap hg-page hg-narrow'},
+  return [crumbs(['/outages', 'Home'], ['/outages#current', 'Outage Tools'], ['', 'Report an Outage']), el('div', {class: 'hg-wrap hg-page hg-narrow'},
     el('h1', {class: 'hg-display'}, 'Report an Outage'), flash(),
     el('div', {class: 'hg-callout'}, img('/img/alert-circle.svg', '', {width: 52, height: 52}),
       el('p', {}, 'To report an outage, call 1-800-555-0142 or choose your address below. If you smell gas, see downed power lines or suspect another emergency, leave the area immediately and call 9-1-1. Then call Homegrid at 1-800-555-0100.')),

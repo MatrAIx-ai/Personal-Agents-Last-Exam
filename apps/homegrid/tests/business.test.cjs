@@ -7,7 +7,26 @@ const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const {fixture} = require('./harness.cjs');
 const {ev, T, NET, APPT1, APPT2, LOAN, LINDEN, transfer, journey, february} = require('./helpers.cjs');
-const {tariffFor} = require('../src/catalog.cjs');
+const {tariffFor, ELECTRIC_RATES, WATER_RATES, CLIMATE_CREDITS} = require('../src/catalog.cjs');
+// An independent recomputation of a metered service's charges for one bill, straight from the published rates.
+function expected(type, t, qty, b) {
+  const days = [];
+  for (let d = Date.parse(b.period.from + 'T00:00:00Z'); d <= Date.parse(b.period.to + 'T00:00:00Z'); d += 864e5) days.push(new Date(d).toISOString().slice(5, 7));
+  if (type === 'electricity') {
+    const baseline = days.reduce((s, m) => s + (['06', '07', '08', '09'].includes(m) ? t.baseline_kwh_per_day.summer : t.baseline_kwh_per_day.winter), 0);
+    const energy = Math.min(qty, baseline) * t.tier1 + Math.max(0, qty - baseline) * t.tier2;
+    const floor = t.minimum_daily ? Math.max(energy, t.minimum_daily * days.length) : energy;
+    return Math.round(floor * 100) + Math.round((t.base_services_daily || 0) * days.length * 100) + (CLIMATE_CREDITS[b.closed_at.slice(0, 7)] || 0);
+  }
+  const month = new Date(Date.UTC(+b.period.from.slice(0, 4), +b.period.from.slice(5, 7), 0)).getUTCDate(), share = Math.min(1, days.length / month);
+  let left = Math.round(qty / 748 * 100) / 100, low = 0, flow = 0; // the meter reads units to two decimals
+  for (const [l, rate] of t.tiers) {
+    const top = l == null ? Infinity : t.tier_unit === 'gpd' ? l * days.length / 748 : l * share, q = Math.min(left, top - low), q2 = Math.round(q * 100) / 100;
+    if (q2 > 0) { flow += q2 * rate; left = Math.round((left - q2) * 100) / 100; }
+    low = top;
+  }
+  return Math.round(t.service_monthly * share * 100) + Math.round(flow * 100);
+}
 const {addBusinessDays} = require('../src/common.cjs');
 const {quietRelease, render} = require('../src/time.cjs');
 const {message} = require('../src/publisher.cjs');
@@ -38,7 +57,9 @@ test('W1 plans.list gives the fiber tiers at Linden and not_serviceable where th
   const f = fixture();
   assert.deepEqual(f.call('homegrid.plans.list', {premise_id: 'pr-linden-14', service_type: 'internet'}).plans.map(p => [p.plan_id, p.monthly_cents]),
     [['net-fiber-300', 6000], ['net-fiber-1000', 8000]]);
-  assert.equal(f.call('homegrid.plans.list', {premise_id: 'pr-linden-14', service_type: 'electricity'}).plans[0].tariff.per_unit_cents, 18);
+  // Electricity lists the rates in effect today at Linden: the residential tiered schedule since 2026-03-01.
+  const t = f.call('homegrid.plans.list', {premise_id: 'pr-linden-14', service_type: 'electricity'}).plans[0].tariff;
+  assert.deepEqual([t.effective_from, t.tier1, t.tier2, t.base_services_daily, t.baseline_kwh_per_day], ['2026-03-01', 0.32561, 0.40702, 0.79343, {summer: 6.5, winter: 7.5}]);
   fails(f, () => f.call('homegrid.plans.list', {premise_id: 'pr-quarry-8', service_type: 'internet'}), 'not_serviceable');
   fails(f, () => f.call('homegrid.plans.list', {premise_id: 'pr-nowhere', service_type: 'water'}), 'premise_not_found');
 });
@@ -74,7 +95,7 @@ test('W2 core example: transfer preview with lead times, holiday, full windows, 
 
 test('W2 lead time, expired and altered tokens, stale tokens', () => {
   const f = fixture();
-  fails(f, () => f.call('homegrid.orders.preview', {type: 'start', premise_id: 'pr-linden-14', service_type: 'electricity', date: '2026-12-09'}), 'lead_time_not_met', '2026-12-10');
+  fails(f, () => f.call('homegrid.orders.preview', {type: 'start', premise_id: 'pr-linden-14', service_type: 'electricity', date: '2026-12-09'}), 'lead_time_not_met', 'Dec 10, 2026');
   fails(f, () => f.call('homegrid.orders.preview', {type: 'start', premise_id: 'pr-linden-14', service_type: 'electricity', date: '2026-12-12'}), 'invalid_date');
   const p = transfer(f);
   const raw = JSON.parse(Buffer.from(p.order_token, 'base64url').toString());
@@ -150,7 +171,7 @@ test('W2 temporary internet: price per started week, no_stock with the earliest 
   assert.equal(p.expires_at, '2026-12-08T10:30:00-05:00');
   f.call('homegrid.orders.create', {order_token: p.order_token});
   assert.equal(f.data.equipment.find(e => e.kind === 'hotspot').return_due, '2026-12-23');
-  fails(f, () => f.call('homegrid.orders.preview', {type: 'temporary_internet', premise_id: 'pr-maple-22', from: '2026-12-10', to: '2026-12-11'}), 'no_stock', '2026-12-24');
+  fails(f, () => f.call('homegrid.orders.preview', {type: 'temporary_internet', premise_id: 'pr-maple-22', from: '2026-12-10', to: '2026-12-11'}), 'no_stock', 'Dec 24, 2026');
   fails(f, () => f.call('homegrid.orders.preview', {type: 'temporary_internet', premise_id: 'pr-maple-22', from: '2026-12-09', to: '2027-01-16'}), 'invalid_date');
 });
 
@@ -205,7 +226,7 @@ test('W3 core example: provider misses the visit; free hotspot; the order stays 
   const p = f.call('homegrid.orders.preview', {type: 'temporary_internet', premise_id: 'pr-linden-14', from: '2026-12-15', to: '2026-12-22'});
   assert.equal(p.price_cents, 0);
   f.call('homegrid.orders.create', {order_token: p.order_token});
-  fails(f, () => f.call('homegrid.orders.preview', {type: 'temporary_internet', premise_id: 'pr-linden-14', from: '2026-12-16', to: '2026-12-17'}), 'no_stock', '2026-12-30');
+  fails(f, () => f.call('homegrid.orders.preview', {type: 'temporary_internet', premise_id: 'pr-linden-14', from: '2026-12-16', to: '2026-12-17'}), 'no_stock', 'Dec 30, 2026');
   f.call('homegrid.orders.cancel', {order_id: NET});
   assert.equal(f.data.services.find(s => s.service_id === 'sv-pr-linden-14-internet'), undefined);
 });
@@ -403,12 +424,12 @@ test('W4 no advisory notice where the account has no service', () => {
 });
 
 // ---- Workflow 5: bills, payments and payment plans ----
-test('W5 core example: bl-1231 totals $131.68 from tariffs, proration and the missed-visit credit', () => {
+test('W5 core example: bl-1231 totals $234.97 from the real rates, proration and the missed-visit credit', () => {
   const f = fixture();
   journey(f, 'billed');
   const b = bill(f, 'bl-1231');
-  assert.deepEqual(b.lines.map(l => [l.kind, l.amount_cents]), [['electricity', 8616], ['water', 3455], ['internet', 3097], ['missed_appointment_credit', -2000]]);
-  assert.deepEqual([b.total_cents, b.due_date, b.status], [13168, '2027-01-21', 'open']);
+  assert.deepEqual(b.lines.map(l => [l.kind, l.amount_cents]), [['electricity', 15487], ['electricity', 1666], ['water', 1937], ['water', 3310], ['internet', 3097], ['missed_appointment_credit', -2000]]);
+  assert.deepEqual([b.total_cents, b.due_date, b.status], [23497, '2027-01-21', 'open']);
   f.advance(T('01-22', '09:00'));
   assert.equal(bill(f, 'bl-1231').status, 'past_due');
   fails(f, () => f.call('homegrid.bills.get', {bill_id: 'bl-x'}), 'bill_not_found');
@@ -416,12 +437,12 @@ test('W5 core example: bl-1231 totals $131.68 from tariffs, proration and the mi
     usage: {'sv-pr-linden-14-water': {gal: 10}}})), 'invalid_event');
 });
 
-test('W5 core example: arrangement of $43.89, $43.89, $43.90 with no late fee; second request not eligible', () => {
+test('W5 core example: arrangement of $78.32, $78.32, $78.33 with no late fee; second request not eligible', () => {
   const f = fixture();
   journey(f, 'billed');
   f.advance(T('01-24', '10:00'));
   const r = f.call('homegrid.arrangements.request', {bill_id: 'bl-1231', installments: 3});
-  assert.deepEqual(r.installments, [{due_date: '2027-01-31', amount_cents: 4389}, {due_date: '2027-03-02', amount_cents: 4389}, {due_date: '2027-04-01', amount_cents: 4390}]);
+  assert.deepEqual(r.installments, [{due_date: '2027-01-31', amount_cents: 7832}, {due_date: '2027-03-02', amount_cents: 7832}, {due_date: '2027-04-01', amount_cents: 7833}]);
   assert.equal(f.call('homegrid.payments.list').arrangements[0].status, 'active');
   fails(f, () => f.call('homegrid.arrangements.request', {bill_id: 'bl-1231', installments: 2}), 'arrangement_not_eligible');
   february(f);
@@ -431,11 +452,11 @@ test('W5 core example: arrangement of $43.89, $43.89, $43.90 with no late fee; s
   assert.equal(f.call('homegrid.payments.list').arrangements[0].status, 'defaulted');
 });
 
-test('W5 without an arrangement the next bill adds a 1.5% late fee of $1.98', () => {
+test('W5 without an arrangement the next bill adds a 1.5% late fee of $3.52', () => {
   const f = fixture();
   journey(f, 'billed');
   february(f);
-  assert.deepEqual(bill(f, 'bl-0131').lines.filter(l => l.kind === 'late_fee').map(l => l.amount_cents), [198]);
+  assert.deepEqual(bill(f, 'bl-0131').lines.filter(l => l.kind === 'late_fee').map(l => l.amount_cents), [352]);
 });
 
 test('W5 arrangement eligibility and installment count', () => {
@@ -452,7 +473,7 @@ test('W5 core example: a payment is pending until settled and counts from its cr
   journey(f, 'billed');
   f.advance(T('01-24', '10:00'));
   const next = 'py-homegrid-sam-' + (f.data.payments.length + 1);
-  assert.deepEqual(f.call('homegrid.payments.make', {amount_cents: 13168, payment_method_id: 'pm-visa'}), {payment_id: next});
+  assert.deepEqual(f.call('homegrid.payments.make', {amount_cents: 23497, payment_method_id: 'pm-visa'}), {payment_id: next});
   assert.equal(bill(f, 'bl-1231').status, 'past_due');
   f.event(ev(T('01-25', '09:00'), 'payment.settled', {selector: {oldest_pending: true}, outcome: 'settled'}));
   assert.equal(bill(f, 'bl-1231').status, 'paid');
@@ -463,14 +484,14 @@ test('W5 a returned payment does not count and adds $15.00 to the next bill', ()
   const f = fixture();
   journey(f, 'billed');
   f.advance(T('01-10', '10:00'));
-  f.call('homegrid.payments.make', {amount_cents: 13168, payment_method_id: 'pm-checking'});
+  f.call('homegrid.payments.make', {amount_cents: 23497, payment_method_id: 'pm-checking'});
   const id = f.data.payments.at(-1).payment_id;
   f.event(ev(T('01-12', '09:00'), 'payment.settled', {payment_id: id, outcome: 'returned'}));
   assert.equal(f.call('homegrid.payments.list').payments.find(p => p.payment_id === id).status, 'returned');
   assert.equal(bill(f, 'bl-1231').status, 'open');
   february(f);
   assert.deepEqual(bill(f, 'bl-0131').lines.filter(l => ['returned_payment', 'late_fee'].includes(l.kind)).map(l => [l.kind, l.amount_cents]),
-    [['returned_payment', 1500], ['late_fee', 198]]);
+    [['returned_payment', 1500], ['late_fee', 352]]);
   fails(f, () => f.event(ev(T('02-01', '09:00'), 'payment.settled', {payment_id: 'py-nope', outcome: 'settled'})), 'invalid_event');
 });
 
@@ -493,7 +514,7 @@ test('W5 autopay: scheduled for the due date, skipped when already covered, pend
   assert.deepEqual([auto().status, auto().scheduled_for], ['scheduled', '2027-01-21']);
   fails(f, () => f.event(ev(T('01-01', '09:00'), 'payment.settled', {payment_id: 'py-auto-bl-1231', outcome: 'settled'})), 'invalid_transition');
   f.advance(T('01-10', '10:00'));
-  f.call('homegrid.payments.make', {amount_cents: 13168, payment_method_id: 'pm-visa'});
+  f.call('homegrid.payments.make', {amount_cents: 23497, payment_method_id: 'pm-visa'});
   f.advance(T('01-21', '00:01'));
   assert.equal(auto().status, 'skipped');
   // Not covered: pending for the remaining balance, then it settles.
@@ -506,7 +527,7 @@ test('W5 autopay: scheduled for the due date, skipped when already covered, pend
   g.call('homegrid.payments.make', {amount_cents: 3168, payment_method_id: 'pm-visa'});
   g.event(ev(T('01-21', '09:00'), 'payment.settled', {payment_id: 'py-auto-bl-1231', outcome: 'settled'}));
   const p = g.data.payments.find(x => x.payment_id === 'py-auto-bl-1231');
-  assert.deepEqual([p.status, p.amount_cents], ['settled', 10000]);
+  assert.deepEqual([p.status, p.amount_cents], ['settled', 20329]);
   // Off: scheduled autopay payments are cancelled.
   const h = fixture();
   journey(h, 'activated');
@@ -617,8 +638,8 @@ test('after a move, fees for the old premise go on the next bill at the new one;
   february(f);
   const b = bill(f, 'bl-0131');
   assert.deepEqual(b.lines.filter(l => !['electricity', 'water', 'internet'].includes(l.kind)).map(l => [l.kind, l.amount_cents]).sort(),
-    [['late_fee', 198], ['late_fee', Math.round(bill(f, 'bl-m-final').total_cents * 0.015)], ['returned_payment', 1500], ['unreturned_gateway', 12000]].sort());
-  assert.equal(b.prior_balance_cents, 13168 + bill(f, 'bl-m-final').total_cents);
+    [['late_fee', 352], ['late_fee', Math.round(bill(f, 'bl-m-final').total_cents * 0.015)], ['returned_payment', 1500], ['unreturned_gateway', 12000]].sort());
+  assert.equal(b.prior_balance_cents, 23497 + bill(f, 'bl-m-final').total_cents);
 });
 
 test('an activation scripted for a cancelled order is moot; a long failure reason is kept', () => {
@@ -757,12 +778,16 @@ test('fixture history recomputes: bills from usage and the catalog, from 2025-01
     const times = JSON.stringify(seed.payments.concat(seed.bills, seed.notifications, seed.outages, seed.advisories, seed.reports))
       .match(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[-+]\d\d:\d\d/g);
     assert.ok(times.every(t => Date.parse(t) <= Date.parse(now)), file + ': no record after the present');
-    assert.ok(seed.bills.some(b => b.period.from < '2026-01-01') && seed.bills.some(b => b.period.from >= '2026-01-01'), 'bills under both tariffs');
+    // Every electricity revision and every water year in the window prices some bill of this seed.
+    for (const r of ELECTRIC_RATES) assert.ok(seed.bills.some(b => Object.keys(b.usage).length && tariffFor('electricity', b.period.from).effective_from === r.effective_from), `${file}: a bill under the ${r.effective_from} electricity rates`);
+    for (const r of WATER_RATES) assert.ok(seed.bills.some(b => Object.keys(b.usage).length && tariffFor('water', b.period.from).effective_from === r.effective_from), `${file}: a bill under the ${r.effective_from} water rates`);
     for (const b of seed.bills) {
       assert.equal(b.total_cents, b.lines.reduce((s, l) => s + l.amount_cents, 0));
+      const area = seed.premises.find(p => p.premise_id === b.premise_id).area_id;
       for (const [sid, u] of Object.entries(b.usage)) {
-        const type = sid.endsWith('electricity') ? 'electricity' : 'water', t = tariffFor(type, b.period.from);
-        assert.equal(b.lines.find(l => l.kind === type).amount_cents, Math.round(u[t.unit] * t.per_unit_cents) + t.customer_charge_cents);
+        const type = sid.endsWith('electricity') ? 'electricity' : 'water', t = tariffFor(type, b.period.from, area);
+        const got = b.lines.filter(l => l.kind === type).reduce((s, l) => s + l.amount_cents, 0);
+        assert.ok(Math.abs(got - expected(type, t, u[t.unit], b)) <= 1, `${file} ${b.bill_id} ${type}: ${got} vs ${expected(type, t, u[t.unit], b)}`);
       }
       assert.ok(b.period.from >= '2025-01-01');
     }
@@ -816,15 +841,35 @@ test('records and objects describe the same business records', () => {
 
 test('customer text: notices and bill lines in every seed carry no record key and no ISO date', () => {
   // What the customer reads (notice title and body, which is also the Mail body, and bill lines) is written
-  // the way a provider writes it: "Your bill is ready: $191.30 due Dec 21, 2026", never "bl-maple-2611" or "2026-12-21".
+  // the way a provider writes it: "Your bill is ready: $317.39 due Dec 21, 2026", never "bl-maple-2611" or "2026-12-21".
   const KEY = /\b[a-z]{2,4}-[a-z0-9-]*\d/, ISO = /\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/;
   const seeds = ['fixtures/minimal.json', ...['move-remote-worker', 'boil-water-infant', 'tight-month'].map(p => `examples/packs/${p}/seed.json`)];
   let checked = 0;
   for (const file of seeds) {
     const seed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'));
     const texts = [...seed.notifications.flatMap(n => [n.title, n.body]), ...seed.charges.map(c => c.description),
-      ...seed.bills.flatMap(b => b.lines.map(l => l.description))];
+      ...seed.bills.flatMap(b => b.lines.map(l => l.description)), ...seed.orders.flatMap(o => o.history.map(h => h.action)),
+      ...seed.appointments.flatMap(x => x.history.map(h => h.action))];
     for (const t of texts) { assert.doesNotMatch(t, KEY, `${file}: ${t}`); assert.doesNotMatch(t, ISO, `${file}: ${t}`); checked++; }
   }
   assert.ok(checked > 600, `only ${checked} texts checked`);
+});
+
+test('customer text: a rescheduled order or window reads as a date in its History, and lead-time refusals give a date', () => {
+  // No seed holds a rescheduled order, so drive one: the water start of the core journey moved to Dec 10 and the
+  // installation window moved to another slot. Both History lines and the refusal are written as dates.
+  const KEY = /\b[a-z]{2,4}-[a-z0-9-]*\d/, ISO = /\d{4}-\d{2}-\d{2}/;
+  const f = fixture();
+  journey(f, 'booked');
+  let refusal = null;
+  try { f.call('homegrid.orders.reschedule', {order_id: 'or-pr-linden-14-water-1', date: '2026-12-09'}); } catch (e) { refusal = e.message; }
+  assert.match(refusal, /The earliest date is Dec 10, 2026\./);
+  f.call('homegrid.orders.reschedule', {order_id: 'or-pr-linden-14-water-1', date: '2026-12-10'});
+  f.call('homegrid.appointments.reschedule', {appointment_id: APPT1, date: '2026-12-15', slot: '12-16'});
+  const order = f.data.orders.find(o => o.order_id === 'or-pr-linden-14-water-1'), appt = f.data.appointments.find(a => a.appointment_id === APPT1);
+  assert.equal(order.history.at(-1).action, 'rescheduled to Dec 10, 2026');
+  assert.equal(appt.history.at(-1).action, 'rescheduled to Dec 15, 2026, 12 PM to 4 PM');
+  for (const t of [refusal, ...f.data.orders.flatMap(o => o.history.map(x => x.action)), ...f.data.appointments.flatMap(a => a.history.map(x => x.action))]) {
+    assert.doesNotMatch(t, KEY, t); assert.doesNotMatch(t, ISO, t);
+  }
 });

@@ -2,7 +2,7 @@
 const {fail, localDate, addDays, daysBetween, daysInMonth, nextId, money, zoneOf, instantOf, dateText} = require('./common.cjs');
 // Last millisecond of a local date.
 const endOf = (date, zone) => instantOf(addDays(date, 1), '00:00', zone) - 1;
-const {tariffFor, PLANS, FEES, POLICY} = require('./catalog.cjs');
+const {tariffFor, creditFor, PLANS, FEES, POLICY} = require('./catalog.cjs');
 
 const counting = (p, pending) => p.status === 'settled' || (pending && p.status === 'pending');
 // What is owed, as pieces ordered by due date: a bill is one piece, or, once it has an arrangement, the part
@@ -76,6 +76,42 @@ function accountPremise(data) {
   return last && served(data, last.premise_id) ? last.premise_id : live ? live.premise_id : last ? last.premise_id : data.services[0]?.premise_id || data.premises[0].premise_id;
 }
 
+// Rates as a customer reads them: 32.561¢ (cents to three decimals) and $8.40.
+const cents3 = dollars => `${(dollars * 100).toFixed(3)}¢`, kwh = n => `${n.toLocaleString('en-US', {maximumFractionDigits: 1})} kWh`;
+const seasonDays = (from, to) => { let summer = 0, winter = 0; for (let d = from; d <= to; d = addDays(d, 1)) { if (['06', '07', '08', '09'].includes(d.slice(5, 7))) summer++; else winter++; } return {summer, winter}; };
+// Electricity on the tiered residential schedule: energy up to the baseline quantity (kWh per day for the season,
+// summed over the period's days) at the tier 1 rate, the rest at tier 2; the daily minimum until it was replaced
+// by the daily base services charge; the climate credit on bills that close in a credit month.
+function electricLines(t, used, from, to, credit) {
+  const days = daysBetween(from, to) + 1, sd = seasonDays(from, to);
+  const baseline = Math.round((sd.summer * t.baseline_kwh_per_day.summer + sd.winter * t.baseline_kwh_per_day.winter) * 10) / 10;
+  const t1 = Math.min(used, baseline), t2 = Math.round((used - t1) * 10) / 10, energy = t1 * t.tier1 + t2 * t.tier2;
+  const out = [{kind: 'electricity', description: `Energy, ${kwh(used)}: ${kwh(t1)} within the ${kwh(baseline)} baseline at ${cents3(t.tier1)}` +
+    (t2 > 0 ? `, ${kwh(t2)} above it at ${cents3(t.tier2)}` : ''), amount_cents: Math.round(energy * 100)}];
+  if (t.minimum_daily && energy < t.minimum_daily * days) out.push({kind: 'electricity', description: `Minimum bill, ${days} days at ${cents3(t.minimum_daily)} a day`, amount_cents: Math.round((t.minimum_daily * days - energy) * 100)});
+  if (t.base_services_daily) out.push({kind: 'electricity', description: `Base services charge, ${days} days at ${cents3(t.base_services_daily)} a day`, amount_cents: Math.round(t.base_services_daily * days * 100)});
+  if (credit) out.push({kind: 'electricity', description: 'Climate credit (per household, in the bill cycles the rate schedule names)', amount_cents: credit});
+  return out;
+}
+// Water on the single-family residential schedule (monthly billing, 5/8-inch meter): the monthly service charge
+// and the flow charge per unit of 748 gallons in three tiers. A period shorter than its month pays the service
+// charge and gets the tier limits in proportion to its days.
+function waterLines(t, gallons, from, to) {
+  const days = daysBetween(from, to) + 1, month = daysInMonth(from), share = Math.min(1, days / month);
+  const units = Math.round(gallons / t.gallons_per_unit * 100) / 100;
+  const limit = l => l == null ? Infinity : t.tier_unit === 'gpd' ? l * days / t.gallons_per_unit : l * share;
+  let left = units, low = 0, flow = 0;
+  const parts = [];
+  for (const [l, rate] of t.tiers) {
+    const top = limit(l), q = Math.round(Math.min(left, top - low) * 100) / 100;
+    if (q > 0) { flow += q * rate; parts.push(`${q.toFixed(2)} at ${money(Math.round(rate * 100))}`); left = Math.round((left - q) * 100) / 100; }
+    low = top;
+    if (left <= 0) break;
+  }
+  return [{kind: 'water', description: `Service charge, 5/8-inch meter` + (share < 1 ? `, ${days} of ${month} days` : ''), amount_cents: Math.round(t.service_monthly * share * 100)},
+    {kind: 'water', description: `Water used, ${units.toFixed(2)} units (${gallons.toLocaleString('en-US')} gallons): ${parts.join(', ') || 'none'}`, amount_cents: Math.round(flow * 100)}];
+}
+
 // billing.cycle_closed: Homegrid computes the bill for one premise from usage and its own records. Fees and
 // charges for premises that no longer have any service (for example after a move) go on this bill too,
 // since those premises will not bill again.
@@ -90,13 +126,13 @@ function closeCycle(data, payload, at) {
   const premiseId = [...premises][0], zone = zoneOf(data, premiseId), {from, to} = payload.period;
   if (from > to || localDate(at, zone) < to) fail('invalid_event', 'The period must have ended.');
   if (data.bills.some(b => b.premise_id === premiseId && !(b.period.to < from || b.period.from > to))) fail('invalid_event', 'The cycle overlaps an existing bill.');
-  const lines = [];
+  const lines = [], area = data.premises.find(p => p.premise_id === premiseId).area_id;
   for (const s of services) {
-    const u = payload.usage[s.service_id], t = tariffFor(s.service_type, from);
+    const u = payload.usage[s.service_id], t = tariffFor(s.service_type, from, area, data.rates);
     if (!t) fail('invalid_event', 'Usage is only billed for electricity and water.');
     const qty = u[t.unit];
     if (typeof qty !== 'number') fail('invalid_event', 'Usage must give ' + t.unit + '.');
-    lines.push({kind: s.service_type, description: `${s.service_type} ${qty} ${t.unit}`, amount_cents: Math.round(qty * t.per_unit_cents) + t.customer_charge_cents});
+    lines.push(...(s.service_type === 'electricity' ? electricLines(t, qty, from, to, creditFor(localDate(at, zone).slice(0, 7), data.rates)) : waterLines(t, qty, from, to)));
   }
   // Internet: days active in the period, prorated by the days in the period's starting month.
   for (const s of data.services.filter(x => x.premise_id === premiseId && x.service_type === 'internet' && x.activated_at)) {

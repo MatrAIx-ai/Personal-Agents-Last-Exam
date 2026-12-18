@@ -72,7 +72,7 @@ async function main() {
     await click(page.locator('.hg-nav a', {hasText: 'Billing'}));
     record('Navigation changes the URL', path_() === '/billing');
     const firstBill = await page.locator('tr', {has: page.locator('[data-bill]')}).first().innerText();
-    record('History lists the newest bill first', firstBill.includes('Nov 30, 2026') && firstBill.includes('$191.30'));
+    record('History lists the newest bill first', firstBill.includes('Nov 30, 2026') && firstBill.includes('$317.39'));
     record('History shows 12 entries until asked for all', await page.locator('[data-history] tbody tr').count() === 12);
     await shot('billing', 'history', 'Billing & payment history: amount due, latest bill, bills and payments newest first');
     await click(page.locator('[data-show=bills]'));
@@ -84,7 +84,7 @@ async function main() {
     await page.goForward(); await ready();
     record('Forward shows all bills again', await page.locator('[data-history] [data-bill]').count() === 23);
     await click(page.locator('[data-bill=bl-maple-2611]'));
-    record('A bill opens at its own URL with charges by service and usage beside the year before', path_() === '/billing/bills/bl-maple-2611' && (await text('main')).includes('Electricity · 463 kWh') && (await text('main')).includes('479 kWh in November 2025'));
+    record('A bill opens at its own URL with charges by service and usage beside the year before', path_() === '/billing/bills/bl-maple-2611' && (await text('main')).includes('Electricity · Energy, 463 kWh') && (await text('main')).includes('479 kWh in November 2025'));
     await shot('billing', 'bill', 'Bill for November 2026 (homegrid.bills.get): account summary, amount due, 13-month usage, charges');
     await page.reload(); await ready();
     record('Reloading a bill shows the same bill', (await text('h1')) === 'Your bill for November 2026');
@@ -132,6 +132,10 @@ async function main() {
 
     // 5. Start, stop or move: a guided request with an invalid date, a review, the order and a window.
     await open('/services');
+    await click(page.locator('[data-action=show-all]'));
+    record('Show all opens every History accordion', await page.locator('#history-accs > details').count() === 4 && await page.locator('#history-accs > details[open]').count() === 4);
+    await click(page.locator('[data-action=hide-all]'));
+    record('Hide all closes them again', await page.locator('#history-accs > details[open]').count() === 0);
     record('Start/Stop/Move offers the three requests', await page.locator('.hg-optcard').count() === 3);
     await shot('moving', 'start', 'Start, stop or move service: the three requests, your services, open orders, equipment and history');
     await mark(); await page.locator('[data-service=sv-pr-maple-22-internet] [data-action=test]').click(); await message();
@@ -146,7 +150,7 @@ async function main() {
     await page.locator('[data-wizard=to]').selectOption('pr-linden-14');
     await page.locator('[data-wizard=stop_date]').fill('2026-12-09');
     await mark(); await page.locator('[data-wizard=review]').click();
-    record('A move inside the lead time is refused with the earliest date', (await message()).includes('2026-12-10') && path_() === '/services/move?step=details');
+    record('A move inside the lead time is refused with the earliest date', (await message()).includes('Dec 10, 2026') && path_() === '/services/move?step=details');
     await shot('moving', 'invalid', 'Invalid: a stop on Wed Dec 9 is inside the 2-business-day lead time; the earliest is Dec 10');
     await page.reload(); await ready();
     record('A reload keeps the request as typed', (await page.locator('[data-wizard=to]').inputValue()) === 'pr-linden-14' && (await page.locator('[data-wizard=stop_date]').inputValue()) === '2026-12-09');
@@ -198,6 +202,15 @@ async function main() {
     record('Cancelling an order asks first and then commits', (await snapshot()).orders.find(o => o.order_id === loan.order_id).status === 'cancelled');
 
     // 6. Outages: report with no known outage, the outage arrives, an advisory as text.
+    await open('/outages');
+    record('The Outage Center has its own header: wordmark, Home and Outage Tools, no account controls', await page.locator('.hg-ocheader .hg-oclogo').innerText().then(t => t.replace(/\s+/g, ' ').trim() === 'Outage Center') &&
+      await page.locator('.hg-ocnav > a').count() === 1 && await page.locator('.hg-ocnav .hg-toolsmenu summary').count() === 1 && await page.locator('.hg-account, .hg-nav[aria-label=Main]').count() === 0);
+    await click(page.locator('[data-action=outage-tools]'));
+    record('Outage Tools opens a menu of five links, each to an existing page or section', await page.locator('.hg-toolsmenu[open] li a').count() === 5);
+    await click(page.locator('.hg-toolsmenu a[href="/outages/report"]'));
+    record('Report an outage from the menu opens its page, still under the Outage Center header', path_() === '/outages/report' && await page.locator('.hg-ocheader').count() === 1 && await page.locator('.hg-toolsmenu.current').count() === 1);
+    await click(page.locator('[data-action=visit-account]'));
+    record('Visit your account returns to the account site', path_() === '/' && await page.locator('.hg-account').count() === 1);
     await open('/outages');
     record('The outage photograph loads', await page.locator('.hg-media img').evaluate(i => i.complete && i.naturalWidth === 1012 && i.currentSrc.endsWith('/assets/line-crew-bucket-truck.jpg')));
     record('The outage center shows the current situation and three information cards', await page.locator('.hg-situation .hg-stat').count() === 3 && await page.locator('.hg-infocard').count() === 3 && await page.locator('svg.hg-map').count() === 1);

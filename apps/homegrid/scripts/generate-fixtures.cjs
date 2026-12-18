@@ -65,7 +65,7 @@ function account({account_id, person, name, tz, premises, methods}) {
       health: {bypass_quiet_hours: true, delivery: 'in_app'}},
     areas: AREAS, holidays: HOLIDAYS, premises, capacity: [], stock: [], services: [], orders: [], appointments: [], equipment: [],
     outages: [], advisories: [], reports: [], charges: [], bills: [], payments: [], autopay: {payment_method_id: null}, arrangements: [],
-    notifications: [], ignored_events: []};
+    notifications: [], ignored_events: [], rates: require('../src/catalog.cjs').RATE_RECORDS()};
 }
 const binding = (person, name, account_id, objects) => ({people: [{person_id: person, name}],
   accounts: [{app_id: 'homegrid', account_id, owner_person_id: person}], objects: {homegrid: objects}});
@@ -210,16 +210,124 @@ const AREA_EVENTS = {
     {outage: 'out-hollow-2607', service: 'electricity', cause: 'storm damage', start: ['2026-07-21', '15:10'], etr: ['2026-07-21', '18:00'], update: [['2026-07-21', '17:30'], ['2026-07-21', '21:00']], restored: ['2026-07-21', '20:20']}
   ]
 };
+// ---- Real outage records (data/real/outages.json, written by scripts/real-extract.cjs) ----
+// Electricity outages are real records moved to Homegrid's fictional streets: the start, restoration, estimate
+// revisions and cause are as published, read as the local wall-clock time in the area's zone. A record dated in the
+// month is used on its own date; for months no retrievable source covers (2026 outside the shutoff events), a record
+// from the outage map feed collected on 2026-12-18 is moved to that month, keeping its times of day, duration,
+// estimates and cause. Each outage's label (real or mixed, with the changed fields) goes to evidence/data/labels.json.
+const POOL = require('../data/real/outages.json').records;
+const LABELS = {}, ADVISORY_LABELS = {};
+const dayShift = (wallTime, days) => addDays(wallTime.slice(0, 10), days) + wallTime.slice(10);
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+const hoursOf = r => (Date.parse(r.restored + ':00Z') - Date.parse(r.start + ':00Z')) / 36e5;
+// A record on a given day: as dated, or moved there whole.
+function onDay(r, day) {
+  const d = dayDiff(r.start.slice(0, 10), day);
+  return {...r, moved: d !== 0, start: dayShift(r.start, d), restored: dayShift(r.restored, d), etrs: r.etrs.map(([a, e]) => [dayShift(a, d), dayShift(e, d)])};
+}
+function label(id, r) {
+  const fields = ['place', 'utc_offset'].concat(r.moved ? ['date'] : []);
+  LABELS[id] = {label: 'mixed', source_id: r.source_id, collected_at: r.collected_at, page_sha256: r.page_sha256, record: r.id, fields,
+    reason: (r.basis === 'county' ? 'A county episode (peak customers out) from 15-minute outage counts, placed on fictional streets; ' : 'A published outage placed on fictional streets; ') +
+      'its local wall-clock times are kept in the area\'s time zone' + (r.moved ? '; moved from ' + r.id.replace(/^r/, 'record ') + ' to this month, which no retrievable record covers, keeping times of day, duration, estimates and cause' : '') + '.'};
+}
+// Emits one real outage: started (with the first published estimate), each later estimate, restored.
+function realOutage(T, s, tz, id, r, where, report = null, premiseId = null) {
+  const at = w => L(w.slice(0, 10), w.slice(11, 16), tz);
+  const etrs = r.etrs.filter(([a, e]) => a <= r.restored && e > a);
+  const first = etrs.find(([a]) => a <= r.start) || (etrs.length ? etrs[0] : null);
+  T.at(at(r.start), () => s.event(at(r.start), 'grid.outage_updated', {outage_id: id, service: 'electricity', status: 'started', ...where, etr: first ? at(first[1]) : null, cause: r.cause || null}));
+  for (const [a, e] of etrs.filter(x => x !== first && x[0] > r.start)) T.at(at(a), () => s.event(at(a), 'grid.outage_updated', {outage_id: id, status: 'etr_updated', etr: at(e)}));
+  if (report) {
+    const t = L(...(() => { const ms = Date.parse(r.start + ':00Z') + report[0] * 6e4, w = new Date(ms).toISOString(); return [w.slice(0, 10), w.slice(11, 16)]; })(), tz);
+    if (Date.parse(t) < Date.parse(at(r.restored))) T.at(t, () => s.tool(t, 'homegrid.outages.report', {premise_id: premiseId, service_type: 'electricity', note: report[1] || ''}));
+  }
+  T.at(at(r.restored), () => s.event(at(r.restored), 'grid.outage_updated', {outage_id: id, status: 'restored'}));
+  label(id, r);
+}
+// Choosing records: deterministic, by a hash of the slot, so a seed's outages do not move when another seed changes.
+const pick = (list, key) => { if (!list.length) return null; let h = 2166136261; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return list[(h >>> 0) % list.length]; };
+const dated = (month, basis, lo = 0.5, hi = 30) => POOL.filter(r => r.start.startsWith(month) && basis.includes(r.basis) && hoursOf(r) >= lo && hoursOf(r) <= hi);
+const LIVE = () => POOL.filter(r => r.basis === 'live' && hoursOf(r) >= 0.25);
+// An outage at the account's address, on (or near) the day the account history has it.
+function areaRecord(slot, day) {
+  const month = day.slice(0, 7), here = dated(month, ['psps', 'county']);
+  if (here.length) { const best = here.reduce((a, b) => Math.abs(dayDiff(day, b.start.slice(0, 10))) < Math.abs(dayDiff(day, a.start.slice(0, 10))) ? b : a); return onDay(best, best.start.slice(0, 10)); }
+  return onDay(pick(LIVE(), slot), day);
+}
+// Outages on neighbouring streets of each area, every month to the seed's present: real records dated that month
+// (up to two shutoff circuits and two county episodes), or two moved feed records where no source covers the month.
+// They name only premises outside the account, so they are on the outage map but send the customer no notice.
+function neighbourOutages(T, s, tz, accountIds, until) {
+  const zoneOf = area => (AREAS.find(a => a.area_id === area) || {}).time_zone || tz;
+  const areas = [...new Set(s.data.premises.map(p => p.area_id))];
+  for (const area of areas) {
+    const others = s.data.premises.filter(p => p.area_id === area && !accountIds.includes(p.premise_id)).map(p => p.premise_id);
+    if (!others.length) continue;
+    for (let y = 2025, m = 1; y < 2027; [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1]) {
+      const month = `${y}-${pad(m)}`;
+      let recs = [...dated(month, ['psps']).slice(0, 2), ...dated(month, ['county'], 0.5, 48).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 2)) === 0).slice(0, 2)];
+      if (!recs.length) recs = [0, 1].map(k => { const r = pick(LIVE(), `${area}:${month}:${k}`); return r && onDay(r, `${month}-${pad(3 + ((k * 13 + m * 7) % 25))}`); }).filter(Boolean);
+      else recs = recs.map(r => onDay(r, r.start.slice(0, 10)));
+      recs.forEach((r, k) => {
+        const z = zoneOf(area);
+        if (Date.parse(L(r.start.slice(0, 10), r.start.slice(11, 16), z)) > Date.parse(until)) return;
+        const n = r.customers >= 1000 ? 3 : r.customers >= 50 ? 2 : 1, at = (k * 5 + m * 3) % others.length;
+        const ids = [...new Set(Array.from({length: n}, (_, i) => others[(at + i * 4) % others.length]))];
+        realOutage(T, s, z, `out-${area.slice(3)}-${month.slice(2, 4)}${month.slice(5, 7)}-n${k + 1}`, r, {premise_ids: ids});
+      });
+    }
+  }
+}
+// Real boil water advisories (data/real/advisories.json): issue and lift times as published, in the area's zone.
+const BOILS = require('../data/real/advisories.json').records;
+function boilLabel(id, b, moved) {
+  ADVISORY_LABELS[id] = {label: 'mixed', source_id: b.source_id, collected_at: b.collected_at, page_sha256: b.page_sha256, record: b.id,
+    fields: ['place', 'instructions'].concat(moved ? ['date'] : []),
+    reason: 'A boil water advisory from a health department\'s issue and rescission releases, placed on fictional streets with Homegrid\'s own instruction text; its local issue and lift times are kept' +
+      (moved ? `; moved from ${b.id.replace(/^b/, 'advisory ')} to this month, which no retrieved release covers, keeping times of day and duration` : '') + '.'};
+}
+function realBoil(T, s, tz, id, b, where, text = BOIL) {
+  const at = w => L(w.slice(0, 10), w.slice(11, 16), tz);
+  advisory(T, s, at(b.issued), {advisory_id: id, version: 1, msg_type: 'issue', kind: 'boil_water', ...where, effective_from: at(b.issued), instructions: text});
+  advisory(T, s, at(b.lifted), {advisory_id: id, version: 2, msg_type: 'lift', kind: 'boil_water', effective_from: at(b.issued), instructions: LIFTED, references: [{advisory_id: id, version: 1}]});
+}
+const boilOn = (b, day) => { const d = dayDiff(b.issued.slice(0, 10), day); return {...b, issued: dayShift(b.issued, d), lifted: dayShift(b.lifted, d), moved: d !== 0}; };
+// Neighbouring streets: each real advisory on its own date, at one premise outside the account (no notice).
+function neighbourBoils(T, s, accountIds, until) {
+  const areas = [...new Set(s.data.premises.map(p => p.area_id))];
+  BOILS.forEach((b, k) => {
+    const area = areas[k % areas.length], z = AREAS.find(a => a.area_id === area).time_zone;
+    const others = s.data.premises.filter(p => p.area_id === area && !accountIds.includes(p.premise_id));
+    if (!others.length || Date.parse(L(b.issued.slice(0, 10), b.issued.slice(11, 16), z)) > Date.parse(until)) return;
+    const id = `adv-${area.slice(3)}-${b.id}`;
+    realBoil(T, s, z, id, b, {areas: [], premise_ids: [others[k % others.length].premise_id]});
+    boilLabel(id, b, false);
+  });
+}
 function areaHistory(T, s, premiseId, tz, reports = {}) {
   const area = s.data.premises.find(p => p.premise_id === premiseId).area_id, at = ([d, hm]) => L(d, hm, tz);
   for (const e of AREA_EVENTS[area]) {
+    if (e.outage && e.service === 'electricity') {
+      // The account's own electricity outages are real records too; a report comes the same number of minutes
+      // after the start as in the account's story.
+      const r = areaRecord(e.outage, e.start[0]), rep = reports[e.outage];
+      const offset = rep ? Math.max(5, (Date.parse(at([rep[0], rep[1]])) - Date.parse(at(e.start))) / 6e4) : null;
+      realOutage(T, s, tz, e.outage, r, {areas: [area]}, rep ? [offset, rep[2]] : null, premiseId);
+      continue;
+    }
     if (e.outage) { outage(T, s, tz, {id: e.outage, service: e.service, where: {areas: [area]}, cause: e.cause, premiseId, start: e.start, etr: e.etr, update: e.update, restored: e.restored, report: reports[e.outage] || null}); continue; }
     if (e.kind === 'planned_shutoff') {
       advisory(T, s, at(e.issue), {advisory_id: e.advisory, version: 1, msg_type: 'issue', kind: e.kind, areas: [area], effective_from: at(e.from), planned_end: at(e.until), instructions: e.text});
       continue;
     }
-    advisory(T, s, at(e.issue), {advisory_id: e.advisory, version: 1, msg_type: 'issue', kind: e.kind, areas: [area], effective_from: at(e.issue), instructions: e.text || BOIL});
-    advisory(T, s, at(e.lift), {advisory_id: e.advisory, version: 2, msg_type: 'lift', kind: e.kind, effective_from: at(e.issue), instructions: LIFTED, references: [{advisory_id: e.advisory, version: 1}]});
+    // The account's own boil water advisory: the real advisory nearest its day, on that advisory's date when it
+    // falls in the same month, otherwise moved to the account's day.
+    const day = e.issue[0], near = BOILS.reduce((a, b) => Math.abs(dayDiff(day, b.issued.slice(0, 10))) < Math.abs(dayDiff(day, a.issued.slice(0, 10))) ? b : a);
+    const b = boilOn(near, near.issued.slice(0, 7) === day.slice(0, 7) ? near.issued.slice(0, 10) : day);
+    realBoil(T, s, tz, e.advisory, b, {areas: [area]}, e.text || BOIL);
+    boilLabel(e.advisory, b, b.moved);
   }
 }
 
@@ -241,6 +349,8 @@ function minimal() {
     'out-maple-2602': ['2026-02-18', '07:44', 'No internet since this morning.']});
   advisory(T, s, at('2025-09-18', '10:00'), {advisory_id: 'adv-mp-shutoff', version: 1, msg_type: 'issue', kind: 'planned_shutoff', areas: [], premise_ids: ['pr-maple-22'],
     effective_from: at('2025-09-23', '09:00'), planned_end: at('2025-09-23', '13:00'), instructions: 'Water will be off on Maple St for a valve replacement.'});
+  neighbourOutages(T, s, CHI, bind.objects.homegrid, '2026-12-08T10:00:00-05:00');
+  neighbourBoils(T, s, bind.objects.homegrid, '2026-12-08T10:00:00-05:00');
   T.run('2026-12-08T10:00:00-05:00');
   // Linden installation windows on Fri Dec 11, Sat Dec 12 and Mon Dec 14 are full.
   s.data.capacity = [...['2026-12-11', '2026-12-14'].flatMap(date => ['08-12', '12-16', '16-20'].map(slot => ({area_id: 'ar-linden', date, slot, capacity: 0}))),
@@ -272,6 +382,8 @@ function moveRemoteWorker(rand, premises) {
       stop_date: '2026-11-06', start_date: '2026-11-06'});
     s.tool(at('2026-10-30', '11:04'), 'homegrid.orders.create', {order_token: preview.order_token});
   });
+  neighbourOutages(T, s, CHI, bind.objects.homegrid, '2026-11-02T09:00:00-06:00');
+  neighbourBoils(T, s, bind.objects.homegrid, '2026-11-02T09:00:00-06:00');
   T.run('2026-11-02T09:00:00-06:00');
   const out = mail(s.data);
   out.preferences.quiet_hours = {start: '23:00', end: '07:00'};
@@ -303,6 +415,8 @@ function boilWaterInfant(rand, premises) {
   areaHistory(T, s, 'pr-river-12', CHI, {'out-riverside-2601': ['2026-01-26', '06:10', 'No heat, baby at home.'], 'out-riverside-2608': ['2026-08-04', '20:52', '']});
   advisory(T, s, at('2025-08-11', '14:00'), {advisory_id: 'adv-rv-shutoff', version: 1, msg_type: 'issue', kind: 'planned_shutoff', areas: [], premise_ids: ['pr-river-12'],
     effective_from: at('2025-08-14', '09:00'), planned_end: at('2025-08-14', '15:00'), instructions: 'Water will be off on River Rd for a hydrant repair.'});
+  neighbourOutages(T, s, CHI, bind.objects.homegrid, '2026-10-06T18:00:00-05:00');
+  neighbourBoils(T, s, bind.objects.homegrid, '2026-10-06T18:00:00-05:00');
   T.run('2026-10-06T18:00:00-05:00');
   const out = mail(s.data);
   // Quiet hours at night; the health bypass was switched off on this account.
@@ -353,6 +467,8 @@ function tightMonth(rand, premises) {
       return id === 'bl-dana-2610' || id === 'bl-dana-2611';
     }});
   areaHistory(T, s, 'pr-hollow-30', CHI, {'out-hollow-2510': ['2025-10-14', '18:41', ''], 'out-hollow-2607': ['2026-07-21', '15:26', 'Power out, freezer full.']});
+  neighbourOutages(T, s, CHI, bind.objects.homegrid, '2026-12-09T09:00:00-06:00');
+  neighbourBoils(T, s, bind.objects.homegrid, '2026-12-09T09:00:00-06:00');
   T.run('2026-12-09T09:00:00-06:00');
   const out = mail(s.data);
   out.preferences.quiet_hours = {start: '22:00', end: '06:30'};
@@ -392,6 +508,25 @@ function outputs() {
   }
   packs.expected_counts.records = packs.sources.reduce((n, x) => n + x.generation.parameters.expected_records, 0);
   files['examples/packs/dataset.json'] = packs;
+  // Real-data evidence: one label per record of every seed (the rate revisions, real; outages and advisories as placed).
+  const rates = require('../data/real/rates.json').rates;
+  const labels = {};
+  for (const r of rates) labels[r.rate_id] = {label: 'real', source_id: r.source_id, collected_at: r.collected_at, page_sha256: r.page_sha256};
+  const PRIVATE = {premises: 'invented addresses in the fictional towns', services: 'the account\'s own services', orders: 'the account\'s own orders',
+    appointments: 'the account\'s own installation windows', equipment: 'equipment lent to the account', reports: 'the customer\'s own outage reports',
+    bills: 'the account\'s own usage and bills; every charge is priced at the published rates (record kind rates)', payments: 'the account\'s own payments',
+    arrangements: 'the account\'s own payment plans', notifications: 'notices Homegrid made for this account by replaying its records through its own handlers'};
+  const seeds = Object.entries(files).filter(([f]) => /(^fixtures\/minimal|\/seed)\.json$/.test(f)).map(([, v]) => v);
+  for (const seed of seeds) {
+    for (const [list, reason] of Object.entries(PRIVATE)) {
+      const key = list === 'premises' ? 'premise_id' : list === 'equipment' ? 'equipment_id' : list.replace(/ies$/, 'y').replace(/s$/, '') + '_id';
+      for (const x of seed[list]) if (!labels[x[key]]) labels[x[key]] = {label: 'synthetic', reason};
+    }
+    for (const o of seed.outages) labels[o.outage_id] = LABELS[o.outage_id] || {label: 'synthetic', reason: 'An internet outage: the provider shows outage status only to signed-in customers, so no public record exists; written by the generator.'};
+    for (const a of seed.advisories) labels[a.advisory_id] = ADVISORY_LABELS[a.advisory_id] || {label: 'synthetic', reason: a.versions[0].kind === 'planned_shutoff'
+      ? 'A planned water shutoff: notified only to the premises affected, with no public archive; written by the generator.' : 'Written by the generator for the scenario.'};
+  }
+  files['evidence/data/labels.json'] = Object.fromEntries(Object.keys(labels).sort().map(k => [k, labels[k]]));
   return files;
 }
 

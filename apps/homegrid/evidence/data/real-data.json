@@ -1,0 +1,249 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "homegrid",
+  "timezone": "America/Chicago",
+  "product": "pge.com residential account and Outage Center (rates from the utility's tariff sheets and a water district's schedule)",
+  "seed_files": [
+    "fixtures/minimal.json",
+    "examples/packs/move-remote-worker/seed.json",
+    "examples/packs/boil-water-infant/seed.json",
+    "examples/packs/tight-month/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "clocks": {
+    "fixtures/minimal.json": "2026-12-08T10:00:00-05:00",
+    "examples/packs/move-remote-worker/seed.json": "2026-11-02T09:00:00-06:00",
+    "examples/packs/boil-water-infant/seed.json": "2026-10-06T18:00:00-05:00",
+    "examples/packs/tight-month/seed.json": "2026-12-09T09:00:00-06:00"
+  },
+  "kinds": [
+    {
+      "kind": "rates",
+      "path": "rates",
+      "id_field": "rate_id",
+      "date_field": "effective_from",
+      "public": true,
+      "identifying_fields": [
+        "utility"
+      ],
+      "text_policy": "facts-only"
+    },
+    {
+      "kind": "outages",
+      "path": "outages",
+      "id_field": "outage_id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [
+        "outage_number",
+        "service_point",
+        "circuit",
+        "county"
+      ],
+      "text_fields": [
+        "cause"
+      ],
+      "text_policy": "facts-only"
+    },
+    {
+      "kind": "advisories",
+      "path": "advisories",
+      "id_field": "advisory_id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [
+        "water_system",
+        "county"
+      ],
+      "text_fields": [
+        "versions"
+      ],
+      "text_policy": "rewritten"
+    },
+    {
+      "kind": "bills",
+      "path": "bills",
+      "id_field": "bill_id",
+      "date_field": "closed_at",
+      "public": false,
+      "reason": "the account's own usage and bills; every charge is priced at the published rates (kind rates)"
+    },
+    {
+      "kind": "payments",
+      "path": "payments",
+      "id_field": "payment_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's own payments"
+    },
+    {
+      "kind": "services",
+      "path": "services",
+      "id_field": "service_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the account's own services"
+    },
+    {
+      "kind": "orders",
+      "path": "orders",
+      "id_field": "order_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's own orders"
+    },
+    {
+      "kind": "appointments",
+      "path": "appointments",
+      "id_field": "appointment_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the account's own installation windows"
+    },
+    {
+      "kind": "reports",
+      "path": "reports",
+      "id_field": "report_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the customer's own outage reports"
+    },
+    {
+      "kind": "arrangements",
+      "path": "arrangements",
+      "id_field": "arrangement_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's own payment plans"
+    },
+    {
+      "kind": "equipment",
+      "path": "equipment",
+      "id_field": "equipment_id",
+      "date_field": null,
+      "public": false,
+      "reason": "equipment lent to the account"
+    },
+    {
+      "kind": "premises",
+      "path": "premises",
+      "id_field": "premise_id",
+      "date_field": null,
+      "public": false,
+      "reason": "addresses in the fictional towns (anonymisation: no real address is used)"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "notification_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "notices Homegrid made for this account by replaying its records through its own handlers"
+    }
+  ],
+  "selection": "rates: every revision in effect from 2025-01-01 to the collection date (all collected). outages: per area and month, up to two shutoff circuits and two county episodes dated that month (the county episodes spread evenly through the month), or two outages from the outage map feed moved into months no source covers; the account's own electricity outages take the record of that month nearest the story's day, or a moved feed record. Chosen by a hash of the slot (scripts/generate-fixtures.cjs), not by hand. advisories: every paired issue and rescission release, each once per seed on a neighbouring street on its own date; the account's own boil water advisories take the nearest release pair.",
+  "product_domains": [
+    "pge.com",
+    "ebmud.com",
+    "kdhe.ks.gov",
+    "esriemcs.com"
+  ],
+  "local_collection": [
+    {
+      "kind": "outages",
+      "records": 1937,
+      "pages": 21,
+      "raw_files": 21,
+      "raw_bytes": 1406661745,
+      "raw_list_sha256": "e19b95318cffa2269f449df2487de7f400fed9a960a2fc8ce5ddb037787f3b5a",
+      "by_source": {
+        "psps-tables": 401,
+        "eaglei-2025": 1412,
+        "outage-map-feed": 124
+      },
+      "by_month": {
+        "2025-01": 106,
+        "2025-02": 97,
+        "2025-03": 109,
+        "2025-04": 72,
+        "2025-05": 119,
+        "2025-06": 233,
+        "2025-07": 122,
+        "2025-08": 130,
+        "2025-09": 135,
+        "2025-10": 130,
+        "2025-11": 106,
+        "2025-12": 139,
+        "2026-05": 31,
+        "2026-06": 22,
+        "2026-07": 16,
+        "2026-09": 33,
+        "2026-10": 213,
+        "2026-12": 124
+      },
+      "dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "kind": "advisories",
+      "records": 97,
+      "pages": 7,
+      "raw_files": 7,
+      "raw_bytes": 124539,
+      "raw_list_sha256": "23174f2d6c9369926b9d8bb2da91c3a2681752fd1e6e7a18abbfd74e3bebdf85",
+      "by_source": {
+        "boil-water-releases": 97
+      },
+      "by_month": {
+        "2025-02": 15,
+        "2025-08": 15,
+        "2025-10": 19,
+        "2026-04": 22,
+        "2026-11": 8,
+        "2026-12": 18
+      },
+      "dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "kind": "rates",
+      "records": 393,
+      "pages": 9,
+      "raw_files": 9,
+      "raw_bytes": 3407213,
+      "raw_list_sha256": "1e26b1339d96c5027d2d6be88133f65d635aec59bc91692a3d427606e80949d0",
+      "by_source": {
+        "electric-tariff-sheets": 294,
+        "water-rate-schedules": 99
+      },
+      "by_month": {
+        "2024-07": 42,
+        "2025-01": 102,
+        "2025-03": 45,
+        "2025-07": 28,
+        "2025-09": 45,
+        "2026-01": 45,
+        "2026-03": 57,
+        "2026-07": 29
+      },
+      "dates": [
+        "2026-12-17"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-17",
+    "terms": 679,
+    "hits": 0,
+    "covers": [
+      "circuit",
+      "county",
+      "outage_number",
+      "service_point",
+      "utility",
+      "water_system"
+    ]
+  }
+}

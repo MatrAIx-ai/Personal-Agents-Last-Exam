@@ -129,8 +129,8 @@ export function usageSeries(premiseId, service) {
   for (const b of data.bills.filter(x => x.premise_id === premiseId)) {
     const u = b.usage[`sv-${premiseId}-${service}`];
     if (!u) continue;
-    const m = b.period.from.slice(0, 7), line = b.lines.find(l => l.kind === service);
-    out[m] = {usage: u[UNIT[service].toLowerCase()], cost: line ? line.amount_cents : 0, days: Math.round((Date.parse(b.period.to) - Date.parse(b.period.from)) / 864e5) + 1, bill: b.bill_id};
+    const m = b.period.from.slice(0, 7), cost = b.lines.filter(l => l.kind === service).reduce((t, l) => t + l.amount_cents, 0);
+    out[m] = {usage: u[UNIT[service].toLowerCase()], cost, days: Math.round((Date.parse(b.period.to) - Date.parse(b.period.from)) / 864e5) + 1, bill: b.bill_id};
   }
   return out;
 }

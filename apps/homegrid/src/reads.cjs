@@ -1,7 +1,7 @@
 'use strict';
 // Agent reads. They run on a copy already materialized at ctx.virtual_now and never change App data.
-const {fail, copy, premise: getPremise, render} = require('./common.cjs');
-const {PLANS, TARIFFS} = require('./catalog.cjs');
+const {fail, copy, premise: getPremise, render, localDate, zoneOf} = require('./common.cjs');
+const {PLANS, tariffFor} = require('./catalog.cjs');
 const {allocate, billStatus, arrangementStatus} = require('./billing.cjs');
 const {preview} = require('./orders.cjs');
 const field = require('./field.cjs');
@@ -19,11 +19,12 @@ const covers = (data, v, premiseId) => v.premise_ids.includes(premiseId) || v.ar
 const outageStatus = o => o.versions[o.versions.length - 1].status === 'restored' ? 'restored' : 'ongoing';
 const masked = m => ({payment_method_id: m.payment_method_id, label: m.label, last4: m.last4});
 
-function plans(data, premiseId, type) {
-  const p = getPremise(data, premiseId);
+// Electricity and water list the rates in effect today at the premise.
+function plans(data, premiseId, type, now) {
+  const p = getPremise(data, premiseId), t = tariffFor(type, localDate(now, zoneOf(data, premiseId)), p.area_id, data.rates);
   if (type === 'internet' && p.internet_tech === 'none') fail('not_serviceable', 'No internet service is available at this premise.');
   return PLANS.filter(x => x.service_type === type && (type !== 'internet' || x.tech === p.internet_tech)).map(x => ({...x,
-    ...(TARIFFS[type] ? {tariff: TARIFFS[type]} : {})}));
+    ...(t ? {tariff: t} : {})}));
 }
 function billView(data, b, now) {
   return {...copy(b), status: billStatus(data, b, now), paid_cents: allocate(data)[b.bill_id], pending_cents: allocate(data, {pending: true})[b.bill_id]};
@@ -44,7 +45,7 @@ function read(ctx, data, name, args) {
       if (args.premise_id) getPremise(data, args.premise_id);
       return out({services: copy(data.services.filter(s => !args.premise_id || s.premise_id === args.premise_id))});
     }
-    case 'homegrid.plans.list': return out({plans: plans(data, args.premise_id, args.service_type)});
+    case 'homegrid.plans.list': return out({plans: plans(data, args.premise_id, args.service_type, now)});
     // Each order carries its installation appointments, so booked windows are readable.
     case 'homegrid.orders.list': return out({orders: data.orders.filter(o => (!args.premise_id || o.premise_id === args.premise_id) && (!args.status || o.status === args.status))
       .map(o => ({...copy(o), appointments: copy(data.appointments.filter(a => a.order_id === o.order_id))}))});
