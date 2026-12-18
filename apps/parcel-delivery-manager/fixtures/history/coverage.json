@@ -1,0 +1,1539 @@
+{
+  "schema": "parcel-delivery-manager.data-coverage.v1",
+  "scope": "Evaluation dataset fixtures/history/ledger.json, as loaded by env.load_seed. Smoke fixtures are reported separately and are not part of the coverage claim.",
+  "time_zone": "America/Toronto",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31",
+    "inclusive": true
+  },
+  "counting_rule": "Every timestamp is converted to a calendar date in the time zone above. A date counts once however many records fall on it. Only occurrences are counted; planned days, deadlines and directory metadata are excluded and listed.",
+  "provenance": {
+    "real_records": 0,
+    "synthetic_records": 929,
+    "mixed_records": 0,
+    "statement": "Entirely synthetic. No record was observed, collected or copied from a real carrier, person or parcel. People, senders, addresses, tracking numbers and events are fictional. Records dated after the generation date are synthetic like the rest and are not forecasts or observed facts.",
+    "generator": {
+      "script": "scripts/build-history.cjs",
+      "method": "deterministic replay of App operations and events planned from a fixed pseudo-random seed",
+      "seed": 20250101
+    },
+    "generated_on": "Deterministic; the output does not depend on the date it is generated."
+  },
+  "files": [
+    {
+      "file": "fixtures/history/ledger.json",
+      "sha256": "5692c83a726044a9968a3767a646a2c526a8003d832f3a5ae104eedb21451c1c",
+      "bytes": 570020,
+      "role": "evaluation dataset",
+      "virtual_now": "2027-01-01T05:00:00Z"
+    },
+    {
+      "file": "fixtures/binding.json",
+      "sha256": "10193ac464d11678ec1d51d9cc4da8056814419f0e8c1facc390b108f3559abc",
+      "role": "people and accounts the ledger is loaded with"
+    }
+  ],
+  "loading": "ledger.json is the `data` argument of env.load_seed without transformation; account_id and owner_person_id select the acting person. scripts/load-seed.cjs history loads it; --as-of loads the ledger as it stood at an earlier instant.",
+  "coverage": {
+    "records": 929,
+    "occurrences": 2084,
+    "distinct_dates": 491,
+    "window_days": 730,
+    "earliest": "2025-01-05",
+    "latest": "2026-12-31",
+    "months_with_activity": 24,
+    "months_without_activity": [],
+    "out_of_window": [],
+    "invalid_dates": [],
+    "sources": [
+      {
+        "id": "shipments",
+        "date_field": "shipments[].timeline[].at",
+        "what": "Parcel events: label, transit, delivery attempts, readiness, handoff, return",
+        "records": 231,
+        "occurrences": 1159,
+        "distinct_dates": 491,
+        "earliest": "2025-01-05",
+        "latest": "2026-12-31"
+      },
+      {
+        "id": "changes",
+        "date_field": "changes[].history[].at",
+        "what": "Delivery change requests and their decisions",
+        "records": 98,
+        "occurrences": 195,
+        "distinct_dates": 96,
+        "earliest": "2025-01-11",
+        "latest": "2026-12-31"
+      },
+      {
+        "id": "grants",
+        "date_field": "grants[].history[].at",
+        "what": "Collector authorizations: created, replaced, revoked, used",
+        "records": 26,
+        "occurrences": 51,
+        "distinct_dates": 42,
+        "earliest": "2025-01-13",
+        "latest": "2026-12-30"
+      },
+      {
+        "id": "passes",
+        "date_field": "passes[].issued_at, passes[].ended_at",
+        "what": "Collection passes: issued and ended",
+        "records": 107,
+        "occurrences": 212,
+        "distinct_dates": 112,
+        "earliest": "2025-01-13",
+        "latest": "2026-12-31"
+      },
+      {
+        "id": "notices",
+        "date_field": "notices[].at",
+        "what": "In-app notices sent to the recipient or a collector",
+        "records": 467,
+        "occurrences": 467,
+        "distinct_dates": 285,
+        "earliest": "2025-01-08",
+        "latest": "2026-12-31"
+      }
+    ],
+    "by_month": [
+      {
+        "month": "2025-01",
+        "parcels_shipped": 8,
+        "by_recipient": {
+          "person-chloe": 1,
+          "person-idris": 3,
+          "person-maya": 4
+        },
+        "occurrences": 64,
+        "distinct_dates": 15,
+        "by_source": {
+          "shipments": {
+            "occurrences": 36,
+            "distinct_dates": 15
+          },
+          "changes": {
+            "occurrences": 4,
+            "distinct_dates": 2
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 2
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "notices": {
+            "occurrences": 14,
+            "distinct_dates": 9
+          }
+        }
+      },
+      {
+        "month": "2025-02",
+        "parcels_shipped": 9,
+        "by_recipient": {
+          "person-chloe": 4,
+          "person-idris": 1,
+          "person-maya": 4
+        },
+        "occurrences": 79,
+        "distinct_dates": 20,
+        "by_source": {
+          "shipments": {
+            "occurrences": 48,
+            "distinct_dates": 20
+          },
+          "changes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "grants": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "passes": {
+            "occurrences": 4,
+            "distinct_dates": 4
+          },
+          "notices": {
+            "occurrences": 19,
+            "distinct_dates": 12
+          }
+        }
+      },
+      {
+        "month": "2025-03",
+        "parcels_shipped": 7,
+        "by_recipient": {
+          "person-chloe": 2,
+          "person-idris": 2,
+          "person-maya": 3
+        },
+        "occurrences": 90,
+        "distinct_dates": 18,
+        "by_source": {
+          "shipments": {
+            "occurrences": 49,
+            "distinct_dates": 18
+          },
+          "changes": {
+            "occurrences": 10,
+            "distinct_dates": 4
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 2
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "notices": {
+            "occurrences": 21,
+            "distinct_dates": 13
+          }
+        }
+      },
+      {
+        "month": "2025-04",
+        "parcels_shipped": 11,
+        "by_recipient": {
+          "person-chloe": 4,
+          "person-idris": 3,
+          "person-maya": 4
+        },
+        "occurrences": 94,
+        "distinct_dates": 26,
+        "by_source": {
+          "shipments": {
+            "occurrences": 54,
+            "distinct_dates": 26
+          },
+          "changes": {
+            "occurrences": 8,
+            "distinct_dates": 3
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 2
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "notices": {
+            "occurrences": 22,
+            "distinct_dates": 12
+          }
+        }
+      },
+      {
+        "month": "2025-05",
+        "parcels_shipped": 9,
+        "by_recipient": {
+          "person-chloe": 3,
+          "person-idris": 2,
+          "person-maya": 4
+        },
+        "occurrences": 76,
+        "distinct_dates": 22,
+        "by_source": {
+          "shipments": {
+            "occurrences": 48,
+            "distinct_dates": 22
+          },
+          "changes": {
+            "occurrences": 10,
+            "distinct_dates": 4
+          },
+          "grants": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "passes": {
+            "occurrences": 2,
+            "distinct_dates": 2
+          },
+          "notices": {
+            "occurrences": 16,
+            "distinct_dates": 11
+          }
+        }
+      },
+      {
+        "month": "2025-06",
+        "parcels_shipped": 9,
+        "by_recipient": {
+          "person-chloe": 3,
+          "person-idris": 2,
+          "person-maya": 4
+        },
+        "occurrences": 79,
+        "distinct_dates": 20,
+        "by_source": {
+          "shipments": {
+            "occurrences": 38,
+            "distinct_dates": 20
+          },
+          "changes": {
+            "occurrences": 4,
+            "distinct_dates": 2
+          },
+          "grants": {
+            "occurrences": 6,
+            "distinct_dates": 6
+          },
+          "passes": {
+            "occurrences": 14,
+            "distinct_dates": 7
+          },
+          "notices": {
+            "occurrences": 17,
+            "distinct_dates": 13
+          }
+        }
+      },
+      {
+        "month": "2025-07",
+        "parcels_shipped": 6,
+        "by_recipient": {
+          "person-chloe": 1,
+          "person-idris": 2,
+          "person-maya": 3
+        },
+        "occurrences": 78,
+        "distinct_dates": 21,
+        "by_source": {
+          "shipments": {
+            "occurrences": 39,
+            "distinct_dates": 21
+          },
+          "changes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "grants": {
+            "occurrences": 4,
+            "distinct_dates": 4
+          },
+          "passes": {
+            "occurrences": 10,
+            "distinct_dates": 5
+          },
+          "notices": {
+            "occurrences": 17,
+            "distinct_dates": 12
+          }
+        }
+      },
+      {
+        "month": "2025-08",
+        "parcels_shipped": 8,
+        "by_recipient": {
+          "person-chloe": 3,
+          "person-idris": 2,
+          "person-maya": 3
+        },
+        "occurrences": 86,
+        "distinct_dates": 17,
+        "by_source": {
+          "shipments": {
+            "occurrences": 43,
+            "distinct_dates": 17
+          },
+          "changes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "grants": {
+            "occurrences": 4,
+            "distinct_dates": 3
+          },
+          "passes": {
+            "occurrences": 12,
+            "distinct_dates": 5
+          },
+          "notices": {
+            "occurrences": 19,
+            "distinct_dates": 10
+          }
+        }
+      },
+      {
+        "month": "2025-09",
+        "parcels_shipped": 8,
+        "by_recipient": {
+          "person-chloe": 2,
+          "person-idris": 2,
+          "person-maya": 4
+        },
+        "occurrences": 36,
+        "distinct_dates": 14,
+        "by_source": {
+          "shipments": {
+            "occurrences": 27,
+            "distinct_dates": 14
+          },
+          "changes": {
+            "occurrences": 2,
+            "distinct_dates": 1
+          },
+          "grants": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "passes": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "notices": {
+            "occurrences": 7,
+            "distinct_dates": 4
+          }
+        }
+      },
+      {
+        "month": "2025-10",
+        "parcels_shipped": 12,
+        "by_recipient": {
+          "person-chloe": 5,
+          "person-idris": 3,
+          "person-maya": 4
+        },
+        "occurrences": 102,
+        "distinct_dates": 23,
+        "by_source": {
+          "shipments": {
+            "occurrences": 61,
+            "distinct_dates": 23
+          },
+          "changes": {
+            "occurrences": 6,
+            "distinct_dates": 3
+          },
+          "grants": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "passes": {
+            "occurrences": 10,
+            "distinct_dates": 7
+          },
+          "notices": {
+            "occurrences": 25,
+            "distinct_dates": 14
+          }
+        }
+      },
+      {
+        "month": "2025-11",
+        "parcels_shipped": 13,
+        "by_recipient": {
+          "person-chloe": 4,
+          "person-idris": 3,
+          "person-maya": 6
+        },
+        "occurrences": 108,
+        "distinct_dates": 23,
+        "by_source": {
+          "shipments": {
+            "occurrences": 65,
+            "distinct_dates": 23
+          },
+          "changes": {
+            "occurrences": 10,
+            "distinct_dates": 5
+          },
+          "grants": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 5
+          },
+          "notices": {
+            "occurrences": 25,
+            "distinct_dates": 12
+          }
+        }
+      },
+      {
+        "month": "2025-12",
+        "parcels_shipped": 14,
+        "by_recipient": {
+          "person-chloe": 4,
+          "person-idris": 4,
+          "person-maya": 6
+        },
+        "occurrences": 113,
+        "distinct_dates": 25,
+        "by_source": {
+          "shipments": {
+            "occurrences": 61,
+            "distinct_dates": 25
+          },
+          "changes": {
+            "occurrences": 12,
+            "distinct_dates": 6
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 1
+          },
+          "passes": {
+            "occurrences": 12,
+            "distinct_dates": 6
+          },
+          "notices": {
+            "occurrences": 26,
+            "distinct_dates": 15
+          }
+        }
+      },
+      {
+        "month": "2026-01",
+        "parcels_shipped": 7,
+        "by_recipient": {
+          "person-chloe": 1,
+          "person-idris": 3,
+          "person-maya": 3
+        },
+        "occurrences": 96,
+        "distinct_dates": 20,
+        "by_source": {
+          "shipments": {
+            "occurrences": 47,
+            "distinct_dates": 20
+          },
+          "changes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "grants": {
+            "occurrences": 4,
+            "distinct_dates": 3
+          },
+          "passes": {
+            "occurrences": 14,
+            "distinct_dates": 6
+          },
+          "notices": {
+            "occurrences": 23,
+            "distinct_dates": 13
+          }
+        }
+      },
+      {
+        "month": "2026-02",
+        "parcels_shipped": 9,
+        "by_recipient": {
+          "person-chloe": 4,
+          "person-idris": 2,
+          "person-maya": 3
+        },
+        "occurrences": 72,
+        "distinct_dates": 20,
+        "by_source": {
+          "shipments": {
+            "occurrences": 39,
+            "distinct_dates": 20
+          },
+          "changes": {
+            "occurrences": 4,
+            "distinct_dates": 3
+          },
+          "grants": {
+            "occurrences": 4,
+            "distinct_dates": 3
+          },
+          "passes": {
+            "occurrences": 10,
+            "distinct_dates": 5
+          },
+          "notices": {
+            "occurrences": 15,
+            "distinct_dates": 11
+          }
+        }
+      },
+      {
+        "month": "2026-03",
+        "parcels_shipped": 9,
+        "by_recipient": {
+          "person-chloe": 3,
+          "person-idris": 2,
+          "person-maya": 4
+        },
+        "occurrences": 71,
+        "distinct_dates": 20,
+        "by_source": {
+          "shipments": {
+            "occurrences": 42,
+            "distinct_dates": 20
+          },
+          "changes": {
+            "occurrences": 6,
+            "distinct_dates": 3
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 1
+          },
+          "passes": {
+            "occurrences": 6,
+            "distinct_dates": 3
+          },
+          "notices": {
+            "occurrences": 15,
+            "distinct_dates": 11
+          }
+        }
+      },
+      {
+        "month": "2026-04",
+        "parcels_shipped": 10,
+        "by_recipient": {
+          "person-chloe": 3,
+          "person-idris": 3,
+          "person-maya": 4
+        },
+        "occurrences": 110,
+        "distinct_dates": 19,
+        "by_source": {
+          "shipments": {
+            "occurrences": 55,
+            "distinct_dates": 19
+          },
+          "changes": {
+            "occurrences": 12,
+            "distinct_dates": 7
+          },
+          "grants": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "passes": {
+            "occurrences": 16,
+            "distinct_dates": 10
+          },
+          "notices": {
+            "occurrences": 27,
+            "distinct_dates": 16
+          }
+        }
+      },
+      {
+        "month": "2026-05",
+        "parcels_shipped": 10,
+        "by_recipient": {
+          "person-chloe": 4,
+          "person-idris": 2,
+          "person-maya": 4
+        },
+        "occurrences": 92,
+        "distinct_dates": 22,
+        "by_source": {
+          "shipments": {
+            "occurrences": 50,
+            "distinct_dates": 22
+          },
+          "changes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "grants": {
+            "occurrences": 4,
+            "distinct_dates": 3
+          },
+          "passes": {
+            "occurrences": 10,
+            "distinct_dates": 6
+          },
+          "notices": {
+            "occurrences": 20,
+            "distinct_dates": 13
+          }
+        }
+      },
+      {
+        "month": "2026-06",
+        "parcels_shipped": 8,
+        "by_recipient": {
+          "person-chloe": 2,
+          "person-idris": 2,
+          "person-maya": 4
+        },
+        "occurrences": 83,
+        "distinct_dates": 21,
+        "by_source": {
+          "shipments": {
+            "occurrences": 44,
+            "distinct_dates": 21
+          },
+          "changes": {
+            "occurrences": 12,
+            "distinct_dates": 5
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 2
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "notices": {
+            "occurrences": 17,
+            "distinct_dates": 9
+          }
+        }
+      },
+      {
+        "month": "2026-07",
+        "parcels_shipped": 7,
+        "by_recipient": {
+          "person-chloe": 1,
+          "person-idris": 3,
+          "person-maya": 3
+        },
+        "occurrences": 77,
+        "distinct_dates": 18,
+        "by_source": {
+          "shipments": {
+            "occurrences": 38,
+            "distinct_dates": 18
+          },
+          "changes": {
+            "occurrences": 6,
+            "distinct_dates": 3
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 2
+          },
+          "passes": {
+            "occurrences": 12,
+            "distinct_dates": 7
+          },
+          "notices": {
+            "occurrences": 19,
+            "distinct_dates": 14
+          }
+        }
+      },
+      {
+        "month": "2026-08",
+        "parcels_shipped": 9,
+        "by_recipient": {
+          "person-chloe": 4,
+          "person-idris": 1,
+          "person-maya": 4
+        },
+        "occurrences": 97,
+        "distinct_dates": 20,
+        "by_source": {
+          "shipments": {
+            "occurrences": 51,
+            "distinct_dates": 20
+          },
+          "changes": {
+            "occurrences": 10,
+            "distinct_dates": 6
+          },
+          "grants": {
+            "occurrences": 4,
+            "distinct_dates": 2
+          },
+          "passes": {
+            "occurrences": 10,
+            "distinct_dates": 5
+          },
+          "notices": {
+            "occurrences": 22,
+            "distinct_dates": 14
+          }
+        }
+      },
+      {
+        "month": "2026-09",
+        "parcels_shipped": 8,
+        "by_recipient": {
+          "person-chloe": 2,
+          "person-idris": 2,
+          "person-maya": 4
+        },
+        "occurrences": 52,
+        "distinct_dates": 14,
+        "by_source": {
+          "shipments": {
+            "occurrences": 29,
+            "distinct_dates": 14
+          },
+          "changes": {
+            "occurrences": 6,
+            "distinct_dates": 3
+          },
+          "grants": {
+            "occurrences": 0,
+            "distinct_dates": 0
+          },
+          "passes": {
+            "occurrences": 6,
+            "distinct_dates": 3
+          },
+          "notices": {
+            "occurrences": 11,
+            "distinct_dates": 6
+          }
+        }
+      },
+      {
+        "month": "2026-10",
+        "parcels_shipped": 10,
+        "by_recipient": {
+          "person-chloe": 3,
+          "person-idris": 3,
+          "person-maya": 4
+        },
+        "occurrences": 87,
+        "distinct_dates": 22,
+        "by_source": {
+          "shipments": {
+            "occurrences": 53,
+            "distinct_dates": 22
+          },
+          "changes": {
+            "occurrences": 4,
+            "distinct_dates": 2
+          },
+          "grants": {
+            "occurrences": 2,
+            "distinct_dates": 2
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 3
+          },
+          "notices": {
+            "occurrences": 20,
+            "distinct_dates": 11
+          }
+        }
+      },
+      {
+        "month": "2026-11",
+        "parcels_shipped": 13,
+        "by_recipient": {
+          "person-chloe": 5,
+          "person-idris": 3,
+          "person-maya": 5
+        },
+        "occurrences": 110,
+        "distinct_dates": 25,
+        "by_source": {
+          "shipments": {
+            "occurrences": 65,
+            "distinct_dates": 25
+          },
+          "changes": {
+            "occurrences": 10,
+            "distinct_dates": 5
+          },
+          "grants": {
+            "occurrences": 4,
+            "distinct_dates": 3
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 3
+          },
+          "notices": {
+            "occurrences": 23,
+            "distinct_dates": 13
+          }
+        }
+      },
+      {
+        "month": "2026-12",
+        "parcels_shipped": 17,
+        "by_recipient": {
+          "person-chloe": 7,
+          "person-idris": 4,
+          "person-maya": 6
+        },
+        "occurrences": 132,
+        "distinct_dates": 26,
+        "by_source": {
+          "shipments": {
+            "occurrences": 77,
+            "distinct_dates": 26
+          },
+          "changes": {
+            "occurrences": 19,
+            "distinct_dates": 9
+          },
+          "grants": {
+            "occurrences": 1,
+            "distinct_dates": 1
+          },
+          "passes": {
+            "occurrences": 8,
+            "distinct_dates": 4
+          },
+          "notices": {
+            "occurrences": 27,
+            "distinct_dates": 17
+          }
+        }
+      }
+    ],
+    "gaps": {
+      "count": 117,
+      "longest_days": 9,
+      "five_days_or_more": [
+        {
+          "from": "2025-01-22",
+          "to": "2025-01-29",
+          "days": 8
+        },
+        {
+          "from": "2025-03-27",
+          "to": "2025-04-01",
+          "days": 6
+        },
+        {
+          "from": "2025-08-24",
+          "to": "2025-09-01",
+          "days": 9
+        },
+        {
+          "from": "2025-09-20",
+          "to": "2025-09-28",
+          "days": 9
+        },
+        {
+          "from": "2026-04-25",
+          "to": "2026-05-03",
+          "days": 9
+        },
+        {
+          "from": "2026-07-18",
+          "to": "2026-07-26",
+          "days": 9
+        },
+        {
+          "from": "2026-08-28",
+          "to": "2026-09-01",
+          "days": 5
+        },
+        {
+          "from": "2026-09-18",
+          "to": "2026-09-26",
+          "days": 9
+        },
+        {
+          "from": "2026-10-23",
+          "to": "2026-10-27",
+          "days": 5
+        }
+      ]
+    },
+    "excluded": [
+      {
+        "field": "shipments[].plan.delivery_date, plan.hold_until, estimated_delivery",
+        "reason": "Planned or estimated days, not occurrences; some lie after the window for parcels still open at its end.",
+        "values": 295,
+        "after_window": 11
+      },
+      {
+        "field": "shipments[].pickup.deadline, attempt.action_deadline; grants[].expires_at; passes[].expires_at",
+        "reason": "Deadlines and expiry times: limits on the future, not occurrences.",
+        "values": 135,
+        "after_window": 7
+      },
+      {
+        "field": "pickup_points[].updated_at",
+        "reason": "Directory metadata. A point's closures and reopenings reach people as notices, which are counted.",
+        "values": 6,
+        "after_window": 0
+      },
+      {
+        "field": "created_at, updated_at, completed_at, decided_at, ready_at and similar fields",
+        "reason": "Copies of a timeline or history entry that is already counted.",
+        "values": 0,
+        "after_window": 0
+      }
+    ]
+  },
+  "shape": {
+    "parcels": 231,
+    "deliberate_density": {
+      "with_a_change_request": 96,
+      "with_a_redirect_request": 58,
+      "waited_at_a_pickup_point": 80,
+      "with_a_failed_attempt": 25,
+      "with_a_collector_authorization": 25,
+      "returned_to_sender": 8,
+      "note": "These shares are far above a real carrier's, on purpose: the workflows this App exists for are changes, pickups, authorizations and recoveries, and a ledger with a realistic one-in-twenty share of them would leave most months with nothing to work on. Volume per person, the time between steps, the seasons and what people order are meant to be ordinary. A Task that needs real-world base rates must not take them from here."
+    },
+    "open_at_once": {
+      "most": 9,
+      "mean": 1.77,
+      "note": "Three people receive a household's number of parcels, so few are in motion at any moment. A Task that needs a parcel in a particular state starts at one of the entry points below, or loads the ledger and injects carrier events."
+    },
+    "timestamps": {
+      "distinct_instants": 1163,
+      "on_a_full_minute": 17,
+      "on_a_five_minute_mark": 3,
+      "note": "Carrier scans, requests and decisions are recorded to the second. Deadlines are whole hours after the event that starts them, so they carry its seconds. The only round times are those a person chose: the end of an authorization is picked from full hours."
+    },
+    "label_created_hours": {
+      "earliest": 0,
+      "latest": 23,
+      "between_09_and_17": 156
+    },
+    "tracking_numbers": {
+      "distinct": 231,
+      "distinct_gaps_between_neighbours": 230,
+      "note": "Nine digits derived from the parcel and a check digit; not issued in sequence."
+    },
+    "carrier_refusals": {
+      "count": 7,
+      "distinct_reasons": 6
+    }
+  },
+  "entry_points": {
+    "note": "Instants at which to start a Task, one per quarter: the full hour of the day, in the counting time zone, with the most parcels open in the most different states. Each is read from the stored timelines; scripts/load-seed.cjs history --as-of <instant> loads the ledger as it stood then, with nothing from later.",
+    "instants": [
+      {
+        "quarter": "2025 Q1",
+        "as_of": "2025-02-15T15:00:00Z",
+        "local": "Sat 15 Feb 2025, 10:00 Toronto time",
+        "open": 4,
+        "in_transit": 1,
+        "out_for_delivery": 1,
+        "at_pickup": 0,
+        "attempt_failed": 1,
+        "returning": 1,
+        "pending_requests": 1,
+        "current_authorizations": 0,
+        "recipients": [
+          "chloe",
+          "maya"
+        ],
+        "parcels": [
+          "S1011",
+          "S1012",
+          "S1013",
+          "S1014"
+        ]
+      },
+      {
+        "quarter": "2025 Q2",
+        "as_of": "2025-04-22T19:00:00Z",
+        "local": "Tue 22 Apr 2025, 15:00 Toronto time",
+        "open": 4,
+        "in_transit": 1,
+        "out_for_delivery": 1,
+        "at_pickup": 1,
+        "attempt_failed": 1,
+        "returning": 0,
+        "pending_requests": 0,
+        "current_authorizations": 1,
+        "recipients": [
+          "chloe",
+          "idris",
+          "maya"
+        ],
+        "parcels": [
+          "S1029",
+          "S1032",
+          "S1033",
+          "S1034"
+        ]
+      },
+      {
+        "quarter": "2025 Q3",
+        "as_of": "2025-08-16T15:00:00Z",
+        "local": "Sat 16 Aug 2025, 11:00 Toronto time",
+        "open": 4,
+        "in_transit": 3,
+        "out_for_delivery": 0,
+        "at_pickup": 1,
+        "attempt_failed": 0,
+        "returning": 0,
+        "pending_requests": 0,
+        "current_authorizations": 1,
+        "recipients": [
+          "chloe",
+          "idris",
+          "maya"
+        ],
+        "parcels": [
+          "S1063",
+          "S1064",
+          "S1065",
+          "S1066"
+        ]
+      },
+      {
+        "quarter": "2025 Q4",
+        "as_of": "2025-12-18T00:00:00Z",
+        "local": "Wed 17 Dec 2025, 19:00 Toronto time",
+        "open": 4,
+        "in_transit": 2,
+        "out_for_delivery": 0,
+        "at_pickup": 1,
+        "attempt_failed": 0,
+        "returning": 1,
+        "pending_requests": 1,
+        "current_authorizations": 0,
+        "recipients": [
+          "chloe",
+          "idris",
+          "maya"
+        ],
+        "parcels": [
+          "S1104",
+          "S1107",
+          "S1108",
+          "S1109"
+        ]
+      },
+      {
+        "quarter": "2026 Q1",
+        "as_of": "2026-01-10T18:00:00Z",
+        "local": "Sat 10 Jan 2026, 13:00 Toronto time",
+        "open": 3,
+        "in_transit": 1,
+        "out_for_delivery": 0,
+        "at_pickup": 1,
+        "attempt_failed": 0,
+        "returning": 1,
+        "pending_requests": 0,
+        "current_authorizations": 1,
+        "recipients": [
+          "chloe",
+          "maya"
+        ],
+        "parcels": [
+          "S1113",
+          "S1115",
+          "S1116"
+        ]
+      },
+      {
+        "quarter": "2026 Q2",
+        "as_of": "2026-06-12T12:00:00Z",
+        "local": "Fri 12 Jun 2026, 08:00 Toronto time",
+        "open": 3,
+        "in_transit": 1,
+        "out_for_delivery": 1,
+        "at_pickup": 1,
+        "attempt_failed": 0,
+        "returning": 0,
+        "pending_requests": 0,
+        "current_authorizations": 1,
+        "recipients": [
+          "idris",
+          "maya"
+        ],
+        "parcels": [
+          "S1160",
+          "S1161",
+          "S1162"
+        ]
+      },
+      {
+        "quarter": "2026 Q3",
+        "as_of": "2026-07-08T22:00:00Z",
+        "local": "Wed 8 Jul 2026, 18:00 Toronto time",
+        "open": 4,
+        "in_transit": 2,
+        "out_for_delivery": 0,
+        "at_pickup": 1,
+        "attempt_failed": 0,
+        "returning": 1,
+        "pending_requests": 0,
+        "current_authorizations": 1,
+        "recipients": [
+          "idris",
+          "maya"
+        ],
+        "parcels": [
+          "S1167",
+          "S1168",
+          "S1170",
+          "S1171"
+        ]
+      },
+      {
+        "quarter": "2026 Q4",
+        "as_of": "2027-01-01T00:00:00Z",
+        "local": "Thu 31 Dec 2026, 19:00 Toronto time",
+        "open": 8,
+        "in_transit": 6,
+        "out_for_delivery": 0,
+        "at_pickup": 1,
+        "attempt_failed": 1,
+        "returning": 0,
+        "pending_requests": 2,
+        "current_authorizations": 1,
+        "recipients": [
+          "chloe",
+          "idris",
+          "maya"
+        ],
+        "parcels": [
+          "S1223",
+          "S1224",
+          "S1225",
+          "S1227",
+          "S1228",
+          "S1229",
+          "S1230",
+          "S1231"
+        ]
+      }
+    ]
+  },
+  "representative_records": [
+    {
+      "id": "S1001",
+      "recipient_person_id": "person-maya",
+      "sender_label": "Cedar & Loom",
+      "contents_label": "Cotton throw",
+      "policy_id": "pol-standard",
+      "status": "delivered",
+      "timeline": [
+        {
+          "at": "2025-01-05T15:23:53Z",
+          "local": "Sun 5 Jan 2025, 10:23 Toronto time",
+          "kind": "label_created",
+          "summary": "Shipping label created by the sender."
+        },
+        {
+          "at": "2025-01-06T12:35:37Z",
+          "local": "Mon 6 Jan 2025, 07:35 Toronto time",
+          "kind": "in_transit",
+          "summary": "In transit; estimated delivery Wed 8 Jan 2025."
+        },
+        {
+          "at": "2025-01-08T12:50:12Z",
+          "local": "Wed 8 Jan 2025, 07:50 Toronto time",
+          "kind": "out_for_delivery",
+          "summary": "Out for delivery."
+        },
+        {
+          "at": "2025-01-08T20:03:10Z",
+          "local": "Wed 8 Jan 2025, 15:03 Toronto time",
+          "kind": "delivered",
+          "summary": "Delivered to Home. Left at: building mailroom."
+        }
+      ]
+    },
+    {
+      "id": "S1004",
+      "recipient_person_id": "person-idris",
+      "sender_label": "Quillfeather Stationery",
+      "contents_label": "Desk planner",
+      "policy_id": "pol-compact",
+      "status": "collected",
+      "timeline": [
+        {
+          "at": "2025-01-08T15:25:20Z",
+          "local": "Wed 8 Jan 2025, 10:25 Toronto time",
+          "kind": "label_created",
+          "summary": "Shipping label created by the sender."
+        },
+        {
+          "at": "2025-01-13T14:11:41Z",
+          "local": "Mon 13 Jan 2025, 09:11 Toronto time",
+          "kind": "pickup_ready",
+          "summary": "Ready for pickup at Tide Street step-free lockers until Sat 18 Jan 2025, 09:11 Toronto time."
+        },
+        {
+          "at": "2025-01-13T17:37:55Z",
+          "local": "Mon 13 Jan 2025, 12:37 Toronto time",
+          "kind": "collector_authorized",
+          "summary": "Noor Haddad authorized to collect at Tide Street step-free lockers until Tue 14 Jan 2025, 21:00 Toronto time."
+        },
+        {
+          "at": "2025-01-14T22:41:49Z",
+          "local": "Tue 14 Jan 2025, 17:41 Toronto time",
+          "kind": "collected",
+          "summary": "Collected at Tide Street step-free lockers by Noor Haddad."
+        }
+      ]
+    },
+    {
+      "id": "S1011",
+      "recipient_person_id": "person-maya",
+      "sender_label": "Cedar & Loom",
+      "contents_label": "Cotton throw",
+      "policy_id": "pol-standard",
+      "status": "delivered",
+      "timeline": [
+        {
+          "at": "2025-02-08T16:26:42Z",
+          "local": "Sat 8 Feb 2025, 11:26 Toronto time",
+          "kind": "label_created",
+          "summary": "Shipping label created by the sender."
+        },
+        {
+          "at": "2025-02-09T12:33:51Z",
+          "local": "Sun 9 Feb 2025, 07:33 Toronto time",
+          "kind": "in_transit",
+          "summary": "In transit; estimated delivery Fri 14 Feb 2025."
+        },
+        {
+          "at": "2025-02-14T13:57:43Z",
+          "local": "Fri 14 Feb 2025, 08:57 Toronto time",
+          "kind": "out_for_delivery",
+          "summary": "Out for delivery."
+        },
+        {
+          "at": "2025-02-14T16:51:18Z",
+          "local": "Fri 14 Feb 2025, 11:51 Toronto time",
+          "kind": "delivery_failed",
+          "summary": "Delivery attempt failed: Severe weather suspended deliveries in the area. Choose a new delivery option by Sun 16 Feb 2025, 11:51 Toronto time, or the parcel will be returned."
+        },
+        {
+          "at": "2025-02-15T14:01:09Z",
+          "local": "Sat 15 Feb 2025, 09:01 Toronto time",
+          "kind": "change_requested",
+          "summary": "Change requested: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025. Waiting for the carrier."
+        },
+        {
+          "at": "2025-02-15T17:20:50Z",
+          "local": "Sat 15 Feb 2025, 12:20 Toronto time",
+          "kind": "change_applied",
+          "summary": "Carrier applied the change: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025."
+        },
+        {
+          "at": "2025-02-17T13:24:02Z",
+          "local": "Mon 17 Feb 2025, 08:24 Toronto time",
+          "kind": "out_for_delivery",
+          "summary": "Out for delivery."
+        },
+        {
+          "at": "2025-02-18T00:39:38Z",
+          "local": "Mon 17 Feb 2025, 19:39 Toronto time",
+          "kind": "delivered",
+          "summary": "Delivered to Home. Left at: apartment door."
+        }
+      ]
+    },
+    {
+      "id": "S1070",
+      "recipient_person_id": "person-idris",
+      "sender_label": "Copperpot Kitchen",
+      "contents_label": "Cast-iron pan",
+      "policy_id": "pol-standard",
+      "status": "delivered",
+      "timeline": [
+        {
+          "at": "2025-09-06T17:57:00Z",
+          "local": "Sat 6 Sep 2025, 13:57 Toronto time",
+          "kind": "label_created",
+          "summary": "Shipping label created by the sender."
+        },
+        {
+          "at": "2025-09-07T12:38:28Z",
+          "local": "Sun 7 Sep 2025, 08:38 Toronto time",
+          "kind": "in_transit",
+          "summary": "In transit; estimated delivery Wed 10 Sep 2025."
+        },
+        {
+          "at": "2025-09-09T11:22:33Z",
+          "local": "Tue 9 Sep 2025, 07:22 Toronto time",
+          "kind": "change_requested",
+          "summary": "Change requested: Hold the parcel until Mon 15 Sep 2025, then deliver to Home (9 Wexcombe Terrace, Harlow Bay). Waiting for the carrier."
+        },
+        {
+          "at": "2025-09-09T12:06:21Z",
+          "local": "Tue 9 Sep 2025, 08:06 Toronto time",
+          "kind": "change_applied",
+          "summary": "Carrier applied the change: Hold the parcel until Mon 15 Sep 2025, then deliver to Home (9 Wexcombe Terrace, Harlow Bay)."
+        },
+        {
+          "at": "2025-09-15T04:12:58Z",
+          "local": "Mon 15 Sep 2025, 00:12 Toronto time",
+          "kind": "hold_ended",
+          "summary": "Hold ended; delivery to Home will be scheduled."
+        },
+        {
+          "at": "2025-09-15T11:04:44Z",
+          "local": "Mon 15 Sep 2025, 07:04 Toronto time",
+          "kind": "out_for_delivery",
+          "summary": "Out for delivery."
+        },
+        {
+          "at": "2025-09-15T15:04:55Z",
+          "local": "Mon 15 Sep 2025, 11:04 Toronto time",
+          "kind": "delivered",
+          "summary": "Delivered to Home. Left at: front door."
+        }
+      ]
+    },
+    {
+      "id": "S1097",
+      "recipient_person_id": "person-maya",
+      "sender_label": "Pocket Circuit",
+      "contents_label": "Wireless earbuds",
+      "policy_id": "pol-compact",
+      "status": "collected",
+      "timeline": [
+        {
+          "at": "2025-11-21T15:33:14Z",
+          "local": "Fri 21 Nov 2025, 10:33 Toronto time",
+          "kind": "label_created",
+          "summary": "Shipping label created by the sender."
+        },
+        {
+          "at": "2025-11-25T14:10:55Z",
+          "local": "Tue 25 Nov 2025, 09:10 Toronto time",
+          "kind": "pickup_ready",
+          "summary": "Ready for pickup at Foundry Lane parcel locker until Sun 30 Nov 2025, 09:10 Toronto time."
+        },
+        {
+          "at": "2025-11-26T17:21:39Z",
+          "local": "Wed 26 Nov 2025, 12:21 Toronto time",
+          "kind": "relocated",
+          "summary": "Carrier is moving the parcel to Tide Street step-free lockers: The Foundry Lane locker bank is out of service. Earlier pickup passes and authorizations are no longer valid."
+        },
+        {
+          "at": "2025-11-27T15:31:22Z",
+          "local": "Thu 27 Nov 2025, 10:31 Toronto time",
+          "kind": "pickup_ready",
+          "summary": "Ready for pickup at Tide Street step-free lockers until Tue 2 Dec 2025, 10:31 Toronto time."
+        },
+        {
+          "at": "2025-11-27T23:11:15Z",
+          "local": "Thu 27 Nov 2025, 18:11 Toronto time",
+          "kind": "collected",
+          "summary": "Collected at Tide Street step-free lockers by Maya Chen."
+        }
+      ]
+    },
+    {
+      "id": "S1104",
+      "recipient_person_id": "person-idris",
+      "sender_label": "Quillfeather Stationery",
+      "contents_label": "Notebook set",
+      "policy_id": "pol-compact",
+      "status": "returned",
+      "timeline": [
+        {
+          "at": "2025-12-05T22:33:53Z",
+          "local": "Fri 5 Dec 2025, 17:33 Toronto time",
+          "kind": "label_created",
+          "summary": "Shipping label created by the sender."
+        },
+        {
+          "at": "2025-12-11T18:11:46Z",
+          "local": "Thu 11 Dec 2025, 13:11 Toronto time",
+          "kind": "pickup_ready",
+          "summary": "Ready for pickup at Foundry Lane parcel locker until Tue 16 Dec 2025, 13:11 Toronto time."
+        },
+        {
+          "at": "2025-12-16T18:15:55Z",
+          "local": "Tue 16 Dec 2025, 13:15 Toronto time",
+          "kind": "return_started",
+          "summary": "Return to sender started: It was not collected from Foundry Lane parcel locker by the pickup deadline, Tue 16 Dec 2025, 13:11 Toronto time. The parcel can no longer be changed or collected."
+        },
+        {
+          "at": "2025-12-19T16:06:02Z",
+          "local": "Fri 19 Dec 2025, 11:06 Toronto time",
+          "kind": "returned",
+          "summary": "Returned to the sender."
+        }
+      ]
+    }
+  ],
+  "smoke_fixtures": {
+    "note": "Small seeds for tests and the verifier. They cover a few weeks each by design and do not replace the evaluation dataset.",
+    "distinct_dates_all_files": 26,
+    "earliest": "2026-01-08",
+    "latest": "2026-03-03",
+    "files": [
+      {
+        "file": "fixtures/minimal.json",
+        "sha256": "d638a23eb01065a5eaecd786a391bfca9d772f8abaa13d4c3fd99c1bf762cc4e",
+        "parcels": 3,
+        "distinct_dates": 5,
+        "earliest": "2026-02-25",
+        "latest": "2026-03-01"
+      },
+      {
+        "file": "fixtures/seeds/01-normal-delivery.json",
+        "sha256": "9000633b8b87e6f26952cf2049e87c13c7b32ccb4f940c5ce26e88a62933d4d8",
+        "parcels": 3,
+        "distinct_dates": 6,
+        "earliest": "2026-01-08",
+        "latest": "2026-03-01"
+      },
+      {
+        "file": "fixtures/seeds/02-pending-changes.json",
+        "sha256": "d5a5ace1ae61d7cde95215565598d805b57876931414c7cb1b87a1163b3564d9",
+        "parcels": 3,
+        "distinct_dates": 11,
+        "earliest": "2026-02-20",
+        "latest": "2026-03-03"
+      },
+      {
+        "file": "fixtures/seeds/03-restricted-changes.json",
+        "sha256": "dce8ba7d1ae4896d8b3f134442c7648f38abb6e3188105da27fb2263a4902fd2",
+        "parcels": 3,
+        "distinct_dates": 5,
+        "earliest": "2026-02-26",
+        "latest": "2026-03-02"
+      },
+      {
+        "file": "fixtures/seeds/04-redirect-readiness.json",
+        "sha256": "8170883c5822a061ec0ff9fe295f8a161b34f201c48a1b85ad6344afcc14a98d",
+        "parcels": 3,
+        "distinct_dates": 8,
+        "earliest": "2026-02-24",
+        "latest": "2026-03-03"
+      },
+      {
+        "file": "fixtures/seeds/05-delegation.json",
+        "sha256": "f502593303e1840bedf9edc93cd9cd2ed926e6ea5bbbc9c1c244cf66aa6b0da1",
+        "parcels": 3,
+        "distinct_dates": 10,
+        "earliest": "2026-02-05",
+        "latest": "2026-03-03"
+      },
+      {
+        "file": "fixtures/seeds/06-failed-delivery.json",
+        "sha256": "86105f8713f50b1100a61e54ed4a721884b4ed87e8a48d557f8255dc596216b5",
+        "parcels": 3,
+        "distinct_dates": 8,
+        "earliest": "2026-02-10",
+        "latest": "2026-03-02"
+      },
+      {
+        "file": "fixtures/seeds/07-closure-relocation.json",
+        "sha256": "1dd246eca193ef216a258745ca19af819701fd44bcd262aa0c49c699ea0906a8",
+        "parcels": 2,
+        "distinct_dates": 6,
+        "earliest": "2026-02-24",
+        "latest": "2026-03-03"
+      },
+      {
+        "file": "fixtures/seeds/08-expiry-return.json",
+        "sha256": "97f42ec8976ab637af775c9aa4fa5a212f07f60f70894d221a258965181ef424",
+        "parcels": 4,
+        "distinct_dates": 11,
+        "earliest": "2026-01-12",
+        "latest": "2026-03-03"
+      }
+    ]
+  }
+}

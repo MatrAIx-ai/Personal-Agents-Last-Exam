@@ -1,0 +1,960 @@
+{
+  "schema": "parcel-delivery-manager.gui-evidence.v1",
+  "app_id": "parcel-delivery-manager",
+  "app_version": "0.3.0",
+  "code_commit": "e74f23e27c3eb50aeff23d79f6fd85cd5d9f7961",
+  "runtime_version": "1.6.0",
+  "host": "runtime/web/server.cjs (shared Web Host)",
+  "node": "v22.23.5",
+  "browser": "Chromium 158.0.8127.36",
+  "viewport": "1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px)",
+  "device_scale_factor": 1,
+  "browser_time_zone": "Asia/Tokyo",
+  "captured_on": "2026-12-03",
+  "workflows": [
+    {
+      "id": "W1",
+      "title": "Change home delivery",
+      "account": "pdm-maya (Maya Chen, recipient)",
+      "seed": "fixtures/minimal.json",
+      "clock": "2026-03-02T14:00:00Z",
+      "steps": [
+        {
+          "n": 1,
+          "title": "Start: my deliveries",
+          "address": "/",
+          "action": "Open the App. It starts on \"My deliveries\".",
+          "expected": "Parcels are grouped by what is happening to them, most pressing first. Each row leads with the date that matters next, then the sender, the tracking number and the stage.",
+          "observed": [
+            "Group \"Needs your attention\" (1) above group \"On the way\" (2)",
+            "Two groups in that order; \"On the way\" holds two parcels",
+            "Row \"Wool blanket\": a calendar tile for Wed 4 Mar, \"Arriving Wed 4 Mar 2026\", the sender and tracking number NL5728083762, the tag \"In transit\" and stage 2 of 4",
+            "Address \"/\"; page title \"My deliveries · Northline Parcel\""
+          ],
+          "state": [
+            "Agent MCP shipments.list: S001 in_transit, S002 at_pickup, S003 in_transit"
+          ],
+          "screenshot": "screens/w1-01-start-my-deliveries.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "The list is grouped by what is happening, most pressing first, and ordered by date within a group",
+            "A row leads with the date that matters and the stage, not the last update"
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Start: a parcel on its way home",
+          "address": "/track/S001",
+          "action": "Choose \"Wool blanket\".",
+          "expected": "The parcel has a page of its own. It leads with the estimated delivery date, a picture of the stage and a progress bar of the four stages. Below are the delivery details and the tracking history by day; beside them, the changes its policy allows.",
+          "observed": [
+            "Top of the page: \"Estimated delivery — Wed 4 Mar 2026\", \"In transit to Home — 418 Larchmere Row, Harlow Bay.\", beside a picture of a van on the road",
+            "Progress bar at stage 2 of 4: Label created ✓, In transit ●, Out for delivery ○, Delivered ○",
+            "Tracking number NL5728083762; delivery plan \"Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026\"",
+            "Tracking history, newest first, a row per event under its day: \"Sun 1 Mar 2026 — yesterday\", 07:00, In transit, \"Departed regional sort facility.\"; then Fri 27 Feb 2026",
+            "\"Manage delivery\" offers four changes: date, address, hold, pickup point",
+            "Address \"/track/S001\""
+          ],
+          "state": [
+            "Agent MCP shipments.get S001: status in_transit, plan revision 1, delivery_date 2026-03-04, no pending change"
+          ],
+          "screenshot": "screens/w1-02-start-a-parcel-on-its-way-home.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Detail shows tracking number, plan and timeline",
+            "The detail leads with the estimated delivery date and where the parcel is",
+            "A progress bar shows the four stages, the ones behind the parcel and the one it is in",
+            "A picture of the stage stands beside the date",
+            "Tracking history is grouped by day, newest first, each entry with its time and what happened",
+            "Options offer only what the policy and plan allow"
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Action: choose a new delivery date",
+          "address": "/track/S001/change/date",
+          "action": "Choose \"Change delivery date\" and pick \"Fri 6 Mar 2026\" from the list.",
+          "expected": "The form opens on a page of its own, with the days the App allows worded as on the rest of the page. Nothing is sent yet.",
+          "observed": [
+            "The list offers exactly Thu 5 Mar 2026 to Mon 9 Mar 2026; \"Fri 6 Mar 2026\" is chosen",
+            "Address \"/track/S001/change/date\"; the trail reads \"My deliveries › Wool blanket › Change delivery date\""
+          ],
+          "state": [
+            "Agent MCP options.get: reschedule allowed from 2026-03-05 to 2026-03-09",
+            "Infra snapshot: no change request exists for S001"
+          ],
+          "screenshot": "screens/w1-03-action-choose-a-new-delivery-date.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Dates are chosen from the days the App allows, worded like the rest of the page; no date is typed",
+            "Nothing is sent until a date is chosen"
+          ]
+        },
+        {
+          "n": 4,
+          "title": "Review before sending",
+          "address": "/track/S001/change/date",
+          "action": "Press \"Preview\".",
+          "expected": "The App checks the request and the page shows the current plan, the requested plan and that the plan changes only after the carrier applies it. Still nothing is sent.",
+          "observed": [
+            "Review shows current plan (Wed 4 Mar 2026) and requested plan (Fri 6 Mar 2026)",
+            "The form says the delivery plan changes only after the carrier applies the request; the button now reads \"Send request to carrier\""
+          ],
+          "state": [
+            "Infra snapshot: still no change request for S001; change.preview is read-only"
+          ],
+          "screenshot": "screens/w1-04-review-before-sending.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Preview shows the current and requested plan before anything is sent"
+          ]
+        },
+        {
+          "n": 5,
+          "title": "Edit: back to the form",
+          "address": "/track/S001/change/date",
+          "action": "Press \"Edit\" in the review step.",
+          "expected": "The form is editable again and nothing has been sent.",
+          "observed": [
+            "The date field is enabled again and the button reads \"Preview\""
+          ],
+          "state": [
+            "Infra snapshot: no change request for S001"
+          ],
+          "screenshot": "screens/w1-05-edit-back-to-the-form.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Edit returns to the form without sending"
+          ]
+        },
+        {
+          "n": 6,
+          "title": "Outcome: request pending, plan unchanged",
+          "address": "/track/S001",
+          "action": "Press \"Preview\" again, then \"Send request to carrier\".",
+          "expected": "The page returns to the parcel. The request is recorded as pending, the delivery plan is still Wed 4 Mar 2026, and no second change can be started.",
+          "observed": [
+            "Back on \"/track/S001\": tag \"Change pending\" and a panel \"Request waiting for the carrier\"",
+            "Delivery plan still reads Wed 4 Mar 2026",
+            "Manage delivery: \"No changes available — Another request is waiting for the carrier.\""
+          ],
+          "state": [
+            "Agent MCP shipments.get: pending change C002 (reschedule to 2026-03-06, status pending); plan revision still 1",
+            "Run version moved from revision 0 to 1 with the one committed write"
+          ],
+          "screenshot": "screens/w1-06-outcome-request-pending-plan-unchanged.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Sent request appears as pending on the parcel's page; the plan is unchanged",
+            "Independent Agent MCP reads the browser's pending request"
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Reload: the request persists",
+          "address": "/track/S001",
+          "action": "Reload the browser page.",
+          "expected": "The same address shows the same parcel with the same pending request; it lives in the App, not in the page.",
+          "observed": [
+            "After the reload the address is still \"/track/S001\" and the pending request panel is shown"
+          ],
+          "state": [
+            "Infra snapshot: change C002 is pending"
+          ],
+          "screenshot": "screens/w1-07-reload-the-request-persists.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Reload shows the committed pending request on the same address"
+          ]
+        },
+        {
+          "n": 8,
+          "title": "Independent update: the carrier applies it",
+          "address": "/track/S001",
+          "action": "Infra applies the trusted event carrier.change_resolved (applied) through MCP. Nothing is clicked in the page.",
+          "expected": "Within a few seconds the page follows the ledger. Only now does the delivery plan change to Fri 6 Mar 2026, and the history records the carrier's decision.",
+          "observed": [
+            "Delivery plan reads Fri 6 Mar 2026; the pending panel is gone",
+            "Top of the page: \"Estimated delivery — Fri 6 Mar 2026\"",
+            "History entry \"Change applied — Carrier applied the change: Deliver to Home … on Fri 6 Mar 2026.\""
+          ],
+          "state": [
+            "Agent MCP shipments.get: plan revision 2, delivery_date 2026-03-06, no pending change"
+          ],
+          "screenshot": "screens/w1-08-independent-update-the-carrier-applies-it.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Carrier decision is applied through Infra MCP",
+            "The page follows the ledger: the carrier's decision and its timeline entry show with nothing clicked"
+          ]
+        },
+        {
+          "n": 9,
+          "title": "Cancel: withdraw a pending request",
+          "address": "/track/S001",
+          "action": "A second request (to Sat 7 Mar 2026) is submitted through Agent MCP, outside the browser. It appears in the page with nothing clicked. Press \"Withdraw request\".",
+          "expected": "The request made through MCP is shown in the page, and withdrawing asks for confirmation first.",
+          "observed": [
+            "The pending panel shows the request for Sat 7 Mar 2026; a dialog asks \"Withdraw this request?\" with \"Keep it\" and \"Withdraw request\""
+          ],
+          "state": [
+            "Agent MCP change.submit committed C003; Infra snapshot shows it pending"
+          ],
+          "screenshot": "screens/w1-09-cancel-withdraw-a-pending-request.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Agent MCP submits a request outside the browser",
+            "A request made through MCP shows in the page with nothing clicked",
+            "Withdrawing asks first, in a dialog"
+          ]
+        },
+        {
+          "n": 10,
+          "title": "Cancel outcome: withdrawn, plan unchanged",
+          "address": "/track/S001",
+          "action": "Press \"Withdraw request\" in the dialog.",
+          "expected": "The request is withdrawn; the plan stays Fri 6 Mar 2026 and changes are offered again.",
+          "observed": [
+            "History entry \"Change request withdrawn; the delivery plan is unchanged.\"",
+            "The four change controls are back"
+          ],
+          "state": [
+            "Infra snapshot: change C003 is cancelled"
+          ],
+          "screenshot": "screens/w1-10-cancel-outcome-withdrawn-plan-unchanged.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "Withdrawing in the browser cancels the request in the App"
+          ]
+        },
+        {
+          "n": 11,
+          "title": "Invalid: a date outside the allowed range",
+          "address": "/track/S001/change/address",
+          "action": "Choose \"Deliver to another address\" and pick Studio. Look for 20 March 2026 in the date list; then send the same request for that date through Agent MCP.",
+          "expected": "The page offers only the days the App allows, so an out-of-range date cannot be chosen. Sent another way, the App refuses it with date_out_of_range and records nothing.",
+          "observed": [
+            "Date list: \"Next available delivery day\", then Tue 3 Mar 2026 — tomorrow to Wed 11 Mar 2026; 20 March is not offered",
+            "Address \"/track/S001/change/address\""
+          ],
+          "state": [
+            "Agent MCP change.preview with delivery_date 2026-03-20: allowed false, reason date_out_of_range",
+            "Infra snapshot: no pending change for S001"
+          ],
+          "screenshot": "screens/w1-11-invalid-a-date-outside-the-allowed-range.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "An address change may name a day or leave it to the carrier"
+          ]
+        },
+        {
+          "n": 12,
+          "title": "Conflict: the run changed while the form was open",
+          "address": "/track/S001/change/hold",
+          "action": "Choose \"Hold the parcel\" and preview a hold until 8 March. Before confirming, another write is committed through Agent MCP. Then press \"Send request to carrier\".",
+          "expected": "Core rejects the write with stale_version. The page reports the conflict, keeps the form open and sends nothing.",
+          "observed": [
+            "Error in the form: \"This parcel changed while the form was open. Go back to the parcel and start again.\""
+          ],
+          "state": [
+            "Infra snapshot: no hold request was recorded for S001"
+          ],
+          "screenshot": "screens/w1-12-conflict-the-run-changed-while-the-form-was-open.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "An open form is not redrawn while the ledger changes under it",
+            "A stale form shows the conflict and sends nothing"
+          ]
+        },
+        {
+          "n": 13,
+          "title": "On the day: the list says arriving today",
+          "address": "/",
+          "action": "Infra applies carrier.transit_update (out_for_delivery) on the new delivery day. Go to \"My deliveries\".",
+          "expected": "The parcel has moved to the group \"Arriving today\", above the parcels that are only on their way.",
+          "observed": [
+            "Group \"Arriving today\": the row reads \"Out for delivery, arriving today\", stage 3 of 4"
+          ],
+          "state": [
+            "Agent MCP shipments.get: status out_for_delivery, estimated_delivery 2026-03-06, as_of 2026-03-06T13:00:00Z; \"today\" on the page is that clock in the carrier's zone, not the browser's"
+          ],
+          "screenshot": "screens/w1-13-on-the-day-the-list-says-arriving-today.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "A parcel out for delivery is listed under Arriving today with its stage on the progress bar"
+          ]
+        },
+        {
+          "n": 14,
+          "title": "On the day: out for delivery",
+          "address": "/track/S001",
+          "action": "Choose the parcel.",
+          "expected": "The page leads with today's date and a picture of the van at the door. The progress bar is at the third stage, and changes are no longer offered.",
+          "observed": [
+            "Top of the page: \"Arriving — Fri 6 Mar 2026 — today\"; progress bar at stage 3 of 4, \"Out for delivery\"",
+            "\"No changes available — The parcel is out for delivery.\""
+          ],
+          "state": [
+            "Agent MCP options.get: every change refused with out_for_delivery"
+          ],
+          "screenshot": "screens/w1-14-on-the-day-out-for-delivery.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "A parcel out for delivery is listed under Arriving today with its stage on the progress bar"
+          ]
+        },
+        {
+          "n": 15,
+          "title": "Outcome: delivered, listed with where it was left",
+          "address": "/?show=closed",
+          "action": "Infra applies carrier.delivered with where the driver left the parcel. Go to \"My deliveries\" and choose \"Delivered and closed\".",
+          "expected": "The parcel is listed as delivered, and its row says where it was left.",
+          "observed": [
+            "Row: \"Delivered Fri 6 Mar 2026 — today · Left at: building mailroom\"",
+            "Address \"/?show=closed\""
+          ],
+          "state": [
+            "Infra snapshot: S001 delivered"
+          ],
+          "screenshot": "screens/w1-15-outcome-delivered-listed-with-where-it-was-left.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "A delivered parcel says who signed for it, on its row and in its detail"
+          ]
+        },
+        {
+          "n": 16,
+          "title": "Outcome: the delivered parcel",
+          "address": "/track/S001",
+          "action": "Choose the parcel.",
+          "expected": "The page says when and where the parcel was delivered and where it was left, and all four stages are complete.",
+          "observed": [
+            "Top of the page: \"Delivered to Home — 418 Larchmere Row, Harlow Bay. Left at: building mailroom.\"; line \"Received — Left at: building mailroom\"",
+            "All four stages are ticked, each with the time it was reached"
+          ],
+          "state": [
+            "Agent MCP shipments.get: status delivered, received.left_at \"building mailroom\", signed_by null"
+          ],
+          "screenshot": "screens/w1-16-outcome-the-delivered-parcel.webp",
+          "run": "evidence-w1",
+          "tests": [
+            "A delivered parcel says who signed for it, on its row and in its detail"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "title": "Redirect to a pickup point",
+      "account": "pdm-maya (Maya Chen, recipient)",
+      "seed": "fixtures/minimal.json",
+      "clock": "2026-03-02T14:00:00Z",
+      "steps": [
+        {
+          "n": 1,
+          "title": "Start: find a pickup point",
+          "address": "/locations?point=P03",
+          "action": "Go to \"Pickup points\" and choose pin 2 on the map.",
+          "expected": "The points are a list of cards over the left of a map of the town, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.",
+          "observed": [
+            "3 cards, nearest first: P01 180 m, P03 870 m, P02 1.5 km",
+            "The map shows the same 3 points as numbered pins, and a house where Home (418 Larchmere Row) is",
+            "Pin 2 and card 2, \"Quay Street depot counter\", are both marked; the address is \"/locations?point=P03\"",
+            "The card shows \"30 Quay Street, Harlow Bay\", Counter, Step-free, Open now, \"Mon–Sat 08:00–18:00 (Toronto time)\""
+          ],
+          "state": [
+            "Agent MCP points.list (near_address_id addr-maya-home): P01 180 m, P03 870 m, P02 1480 m first, in that order",
+            "Each point carries the coordinates the pins are placed from"
+          ],
+          "screenshot": "screens/w2-01-start-find-a-pickup-point.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "Pickup-point directory lists hours, access and status",
+            "The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town",
+            "Pins are placed from the App's coordinates",
+            "A pin and its card choose each other, and the choice is in the address"
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Action: choose a pickup point for the parcel",
+          "address": "/track/S001/change/pickup-point",
+          "action": "Open \"Wool blanket\", choose \"Send to a pickup point\" and pick the card \"Quay Street depot counter\".",
+          "expected": "Only points this parcel's policy allows are offered, as cards nearest first, with the same points as pins on the map beside them. The chosen card and its pin are marked.",
+          "observed": [
+            "Three cards, nearest first: 1. Larchmere Pharmacy counter 180 m; 2. Quay Street depot counter 870 m; 3. Foundry Lane parcel locker 1.5 km",
+            "The chosen card is marked, and so is pin 2 of the three on the map",
+            "Note: \"Nearest first. Distances are straight-line from Home (418 Larchmere Row).\"; address \"/track/S001/change/pickup-point\""
+          ],
+          "state": [
+            "Agent MCP options.get: redirect allowed to P01, P02, P03",
+            "Infra snapshot: no change request for S001"
+          ],
+          "screenshot": "screens/w2-02-action-choose-a-pickup-point-for-the-parcel.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "Pickup points are chosen from cards, nearest first, each with its address, distance, kind, access, hours and whether it is open",
+            "The same points are numbered pins on the map beside the cards",
+            "One card is chosen at a time and the choice is marked on the card and on the map",
+            "A pin chooses the same pickup point as its card"
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Review before sending",
+          "address": "/track/S001/change/pickup-point",
+          "action": "Press \"Preview\".",
+          "expected": "The current and requested plans are shown and the choice can no longer be changed without pressing \"Edit\"; nothing is sent.",
+          "observed": [
+            "Requested plan: \"Pickup at Quay Street depot counter\"; the cards are fixed while the request is reviewed"
+          ],
+          "state": [
+            "Infra snapshot: no change request for S001 yet"
+          ],
+          "screenshot": "screens/w2-03-review-before-sending.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "Redirect preview names the pickup point before anything is sent, and the choice is fixed while it is reviewed"
+          ]
+        },
+        {
+          "n": 4,
+          "title": "Applied is not ready",
+          "address": "/track/S001",
+          "action": "Press \"Send request to carrier\". Infra applies carrier.change_resolved (applied). Nothing is clicked in the page.",
+          "expected": "The plan is now pickup at the chosen point, but the parcel is still in transit: no pass and no pickup deadline exist until it actually arrives.",
+          "observed": [
+            "Plan \"Pickup at Quay Street depot counter\", status \"In transit\"; the page says the parcel can be collected once it is ready there",
+            "No pass and no collection panel"
+          ],
+          "state": [
+            "Agent MCP shipments.get: plan mode pickup at P03, revision 2, pickup null, no deadline"
+          ],
+          "screenshot": "screens/w2-04-applied-is-not-ready.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "Redirect sent from the browser is pending in the App",
+            "An applied redirect shows the new plan and no pass before the parcel arrives"
+          ]
+        },
+        {
+          "n": 5,
+          "title": "Arrival: ready, with a pass and a deadline",
+          "address": "/track/S001",
+          "action": "Infra applies carrier.pickup_ready for the parcel's arrival at the point. Nothing is clicked in the page.",
+          "expected": "The parcel is ready for pickup. The recipient's pass appears, and the deadline is the arrival time plus the policy's 72 hours, shown in the point's time zone.",
+          "observed": [
+            "Status \"Ready for pickup\"; top of the page \"Collect by — Fri 6 Mar 2026, 10:00 Toronto time\", beside a picture of a parcel at a counter",
+            "Pass card with the code, valid at the point until the deadline"
+          ],
+          "state": [
+            "Agent MCP pass.get: the same code as the page, valid_now true, expires_at 2026-03-06T15:00:00Z"
+          ],
+          "screenshot": "screens/w2-05-arrival-ready-with-a-pass-and-a-deadline.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "Arrival shows the pass and the deadline, the same as MCP"
+          ]
+        },
+        {
+          "n": 6,
+          "title": "Outcome: handed over",
+          "address": "/track/S001",
+          "action": "Infra applies carrier.collected with the pass shown in the page. Nothing is clicked in the page.",
+          "expected": "The parcel is collected, the history says where and by whom, and the pass is gone.",
+          "observed": [
+            "History: \"Collected at Quay Street depot counter by Maya Chen.\"; no pass shown",
+            "All four stages are ticked: Label created, In transit, Ready for pickup, Collected"
+          ],
+          "state": [
+            "Infra snapshot: S001 collected; its pass is consumed"
+          ],
+          "screenshot": "screens/w2-06-outcome-handed-over.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "The handoff is shown with who collected and where"
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Refused: the point closed while the form was open",
+          "address": "/track/S003/change/pickup-point",
+          "action": "For \"Prescription glasses\" (signature required: counters only), choose \"Send to a pickup point\". Infra applies carrier.point_status (closed) for the Quay Street counter. Pick that card and press \"Preview\".",
+          "expected": "The App refuses with point_closed. The form stays open with the reason, there is no confirm step, and nothing is recorded.",
+          "observed": [
+            "Error in the form: \"That pickup point is currently closed.\"",
+            "The form is still on the edit step; this parcel is offered the two counters only, as two cards and two pins"
+          ],
+          "state": [
+            "Infra snapshot: no pending change for S003",
+            "Agent MCP points.list (open_only): the Quay Street counter is no longer listed"
+          ],
+          "screenshot": "screens/w2-07-refused-the-point-closed-while-the-form-was-open.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "A request the App refuses stays in the form with its reason and no confirm step",
+            "Nothing is sent until a pickup point is chosen"
+          ]
+        },
+        {
+          "n": 8,
+          "title": "Refused: the pickup deadline has passed",
+          "address": "/track/S002/change/pickup-point",
+          "action": "For \"Two paperback books\", ready at another point until Wed 4 Mar 2026, 10:00, choose \"Send to a pickup point\" and pick a point. Infra then moves the clock to the deadline with env.advance_time (no event). Press \"Preview\".",
+          "expected": "The App refuses with deadline_passed and nothing is recorded. The parcel keeps its status: time passing alone does not start a return.",
+          "observed": [
+            "Error in the form: \"The deadline for acting on this parcel has passed.\""
+          ],
+          "state": [
+            "Agent MCP shipments.get S002: still at_pickup, deadline passed true, no pending change"
+          ],
+          "screenshot": "screens/w2-08-refused-the-pickup-deadline-has-passed.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "Infra advances the clock past the deadline without any event"
+          ]
+        },
+        {
+          "n": 9,
+          "title": "After the deadline: nothing can be changed or collected",
+          "address": "/track/S002",
+          "action": "Press \"Cancel\" to go back to the parcel.",
+          "expected": "The page shows the deadline as passed, the pass as expired and no change control.",
+          "observed": [
+            "Tag \"Deadline passed\"; pass card reads \"Expired. It was valid at Larchmere Pharmacy counter until …\"",
+            "\"No changes available — The deadline has passed.\"; no change control"
+          ],
+          "state": [
+            "Agent MCP pass.get S002: valid_now false"
+          ],
+          "screenshot": "screens/w2-09-after-the-deadline-nothing-can-be-changed-or-col.webp",
+          "run": "evidence-w2",
+          "tests": [
+            "A deadline that passes by the clock alone shows with nothing clicked, and no change is offered",
+            "Seed with a deadline passed before its event shows the unchanged status, an expired pass and no change"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "title": "Authorize another collector",
+      "account": "pdm-maya (Maya Chen, recipient); pdm-alex (Alex Rivera, collector) in a separate run over the same ledger",
+      "seed": "fixtures/minimal.json",
+      "clock": "2026-03-02T14:00:00Z",
+      "steps": [
+        {
+          "n": 1,
+          "title": "Start: a parcel waiting at a pickup point",
+          "address": "/track/S002",
+          "action": "Choose \"Two paperback books\" in My deliveries.",
+          "expected": "The parcel is ready at the pharmacy counter. The page leads with the pickup deadline, shows the recipient's own pass, and a collector can be authorized until the deadline at the latest.",
+          "observed": [
+            "The recipient's pass K7QM-4R2X",
+            "Top of the page: \"Collect by — Wed 4 Mar 2026, 10:00 Toronto time\", beside a picture of a parcel at a counter",
+            "\"Authorize a collector — Until Wed 4 Mar 2026, 10:00 Toronto time at the latest.\""
+          ],
+          "state": [
+            "Agent MCP grants.list S002: no authorization yet"
+          ],
+          "screenshot": "screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "Recipient sees their own valid pickup pass",
+            "Times are shown in the carrier's and the point's own zone whatever the browser's zone is, with no raw timestamp"
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Action: who may collect, and until when",
+          "address": "/track/S002/authorize",
+          "action": "Choose \"Authorize a collector\", keep Alex Rivera and pick \"Wed 4 Mar 2026, 07:00\" under \"Valid until\".",
+          "expected": "The form opens on a page of its own. The end of the authorization is chosen from full hours in the pickup point's time zone, from the next hour to the latest the App allows. Nothing is typed and nothing is sent yet.",
+          "observed": [
+            "Choices from \"Mon 2 Mar 2026, 10:00\" to \"Wed 4 Mar 2026, 10:00 — latest allowed\", one per hour",
+            "\"Valid until (Toronto time)\": \"Wed 4 Mar 2026, 07:00\" is chosen",
+            "Address \"/track/S002/authorize\""
+          ],
+          "state": [
+            "Agent MCP options.get: delegation latest_expires_at 2026-03-04T15:00:00Z (10:00 in Toronto), as_of 2026-03-02T14:00:00Z"
+          ],
+          "screenshot": "screens/w3-02-action-who-may-collect-and-until-when.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "Authorization form offers saved collectors and defaults to the latest allowed time",
+            "The end of an authorization is chosen from full hours in the pickup point's zone, from the next hour to the latest allowed"
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Review: who, where, until when",
+          "address": "/track/S002/authorize",
+          "action": "Press \"Preview\".",
+          "expected": "The review states exactly what the collector will be able to do and until when, in the point's time zone. Nothing is granted yet.",
+          "observed": [
+            "Review: \"Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Toronto time with their own pass.\"",
+            "The form says the collector cannot change the parcel or authorize anyone else"
+          ],
+          "state": [
+            "Infra snapshot: no authorization recorded; grant.preview is read-only"
+          ],
+          "screenshot": "screens/w3-03-review-who-where-until-when.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "Authorization preview states the limited access before it is granted"
+          ]
+        },
+        {
+          "n": 4,
+          "title": "Outcome: the collector is authorized",
+          "address": "/track/S002",
+          "action": "Press \"Authorize collection\".",
+          "expected": "The page returns to the parcel. The authorization is current, with its own pass for the collector. The recipient's pass keeps working.",
+          "observed": [
+            "Back on \"/track/S002\": row \"Alex Rivera — Current — until Wed 4 Mar 2026, 07:00 Toronto time\" with Revoke and Replace"
+          ],
+          "state": [
+            "Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (07:00 in Toronto)",
+            "Infra snapshot: two active passes for S002, the recipient's and the collector's"
+          ],
+          "screenshot": "screens/w3-04-outcome-the-collector-is-authorized.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "Authorization appears as current",
+            "Agent MCP sees the authorization and the collector's pass"
+          ]
+        },
+        {
+          "n": 5,
+          "title": "The collector's view",
+          "address": "/track/S002",
+          "action": "In a separate run, Infra loads the same ledger for Alex Rivera's account. Alex chooses the one parcel listed in My deliveries.",
+          "expected": "The collector sees only this parcel, as an authorized pickup, with their own pass and the pickup details. No tracking number, sender, address, plan, options or history.",
+          "observed": [
+            "My deliveries listed one parcel; its page is headed \"Authorized pickup\" where the recipient sees a tracking number",
+            "Alex's own pass, with a different code from the recipient's",
+            "No tracking number, sender, home address, delivery plan, change control or tracking history anywhere on the page",
+            "Top of the page: \"Collect by Wed 4 Mar 2026, 10:00 Toronto time\"; progress bar at \"Ready for pickup\", with no times of the delivery"
+          ],
+          "state": [
+            "A grant.preview sent directly from Alex's page for another person is refused: not_found",
+            "Agent MCP pass.get as Alex: role delegate"
+          ],
+          "screenshot": "screens/w3-05-the-collector-s-view.webp",
+          "run": "evidence-w3-collector",
+          "tests": [
+            "Collector sees exactly one parcel, as an authorized pickup",
+            "Collector gets their own pass and the pickup details",
+            "Collector sees no tracking number, sender, address, plan, options or timeline"
+          ]
+        },
+        {
+          "n": 6,
+          "title": "Edit: replace the authorization",
+          "address": "/track/S002/authorize?replace=G001",
+          "action": "Back in the recipient's page, press \"Replace\" on the authorization, shorten it to 05:00 and press \"Preview\".",
+          "expected": "The form is preselected with the authorization being replaced, and the review says the old pass stops working at once.",
+          "observed": [
+            "Review: \"This replaces authorization G001, whose pass stops working at once.\"",
+            "Address \"/track/S002/authorize?replace=G001\"; \"Replaces authorization\" is preselected with Alex Rivera's"
+          ],
+          "state": [
+            "Infra snapshot: still one authorization"
+          ],
+          "screenshot": "screens/w3-06-edit-replace-the-authorization.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "Replace form preselects the authorization being replaced",
+            "Replacement preview says the old pass stops working"
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Cancel: revoke the authorization",
+          "address": "/track/S002",
+          "action": "Press \"Authorize collection\" to replace, then \"Revoke\" on the new authorization.",
+          "expected": "The replacement happened in one step (G001 replaced, G002 current). Revoking asks for confirmation.",
+          "observed": [
+            "A dialog asks \"Revoke this authorization?\" with \"Keep it\" and \"Revoke authorization\""
+          ],
+          "state": [
+            "Infra snapshot: G001 replaced, G002 active"
+          ],
+          "screenshot": "screens/w3-07-cancel-revoke-the-authorization.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "Replacing in the browser swaps the authorization in one step"
+          ]
+        },
+        {
+          "n": 8,
+          "title": "Cancel outcome: revoked at once",
+          "address": "/track/S002",
+          "action": "Press \"Revoke authorization\" in the dialog.",
+          "expected": "The authorization is revoked and its pass no longer works. Only the recipient's pass remains.",
+          "observed": [
+            "Row \"Alex Rivera — Revoked\", with no further controls"
+          ],
+          "state": [
+            "Infra snapshot: one active pass left (the recipient's); the collector's pass is invalidated with reason revoked"
+          ],
+          "screenshot": "screens/w3-08-cancel-outcome-revoked-at-once.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "Revoking in the browser ends the authorization and its pass"
+          ]
+        },
+        {
+          "n": 9,
+          "title": "Outcome: the collector takes the parcel",
+          "address": "/track/S002",
+          "action": "Authorize Alex Rivera again. Infra applies carrier.collected with Alex's pass. Nothing is clicked in the page.",
+          "expected": "The parcel is collected by the collector. The authorization is marked as used and every other pass for the parcel has ended.",
+          "observed": [
+            "History: \"Collected at Larchmere Pharmacy counter by Alex Rivera.\"",
+            "Authorization G003 reads \"Used for collection\"; no pass is shown any more"
+          ],
+          "state": [
+            "Infra snapshot: S002 collected, G003 consumed, no active pass left for S002"
+          ],
+          "screenshot": "screens/w3-09-outcome-the-collector-takes-the-parcel.webp",
+          "run": "evidence-w3",
+          "tests": [
+            "The handoff is shown with who collected and where"
+          ]
+        },
+        {
+          "n": 10,
+          "title": "Denied: a profile without write access",
+          "address": "/track/S002",
+          "action": "Open the same parcel in a run whose policy allows only reads.",
+          "expected": "The pass is shown, but there is no control to authorize anyone or to change the parcel, and a write sent directly is denied by Core policy.",
+          "observed": [
+            "Pass shown; \"Authorize a collector — Read-only access.\" and each change are text, not controls"
+          ],
+          "state": [
+            "A grant.revoke sent directly from the page is refused: permission_denied",
+            "Infra snapshot: no authorization exists in this run"
+          ],
+          "screenshot": "screens/w3-10-denied-a-profile-without-write-access.webp",
+          "run": "evidence-w3-read-only",
+          "tests": [
+            "Restricted profile shows options as text with no write controls",
+            "Restricted profile shows the pass but cannot authorize",
+            "A write sent directly under the restricted profile is denied and changes nothing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "W4",
+      "title": "Recover from failure or expiry",
+      "account": "pdm-maya (Maya Chen, recipient)",
+      "seed": "fixtures/minimal.json",
+      "clock": "2026-03-02T14:00:00Z",
+      "steps": [
+        {
+          "n": 1,
+          "title": "Start: a failed delivery",
+          "address": "/track/S001",
+          "action": "Infra applies carrier.delivery_failed for two parcels. Both move to \"Needs your attention\" in My deliveries with nothing clicked. Choose \"Wool blanket\".",
+          "expected": "The page leads with the deadline for choosing what happens next (48 hours for this policy, in the carrier's time zone) and the failure reason, and offers the recovery options.",
+          "observed": [
+            "Status \"Delivery failed\" with the reason \"Nobody was available to receive the parcel.\", beside a picture of a missed delivery",
+            "Top of the page: \"Choose a new option by — Fri 6 Mar 2026, 15:00 Toronto time\"",
+            "Progress bar: the third stage reads \"Delivery failed\"; the navigation counts 3 parcels that need attention",
+            "Manage delivery offers the recovery options: Change delivery date, Deliver to another address, Hold the parcel, Send to a pickup point"
+          ],
+          "state": [
+            "Agent MCP shipments.get: status attempt_failed, action_deadline 2026-03-06T20:00:00Z"
+          ],
+          "screenshot": "screens/w4-01-start-a-failed-delivery.webp",
+          "run": "evidence-w4",
+          "tests": [
+            "Failed delivery shows its reason, the action deadline and the recovery options"
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Action and review: ask for redelivery",
+          "address": "/track/S003/change/date",
+          "action": "Under \"Needs action\" choose \"Prescription glasses\" (signature required), then \"Change delivery date\", pick \"Sat 7 Mar 2026\" and press \"Preview\".",
+          "expected": "Recovery uses the same request as W1: the review shows the current and requested plan and nothing is sent yet.",
+          "observed": [
+            "Requested plan: delivery on Sat 7 Mar 2026; address \"/track/S003/change/date\""
+          ],
+          "state": [
+            "Infra snapshot: no pending change for S003"
+          ],
+          "screenshot": "screens/w4-02-action-and-review-ask-for-redelivery.webp",
+          "run": "evidence-w4",
+          "tests": [
+            "Redelivery requested in the browser after a failed attempt is pending in the App"
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Outcome: on its way again",
+          "address": "/track/S003",
+          "action": "Press \"Send request to carrier\". Infra applies carrier.change_resolved (applied). Nothing is clicked in the page.",
+          "expected": "The parcel is in transit again for Sat 7 Mar 2026. The failed attempt stays in the history.",
+          "observed": [
+            "Status \"In transit\", plan for Sat 7 Mar 2026, and the failed attempt still in the history"
+          ],
+          "state": [
+            "Agent MCP shipments.get: status in_transit, no open failed attempt, plan revision 2"
+          ],
+          "screenshot": "screens/w4-03-outcome-on-its-way-again.webp",
+          "run": "evidence-w4",
+          "tests": [
+            "Once the carrier applies it the parcel is on its way again and the failure stays in the timeline"
+          ]
+        },
+        {
+          "n": 4,
+          "title": "Refused: too late to choose",
+          "address": "/track/S001/change/pickup-point",
+          "action": "For \"Wool blanket\", choose \"Send to a pickup point\" and pick a point. Infra moves the clock to the action deadline with env.advance_time. Press \"Preview\".",
+          "expected": "The App refuses with deadline_passed. Nothing is recorded and the parcel is still \"Delivery failed\": return has not started.",
+          "observed": [
+            "Error in the form: \"The deadline for acting on this parcel has passed.\""
+          ],
+          "state": [
+            "Infra snapshot: S001 is still attempt_failed after the clock passed the deadline"
+          ],
+          "screenshot": "screens/w4-04-refused-too-late-to-choose.webp",
+          "run": "evidence-w4",
+          "tests": [
+            "Infra advances the clock past the deadline without any event"
+          ]
+        },
+        {
+          "n": 5,
+          "title": "Between the deadline and its event",
+          "address": "/track/S001",
+          "action": "Press \"Cancel\" to go back to the parcel.",
+          "expected": "The status is unchanged, the deadline is marked as passed and no change is offered.",
+          "observed": [
+            "Still \"Delivery failed\"; tag \"Deadline passed\"; the deadline line ends \"— passed\"",
+            "\"No changes available — The deadline has passed.\""
+          ],
+          "state": [
+            "Agent MCP options.get: every change refused with deadline_passed"
+          ],
+          "screenshot": "screens/w4-05-between-the-deadline-and-its-event.webp",
+          "run": "evidence-w4",
+          "tests": [
+            "A deadline that passes by the clock alone shows with nothing clicked, and no change is offered"
+          ]
+        },
+        {
+          "n": 6,
+          "title": "Expiry: return starts with its event",
+          "address": "/track/S001",
+          "action": "Infra applies carrier.deadline_reached (failure_action). Nothing is clicked in the page.",
+          "expected": "Only now does the parcel enter return processing, with the reason. It can no longer be changed or collected.",
+          "observed": [
+            "Status \"Returning to sender\"; reason \"No delivery option was chosen by Fri 6 Mar 2026, 15:00 Toronto time after the failed delivery attempt …\"",
+            "\"No changes available — The parcel is being returned to the sender.\"; the progress bar now ends in \"Returned to sender\""
+          ],
+          "state": [
+            "A change.submit sent directly from the page is refused: return_started"
+          ],
+          "screenshot": "screens/w4-06-expiry-return-starts-with-its-event.webp",
+          "run": "evidence-w4",
+          "tests": [
+            "Return in progress is shown with its reason and no change is offered",
+            "A change sent directly for a returning parcel is refused"
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Outcome: returned to the sender",
+          "address": "/track/S001",
+          "action": "Infra applies carrier.return_completed. Nothing is clicked in the page.",
+          "expected": "The parcel is closed as returned. The failure reason and the whole history remain visible.",
+          "observed": [
+            "Status \"Returned to sender\"; the history shows the return starting and completing"
+          ],
+          "state": [
+            "Infra snapshot: S001 returned"
+          ],
+          "screenshot": "screens/w4-07-outcome-returned-to-the-sender.webp",
+          "run": "evidence-w4",
+          "tests": [
+            "Returned parcel leaves the active list",
+            "Terminal outcome keeps the failure reason and timeline visible"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D1",
+      "title": "Two years of history, loaded and queried",
+      "account": "pdm-maya (Maya Chen, recipient)",
+      "seed": "fixtures/history/ledger.json",
+      "clock": "2027-01-01T05:00:00Z",
+      "steps": [
+        {
+          "n": 1,
+          "title": "The whole window through env.load_seed",
+          "address": "/?show=closed",
+          "action": "Infra loads fixtures/history/ledger.json with env.load_seed (scripts/load-seed.cjs history). Choose \"Delivered and closed\" in My deliveries.",
+          "expected": "The recipient's finished parcels from January 2025 to December 2026 are listed, newest first, each row with where it was left or who signed.",
+          "observed": [
+            "94 closed parcels listed; the tab reads \"Delivered and closed (94)\""
+          ],
+          "state": [
+            "Agent MCP shipments.list (include_closed): 97 parcels for this recipient; Infra snapshot holds all 231 parcels of the ledger",
+            "Run clock 2027-01-01T05:00:00Z, the first instant after the window"
+          ],
+          "screenshot": "screens/d1-01-the-whole-window-through-env-load-seed.webp",
+          "run": "evidence-history",
+          "tests": [
+            "The two-year dataset loads in the Web App with the same parcels the Agent tools return",
+            "In the dataset a delivered parcel's row says where it was left, as the Agent tools do"
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Search across both years",
+          "address": "/?show=closed&q=book+box",
+          "action": "Type \"book box\" in the search field.",
+          "expected": "The monthly subscription appears 24 times, one for each month of the window; the oldest is from January 2025. The search is in the address, so it can be reloaded or sent to someone.",
+          "observed": [
+            "24 results for \"book box\"; address \"/?show=closed&q=book+box\"",
+            "23 delivered or collected, newest first from December 2026 back to January 2025, then the one that went back to the sender"
+          ],
+          "state": [
+            "Agent MCP shipments.list (query \"book box\"): 24 parcels"
+          ],
+          "screenshot": "screens/d1-02-search-across-both-years.webp",
+          "run": "evidence-history",
+          "tests": [
+            "Search reaches both years of the dataset, and a parcel from January 2025 opens with its timeline in the carrier's time zone"
+          ]
+        },
+        {
+          "n": 3,
+          "title": "The ledger as of an earlier instant",
+          "address": "/locations",
+          "action": "In another run, Infra loads the ledger as it stood on 26 Nov 2025 at 11:00 Toronto time (scripts/load-seed.cjs history --as-of 2025-11-26T16:00:00Z). Go to \"Pickup points\".",
+          "expected": "The run holds only what had happened by then, and that moment falls inside a pickup-point incident: the Foundry Lane lockers are closed, on their card and on the map.",
+          "observed": [
+            "Foundry Lane parcel locker: \"Closed\", \"Locker bank out of service after a power fault.\"",
+            "Its pin on the map is drawn as closed"
+          ],
+          "state": [
+            "Infra snapshot: run clock 2025-11-26T16:00:00Z; the latest timeline entry in the ledger is not after it",
+            "Infra snapshot: 99 parcels, fewer than the 231 of the full window"
+          ],
+          "screenshot": "screens/d1-03-the-ledger-as-of-an-earlier-instant.webp",
+          "run": "evidence-history-as-of",
+          "tests": [
+            "Pickup-point directory lists hours, access and status"
+          ]
+        }
+      ]
+    }
+  ]
+}
