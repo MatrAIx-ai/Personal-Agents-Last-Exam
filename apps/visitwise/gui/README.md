@@ -1,0 +1,169 @@
+# Visitwise web GUI
+
+The reviewer-facing web interface of Visitwise, a doctor search and booking App for Los Angeles County. Its pages
+are laid out like Zocdoc's, with Visitwise's own brand, words, pictures and data. Plain JavaScript ES modules, one
+stylesheet and SVG files: no build step, no dependencies, no remote fetches. It runs on the shared PALE Web Host
+(`runtime/web/server.cjs`), which serves these files and passes every business call to the Agent MCP tools
+(`agent-mcp-bridge`). The GUI holds no business data: every page reads the App again when it renders, and every
+change is a `visitwise.*` tool call.
+
+## Running it
+
+```sh
+node runtime/web/server.cjs --app visitwise --registry visitwise.registry.json --run vw-dev \
+  --state-dir /tmp/visitwise-web-state --profile sandbox
+```
+
+Open the printed access link (`http://127.0.0.1:PORT/#access=…`). A new run starts from `fixtures/minimal.json`.
+The Host listens on 127.0.0.1 only. The page needs the access link once; after that a session cookie and a CSRF
+token protect `/api/call`.
+
+## Host requirements
+
+- A registry with Visitwise 1.0.0 and Mail 1.3.0 (Mail is a required dependency). `visitwise.registry.json` at the
+  repository root is that registry; Core only accepts package paths inside the registry's own folder.
+- `contribution/gui.json` `pale.web`: page `gui/index.html`, controller `gui/app.js` (served as `/app.js`), style
+  `gui/style.css` (`/style.css`), icon `gui/public/favicon.svg`, root `gui` (serves `/src/*.js`), public
+  `gui/public` (serves `/icons/*.svg` and `/backdrop-results.svg`), and `spa: true`, so every path without an
+  extension serves `index.html`.
+- The Host's CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:`. Every style is
+  a class in `style.css`, with no inline style. Portraits, practice and carrier marks and maps are SVG elements built
+  in code. Icons are files in `public/icons/`.
+- Each call costs Core about 400 to 500 ms on a full seed. `src/bridge.js` sends one call at a time. Pages read in
+  as few calls as they can, and nothing calls the App per keystroke: search suggestions filter the catalog in the
+  page, and dates and filters apply on a button.
+- The App's clock comes from `household.get` (`virtual_now`, and `today`, its local date), which every page reads
+  once. The top bars show it as "Simulated time"; nothing reads the browser's clock.
+
+## Pages
+
+Routes are the paths of `contribution/gui.json`. All page state is in the URL, so reload, back/forward and a direct
+visit rebuild the same page.
+
+| Route | Path | Page |
+| --- | --- | --- |
+| `vw-home` | `/` | The hero with the care, ZIP and plan search bar, an in-person or video toggle, carrier tiles with "Choose your plan", two carousels (best rated, soonest open), popular specialties, the household's next visits and saved clinicians |
+| `vw-results` | `/search?specialty=…&reason=…&q=…&zip=…&radius=…&plan=…&patient=…&type=…&lang=…&gender=…&new=1&from=…&to=…&sort=…&page=…` | Filter chips (Dates with "Only this day", visit reason, specialty, distance, visit type, more filters, sort), provider rows with a 13-day grid of open-slot counts and More, a map with numbered pins (hovering a row lights its pin; a pin scrolls to its row), and a pager |
+| `vw-provider` | `/doctor/<provider_id>?back=…&reason=…&plan=…&patient=…&np=new\|returning&loc=…&from=…&day=…&rsort=…&rpage=…` | The profile sheet over a dimmed picture of a results page (see Design). The live top bar is not shown while the sheet is open. It shows the header row (Share copies the link; Save), the rating box, tabs, highlights and the booking card. In the card are the visit reason, the plan or self-pay, new or returning, the location, a two-week day grid with earlier and later weeks, the picked day's times, and "See every open time". Below are About, the plan check, accepted plans, visit reasons, locations with a map, and reviews with sub-ratings, sort and pages. Escape, the scrim and "Back to results" return to the search it came from (`back`), or to the provider's own specialty near the home ZIP on a direct visit |
+| `vw-specialties` | `/specialties` | A to Z list of specialties with their counts |
+| `vw-specialty` | `/specialties/<specialty_id>?plan=…&patient=…&page=…` | "N Pediatricians you can book in Westside, Los Angeles": carrier tiles and plan picker, rows with a 7-day grid and More, a map, a pager, places and visit reasons |
+| `vw-book` | `/book/<hold_id>?reason=…&patient=…&plan=…\|pay=self&cov=…&a.<question>=…&back=…` | The hold, read with `visitwise.holds.get`, then five steps: reason, patient, payment (plans on file marked active or in network on the visit date, or self-pay), the practice's questions, and review. "Book this visit" says in words what is still missing; "Let this time go" releases the hold. The bar above the steps follows the hold's status: active ("held for you until 9:10 AM (simulated time)"); active but taken (the slot was closed or booked by someone else: the App's three alternatives, each held with one click with the choices kept); expired or released ("Hold it again" while the time is open, or the alternatives if someone took it since); booked ("See the visit"). An unknown hold id is a not-found page |
+| `vw-appointments` | `/appointments?tab=upcoming\|past\|saved` | Visits grouped by patient with status chips, and the saved clinicians |
+| `vw-appointment` | `/appointments/<appointment_id>[?booked=1]` | One visit: facts, intake answers, history, notices, the provider, a map, the practice and its policy; `?booked=1` adds the confirmation |
+
+**Deep links.** A booking notice links to `{app_id: "visitwise", route_id: "vw-appointments", object_id: <appointment
+id>}`. `/open?app_id=visitwise&route_id=…&object_id=…` opens any route id of `gui.json`. For example,
+`vw-appointments` with an id opens that appointment, and without one opens the list; `vw-book` with a hold id opens
+that hold's booking page. `/appointments?object_id=<id>`
+works too. Both replace the address with the canonical path. A link that names another App or an unknown route
+shows "Page not found".
+
+## How writes and errors behave
+
+- **Versions and retries.** Each form keeps the Core version observed when it rendered and sends it as
+  `expected_version`, with a `request_id` that an unchanged retry reuses. After a lost reply, Retry gets Core's
+  stored receipt, so nothing is applied twice. A booking whose receipt comes back as `duplicate` opens the
+  appointment with "nothing was booked twice".
+- **Conflicts.** `stale_version` shows "Changed elsewhere" with "Reload and review". Nothing is ever silently
+  overwritten.
+- **Booking errors.** Every `appointments.book` error has its own message and the control that fixes it:
+  - `slot_unavailable` lists up to three times parsed from the message's `Alternatives: [...]`, each held with one
+    click. An empty list says there is no open time in 14 days.
+  - `hold_expired` offers "Hold this time again".
+  - `not_found` is told apart by its message: hold, patient, visit reason or plan.
+  - `invalid_visit_reason` has three cases: not offered, needs an in-person visit, or returning patients only.
+  - `not_accepting_new_patients`.
+  - `invalid_arguments`.
+  - `coverage_inactive`, `coverage_required` and `out_of_network` each offer "Pay for this visit myself".
+  - `invalid_intake_answer` and `intake_required` name the question.
+  - `idempotency_conflict`.
+- **Other codes.** Every other App error code is shown in plain words where the action was taken, with the code in
+  `data-code`.
+- **Loading.** A bar moves along the top while a page or a change is on its way, and the page being replaced is
+  dimmed. Both wait 150 ms, so quick renders don't flash.
+- **Text.** All App text is inserted with `textContent`. The DOM helper drops null, undefined and false children.
+
+## Not in v1
+
+These controls are visible but disabled. Each has `aria-disabled="true"`, a role (`link`, `button` or
+`menuitem`), the title "Coming in a later version", and an `aria-describedby` hint "Not available in this version.
+Coming in a later version.":
+
+- Help and For practices in the top bars (no milestone). The profile hides the top bar, so they are not on it.
+- Directions under each practice location (no milestone).
+- Household and insurance in the account menu (M3: insurance and patient changes), and Sign out (no milestone).
+- Reschedule and Cancel visit on visits (M2).
+
+Writing reviews, reminders, ICS export and practice-side events are not shown at all.
+
+## Design
+
+- **Brand.** Visitwise: a teal rounded square with a white V and a coral dot. The palette is deep teal (`#082f33`
+  to `#1b8791`) with coral (`#ef7b5b`) accents, on white and a warm sand band. Open-slot cells are mint. No
+  Zocdoc logo, colour, picture or text is used.
+- **Portraits.** Portraits are deterministic SVG drawings made from `avatar_seed` (skin tone, face shape, hair,
+  brows, eyes, smile, glasses, white coat or scrubs, stethoscope, background tint). Hair styles and facial hair
+  follow the clinician's gender, and facial hair is drawn on men only. A check of 408 ids × 2 genders found no
+  two portraits alike. Every record that shows a portrait carries `gender` and `avatar_seed`, appointments
+  included.
+- **Marks.** Practice and carrier marks are drawn from each record's `mark` (initials, shape, hue).
+- **Maps.** Maps are drawn from DATA's `src/geo/la-westside.js` (Census TIGER/Line) in this order: water
+  background, land, water features, ZCTAs (shaded outside the slice), roads (freeways wider), then place labels.
+  They pan by dragging and zoom with + and −. The first view takes the map box's own shape and leaves room for the
+  pins, so every pin is on it. Pins at one address fan out side by side in list order, with a stem to a dot at the
+  address, so each number stays readable.
+- **Profile backdrop.** As on the reference site, the profile sheet sits over one fixed, full-window picture of a
+  results page, `public/backdrop-results.svg`, under a scrim. It is drawn for Visitwise: our header with an empty
+  search bar, the filter chips, rows with portraits and mint day grids, and a map with pins. Data are drawn as
+  bars, so it never shows a clinician who is not in the seed. It is one image, with no controls or page text,
+  and is hidden from assistive technology.
+- **Text formats.** Ratings show one decimal. A plan label shows the carrier once ("Sunmesa Health · HMO
+  Bronze"). Practice size is a band ("Solo practice", "Practice of 2–5 clinicians"). A location line shows the
+  mailing city, and a neighbourhood only when the record has one.
+
+## Files
+
+- `index.html`, `app.js`: the document and the controller entry.
+- `src/router.js`: path routes, deep links, the loading state and the App's date.
+- `src/bridge.js`: `/session` and `/api/call`, the call queue, catalog cache and versioned write forms.
+- `src/shell.js`: the site and app top bars, account menu, clock, footer, and the sheet frame.
+- `src/pages/*.js`: home, results, provider, specialties, book, appointments.
+- `src/searchbar.js`: the search bar, suggestions and the plan picker.
+- `src/parts.js`: shared rows, day grids, stars, facts and the save heart.
+- `src/dialog.js`: modals, inline messages and the write helper.
+- `src/map.js`, `src/avatar.js`, `src/marks.js`: maps, portraits and marks.
+- `src/format.js`, `src/meta.js`: dates, times, numbers, labels and error messages.
+- `src/geo/`: DATA's map geometry.
+- `public/icons/*.svg`, `public/favicon.svg`: original icons (UI, 26 specialties, highlights, the hero art).
+- `public/backdrop-results.svg`: the still results page behind the profile sheet.
+
+## Wording
+
+The names, labels and sentences are Visitwise's own; the layout follows Zocdoc, its words do not.
+`../evidence/layout/wording-audit.py` (Python standard library, run with `python3 -I`) checks every GUI string
+against the visible text of the Zocdoc archives, which stay outside the repository. With a third argument it also
+checks the text the pages render, dumped by `rendered-text.py`:
+
+```sh
+python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui [rendered.txt]
+```
+
+A string fails when it shares a run of 4 or more words with a reference page, or contains one of 47 distinctive
+Zocdoc names and phrases. In rendered text, the tail of a postal address (a place name, CA and a ZIP code) is set
+aside as geography, and the report counts those tails. On the last run, on 19 pages of seed 1, the GUI strings
+were clean and no ENT label hit remained ("ENT specialist"). The rendered text had two hits, both common English
+in DATA's generated text: a bio line "He sees patients in …" and a review "… took the time to …". The output is
+`../evidence/layout/wording-audit.txt`.
+
+## Checks
+
+The browser tests are TESTS's: `../tests/browser/gui.test.cjs` (the sequences, picking records by query on any
+seed) and `../tests/browser/support/sweep.cjs` (every control on every page, with accessibility checks). The layout
+comparison, the App calls per page and the wording audit are in
+[`../evidence/layout/`](../evidence/layout/README.md). The comparison runs in
+`mcr.microsoft.com/playwright/python:v1.56.0-noble` with `--network host`, which only lets the container reach the
+Host on 127.0.0.1; nothing is published:
+
+```sh
+apps/visitwise/evidence/layout/measure.sh 'http://127.0.0.1:PORT/#access=…' [PROVIDER_ID] [SPECIALTY_ID]
+```

@@ -1,0 +1,204 @@
+// Path routes (the Host serves index.html for any extensionless path when pale.web.spa is true):
+//   /                         vw-home          /search?…               vw-results (all search state in the query)
+//   /doctor/<provider_id>     vw-provider      /specialties            vw-specialties
+//   /specialties/<id>         vw-specialty     /book/<hold_id>         vw-book (step and choices in the query)
+//   /appointments             vw-appointments  /appointments/<id>      vw-appointment (?booked=1: confirmation)
+// Deep links: a notice links to {app_id: visitwise, route_id, object_id}. /open?route_id=…&object_id=… and
+// /appointments?object_id=… both resolve to the canonical path (vw-appointments with an id opens that appointment),
+// and the address bar is replaced with it, so reload and back/forward behave like a normal visit.
+// Routing state is the URL only, so reload, back/forward and a direct visit return the same page and state. Every
+// page re-reads the App when it renders; there is no browser-side business store.
+import {connect, read} from './bridge.js';
+import {h, icon, link} from './dom.js';
+import {buildShell, setActive, setAccount, setFrame, setSheet} from './shell.js';
+import {errorText, BRAND} from './meta.js';
+import {localDate} from './format.js';
+import {homePage} from './pages/home.js';
+import {resultsPage} from './pages/results.js';
+import {providerPage} from './pages/provider.js';
+import {specialtiesPage, specialtyPage} from './pages/specialties.js';
+import {bookPage} from './pages/book.js';
+import {appointmentsPage, appointmentPage} from './pages/appointments.js';
+
+const ID = '([A-Za-z0-9][A-Za-z0-9_.:~-]{0,119})';
+const ROUTES = [
+  {re: /^\/$/, page: homePage, nav: 'home'},
+  {re: /^\/search$/, page: resultsPage, nav: 'search'},
+  {re: new RegExp('^/doctor/' + ID + '$'), page: providerPage, nav: 'search', missing: 'provider', params: m => ({id: decodeURIComponent(m[1])})},
+  {re: /^\/specialties$/, page: specialtiesPage, nav: 'specialties'},
+  {re: new RegExp('^/specialties/' + ID + '$'), page: specialtyPage, nav: 'specialties', missing: 'specialty', params: m => ({id: decodeURIComponent(m[1])})},
+  {re: new RegExp('^/book/' + ID + '$'), page: bookPage, nav: 'book', missing: 'book', params: m => ({id: decodeURIComponent(m[1])})},
+  {re: /^\/appointments$/, page: appointmentsPage, nav: 'appointments'},
+  {re: new RegExp('^/appointments/' + ID + '$'), page: appointmentPage, nav: 'appointments', missing: 'appointment', params: m => ({id: decodeURIComponent(m[1])})}
+];
+
+let shell, seq = 0;
+
+// Route ids from contribution/gui.json, for deep links. An object id fills the route's one path parameter;
+// vw-appointments with an object id is the appointment itself, as the booking notice's wire example has it.
+const LINK_PATHS = {
+  'vw-home': () => '/', 'vw-results': () => '/search', 'vw-specialties': () => '/specialties',
+  'vw-provider': id => id && '/doctor/' + encodeURIComponent(id),
+  'vw-specialty': id => id ? '/specialties/' + encodeURIComponent(id) : '/specialties',
+  'vw-book': id => id && '/book/' + encodeURIComponent(id),
+  'vw-appointments': id => id ? '/appointments/' + encodeURIComponent(id) : '/appointments',
+  'vw-appointment': id => id ? '/appointments/' + encodeURIComponent(id) : '/appointments'
+};
+const ID_ONLY = new RegExp('^' + ID + '$');
+function deepLink(url, path) {
+  const object = url.searchParams.get('object_id');
+  if (object !== null && !ID_ONLY.test(object)) return null;
+  if (path === '/appointments' && object) return LINK_PATHS['vw-appointments'](object);
+  if (path !== '/open') return null;
+  const app = url.searchParams.get('app_id'), make = LINK_PATHS[url.searchParams.get('route_id') || ''];
+  return (app && app !== 'visitwise') || !make ? null : (make(object) || null);
+}
+
+function notFound(path) {
+  return {title: 'Page not found', frame: 'app', node: h('div', {class: 'page-plain'},
+    h('h1', {class: 'page-title'}, 'Page not found'),
+    h('p', {class: 'page-desc'}, path === '/open' ? 'This link does not name a Visitwise page this version can open.'
+      : 'There is no Visitwise page at this address.'),
+    link('/', {class: 'btn btn-primary'}, 'Go to the home page'))};
+}
+// An id route whose record is not on Visitwise: a page of its own, with the way back and no Try again (a retry
+// cannot find it). The App's not_found message names the id it looked for; on the booking page any not_found means
+// the hold in the link (visitwise.holds.get), or its clinician or location, is not on record for this household.
+const MISSING = {
+  provider: ['We couldn’t find that clinician', 'This link does not match any clinician on Visitwise. It may be mistyped, or the clinician may no longer be listed.', '/', 'Home'],
+  specialty: ['We couldn’t find that specialty', 'This link does not match any specialty on Visitwise. The full list is one click away.', '/specialties', 'Specialties'],
+  appointment: ['We couldn’t find that visit', 'This link does not match any visit in your household. All your visits are listed on one page.', '/appointments', 'All visits'],
+  book: ['We couldn’t find that time', 'This booking link does not match any time held in your household. Search again and hold an open time.', '/', 'Home']
+};
+function missingPage(route, params, e) {
+  if (!route || !route.missing || !e || e.code !== 'not_found') return null;
+  if (route.missing !== 'book' && !String(e.message || '').includes(params.id)) return null;
+  const [title, line, href, label] = MISSING[route.missing];
+  return {title, frame: 'app', route: 'not-found', node: h('div', {class: 'page-plain', dataset: {code: 'not_found'}},
+    h('h1', {class: 'page-title'}, title), h('p', {class: 'page-desc'}, line),
+    link(href, {class: 'btn btn-primary'}, label))};
+}
+function failed(e, retry) {
+  return h('div', {class: 'page-plain page-error', role: 'alert', dataset: {code: e.code || 'error'}},
+    icon('warning', 'icon big-icon'), h('h1', {class: 'page-title'}, 'This page could not be loaded'),
+    h('p', {class: 'page-desc'}, errorText(e)),
+    h('div', {class: 'btn-row'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: retry}, 'Try again'),
+      link('/', {class: 'btn btn-outline'}, 'Home')));
+}
+
+export function navigate(href, {replace = false} = {}) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', href);
+  return render();
+}
+// Change the query of the current entry without a new history entry (typing, a selection that is not a step).
+export function setQuery(params, {push = false} = {}) {
+  const url = new URL(location.href);
+  url.search = '';
+  for (const [k, v] of Object.entries(params || {})) if (v !== null && v !== undefined && v !== '' && v !== false) url.searchParams.set(k, v);
+  history[push ? 'pushState' : 'replaceState'](history.state, '', url.pathname + url.search);
+}
+
+export async function render({keepScroll = false} = {}) {
+  const my = ++seq;
+  let url = new URL(location.href);
+  let path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
+  const linked = deepLink(url, path);
+  if (linked) {
+    history.replaceState(history.state, '', linked);
+    url = new URL(location.href);
+    path = url.pathname;
+  }
+  const route = ROUTES.find(r => r.re.test(path));
+  const params = route && route.params ? route.params(path.match(route.re)) : {};
+  const page = shell.page;
+  page.setAttribute('aria-busy', 'true');
+  document.documentElement.classList.add('is-loading');
+  document.body.dataset.ready = 'false';
+  const y = scrollY;
+  // One household read per render at most: the account menu, the clock and most pages need it.
+  let household = null, today = null;
+  const ctx = {
+    params, query: url.searchParams, path,
+    navigate: href => navigate(href),
+    replace: href => history.replaceState(history.state, '', href),
+    refresh: () => render({keepScroll: true}),
+    setQuery,
+    household: async () => {
+      if (!household) household = read('household.get', {}).then(r => { setAccount(r); return r; });
+      return household;
+    },
+    // The App's calendar date: household.get reports it (today, the local date of virtual_now).
+    today: async () => {
+      if (!today) today = ctx.household().then(hh => (hh && hh.today) || (hh && hh.virtual_now && localDate(hh.virtual_now)) || '');
+      return today;
+    },
+    isCurrent: () => my === seq
+  };
+  let result;
+  try {
+    try {
+      result = route ? await route.page(ctx) : notFound(path);
+    } catch (e) {
+      result = missingPage(route, params, e);
+      if (!result) throw e;
+    }
+    if (!household && route) await ctx.household().catch(() => null);   // the header always shows the account and clock
+  } catch (e) {
+    if (my !== seq) return null;
+    setFrame('app', null);
+    setSheet(false);
+    setActive(route ? route.nav : null);
+    page.replaceChildren(failed(e, () => render({keepScroll})));
+    document.title = BRAND;
+    page.setAttribute('aria-busy', 'false');
+    document.documentElement.classList.remove('is-loading');
+    document.body.dataset.ready = 'true';
+    return null;
+  }
+  if (my !== seq) return null;      // a newer navigation replaced this one
+  setFrame(result.frame || 'app', result.search || null);
+  setSheet(!!result.sheet);
+  setActive(result.nav === undefined ? (route && route.nav) : result.nav);
+  document.body.dataset.route = result.route || '';
+  page.className = 'page ' + (result.cls || '');
+  page.replaceChildren(result.node);
+  document.title = result.title + ' · ' + BRAND;
+  window.scrollTo(0, keepScroll ? y : 0);
+  page.setAttribute('aria-busy', 'false');
+  document.documentElement.classList.remove('is-loading');
+  document.body.dataset.ready = 'true';
+  if (result.after) result.after();
+  return result;
+}
+
+function onClick(ev) {
+  const a = ev.target.closest && ev.target.closest('a[data-link]');
+  if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+  if (a.getAttribute('aria-disabled') === 'true') { ev.preventDefault(); return; }
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin) return;
+  ev.preventDefault();
+  if (document.querySelector('dialog[open]')) for (const d of document.querySelectorAll('dialog.modal')) d.dispatchEvent(new Event('cancel'));
+  if (url.hash && url.pathname + url.search === location.pathname + location.search) {
+    const target = document.getElementById(url.hash.slice(1));
+    if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
+    return;
+  }
+  if (url.pathname + url.search === location.pathname + location.search) render({keepScroll: true});
+  else navigate(url.pathname + url.search);
+}
+
+export async function start() {
+  await connect();
+  shell = buildShell();
+  document.addEventListener('click', onClick);
+  window.addEventListener('popstate', () => {
+    for (const d of document.querySelectorAll('dialog.modal')) d.dispatchEvent(new Event('cancel'));
+    render();
+  });
+  // Coming back to the tab re-reads the App, so changes made elsewhere (MCP, another tab, an event) appear.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !document.body.hasAttribute('data-typing')) render({keepScroll: true});
+  });
+  await render();
+}

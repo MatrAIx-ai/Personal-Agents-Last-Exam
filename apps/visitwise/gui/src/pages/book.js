@@ -1,0 +1,337 @@
+// vw-book /book/<hold_id>?reason=…&patient=…: book a held time in five numbered steps: visit reason, patient, plan or
+// self-pay, the practice's intake questions, then review and confirm (visitwise.appointments.book). The hold is read
+// with visitwise.holds.get (an unknown id is the router's not-found page); every choice except free-text intake
+// answers is in the URL, so reload and back/forward return here. The hold's status sets the page state:
+// - active, with its slot reading "held" in visitwise.providers.availability: bookable until expires_at;
+// - active, but the slot is gone or reads "booked": a practice closed it or someone else took it (booking says
+//   slot_unavailable). The page offers the App's own alternatives (the same provider and visit type, open, soonest
+//   first, from the slot's date or today through the next 14 days, as appointments.book lists them), and holding one
+//   continues this booking with the same choices;
+// - expired or released: the hold ended. Hold it again while the slot is open (an ended hold no longer blocks it), or
+//   the same alternatives if someone has taken the time since;
+// - booked: the visit it became (appointment_id), with a link to it.
+import {h, icon, link, denied} from '../dom.js';
+import {read, allowed} from '../bridge.js';
+import {avatar} from '../avatar.js';
+import {practiceMark} from '../marks.js';
+import {inline, writer} from '../dialog.js';
+import {addressText} from '../parts.js';
+import {dateLong, time, instant, localDate, money, plural, addDays, age as ageOf} from '../format.js';
+import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText} from '../meta.js';
+import {navigate} from '../router.js';
+import {slotLabel} from './provider.js';
+
+const answersByHold = new Map();     // free-text intake answers survive a re-render, not a reload
+
+export function parseSlot(id) {
+  const m = /^slot:([^:]+):([^:]+):([a-z_-]+):(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})$/.exec(String(id || ''));
+  return m ? {provider_id: m[1], location_id: m[2], visit_type: m[3], date: m[4] + '-' + m[5] + '-' + m[6], hhmm: m[7] + ':' + m[8]} : null;
+}
+
+export async function bookPage(ctx) {
+  const holdId = ctx.params.id;
+  const q = ctx.query;
+  const household = await ctx.household();
+  const hold = (await read('holds.get', {hold_id: holdId})).hold;
+  const slotId = hold.slot_id;
+  const exp = hold.expires_at;
+  const parsed = {provider_id: hold.provider_id, location_id: hold.location_id, visit_type: hold.visit_type, date: localDate(hold.start)};
+  const patients = household.patients || [];
+  const holder = patients.find(p => p.relationship === 'self') || patients[0];
+  const patientId = patients.some(p => p.id === q.get('patient')) ? q.get('patient')
+    : patients.some(p => p.id === hold.patient_id) ? hold.patient_id : (holder && holder.id);
+  const patient = patients.find(p => p.id === patientId);
+  const [prov, avail] = await Promise.all([
+    read('providers.get', {provider_id: parsed.provider_id, ...(patientId ? {patient_id: patientId} : {})}),
+    read('providers.availability', {provider_id: parsed.provider_id, location_id: parsed.location_id, date_from: parsed.date, date_to: parsed.date})
+  ]);
+  const practice = await read('practices.get', {practice_id: prov.practice.id});
+  const p = prov.provider;
+  const slot = ((avail.days || [])[0] || {slots: []}).slots.find(s => s.slot_id === slotId);
+  const today = await ctx.today();
+  const bookedAlready = hold.status === 'booked';
+  const ended = hold.status === 'expired' || hold.status === 'released';
+  const alive = hold.status === 'active' && !!slot && slot.state === 'held';
+  const passed = !alive && !bookedAlready && !slot && !!today && parsed.date < today;
+  // The time can no longer be held again: gone from availability, or held or booked by someone else.
+  const lost = !alive && !bookedAlready && !passed && (!slot || slot.state !== 'open');
+  const taken = lost && hold.status === 'active';
+  let alternatives = [];
+  if (lost) {
+    const from = today && parsed.date < today ? today : parsed.date;
+    const wide = await read('providers.availability', {provider_id: parsed.provider_id, visit_type: parsed.visit_type, date_from: from, date_to: addDays(from, 13)});
+    alternatives = (wide.days || []).flatMap(d => d.slots || []).filter(x => x.state === 'open' && x.slot_id !== slotId).slice(0, 3).map(x => x.slot_id);
+  }
+  const loc = (prov.locations || []).find(l => l.id === parsed.location_id);
+  const visitDate = parsed.date;
+  const status = prov.patient_status || 'new';
+
+  // Choices from the URL.
+  const reasons = (prov.visit_reasons || []).filter(r => (status !== 'new' || r.new_patient_ok) && (parsed.visit_type !== 'video' || r.video_ok));
+  const reasonId = reasons.some(r => r.id === q.get('reason')) ? q.get('reason') : '';
+  const reason = reasons.find(r => r.id === reasonId);
+  const covs = (patient && patient.coverages) || [];
+  const activeOn = c => c.from <= visitDate && (!c.to || visitDate < c.to);
+  const inNet = planId => (prov.accepted_plans || []).some(a => a.plan_id === planId && a.from <= visitDate && (!a.to || visitDate < a.to));
+  const selfPay = q.get('pay') === 'self';
+  let covId = covs.some(c => c.id === q.get('cov')) ? q.get('cov') : '';
+  if (!covId && !selfPay) {
+    const wanted = q.get('plan');
+    const pick = covs.find(c => activeOn(c) && c.plan_id === wanted) || covs.find(c => activeOn(c) && inNet(c.plan_id)) || covs.find(activeOn);
+    covId = pick ? pick.id : '';
+  }
+  const cov = covs.find(c => c.id === covId);
+  const questions = (practice.intake_questions || []).filter(x => !x.specialty_ids || x.specialty_ids.some(s => (p.specialties || []).some(ps => ps.id === s)));
+  const answers = answersByHold.get(holdId) || {};
+  answersByHold.set(holdId, answers);
+  // Yes/no and choice answers are in the URL (a.<question id>); free-text answers stay in this page only.
+  for (const x of questions) {
+    const v = q.get('a.' + x.id);
+    if (v === null) continue;
+    if (x.kind === 'yes_no') answers[x.id] = v === 'yes';
+    else if (x.kind === 'choice' && (x.options || []).includes(v)) answers[x.id] = v;
+  }
+
+  const set = patch => {
+    const u = new URLSearchParams(q);
+    for (const [k, v] of Object.entries(patch)) { if (v === null || v === undefined || v === '') u.delete(k); else u.set(k, String(v)); }
+    ctx.replace(location.pathname + '?' + u.toString());
+    return ctx.refresh();
+  };
+
+  // Booking errors and the holding state.
+  const box = h('div', {class: 'book-actions'});
+  const ui = inline(box);
+  const reHold = sid => w.submit('slots.hold', {slot_id: sid, ...(patientId ? {patient_id: patientId} : {})}, r => {
+    const u = new URLSearchParams(q);
+    u.delete('slot'); u.delete('exp');
+    answersByHold.set(r.hold.hold_id, answers);
+    return navigate('/book/' + encodeURIComponent(r.hold.hold_id) + '?' + u.toString());
+  });
+  // Every booking error gets its own wording and the control that fixes it. Core's coded errors carry a status and a
+  // message only, so a few cases (which record was not found, why a reason does not fit) are told apart by the message.
+  const backHref = q.get('back') || ('/doctor/' + encodeURIComponent(p.id));
+  // An alternative at another of the provider's locations names its street.
+  const altLabel = sid => {
+    const a = parseSlot(sid), l = a && a.location_id !== parsed.location_id ? (prov.locations || []).find(x => x.id === a.location_id) : null;
+    return slotLabel(sid) + (l ? ' · ' + l.street : '');
+  };
+  const backBtn = label => link(backHref, {class: 'btn btn-small btn-outline'}, label || 'Back to the profile');
+  const row = (...xs) => h('div', {class: 'btn-row'}, xs);
+  const reloadRow = () => row(h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: () => ctx.refresh()}, 'Reload'));
+  const selfPayBtn = () => h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: () => set({pay: 'self', cov: ''})}, 'Pay for this visit myself');
+  const allQuestions = practice.intake_questions || [];
+  const label = id => { const x = allQuestions.find(y => y.id === id); return x ? '"' + x.label + '"' : 'one question'; };
+  const named = msg => { const ids = String(msg || '').split(/[\s,:.]+/); return allQuestions.filter(x => ids.includes(x.id)).map(x => '"' + x.label + '"'); };
+  const bookError = (e, u) => {
+    const msg = String(e.message || '');
+    switch (e.code) {
+      case 'slot_unavailable': {
+        const alts = slotIdsIn(msg);
+        u.error(e, null, alts.length
+          ? h('div', {class: 'alt-list'}, h('span', {class: 'muted'}, 'Hold one of these instead:'),
+            alts.map(sid => h('button', {type: 'button', class: 'slot-btn alt-btn', dataset: {slot: sid}, onclick: () => reHold(sid)}, altLabel(sid))))
+          : row(backBtn('Pick another time')),
+        'Someone else took this time after you held it, so it cannot be booked.' + (alts.length
+          ? ' The clinician\'s next open ' + (alts.length === 1 ? 'time is' : 'times are') + ' below.'
+          : ' The clinician has no other open time in the next 14 days.'));
+        return true;
+      }
+      case 'hold_expired':
+        u.error(e, null, row(h('button', {type: 'button', class: 'btn btn-small btn-primary', onclick: () => reHold(slotId)}, 'Hold this time again'), backBtn('Pick another time')));
+        return true;
+      case 'not_found':
+        if (/^No hold\b/i.test(msg)) u.error(e, null, row(backBtn('Pick a time again')), 'This hold is no longer on record, so there is nothing to book. Pick the time again from the profile.');
+        else if (/plan on file/i.test(msg)) u.error(e, null, row(selfPayBtn()), 'That plan is no longer on file for this patient. Choose another plan above, or pay for the visit yourself.');
+        else if (/\bpatient in this household\b/i.test(msg)) u.error(e, null, reloadRow(), 'This patient is no longer in your household. Reload and choose who the visit is for again.');
+        else if (/visit reason/i.test(msg)) u.error(e, null, reloadRow(), 'That visit reason is no longer offered. Reload and choose the reason again.');
+        else u.error(e, null, reloadRow());
+        return true;
+      case 'invalid_visit_reason':
+        u.error(e, null, row(backBtn('Pick another time')), /in-person/i.test(msg)
+          ? 'This reason needs an in-person visit, and the time you held is a video visit. Choose another reason, or pick an in-person time.'
+          : /returning/i.test(msg)
+            ? 'This reason is only for patients the practice has seen before, and this patient would be new. Choose another reason.'
+            : ERRORS.invalid_visit_reason);
+        return true;
+      case 'not_accepting_new_patients':
+        u.error(e, null, row(backBtn()), 'This clinician is not taking new patients on ' + dateLong(visitDate) + ', and ' + (patient ? patient.first_name : 'this patient')
+          + ' has not been seen at ' + prov.practice.name + ' before. Choose another patient, or another clinician.');
+        return true;
+      case 'invalid_arguments':
+        u.error(e, null, reloadRow(), /self_pay/.test(msg) ? 'Choose either a plan or self-pay for this visit, not both.' : ERRORS.invalid_arguments);
+        return true;
+      case 'coverage_inactive':
+        u.error(e, null, row(selfPayBtn()), (cov ? planText(cov.carrier_name, cov.plan_name) : 'That plan') + ' is not active for ' + (patient ? patient.first_name : 'this patient')
+          + ' on ' + dateLong(visitDate) + '. Choose another plan on file, or pay for the visit yourself.');
+        return true;
+      case 'coverage_required':
+        u.error(e, null, row(selfPayBtn()), (patient ? patient.first_name : 'This patient') + ' has no plan on file for ' + dateLong(visitDate)
+          + ', so the visit can only be booked as self-pay.');
+        return true;
+      case 'out_of_network':
+        u.error(e, null, row(selfPayBtn()), p.display_name + ' does not take ' + (cov ? planText(cov.carrier_name, cov.plan_name) : 'this plan') + ' on '
+          + dateLong(visitDate) + '. Choose another plan on file, or pay for the visit yourself.');
+        return true;
+      case 'invalid_intake_answer': {
+        const m = /(?:Question|answer to) (\S+?)(?: is| must|\.)/.exec(msg);
+        u.error(e, null, /not on this practice/i.test(msg) ? reloadRow() : null, /not on this practice/i.test(msg)
+          ? 'One answer is for a question this practice no longer asks. Reload to see the current questions, then book again.'
+          : 'The answer to ' + (m ? label(m[1]) : 'one question') + ' is not one the practice accepts. Check it in step 4 and book again.');
+        return true;
+      }
+      case 'intake_required': {
+        const names = named(msg);
+        u.error(e, null, null, 'The practice needs ' + (names.length ? 'an answer to ' + names.join(', ') : 'every required question answered') + ' before the visit can be booked. Answer it in step 4.');
+        return true;
+      }
+      case 'idempotency_conflict':
+        u.error(e, null, reloadRow(), 'This booking was already sent with different choices. Reload to see where it stands before sending it again.');
+        return true;
+      default:
+        return false;
+    }
+  };
+  const w = writer(ui, {reload: () => ctx.refresh(), onError: bookError});
+
+  // Steps.
+  const done = {reason: !!reason, patient: !!patient, coverage: selfPay || !!cov,
+    intake: questions.every(x => !x.required || (x.kind === 'yes_no' ? typeof answers[x.id] === 'boolean' : String(answers[x.id] || '').trim()))};
+  const firstOpen = ['reason', 'patient', 'coverage', 'intake'].find(k => !done[k]) || 'review';
+  const step = (n, key, title, value, body) => h('section', {class: 'step' + (done[key] ? ' is-done' : '') + (firstOpen === key ? ' is-open' : ''), id: 'step-' + key,
+    'aria-labelledby': 'step-' + key + '-title'},
+  h('div', {class: 'step-head'}, h('span', {class: 'step-num'}, done[key] ? icon('check-white', 'icon-sm') : String(n)),
+    h('h2', {class: 'step-title', id: 'step-' + key + '-title'}, title), value ? h('span', {class: 'step-value'}, value) : null),
+  h('div', {class: 'step-body'}, body));
+
+  const radio = (name, value, checked, label, sub, onPick, disabled) => h('label', {class: 'choice' + (checked ? ' is-on' : '') + (disabled ? ' is-off' : '')},
+    h('input', {type: 'radio', name, value, checked, disabled: !!disabled, onchange: onPick}),
+    h('span', {class: 'choice-text'}, h('span', {class: 'choice-label'}, label), sub ? h('span', {class: 'choice-sub'}, sub) : null));
+
+  const s1 = step(1, 'reason', 'Reason for the visit', reason && reason.label,
+    reasons.length ? h('div', {class: 'choice-list'}, reasons.map(r => radio('reason', r.id, r.id === reasonId, r.label,
+      [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients'].filter(Boolean).join(' · '), () => set({reason: r.id}))))
+      : h('p', {class: 'muted'}, 'No visit reason fits this time for this patient.'));
+  const s2 = step(2, 'patient', 'Who the visit is for', patient && patient.first_name + ' ' + patient.last_name,
+    [h('div', {class: 'choice-list'}, patients.map(x => radio('patient', x.id, x.id === patientId, x.first_name + ' ' + x.last_name + (x.relationship === 'self' ? ' (you)' : ''),
+      relationshipLabel(x.relationship) + ' · ' + (x.age !== undefined && x.age !== null ? x.age : ageOf(x.birth_date, visitDate)) + ' years' + (x.is_dependent ? ' · you book as guardian' : ''),
+      () => set({patient: x.id, cov: '', pay: '', reason: ''})))),
+    h('p', {class: 'policy-note'}, status === 'returning'
+      ? (patient ? patient.first_name : 'This patient') + ' has been seen at ' + prov.practice.name + ' before: this is a returning-patient visit.'
+      : (patient ? patient.first_name : 'This patient') + ' is new to ' + prov.practice.name + '.' + (p.accepting_new_today === false ? ' The clinician is not taking new patients today.' : ''))]);
+  const s3 = step(3, 'coverage', 'How the visit is paid', selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : '',
+    h('div', {class: 'choice-list choice-list-1'},
+      covs.map(c => {
+        const on = activeOn(c), net = on && inNet(c.plan_id);
+        return radio('coverage', c.id, !selfPay && c.id === covId, planText(c.carrier_name, c.plan_name) + ' (' + planType(c.plan_type) + ')',
+          (on ? (net ? 'In network on ' + dateLong(visitDate) : 'Not in network on the visit date') : 'Not active on the visit date')
+          + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}), !on);
+      }),
+      radio('coverage', 'self', selfPay, 'Pay for this visit myself', 'The practice bills you directly; no plan is used.', () => set({pay: 'self', cov: ''}))));
+  const intakeBody = questions.length ? questions.map(x => {
+    let control;
+    const onInput = v => { answers[x.id] = v; };
+    if (x.kind === 'yes_no') {
+      control = h('div', {class: 'yes-no', role: 'radiogroup', 'aria-label': x.label},
+        [[true, 'Yes'], [false, 'No']].map(([v, label]) => h('label', {class: 'choice choice-inline' + (answers[x.id] === v ? ' is-on' : '')},
+          h('input', {type: 'radio', name: 'q-' + x.id, checked: answers[x.id] === v, onchange: () => { onInput(v); set({['a.' + x.id]: v ? 'yes' : 'no'}); }}), h('span', {}, label))));
+    } else if (x.kind === 'choice') {
+      control = h('select', {class: 'select', 'aria-label': x.label, onchange: ev => { onInput(ev.target.value); set({['a.' + x.id]: ev.target.value}); }},
+        h('option', {value: ''}, 'Choose an answer'), (x.options || []).map(o => h('option', {value: o}, o)));
+      control.value = answers[x.id] || '';
+    } else {
+      control = h('textarea', {class: 'input textarea', rows: 2, 'aria-label': x.label, oninput: ev => onInput(ev.target.value),
+        onchange: () => ctx.refresh()});
+      control.value = answers[x.id] || '';
+    }
+    return h('div', {class: 'question'}, h('span', {class: 'question-label'}, x.label, x.required ? h('span', {class: 'question-req', 'aria-label': 'required'}, '*') : null), control);
+  }) : h('p', {class: 'muted'}, 'The practice asks no questions before this visit.');
+  const s4 = step(4, 'intake', 'Questions from the practice', questions.length ? questions.filter(x => answers[x.id] !== undefined && answers[x.id] !== '').length + ' of ' + questions.length + ' answered' : '', intakeBody);
+
+  const policy = practice.policy || {};
+  const confirm = h('button', {type: 'button', class: 'btn btn-primary btn-lg'}, 'Book this visit');
+  const release = h('button', {type: 'button', class: 'btn btn-ghost'}, 'Let this time go');
+  const ready = done.reason && done.patient && done.coverage && done.intake && alive;
+  // Why Book is not available yet, in words next to the button (not only its disabled state).
+  const unanswered = questions.filter(x => x.required && !(x.kind === 'yes_no' ? typeof answers[x.id] === 'boolean' : String(answers[x.id] || '').trim())).length;
+  const todo = [!done.reason && 'choose a reason for the visit (step 1)', !done.patient && 'choose who the visit is for (step 2)',
+    !done.coverage && 'choose a plan on file or self-pay (step 3)',
+    !done.intake && 'answer ' + (unanswered === 1 ? 'the required question' : unanswered + ' required questions') + ' (step 4)'].filter(Boolean);
+  const whyText = !allowed('appointments.book') ? 'Booking is not allowed in this session.'
+    : !alive ? (bookedAlready ? 'This time has been booked already.'
+      : lost ? 'Someone else took this time, so it cannot be booked. Hold one of the other times above, or pick another time.'
+        : passed ? 'This time has passed, so it cannot be booked. Pick another time.'
+          : hold.status === 'released' ? 'You let this time go, so it cannot be booked. Hold it again or pick another time above.'
+            : 'The hold on this time has ended, so it cannot be booked. Hold it again or pick another time above.')
+      : todo.length ? 'To book, still ' + todo.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : '';
+  const why = h('p', {class: 'book-why', id: 'book-why', hidden: !whyText}, whyText);
+  if (whyText) confirm.setAttribute('aria-describedby', 'book-why');
+  if (!allowed('appointments.book')) denied(confirm);
+  else if (!ready) { confirm.disabled = true; confirm.title = whyText; }
+  confirm.addEventListener('click', () => {
+    const intake = {};
+    for (const x of questions) if (answers[x.id] !== undefined && answers[x.id] !== '') intake[x.id] = answers[x.id];
+    const args = {hold_id: holdId, patient_id: patientId, visit_reason_id: reasonId, intake_answers: intake};
+    if (selfPay) args.self_pay = true; else if (covId) args.coverage_id = covId;
+    // A resent request that Core had already applied comes back as a `duplicate` receipt of the same booking.
+    w.submit('appointments.book', args, r => {
+      answersByHold.delete(holdId);
+      return navigate('/appointments/' + encodeURIComponent(r.appointment.id) + '?booked=' + (r.duplicate ? 'again' : '1'));
+    });
+  });
+  if (!allowed('slots.release')) denied(release);
+  release.addEventListener('click', () => w.submit('slots.release', {hold_id: holdId}, () => navigate(q.get('back') || ('/doctor/' + encodeURIComponent(p.id)))));
+  if (!alive) release.disabled = true;
+  box.append(ui.conflictBox, ui.errorBox, h('div', {class: 'btn-row'}, confirm, release), why);
+  const s5 = step(5, 'review', 'Review and book', '', [
+    h('dl', {class: 'review-list'},
+      h('dt', {}, 'Visit'), h('dd', {}, (reason ? reason.label : 'Reason not chosen') + ' · ' + visitTypeLabel(parsed.visit_type)),
+      h('dt', {}, 'When'), h('dd', {}, slot ? dateLong(localDate(slot.start)) + ' at ' + time(slot.start) : dateLong(visitDate) + ' at ' + time(hold.start)),
+      h('dt', {}, 'Patient'), h('dd', {}, patient ? patient.first_name + ' ' + patient.last_name + ' (' + (status === 'returning' ? 'returning' : 'new') + ' patient)' : ''),
+      h('dt', {}, 'Payment'), h('dd', {}, selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : 'Not chosen')),
+    h('p', {class: 'policy-note'}, 'Policy of ' + prov.practice.name + ': cancel at least ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour')
+      + ' ahead or pay ' + money(policy.late_cancel_fee_cents) + '; a missed visit costs ' + money(policy.no_show_fee_cents) + '.'
+      + (policy.intake_cutoff_hours ? ' Answers can be changed until ' + policy.intake_cutoff_hours + ' hours before the visit.' : '')),
+    box]);
+
+  // Hold bar and summary.
+  const pickAnother = link(backHref, {class: 'btn btn-small btn-ghost'}, 'Pick another time');
+  const altButtons = () => h('div', {class: 'alt-list'}, alternatives.length && allowed('slots.hold') ? alternatives.map(sid =>
+    h('button', {type: 'button', class: 'slot-btn alt-btn', dataset: {slot: sid}, onclick: () => reHold(sid)}, altLabel(sid))) : null, pickAnother);
+  const nextTimes = () => alternatives.length
+    ? 'The clinician\'s next open ' + (alternatives.length === 1 ? 'time is' : 'times are') + ' below; holding one keeps your choices.'
+    : 'The clinician has no other open time in the next 14 days.';
+  const endedText = hold.status === 'released' ? 'You let this time go' + (hold.released_at ? ' at ' + time(hold.released_at) : '') + ', so it is no longer held'
+    : 'The hold on this time has ended' + (exp ? ' (it was kept until ' + instant(exp) + ')' : '');
+  const holdBar = alive
+    ? h('div', {class: 'hold-bar', role: 'status'}, icon('clock', 'icon'), h('span', {}, 'This time is held for you until ', h('span', {class: 'hold-time'}, exp ? time(exp) : 'the hold ends'), ' (simulated time). Book before then.'))
+    : taken
+      ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: 'slot_unavailable'}}, icon('warning', 'icon'),
+        h('div', {class: 'hold-body'}, h('span', {}, 'Someone else took this time, so it can no longer be booked. ' + nextTimes()), altButtons()))
+      : lost
+        ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: hold.status === 'released' ? 'released' : 'hold_expired'}}, icon('warning', 'icon'),
+          h('div', {class: 'hold-body'}, h('span', {}, endedText + ', and someone else has taken the time since. ' + nextTimes()), altButtons()))
+        : h('div', {class: 'hold-bar is-expired', role: 'alert', dataset: {code: bookedAlready ? 'booked' : passed ? 'passed' : hold.status === 'released' ? 'released' : 'hold_expired'}}, icon('warning', 'icon'),
+          h('span', {}, bookedAlready ? 'This time has been booked.' : passed ? 'This time has passed.' : endedText + '.'),
+          bookedAlready && hold.appointment_id ? link('/appointments/' + encodeURIComponent(hold.appointment_id), {class: 'btn btn-small btn-outline'}, 'See the visit') : null,
+          ended && slot && slot.state === 'open' && allowed('slots.hold') ? h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: () => reHold(slotId)}, 'Hold it again') : null,
+          pickAnother);
+  const summary = h('aside', {class: 'summary-card', 'aria-label': 'Visit summary'},
+    h('div', {class: 'summary-head'}, avatar(p.avatar_seed || p.id, p.gender, {size: 72}),
+      h('div', {}, link('/doctor/' + encodeURIComponent(p.id), {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.primary_specialty.label))),
+    h('div', {class: 'summary-lines'},
+      h('div', {class: 'summary-line'}, icon('calendar', 'icon'), h('div', {}, h('p', {class: 'summary-strong'}, dateLong(visitDate)),
+        h('p', {}, time(hold.start) + ' – ' + time(hold.end)))),
+      h('div', {class: 'summary-line'}, icon(parsed.visit_type === 'video' ? 'video' : 'pin', 'icon'), h('div', {},
+        h('p', {class: 'summary-strong'}, parsed.visit_type === 'video' ? 'Video visit' : prov.practice.name),
+        h('p', {}, parsed.visit_type === 'video' ? 'The practice sends the link before the visit.' : addressText(loc)))),
+      h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name + ' · ' + (prov.practice.phone || '')))));
+
+  const node = h('div', {class: 'book-page'},
+    link(q.get('back') || ('/doctor/' + encodeURIComponent(p.id)), {class: 'sheet-back'}, icon('chevron-left', 'icon-sm'), h('span', {}, 'Back to the profile')),
+    h('div', {class: 'book-layout'},
+      h('div', {}, h('h1', {class: 'book-h1'}, 'Book your visit with ' + p.display_name), holdBar,
+        h('div', {class: 'steps'}, s1, s2, s3, s4, s5)),
+      summary));
+  return {title: 'Book with ' + p.display_name, frame: 'app', route: 'book', nav: 'search', cls: 'page-book', node};
+}

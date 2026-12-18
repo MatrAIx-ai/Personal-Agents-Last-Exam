@@ -1,0 +1,256 @@
+// SVG map of a metro slice: base layers from the slice's geometry module (gui/src/geo/<slice>.js, Census TIGER/Line
+// water, land, ZCTA outlines, primary roads with route shields and place labels), equirectangular at 34° N, with
+// numbered pins from a search result. Zoom with + and −, pan by dragging, "Re-centre" returns to the first view.
+// Pins keep their size on screen at any zoom. Hovering a pin highlights its list card and the reverse.
+import {h, s, icon} from './dom.js';
+
+const K = Math.cos(34 * Math.PI / 180);
+const project = ([lng, lat]) => [lng * K * 1000, -lat * 1000];
+const geoCache = new Map();
+
+// The slice module, loaded once per page session. A missing module leaves the base map blank (pins still show).
+function loadGeo(slice) {
+  if (!geoCache.has(slice)) {
+    geoCache.set(slice, import('./geo/' + slice + '.js').then(m => m.default || null).catch(() => null));
+  }
+  return geoCache.get(slice);
+}
+
+// A layer item may be a ring ([[lng, lat], …]), a polygon ([ring, …]), {rings} or {coordinates}.
+function ringsOf(item) {
+  if (!item) return [];
+  if (Array.isArray(item.rings)) return item.rings;
+  if (Array.isArray(item.coordinates)) return ringsOf(item.coordinates);
+  if (Array.isArray(item) && Array.isArray(item[0]) && typeof item[0][0] === 'number') return [item];
+  if (Array.isArray(item) && Array.isArray(item[0]) && Array.isArray(item[0][0]) && typeof item[0][0][0] === 'number') return item;
+  if (Array.isArray(item)) return item.flatMap(ringsOf);
+  return [];
+}
+const linesOf = item => (item && (item.lines || item.coordinates)) ? ringsOf(item.lines || item.coordinates) : ringsOf(item);
+function pathData(rings, close) {
+  let d = '';
+  for (const ring of rings) {
+    if (!ring || ring.length < 2) continue;
+    ring.forEach((pt, i) => { const [x, y] = project(pt); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); });
+    if (close) d += 'Z';
+  }
+  return d;
+}
+
+function shield(road, at, unit) {
+  const ref = String(road.ref || '').replace(/^(I|US|CA|SR)[-\s]*/i, '');
+  if (!ref) return null;
+  const [x, y] = project(at), w = (ref.length > 2 ? 30 : 24) * unit, hgt = 22 * unit;
+  const g = s('g', {class: 'shield shield-' + (road.kind || 'state'), transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')'});
+  if (road.kind === 'interstate') {
+    g.append(s('path', {d: `M${-w / 2} ${-hgt / 2} L${w / 2} ${-hgt / 2} L${w / 2} ${hgt * 0.1} C${w / 2} ${hgt * 0.35} ${w * 0.2} ${hgt * 0.5} 0 ${hgt * 0.6} C${-w * 0.2} ${hgt * 0.5} ${-w / 2} ${hgt * 0.35} ${-w / 2} ${hgt * 0.1} Z`, fill: '#1F4E8C', stroke: '#FFFFFF', 'stroke-width': 1.6 * unit}),
+      s('rect', {x: -w / 2 + 1.6 * unit, y: -hgt / 2 + 1.6 * unit, width: w - 3.2 * unit, height: 5 * unit, fill: '#B8312F'}));
+  } else if (road.kind === 'us') {
+    g.append(s('path', {d: `M${-w / 2} ${-hgt / 2} L${w / 2} ${-hgt / 2} L${w / 2} ${hgt * 0.15} C${w / 2} ${hgt * 0.4} 0 ${hgt * 0.55} 0 ${hgt * 0.55} C0 ${hgt * 0.55} ${-w / 2} ${hgt * 0.4} ${-w / 2} ${hgt * 0.15} Z`, fill: '#FFFFFF', stroke: '#2B2B2B', 'stroke-width': 1.6 * unit}));
+  } else {
+    g.append(s('rect', {x: -w / 2, y: -hgt / 2, width: w, height: hgt, rx: 6 * unit, fill: '#2F7D4E', stroke: '#FFFFFF', 'stroke-width': 1.6 * unit}));
+  }
+  g.append(s('text', {x: 0, y: (road.kind === 'interstate' ? 7 : 5) * unit, 'text-anchor': 'middle', 'font-size': 11 * unit, 'font-weight': 700,
+    'font-family': 'Segoe UI, Helvetica Neue, Arial, sans-serif', fill: road.kind === 'us' ? '#2B2B2B' : '#FFFFFF'}, ref));
+  return g;
+}
+
+// A pin. `fan` (screen pixels, or null) moves it sideways when several pins share one address; a thin stem and a dot then
+// mark the address itself, so each pin's number stays readable and none hides another.
+const FAN = 22;
+function pinNode(pin, unit, fan = null) {
+  const [x, y] = project([pin.lng, pin.lat]);
+  const g = s('g', {class: 'pin', transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')', tabindex: '0', role: 'button',
+    'aria-label': (pin.index ? pin.index + '. ' : '') + (pin.label || 'Location'), dataset: null});
+  g.dataset.pin = pin.id;
+  const inner = s('g', {class: 'pin-body'});
+  inner.append(s('path', {d: 'M0 0 C-3 -7 -12 -12 -12 -21 A12 12 0 1 1 12 -21 C12 -12 3 -7 0 0 Z', class: 'pin-shape'}),
+    s('text', {x: 0, y: -17, 'text-anchor': 'middle', class: 'pin-text', 'font-size': 12, 'font-weight': 700,
+      'font-family': 'Segoe UI, Helvetica Neue, Arial, sans-serif'}, pin.index ? String(pin.index) : '•'));
+  if (fan !== null) {
+    const lift = 7;
+    g.append(s('path', {class: 'pin-stem', d: 'M0 0 L' + fan.toFixed(1) + ' ' + (-lift)}), s('circle', {class: 'pin-dot', cx: 0, cy: 0, r: 2.6}));
+    const moved = s('g', {transform: 'translate(' + fan.toFixed(1) + ' ' + (-lift) + ')'});
+    moved.append(inner);
+    g.append(moved);
+  } else g.append(inner);
+  return g;
+}
+
+// Sideways offsets for pins at the same address (same coordinates to about a metre), in list order left to right.
+function fanOut(pins) {
+  const groups = new Map(), out = new Map();
+  for (const p of pins) {
+    const key = p.lat.toFixed(5) + ',' + p.lng.toFixed(5);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => (a.index || 0) - (b.index || 0));
+    g.forEach((p, k) => out.set(p, (k - (g.length - 1) / 2) * FAN));
+  }
+  return out;
+}
+
+// createMap({slice, pins:[{id, lat, lng, index, label}], cls, onPinEnter, onPinLeave, onPinClick, controls, fit})
+export function createMap({slice = 'la-westside', pins = [], cls = '', onPinEnter, onPinLeave, onPinClick, controls = true, label = 'Map of results', span = 0.06} = {}) {
+  const svg = s('svg', {class: 'map-svg', role: 'img', 'aria-label': label, preserveAspectRatio: 'xMidYMid slice', viewBox: '0 0 100 100'});
+  const base = s('g', {class: 'map-base'}), labels = s('g', {class: 'map-labels'}), pinLayer = s('g', {class: 'map-pins'});
+  svg.append(s('rect', {class: 'map-sea', x: -1e6, y: -1e6, width: 2e6, height: 2e6}), base, labels, pinLayer);
+  const note = h('div', {class: 'map-note', hidden: true}, 'Base map unavailable; pins are placed by coordinates.');
+  const box = h('div', {class: 'map ' + cls}, svg, note);
+  let view = null, home = null, width = 1, unit = 1;
+
+  // Pins at one address fan out side by side (fanOut), so the first view leaves room for the widest fan.
+  const placed = pins.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  const fans = fanOut(placed);
+  const fanHalf = Math.max(0, ...[...fans.values()].map(Math.abs));
+  // The first view: the pins' extent with a margin, at least `span` degrees of latitude tall.
+  const pts = placed.map(p => project([p.lng, p.lat]));
+  function fitTo(points, fallbackBox) {
+    let x0, y0, x1, y1;
+    if (points.length) {
+      x0 = Math.min(...points.map(p => p[0])); x1 = Math.max(...points.map(p => p[0]));
+      y0 = Math.min(...points.map(p => p[1])); y1 = Math.max(...points.map(p => p[1]));
+    } else if (fallbackBox) [x0, y0, x1, y1] = fallbackBox;
+    else return {x: 0, y: 0, w: 100, h: 100};
+    const minH = span * 1000;
+    let w = Math.max(x1 - x0, minH * K), hh = Math.max(y1 - y0, minH);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    w *= 1.35; hh *= 1.35;
+    // The view takes the map box's own shape once it is in the page: "slice" crops whatever does not fit the box, which
+    // would hide pins near the edges of a wide or tall extent.
+    // It also keeps room, in screen pixels, for a pin's width and height around its point and for a fan of pins.
+    const r = svg.getBoundingClientRect(), aspect = r.width > 0 && r.height > 0 ? r.width / r.height : 0;
+    if (aspect) {
+      w /= Math.max(0.35, 1 - 2 * (fanHalf + 18) / r.width); hh /= Math.max(0.35, 1 - 2 * 38 / r.height);
+      if (w / hh > aspect) hh = w / aspect; else w = hh * aspect;
+    } else { hh = Math.max(hh, w * 0.6); w = Math.max(w, hh * 0.6); }
+    return {x: cx - w / 2, y: cy - hh / 2, w, h: hh};
+  }
+  function apply() {
+    svg.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(v => v.toFixed(2)).join(' '));
+    // Pins and labels keep their screen size: scale them by the view's units per screen pixel.
+    const rect = svg.getBoundingClientRect();
+    const px = Math.max(rect.width, 1), py = Math.max(rect.height, 1);
+    unit = Math.min(view.w / px, view.h / py);   // preserveAspectRatio slice: the smaller ratio is the drawn scale
+    for (const p of pinLayer.children) {
+      const t = p.getAttribute('transform').replace(/\s*scale\([^)]*\)/, '');
+      p.setAttribute('transform', t + ' scale(' + unit.toFixed(4) + ')');
+    }
+    for (const t of labels.querySelectorAll('[data-scaled]')) {
+      const tr = t.getAttribute('transform').replace(/\s*scale\([^)]*\)/, '');
+      t.setAttribute('transform', tr + ' scale(' + unit.toFixed(4) + ')');
+    }
+    for (const t of labels.querySelectorAll('[data-rank]')) t.classList.toggle('is-minor', Number(t.dataset.rank) > (view.h > 90 ? 2 : view.h > 45 ? 3 : 9));
+    base.setAttribute('stroke-width', unit.toFixed(4));
+  }
+  function zoom(factor) {
+    const cx = view.x + view.w / 2, cy = view.y + view.h / 2;
+    const w = Math.min(Math.max(view.w * factor, home.w / 8), home.w * 4), hh = w * view.h / view.w;
+    view = {x: cx - w / 2, y: cy - hh / 2, w, h: hh};
+    apply();
+  }
+  function recentre() { view = {...home}; apply(); }
+
+  // Pins, numbered as the result list numbers its rows.
+  for (const pin of placed) {
+    const node = pinNode(pin, unit, fans.has(pin) ? fans.get(pin) : null);
+    node.addEventListener('mouseenter', () => { node.classList.add('is-hot'); if (onPinEnter) onPinEnter(pin.id); });
+    node.addEventListener('mouseleave', () => { node.classList.remove('is-hot'); if (onPinLeave) onPinLeave(pin.id); });
+    node.addEventListener('focus', () => { node.classList.add('is-hot'); if (onPinEnter) onPinEnter(pin.id); });
+    node.addEventListener('blur', () => { node.classList.remove('is-hot'); if (onPinLeave) onPinLeave(pin.id); });
+    node.addEventListener('click', ev => { ev.stopPropagation(); if (onPinClick) onPinClick(pin.id); });
+    node.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && onPinClick) { ev.preventDefault(); onPinClick(pin.id); } });
+    pinLayer.append(node);
+  }
+
+  // Drag to pan.
+  let drag = null;
+  svg.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 || ev.target.closest('.pin')) return;
+    drag = {x: ev.clientX, y: ev.clientY, view: {...view}};
+    svg.setPointerCapture(ev.pointerId);
+    box.classList.add('is-dragging');
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const rect = svg.getBoundingClientRect();
+    const scale = Math.min(drag.view.w / rect.width, drag.view.h / rect.height);
+    view = {...drag.view, x: drag.view.x - (ev.clientX - drag.x) * scale, y: drag.view.y - (ev.clientY - drag.y) * scale};
+    apply();
+  });
+  const end = () => { drag = null; box.classList.remove('is-dragging'); };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+
+  if (controls) {
+    box.append(h('div', {class: 'map-zoom'},
+      h('button', {type: 'button', class: 'map-btn', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(1 / 1.5)}, icon('plus')),
+      h('button', {type: 'button', class: 'map-btn', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1.5)}, icon('minus'))),
+    h('button', {type: 'button', class: 'map-btn map-recentre', title: 'Back to the first view', onclick: recentre}, icon('locate'), h('span', {}, 'Re-centre')));
+  }
+  box.append(h('div', {class: 'map-credit'}, 'Map: U.S. Census Bureau TIGER/Line®'));
+
+  const api = {
+    el: box,
+    highlight(id, on) { for (const p of pinLayer.querySelectorAll('.pin')) if (p.dataset.pin === id) { p.classList.toggle('is-hot', on); if (on) pinLayer.append(p); } },
+    zoomIn: () => zoom(1 / 1.5), zoomOut: () => zoom(1.5), recentre,
+    ready: null
+  };
+
+  // Draw once the element is in the page (its size decides the pin scale) and the geometry has loaded.
+  api.ready = loadGeo(slice).then(geo => {
+    if (geo && geo.layers) {
+      const L = geo.layers;
+      const bb = geo.bbox ? [...project([geo.bbox[0], geo.bbox[3]]), ...project([geo.bbox[2], geo.bbox[1]])] : null;
+      if (bb) base.append(s('rect', {class: 'map-landbg', x: bb[0], y: bb[1], width: bb[2] - bb[0], height: bb[3] - bb[1]}));
+      // Draw order from DATA's slice: water background, land, water features, ZIP areas (outlines; areas outside the
+      // slice are shaded), roads, then place labels. Each layer is one path per style (the shapes don't overlap), which
+      // keeps the map to a few elements whatever the slice holds.
+      const merged = (items, close, styleOf) => {
+        const by = new Map();
+        for (const item of items || []) { const k = styleOf(item); by.set(k, (by.get(k) || '') + pathData(close ? ringsOf(item) : linesOf(item), close)); }
+        return by;
+      };
+      for (const d of merged(L.land, true, () => '').values()) if (d) base.append(s('path', {class: 'map-land', d}));
+      for (const d of merged(L.water, true, () => '').values()) if (d) base.append(s('path', {class: 'map-water', d}));
+      for (const [k, d] of merged(L.zcta, true, z => z.in_slice === false ? ' is-out' : '')) {
+        if (d) base.append(s('path', {class: 'map-zcta' + k, d, 'vector-effect': 'non-scaling-stroke'}));
+      }
+      const order = {state: 0, us: 1, interstate: 2};
+      const roads = (L.roads || []).slice().sort((a, b) => (order[a.kind] || 0) - (order[b.kind] || 0));
+      for (const [cls, d] of merged(roads, false, r => ' road-' + (r.kind || 'state') + (r.class === 'freeway' ? ' is-freeway' : ''))) {
+        if (d) base.append(s('path', {class: 'map-road-case' + cls, d, 'vector-effect': 'non-scaling-stroke'}),
+          s('path', {class: 'map-road' + cls, d, 'vector-effect': 'non-scaling-stroke'}));
+      }
+      // One shield per road, near the middle of its longest line.
+      for (const r of roads) {
+        const lines = linesOf(r).filter(l => l.length > 1).sort((a, b) => b.length - a.length);
+        if (!lines.length) continue;
+        const line = lines[0], at = line[Math.floor(line.length / 2)];
+        const node = shield(r, at, 1);
+        if (node) { node.dataset.scaled = '1'; labels.append(node); }
+      }
+      for (const p of (L.places || []).slice().sort((a, b) => (a.rank || 9) - (b.rank || 9))) {
+        const [x, y] = project([p.lng, p.lat]);
+        const t = s('text', {class: 'map-place rank-' + (p.rank || 3) + (p.kind ? ' place-' + p.kind : ''), x: 0, y: 0, 'text-anchor': 'middle', transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')',
+          'font-family': 'Segoe UI, Helvetica Neue, Arial, sans-serif', 'font-size': (p.rank || 3) <= 1 ? 15 : (p.rank || 3) <= 2 ? 13 : 11.5}, p.name);
+        t.dataset.scaled = '1';
+        t.dataset.rank = String(p.rank || 3);
+        labels.append(t);
+      }
+      home = fitTo(pts, bb);
+    } else {
+      note.hidden = false;
+      home = fitTo(pts, null);
+    }
+    view = {...home};
+    apply();
+    return api;
+  });
+  // Redraw the pin scale when the map changes size.
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (view) apply(); }).observe(box);
+  return api;
+}

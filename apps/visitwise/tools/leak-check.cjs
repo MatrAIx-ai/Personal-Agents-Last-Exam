@@ -33,6 +33,11 @@ const FORMS = new Set(['inc', 'incorporated', 'llc', 'llp', 'lp', 'pc', 'apc', '
   'company', 'ltd', 'limited', 'psc', 'sc']);
 const LEGAL = new Set([...FORMS, 'a', 'professional', 'prof', 'medical', 'dental', 'optometric', 'podiatric', 'chiropractic',
   'psychological', 'nursing', 'md', 'mds', 'dds', 'od', 'dpm', 'dc', 'phd', 'psyd']);
+// Language and nationality words that a few clinicians also carry as a surname ("Armenian"). Alone they are the
+// App's language filter labels, not a name; a full name with them is still matched by the name rule.
+const NOT_SURNAMES = new Set(['spanish', 'mandarin', 'cantonese', 'korean', 'tagalog', 'vietnamese', 'persian', 'farsi',
+  'armenian', 'russian', 'japanese', 'hebrew', 'arabic', 'hindi', 'french', 'english', 'german', 'italian', 'portuguese',
+  'punjabi', 'thai', 'urdu', 'gujarati', 'bengali', 'ukrainian', 'polish', 'greek', 'turkish', 'chinese', 'filipino']);
 // A legal tail is a run of these words at the end of a name, e.g. "a medical corporation", "md inc", "a professional corp".
 const GENERIC = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'for', 'at', 'on', 'by', 'to', 'de', 'del', 'la', 'los', 'las', 'el',
   'medical', 'medicine', 'group', 'groups', 'center', 'centers', 'centre', 'clinic', 'clinics', 'health', 'healthcare', 'care',
@@ -130,7 +135,8 @@ function loadTerms(parsedFile, placeNames) {
           add(plain, 'name', [...first, middle[0][0], ...last]);
         }
       }
-      if (last.length && last.join('').length >= 5 && f.last_name_national_npis > 0 && f.last_name_national_npis <= 2) add(plain, 'surname', last);
+      if (last.length && last.join('').length >= 5 && f.last_name_national_npis > 0 && f.last_name_national_npis <= 2 &&
+        !NOT_SURNAMES.has(last.join(' '))) add(plain, 'surname', last);
       for (const id of [f.npi, f.ind_pac_id, f.org_pac_id, ...(f.ind_enrl_ids || [])]) if (id) add(plain, 'id', words(id));
       if (f.phone && /^\d{10}$/.test(f.phone)) add(plain, 'phone', [f.phone]);
       addPractice(f.practice_name);
