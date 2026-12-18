@@ -104,8 +104,8 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .cover .mosaic{display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%}
 .cover .mosaic[data-tiles="3"]{grid-template-rows:1fr 1fr}
 .cover .mosaic[data-tiles="3"] img:last-child{grid-column:1 / -1}
-.cover.blank{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17505c,#0f3540)}
-.cover.saved.blank{background:linear-gradient(135deg,#4b3f8f,#7be0c3)}
+.cover.blank,.cover.mark{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17505c,#0f3540)}
+.cover.saved.mark{background:linear-gradient(135deg,#4b3f8f,#7be0c3)}
 .cover .glyph{font-size:44cqw;line-height:1;color:#ffffffd9}
 .cover .glyph.ini{font-size:34cqw;font-weight:700;letter-spacing:.02em}
 .cover.round{border-radius:50%}
@@ -355,6 +355,8 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .cont .cover{width:64px;height:64px}
 .cont strong{font-weight:650}
 .credit-list{display:flex;flex-direction:column;gap:2px;padding:6px 10px}
+.text-credit{font-size:12.5px;margin-top:10px;max-width:90ch}
+.credit-text{padding:4px 14px 12px}
 .credit-row{display:flex;gap:14px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
 .credit-thumb{width:64px;height:64px;border-radius:4px;object-fit:cover;flex-shrink:0}
 .credit-row p{font-size:14px;overflow-wrap:anywhere}
@@ -506,53 +508,34 @@ const hue = id => [...String(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0)
 const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase();
 // ---------- pictures ----------
 // Photographs from Wikimedia Commons, stored in gui/public/img/ and served at /img/ (index.json says which file each
-// album, artist and show has, with its alt text; credits.json and the Picture credits page give the source, author and licence).
+// album, artist and show has, with its alt text; credits.json and the Credits page give the source, author and licence).
 // An artist shows a free portrait of the artist (Wikidata's image), and an album, which has no free cover, shows its artist's
 // portrait; an artist with no free portrait shows initials. A show has a photograph chosen for it (never the publisher's
 // logo). A song shows its album's picture, an episode its show's, a playlist a mosaic of its tracks' album pictures, and
 // members are initials.
 let pics = {albums: {}, artists: {}, shows: {}};
 const PIC_KIND = {album: 'albums', artist: 'artists', show: 'shows'};
-const plArt = new Map(); // playlist ID -> {version, albums: first album IDs}
+const plArt = new Map(); // playlist ID -> its cover's album IDs (cover_album_ids of playlists.list and playlists.get)
 const photo = (kind, id) => {
   const e = pics[PIC_KIND[kind]]?.[id];
   return e ? el('img', {src: '/img/' + e[0], alt: e[1], width: '256', height: '256', decoding: 'async'}) : null;
 };
-// kind: album, show, playlist, artist or saved; an album, artist or show without a picture gets a plain tile with its initials.
+// kind: album, show, playlist, artist or saved. Saved tracks and a playlist with no pictured album yet get a drawn mark
+// (a heart, a note: class mark); an album, artist or show without a picture would get a plain tile with its initials
+// (class blank), which no record has, since every artist in the catalogue has a portrait.
 function cover(id, title, kind, cls = '') {
   let inner = null;
   if (kind === 'playlist') {
     // Distinct pictures only (two albums of one artist share its portrait; an album with no picture is skipped): 4 make a
     // grid, 3 a pair above a wide tile, 2 two halves; one picture is never repeated within a cover.
-    const files = [...new Map((plArt.get(id)?.albums || []).map(x => pics.albums?.[x]).filter(Boolean).map(e => [e[0], e])).keys()].slice(0, 4);
-    const albumOfFile = f => (plArt.get(id)?.albums || []).find(x => pics.albums?.[x]?.[0] === f);
+    const files = [...new Map((plArt.get(id) || []).map(x => pics.albums?.[x]).filter(Boolean).map(e => [e[0], e])).keys()].slice(0, 4);
+    const albumOfFile = f => (plArt.get(id) || []).find(x => pics.albums?.[x]?.[0] === f);
     inner = files.length >= 2 ? el('span', {class: 'mosaic', 'data-tiles': String(files.length)}, ...files.map(f => photo('album', albumOfFile(f)))) : files.length ? photo('album', albumOfFile(files[0])) : null;
   } else if (kind !== 'saved') inner = photo(kind, id);
   const named = !inner && ['album', 'artist', 'show'].includes(kind) && title;
-  return el('span', {class: 'cover ' + kind + (inner ? '' : ' blank') + (cls ? ' ' + cls : ''), 'data-cover': kind},
+  const missing = inner ? '' : ['album', 'artist', 'show'].includes(kind) ? ' blank' : ' mark';
+  return el('span', {class: 'cover ' + kind + missing + (cls ? ' ' + cls : ''), 'data-cover': kind},
     inner || el('span', {class: 'glyph' + (named ? ' ini' : ''), 'aria-hidden': 'true'}, named ? initials(title) : kind === 'saved' ? '♥' : '♪'));
-}
-// Runs fn over the list at most n at a time, in order.
-async function inTurn(list, n, fn) {
-  const out = new Array(list.length);
-  let next = 0;
-  await Promise.all(Array.from({length: Math.min(n, list.length)}, async () => { while (next < list.length) { const i = next++; out[i] = await fn(list[i], i); } }));
-  return out;
-}
-// A playlist's first album pictures, read again only when its track list changes. The reads go a few at a time, so the
-// page does not queue dozens of its own calls behind Core's lock. A read that failed is not remembered: the cover shows
-// what was read (or a plain tile) and the next render asks again.
-async function loadPlaylistArt(list) {
-  await inTurn(list, 2, async p => {
-    const known = plArt.get(p.playlist_id);
-    if (known && known.version === p.track_version) return;
-    try {
-      const {playlist} = await call(T.playlist, {id: me.member_id, playlist_id: p.playlist_id});
-      let failed = false;
-      const items = await inTurn(playlist.tracks.slice(0, 12), 3, t => call(T.item, {item_id: t.track_id}).then(x => x.item.album_id, () => { failed = true; return null; }));
-      plArt.set(p.playlist_id, {version: failed ? null : p.track_version, albums: [...new Set(items.filter(Boolean))]});
-    } catch { /* not remembered; the next render reads it again */ }
-  });
 }
 const avatar = (m, cls = '') => el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(m?.display_name || m?.name));
 const eBadge = () => el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E');
@@ -599,7 +582,7 @@ const MESSAGES = {
   stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.',
   connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session expired. Reload the page to continue.',
-  access_link: 'This page\u2019s access link is no longer valid. Open the link the Host printed.',
+  access_link: 'Your session has ended. Open Tidepool again from your link.',
   not_found: 'Tidepool has no such item, or it is not available to this account yet.',
   unavailable: 'This item is no longer available in Tidepool. It stays in your history, but it can’t be queued, saved or downloaded.',
   forbidden: 'Your account can’t make this change.',
@@ -775,7 +758,7 @@ const page = el('main', {class: 'page', id: 'page'});
 // there at every width (the sidebar's link scrolls out of the narrow navigation bar).
 const foot = el('footer', {class: 'tp-foot', 'data-footer': ''},
   el('p', {}, 'Pictures: Wikimedia Commons, each under its own licence. Catalogue: MusicBrainz and Wikidata (CC0), NASA podcasts (public domain), Hacker Public Radio (CC BY-SA 4.0). ',
-    el('a', {href: '#/credits', 'data-footer-credits': ''}, 'Picture credits')));
+    el('a', {href: '#/credits', 'data-footer-credits': ''}, 'Credits')));
 const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(el('div', {class: 'tp-shell'},
@@ -790,7 +773,7 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
       el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', onclick: () => refresh({force: true})}, '↻ Refresh'), bell, accountBtn),
     status), page, foot)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
-  ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Picture credits']];
+  ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Credits']];
 const SECTION_OF = {playlist: 'library', album: 'library', artist: 'search', track: 'search', saved: 'library', show: 'library', episode: 'library',
   'playlist-new': 'library', member: 'family', plan: 'family', credits: 'credits'};
 function renderChrome(r) {
@@ -1054,14 +1037,8 @@ function accountDialog() {
     el('p', {class: 'muted'}, 'Each family member has their own account, library and history. Switching to another member means opening Tidepool signed in as them.')));
   showDialog();
 }
-// The tracks' albums, for the Album column (playlist tracks carry only the title and artist).
-async function albumsOf(ids) {
-  const found = await Promise.all([...new Set(ids)].map(id => call(T.item, {item_id: id}).then(x => x.item, () => null)));
-  return new Map(found.filter(Boolean).map(t => [t.track_id, t]));
-}
-
-const showTitles = async ids => new Map((await Promise.all([...new Set(ids)].map(id => call(T.item, {item_id: id}).then(x => x.item, () => null))))
-  .filter(Boolean).map(s => [s.show_id, s.title]));
+// Each in-progress episode's show title comes with its progress row (progress.get's show_title): no read per show.
+const showTitles = rows => new Map(rows.map(p => [p.show_id, p.show_title]));
 const byTime = key => (a, b) => Date.parse(b[key]) - Date.parse(a[key]);
 const tidy = items => items.filter(Boolean).filter((x, i, xs) => x !== '-' || (i > 0 && i < xs.length - 1 && xs[i + 1] !== '-'));
 const editablePlaylists = (except) => side.playlists.filter(p => ['owner', 'collaborator'].includes(p.your_role) && p.playlist_id !== except);
@@ -1151,7 +1128,7 @@ const recentCover = s => cover(s.context_id, s.context_title, s.item_type === 'e
 async function showHome() {
   const [prog, hist, notes] = await Promise.all([call(T.progress, {id: me.member_id}), call(T.history, {id: me.member_id, limit: 40}), call(T.notices, {id: me.member_id, limit: 40})]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 6);
-  const shows = await showTitles(cont.map(p => p.show_id));
+  const shows = showTitles(cont);
   const seen = new Set(), recent = hist.sessions.filter(s => !seen.has(s.item_id) && seen.add(s.item_id)).slice(0, 8);
   // Each recently played item shows its show's or album's cover (history.list's context_id), as on the show and album pages.
   const fresh = notes.notifications.filter(n => n.kind === 'episode_published').slice(0, 5);
@@ -1246,13 +1223,13 @@ async function showLibrary(r) {
 }
 async function showSaved() {
   const {items} = await call(T.library, {id: me.member_id, item_type: 'track'});
-  const albums = await albumsOf(items.map(x => x.item_id));
-  const rows = items.map((x, i) => ({...albums.get(x.item_id), ...x, track_id: x.item_id, position: i + 1}));
+  // Each saved song's album, artist and length come with it (library.list): no read per song.
+  const rows = items.map((x, i) => ({...x, track_id: x.item_id, position: i + 1}));
   paint(el('div', {class: 'hero', 'data-hue': '1'}, cover('saved', 'Saved tracks', 'saved', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Playlist'), el('h2', {}, 'Saved tracks'),
       el('p', {class: 'meta'}, el('strong', {}, me.display_name), el('span', {class: 'dot'}, '·'), plural(rows.length, 'song') + ', ' + total(rows.reduce((n, t) => n + (t.duration_s || 0), 0))))),
   readOnlyNote(),
-  rows.length ? trackTable(rows, {albums, added: true}) : empty('Songs you save appear here', 'Save a song from its menu (⋯).', 'saved'));
+  rows.length ? trackTable(rows, {added: true}) : empty('Songs you save appear here', 'Save a song from its menu (⋯).', 'saved'));
 }
 
 // ---------- Playlist page: header block, track table, then a search to add songs ----------
@@ -1260,7 +1237,8 @@ async function showPlaylist(r) {
   const [id, sub] = r.args;
   if (sub === 'settings') return showPlaylistForm(id);
   const {playlist: p} = await own(call(T.playlist, {id: me.member_id, playlist_id: id}));
-  const albums = await albumsOf(p.tracks.map(t => t.track_id));
+  // Each entry carries its album and artist (playlists.get), and the playlist its cover's albums: no read per song.
+  plArt.set(p.playlist_id, p.cover_album_ids || []);
   const editor = ['owner', 'collaborator'].includes(p.your_role) && can(T.editTracks);
   const by = p.visibility === 'collaborative' || new Set(p.tracks.map(t => t.added_by)).size > 1;
   const length = p.tracks.reduce((n, t) => n + t.duration_s, 0), skipped = p.tracks.filter(t => t.skipped_for_you).length;
@@ -1296,7 +1274,7 @@ async function showPlaylist(r) {
   readOnlyNote(),
   skipped ? el('div', {class: 'banner warn', 'data-skipped-note': ''}, el('p', {}, el('strong', {}, plural(skipped, 'explicit track') + ' skipped for you'),
     'Your explicit-content filter is on, so ' + (skipped === 1 ? 'it stays in the playlist but is' : 'they stay in the playlist but are') + ' skipped when you listen.')) : null,
-  p.tracks.length ? trackTable(p.tracks.map(t => ({...t, album_id: albums.get(t.track_id)?.album_id})), {playlist: p, albums, added: true, by})
+  p.tracks.length ? trackTable(p.tracks, {playlist: p, added: true, by})
     : empty('This playlist is empty', editor ? 'Find songs below to add them.' : 'No songs have been added yet.', 'playlist'),
   editor ? el('section', {class: 'section', 'data-section': 'find'}, el('h3', {}, 'Add songs to this playlist'),
     el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh(); }}, field('Search', q),
@@ -1370,18 +1348,16 @@ async function showAlbum(r) {
 }
 async function showArtist(r) {
   const {item: a} = await own(call(T.item, {item_id: r.args[0]}));
-  // Popular, as on Spotify's artist page: the artist's songs most played by this member (catalog order breaks ties), five at most.
-  const full = (await Promise.all(a.albums.map(x => call(T.item, {item_id: x.album_id}).then(res => res.item, () => null)))).filter(Boolean);
-  const where = new Map(), songs = [];
-  for (const al of full) for (const t of al.tracks) { where.set(t.track_id, {album_id: al.album_id, album_title: al.title, artist_id: a.artist_id}); songs.push(t); }
-  const popular = songs.map((t, i) => [t, i]).sort((x, y) => (y[0].plays || 0) - (x[0].plays || 0) || x[1] - y[1]).slice(0, 5).map(x => x[0]);
+  // Popular, as on Spotify's artist page: the artist's songs most played by this member (catalog order breaks ties), five
+  // at most, in the artist's own read (popular_tracks): no read per album.
+  const popular = a.popular_tracks || [];
   // Spotify's artist page puts the artist's photograph behind the name; the artist's portrait, enlarged and blurred (it
   // is a 256 px file), sits behind the header here, as the show page's artwork does.
   const wash = photo('artist', a.artist_id);
   if (wash) { wash.className = 'wash-img'; wash.alt = ''; wash.setAttribute('aria-hidden', 'true'); }
   paint(el('div', {class: 'hero' + (wash ? ' wash' : ''), 'data-hue': String(hue(a.artist_id) % 6)}, wash, cover(a.artist_id, a.name, 'artist', 'big round'),
     el('div', {}, el('span', {class: 'kind'}, 'Artist'), el('h2', {}, a.name), el('p', {class: 'desc'}, a.bio))),
-  popular.length ? el('section', {class: 'section', 'data-section': 'popular'}, sectionHead('Popular'), trackTable(popular, {albums: where})) : null,
+  popular.length ? el('section', {class: 'section', 'data-section': 'popular'}, sectionHead('Popular'), trackTable(popular)) : null,
   el('section', {class: 'section'}, sectionHead('Discography'), el('div', {class: 'grid'}, ...a.albums.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
     cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · ' + ({single: 'Single', ep: 'EP'}[x.album_type] || 'Album') + ' · ' + plural(x.track_count, 'song')))))));
 }
@@ -1448,9 +1424,9 @@ async function removeDownload(d, devices) {
 function episodeRow(e, ctx, art) {
   const mine = ctx.dls.downloads.filter(d => d.item_id === e.episode_id && d.status !== 'removed'), pos = queueIds(ctx.q).indexOf(e.episode_id);
   return el('div', {class: 'ep' + (art ? ' art-row' : '') + (e.availability === 'removed' ? ' unavailable' : ''), 'data-episode-id': e.episode_id, 'data-state': e.progress?.state || 'unplayed'},
-    el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + (e.number ? ' · Episode ' + e.number : '')),
+    el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + (epLabel(e) ? ' · ' + epLabel(e) : '')),
       // A queued episode carries Pocket Casts' queued marker before its title.
-      el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes'}, e.notes) : null,
+      el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes', ...feedText(e.show_id)}, e.notes) : null,
       el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, ...progressText(e.progress, e.duration_s),
         e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed by the publisher') : null,
         pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null,
@@ -1460,19 +1436,33 @@ function episodeRow(e, ctx, art) {
       onclick: () => openMenu(e.title, e.show_title + ' · ' + when(e.published_at, {time: false}), episodeActions(e, ctx))}, '⋯') : null));
 }
 const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
-const episodeNotes = new Map();
+// The four real shows' description and episode notes are their RSS feed's own text, under the feed's own licence or
+// copyright statement; the other four shows' text is Tidepool's own. The credits file (/img/credits.json, its "texts")
+// names each real show's feed, the feed's statement and licence, and what was changed: the text is plain text, with the
+// feed's HTML, links, e-mail addresses and phone numbers left out (each such sentence whole), cut at a sentence end where
+// it ran past 600 characters. Each real show credits it on its page, under its episodes' notes and on the credits page.
+let creditsFile = null, textCredits = {};
+async function loadCredits() {
+  if (!creditsFile) { creditsFile = await request('/img/credits.json'); textCredits = creditsFile.texts || {}; }
+  return creditsFile;
+}
+// The feed's own text is marked as such (data-feed-text), so a reader and the tests can tell it from Tidepool's own words.
+const feedText = showId => textCredits[showId] ? {'data-feed-text': ''} : {};
+function textCredit(showId, {host = null, what = 'Description and episode notes'} = {}) {
+  const c = textCredits[showId];
+  if (!c) return null;
+  return el('p', {class: 'muted text-credit', 'data-text-credit': showId}, what + ': from the ', outside(c.site, c.feed + ' feed', {'data-text-source': ''}),
+    ', by ' + (host || c.by) + ' · ', outside(c.licence_url, c.licence, {'data-text-licence': ''}), '. ' + c.changes);
+}
+// An episode's number as its show's feed gives it: "S8 E5" where the feed numbers episodes within seasons (season set),
+// "Episode 115" where it numbers them straight through, nothing where it gives no number.
+const epLabel = e => e.number == null ? '' : e.season != null ? 'S' + e.season + ' E' + e.number : 'Episode ' + e.number;
 async function showShow(r) {
   const [id] = r.args, all = ui.shows[id] === 'all';
   const [eps, {item: info}, dls, devs, q] = await Promise.all([own(all ? paged(T.episodes, {show_id: id}, 'episodes', 200, 'show/' + id) : call(T.episodes, {show_id: id, limit: 20})), own(call(T.item, {item_id: id})),
-    call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
+    call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id}), loadCredits().catch(() => null)]);
   const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox();
-  // The episode list carries no notes; the newest 20 episodes' summaries come from their catalog records (one read
-  // each, so "See all" does not read every episode of a long-running show).
-  // An episode's notes are catalogue text that does not change, so each is read once per page session (a failed read is
-  // not kept): the show page read again (by the 3 s check, or a second visit) reads only its list and state.
-  const want = eps.episodes.slice(0, 20).filter(e => !e.notes && !episodeNotes.has(e.episode_id));
-  for (const x of await Promise.all(want.map(e => call(T.item, {item_id: e.episode_id}).then(r => r.item, () => null)))) if (x) episodeNotes.set(x.episode_id, x.notes || '');
-  for (const e of eps.episodes) e.notes = e.notes || episodeNotes.get(e.episode_id) || '';
+  // Each episode's notes come in the episode list itself (shows.get_episodes): no read per episode.
   const editable = can(T.followSettings), more = side.follows.filter(x => x.show_id !== id).slice(0, 4);
   const dl = select('auto_download_count', [[0, 'Off'], ...[1, 2, 3, 5, 10].map(n => [n, 'Newest ' + plural(n, 'episode')])], f?.auto_download_count ?? 0);
   const days = [...new Set([...DELETE_DAYS, f?.auto_delete_days ?? null])].sort((a, b) => (a ?? 0) - (b ?? 0));
@@ -1497,7 +1487,7 @@ async function showShow(r) {
     el('div', {}, el('span', {class: 'kind'}, 'Podcast'), el('h2', {class: s.title.length > 18 ? 'long' : ''}, s.title),
       el('p', {class: 'meta'}, el('strong', {}, s.publisher), el('span', {class: 'dot'}, '·'), plural(s.episode_count, 'episode'), s.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null,
         s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
-      info.description ? el('p', {class: 'desc'}, info.description) : null)),
+      info.description ? el('p', {class: 'desc', ...feedText(id)}, info.description) : null)),
   el('div', {class: 'action-row'},
     f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-toggle': 'follow', 'data-following': 'true', ...POPUP}, async () => {
       if (await confirmDialog({title: 'Unfollow ' + s.title + '?', text: 'New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them.', ok: 'Unfollow'}))
@@ -1514,12 +1504,13 @@ async function showShow(r) {
     all ? showMore('show/' + id, eps.episodes.length, eps.total, 'episodes') : null),
   settings,
   more.length ? el('section', {class: 'section', 'data-section': 'more-shows'}, sectionHead('More shows you follow'), el('div', {class: 'shelf'}, ...more.map(m => link(['show', m.show_id], {class: 'tile', 'data-show-id': m.show_id},
-    cover(m.show_id, m.title, 'show'), el('strong', {}, m.title), el('small', {}, m.unplayed_count ? m.unplayed_count + ' unplayed' : 'All played'))))) : null);
+    cover(m.show_id, m.title, 'show'), el('strong', {}, m.title), el('small', {}, m.unplayed_count ? m.unplayed_count + ' unplayed' : 'All played'))))) : null,
+  textCredit(id));
 }
 async function showEpisode(r) {
   const [id] = r.args;
   const [{item: e}, prog, dls, devs, q] = await Promise.all([own(call(T.item, {item_id: id})), call(T.progress, {id: me.member_id, episode_ids: [id]}).catch(() => ({progress: []})),
-    call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
+    call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id}), loadCredits().catch(() => null)]);
   if (e.item_type !== 'episode') throw noRecord('That is not an episode.');
   const p = prog.progress[0], ctx = {q, devs, dls}, pos = queueIds(q).indexOf(id), box = errorBox();
   const mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
@@ -1528,13 +1519,13 @@ async function showEpisode(r) {
   const who = p?.updated_at ? (p.set_by === 'agent' ? 'Set in Tidepool ' + when(p.updated_at) + (p.replaced ? '; it replaced ' + replacedText(p.replaced) : '') + '.'
     : 'From your listening, ' + when(p.updated_at) + '.') : 'You haven’t listened to this episode.';
   paint(el('div', {class: 'hero', 'data-hue': String(hue(e.show_id) % 6), 'data-episode-id': id}, cover(e.show_id, e.show_title, 'show', 'big'),
-    el('div', {}, el('span', {class: 'date'}, el('time', {datetime: e.published_at, title: when(e.published_at)}, when(e.published_at, {time: false})), e.number ? ' · Episode ' + e.number : ''),
+    el('div', {}, el('span', {class: 'date'}, el('time', {datetime: e.published_at, title: when(e.published_at)}, when(e.published_at, {time: false})), epLabel(e) ? ' · ' + epLabel(e) : ''),
       el('h2', {class: e.title.length > 18 ? 'long' : ''}, e.title),
       link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
         e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
   el('div', {class: 'col-episode'}, e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'No longer available on Tidepool'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
-  e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc'}, e.notes)) : null,
+  e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc', ...feedText(e.show_id)}, e.notes), textCredit(e.show_id, {host: e.host, what: 'Notes'})) : null,
   readOnlyNote(),
   el('section', {class: 'card section', 'data-progress': state, 'data-position': e.progress.position_s, 'data-set-by': p?.set_by || ''},
     el('h3', {}, state === 'played' ? '✓ Played' + (e.played_at ? ' · ' + when(e.played_at) : '') : state === 'in_progress' ? 'In progress' : 'Not started'),
@@ -1561,8 +1552,7 @@ const replacedText = x => x.state === 'in_progress' ? 'in progress at ' + mmss(x
 // ---------- Up Next: an ordered queue with its total time ----------
 async function showUpnext() {
   const [q, devs] = await Promise.all([call(T.upnext, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
-  // Each row shows its show's art and the episode's date, which the queue read does not carry.
-  const items = new Map((await Promise.all(q.entries.map(e => call(T.item, {item_id: e.episode_id}).then(r => r.item, () => null)))).filter(Boolean).map(i => [i.episode_id, i]));
+  // Each row shows its show's art and the episode's date, both in the queue read (upnext.get): no read per episode.
   const ids = queueIds(q), move = (from, to) => { const x = [...ids]; x.splice(to, 0, ...x.splice(from, 1)); return x; };
   const moveTo = (e, from, to) => to >= 0 && to < ids.length && to !== from ? queueWith(q, move(from, to), 'Moved “' + e.title + '” to #' + (to + 1) + '.') : null;
   let run = 0, dragging = -1;
@@ -1570,7 +1560,7 @@ async function showUpnext() {
   // Download, as Tidepool does not play audio) and a drag handle. Drag a row, or focus its handle and use the arrow keys.
   const rows = q.entries.map((e, i) => {
     run += e.remaining_s;
-    const it = items.get(e.episode_id) || {}, dl = (e.downloads || []).filter(d => d.status !== 'removed');
+    const dl = (e.downloads || []).filter(d => d.status !== 'removed');
     const menuItems = writable() && can(T.setUpnext) ? [
       i > 0 ? {text: 'Move to top', action: 'top', ico: '⤒', run: () => moveTo(e, i, 0)} : null,
       i > 0 ? {text: 'Move up', action: 'up', ico: '↑', run: () => moveTo(e, i, i - 1)} : null,
@@ -1582,13 +1572,13 @@ async function showUpnext() {
       ondragover: ev => { if (dragging >= 0) { ev.preventDefault(); row.classList.add('drag-over'); } },
       ondragleave: () => row.classList.remove('drag-over'),
       ondrop: ev => { ev.preventDefault(); row.classList.remove('drag-over'); const from = dragging; dragging = -1; if (from >= 0) moveTo(q.entries[from], from, i); }},
-      cover(it.show_id || e.show_title, e.show_title, 'show'),
+      cover(e.show_id, e.show_title, 'show'),
       el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)), el('small', {}, e.show_title),
         el('div', {class: 'ep-state'}, e.state === 'in_progress' ? [bar(e.position_s / e.duration_s), mmss(e.remaining_s) + ' left of ' + mins(e.duration_s)] : e.state === 'played' ? [el('span', {class: 'played'}, '✓ Played'), ' · plays again from the start'] : null,
           el('span', {class: 'muted', 'data-done-after': run}, (e.state === 'unplayed' ? '' : '· ') + 'done after ' + mmss(run) + ' at 1×'),
           e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null,
           ...dl.map(d => downloadBadge({...d, title: e.title}, devs.devices)))),
-      el('span', {class: 'q-when'}, (it.published_at ? when(it.published_at, {time: false, year: false}) + '  ' : '') + (e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s))),
+      el('span', {class: 'q-when'}, (e.published_at ? when(e.published_at, {time: false, year: false}) + '  ' : '') + (e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s))),
       el('div', {class: 'acts'},
         el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', ...POPUP, 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
         writable() && can(T.download) && !dl.length ? button('↓', {class: 'q-btn', 'data-action': 'download', ...POPUP, 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
@@ -1680,7 +1670,7 @@ async function showHistory() {
   });
   const [h, prog, devs] = await Promise.all([filtered(), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 8);
-  const shows = await showTitles(cont.map(p => p.show_id));
+  const shows = showTitles(cont);
   // Each session shows its show's or album's picture, as Pocket Casts' history does (history.list names it).
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
@@ -1724,7 +1714,7 @@ const NOTICE_FILTERS = [['all', 'All', null], ['episodes', 'New episodes', 'epis
 async function showNotifications(r) {
   const kind = NOTICE_FILTERS.find(x => x[0] === r?.args?.[0]) || NOTICE_FILTERS[0];
   const [{notifications, total}, q, latest] = await Promise.all([paged(T.notices, {id: me.member_id}, 'notifications', 100, 'notices'), call(T.upnext, {id: me.member_id}),
-    Promise.all(side.follows.map(f => call(T.episodes, {show_id: f.show_id, limit: 4}).then(x => x.episodes, () => [])))]);
+    side.follows.map(f => f.latest_episodes || [])]);
   const queued = queueIds(q), releases = latest.flat().sort(byTime('published_at')).slice(0, 6);
   const shown = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications;
   paint(el('h2', {class: 'page-title'}, 'Notifications'),
@@ -1896,16 +1886,19 @@ async function showPreview(id) {
       link(['plan'], {class: 'pill', 'data-action': 'cancel-plan'}, 'Cancel')), box);
 }
 
-// ---------- Picture credits: every photograph, with its Commons page, author and licence ----------
-let credits = null;
+// ---------- Credits: the real shows' text, and every photograph with its Commons page, author and licence ----------
+let credits = null; // the picture credits (credits.json's "pictures")
 const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel: 'noopener noreferrer external', class: 'outside-link', ...attrs}, text, el('span', {'aria-hidden': 'true'}, ' ↗'));
 async function showCredits() {
-  if (!credits) credits = (await request('/img/credits.json')).pictures;
+  if (!credits) credits = (await loadCredits()).pictures;
   const KIND = {r: 'Artist portrait', s: 'Show picture'};
   const rows = Object.entries(credits).sort(([x, a], [y, b]) => x[0] !== y[0] ? (x < y ? 1 : -1) : String(a.person || a.subject || x).localeCompare(String(b.person || b.subject || y)));
-  paint(el('h2', {class: 'page-title'}, 'Picture credits'),
+  paint(el('h2', {class: 'page-title'}, 'Credits'),
     el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. An artist’s picture is a portrait of the artist; an album shows its artist’s portrait, because album covers are not free to reuse, and an artist with no free portrait shows initials. A show’s picture is a photograph chosen for it, never the publisher’s logo. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
-    el('p', {class: 'muted', 'data-note': 'catalogue-sources'}, 'Catalogue: artists, albums and songs from MusicBrainz, with artists’ facts from Wikidata (both CC0); episodes of NASA’s podcasts (public domain in the United States); and episodes of Hacker Public Radio (CC BY-SA 4.0), each credited to its host in its notes. Titles, dates and lengths are as the sources publish them.'),
+    el('p', {class: 'muted', 'data-note': 'catalogue-sources'}, 'Catalogue: artists, albums and songs from MusicBrainz, with artists’ facts from Wikidata (both CC0); episodes of NASA’s podcasts (public domain in the United States); and episodes of Hacker Public Radio (CC BY-SA 4.0), each credited to its host under its notes. Titles, dates and lengths are as the sources publish them.'),
+    el('section', {class: 'section', 'data-section': 'text-credits'}, sectionHead('Show and episode text'),
+      el('div', {class: 'card credit-text'}, ...Object.keys(textCredits).map(id => textCredit(id)))),
+    sectionHead('Pictures'),
     el('div', {class: 'card credit-list'}, ...rows.map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': key},
       el('img', {class: 'credit-thumb', src: '/img/' + key, width: '64', height: '64', alt: (c.subject || 'Photograph') + ' (photograph)'}),
       el('div', {}, el('p', {}, outside(c.source_url, el('span', {'data-verbatim': ''}, c.title.replace(/\.\w+$/, '')), {'data-credit-source': ''})),
@@ -1924,7 +1917,7 @@ let ticket = 0, renders = 0, syncs = 0, refreshing = 0, shownRoute = null;
 // The browser tab names the page: an item page by its title (as Spotify's tab names the album or song), any other page
 // by its section, and a page that could not be shown (Not found, busy, session ended, could not load) by its heading.
 const TAB = {home: 'Home', search: 'Search', library: 'Your Library', upnext: 'Up Next', downloads: 'Downloads', history: 'History',
-  notifications: 'Notifications', family: 'Family plan', plan: 'Plans', credits: 'Picture credits', 'playlist-new': 'New playlist'};
+  notifications: 'Notifications', family: 'Family plan', plan: 'Plans', credits: 'Credits', 'playlist-new': 'New playlist'};
 const STATE_PAGES = '[data-not-found], [data-busy], [data-session-expired], [data-access-link], [data-load-error]';
 function tabTitle(r) {
   const state = page.querySelector(STATE_PAGES) ? page.querySelector('h2.page-title') : null;
@@ -2007,9 +2000,9 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
       const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
       if (mine !== ticket) return;
       side = {playlists: p.playlists, library: l.items, follows: fo.follows}; sideVersion = f.version;
+      // Each playlist's cover comes in the list itself (cover_album_ids): no read per playlist.
+      plArt.clear(); for (const x of side.playlists) plArt.set(x.playlist_id, x.cover_album_ids || []);
     }
-    await loadPlaylistArt(side.playlists);
-    if (mine !== ticket) return;
     const missing = noPage(r), note = missing ? '' : addressNote(r);
     renderChrome(r);
     root.dataset.view = missing ? 'not-found' : r.view;
@@ -2064,9 +2057,10 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
   finally { refreshing--; if (mine === ticket && !quiet) loading(false); }
 }
 
-// The Host has no session for this browser: a calm page that says to open the access link again, never the Host's text.
+// The Host has no session for this browser: a calm page that says to open Tidepool again from the person's link, in
+// plain words (no Host, no access link), never the Host's text.
 function accessLinkView() {
-  paint(el('h2', {class: 'page-title'}, 'Access link needed'), el('div', {'data-access-link': ''}, empty('This page’s access link is no longer valid', 'Open the link the Host printed to continue.', 'access')));
+  paint(el('h2', {class: 'page-title'}, 'Session ended'), el('div', {'data-access-link': ''}, empty('Your session has ended', 'Open Tidepool again from your link to continue.', 'access')));
   say(MESSAGES.access_link);
 }
 

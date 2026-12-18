@@ -30,15 +30,19 @@ function upnextOf(data, memberId) {
 }
 function progressRow(idx, data, memberId, e) {
   const p = c.progressOf(data, memberId, e.episode_id);
-  return {episode_id: e.episode_id, show_id: e.show_id, title: e.title, duration_s: e.duration_s, state: p?.state ?? 'unplayed',
+  return {episode_id: e.episode_id, show_id: e.show_id, show_title: idx.shows.get(e.show_id).title, title: e.title, duration_s: e.duration_s, state: p?.state ?? 'unplayed',
     position_s: p?.position_s ?? 0, played_at: p?.played_at ?? null, updated_at: p?.updated_at ?? null, set_by: p?.set_by ?? null,
     replaced: p?.replaced ? copy(p.replaced) : null};
 }
-function playlistSummary(data, p, me) {
+function playlistSummary(idx, data, p, me) {
   const owner = data.members.find(m => m.member_id === p.owner_member_id);
   return {playlist_id: p.playlist_id, name: p.name, description: p.description, owner_member_id: p.owner_member_id, owner_name: owner.display_name,
     visibility: p.visibility, your_role: a.playlistRole(data, p, me.member_id), collaborators: [...p.collaborators], track_count: p.tracks.length,
-    track_version: p.track_version, updated_at: p.updated_at};
+    track_version: p.track_version, updated_at: p.updated_at, cover_album_ids: coverAlbums(idx, p)};
+}
+// A playlist's cover: the distinct albums of its first 12 tracks, four at most (a client draws one cover, or four as a grid).
+function coverAlbums(idx, p) {
+  return [...new Set(p.tracks.slice(0, 12).map(x => idx.tracks.get(x.track_id).album_id))].slice(0, 4);
 }
 function visiblePlaylist(data, id, me) {
   const p = data.playlists.find(x => x.playlist_id === id);
@@ -65,7 +69,7 @@ function read(ctx, data, name, args, now) {
       const show = c.get(idx, 'show', args.show_id);
       const list = c.episodesOf(data, show.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at) || (y.number ?? 0) - (x.number ?? 0));
       const from = args.offset ?? 0;
-      return {show: c.showView(data, show, me.member_id), total: list.length, offset: from, episodes: list.slice(from, from + (args.limit ?? 30)).map(e => c.episodeView(idx, data, e, me))};
+      return {show: c.showView(data, show, me.member_id), total: list.length, offset: from, episodes: list.slice(from, from + (args.limit ?? 30)).map(e => ({...c.episodeView(idx, data, e, me), notes: e.notes}))};
     }
     case 'family.get': {
       const mgr = data.members.find(m => m.role === 'manager');
@@ -120,7 +124,8 @@ function read(ctx, data, name, args, now) {
         const show = idx.shows.get(f.show_id), view = c.showView(data, show, me.member_id);
         const unplayed = c.episodesOf(data, f.show_id).filter(e => c.progressOf(data, me.member_id, e.episode_id)?.state !== 'played').length;
         return {show_id: f.show_id, title: show.title, followed_at: f.followed_at, auto_download_count: f.auto_download_count,
-          auto_delete_days: f.auto_delete_days, latest_episode_id: view.latest_episode_id, unplayed_count: unplayed};
+          auto_delete_days: f.auto_delete_days, latest_episode_id: view.latest_episode_id, unplayed_count: unplayed,
+          latest_episodes: c.episodesOf(data, f.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at) || (y.number ?? 0) - (x.number ?? 0)).slice(0, 4).map(e => c.episodeView(idx, data, e, me))};
       })};
     case 'upnext.get': {
       a.own(data, args.id);
@@ -130,7 +135,8 @@ function read(ctx, data, name, args, now) {
         const remaining = row.state === 'in_progress' ? e.duration_s - row.position_s : e.duration_s;
         const downloads = data.downloads.filter(d => d.member_id === me.member_id && d.item_type === 'episode' && d.item_id === id)
           .map(d => ({device_id: d.device_id, download_id: d.download_id, status: a.downloadState(data, d, now).status})).filter(d => d.status !== 'removed');
-        return {position: i + 1, episode_id: id, show_title: idx.shows.get(e.show_id).title, title: e.title, duration_s: e.duration_s,
+        return {position: i + 1, episode_id: id, show_id: e.show_id, show_title: idx.shows.get(e.show_id).title, title: e.title, number: e.number, season: e.season ?? null,
+          published_at: e.published_at, duration_s: e.duration_s,
           state: row.state, position_s: row.position_s, remaining_s: remaining, availability: e.availability, downloads};
       });
       return {list_version: u.list_version, updated_at: u.updated_at, total_remaining_s: entries.reduce((s, x) => s + x.remaining_s, 0), entries};
@@ -156,19 +162,24 @@ function read(ctx, data, name, args, now) {
           const item = idx[l.item_type + 's'].get(l.item_id);
           const explicit = l.item_type === 'track' ? item.explicit : c.albumTracks(idx, item).some(t => t.explicit);
           const artistName = idx.artists.get(item.artist_id).name;
-          return {item_type: l.item_type, item_id: l.item_id, title: item.title, artist_name: artistName, artist_credit: item.artist_credit || artistName, saved_at: l.saved_at,
+          const album = l.item_type === 'track' ? idx.albums.get(item.album_id) : item;
+          return {item_type: l.item_type, item_id: l.item_id, title: item.title, artist_id: item.artist_id, artist_name: artistName, artist_credit: item.artist_credit || artistName,
+            album_id: album.album_id, album_title: album.title, saved_at: l.saved_at,
+            duration_s: l.item_type === 'track' ? item.duration_s : c.albumTracks(idx, item).reduce((s, t) => s + t.duration_s, 0),
+            clean_version_id: l.item_type === 'track' ? item.clean_version_id : null,
             availability: item.availability, explicit, filtered: explicit && me.explicit_filter, bytes: c.itemBytes(idx, l.item_type, item)};
         })};
     case 'playlists.list':
       a.own(data, args.id);
-      return {playlists: data.playlists.filter(p => a.playlistRole(data, p, me.member_id)).map(p => playlistSummary(data, p, me))};
+      return {playlists: data.playlists.filter(p => a.playlistRole(data, p, me.member_id)).map(p => playlistSummary(idx, data, p, me))};
     case 'playlists.get': {
       a.own(data, args.id);
       const p = visiblePlaylist(data, args.playlist_id, me);
-      return {playlist: {...playlistSummary(data, p, me), created_at: p.created_at, tracks: p.tracks.map((entry, i) => {
+      return {playlist: {...playlistSummary(idx, data, p, me), created_at: p.created_at, tracks: p.tracks.map((entry, i) => {
         const t = idx.tracks.get(entry.track_id);
         const artistName = idx.artists.get(t.artist_id).name;
-        return {position: i + 1, track_id: t.track_id, title: t.title, artist_name: artistName, artist_credit: t.artist_credit || artistName, duration_s: t.duration_s,
+        return {position: i + 1, track_id: t.track_id, title: t.title, artist_id: t.artist_id, artist_name: artistName, artist_credit: t.artist_credit || artistName,
+          album_id: t.album_id, album_title: idx.albums.get(t.album_id).title, duration_s: t.duration_s,
           explicit: t.explicit, clean_version_id: t.clean_version_id, availability: t.availability, added_by: entry.added_by,
           added_by_name: idx.members.get(entry.added_by).display_name, added_at: entry.added_at, skipped_for_you: t.explicit && me.explicit_filter};
       })}};

@@ -8,16 +8,16 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 x 900: passes** Average **0.50** (0.5010 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
+**Desktop, 1360 x 900: passes** Average **0.50** (0.501007 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
 
-| Pair | Original page and state | Tidepool route | 2026-12-08 | **2026-12-15** | Label |
+| Pair | Original page and state | Tidepool route | 2026-12-08 | **2026-12-18** | Label |
 | --- | --- | --- | ---: | ---: | --- |
 | album | Spotify album "20 Años" (Luis Miguel), top of the page with its track list, signed in | `#/album/alb-saltline-1` | 0.64 | **0.62** | layout |
 | artist | Spotify artist page (Luis Miguel): the artist's photograph behind the name, Popular tracks | `#/artist/art-saltline` | 0.63 | **0.53** | layout |
 | track | Spotify song page "Ahora Te Puedes Marchar", with lyrics | `#/track/tr-saltline-01` | 0.58 | **0.58** | layout |
 | search-all | Spotify search "harbor", filter All: top result, then typed rows | `#/search/HAIM` (was `#/search/harbor`) | 0.56 | **0.60** | layout |
 | new-releases | Pocket Casts New Releases: four episodes of one followed show | `#/notifications` | 0.53 | **0.53** | layout |
-| playlist | Spotify playlist "Today's Top Hits" (50 songs, 4 rows in the saved page), signed in | `#/playlist/pl-family-car` | 0.53 | **0.54** | layout |
+| playlist | Spotify playlist "Today's Top Hits" (50 songs, 4 rows in the saved page), signed in | `#/playlist/pl-family-car` | 0.53 | **0.53** | layout |
 | podcasts | Apple Podcasts Library, Shows: a grid of the followed shows, signed in | `#/library/podcasts` | 0.52 | **0.52** | layout |
 | upnext | Pocket Casts Up Next panel open: 3 episodes, "2h 51m total time remaining", Clear all | `#/upnext` | 0.51 | **0.51** | layout |
 | plan | Spotify Premium Family page (public, signed out; the plan, its price and what it includes) | `#/family` | 0.48 | **0.48** | layout |
@@ -28,7 +28,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | plans | Spotify Premium page, the plan chooser (`#plans`; the sections above it removed), signed in, profile button covered | `#/plan` | new | **0.37** | layout |
 | **Average** | | | 0.51 (13 pairs) | **0.50** (14 pairs) | |
 
-"2026-12-08" is the run on the package with the earlier, synthetic catalogue (`03d94b9`). "2026-12-15" is one run of all 14 pairs on the package of this revision, with a freshly started Host. Its facts are those of the run of 2026-12-14 for 13 pairs; `playlist` differs, because the 2026-12-14 entry did not reproduce (below). Historical: the run of 2026-12-14 averaged 0.5002, with `playlist` 0.53. All 14 reference pages are the same saved MHTML files as on 2026-12-08, measured from the committed `reference.json`; only `plans` is new (below). Every Tidepool page was measured again on the real-data seed.
+"2026-12-08" is the run on the package with the earlier, synthetic catalogue (`03d94b9`). "2026-12-18" is one run of all 14 pairs on the package of this revision, with a freshly started Host; against the run of 2026-12-15, three pairs moved: `episode` 0.4276 to 0.4328 (the feed's own notes and their credit), `playlist` 0.5387 to 0.5341 (its rows carry their albums, and the catalogue holds only artists with a portrait) and nothing else visibly; `home` measures 0.4680 as before. The average goes from 0.500964 to 0.501007.
 
 ## Qualitative pairs: the rule
 
@@ -50,6 +50,9 @@ Every pair's lowest rows, apart from the two frame rows, and the label they give
 Applied the same way to all 14 pairs, the rule labels none qualitative. `plan` and `home` are the pairs whose sides show different data (`plans` shows the same kind on both: plan cards with prices), and in each the lowest rows come at least partly from the frame or a layout choice. All 14 stay in the average.
 
 ## What was changed
+
+On 2026-12-18, after the review of 2026-12-17 (the catalogue trimmed to artists with a licensed photograph, the feeds' own show and episode text with its credit, season labels, the Credits page, reads per page):
+- **One run of all 14 pairs** on the package of this revision, with a freshly started Host (port 8905), into `candidate.json`, then `slim.sh`, `layout_compare.py` and `finish.py`: `episode` 0.4276 to 0.4328 and `playlist` 0.5387 to 0.5341; the other 12 scores are unchanged. Average 0.501007 (0.500964 before), above the pass mark.
 
 Later on 2026-12-16, after the pre-push audit of that day's GUI round ("Loading…" after a write's move to another page, See all on a standing show page, extreme values, calm wording for unknown refusals, "Resume from (min:sec) (required)", `aria-expanded` on the confirmation buttons):
 - **All 14 pairs were measured again** on the changed page, in one run with a freshly started Host (port 8900), into a scratch file: every fact of every pair is the same as committed, so every score and the average (0.5010; 0.500964 before rounding) are unchanged.
@@ -104,7 +107,7 @@ The skill flags a pair when Tidepool's page agrees better with a different origi
 | new-releases (0.53) | search-all | 0.59 | content width (0.64 / 0.99) | Spotify's search page spans the main pane as Tidepool's notifications do; Pocket Casts' New Releases is a narrower column |
 | plan (0.48) | search-all | 0.60 | list rows (0.20-0.70 / 0.75-0.98) | Tidepool's member rows read like Spotify's search result rows; the Premium Family marketing page has no rows |
 | plans (0.37) | search-shows | 0.48 | card height (0.30 / 0.62) | Spotify's show cards are nearer in height to Tidepool's plan cards than its own plan cards are |
-| playlist (0.54) | album | 0.61 | picture share (0.11 / 0.95) | Spotify's album page shows about as much picture in its window as Tidepool's playlist page (4.7% against 4.2%: one cover and small thumbnails); Spotify's playlist page has a large header picture (38%) |
+| playlist (0.53) | album | 0.59 | picture share (0.08 / 0.95) | Spotify's album page shows about as much picture in its window as Tidepool's playlist page (4.7% against 2.9%: one cover and small thumbnails); Spotify's playlist page has a large header picture (38%) |
 | podcasts (0.52) | home | 0.63 | page colour (0.07 / 0.92), text colour (0.06 / 0.76), heading size (0 / 0.53) | Spotify's Home is dark like Tidepool; Apple's library is white |
 | search-all (0.60) | album | 0.64 | picture share (0 / 0.61) | The skill reads no pictures on Spotify's search page; its album page has a share near Tidepool's |
 | search-shows (0.41) | show | 0.55 | content start, list rows (0-0.50 / 0.50-0.97) | Apple's episode list is read as rows, like Tidepool's episode results; Spotify's are in an inner scroll pane |
@@ -123,7 +126,7 @@ These Tidepool pages have no original page that can be captured, and are in neit
 | Family management: members, invitations, per-member explicit filter (`#/family` lower half, `#/member/<id>`) | Spotify's Family management page needs a Family plan, which the capturing account does not have. The explicit-content filter is a setting inside Spotify's apps; its help page is not a business page. |
 | Plan change preview and confirm (`#/plan/duo`) | Needs a real plan change and payment details on Spotify. |
 | Create and edit a playlist (`#/playlist-new`, `#/playlist/<id>/settings`) | A modal over the playlist page on Spotify, not a page of its own. |
-| Picture credits (`#/credits`) | Tidepool's own page; the original platforms have none. |
+| Credits (`#/credits`) | Tidepool's own page; the original platforms have none. |
 | Account menu and the member list | A small dialog in Tidepool; no matching page. |
 | Not-found, empty, read-only and phone-size states | Tidepool's own states; screenshots are in `docs/validation/tidepool/evidence/`. No phone references were saved, so no phone pairs are measured. |
 
@@ -160,7 +163,7 @@ python3 $L/capture/finish.py $L
 - **Tidepool's state:** the evaluation dataset (`apps/tidepool/data/evaluation/`: the real catalogue and the synthetic family) at its clock, Nov. 24, 2026, 7:00 PM Pacific, in Priya's account. Each route is opened directly. A page is measured once `#app` reports a finished render (`aria-busy="false"`), 1,500 ms after the skill's own load wait.
 - **Reference side:** each saved page is opened from its file at 1360 x 900 and measured 2,500 ms after the skill's load wait. The other 13 references keep the facts measured on 2026-12-06 and 2026-12-07. `plans` was measured on 2026-12-14 from `plans-a.mhtml`, after the trim above.
 - **Pictures:** the skill saves JPEG at quality 70 (first 2,400 px); `capture/slim.sh` optimises them losslessly; `capture/finish.py` stores each once under `report/shots/`.
-- **Measured:** Tidepool's 14 pages on 2026-12-15 (UTC) on the package of this revision, in one run with a freshly started Host (a new state folder, port 8889).
+- **Measured:** Tidepool's 14 pages on 2026-12-18 (UTC) on the package of this revision, in one run with a freshly started Host (a new state folder, port 8905).
 - **Reproducing:** `layout_compare.py ... --no-report` on the committed facts files reproduces `layout-compare.txt` byte for byte; its text does not depend on the pictures.
 
 ## The files

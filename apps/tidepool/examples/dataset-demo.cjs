@@ -125,8 +125,10 @@ async function main() {
     const AT = '2026-04-01T12:00:00-07:00', writes = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/task-data/policies.json'), 'utf8'));
     const version = async () => (await infra.call('env.snapshot')).version;
     await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-write', data: seed, binding, policies: writes, bundle, virtual_now: AT});
-    // Albums go to Priya's phone one by one: several fit beside her later stored downloads, until one does not.
-    const albums = seed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(AT)).map(a => a.album_id);
+    // Albums go to Priya's phone one by one: several fit beside her later stored downloads, until one does not. An album
+    // she downloads to that phone later is left out (adding it would replace that one later download, the other case).
+    const later = new Set(seed.downloads.filter(d => d.member_id === 'mem-priya' && d.device_id === 'dev-priya-phone' && d.item_type === 'album').map(d => d.item_id));
+    const albums = seed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(AT) && !later.has(a.album_id)).map(a => a.album_id);
     const receipts = [];
     let args;
     for (const [i, item_id] of albums.entries()) {

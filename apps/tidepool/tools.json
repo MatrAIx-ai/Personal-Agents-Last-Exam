@@ -363,6 +363,17 @@
                       }
                     ]
                   },
+                  "season": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "title": {
                     "type": "string",
                     "minLength": 1,
@@ -421,6 +432,7 @@
                   "show_id",
                   "show_title",
                   "number",
+                  "season",
                   "title",
                   "published_at",
                   "duration_s",
@@ -450,7 +462,7 @@
   },
   {
     "name": "tidepool.catalog.get_item",
-    "description": "Read one catalog item by ID: a track, album (with its tracks), artist (with albums), show or episode (chapters, notes, end-of-content marker, and the signed-in member's progress). Removed items stay readable with availability \"removed\". Unknown IDs return not_found.",
+    "description": "Read one catalog item by ID: a track, album (with its tracks), artist (with albums, and the five songs of the artist the signed-in member has played most, catalog order breaking ties), show or episode (chapters, notes, end-of-content marker, and the signed-in member's progress). Removed items stay readable with availability \"removed\". Unknown IDs return not_found.",
     "read_only": true,
     "scope": "tidepool.catalog.get_item",
     "resource_target": "bound family account",
@@ -871,6 +883,103 @@
                     "additionalProperties": false
                   },
                   "maxItems": 100
+                },
+                "popular_tracks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "item_type": {
+                        "const": "track"
+                      },
+                      "track_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "artist_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "artist_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "artist_credit": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "album_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "album_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "explicit": {
+                        "type": "boolean"
+                      },
+                      "clean_version_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "filtered": {
+                        "type": "boolean"
+                      },
+                      "availability": {
+                        "enum": [
+                          "available",
+                          "removed"
+                        ]
+                      },
+                      "bytes": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "plays": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "item_type",
+                      "track_id",
+                      "title",
+                      "artist_id",
+                      "artist_name",
+                      "artist_credit",
+                      "album_id",
+                      "album_title",
+                      "duration_s",
+                      "explicit",
+                      "clean_version_id",
+                      "filtered",
+                      "availability",
+                      "bytes",
+                      "plays"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 5
                 }
               },
               "required": [
@@ -879,7 +988,8 @@
                 "name",
                 "album_count",
                 "bio",
-                "albums"
+                "albums",
+                "popular_tracks"
               ],
               "additionalProperties": false
             },
@@ -980,6 +1090,17 @@
                     }
                   ]
                 },
+                "season": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "title": {
                   "type": "string",
                   "minLength": 1,
@@ -1061,8 +1182,20 @@
                 },
                 "notes": {
                   "type": "string",
-                  "minLength": 1,
+                  "minLength": 0,
                   "maxLength": 2000
+                },
+                "host": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "played_at": {
                   "anyOf": [
@@ -1082,6 +1215,7 @@
                 "show_id",
                 "show_title",
                 "number",
+                "season",
                 "title",
                 "published_at",
                 "duration_s",
@@ -1093,6 +1227,7 @@
                 "end_of_content_s",
                 "chapters",
                 "notes",
+                "host",
                 "played_at"
               ],
               "additionalProperties": false
@@ -1111,7 +1246,7 @@
   },
   {
     "name": "tidepool.shows.get_episodes",
-    "description": "List a show's episodes, newest first (default limit 30), with the signed-in member's progress on each. offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.",
+    "description": "List a show's episodes, newest first (default limit 30), with the signed-in member's progress and each episode's notes (empty where the episode has none). offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.",
     "read_only": true,
     "scope": "tidepool.shows.get_episodes",
     "resource_target": "bound family account",
@@ -1266,6 +1401,17 @@
                   }
                 ]
               },
+              "season": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "title": {
                 "type": "string",
                 "minLength": 1,
@@ -1316,6 +1462,11 @@
                   "position_s"
                 ],
                 "additionalProperties": false
+              },
+              "notes": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 2000
               }
             },
             "required": [
@@ -1324,6 +1475,7 @@
               "show_id",
               "show_title",
               "number",
+              "season",
               "title",
               "published_at",
               "duration_s",
@@ -1331,7 +1483,8 @@
               "filtered",
               "availability",
               "bytes",
-              "progress"
+              "progress",
+              "notes"
             ],
             "additionalProperties": false
           },
@@ -2566,6 +2719,11 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
+              "show_title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
               "title": {
                 "type": "string",
                 "minLength": 1,
@@ -2655,6 +2813,7 @@
             "required": [
               "episode_id",
               "show_id",
+              "show_title",
               "title",
               "duration_s",
               "state",
@@ -2680,7 +2839,7 @@
   },
   {
     "name": "tidepool.follows.list",
-    "description": "List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings. id must be the signed-in member; another member returns forbidden.",
+    "description": "List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings, and each show's newest four episodes. id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.follows.list",
     "resource_target": "member named by id in the bound family account",
@@ -2774,6 +2933,121 @@
               "unplayed_count": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "latest_episodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item_type": {
+                      "const": "episode"
+                    },
+                    "episode_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "show_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "show_title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "number": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "season": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "duration_s": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "explicit": {
+                      "type": "boolean"
+                    },
+                    "filtered": {
+                      "type": "boolean"
+                    },
+                    "availability": {
+                      "enum": [
+                        "available",
+                        "removed"
+                      ]
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "progress": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "enum": [
+                            "unplayed",
+                            "in_progress",
+                            "played"
+                          ]
+                        },
+                        "position_s": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 86400
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "position_s"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "item_type",
+                    "episode_id",
+                    "show_id",
+                    "show_title",
+                    "number",
+                    "season",
+                    "title",
+                    "published_at",
+                    "duration_s",
+                    "explicit",
+                    "filtered",
+                    "availability",
+                    "bytes",
+                    "progress"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 4
               }
             },
             "required": [
@@ -2783,7 +3057,8 @@
               "auto_download_count",
               "auto_delete_days",
               "latest_episode_id",
-              "unplayed_count"
+              "unplayed_count",
+              "latest_episodes"
             ],
             "additionalProperties": false
           },
@@ -2878,6 +3153,10 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
+              "show_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
               "show_title": {
                 "type": "string",
                 "minLength": 1,
@@ -2887,6 +3166,32 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200
+              },
+              "number": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "season": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "published_at": {
+                "type": "string",
+                "format": "date-time"
               },
               "duration_s": {
                 "type": "integer",
@@ -2949,8 +3254,12 @@
             "required": [
               "position",
               "episode_id",
+              "show_id",
               "show_title",
               "title",
+              "number",
+              "season",
+              "published_at",
               "duration_s",
               "state",
               "position_s",
@@ -3286,6 +3595,10 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "artist_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
               "artist_name": {
                 "type": "string",
                 "minLength": 1,
@@ -3295,6 +3608,30 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 300
+              },
+              "album_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "album_title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "duration_s": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "clean_version_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "saved_at": {
                 "type": "string",
@@ -3321,8 +3658,13 @@
               "item_type",
               "item_id",
               "title",
+              "artist_id",
               "artist_name",
               "artist_credit",
+              "album_id",
+              "album_title",
+              "duration_s",
+              "clean_version_id",
               "saved_at",
               "availability",
               "explicit",
@@ -3451,6 +3793,14 @@
               "updated_at": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "cover_album_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "maxItems": 4
               }
             },
             "required": [
@@ -3464,7 +3814,8 @@
               "collaborators",
               "track_count",
               "track_version",
-              "updated_at"
+              "updated_at",
+              "cover_album_ids"
             ],
             "additionalProperties": false
           },
@@ -3592,6 +3943,14 @@
               "type": "string",
               "format": "date-time"
             },
+            "cover_album_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 4
+            },
             "created_at": {
               "type": "string",
               "format": "date-time"
@@ -3614,6 +3973,10 @@
                     "minLength": 1,
                     "maxLength": 200
                   },
+                  "artist_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
                   "artist_name": {
                     "type": "string",
                     "minLength": 1,
@@ -3623,6 +3986,15 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 300
+                  },
+                  "album_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "album_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "duration_s": {
                     "type": "integer",
@@ -3669,8 +4041,11 @@
                   "position",
                   "track_id",
                   "title",
+                  "artist_id",
                   "artist_name",
                   "artist_credit",
+                  "album_id",
+                  "album_title",
                   "duration_s",
                   "explicit",
                   "clean_version_id",
@@ -3697,6 +4072,7 @@
             "track_count",
             "track_version",
             "updated_at",
+            "cover_album_ids",
             "created_at",
             "tracks"
           ],

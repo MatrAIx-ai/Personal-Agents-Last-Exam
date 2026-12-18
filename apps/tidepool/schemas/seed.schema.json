@@ -636,7 +636,7 @@
           },
           "notes": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 2000
           },
           "bytes": {
@@ -646,6 +646,30 @@
           },
           "explicit": {
             "type": "boolean"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "availability": {
             "enum": [

@@ -48,7 +48,12 @@ function checkEpisode(idx, e, code) {
     if (c.start_s <= last || c.start_s >= e.duration_s) fail(code, 'Episode ' + e.episode_id + ' chapters must start in order within the episode.');
     last = c.start_s;
   }
-  if (!text(e.title, 200) || !text(e.notes, 2000)) fail(code, 'Episode title and notes cannot be blank.');
+  // An episode whose feed gives no notes has none (an empty string); a title is never blank. A season, where given, goes
+  // with a number, and a host is a name.
+  if (!text(e.title, 200)) fail(code, 'Episode title cannot be blank.');
+  if (typeof e.notes !== 'string' || e.notes.length > 2000 || (e.notes.length > 0 && !e.notes.trim())) fail(code, 'Episode ' + e.episode_id + ' notes must be text of at most 2000 characters, or empty.');
+  if (e.season != null && e.number == null) fail(code, 'Episode ' + e.episode_id + ' has a season but no number.');
+  if (e.host != null && !text(e.host, 100)) fail(code, 'Episode ' + e.episode_id + ' host cannot be blank.');
 }
 // Shared by seed validation and catalog.update: a clean version is a non-explicit track with the
 // same title and artist as the explicit track that points to it.

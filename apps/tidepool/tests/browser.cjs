@@ -35,6 +35,9 @@ const RECORD_ID = /\b(?:ep|tr|alb|art|show|pl|mem|person|dev|dl|ls|inv|invite|no
 const RAW_TIME = /\bUTC\b|\bGMT\b|\b\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?Z\b|\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g;
 // A count of one with a plural noun ("1 places", "1 members"): the page must write the singular.
 const ONE_PLURAL = /(?<![\d.,:])\b1 (?:tracks|songs|episodes|members|places|accounts|results|downloads|days|hours|minutes|invitations|notifications|devices|sessions|playlists|albums|shows|artists|plays|people)\b/g;
+// What a feed's text must not hold once Tidepool has made it plain text: a tag, an entity, a link or web address, an
+// e-mail address (also written out as "name at host dot com") or a phone number.
+const FEED_FORBIDDEN = /<\/?[a-z][^>]*>|&(?:[a-z]+|#\d+);|https?:\/\/|\bwww\.|[\w.+-]+@[\w-]+\.[\w.]+|\b\w+ (?:at|\[at\]) \w+ (?:dot|\[dot\]) (?:com|org|net)\b|\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/i;
 const BARE_TIME = /\b\d{1,2}:\d{2} (?:AM|PM)\b(?! (?:PST|PDT)\b)(?! – \d{1,2}:\d{2} (?:AM|PM) (?:PST|PDT)\b)/g;
 // The reference captures, named as they are filed beside the evidence (docs/validation/tidepool/evidence/, with each one's
 // URL, capture time and conditions in reference-provenance.txt). The .png files are public pages captured signed out; the
@@ -82,11 +85,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const browser = await chromium.launch(channel ? {channel, headless: true} : {headless: true});
   const report = {
     schema: 'tidepool.browser-acceptance.v1', app_id: 'tidepool', package_sha256: digestTree(pkg),
-    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
+    // From a checkout, the package's last commit and whether its tree is clean; from a `git archive` (no git metadata) both
+    // are null, and the package SHA-256 above names the package.
+    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['rev-parse', '--git-dir']) === null ? null : git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: (channel === 'chrome' ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, port_base: PORT_BASE, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: Object.fromEntries(data('binding.json').accounts.map(a => [a.owner_person_id.replace(/^person-/, ''), a.account_id])), started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], expected_requests: [], stray_text: [], id_text: [], time_text: [], unzoned_times: [], plural_text: [], scanned: {}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], expected_requests: [], stray_text: [], feed_text: [], id_text: [], time_text: [], unzoned_times: [], plural_text: [], scanned: {}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
@@ -96,18 +101,33 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     // A value the page failed to format would read "null", "undefined" or "NaN", or leave ", ." where it was missing.
-    const stray = await page.evaluate(() => (document.body.innerText.match(/\b(null|undefined|NaN)\b|,[ \t]+\./) || [])[0]);
+    // A real show's description and episode notes are its feed's own words (marked data-feed-text): they are set aside
+    // from the page's own text for these scans and checked on their own below (plain text: no markup, link, e-mail
+    // address or phone number).
+    const stray = await page.evaluate(() => {
+      let t = document.body.innerText;
+      for (const x of document.querySelectorAll('[data-feed-text]')) if (x.innerText.trim()) t = t.split(x.innerText).join(' ');
+      return (t.match(/\b(null|undefined|NaN)\b|,[ \t]+\./) || [])[0];
+    });
     if (stray) report.stray_text.push({sequence: seq.id, step: n, text: stray});
     // Everything a person can read: the page text, typed values, the chosen option of each list, every option, and
     // placeholders, labels and tooltips. It must name no record ID and show no UTC, raw ISO or Z-suffixed time; every
     // time of day carries the family's zone (a range on one day shares it: "7:43 PM – 8:45 PM PST").
     const seen = await page.evaluate(() => {
-      const texts = [document.body.innerText];
+      let body = document.body.innerText;
+      const feed = [...document.querySelectorAll('[data-feed-text]')].map(x => ({text: x.innerText, html: x.innerHTML, children: x.children.length}));
+      for (const f of feed) if (f.text.trim()) body = body.split(f.text).join(' ');
+      const texts = [body];
       for (const x of document.querySelectorAll('input, textarea')) if (!['checkbox', 'radio', 'hidden', 'submit', 'button'].includes(x.type)) texts.push(x.value);
       for (const x of document.querySelectorAll('select')) texts.push(...[...x.options].map(o => o.textContent));
       for (const x of document.querySelectorAll('[placeholder], [aria-label], [title], [alt]')) for (const a of ['placeholder', 'aria-label', 'title', 'alt']) texts.push(x.getAttribute(a) || '');
-      return {text: texts.join('\n'), body: document.body.innerText, view: document.querySelector('#app')?.dataset.view || ''};
+      return {text: texts.join('\n'), body, feed, view: document.querySelector('#app')?.dataset.view || ''};
     });
+    for (const f of seen.feed) {
+      report.feed_text_scanned = (report.feed_text_scanned || 0) + 1;
+      const bad = f.children > 0 ? 'markup' : (f.text.match(FEED_FORBIDDEN) || [])[0];
+      if (bad) report.feed_text.push({sequence: seq.id, step: n, text: bad});
+    }
     report.scanned[seen.view] = (report.scanned[seen.view] || 0) + 1;
     const where = {sequence: seq.id, step: n, view: seen.view};
     for (const m of seen.text.matchAll(RECORD_ID)) report.id_text.push({...where, text: m[0]});
@@ -137,8 +157,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     page.setDefaultTimeout(30000);
     page.expected = [];
     pages.push(page);
-    // A resource that failed to load is recorded by its path. Chrome (unlike the headless shell) logs its own /favicon.ico
-    // request, which the App answers 404 since it ships no favicon; that one is expected.
+    // A resource that failed to load is recorded by its path; none is expected unless a step plants it (the page links its
+    // own icon, /favicon.svg, so the browser asks for no /favicon.ico).
     page.on('console', m => {
       // The page retries a lock refusal (a 403 "Business operation not permitted" for a tool it discovered, or a 400
       // "App is locked") and says so; the refusal Chrome logged just before is then expected.
@@ -151,17 +171,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       if (!['error', 'warning'].includes(m.type())) return;
       let at = null;
       try { const u = new URL(m.location().url); if (u.origin === new URL(page.url()).origin) at = u.pathname; } catch {}
-      const favicon = at === '/favicon.ico' && /status of 404/.test(m.text());
-      report.console.push({run: h.run, type: m.type(), text: m.text(), ...(at ? {path: at} : {}), expected: favicon || page.expected.some(r => r.test(m.text()))});
+      report.console.push({run: h.run, type: m.type(), text: m.text(), ...(at ? {path: at} : {}), expected: page.expected.some(r => r.test(m.text()))});
     });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
     await page.goto(h.accessUrl);
     await after(page, 0);
-    // The App ships no favicon, so a browser's own request for /favicon.ico is answered 404. Playwright's page events do not
-    // see that request, so it is probed once, with the page's session, and recorded (path only) as an expected request.
-    if (!report.expected_requests.length) {
-      const res = await page.context().request.get(new URL('/favicon.ico', page.url()).href, {failOnStatusCode: false});
-      if (res.status() >= 400) report.expected_requests.push({run: h.run, path: '/favicon.ico', status: res.status(), reason: 'the App ships no favicon; a browser asks for /favicon.ico on every page'});
+    // The page's icon: linked from the page, served by the Host from the App (gui/icon.svg), and loaded without error.
+    if (!report.icon) {
+      const href = await page.evaluate(() => document.querySelector('link[rel=icon]')?.getAttribute('href'));
+      const res = href ? await page.context().request.get(new URL(href, page.url()).href, {failOnStatusCode: false}) : null;
+      report.icon = {href, status: res ? res.status() : null, type: res ? res.headers()['content-type'] : null};
     }
     return page;
   }
@@ -229,7 +248,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       drawn: document.querySelectorAll('canvas, svg, picture, object, embed').length, blank: document.querySelectorAll('.cover.blank').length}));
     check('Covers on Home and Your Library are Commons photographs (' + art.imgs.length + ' pictures, ' + new Set(art.imgs.map(i => i.src)).size + ' different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG',
       art.imgs.length >= 12 && art.imgs.every(i => /^\/img\/[rs]\/[a-z0-9-]+\.jpg$/.test(i.src) && i.w >= 240 && /\(photograph\)$/.test(i.alt)) && new Set(art.imgs.map(i => i.src)).size >= 6 && art.drawn === 0);
-    check('A cover without a picture is Saved tracks (a heart tile) or a record with no free picture, which shows its initials', art.blank === 1 + (await page.locator('.cover.blank .glyph.ini').count()));
+    check('No album, artist or show tile lacks its picture (no .cover.blank); only Saved tracks shows a drawn mark (a heart)', art.blank === 0 && (await page.locator('.cover.saved.mark').count()) >= 1);
     const cont = await page.locator('[data-continue] a').count();
     check('Home\'s Continue listening cards (' + cont + ') each carry their show\'s picture', cont >= 2 && (await page.locator('[data-continue] a .cover img').count()) === cont);
 
@@ -395,14 +414,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Dialog: "' + asked + '"; status "' + await text(page, '#status') + '"; ' + d + ' Overtime Almanac downloads kept';
     });
 
-    // S1. A change made elsewhere: the open page reads Tidepool again every 3 s and shows it by itself; a write sent from
+    // A change made elsewhere: the open page reads Tidepool again every 3 s and shows it by itself; a write sent from
     // a page that had not yet shown it is refused as stale, and the page then reads the current state.
-    sequence('s1', 'A change made elsewhere: the open page shows it by itself; a stale write is refused and the page reads the current state', REF.upnext);
+    sequence('elsewhere', 'A change made elsewhere: the open page shows it by itself; a stale write is refused and the page reads the current state', REF.upnext);
     let staleQ;
     await step(page, 'Open Up Next.', 'The queue as upnext.get returns it, nine episodes (the seven seeded and the two Example 1 put first).', async () => {
       await nav(page, 'upnext');
       staleQ = await queue(a);
-      check('S1 setup: the page shows the queue upnext.get returns', same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), staleQ) && staleQ.length === 9);
+      check('Setup: the page shows the queue upnext.get returns', same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), staleQ) && staleQ.length === 9);
       return staleQ.join(', ');
     }, {shot: false});
     const afterIndependent = () => staleQ.filter(x => x !== 'ep-kettletheory-053');
@@ -410,10 +429,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const q = await a.agent.call('tidepool.upnext.get', {id: PRIYA});
       const n = await renders(page), t0 = Date.now();
       const r = await a.write('tidepool.upnext.set', {id: PRIYA, episode_ids: afterIndependent(), expected_list_version: q.list_version});
-      check('S1 the independent Up Next change commits', r.status === 'committed');
+      check('The independent Up Next change commits', r.status === 'committed');
       await page.waitForFunction(() => !document.querySelector('[data-queue] [data-episode-id="ep-kettletheory-053"]'), null, {timeout: 10000});
       const took = Date.now() - t0;
-      check('A5 the open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (' + took + ' ms), with no navigation, and says "Up to date."',
+      check('The open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (' + took + ' ms), with no navigation, and says "Up to date."',
         (await renders(page)) === n && Number(await page.getAttribute('#app', 'data-syncs')) > 0 && same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), afterIndependent())
         && (await text(page, '#status')) === 'Up to date.');
       return 'MCP upnext.set: ' + r.status + '; the page showed it after ' + (took / 1000).toFixed(1) + ' s; status "' + await text(page, '#status') + '"';
@@ -423,14 +442,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await page.click('[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]'); await page.waitForSelector('dialog[open] [data-action=down]');
       const q = await a.agent.call('tidepool.upnext.get', {id: PRIYA});
       gone2 = afterIndependent().at(-1);
-      check('S1 setup: the last episode is another one than the one being moved', gone2 !== 'ep-lanternledger-009' && q.entries.at(-1).episode_id === gone2);
+      check('Setup: the last episode is another one than the one being moved', gone2 !== 'ep-lanternledger-009' && q.entries.at(-1).episode_id === gone2);
       await a.write('tidepool.upnext.set', {id: PRIYA, episode_ids: afterBoth(), expected_list_version: q.list_version});
       await page.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'changed_elsewhere', null, {timeout: 10000});
-      check('S1 while the menu is open the page keeps what it shows and says on the status line that it changed elsewhere', (await page.locator('[data-queue] [data-episode-id="' + gone2 + '"]').count()) === 1
+      check('While the menu is open the page keeps what it shows and says on the status line that it changed elsewhere', (await page.locator('[data-queue] [data-episode-id="' + gone2 + '"]').count()) === 1
         && /changed elsewhere/.test(await text(page, '#status')) && (await page.locator('dialog[open]').count()) === 1);
       await page.click('dialog[open] [data-action=down]'); await refused(page, 'stale_version');
-      check('S1 a stale reorder is refused and the queue is as the other session left it', same(await queue(a), afterBoth()));
-      check('A5 after the stale refusal the page reads Up Next again: the episode removed elsewhere is gone, the message stays',
+      check('A stale reorder is refused and the queue is as the other session left it', same(await queue(a), afterBoth()));
+      check('After the stale refusal the page reads Up Next again: the episode removed elsewhere is gone, the message stays',
         (await page.locator('[data-queue] [data-episode-id="' + gone2 + '"]').count()) === 0 && same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), afterBoth())
         && /The page now shows the current state/.test(await text(page, '#status')));
       return 'Status "' + await text(page, '#status') + '"';
@@ -439,14 +458,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await menu(page, '[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]', 'down');
       const x = afterBoth(), i = x.indexOf('ep-lanternledger-009');
       x.splice(i, 2, x[i + 1], x[i]);
-      check('S1 the reorder commits', same(await queue(a), x) && same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), x));
-      check('A6 after a write chosen in a menu re-renders the queue, the focus is on that episode\'s ⋯ button again, with aria-expanded false',
+      check('The reorder commits', same(await queue(a), x) && same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), x));
+      check('After a write chosen in a menu re-renders the queue, the focus is on that episode\'s ⋯ button again, with aria-expanded false',
         await page.evaluate(() => document.activeElement?.matches('[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu][aria-expanded=false]')));
       return 'Status "' + await text(page, '#status') + '"';
     });
 
-    // S2. Lost response: the retry reuses the request, so the album is saved once.
-    sequence('s2', 'Retry after a lost response', null);
+    // Lost response: the retry reuses the request, so the album is saved once.
+    sequence('lost-response', 'Retry after a lost response', null);
     let dropped = false; const requestIds = [];
     await route(page, '#/album/alb-saltline-2');
     await page.route('**/api/call', async r => {
@@ -459,22 +478,22 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const albumSaves = async () => (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.filter(x => x.item_id === 'alb-saltline-2').length;
     await step(page, 'On "I quit" (HAIM) click "Save to Your Library"; the response is lost after Tidepool commits.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
       await page.click('[data-action=save-album]'); await refused(page, 'connection_lost');
-      check('S2 the album was saved although the page lost the response', (await albumSaves()) === 1);
+      check('The album was saved although the page lost the response', (await albumSaves()) === 1);
       return 'Status "' + await text(page, '#status') + '"';
     });
     await step(page, 'Click "Save to Your Library" again.', 'The same request ID is resent; Tidepool returns the stored result; the album is saved once.', async () => {
       await click(page, '[data-action=save-album]'); await statusIs(page, 'Saved “I quit”');
-      check('S2 the retry resends the same request ID and saves nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves()) === 1);
+      check('The retry resends the same request ID and saves nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves()) === 1);
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one save';
     });
     await page.unroute('**/api/call');
 
-    // S3. Not found.
-    sequence('s3', 'Links to records that do not exist', null);
+    // Not found.
+    sequence('not-found', 'Links to records that do not exist', null);
     for (const [hash, what] of [['#/episode/ep-no-such-episode', 'episode'], ['#/playlist/pl-no-such-playlist', 'playlist']]) {
       await step(page, 'Open a link to an ' + what + ' that does not exist (' + hash + ').', 'A not-found message and a way back Home.', async () => {
         await route(page, hash);
-        check('S3 an unknown ' + what + ' shows a not-found message', (await page.locator('[data-not-found]').count()) === 1);
+        check('An unknown ' + what + ' shows a not-found message', (await page.locator('[data-not-found]').count()) === 1);
         return await text(page, '[data-not-found]');
       });
     }
@@ -483,7 +502,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const pageN = await open(a);
     const NAV_ROUTES = ['#/home', '#/search/HAIM', '#/search/HAIM/albums', '#/library/albums', '#/library/podcasts', '#/saved', '#/playlist/pl-priya-saturdays', '#/playlist/pl-family-car/settings', '#/playlist-new',
       '#/album/alb-saltline-1', '#/artist/art-saltline', '#/track/tr-saltline-01', '#/show/show-fieldnotes', '#/episode/ep-fieldnotes-112', '#/upnext', '#/downloads', '#/history', '#/notifications', '#/family', '#/member/mem-sam',
-      '#/show/show-staticsignal', '#/episode/ep-staticsignal-071', '#/show/show-lanternledger', '#/episode/ep-lanternledger-005', '#/plan', '#/plan/duo', '#/credits'];
+      '#/show/show-staticsignal', '#/episode/ep-staticsignal-071', '#/show/show-harborhours', '#/library', '#/show/show-lanternledger', '#/episode/ep-lanternledger-005', '#/plan', '#/plan/duo', '#/credits'];
     sequence('n-routes', 'Every page: direct link, reload, back and forward', REF.library);
     await step(pageN, 'Visit every page by its link, reload it, go to another page and come back with Back and Forward.', 'Each link, reload and Back/Forward shows the same page text; every picture loads.', async () => {
       const shown = () => pageN.evaluate(() => document.querySelector('#page').innerText.replace(/\s+/g, ' ').trim());
@@ -496,28 +515,31 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await pageN.reload(); await settle();
         const reloaded = await shown();
         const broken = await pageN.evaluate(() => [...document.querySelectorAll('img')].filter(i => !i.naturalWidth).length);
-        check('N ' + hash + ' returns the same page by a direct link and after a reload, with every picture loaded', at === hash && first === reloaded && first.length > 40 && !/Not found/.test(first.slice(0, 40)) && broken === 0);
+        (report.blank_covers ||= {})[hash] = await pageN.locator('.cover.blank').count();
+        check('' + hash + ' returns the same page by a direct link and after a reload, with every picture loaded', at === hash && first === reloaded && first.length > 40 && !/Not found/.test(first.slice(0, 40)) && broken === 0);
         const tab = await pageN.title();
         titles.set(hash, tab);
-        check('N ' + hash + ' names its page in the browser tab', / – Tidepool Audio$/.test(tab) && tab.length > ' – Tidepool Audio'.length);
+        check('' + hash + ' names its page in the browser tab', / – Tidepool Audio$/.test(tab) && tab.length > ' – Tidepool Audio'.length);
         if (previous) {
           await pageN.goBack(); await settle();
           const back = await shown(), backAt = await pageN.evaluate(() => location.hash);
           await pageN.goForward(); await settle();
-          check('N back and forward between ' + previous.hash + ' and ' + hash + ' return the same pages', backAt === previous.hash && back === previous.text && (await shown()) === first && (await pageN.evaluate(() => location.hash)) === hash);
+          check('Back and forward between ' + previous.hash + ' and ' + hash + ' return the same pages', backAt === previous.hash && back === previous.text && (await shown()) === first && (await pageN.evaluate(() => location.hash)) === hash);
         }
-        if (hash === '#/episode/ep-lanternledger-005' || hash === '#/show/show-lanternledger') texts.set(hash, first);
+        // The page's own words, without the feed's text (Small Steps' notes name a Dr. Cynthia Null).
+        if (hash === '#/episode/ep-lanternledger-005' || hash === '#/show/show-lanternledger') texts.set(hash, await pageN.evaluate(() => { let t = document.querySelector('#page').innerText; for (const x of document.querySelectorAll('[data-feed-text]')) if (x.innerText.trim()) t = t.split(x.innerText).join(' '); return t.replace(/\s+/g, ' ').trim(); }));
         previous = {hash, text: first};
       }
       // NASA's feed gives "Choreographing Astronaut Recovery" no episode number, so no page may show one for it.
       const noNumber = texts.get('#/episode/ep-lanternledger-005') || '', showList = texts.get('#/show/show-lanternledger') || '';
-      check('N an episode whose feed gives no number shows none: the page of "Choreographing Astronaut Recovery" gives its date, Mar 18, 2026, with no "Episode" label, and neither it nor its show\'s page prints "null" or "undefined"',
-        /Choreographing Astronaut Recovery/.test(noNumber) && /Mar 18, 2026(?! · Episode)/.test(noNumber) && !/\b(null|undefined)\b/.test(noNumber + ' ' + showList));
-      check('N the tab names an item page by its title (the album "Women in Music, Pt. III", the episode "HPR4615: Clicking through an audit")',
+      check('An episode whose feed gives no number shows none: the page of "Choreographing Astronaut Recovery" gives its date, Mar 18, 2026, with no "Episode" label, and neither it nor its show\'s page prints "null" or "undefined" in its own words',
+        /Choreographing Astronaut Recovery/.test(noNumber) && /Mar 18, 2026(?! · Episode)/i.test(noNumber) && !/\b(null|undefined)\b/.test(noNumber + ' ' + showList));
+      check('The tab names an item page by its title (the album "Women in Music, Pt. III", the episode "HPR4615: Clicking through an audit")',
         titles.get('#/album/alb-saltline-1') === 'Women in Music, Pt. III – Tidepool Audio' && titles.get('#/episode/ep-staticsignal-071') === 'HPR4615: Clicking through an audit – Tidepool Audio');
-      return NAV_ROUTES.length + ' pages visited; tabs: ' + [...titles.values()].slice(0, 6).join(' | ') + ', …';
+      check('No page shows an album, artist or show tile without its picture: .cover.blank counts 0 on each of the ' + NAV_ROUTES.length + ' pages', Object.values(report.blank_covers).every(n => n === 0));
+      return NAV_ROUTES.length + ' pages visited, .cover.blank 0 on each; tabs: ' + [...titles.values()].slice(0, 6).join(' | ') + ', …';
     });
-    await step(pageN, 'At 1360, 800 and 390 px wide, open Home, an album and Up Next, scroll to the end of the page and click "Picture credits" in its footer.', 'The link is in view at the foot of every page at every width, and opens Picture credits.', async () => {
+    await step(pageN, 'At 1360, 800 and 390 px wide, open Home, an album and Up Next, scroll to the end of the page and click "Credits" in its footer.', 'The link is in view at the foot of every page at every width, and opens Credits.', async () => {
       const seen = [];
       for (const width of [1360, 800, 390]) {
         await pageN.setViewportSize({width, height: width === 390 ? 844 : 900});
@@ -526,24 +548,24 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
           const link = pageN.locator('[data-footer-credits]');
           await link.scrollIntoViewIfNeeded();
           const box = await link.boundingBox();
-          check('The Picture credits link is in the page at ' + width + ' px (' + hash + ')', (await link.count()) === 1 && box && box.x >= 0 && box.x + box.width <= width && await link.isVisible());
+          check('The Credits link is in the page at ' + width + ' px (' + hash + ')', (await link.count()) === 1 && box && box.x >= 0 && box.x + box.width <= width && await link.isVisible());
           await act(pageN, () => link.click());
-          check('The footer link opens Picture credits at ' + width + ' px (' + hash + ')', new URL(pageN.url()).hash === '#/credits' && (await pageN.locator('[data-credit-file]').count()) > 0);
+          check('The footer link opens Credits at ' + width + ' px (' + hash + ')', new URL(pageN.url()).hash === '#/credits' && (await pageN.locator('[data-credit-file]').count()) > 0);
           seen.push(width + ' ' + hash);
         }
       }
       await pageN.setViewportSize(DESKTOP);
       return seen.length + ' pages: ' + await text(pageN, '[data-footer]');
     });
-    await step(pageN, 'Open Picture credits from the sidebar.', 'A list of every photograph with its Commons page, author and licence.', async () => {
+    await step(pageN, 'Open Credits from the sidebar.', 'The credit for each real show\'s text, then a list of every photograph with its Commons page, author and licence.', async () => {
       await nav(pageN, 'credits');
       const rows = await pageN.locator('[data-credit-file]').count(), links = await pageN.locator('[data-credit-source]').evaluateAll(xs => xs.map(x => x.href));
       const credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
-      check('Picture credits lists every shipped photograph, each linked to its Commons page, with its author and licence', rows === Object.keys(credits).length && rows > 100 && links.every(h => /^https:\/\/commons\.wikimedia\.org\//.test(h)));
+      check('Credits lists every shipped photograph, each linked to its Commons page, with its author and licence', rows === Object.keys(credits).length && rows > 100 && links.every(h => /^https:\/\/commons\.wikimedia\.org\//.test(h)));
       const note = await text(pageN, '[data-note=picture-credits]'), body = await text(pageN, '#page');
-      check('Picture credits says what the pictures are (artist portraits, no album covers) and names the catalogue\'s sources', /portrait of the artist/.test(note) && /album covers are not free to reuse/.test(note)
+      check('Credits says what the pictures are (artist portraits, no album covers) and names the catalogue\'s sources', /portrait of the artist/.test(note) && /album covers are not free to reuse/.test(note)
         && /Hacker Public Radio \(CC BY-SA 4\.0\)/.test(await text(pageN, '[data-note=catalogue-sources]')) && !/stands in for|invented|stand-in/i.test(body));
-      check('Picture credits is in the sidebar and marked as the current page', (await pageN.getAttribute('.tp-nav a[data-nav=credits]', 'aria-current')) === 'page');
+      check('Credits is in the sidebar and marked as the current page', (await pageN.getAttribute('.tp-nav a[data-nav=credits]', 'aria-current')) === 'page');
       return rows + ' pictures, e.g. ' + (await text(pageN, '[data-credit-file]'));
     });
 
@@ -649,7 +671,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await act(pageN, () => pageN.click('[data-action=try-again]'));
       const after = await screen();
       check('Out of retries the page says Tidepool is busy, with Try again and no raw text', view === 1 && errors === 0 && /Tidepool is busy/.test(busy) && !RAW.test(busy) && used.call >= 5);
-      check('A3 the busy page has its own tab title', busyTitle === 'Tidepool is busy – Tidepool Audio');
+      check('The busy page has its own tab title', busyTitle === 'Tidepool is busy – Tidepool Audio');
       check('Try again shows Home once Tidepool answers', /Continue listening/.test(after) && !RAW.test(after));
       return busy.slice(0, 120);
     });
@@ -670,7 +692,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const used = await plant({call: [[403, 'Invalid request token'], [403, 'Invalid request token']]});
       await route(pageN, '#/history');
       const shown = await screen(), view = await pageN.locator('[data-session-expired]').count();
-      check('A3 the session-expired page has its own tab title', (await pageN.title()) === 'Session expired – Tidepool Audio');
+      check('The session-expired page has its own tab title', (await pageN.title()) === 'Session expired – Tidepool Audio');
       await unplant(); pageN.expected = [];
       check('A 403 "Invalid request token" is not retried and shows "Your session expired. Reload the page to continue." with no raw text', used.call === 1 && view === 1
         && /Your session expired\. Reload the page to continue\./.test(shown) && !RAW.test(shown));
@@ -684,16 +706,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return reloaded.slice(0, 100);
     });
     await step(pageN, 'Open Up Next while the Host answers family.get with 401 "Access link required", as it does after the Host was restarted.',
-      'The page does not retry; it says calmly that its access link is no longer valid and to open the link the Host printed, never the Host\'s text.', async () => {
+      'The page does not retry; it says calmly that the session has ended and to open Tidepool again from the link, never the Host\'s text.', async () => {
       await background(pageN, true);   // a new document since Reload
       pageN.expected = [/status of 401/];
       const used = await plant({call: [[401, 'Access link required'], [401, 'Access link required']]});
       await route(pageN, '#/upnext');
       const shown = await screen(), view = await pageN.locator('[data-access-link]').count();
-      check('A3 the access-link page has its own tab title', (await pageN.title()) === 'Access link needed – Tidepool Audio');
+      check('The access-link page has its own tab title', (await pageN.title()) === 'Session ended – Tidepool Audio');
       await unplant(); pageN.expected = [];
-      check('A 401 "Access link required" is not retried and shows "This page\u2019s access link is no longer valid. Open the link the Host printed." with no raw text', used.call === 1 && view === 1
-        && /access link is no longer valid\. Open the link the Host printed\./.test(shown) && !RAW.test(shown));
+      check('A 401 "Access link required" is not retried and shows "Your session has ended. Open Tidepool again from your link." with no raw text', used.call === 1 && view === 1
+        && /Your session has ended\. Open Tidepool again from your link\./.test(shown) && !RAW.test(shown));
       return 'family.get answered ' + used.call + ' time; ' + shown.slice(0, 100);
     });
     await step(pageN, 'Click Refresh once the Host answers again.', 'The page shows Up Next.', async () => {
@@ -716,7 +738,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const screenX = async () => (await text(pageX, '#page')) + ' ' + (await text(pageX, '#status'));
     let secondHost = null;
     await step(pageX, 'Restart the Host (the same port and state folder) and wait, without clicking, in the tab that was already open.',
-      'Within a few seconds the page shows by itself that its access link is no longer valid (its 3 s check met the new Host\'s 401), calmly and under its own tab title, never the Host\'s text; then it stops checking: no request for 10 s, even when the tab takes the focus or comes back into view.', async () => {
+      'Within a few seconds the page shows by itself that the session has ended (its 3 s check met the new Host\'s 401), calmly and under its own tab title, never the Host\'s text; then it stops checking: no request for 10 s, even when the tab takes the focus or comes back into view.', async () => {
       pageX.expected = [/status of 401/, /ERR_CONNECTION_REFUSED|Failed to load resource/];
       await pageX.evaluate(() => { window.tidepoolSameTab = true; });
       let refused401 = 0; const on401 = res => { if (res.status() === 401) refused401++; };
@@ -733,14 +755,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageX.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
       await pageX.waitForTimeout(6500);
       pageX.off('request', count); pageX.off('response', on401);
-      check('A5b after a real Host restart the open page shows the access-link page by itself, with no raw text and its own tab title, after one 401, and its 3 s check stops: no request in 10 s, focus and visibility events included',
-        secondHost.accessUrl !== firstHost.accessUrl && /access link is no longer valid\. Open the link the Host printed\./.test(shown) && !RAW.test(shown) && title === 'Access link needed – Tidepool Audio' && later === 0 && refused401 === 1);
+      check('After a real Host restart the open page shows the access-link page by itself, with no raw text and its own tab title, after one 401, and its 3 s check stops: no request in 10 s, focus and visibility events included',
+        secondHost.accessUrl !== firstHost.accessUrl && /Your session has ended\. Open Tidepool again from your link\./.test(shown) && !RAW.test(shown) && title === 'Session ended – Tidepool Audio' && later === 0 && refused401 === 1);
       return 'restarted on the same port; ' + refused401 + ' answer 401, then ' + later + ' requests in the 10 s after (focus and visibility fired); ' + shown.slice(0, 100);
     });
-    await step(pageX, 'Open History in that tab.', 'The page still says calmly that its access link is no longer valid, never the Host\'s text.', async () => {
+    await step(pageX, 'Open History in that tab.', 'The page still says calmly that the session has ended, never the Host\'s text.', async () => {
       await route(pageX, '#/history');
       const shown = await screenX(), view = await pageX.locator('[data-access-link]').count();
-      check('After a real Host restart the open page shows the access-link message with no raw text', view === 1 && /access link is no longer valid\. Open the link the Host printed\./.test(shown) && !RAW.test(shown));
+      check('After a real Host restart the open page shows the access-link message with no raw text', view === 1 && /Your session has ended\. Open Tidepool again from your link\./.test(shown) && !RAW.test(shown));
       return shown.slice(0, 100);
     });
     await step(pageX, 'Paste the access link from before the restart into the same tab.', 'The page keeps the calm message; the earlier link opens nothing.', async () => {
@@ -759,12 +781,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         && await pageX.evaluate(() => window.tidepoolSameTab === true) && url.hash === '#/home' && !/access=/.test(pageX.url()));
       let checks = 0; const count = r => { try { if (JSON.parse(r.postData() || '{}').name === 'tidepool.family.get') checks++; } catch {} };
       pageX.on('request', count); await pageX.waitForTimeout(4000); pageX.off('request', count);
-      check('A5 with the new session the page\'s 3 s check runs again', checks >= 1);
+      check('With the new session the page\'s 3 s check runs again', checks >= 1);
       return url.hash + '; ' + shown.slice(0, 100);
     });
 
     // ================= G: the GUI round of 2026-12-16 (run A): addresses, tab titles, loading, shared state, menus, forms =================
-    sequence('g1216', 'GUI round of 2026-12-16: malformed and empty addresses, tab titles, the loading state, changes made elsewhere, menus, forms and wording', null);
+    sequence('gui-details', 'Malformed and empty addresses, tab titles, the loading state, changes made elsewhere, menus, forms and wording', null);
     const pageView = p => p.evaluate(() => ({title: document.title, status: document.querySelector('#status')?.textContent || '', notFound: document.querySelectorAll('[data-not-found]').length,
       h2: document.querySelector('#page h2')?.textContent || '', view: document.querySelector('#app')?.dataset.view, text: document.querySelector('#page')?.innerText.replace(/\s+/g, ' ').trim() || ''}));
     const pageErrors = () => report.console.filter(c => c.type === 'pageerror').length;
@@ -777,11 +799,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(pageN, h);
         const v = await pageView(pageN);
         seen.push(h + ' ' + (v.notFound ? 'Not found' : v.h2));
-        check('A1 ' + h + ' shows Not found with its own tab title and no "Up to date."', v.notFound === 1 && v.title === 'Not found – Tidepool Audio' && v.status !== 'Up to date.' && !/Continue listening/.test(v.text));
+        check('' + h + ' shows Not found with its own tab title and no "Up to date."', v.notFound === 1 && v.title === 'Not found – Tidepool Audio' && v.status !== 'Up to date.' && !/Continue listening/.test(v.text));
       }
       await nav(pageN, 'upnext');
       const up = await pageView(pageN);
-      check('A1 no malformed address raised a page error, and the click after them opens Up Next', pageErrors() === errors && up.h2 === 'Up Next' && up.title === 'Up Next – Tidepool Audio' && up.status === 'Up to date.');
+      check('No malformed address raised a page error, and the click after them opens Up Next', pageErrors() === errors && up.h2 === 'Up Next' && up.title === 'Up Next – Tidepool Audio' && up.status === 'Up to date.');
       return seen.join('; ') + '; then Up Next: "' + up.title + '"';
     });
     await step(pageN, 'In a new tab of the same browser (it has the session cookie, no access link), open #/artist/%E0%A4%A directly and click History. Then, in the first tab, open #/show/%E0%A4%A and paste the access link the Host printed.',
@@ -793,12 +815,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await nav(tab, 'history');
       const next = await pageView(tab);
       await tab.close();
-      check('A1 a malformed address opened directly shows Not found, and the next click works', cold.notFound === 1 && cold.title === 'Not found – Tidepool Audio' && next.h2 === 'History' && next.title === 'History – Tidepool Audio');
+      check('A malformed address opened directly shows Not found, and the next click works', cold.notFound === 1 && cold.title === 'Not found – Tidepool Audio' && next.h2 === 'History' && next.title === 'History – Tidepool Audio');
       await route(pageN, '#/show/%E0%A4%A');
       await pageN.evaluate(() => { window.tidepoolSameDocument = true; });
       await act(pageN, () => pageN.goto(a.accessUrl));
       const home = await pageView(pageN);
-      check('A1 the access link pasted after a malformed address opens a session and shows Home in the same document, with the token gone from the address',
+      check('The access link pasted after a malformed address opens a session and shows Home in the same document, with the token gone from the address',
         await pageN.evaluate(() => window.tidepoolSameDocument === true && location.hash === '#/home') && /Continue listening/.test(home.text) && home.title === 'Home – Tidepool Audio');
       return 'new tab: "' + cold.title + '", then "' + next.title + '"; first tab after the link: "' + home.title + '"';
     });
@@ -810,13 +832,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(pageN, h);
         const v = await pageView(pageN);
         seen.push(h + ' ' + (v.notFound ? 'Not found' : v.h2));
-        check('A2 ' + h + ' shows Not found with its own tab title', v.notFound === 1 && v.title === 'Not found – Tidepool Audio' && v.view === 'not-found' && !/missing or not valid/.test(v.status + v.text));
+        check('' + h + ' shows Not found with its own tab title', v.notFound === 1 && v.title === 'Not found – Tidepool Audio' && v.view === 'not-found' && !/missing or not valid/.test(v.status + v.text));
       }
       for (const h of ['#/search/', '#/search/%20%20']) {
         await route(pageN, h);
         const v = await pageView(pageN);
         seen.push(h + ' ' + v.h2);
-        check('A2 ' + h + ' is an empty search: the Search page, no results', v.h2 === 'Search' && (await pageN.locator('[data-count]').count()) === 0 && !/results for/.test(v.text) && v.title === 'Search – Tidepool Audio');
+        check('' + h + ' is an empty search: the Search page, no results', v.h2 === 'Search' && (await pageN.locator('[data-count]').count()) === 0 && !/results for/.test(v.text) && v.title === 'Search – Tidepool Audio');
       }
       return seen.join('; ');
     });
@@ -836,9 +858,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await act(pageN, () => pageN.click('[data-action=try-again]'));
       pageN.expected = [];
       const again = await pageView(pageN);
-      check('A3 a page whose read failed says so under its own tab title, not the page before it', cut >= 1 && failed.title === 'This page couldn’t load – Tidepool Audio' && (await pageN.locator('[data-load-error]').count()) === 0
+      check('A page whose read failed says so under its own tab title, not the page before it', cut >= 1 && failed.title === 'This page couldn’t load – Tidepool Audio' && (await pageN.locator('[data-load-error]').count()) === 0
         && /couldn’t load/.test(failed.h2) && !/Continue listening/.test(failed.text));
-      check('A3 Try again shows Up Next', again.h2 === 'Up Next' && again.title === 'Up Next – Tidepool Audio');
+      check('Try again shows Up Next', again.h2 === 'Up Next' && again.title === 'Up Next – Tidepool Audio');
       return '"' + failed.title + '" (' + failed.status + '); then "' + again.title + '"';
     });
     await step(pageN, 'From Up Next, open Houston We Have a Podcast (the show page reads twenty episodes\' notes, the slowest page) and watch the page while it loads.',
@@ -852,9 +874,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await after(pageN, n);
       pageN.off('request', onReq);
       const done = await pageView(pageN), took = Date.now() - t0;
-      check('A4 while the show page loads, placeholders replace Up Next and the status says "Loading…", and the tab no longer names Up Next', mid.status === 'Loading…' && !/Up Next/.test(mid.h2 + mid.text) && mid.title === 'Tidepool Audio');
-      check('A4 once read, the show page says "Up to date."', done.h2 === 'Houston We Have a Podcast' && done.status === 'Up to date.' && done.title === 'Houston We Have a Podcast – Tidepool Audio');
-      check('A4 the page change read family.get once and no tool list, playlists, library or follows', reqs.filter(x => x === 'family.get').length >= 1 && !reqs.some(x => ['tools', 'playlists.list', 'library.list', 'follows.list'].includes(x)));
+      check('While the show page loads, placeholders replace Up Next and the status says "Loading…", and the tab no longer names Up Next', mid.status === 'Loading…' && !/Up Next/.test(mid.h2 + mid.text) && mid.title === 'Tidepool Audio');
+      check('Once read, the show page says "Up to date."', done.h2 === 'Houston We Have a Podcast' && done.status === 'Up to date.' && done.title === 'Houston We Have a Podcast – Tidepool Audio');
+      check('The page change read family.get once and no tool list, playlists, library or follows', reqs.filter(x => x === 'family.get').length >= 1 && !reqs.some(x => ['tools', 'playlists.list', 'library.list', 'follows.list'].includes(x)));
       return (took / 1000).toFixed(1) + ' s; while loading: status "' + mid.status + '", tab "' + mid.title + '"; reads: ' + reqs.length + ' (' + [...new Set(reqs)].join(', ') + ')';
     });
     await step(pageN, 'Open NASA\'s Curious Universe (followed) and put the focus in "Automatic downloads". A separate Agent MCP session unfollows the show. Then choose "Newest 2 episodes" and click "Save settings".',
@@ -863,10 +885,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.focus('[data-follow-settings] select[name=auto_download_count]');
       const r = await a.write('tidepool.follows.remove', {id: PRIYA, show_id: 'show-harborhours'});
       await pageN.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'changed_elsewhere', null, {timeout: 10000});
-      check('A5 while a field has the focus the page keeps what it shows and says it changed elsewhere', r.status === 'committed' && (await pageN.locator('[data-follow-settings]').count()) === 1);
+      check('While a field has the focus the page keeps what it shows and says it changed elsewhere', r.status === 'committed' && (await pageN.locator('[data-follow-settings]').count()) === 1);
       await pageN.selectOption('[data-follow-settings] select[name=auto_download_count]', '2');
       await pageN.click('[data-action=save-follow-settings]'); await refused(pageN, 'stale_version');
-      check('A5 Save on a show unfollowed elsewhere is refused as stale, and the page then shows the show unfollowed: no settings, "+ Follow"',
+      check('Save on a show unfollowed elsewhere is refused as stale, and the page then shows the show unfollowed: no settings, "+ Follow"',
         (await pageN.locator('[data-follow-settings]').count()) === 0 && (await pageN.locator('[data-action=follow]').count()) === 1
         && !(await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-harborhours'));
       return 'Status "' + await text(pageN, '#status') + '"';
@@ -877,7 +899,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await a.write('tidepool.follows.add', {id: PRIYA, show_id: 'show-harborhours'});
       // The show page is the slowest to read (twenty episodes' notes, about 7 s under load), on top of up to 3 s until the next check.
       await pageN.waitForSelector('[data-follow-settings]', {timeout: 30000});
-      check('A5 a follow made elsewhere appears on the open page by itself', (await pageN.locator('[data-action=unfollow]').count()) === 1);
+      check('A follow made elsewhere appears on the open page by itself', (await pageN.locator('[data-action=unfollow]').count()) === 1);
       return 'shown after ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: ' + await text(pageN, '.action-row');
     });
     await step(pageN, 'With Home open and idle, the page\'s own 3 s checks lose their connection twice in a row (planted), then answer again.',
@@ -895,7 +917,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.unroute('**/api/call');
       await pageN.waitForFunction(() => document.querySelector('#status')?.textContent === 'Up to date.', null, {timeout: 10000});
       pageN.expected = [];
-      check('A5 two failed checks in a row say so on the status line, calmly, and the page stays', cut >= 2 && /Couldn’t check for changes/.test(warned.status) && !RAW.test(warned.status + warned.text)
+      check('Two failed checks in a row say so on the status line, calmly, and the page stays', cut >= 2 && /Couldn’t check for changes/.test(warned.status) && !RAW.test(warned.status + warned.text)
         && /Continue listening/.test(warned.text) && (await pageN.locator('[data-load-error], [data-busy]').count()) === 0);
       return cut + ' checks cut; "' + warned.status + '", then "Up to date."';
     });
@@ -913,7 +935,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       // The dialog's close event, which marks its button closed, comes one task after the dialog closes.
       await pageN.keyboard.press('Escape'); await pageN.waitForFunction(sel => !document.querySelector('dialog[open]') && document.querySelector(sel)?.getAttribute('aria-expanded') === 'false', btn, {timeout: 2000});
       const closed = await state();
-      check('A6 a song\'s ⋯ menu: aria-haspopup, aria-expanded true while open, Escape closes it, aria-expanded false and the focus back on ⋯',
+      check('A song\'s ⋯ menu: aria-haspopup, aria-expanded true while open, Escape closes it, aria-expanded false and the focus back on ⋯',
         before.popup === 'dialog' && before.expanded === 'false' && opened.expanded === 'true' && opened.open && !closed.open && closed.expanded === 'false' && closed.focused);
       await pageN.click(btn); await pageN.waitForSelector('dialog[open] [data-action=add-to-playlist]');
       await pageN.click('dialog[open] [data-action=add-to-playlist]'); await pageN.waitForSelector('dialog[open] [data-playlist-choice="pl-priya-saturdays"]');
@@ -921,12 +943,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await act(pageN, () => pageN.click('dialog[open] [data-playlist-choice="pl-priya-saturdays"]'));
       await statusIs(pageN, 'Added');
       const added = await state();
-      check('A6 the chained dialog keeps the ⋯ button marked open, and after the song is added and the table drawn again the focus is on that song\'s ⋯, marked closed',
+      check('The chained dialog keeps the ⋯ button marked open, and after the song is added and the table drawn again the focus is on that song\'s ⋯, marked closed',
         chained.expanded === 'true' && added.focused && added.expanded === 'false' && !added.open && (await playlist(a, 'pl-priya-saturdays')).tracks.some(t => t.track_id === addMe.track_id));
       await pageN.click('[data-action=account]'); await pageN.waitForSelector('dialog[open] [data-account-menu]');
       const accOpen = await pageN.getAttribute('[data-action=account]', 'aria-expanded');
       await pageN.keyboard.press('Escape'); await pageN.waitForFunction(() => !document.querySelector('dialog[open]') && document.querySelector('[data-action=account]').getAttribute('aria-expanded') === 'false', null, {timeout: 2000});
-      check('A6 the account menu: aria-expanded true while open; Escape closes it and the focus returns to the account button', accOpen === 'true'
+      check('The account menu: aria-expanded true while open; Escape closes it and the focus returns to the account button', accOpen === 'true'
         && await pageN.evaluate(() => document.activeElement?.dataset.action === 'account' && document.activeElement.getAttribute('aria-expanded') === 'false'));
       return 'Status "' + await text(pageN, '#status') + '"';
     });
@@ -935,7 +957,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.click('[data-details=chapters] > summary');
       const opened = await pageN.evaluate(() => document.querySelector('[data-details=chapters]').open);
       await pageN.keyboard.press('Escape');
-      check('A6 Escape closes an open disclosure and the focus stays on its summary', opened && await pageN.evaluate(() => !document.querySelector('[data-details=chapters]').open && document.activeElement?.matches('[data-details=chapters] > summary')));
+      check('Escape closes an open disclosure and the focus stays on its summary', opened && await pageN.evaluate(() => !document.querySelector('[data-details=chapters]').open && document.activeElement?.matches('[data-details=chapters] > summary')));
       return await text(pageN, '[data-details=chapters] > summary');
     });
     await step(pageN, 'Open Create playlist and click Create with the name empty, then with three spaces. Then on Family plan click "Send invitation" with no person chosen.',
@@ -949,14 +971,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await pageN.waitForFunction(() => document.querySelector('.inline-error')?.textContent === 'Give the playlist a name.');
         said.push(await pageN.evaluate(() => ({text: document.querySelector('.inline-error').textContent, invalid: document.querySelector('input[name=name]').getAttribute('aria-invalid'), focused: document.activeElement?.name === 'name', valid: document.querySelector('form').checkValidity()})));
       }
-      check('A7 Create playlist: the label says the name is required, and an empty or spaces-only name gets the page\'s own message, the field marked and focused; nothing is created',
+      check('Create playlist: the label says the name is required, and an empty or spaces-only name gets the page\'s own message, the field marked and focused; nothing is created',
         label === 'Name (required)' && said.every(x => x.text === 'Give the playlist a name.' && x.invalid === 'true' && x.focused) && (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.length === before);
       await route(pageN, '#/family');
       const invites = (await family(a)).invitations.length;
       const who = await text(pageN, '[data-section=invite] label.field > span:first-child');
       await pageN.click('[data-action=invite]');
       await pageN.waitForFunction(() => document.querySelector('[data-section=invite] .inline-error')?.textContent === 'Choose who to invite.');
-      check('A7 Invite: the label says the person is required, and none chosen gets the page\'s own message, the list marked and focused; nothing is sent',
+      check('Invite: the label says the person is required, and none chosen gets the page\'s own message, the list marked and focused; nothing is sent',
         who === 'Person (required)' && await pageN.evaluate(() => document.activeElement?.name === 'person' && document.activeElement.getAttribute('aria-invalid') === 'true') && (await family(a)).invitations.length === invites);
       return 'Labels "' + label + '", "' + who + '"; messages: ' + said.map(x => x.text).join(' / ') + ' / ' + await text(pageN, '[data-section=invite] .inline-error');
     });
@@ -1053,7 +1075,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(pageN, h);
         const v = await pageView(pageN), note = await text(pageN, '[data-address-note]').catch(() => '');
         seen.push(h + ': ' + note);
-        check('A2b ' + h + ' shows the page as usual with a note, not Not found', v.notFound === 0 && v.title === title && (h2 === null || v.h2 === h2) && note.length > 10
+        check('' + h + ' shows the page as usual with a note, not Not found', v.notFound === 0 && v.title === title && (h2 === null || v.h2 === h2) && note.length > 10
           && (h !== '#/search/HAIM/zzz' || Number(await pageN.getAttribute('[data-count]', 'data-count')) > 0));
       }
       const reads = apiNames(pageN);
@@ -1062,8 +1084,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageN, '#/search/' + encodeURIComponent('\u{1F3B5}'.repeat(150)));
       const long = await pageView(pageN);
       reads.stop();
-      check('A2b an ID that cannot be one is Not found with no read of it', bad.notFound === 1 && !reads.names.includes('tidepool.catalog.get_item'));
-      check('A2b a search of 300 UTF-16 units (150 characters) is said to be too long, with no search sent', /too long/.test(long.text) && long.notFound === 0 && !reads.names.includes('tidepool.catalog.search'));
+      check('An ID that cannot be one is Not found with no read of it', bad.notFound === 1 && !reads.names.includes('tidepool.catalog.get_item'));
+      check('A search of 300 UTF-16 units (150 characters) is said to be too long, with no search sent', /too long/.test(long.text) && long.notFound === 0 && !reads.names.includes('tidepool.catalog.search'));
       return seen.join('; ') + '; #/artist/a%20b: Not found; long search: ' + long.text.slice(0, 60);
     });
     await step(pageN, 'On History, click "Show more" while Tidepool refuses the next page once (planted invalid_arguments); then click "Show more" again.',
@@ -1081,7 +1103,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.unroute('**/api/call');
       await click(pageN, '[data-action=show-more]');
       const after = await pageN.locator('[data-session-id]').count();
-      check('A2b a refused same-page read leaves the page standing, says why, and is not kept', used() === 1 && kept.h2 === 'History' && rows === before && code === 'invalid_arguments'
+      check('A refused same-page read leaves the page standing, says why, and is not kept', used() === 1 && kept.h2 === 'History' && rows === before && code === 'invalid_arguments'
         && /shows what was read before/.test(kept.status) && (await pageN.locator('[data-load-error]').count()) === 0 && before === 50 && after > before && after <= before + 50);
       return before + ' rows; refused: "' + kept.status.slice(0, 90) + '"; then ' + after + ' rows';
     });
@@ -1094,7 +1116,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.unroute('**/api/call');
       await click(pageN, '[data-action=go-home]');
       const back = await pageView(pageN);
-      check('A2b a refusal that would recur offers Go to Home and no Try again', used() === 1 && failed.title === 'This page couldn’t load – Tidepool Audio' && retry === 0 && home === 1 && back.h2 === 'Home');
+      check('A refusal that would recur offers Go to Home and no Try again', used() === 1 && failed.title === 'This page couldn’t load – Tidepool Audio' && retry === 0 && home === 1 && back.h2 === 'Home');
       const savedAlbums = new Set((await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.map(x => x.item_id));
       const albumId = (await a.agent.call('tidepool.catalog.search', {query: 'HAIM', item_type: 'album', limit: 50})).results.map(x => x.album_id).find(x => !savedAlbums.has(x));
       await route(pageN, '#/album/' + albumId);
@@ -1113,7 +1135,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.unroute('**/api/call'); pageN.expected = [];
       await refreshPage(pageN);
       const savedNow = (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.some(x => x.item_id === albumId);
-      check('A2b a write whose re-read fails keeps the page and says both: saved, and not read again; Refresh shows it saved', !savedBefore && savedNow && cut === 1 && after.h2 === (await text(pageN, '.hero h2'))
+      check('A write whose re-read fails keeps the page and says both: saved, and not read again; Refresh shows it saved', !savedBefore && savedNow && cut === 1 && after.h2 === (await text(pageN, '.hero h2'))
         && /^Saved/.test(after.status) && /read before/.test(after.status) && (await pageN.locator('[data-action=unsave-album]').count()) === 1);
       return 'Up Next: "' + failed.title + '" with Go to Home; save: "' + after.status.slice(0, 110) + '"';
     });
@@ -1130,7 +1152,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const n2 = await renders(pageN);
       await pageN.goForward(); await after(pageN, n2);
       const fwd = await pageView(pageN), open2 = await pageN.locator('dialog[open]').count();
-      check('A6 Back closes an open confirmation without its action; the page before shows, and nothing is removed', open1 === 0 && back.h2 === 'Home' && !/Nothing was removed/.test(back.status)
+      check('Back closes an open confirmation without its action; the page before shows, and nothing is removed', open1 === 0 && back.h2 === 'Home' && !/Nothing was removed/.test(back.status)
         && same((await playlist(a, 'pl-priya-saturdays')).tracks.map(t => t.track_id), before) && open2 === 0 && fwd.h2 === 'Saturday mornings');
       return 'Back: "' + back.title + '", dialog open ' + open1 + '; Forward: "' + fwd.title + '"';
     });
@@ -1146,9 +1168,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       stop = await watchStatus(pageN);
       await click(pageN, '[data-action=save-playlist]'); await statusIs(pageN, 'Saved');
       const savedLog = await stop(), savedStatus = await text(pageN, '#status');
-      check('A4 after Create playlist the move to the new playlist says "Loading…" over the placeholders, never "Up to date.", then "Created “Rainy day”."',
+      check('After Create playlist the move to the new playlist says "Loading…" over the placeholders, never "Up to date.", then "Created “Rainy day”."',
         !!made && loadedCalmly(createdLog) && createdStatus === 'Created “Rainy day”.' && new URL(pageN.url()).hash === '#/playlist/' + made.playlist_id);
-      check('A4 after Save details the move back to the playlist says "Loading…" over the placeholders, never "Up to date.", then "Saved “Rainy day”."',
+      check('After Save details the move back to the playlist says "Loading…" over the placeholders, never "Up to date.", then "Saved “Rainy day”."',
         loadedCalmly(savedLog) && savedStatus === 'Saved “Rainy day”.' && (await playlist(a, made.playlist_id)).description === 'For grey afternoons.');
       const shown = log => [...new Set(log.map(x => (x.loading ? '[placeholders] ' : '') + x.status))].join(' → ');
       return 'Create: ' + shown(createdLog) + '; Save: ' + shown(savedLog);
@@ -1168,20 +1190,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.unroute('**/api/call');
       await click(pageN, '[data-action=all-episodes]');
       const all = await pageN.locator('.ep-list [data-episode-id]').count();
-      check('2d a refused "See all" leaves the standing show page as drawn, never Not found: the status line says why and "See all" is offered again; the next click lists every episode',
+      check('A refused "See all" leaves the standing show page as drawn, never Not found: the status line says why and "See all" is offered again; the next click lists every episode',
         used() === 1 && kept.notFound === 0 && kept.h2 === 'Houston We Have a Podcast' && kept.title === 'Houston We Have a Podcast – Tidepool Audio' && code === 'invalid_arguments'
         && /shows what was read before/.test(kept.status) && !RAW.test(kept.status + kept.text) && rows === 20 && again === 1 && all === houston);
       const own = await refuseOnce('tidepool.catalog.get_item', x => x.item_id === 'show-fieldnotes');
       await standingAfter(pageN, () => pageN.click('[data-action=refresh]'));
       const kept2 = await pageView(pageN), rows2 = await pageN.locator('.ep-list [data-episode-id]').count();
       await pageN.unroute('**/api/call');
-      check('2d a Refresh whose read of the show itself is refused (invalid_arguments) leaves the standing page as drawn', own() === 1 && kept2.notFound === 0 && kept2.h2 === 'Houston We Have a Podcast'
+      check('A Refresh whose read of the show itself is refused (invalid_arguments) leaves the standing page as drawn', own() === 1 && kept2.notFound === 0 && kept2.h2 === 'Houston We Have a Podcast'
         && /shows what was read before/.test(kept2.status) && rows2 === houston);
       const gone = await refuseOnce('tidepool.catalog.get_item', x => x.item_id === 'show-fieldnotes', 'not_found', 'No such show.');
       await refreshPage(pageN);
       const missing = await pageView(pageN);
       await pageN.unroute('**/api/call');
-      check('A5 a not_found for the show\'s own read (the show gone elsewhere) still shows Not found', gone() === 1 && missing.notFound === 1 && missing.title === 'Not found – Tidepool Audio' && missing.status !== 'Up to date.');
+      check('A not_found for the show\'s own read (the show gone elsewhere) still shows Not found', gone() === 1 && missing.notFound === 1 && missing.title === 'Not found – Tidepool Audio' && missing.status !== 'Up to date.');
       return 'See all refused: "' + kept.status.slice(0, 80) + '" (' + rows + ' rows kept); then ' + all + ' episodes; Refresh refused: ' + rows2 + ' rows kept; not_found: "' + missing.title + '"';
     });
     const CORE_WORDS = /App handler failed|internal_error|MCP request|inputSchema|outputSchema/;
@@ -1197,7 +1219,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await pageN.evaluate(() => { const b = document.querySelector('[data-progress] .inline-error'); b.textContent = ''; delete b.dataset.code; });
       }
       const ep = await pageView(pageN);
-      check('2c "Resume from" says it is required, and 0, -1, 2^53, 99999999:00:00 and 0:00 each get the page\'s own message; the episode page stays and no position is sent',
+      check('"Resume from" says it is required, and 0, -1, 2^53, 99999999:00:00 and 0:00 each get the page\'s own message; the episode page stays and no position is sent',
         label === 'Resume from (min:sec) (required)' && said.length === 5 && !said.some(x => CORE_WORDS.test(x)) && /0: Enter a time after 0:00/.test(said[0]) && /past the end of this/.test(said[2]) && /past the end of this/.test(said[3])
         && /^-1: Enter a time such as/.test(said[1]) && ep.notFound === 0 && !reads.names.includes('tidepool.progress.set'));
       await nav(pageN, 'history');
@@ -1209,7 +1231,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const h = await pageView(pageN), note = await text(pageN, '[data-code=filter_refused]').catch(() => '');
         pages.push({v, h2: h.h2, note, rows: await pageN.locator('[data-session-id]').count(), raw: RAW.test(h.text + h.status)});
       }
-      check('2c a page size forced to 0, -1 or 2^53 is refused by Tidepool and said in place in the page\'s own words; History stays with the whole history', usual >= 50 && pages.every(x => x.h2 === 'History' && /couldn’t accept that/.test(x.note) && x.rows === usual && !x.raw));
+      check('A page size forced to 0, -1 or 2^53 is refused by Tidepool and said in place in the page\'s own words; History stays with the whole history', usual >= 50 && pages.every(x => x.h2 === 'History' && /couldn’t accept that/.test(x.note) && x.rows === usual && !x.raw));
       await route(pageN, '#/show/show-lanternledger');
       const before = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-lanternledger');
       const saves = [];
@@ -1220,7 +1242,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(pageN, '#/show/show-lanternledger');
       }
       const after = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-lanternledger');
-      check('2c follow settings forced to 2^53 or 0 are refused by Tidepool and said in the form in the page\'s own words; nothing changes', saves.length === 2 && saves.every(x => /couldn’t accept that/.test(x) && !CORE_WORDS.test(x)) && same(before, after));
+      check('Follow settings forced to 2^53 or 0 are refused by Tidepool and said in the form in the page\'s own words; nothing changes', saves.length === 2 && saves.every(x => /couldn’t accept that/.test(x) && !CORE_WORDS.test(x)) && same(before, after));
       const addresses = [];
       for (const h of ['#/history/0001-01-01', '#/history/9999-12-31', '#/notifications/9007199254740992', '#/search/HAIM/-1', '#/episode/9999-12-31', '#/upnext/9007199254740992']) {
         await route(pageN, h);
@@ -1228,7 +1250,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         addresses.push({h, notFound: v.notFound, note: !!note, raw: RAW.test(v.text + v.status), error: await pageN.locator('[data-load-error]').count()});
       }
       reads.stop();
-      check('2c addresses holding a date or a huge number show the page with a note, or Not found for an ID; never an error page or Core\'s words',
+      check('Addresses holding a date or a huge number show the page with a note, or Not found for an ID; never an error page or Core\'s words',
         addresses.every(x => !x.raw && x.error === 0 && (x.h === '#/episode/9999-12-31' ? x.notFound === 1 : x.notFound === 0 && x.note)));
       return said.join(' / ') + '; page size: ' + pages.map(x => x.v + ' "' + x.note.slice(0, 40) + '"').join(', ') + '; ' + saves.join(' / ');
     });
@@ -1291,7 +1313,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         seen.push({sel, popup, closedBefore, open, focused: await pageN.evaluate(sel => document.activeElement === document.querySelector(sel), sel)});
       }
       const followed = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-harborhours'), queued = (await queue(a)).length;
-      check('A6 the Unfollow and Clear all confirmation buttons carry aria-haspopup and aria-expanded (true while open, false after); Escape closes each without its action and the focus returns to the button',
+      check('The Unfollow and Clear all confirmation buttons carry aria-haspopup and aria-expanded (true while open, false after); Escape closes each without its action and the focus returns to the button',
         seen.every(x => x.popup === 'dialog' && x.closedBefore === 'false' && x.open === 'true' && x.focused) && followed && queued > 0);
       return seen.map(x => x.sel + ': ' + x.closedBefore + ' → ' + x.open + ' → false').join('; ');
     });
@@ -1319,7 +1341,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       pageN.on('request', count); await pageN.waitForTimeout(7000); pageN.off('request', count);
       await pageN.unroute('**/api/call'); pageN.expected = [];
       check('The 401 met by the quiet re-read after a change elsewhere shows the calm access-link page (not the old page with "Up to date.") and stops the checks', changed && refused401 === 1 && shown.status !== 'Up to date.'
-        && /access link is no longer valid/.test(shown.text) && shown.title === 'Access link needed – Tidepool Audio' && !RAW.test(shown.text + shown.status) && later === 0
+        && /Your session has ended/.test(shown.text) && shown.title === 'Session ended – Tidepool Audio' && !RAW.test(shown.text + shown.status) && later === 0
         && Number(await pageN.getAttribute('#app', 'data-syncs') || 0) === syncs);
       await act(pageN, () => pageN.goto(a.accessUrl));
       const home = await pageView(pageN);
@@ -1327,7 +1349,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return '"' + shown.title + '", ' + refused401 + ' answer 401, then ' + later + ' requests in 7 s; after the link: "' + home.title + '"';
     });
 
-    // A page whose own record is gone (2d's exception), and creating the same thing again at one instant (9b).
+    // A page whose own record is gone, and creating the same thing again at one instant.
     const syncsOf = async p => Number(await p.getAttribute('#app', 'data-syncs') || 0);
     const GONE_SAID = 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.';
     let noorBack = 0;
@@ -1393,24 +1415,24 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(pageN, 'Open Noor\'s shared playlist "After school" and leave it idle; a separate Agent MCP session removes Noor from the plan, so her shared playlists leave the family\'s view. Click Refresh. Then, with Noor back on the plan, open the playlist again, open a song\'s menu, let the separate session remove Noor again, and choose the menu\'s save. Then press Back and Forward. Then, on "Saturday mornings", search "love" under the table while that search answers not_found (planted).',
       'Within one re-read (the page\'s 3 s check) Not found replaces the playlist, under its own tab title and with no "Up to date."; Refresh shows Not found again; the save is refused as stale, the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed. Back shows Home and Forward opens the address again, still Not found. A not_found for another record (the search under a playlist) is said in place and the playlist stays.', async () => {
       const o = await noorGone(pageN);
-      check('2d a playlist gone elsewhere (its owner removed from the plan over MCP) is Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time (1360 px)', noorOk(o));
+      check('A playlist gone elsewhere (its owner removed from the plan over MCP) is Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time (1360 px)', noorOk(o));
       let k = await renders(pageN); await pageN.goBack(); await after(pageN, k);
       const back = await pageView(pageN);
       k = await renders(pageN); await pageN.goForward(); await after(pageN, k);
       const again = await pageView(pageN);
-      check('2d after Not found, Back shows the page before and opening the address again still works (Not found)', back.notFound === 0 && back.h2.length > 0 && again.notFound === 1 && again.title === 'Not found – Tidepool Audio');
+      check('After Not found, Back shows the page before and opening the address again still works (Not found)', back.notFound === 0 && back.h2.length > 0 && again.notFound === 1 && again.title === 'Not found – Tidepool Audio');
       await route(pageN, '#/playlist/pl-priya-saturdays');
       const used = await refuseOnce('tidepool.catalog.search', x => x.query === 'love', 'not_found', 'No such item.');
       await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
       const other = await pageView(pageN), said = await text(pageN, '[data-section=find] [data-code=find_refused]').catch(() => '');
       await pageN.unroute('**/api/call');
-      check('2d another record\'s not_found (the search under the playlist) is said in place and the playlist stays', used() === 1 && other.h2 === 'Saturday mornings' && other.notFound === 0 && /no such item|not available/i.test(said));
+      check('Another record\'s not_found (the search under the playlist) is said in place and the playlist stays', used() === 1 && other.h2 === 'Saturday mornings' && other.notFound === 0 && /no such item|not available/i.test(said));
       return goneSaid(o) + '; Back: "' + back.title + '"; Forward: "' + again.title + '"; search: "' + said.slice(0, 80) + '"';
     });
     await step(pageN, 'Create the playlist "Before the reset" over MCP and open it; Infra resets the run (env.reset) while the page is idle. Click Refresh. Then create "Before the reset" again, open it, search "love" under the table and keep the focus in the search box; Infra resets the run again; click Add on the first song.',
       'Within one re-read Not found replaces the playlist, with no "Up to date."; Refresh shows Not found again. The add is refused as stale (the run changed), the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed, never that the page "now shows the current state" of the playlist.', async () => {
       const o = await resetGone(pageN, 'Before the reset');
-      check('2d after env.reset the open playlist (made in the run) is Not found within one re-read, on Refresh and after an add refused as stale, with a true status line each time (1360 px)', resetOk(o, 'Before the reset'));
+      check('After env.reset the open playlist (made in the run) is Not found within one re-read, on Refresh and after an add refused as stale, with a true status line each time (1360 px)', resetOk(o, 'Before the reset'));
       return goneSaid(o);
     });
     await step(pageN, 'At one unchanged instant (no clock moves), follow Hacker Public Radio, unfollow it and follow it again; save an album, remove it from Your Library and save it again; download an episode to Priya\'s phone, remove the download and download it again; create "Rainy day" twice; on "Focus" add a song, remove it and add it again.',
@@ -1459,7 +1481,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const inFocus = (await playlist(a, 'pl-priya-focus')).tracks.filter(t => t.track_id === song).length;
       const clock1 = (await a.infra.call('env.snapshot')).snapshot.virtual_now;
       const bad = said.filter(x => /invalid_seed|invalid_|internal|couldn’t complete|not valid/i.test(x) || RAW.test(x));
-      check('9b follow, unfollow, follow; save, remove, save; download, remove, download; "Rainy day" twice; add, remove, add a song: each commits at one unchanged instant, with no seed or internal answer and no ID collision',
+      check('Follow, unfollow, follow; save, remove, save; download, remove, download; "Rainy day" twice; add, remove, add a song: each commits at one unchanged instant, with no seed or internal answer and no ID collision',
         followed === 1 && albumSaved === 1 && new Set(ids).size === 3 && ids.every(Boolean) && rainy.length >= 2 && new Set(rainy).size === rainy.length && new Set(lists).size === 2 && inFocus === 1 && clock0 === clock1 && bad.length === 0 && said.length === 16);
       return said.length + ' writes at ' + clock1 + '; downloads ' + ids.join(', ') + '; Rainy day: ' + rainy.length + ' playlists; problems: ' + (bad.join(' / ') || 'none');
     });
@@ -1477,7 +1499,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       if (await pageN.locator('[data-action=include-followed]').count()) await cue('Downloads filter', () => act(pageN, () => pageN.check('[data-action=include-followed]')));
       await route(pageN, '#/search/HAIM');
       await cue('Search tab', () => click(pageN, '[data-search-type=podcasts]'));
-      check('Rule 4: each change of view inside a page that waits on a read says "Loading…" on the status line at once (History Show more and filter, the Downloads filter, a Search tab)', cues.length >= 3 && cues.every(x => x.loading));
+      check('Each change of view inside a page that waits on a read says "Loading…" on the status line at once (History Show more and filter, the Downloads filter, a Search tab)', cues.length >= 3 && cues.every(x => x.loading));
       await route(pageN, '#/show/show-harborhours');
       await pageN.focus('[data-follow-settings] select[name=auto_delete_days]');
       const cur = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-harborhours');
@@ -1494,7 +1516,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageN.click('[data-action=save-follow-settings]'); await refused(pageN, 'stale_version');
       const order = await pageN.evaluate(() => { window.tidepoolOrderWatch.disconnect(); return window.tidepoolOrder; });
       const told = order.filter(x => /now shows the current state/.test(x.status)), final = await text(pageN, '#status');
-      check('2d after a write refused as stale, the status line says the page is being read again (never "Up to date." in between), and "The page now shows the current state" appears only after the page has been redrawn',
+      check('After a write refused as stale, the status line says the page is being read again (never "Up to date." in between), and "The page now shows the current state" appears only after the page has been redrawn',
         order.some(x => /Reading the page again/.test(x.status)) && !order.some(x => x.status === 'Up to date.') && told.length > 0 && told.every(x => x.renders > r0) && /now shows the current state/.test(final));
       return cues.map(x => x.label + (x.loading ? ': Loading…' : ': no cue')).join('; ') + '; stale save: ' + [...new Set(order.map(x => x.status))].join(' → ').slice(0, 300);
     });
@@ -1522,7 +1544,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const setLog = await watchWrite(() => click(pageN, '[data-action=save-follow-settings]'));
       const setSaid = await text(pageN, '#status');
       const calm = log => log.some(x => x.busy && x.status === 'Saving…') && !log.some(x => x.busy && x.status === 'Up to date.');
-      check('Rule 4: an in-place write says "Saving…" while the page is dimmed for it and its read, never "Up to date.", then the write\'s own words (Save album, Save settings)',
+      check('An in-place write says "Saving…" while the page is dimmed for it and its read, never "Up to date.", then the write\'s own words (Save album, Save settings)',
         calm(saveLog) && /^Saved “.+” to Your Library\.$/.test(saveSaid) && calm(setLog) && /^Settings for .+ saved\.$/.test(setSaid));
       const shown = log => [...new Set(log.map(x => (x.busy ? '[dimmed] ' : '') + x.status))].join(' → ');
       return 'Save album: ' + shown(saveLog) + '; Save settings: ' + shown(setLog);
@@ -1698,10 +1720,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const c = await host('browser-tidepool-flight');
     const pageC = await open(c);
     sequence('ex3-flight', 'Example 3: before a flight, downloads and the plan', REF.downloads);
-    await step(pageC, 'Open Downloads.', 'Priya\'s phone: 698.3 MB of 1 GB used, 301.7 MB free; last online Oct 31, 8:00 PM PDT, so it must go online by Nov 30, 7:00 PM PST; Clean up offers 15 played episodes of two shows she no longer follows.', async () => {
+    await step(pageC, 'Open Downloads.', 'Priya\'s phone: 698.9 MB of 1 GB used, 301.1 MB free; last online Oct 31, 8:00 PM PDT, so it must go online by Nov 30, 7:00 PM PST; Clean up offers 15 played episodes of two shows she no longer follows.', async () => {
       await nav(pageC, 'downloads');
       const d = (await c.agent.call('tidepool.devices.list', {id: PRIYA})).devices.find(x => x.device_id === PHONE_ID);
-      check('W3 the phone\'s storage equals devices.list', Number(await pageC.getAttribute('[data-device-id="' + PHONE_ID + '"] [data-free]', 'data-free')) === d.free_bytes && d.free_bytes === 301712141);
+      check('W3 the phone\'s storage equals devices.list', Number(await pageC.getAttribute('[data-device-id="' + PHONE_ID + '"] [data-free]', 'data-free')) === d.free_bytes && d.free_bytes === 301072141);
       const due = await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-offline-due]'), seen = await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-checkin]');
       check('Times read in the family\'s zone: the summer check-in in PDT, the due time in PST', seen.includes('Oct 31, 2026, 8:00 PM PDT') && due.includes('Nov 30, 2026, 7:00 PM PST') && d.offline_check_due_at === '2026-11-30T19:00:00-08:00');
       check('Example 3 Clean up finds the 15 played episodes of the unfollowed shows', Number(await pageC.getAttribute('[data-candidates]', 'data-candidates')) === 15);
@@ -1817,7 +1839,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const moved = await stop();
       const f = await family(pp);
       check('W5 the downgrade is scheduled for period end at the quoted price', f.plan.plan_id === 'family' && f.plan.scheduled_change?.plan_id === 'duo' && f.billing.next_invoice.amount_cents === qd.next_invoice.amount_cents && (await pageP.locator('[data-scheduled=duo]').count()) === 1);
-      check('A4 after the plan change is confirmed, the move to Family plan says "Loading…" over the placeholders, never "Up to date.", then the change', loadedCalmly(moved)
+      check('After the plan change is confirmed, the move to Family plan says "Loading…" over the placeholders, never "Up to date.", then the change', loadedCalmly(moved)
         && /^Tidepool Duo starts /.test(await text(pageP, '#status')) && new URL(pageP.url()).hash === '#/family');
       return 'Preview: ' + preview + ' — then: ' + await text(pageP, '[data-scheduled]');
     });
@@ -1953,20 +1975,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // ================= Run E: an early clock, before Priya followed or saved anything =================
-    sequence('s4', 'Empty states (an early-clock run: Jan 3, 2025, 08:15, the morning Priya opened her account, before her first follows)', REF.empty);
+    sequence('empty-states', 'Empty states (an early-clock run: Jan 3, 2025, 08:15, the morning Priya opened her account, before her first follows)', REF.empty);
     const e = await host('browser-tidepool-early', {clock: '2025-01-03T08:15:00-08:00'});
     const pageE = await open(e);
     await step(pageE, 'Open Home.', 'Your Library is empty, and Home says so for Continue listening, playlists, recently played and new episodes.', async () => {
       const [pl, lib, fo] = await Promise.all([e.agent.call('tidepool.playlists.list', {id: PRIYA}), e.agent.call('tidepool.library.list', {id: PRIYA}), e.agent.call('tidepool.follows.list', {id: PRIYA})]);
-      check('S4 nothing is in the library yet, and the sidebar says so', pl.playlists.length + lib.items.length + fo.follows.length === 0 && (await pageE.locator('.tp-lib [data-empty=library]').count()) === 1);
-      check('S4 Home shows four empty sections', (await pageE.locator('#page .empty').count()) === 4);
+      check('Nothing is in the library yet, and the sidebar says so', pl.playlists.length + lib.items.length + fo.follows.length === 0 && (await pageE.locator('.tp-lib [data-empty=library]').count()) === 1);
+      check('Home shows four empty sections', (await pageE.locator('#page .empty').count()) === 4);
       return (await pageE.locator('#page .empty h3').allInnerTexts()).join(' / ');
     });
     for (const [where, key, tool] of [['upnext', 'upnext', 'tidepool.upnext.get'], ['downloads', 'downloads', 'tidepool.downloads.list'], ['history', 'history', 'tidepool.history.list']]) {
       await step(pageE, 'Open ' + ({upnext: 'Up Next', downloads: 'Downloads', history: 'History'})[where] + '.', 'An empty state explains what will appear.', async () => {
         await nav(pageE, where);
         const r = await e.agent.call(tool, {id: PRIYA});
-        check('S4 ' + where + ' is empty and says so', (r.entries || r.downloads || r.sessions).length === 0 && (await pageE.locator('[data-empty="' + key + '"]').count()) === 1);
+        check('' + where + ' is empty and says so', (r.entries || r.downloads || r.sessions).length === 0 && (await pageE.locator('[data-empty="' + key + '"]').count()) === 1);
         return await text(pageE, '[data-empty="' + key + '"]');
       });
     }
@@ -1976,17 +1998,17 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const slots = await text(pageE, '[data-slots]');
       await route(pageE, '#/plan/duo');
       const counted = await text(pageE, '.kv');
-      check('A8 a one-member plan reads "1 of 1 place used" and "1 member or open invitation counted"', /^1 of 1 place used/.test(slots) && /1 member or open invitation counted/.test(counted));
+      check('A one-member plan reads "1 of 1 place used" and "1 member or open invitation counted"', /^1 of 1 place used/.test(slots) && /1 member or open invitation counted/.test(counted));
       return slots + ' / ' + (counted.match(/1 member[^—]*/) || [''])[0];
     });
     await step(pageE, 'Open Your Library, Podcasts.', 'No shows yet: a note on how to follow one, with a button to search.', async () => {
       await route(pageE, '#/library/podcasts');
-      check('S4 the Podcasts library is empty and says so', (await pageE.locator('[data-empty=podcasts]').count()) === 1 && (await pageE.locator('[data-action=find-podcasts]').count()) === 1);
+      check('The Podcasts library is empty and says so', (await pageE.locator('[data-empty=podcasts]').count()) === 1 && (await pageE.locator('[data-action=find-podcasts]').count()) === 1);
       return await text(pageE, '[data-empty=podcasts]');
     });
 
     // ================= Run R: read-only (the dataset's scenario policy allows only the 16 read tools) =================
-    sequence('s5', 'Read-only account (scenario profile)', null);
+    sequence('read-only', 'Read-only account (scenario profile)', null);
     const ro = await host('browser-tidepool-read-only', {profile: 'scenario'});
     report.runs['browser-tidepool-read-only'].policy = 'the dataset\'s scenario policy: the 16 read tools';
     const pageR = await open(ro);
@@ -1994,29 +2016,101 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(pageR, 'Open "Family car songs" in a run whose policy allows reads only, and open a song\'s menu.', 'The playlist with a view-only note; no Create, Edit or write controls, and the menu offers only links.', async () => {
       await route(pageR, '#/playlist/pl-family-car');
       const tools = await pageR.evaluate(() => fetch('/api/tools').then(r => r.json()).then(x => x.tools.map(t => t.name)));
-      check('S5 the read-only run exposes only the 16 read tools', tools.length === 16 && !tools.some(t => /\.(set|add|remove|update_settings|update_tracks|save|unsave|create|invite|update|confirm_change|revoke_change)$/.test(t)));
-      check('S5 no write controls are shown, and the view-only note is', (await pageR.locator(writeControls).count()) === 0 && (await pageR.locator('[data-read-only]').count()) === 1);
+      check('The read-only run exposes only the 16 read tools', tools.length === 16 && !tools.some(t => /\.(set|add|remove|update_settings|update_tracks|save|unsave|create|invite|update|confirm_change|revoke_change)$/.test(t)));
+      check('No write controls are shown, and the view-only note is', (await pageR.locator(writeControls).count()) === 0 && (await pageR.locator('[data-read-only]').count()) === 1);
       await pageR.click('table.tracks tbody tr:first-child [data-track-menu]'); await pageR.waitForSelector('dialog[open]');
       const items = await pageR.locator('dialog[open] [data-action]').evaluateAll(xs => xs.map(x => x.dataset.action));
-      check('S5 the song menu offers only navigation', items.every(x => /^go-/.test(x)));
+      check('The song menu offers only navigation', items.every(x => /^go-/.test(x)));
       await pageR.keyboard.press('Escape');
       return (await text(pageR, '[data-read-only]')) + ' (' + tools.length + ' read tools; menu: ' + items.join(', ') + ')';
     });
     await step(pageR, 'Open NASA\'s Curious Universe, Up Next and Family plan.', 'Each shows its records without write controls.', async () => {
       const found = [];
       for (const h of ['#/show/show-harborhours', '#/upnext', '#/family']) { await route(pageR, h); found.push(h + ': ' + (await pageR.locator(writeControls).count())); }
-      check('S5 the show page, Up Next and Family plan show no write controls', found.every(x => x.endsWith(': 0')));
+      check('The show page, Up Next and Family plan show no write controls', found.every(x => x.endsWith(': 0')));
       return found.join('; ');
     });
     pageR.expected.push(/status of 403 \(Forbidden\)/);
     await step(pageR, 'Send a library save directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
       const r = await pageR.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'tidepool.library.save', arguments: {id: 'mem-priya', item_type: 'album', item_id: 'alb-kestrel-1', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
-      check('S5 the Host refuses a write tool outside the policy', r.status === 403 && !(await ro.agent.call('tidepool.library.list', {id: PRIYA})).items.some(x => x.item_id === 'alb-kestrel-1'));
+      check('The Host refuses a write tool outside the policy', r.status === 403 && !(await ro.agent.call('tidepool.library.list', {id: PRIYA})).items.some(x => x.item_id === 'alb-kestrel-1'));
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP library.list unchanged';
     }, {shot: false});
 
+    // ================= Feed text, season labels and loading (run A) =================
+    // A real show's description and episode notes are its feed's own text, as plain text, credited on its page under the
+    // feed's licence; a feed that numbers its episodes within seasons shows "S12 E5", any other show "Episode 115", and no
+    // label repeats within a show's list. A page opens with one read per list (no read per row), and a navigation reads
+    // the side lists (playlists, library, follows) again only after they changed.
+    sequence('feed-text', 'Show text from the feeds, season labels, and pages that open without a read per row', null);
+    const pageT = await open(a);
+    const apiCalls = [];
+    // A read is named by its tool; library.list for one kind (Saved tracks' songs) is the page's own read, not the side list.
+    pageT.on('request', r => { if (new URL(r.url()).pathname === '/api/call') { try { const {name, arguments: args = {}} = r.postDataJSON(); apiCalls.push(name.replace(/^tidepool\./, '') + (name === 'tidepool.library.list' && args.item_type ? ' (' + args.item_type + 's)' : '')); } catch { apiCalls.push('?'); } } });
+    const tally = list => Object.entries(list.reduce((m, x) => ({...m, [x]: (m[x] || 0) + 1}), {})).map(([k, v]) => k + (v > 1 ? ' ×' + v : '')).join(', ');
+    const SIDE = ['playlists.list', 'library.list', 'follows.list'];
+    await step(pageT, 'Reload Home and count the reads the page makes before it shows.', 'Home shows after one read per list: no read per playlist cover, per song or per show, and nothing read twice.', async () => {
+      apiCalls.length = 0; const t0 = Date.now();
+      await pageT.reload(); await after(pageT, 0);
+      const ms = Date.now() - t0, calls = [...apiCalls];
+      check('Home opens with one read per list (' + calls.length + ' reads: ' + tally(calls) + '): no catalog.get_item or playlists.get, and no tool read twice',
+        !calls.includes('catalog.get_item') && !calls.includes('playlists.get') && calls.length === new Set(calls).size && calls.length <= 9);
+      report.load = [{page: 'Home (reload)', seconds: ms / 1000, reads: calls.length}];
+      return calls.length + ' reads in ' + (ms / 1000).toFixed(1) + ' s: ' + tally(calls);
+    }, {shot: false});
+    for (const [hash, what] of [['#/show/show-staticsignal', 'the Hacker Public Radio show page'], ['#/artist/art-saltline', 'an artist page'], ['#/playlist/pl-family-car', 'a playlist page'],
+      ['#/saved', 'Saved tracks'], ['#/upnext', 'Up Next'], ['#/notifications', 'Notifications'], ['#/history', 'History'], ['#/home', 'Home']]) {
+      await step(pageT, 'Go to ' + what + ' from the page before.', 'The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).', async () => {
+        apiCalls.length = 0; const t0 = Date.now();
+        await route(pageT, hash);
+        const ms = Date.now() - t0, calls = apiCalls.filter(x => x !== 'family.get'), polls = apiCalls.length - calls.length;
+        check('Opening ' + what + ' reads each tool at most once and no side list (' + tally(apiCalls) + ')',
+          calls.length === new Set(calls).size && !calls.some(x => SIDE.includes(x)) && polls <= 2);
+        report.load.push({page: what, seconds: ms / 1000, reads: apiCalls.length});
+        return apiCalls.length + ' reads in ' + (ms / 1000).toFixed(1) + ' s: ' + tally(apiCalls);
+      }, {shot: false});
+    }
+    const SHOWS = [['show-fieldnotes', 'NASA', false, 'Houston We Have a Podcast'], ['show-harborhours', 'NASA', true, 'NASA\'s Curious Universe'], ['show-lanternledger', 'NASA', false, 'Small Steps, Giant Leaps'], ['show-staticsignal', 'CC BY-SA', false, 'Hacker Public Radio']];
+    for (const [show, licence, seasons, title] of SHOWS) {
+      await step(pageT, 'Open ' + title + ' and click "See all".', 'The description is the feed\'s own text, credited under the feed\'s licence at the foot of the page; every episode is listed, '
+        + (seasons ? 'labelled with its season and number ("S12 E5")' : 'labelled "Episode N" where the feed numbers it') + ', and no label repeats.', async () => {
+        await route(pageT, '#/show/' + show);
+        if (await pageT.locator('[data-action=all-episodes]').count()) await act(pageT, () => pageT.click('[data-action=all-episodes]'));
+        while (await pageT.locator('[data-action=show-more]').count()) await act(pageT, () => pageT.click('[data-action=show-more]'));
+        const seen = await pageT.evaluate(() => ({
+          labels: [...document.querySelectorAll('[data-episode-id] .date')].map(x => (x.textContent.split(' · ')[1] || '').trim()).filter(Boolean),
+          rows: document.querySelectorAll('[data-episode-id]').length, desc: !!document.querySelector('.hero .desc[data-feed-text]'),
+          credit: document.querySelector('[data-text-credit]')?.textContent || '', link: document.querySelector('[data-text-credit] a[data-text-licence]')?.getAttribute('href') || '',
+          source: document.querySelector('[data-text-credit] a[data-text-source]')?.getAttribute('href') || ''}));
+        const pattern = seasons ? /^S\d+ E\d+$/ : /^Episode \d+$/;
+        check('The ' + show + ' list labels every numbered episode ' + (seasons ? '"S# E#"' : '"Episode N"') + ' and no label repeats (' + seen.labels.length + ' labels, ' + seen.rows + ' episodes)',
+          seen.labels.length > 0 && seen.labels.every(l => pattern.test(l)) && new Set(seen.labels).size === seen.labels.length);
+        check('The ' + show + ' page marks its description as the feed\'s text and credits the feed (linked to its source) under ' + licence + ' with a link to the licence',
+          seen.desc && seen.credit.includes(licence === 'NASA' ? 'Public domain in the United States' : 'CC BY-SA 4.0')
+          && (licence === 'NASA' ? /nasa\.gov/.test(seen.link) : seen.link === 'https://creativecommons.org/licenses/by-sa/4.0/') && /Shortened where long, with links/.test(seen.credit)
+          && /^https:\/\/(www\.nasa\.gov|hackerpublicradio\.org)\//.test(seen.source));
+        return seen.rows + ' episodes; labels ' + seen.labels.slice(0, 3).join(', ') + ' …; credit "' + seen.credit.slice(0, 90) + '…"';
+      });
+    }
+    await step(pageT, 'Open Kettle Theory, a show whose text is Tidepool\'s own.', 'The page has no feed credit and no text marked as a feed\'s.', async () => {
+      await route(pageT, '#/show/show-kettletheory');
+      const marks = await pageT.locator('[data-feed-text], [data-text-credit]').count();
+      check('A show whose text is Tidepool\'s own carries no feed credit or feed-text mark', marks === 0);
+      return marks + ' marks';
+    }, {shot: false});
+    await step(pageT, 'Open the newest Hacker Public Radio episode that has notes.', 'Its notes are plain text from the feed, credited to the episode\'s host under CC BY-SA 4.0, shortened and with links left out.', async () => {
+      const {episodes} = await a.agent.call('tidepool.shows.get_episodes', {show_id: 'show-staticsignal', limit: 50});
+      const ep = episodes.find(e => e.notes);
+      const {item} = await a.agent.call('tidepool.catalog.get_item', {item_id: ep.episode_id});
+      await route(pageT, '#/episode/' + ep.episode_id);
+      const seen = await pageT.evaluate(() => ({notes: document.querySelector('.section .desc[data-feed-text]')?.textContent || '', credit: document.querySelector('[data-text-credit]')?.textContent || ''}));
+      check('An episode page shows its feed notes as text and credits the episode\'s host, Hacker Public Radio and CC BY-SA 4.0',
+        seen.notes === item.notes && !!item.host && seen.credit.includes('by ' + item.host) && seen.credit.includes('Hacker Public Radio') && seen.credit.includes('CC BY-SA 4.0'));
+      return 'notes ' + seen.notes.length + ' characters; credit "' + seen.credit.slice(0, 100) + '…"';
+    });
+
     // ================= M: small screen (run A) =================
-    sequence('m1', 'Small-screen pass', null);
+    sequence('small-screen', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
     for (const [hash, what] of [['#/playlist/pl-family-car', 'playlist table'], ['#/search/HAIM', 'search results'], ['#/show/show-harborhours', 'show page'],
       ['#/episode/ep-fieldnotes-112', 'episode page'], ['#/upnext', 'Up Next'], ['#/downloads', 'downloads'], ['#/history', 'history'], ['#/family', 'family plan'], ['#/plan/duo', 'plan preview'], ['#/library', 'Your Library'], ['#/artist/%E0%A4%A', 'Not found page']]) {
@@ -2046,7 +2140,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(phone, '#/show/show-kettletheory');
       seen.push(await closedOn('[data-action=unfollow]', 'outside'));
       const still = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-kettletheory');
-      check('Rule 6 at 390 px: menus and confirmations close on Escape and on a click outside, without their action, with aria-expanded false and the focus back on their button',
+      check('At 390 px, menus and confirmations close on Escape and on a click outside, without their action, with aria-expanded false and the focus back on their button',
         seen.every(x => x.open === 'true' && x.focused) && still && /still follow/.test(await text(phone, '#status')));
       return seen.map(x => x.sel.replace(/table\.tracks tbody tr:first-child /, '') + ' by ' + x.how).join('; ');
     });
@@ -2054,7 +2148,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       'As at 1360 px: Not found within one re-read and on Refresh, with no "Up to date."; after each refused write the page reads again, shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed; the page fits the screen.', async () => {
       const o1 = await noorGone(phone), w1 = await phone.evaluate(() => document.documentElement.scrollWidth);
       const o2 = await resetGone(phone, 'Before the reset, phone'), w2 = await phone.evaluate(() => document.documentElement.scrollWidth);
-      check('2d at 390 px: a playlist gone elsewhere and a playlist gone with env.reset are Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time',
+      check('At 390 px: a playlist gone elsewhere and a playlist gone with env.reset are Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time',
         noorOk(o1) && resetOk(o2, 'Before the reset, phone') && w1 <= PHONE.width && w2 <= PHONE.width);
       return 'removed elsewhere: ' + goneSaid(o1) + '; env.reset: ' + goneSaid(o2);
     });
@@ -2063,10 +2157,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     check('No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (' + report.id_text.length + ' found)', report.id_text.length === 0);
     check('No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (' + report.time_text.length + ' found)', report.time_text.length === 0);
     check('Every time of day on every page carries the family\'s zone, PST or PDT (' + report.unzoned_times.length + ' without)', report.unzoned_times.length === 0);
-    check('A8 no page writes a count of one with a plural noun ("1 places") (' + report.plural_text.length + ' found)', report.plural_text.length === 0);
+    check('No page writes a count of one with a plural noun ("1 places") (' + report.plural_text.length + ' found)', report.plural_text.length === 0);
     check('The scans covered the Notifications and History pages', report.scanned.notifications > 0 && report.scanned.history > 0);
+    check('Every real show\'s description and episode notes on the pages are plain text: no markup, entity, link, e-mail address or phone number (' + (report.feed_text_scanned || 0) + ' scanned, ' + report.feed_text.length + ' found)',
+      report.feed_text_scanned > 0 && report.feed_text.length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    // No resource failed to load on any route except where a step planted it: the browser's own icon request included.
+    check('The page links its own icon (/favicon.svg, an SVG served by the Host) and it loads; no /favicon.ico request failed on any route',
+      report.icon?.href === '/favicon.svg' && report.icon.status === 200 && /image\/svg\+xml/.test(report.icon.type || '') && !report.console.some(x => /favicon/.test(x.path || '') || /favicon/.test(x.text)));
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

@@ -7,8 +7,9 @@
 //   podcasts.json  four public podcast feeds and every episode they list from 2025-01-01 to 2026-12-31: NASA's
 //                  "Houston We Have a Podcast", "NASA's Curious Universe" and "Small Steps, Giant Leaps" (works of the
 //                  US Government, public domain) and Hacker Public Radio (CC BY-SA 4.0), whose durations are read from
-//                  its own episode pages. Facts only: titles, dates, durations, file sizes, episode numbers, explicit
-//                  flags, and for Hacker Public Radio each episode's host name (its CC BY-SA credit).
+//                  its own episode pages. Titles, dates, durations, file sizes, episode numbers and seasons, explicit
+//                  flags, for Hacker Public Radio each episode's host name (its CC BY-SA credit), and each feed's own
+//                  text (the channel description and each item's notes) as plain text, under the feed's licence.
 // Every record keeps its source (MusicBrainz or Wikidata ID, feed GUID hash and permanent link) and licence. Raw answers
 // are cached under TIDEPOOL_RAW (a folder outside the repository, never committed; default <os tmpdir>/tidepool-real) and reused on
 // a rerun, so a rerun on the same cache writes the same bytes. The User-Agent contact comes from TIDEPOOL_CONTACT and
@@ -82,31 +83,35 @@ const inWindow = d => !!d && d.slice(0, 10) >= WINDOW[0] && d.slice(0, 10) <= WI
 
 // ======================================================================= music
 // The 2026-12-14 sample: 27 artists; the second column names the proposal's artist part each
-// plays (dev/real-catalog.cjs maps the part's album and track IDs onto its records), null for the others.
+// plays (dev/real-catalog.cjs maps the part's album and track IDs onto its records), null for the others. Every part is
+// played by an artist with a licensed portrait, so every artist and album shows a picture: the halcyon and kestrel parts
+// moved from Floating Points and Turnpike Troubadours (no free portrait) to Bonobo and Olivia Dean in the review of
+// 2026-12-17.
 const ARTISTS = [
   ['7b748dac-f5ce-45a7-9b95-c1d8b5b013ed', null, 'Turnstile'], ['90744b3e-363a-458e-8da1-e3e392a489c4', null, 'Wet Leg'],
   ['e0c97a4d-c392-41a9-a374-57af3e3eeab3', null, 'Geese'], ['381086ea-f511-4aba-bdf9-71c753dc5077', null, 'Kendrick Lamar'],
   ['f6beac20-5dfe-4d1f-ae02-0b0a740aafd6', 'copperleaf', 'Tyler, The Creator'], ['e6424fa5-08d3-41c6-96f3-8549f733708c', 'gutterglow', 'Clipse'],
   ['d15721d8-56b4-453d-b506-fc915b14cba2', null, 'The Black Keys'], ['9df0c0ec-619e-447d-a155-23e19d9c84ce', null, 'Viagra Boys'],
-  ['15e0d608-0869-429b-898d-3d8db3ecedd5', null, 'Olivia Dean'], ['69d9dfd7-19b7-4a75-8a53-9f733fb5d774', 'mbali', 'Leon Bridges'],
+  ['15e0d608-0869-429b-898d-3d8db3ecedd5', 'kestrel', 'Olivia Dean'], ['69d9dfd7-19b7-4a75-8a53-9f733fb5d774', 'mbali', 'Leon Bridges'],
   ['869851f6-ad0d-4359-98d3-3ea4ae72d543', null, 'Jalen Ngonda'], ['4f2c565b-ac40-4678-ba61-4fcf3b97edbc', 'lowtide', 'Loscil'],
   ['aef06569-098f-4218-a577-b413944d9493', 'saltline', 'HAIM'], ['650e7db6-b795-4eb5-a702-5ea2fc46c848', null, 'Lady Gaga'],
   ['1882fe91-cdd9-49c9-9956-8e06a3810bd4', 'tamsin', 'Sabrina Carpenter'], ['21a89505-10a9-4ac0-8388-833bc07b9f86', 'juno', 'Laufey'],
   ['8e494408-8620-4c6a-82c2-c2ca4a1e4f12', null, 'Lorde'], ['a320c615-206f-452f-9a9b-13ea15f8c0eb', null, 'Old Dominion'],
-  ['607edb17-d439-48db-8482-da92167e4a59', 'kestrel', 'Turnpike Troubadours'], ['51e90731-08c0-4f60-89b6-5b78e5844de8', null, 'Zach Bryan'],
-  ['3bcff06f-675a-451f-9075-99e8657047e8', null, 'Four Tet'], ['69d9c5ba-7bba-4cb7-ab32-8ccc48ad4f97', 'halcyon', 'Floating Points'],
-  ['9a709693-b4f8-4da9-8cc1-038c911a61be', null, 'Bonobo'], ['7f426331-11c0-4c66-aec1-719abe5dd86f', null, 'Shovels & Rope'],
+  ['607edb17-d439-48db-8482-da92167e4a59', null, 'Turnpike Troubadours'], ['51e90731-08c0-4f60-89b6-5b78e5844de8', null, 'Zach Bryan'],
+  ['3bcff06f-675a-451f-9075-99e8657047e8', null, 'Four Tet'], ['69d9c5ba-7bba-4cb7-ab32-8ccc48ad4f97', null, 'Floating Points'],
+  ['9a709693-b4f8-4da9-8cc1-038c911a61be', 'halcyon', 'Bonobo'], ['7f426331-11c0-4c66-aec1-719abe5dd86f', null, 'Shovels & Rope'],
   ['94c89f67-8c6e-4317-8186-8aad506bf2ae', 'marrow', 'The Milk Carton Kids'], ['89aa5ecb-59ad-46f5-b3eb-2d424e941f19', null, 'Bad Bunny'],
   ['2077273e-eaa1-4f49-903c-f286ededecb9', null, 'Morgan Wallen'],
 ];
 // Back catalogue: each artist's latest studio album first released before 2025; the folk duo's part needs two.
 const BACK_ALBUMS = {marrow: 2};
 // Monthly top-up: extra real release groups for the months where the family's own dated records would otherwise match
-// or outnumber the real ones. The first sizing (2026-12-14) estimated 665 groups, 150 of them albums; dev/build-dataset.cjs
-// takes from this pool, in rank order, exactly what each month needs for real records to reach 1.1x the synthetic ones.
-// The pool holds 5% more than the need, plus 2, of each type.
-// When dev/build-dataset.cjs finds the pool short it writes the need it measured to data/real/topup-need.json; a rerun
-// then sizes the pool from that, month by month (keeping at least the first estimate, CENSUS_NEED).
+// or outnumber the real ones. The first sizing (2026-12-14) estimated 665 groups, 150 of them albums, and the pool holds 5%
+// more than that need, plus 2, of each type (it is still sized this way, so a rerun on the same cache writes the same
+// file). Since the review of 2026-12-17 dev/build-dataset.cjs takes only the pool's groups whose artist has a licensed
+// Commons photograph, every one of them, and no month is topped up to a share of its synthetic records.
+// data/real/topup-need.json holds the need dev/build-dataset.cjs measured when the pool was short (before 2026-12-17); a
+// rerun sizes the pool from it, month by month (keeping at least the first estimate, CENSUS_NEED).
 const CENSUS_NEED = {'2025-09': 1, '2026-01': 21, '2026-02': 36, '2026-03': 51, '2026-04': 65, '2026-05': 55, '2026-06': 62, '2026-07': 55,
   '2026-08': 100, '2026-09': 72, '2026-10': 63, '2026-11': 84};
 const MEASURED = fs.existsSync(path.join(pkg, 'data/real/topup-need.json')) ? JSON.parse(fs.readFileSync(path.join(pkg, 'data/real/topup-need.json'), 'utf8')) : {};
@@ -415,9 +420,47 @@ const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: ' '};
 const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) =>
   e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e] ?? m)).replace(/\s+/g, ' ').trim();
 const tag = (xml, name) => { const m = xml.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '>', 'i')); return m ? decode(m[1]) : null; };
+// A tag's raw content (CDATA and markup kept), for plainText().
+const rawTag = (xml, name) => { const m = xml.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '>', 'i')); return m ? m[1] : null; };
 const attr = (xml, name, a) => { const m = xml.match(new RegExp('<' + name + '\\s[^>]*' + a + '="([^"]*)"', 'i')); return m ? m[1] : null; };
 // The host's name from an author field "<address> (Name)": the bracketed part only, never anything with an @ in it.
 const hostOf = item => { const m = (tag(item, 'itunes:author') || tag(item, 'author') || '').match(/\(([^()@]+)\)\s*$/); return m ? m[1].trim() : null; };
+// The feeds' own text, as plain text: a show's description and each episode's notes, from each feed under its own
+// licence (NASA's feeds: works of the US Government, public domain; Hacker Public Radio: CC BY-SA 4.0, credited to each
+// episode's host). HTML is removed (block ends become sentence breaks) and entities decoded (twice: "&amp;nbsp;"). A
+// sentence that holds a link, an e-mail address (also "name at host dot com"), a social handle or a phone number is left
+// out whole, so no address and no half sentence remains; Hacker Public Radio's own boilerplate ("This show has been
+// flagged as Clean by the host.", "Provide feedback on this episode.", a "Links:" heading whose links are gone) is left
+// out too. In plain text two blank lines end a sentence, and so does one where the next line starts a sentence or an
+// address (a capital, digit, quote, bracket or web address); a single blank line elsewhere is a space (a feed's own
+// text-only summary leaves one around the words of each link it removed). Where an item's description holds no
+// text once cleaned, its itunes:summary is used. The text is cut at a sentence end at TEXT_MAX characters at most.
+const TEXT_MAX = 600;
+const ADDRESSY = [
+  /\b(?:https?:\/\/|ftp:\/\/|www\.)\S+/i,
+  /\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|gov|edu|fm|co|uk|de|info|me|tv|sh|dev|app|ly|be|nl|fr|ie|au|ca|us)\b(?:\/\S*)?/i,
+  /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/,
+  /\b[\w.-]+\s*(?:\[at\]|\(at\)|\s+at\s+)\s*[\w-]+\s*(?:\[dot\]|\(dot\)|\s+dot\s+)\s*\w+/i,
+  /(^|\s)@\w{2,}/,
+  /(?:\+\d{1,3}[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/,
+  /\+\d{1,3}[\s\d().-]{8,}\d/,
+];
+const BOILERPLATE = [/^This show has been flagged as (?:Clean|Explicit) by the host\.?$/i, /^Provide feedback on this episode\.?$/i,
+  /^(?:Links?|Show ?notes|References|Resources|Sources)\s*:?\.?$/i];
+function plainText(raw) {
+  if (!raw) return '';
+  let t = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  for (let k = 0; k < 2; k++) t = t.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e] ?? m));
+  t = t.replace(/<(?:br|\/p|\/li|\/h\d|\/div|\/tr)\b[^>]*>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/\u00a0/g, ' ').replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/[ \t]*\n(?:[ \t]*\n){2,}\s*/g, '. ').replace(/[ \t]*\n[ \t]*\n\s*(?=[A-Z0-9"“‘\[]|https?:|www\.)/g, '. ').replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/([.!?])(?:\s*\.)+/g, '$1').trim();
+  const sentences = t.split(/(?<=[.!?])\s+/).map(x => x.replace(/^[.\s]+/, '').trim()).filter(x => x && x !== '.');
+  const kept = sentences.filter(x => !ADDRESSY.some(r => r.test(x)) && !BOILERPLATE.some(r => r.test(x)));
+  let out = '';
+  for (const x of kept) { const next = out ? out + ' ' + x : x; if (next.length > TEXT_MAX) break; out = next; }
+  // A first sentence longer than TEXT_MAX is cut at the last word that fits and ends with an ellipsis.
+  if (!out && kept.length) out = kept[0].slice(0, TEXT_MAX - 1).replace(/\s+\S*$/, '') + '…';
+  return out.replace(/\s+([.,;:!?])/g, '$1').replace(/:\./g, ':').replace(/\.{2,}/g, '.').replace(/\s*\b(?:Links?|Show ?notes|References|Resources|Sources)\s*[:.]?$/i, '').trim();
+}
 const seconds = t => { if (!t) return null; t = t.trim(); if (/^\d+$/.test(t)) return +t; const p = t.split(':').map(Number); return p.some(Number.isNaN) ? null : p.reduce((s, x) => s * 60 + x, 0); };
 async function podcasts() {
   const shows = [];
@@ -426,7 +469,8 @@ async function podcasts() {
     if (/<!ENTITY/i.test(xml.slice(0, 20000))) throw Error('feed declares XML entities: ' + f.url);
     const channel = xml.split(/<item[\s>]/i)[0];
     const show = {key: f.key, title: tag(channel, 'title'), publisher: tag(channel, 'itunes:author'), feed_url: f.url, site: tag(channel, 'link'),
-      explicit: /^(yes|true)$/i.test(tag(channel, 'itunes:explicit') || ''), licence: f.licence, terms: f.terms, read_on: READ_ON, episodes: []};
+      explicit: /^(yes|true)$/i.test(tag(channel, 'itunes:explicit') || ''), licence: f.licence, terms: f.terms, copyright: tag(channel, 'copyright'),
+      description: plainText(rawTag(channel, 'description')), read_on: READ_ON, episodes: []};
     for (const block of xml.split(/<item[\s>]/i).slice(1)) {
       const item = block.split(/<\/item>/i)[0];
       const pub = new Date(tag(item, 'pubDate'));
@@ -446,13 +490,14 @@ async function podcasts() {
       show.episodes.push({guid_sha1: sha(guid || iso).slice(0, 12), title: tag(item, 'title'), published_at: iso, duration_s: duration,
         bytes: +(attr(item, 'enclosure', 'length') || 0) || null, number: num && /^\d+$/.test(num) ? +num : hprNum ? +hprNum[1] : null,
         explicit: /^(yes|true)$/i.test(tag(item, 'itunes:explicit') || '') ? true : /^(no|false|clean)$/i.test(tag(item, 'itunes:explicit') || '') ? false : null,
-        link: link || null, ...(f.key === 'hpr' ? {host: hostOf(item)} : {})});
+        link: link || null, ...(f.key === 'hpr' ? {host: hostOf(item)} : {}),
+        season: /^\d+$/.test(tag(item, 'itunes:season') || '') ? +tag(item, 'itunes:season') : null, notes: plainText(rawTag(item, 'description')) || plainText(rawTag(item, 'itunes:summary'))});
     }
     show.episodes.sort((a, b) => a.published_at.localeCompare(b.published_at) || a.guid_sha1.localeCompare(b.guid_sha1));
     shows.push(show);
     console.error('feed', f.key, show.episodes.length, 'no duration', show.episodes.filter(e => !e.duration_s).length);
   }
-  const out = {read_on: READ_ON, window: WINDOW, policy: 'Facts only (title, publication time, duration, file size, episode number, explicit flag, and Hacker Public Radio\'s host name as its CC BY-SA credit); no show notes, descriptions, chapters, artwork or people\'s contact details.',
+  const out = {read_on: READ_ON, window: WINDOW, policy: 'Facts (title, publication time, duration, file size, episode number and season, explicit flag, and Hacker Public Radio\'s host name as its CC BY-SA credit) and the feeds\' own text under each feed\'s licence: the show\'s description and each episode\'s notes as plain text, with HTML, links, e-mail addresses, social handles and phone numbers left out (each such sentence whole) and the text cut at a sentence end at ' + TEXT_MAX + ' characters. Hacker Public Radio\'s text stays CC BY-SA 4.0. No chapters, artwork or people\'s contact details.',
     shows};
   fs.mkdirSync(path.join(pkg, 'data/real'), {recursive: true});
   fs.writeFileSync(path.join(pkg, 'data/real/podcasts.json'), JSON.stringify(out, null, 1) + '\n');

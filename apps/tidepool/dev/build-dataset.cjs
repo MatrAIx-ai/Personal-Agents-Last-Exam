@@ -273,12 +273,19 @@ const notices = [...history2025.notices, ...notices2025].sort((a, b) => Date.par
 notices.forEach((n, i) => {n.notice_id = 'notice-y' + (i + 1);});
 
 // ---------- music beyond the fixture ----------
-// The fixture holds the ten artists who play the proposal's parts. The dataset adds the other 17 sampled artists, every
-// sampled artist's 2025-26 release groups and latest studio album before 2025, and then (below) the monthly top-up.
+// The fixture holds the ten artists who play the proposal's parts. Every artist in the catalogue has a portrait from
+// Wikimedia Commons (gui/public/img/credits.json, r/<artist_id>.jpg), so the dataset adds only release groups whose
+// artist has one, with their tracks: the sampled artists' 2025-26 groups and latest studio album before 2025, and every
+// group of the top-up pool in data/real/music.json (no month is topped up to a share of its synthetic records: the
+// pictured pool is smaller than that rule would take, and each month's real and synthetic counts are reported as they are).
+// A track credited to more than one artist keeps the credit as text; only its first artist, who has a portrait, is linked.
 const fixtureMusic = new Set([...fixture.artists.map(a => a.artist_id), ...fixture.albums.map(a => a.album_id), ...fixture.tracks.map(t => t.track_id)]);
-const ALL_BASE = real.music(SRC, {include: g => g.selection !== 'top-up'});
-const BASE = {artists: ALL_BASE.artists.filter(a => !fixtureMusic.has(a.artist_id)), albums: ALL_BASE.albums.filter(a => !fixtureMusic.has(a.album_id)),
-  tracks: ALL_BASE.tracks.filter(t => !fixtureMusic.has(t.track_id))};
+const PICTURED = new Set(Object.keys(read('gui/public/img/credits.json').pictures).filter(k => /^r\/art-[a-z0-9-]+\.jpg$/.test(k)).map(k => k.slice(2, -4)));
+const ALL_BASE = real.music(SRC);
+const baseAlbums = ALL_BASE.albums.filter(a => !fixtureMusic.has(a.album_id) && PICTURED.has(a.artist_id)), baseAlbumIds = new Set(baseAlbums.map(a => a.album_id));
+const BASE = {artists: ALL_BASE.artists.filter(a => !fixtureMusic.has(a.artist_id) && baseAlbums.some(x => x.artist_id === a.artist_id)), albums: baseAlbums,
+  tracks: ALL_BASE.tracks.filter(t => !fixtureMusic.has(t.track_id) && baseAlbumIds.has(t.album_id))};
+const topupIds = new Set(SRC.music.release_groups.filter(g => g.selection === 'top-up').map(g => 'alb-' + g.mbid.slice(0, 8)));
 
 // ---------- assemble ----------
 // The fixture records the 2025 story changes. Everything else is copied verbatim, and 2025 adds its own records.
@@ -310,74 +317,24 @@ const seed = {
   activity: fixture.activity, next_seq: fixture.next_seq,
 };
 
-// ---------- monthly real top-up ----------
-// Each month of the window needs real dated records (episodes of real shows, release groups) at 1.1x its synthetic ones
-// (the family's own records and the synthetic shows' episodes, counted as dev/coverage-report.cjs counts them). Where it
-// falls short, the month takes that many more release groups from the top-up pool in data/real/music.json, in the pool's
-// rank order (artist with a Commons portrait first, then more Wikipedia sitelinks). All are taken as singles first; then,
-// month by month, a single is swapped for an album of the pool, up to the month's album quota, while the compact seed stays
-// under 1,900,000 bytes (the 2 MiB MCP line, less room for the binding, policies and dataset in one env.load_seed).
+// ---------- size ----------
+// The compact seed stays under 1,900,000 bytes (the 2 MiB MCP line, less room for the binding, policies and dataset in one
+// env.load_seed).
 const BUDGET = 1900000;
-// TIDEPOOL_PROVISIONAL=<file> writes the seed before the top-up there and stops (a maintainer check of the family's counts).
+// TIDEPOOL_PROVISIONAL=<file> writes the seed there and stops (a maintainer check of the family's counts).
 if (process.env.TIDEPOOL_PROVISIONAL) { fs.writeFileSync(process.env.TIDEPOOL_PROVISIONAL, JSON.stringify(seed)); console.log('provisional seed', Buffer.byteLength(JSON.stringify(seed))); process.exit(0); }
-const need = Object.fromEntries(byMonth(seed).map(r => [r.month, Math.max(0, Math.ceil(1.1 * r.synthetic) - r.real)]));
-// A group MusicBrainz dates only to the month or year is left out (Tidepool stores a release day).
-const pool = SRC.music.release_groups.filter(g => g.selection === 'top-up' && /^\d{4}-\d{2}-\d{2}$/.test(g.first_release_date));
-const topupMusic = gid => real.music(SRC, {include: g => g.mbid === gid});
-const groupRecords = new Map(pool.map(g => {
-  const m = topupMusic(g.mbid), album = m.albums.find(a => a.album_id === 'alb-' + g.mbid.slice(0, 8));
-  return [g.mbid, {album, tracks: m.tracks.filter(t => album && album.track_ids.includes(t.track_id.replace(/c$/, ''))), artist: m.artists.find(a => album && a.artist_id === album.artist_id)}];
-}));
-const short = [], chosen = [];
-for (const [month, n] of Object.entries(need)) {
-  if (!n) continue;
-  const list = pool.filter(g => g.top_up.month === month);
-  const singles = list.filter(g => g.top_up.type === 'single').sort((x, y) => x.top_up.rank - y.top_up.rank);
-  const albumsPool = list.filter(g => g.top_up.type === 'album').sort((x, y) => x.top_up.rank - y.top_up.rank);
-  if (singles.length + albumsPool.length < n) { short.push(month + ': need ' + n + ', pool ' + (singles.length + albumsPool.length)); continue; }
-  const pick = singles.slice(0, n);
-  // Not enough singles: albums fill the rest.
-  pick.push(...albumsPool.slice(0, n - pick.length));
-  chosen.push({month, n, singles, albums: albumsPool, pick, albumQuota: (albumsPool[0] && albumsPool[0].top_up.album_quota) || 0});
-}
-if (short.length) {
-  fs.writeFileSync(path.join(pkg, 'data/real/topup-need.json'), JSON.stringify(need, null, 1) + '\n');
-  throw Error('The top-up pool is short (' + short.join('; ') + '). data/real/topup-need.json now holds each month\'s need; rerun dev/import-real-catalog.cjs --only music.');
-}
-const addGroup = g => {
-  const r = groupRecords.get(g.mbid);
-  if (!seed.artists.some(a => a.artist_id === r.artist.artist_id)) seed.artists.push(r.artist);
-  seed.albums.push(r.album); seed.tracks.push(...r.tracks);
-};
-const dropGroup = g => {
-  const r = groupRecords.get(g.mbid);
-  seed.albums = seed.albums.filter(a => a !== r.album); seed.tracks = seed.tracks.filter(t => !r.tracks.includes(t));
-  if (!seed.albums.some(a => a.artist_id === r.artist.artist_id)) seed.artists = seed.artists.filter(a => a !== r.artist);
-};
-for (const c of chosen) for (const g of c.pick) addGroup(g);
 const compactBytes = () => Buffer.byteLength(JSON.stringify(seed));
-assert.ok(compactBytes() <= BUDGET, 'the top-up as singles fits: ' + compactBytes());
-for (const c of chosen) {
-  const singlesPicked = c.pick.filter(g => g.top_up.type === 'single');
-  let swaps = Math.min(c.albumQuota - c.pick.filter(g => g.top_up.type === 'album').length, c.albums.length);
-  for (let k = 0; k < swaps && singlesPicked.length; k++) {
-    const album = c.albums.find(g => !c.pick.includes(g)); if (!album) break;
-    const out = singlesPicked.pop();
-    dropGroup(out); addGroup(album);
-    if (compactBytes() > BUDGET) { dropGroup(album); addGroup(out); singlesPicked.push(out); break; }
-    c.pick.splice(c.pick.indexOf(out), 1, album);
-  }
-}
-const TOPUP = {need, months: chosen.map(c => ({month: c.month, need: c.n, albums: c.pick.filter(g => g.top_up.type === 'album').length,
-  singles: c.pick.filter(g => g.top_up.type === 'single').length, tracks: c.pick.reduce((s, g) => s + groupRecords.get(g.mbid).tracks.length, 0)})),
-  groups: chosen.flatMap(c => c.pick.map(g => g.mbid))};
+assert.ok(compactBytes() <= BUDGET, 'the compact seed fits: ' + compactBytes());
 seed.artists.sort((a, b) => a.artist_id.localeCompare(b.artist_id));
 seed.albums.sort((a, b) => a.released.localeCompare(b.released) || a.album_id.localeCompare(b.album_id));
 { const order = new Map(seed.albums.flatMap((a, i) => a.track_ids.flatMap((t, j) => [[t, i * 1000 + j], [t + 'c', i * 1000 + j + 0.5]])));
   seed.tracks.sort((a, b) => (order.get(a.track_id) ?? 1e9) - (order.get(b.track_id) ?? 1e9) || a.track_id.localeCompare(b.track_id)); }
 const after = byMonth(seed);
-fs.writeFileSync(path.join(pkg, 'data/real/top-up.json'), JSON.stringify({rule: 'ceil(1.1 x synthetic dated records) - real dated records, per month; singles first, then albums up to the month\'s quota while the compact seed stays under ' + BUDGET + ' bytes', ...TOPUP, by_month_after: after}, null, 1) + '\n');
-assert.ok(after.every(r => r.real >= 1.1 * r.synthetic), 'real records reach 1.1x the synthetic ones in every month: ' + JSON.stringify(after.filter(r => r.real < 1.1 * r.synthetic)) + ' need ' + JSON.stringify(need));
+// The top-up groups the catalogue keeps (those whose artist has a portrait), month by month.
+const kept = seed.albums.filter(a => topupIds.has(a.album_id)), TOPUP_MONTHS = {};
+for (const a of kept) { const m = (TOPUP_MONTHS[a.released.slice(0, 7)] ||= {albums: 0, singles: 0, tracks: 0}); m[a.album_type === 'single' ? 'singles' : 'albums']++; m.tracks += a.track_ids.length; }
+fs.writeFileSync(path.join(pkg, 'data/real/top-up.json'), JSON.stringify({rule: 'every group of the top-up pool whose artist has a Commons portrait (r/<artist_id>.jpg in gui/public/img/credits.json); no month is topped up to a share of its synthetic records',
+  months: Object.entries(TOPUP_MONTHS).sort().map(([month, c]) => ({month, ...c})), groups: kept.map(a => a.album_id), by_month_after: after}, null, 1) + '\n');
 
 // ---------- checks ----------
 const binding = read('fixtures/binding.json');
@@ -435,8 +392,8 @@ write('dataset.json', {
     'Priya\'s 2025 sessions are drawn around her routines (train rides, cooking, lunch, Sunday evenings, Saturday albums, weekend walks from April to September) from seeded streams; her 2025 progress and play counts are derived from them and share no key with the fixture\'s.',
     'Her 2025 follows, the Houston We Have a Podcast follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App\'s rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.',
     'The four synthetic shows run on their release schedules from 2025-01-01 to 2026-12-31 (dev/release-schedule.cjs, shared with the fixture), with titles and notes written per episode (dev/catalog-text.cjs). The real shows keep every episode their feeds list in the window (dev/real-catalog.cjs); Houston We Have a Podcast stops at the fixture\'s last day so that examples/events/fieldnotes-115-publish.json still applies, Small Steps, Giant Leaps starts in 2026, and Hacker Public Radio\'s 2025 episodes keep its episode number in their ID (ep-staticsignal-hpr4290) while the IDs of its 2026 episodes count from 1. Every real episode shows its feed\'s own number.',
-    'Real episodes carry facts only: title, publication time (converted to America/Los_Angeles), duration, file size where the feed gives one (NASA\'s three feeds give a length of 0, so their episodes\' sizes are 16,000 bytes a second of the duration and those episodes are labelled mixed, field size), episode number and explicit flag (an item without one takes its channel\'s itunes:explicit, as the podcast feed rules apply it), a notes line built from those facts and no chapters; the played marker is Tidepool\'s rule (the duration less 12%, at most 300 s). Tracks\' sizes are 20,000 bytes a second of their MusicBrainz length.',
-    'Monthly real top-up: where a month\'s real dated records (real episodes and release groups) fall below 1.1 times its synthetic ones, it takes that many top-up release groups from data/real/music.json in the pool\'s rank order, as singles first, then swaps singles for albums up to the month\'s album quota while the compact seed stays under 1,900,000 bytes (data/real/top-up.json lists them).',
+    'Real episodes carry their feed item\'s title, publication time (converted to America/Los_Angeles), duration, file size where the feed gives one (NASA\'s three feeds give a length of 0, so their episodes\' sizes are 16,000 bytes a second of the duration and those episodes are labelled mixed, field size), episode number, season where the feed numbers episodes within more than one season, explicit flag (an item without one takes its channel\'s itunes:explicit, as the podcast feed rules apply it), Hacker Public Radio\'s host, and the item\'s own text as notes under the feed\'s licence (plain text, links and contact details left out, cut at 600 characters; none where the item has none), and no chapters; a real show\'s description is its feed\'s own; the played marker is Tidepool\'s rule (the duration less 12%, at most 300 s). Tracks\' sizes are 20,000 bytes a second of their MusicBrainz length.',
+    'Only artists with a Commons portrait (gui/public/img/credits.json) are in the catalogue, with their release groups and tracks: the sampled artists\' 2025-26 groups and latest studio album before 2025, and every top-up group of data/real/music.json whose artist has one (data/real/top-up.json lists them). No month is topped up to a share of its synthetic records.',
   ],
   expected_counts: {records: plugin.records(seed).length, assets: 0},
 });

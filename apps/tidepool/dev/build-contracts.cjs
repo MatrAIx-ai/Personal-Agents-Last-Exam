@@ -37,9 +37,14 @@ const CENTS = int(0, 10000000);
 const CHAPTER = obj({title: text(120), start_s: SECONDS});
 const episodeFields = {
   episode_id: ID, show_id: ID, number: nullable(int(1, 100000)), title: text(200), published_at: TIME,
-  duration_s: int(1, 86400), end_of_content_s: int(1, 86400), chapters: arr(CHAPTER, 40), notes: text(2000),
+  duration_s: int(1, 86400), end_of_content_s: int(1, 86400), chapters: arr(CHAPTER, 40), notes: text(2000, 0),
   bytes: int(1, 1e10), explicit: BOOL,
+  // The feed's season, where the feed numbers its episodes within seasons (optional; null or absent where it does not).
+  season: nullable(int(1, 1000)),
+  // The episode's host as its feed names them, where the feed's licence asks for credit (Hacker Public Radio; optional).
+  host: nullable(text(100)),
 };
+const EPISODE_REQUIRED = Object.keys(episodeFields).filter(k => k !== 'season' && k !== 'host');
 const ARTIST = obj({artist_id: ID, name: text(200), bio: text(1000)});
 // album_type (optional in a seed; MusicBrainz's primary type): album, single or ep. Missing means album.
 const ALBUM_TYPE = {enum: ['album', 'single', 'ep']};
@@ -51,7 +56,7 @@ const TRACK = obj({track_id: ID, album_id: ID, artist_id: ID, artist_credit: tex
   clean_version_id: nullable(ID), bytes: int(1, 1e9), availability: AVAILABILITY},
   ['track_id', 'album_id', 'artist_id', 'title', 'duration_s', 'explicit', 'clean_version_id', 'bytes', 'availability']);
 const SHOW = obj({show_id: ID, title: text(200), publisher: text(200), description: text(1000), explicit: BOOL, availability: AVAILABILITY});
-const EPISODE = obj({...episodeFields, availability: AVAILABILITY});
+const EPISODE = obj({...episodeFields, availability: AVAILABILITY}, [...EPISODE_REQUIRED, 'availability']);
 const PLAN = obj({plan_id: PLAN_ID, name: text(60), max_members: int(1, 6), monthly_price_cents: CENTS, rank: int(1, 3)});
 const MEMBER = obj({member_id: ID, person_id: ID, display_name: text(100), role: {enum: ['manager', 'member']},
   age_group: {enum: ['adult', 'teen', 'child']}, status: {enum: ['active', 'removed']}, explicit_filter: BOOL,
@@ -119,7 +124,7 @@ const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:pale:tidepool:events:1',
   oneOf: [
     ev('listening.record', obj({...sessionFields, speaker_hint: text(100)}, Object.keys(sessionFields))),
-    ev('episode.publish', obj(episodeFields)),
+    ev('episode.publish', obj(episodeFields, EPISODE_REQUIRED)),
     ev('catalog.update', obj({item_type: {enum: ['track', 'album', 'show', 'episode']}, item_id: ID, availability: {const: 'removed'}, explicit: BOOL},
       ['item_type', 'item_id'])),
     ev('playlist.edit', {oneOf: [
@@ -143,15 +148,15 @@ const ARTIST_VIEW = obj({item_type: {const: 'artist'}, artist_id: ID, name: text
 const SHOW_VIEW = obj({item_type: {const: 'show'}, show_id: ID, title: text(200), publisher: text(200), explicit: BOOL,
   availability: AVAILABILITY, episode_count: int(0), latest_episode_id: nullable(ID), following: BOOL});
 const EPISODE_VIEW = obj({item_type: {const: 'episode'}, episode_id: ID, show_id: ID, show_title: text(200), number: nullable(int(1)),
-  title: text(200), published_at: TIME, duration_s: int(1), explicit: BOOL, filtered: BOOL, availability: AVAILABILITY,
+  season: nullable(int(1)), title: text(200), published_at: TIME, duration_s: int(1), explicit: BOOL, filtered: BOOL, availability: AVAILABILITY,
   bytes: int(1), progress: PROGRESS_VIEW});
 const ITEM_VIEW = {anyOf: [TRACK_VIEW, ALBUM_VIEW, ARTIST_VIEW, SHOW_VIEW, EPISODE_VIEW]};
 const ITEM_FULL = {anyOf: [
   obj({...TRACK_VIEW.properties, plays: int(0)}),
   obj({...ALBUM_VIEW.properties, tracks: arr(TRACK_VIEW, 100), saved: BOOL}),
-  obj({...ARTIST_VIEW.properties, bio: text(1000), albums: arr(ALBUM_VIEW, 100)}),
+  obj({...ARTIST_VIEW.properties, bio: text(1000), albums: arr(ALBUM_VIEW, 100), popular_tracks: arr(obj({...TRACK_VIEW.properties, plays: int(0)}), 5)}),
   obj({...SHOW_VIEW.properties, description: text(1000)}),
-  obj({...EPISODE_VIEW.properties, end_of_content_s: int(1), chapters: arr(CHAPTER, 40), notes: text(2000),
+  obj({...EPISODE_VIEW.properties, end_of_content_s: int(1), chapters: arr(CHAPTER, 40), notes: text(2000, 0), host: nullable(text(100)),
     played_at: nullable(TIME)}),
 ]};
 const LINE = obj({kind: {enum: ['plan', 'upgrade_proration']}, plan_id: PLAN_ID, amount_cents: CENTS});
@@ -176,7 +181,7 @@ const DEVICE_VIEW = obj({device_id: ID, name: text(100), kind: DEVICE.properties
 const SESSION_VIEW = obj({session_id: ID, device_id: ID, device_name: text(100), item_type: ITEM_TYPE, item_id: ID, title: text(200),
   context_id: ID, context_title: text(200), started_at: TIME, ended_at: TIME, start_reason: START_REASON, speed: SPEED, start_position_s: SECONDS,
   end_position_s: SECONDS, end_reason: END_REASON, speaker_hint: nullable(text(100))});
-const PROGRESS_ROW = obj({episode_id: ID, show_id: ID, title: text(200), duration_s: int(1), state: PROGRESS_STATE, position_s: SECONDS,
+const PROGRESS_ROW = obj({episode_id: ID, show_id: ID, show_title: text(200), title: text(200), duration_s: int(1), state: PROGRESS_STATE, position_s: SECONDS,
   played_at: nullable(TIME), updated_at: nullable(TIME), set_by: nullable({enum: ['session', 'agent']}),
   replaced: nullable(PROGRESS_VIEW)});
 const DOWNLOAD_VIEW = obj({download_id: ID, device_id: ID, item_type: DOWNLOAD_TYPE, item_id: ID, title: text(200), context_title: text(200),
@@ -186,8 +191,9 @@ const DOWNLOAD_VIEW = obj({download_id: ID, device_id: ID, item_type: DOWNLOAD_T
 const DEVICE_SPACE = obj({device_id: ID, storage_cap_bytes: BYTES, used_bytes: BYTES, free_bytes: BYTES});
 const PLAYLIST_SUMMARY_FIELDS = {playlist_id: ID, name: text(100), description: text(300, 0), owner_member_id: ID, owner_name: text(100),
   visibility: VISIBILITY, your_role: {enum: ['owner', 'collaborator', 'viewer']}, collaborators: arr(ID, 6), track_count: int(0),
-  track_version: int(1), updated_at: TIME};
-const PLAYLIST_ENTRY = obj({position: int(1), track_id: ID, title: text(200), artist_name: text(200), artist_credit: text(300), duration_s: int(1), explicit: BOOL,
+  track_version: int(1), updated_at: TIME, cover_album_ids: arr(ID, 4)};
+const PLAYLIST_ENTRY = obj({position: int(1), track_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
+  album_id: ID, album_title: text(200), duration_s: int(1), explicit: BOOL,
   clean_version_id: nullable(ID), availability: AVAILABILITY, added_by: ID, added_by_name: text(100), added_at: TIME, skipped_for_you: BOOL});
 const NOTICE_VIEW = obj({notice_id: ID, kind: NOTICE.properties.kind, created_at: TIME, text: text(500), object_type: NOTICE.properties.object_type,
   object_id: ID, event_id: ID});
@@ -221,11 +227,11 @@ const tools = [
     true, {query: text(200), item_type: {enum: ['track', 'album', 'artist', 'show', 'episode']}, limit: LIMIT(50), offset: int(0, 100000)},
     {total: int(0), offset: int(0), results: arr(ITEM_VIEW, 50)}, ['query']),
   tool('catalog.get_item',
-    'Read one catalog item by ID: a track, album (with its tracks), artist (with albums), show or episode (chapters, notes, end-of-content marker, and the signed-in member\'s progress). Removed items stay readable with availability "removed". Unknown IDs return not_found.',
+    'Read one catalog item by ID: a track, album (with its tracks), artist (with albums, and the five songs of the artist the signed-in member has played most, catalog order breaking ties), show or episode (chapters, notes, end-of-content marker, and the signed-in member\'s progress). Removed items stay readable with availability "removed". Unknown IDs return not_found.',
     true, {item_id: ID}, {item: ITEM_FULL}),
   tool('shows.get_episodes',
-    'List a show\'s episodes, newest first (default limit 30), with the signed-in member\'s progress on each. offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.',
-    true, {show_id: ID, limit: LIMIT(200), offset: int(0, 100000)}, {show: SHOW_VIEW, total: int(0), offset: int(0), episodes: arr(EPISODE_VIEW, 200)}, ['show_id']),
+    'List a show\'s episodes, newest first (default limit 30), with the signed-in member\'s progress and each episode\'s notes (empty where the episode has none). offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.',
+    true, {show_id: ID, limit: LIMIT(200), offset: int(0, 100000)}, {show: SHOW_VIEW, total: int(0), offset: int(0), episodes: arr(obj({...EPISODE_VIEW.properties, notes: text(2000, 0)}), 200)}, ['show_id']),
   tool('family.get',
     'Read the family account: members (download counts are shown for your own row, and for every member when you are the plan manager, with what removing each member would end), open invitations, member slots, the plan in effect now, any scheduled plan change, and billing as of now (current period, the current and next invoice, and payment-due state with its 7-day grace period).',
     true, {}, {family: obj({family_id: ID, name: text(100)}), you: ID, manager_member_id: ID, plan: PLAN_VIEW, billing: BILLING_VIEW,
@@ -246,13 +252,14 @@ const tools = [
     true, {id: MEMBER_ID, episode_ids: arr(ID, 100, {minItems: 1, uniqueItems: true}), show_id: ID},
     {progress: arr(PROGRESS_ROW, 5000)}, ['id']),
   tool('follows.list',
-    'List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings. ' + OWN,
+    'List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings, and each show\'s newest four episodes. ' + OWN,
     true, {id: MEMBER_ID}, {follows: arr(obj({show_id: ID, title: text(200), followed_at: TIME, auto_download_count: int(0, 10),
-      auto_delete_days: nullable(int(1, 90)), latest_episode_id: nullable(ID), unplayed_count: int(0)}), 1000)}),
+      auto_delete_days: nullable(int(1, 90)), latest_episode_id: nullable(ID), unplayed_count: int(0), latest_episodes: arr(EPISODE_VIEW, 4)}), 1000)}),
   tool('upnext.get',
     'Read a member\'s Up Next queue in order, with its list_version, each episode\'s progress and remaining time, download status per device, and the total remaining time at 1x speed. Remaining time is from the saved position for an in-progress episode, and the full duration for any other entry (a played episode plays again from the start). ' + OWN,
     true, {id: MEMBER_ID}, {list_version: int(1), updated_at: nullable(TIME), total_remaining_s: int(0),
-      entries: arr(obj({position: int(1), episode_id: ID, show_title: text(200), title: text(200), duration_s: int(1), state: PROGRESS_STATE,
+      entries: arr(obj({position: int(1), episode_id: ID, show_id: ID, show_title: text(200), title: text(200), number: nullable(int(1)), season: nullable(int(1)),
+        published_at: TIME, duration_s: int(1), state: PROGRESS_STATE,
         position_s: SECONDS, remaining_s: int(0), availability: AVAILABILITY,
         downloads: arr(obj({device_id: ID, download_id: ID, status: DOWNLOAD_STATUS}), 50)}), 100)}),
   tool('downloads.list',
@@ -261,7 +268,8 @@ const tools = [
     {downloads: arr(DOWNLOAD_VIEW, 5000), devices: arr(DEVICE_SPACE, 50)}, ['id']),
   tool('library.list',
     'List a member\'s saved tracks and albums, most recently saved first. ' + OWN,
-    true, {id: MEMBER_ID, item_type: SAVE_TYPE}, {items: arr(obj({item_type: SAVE_TYPE, item_id: ID, title: text(200), artist_name: text(200), artist_credit: text(300),
+    true, {id: MEMBER_ID, item_type: SAVE_TYPE}, {items: arr(obj({item_type: SAVE_TYPE, item_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
+      album_id: ID, album_title: text(200), duration_s: int(0), clean_version_id: nullable(ID),
       saved_at: TIME, availability: AVAILABILITY, explicit: BOOL, filtered: BOOL, bytes: int(0)}), 5000)}, ['id']),
   tool('playlists.list',
     'List the playlists a member can see: their own, and other active members\' shared or collaborative playlists. your_role says whether the member owns, collaborates on or only views each one. ' + OWN,

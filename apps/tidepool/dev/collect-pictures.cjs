@@ -389,7 +389,7 @@ async function main() {
   const sorted = Object.fromEntries(Object.entries(credits).sort(([x], [y]) => (x < y ? -1 : 1)));
   fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'tidepool.credits.v2',
     note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a portrait of a real artist (its Wikidata image), which its albums and songs show too, or a photograph for a show (for the real podcasts, of their subject: the space station, the Earth, a launch, a microphone). No album or podcast cover art is used.',
-    pictures: sorted}, null, 1) + '\n');
+    pictures: sorted, texts: require('./text-credits.cjs').textCredits()}, null, 1) + '\n');
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   fs.writeFileSync(path.join(__dirname, 'pictures/screened.json'), JSON.stringify({schema: 'tidepool.picture-screening.v1',
     note: 'The Commons metadata each shipped portrait was screened on (author, author field, first uploader, credit, permission, description, every category), the names of its artist (seed name, Wikidata labels and aliases), the result of each screen (null when it passed) and the field that confirmed the subject. Written by dev/collect-pictures.cjs; dev/check-pictures.cjs screens it again with the rules of dev/pictures/screen.cjs. `refused` keeps the same record for every portrait refused on review or by a rule, so the rules can be run again on the files they refused.',

@@ -50,7 +50,7 @@ function consistent(f, id) {
 // ---------------------------------------------------------------- fixtures and seed rules
 test('fixtures: scale, consistency with listening history, clean versions and size', () => {
   // The real catalogue's ten part artists (16 albums from MusicBrainz) and eight shows (three NASA podcasts and Hacker Public Radio, four synthetic).
-  assert.equal(minimal.tracks.length, 260); assert.equal(minimal.albums.length, 16); assert.equal(minimal.artists.length, 10);
+  assert.equal(minimal.tracks.length, 264); assert.equal(minimal.albums.length, 16); assert.equal(minimal.artists.length, 10);
   assert.equal(minimal.shows.length, 8); assert.equal(minimal.episodes.length, 373);
   assert.equal(minimal.tracks.filter(t => t.clean_version_id).length, 62);
   assert.ok(minimal.sessions.length >= 400 && minimal.sessions.length <= 700, minimal.sessions.length + ' sessions');
@@ -106,16 +106,24 @@ test('real catalogue records match their snapshot in data/real, which keeps a so
   assert.ok(pods.shows.every(x => x.feed_url && x.licence && x.terms && x.read_on), 'every feed has its URL, licence, terms and read date');
   assert.ok(music.artists.every(a => a.source && a.licence) && music.release_groups.every(g => g.source && g.licence), 'every music record has its source and licence');
   // Every real episode in the evaluation seed is its feed item as published: title, publication instant, length, and the
-  // episode number and explicit flag wherever the item gives them (role IDs such as ep-staticsignal-051 are only IDs).
+  // episode number and explicit flag wherever the item gives them (role IDs such as ep-staticsignal-051 are only IDs). The
+  // number is the one the item's own notes state where they state one ("HWHAP 374."): Houston's itunes:episode disagrees
+  // with it on six items (dev/real-catalog.cjs).
+  const STATED = /\b(?:HWHAP|Episode)\s*(\d+)\.?$/;
+  let stated = 0;
   const items = new Map(pods.shows.flatMap(x => x.episodes.map(e => [Date.parse(e.published_at) + '|' + e.title.slice(0, 200), e])));
   const realEpisodes = evalSeed.episodes.filter(e => ['show-fieldnotes', 'show-harborhours', 'show-lanternledger', 'show-staticsignal'].includes(e.show_id));
   assert.ok(realEpisodes.length > 600);
   for (const e of realEpisodes) {
     const item = items.get(Date.parse(e.published_at) + '|' + e.title);
     assert.ok(item && item.duration_s === e.duration_s, e.episode_id + ' is its feed item');
-    if (item.number != null) assert.equal(e.number, item.number, e.episode_id + ' keeps the published episode number');
+    const says = +((item.notes || '').match(STATED) || [])[1] || null;
+    if (says && says !== item.number) { stated++; assert.equal(e.number, says, e.episode_id + ' takes the number its notes state'); }
+    else if (item.number != null) assert.equal(e.number, item.number, e.episode_id + ' keeps the published episode number');
+    assert.equal(e.notes, item.notes, e.episode_id + ' carries its feed item\'s own notes');
     if (item.explicit != null) assert.equal(e.explicit, item.explicit, e.episode_id + ' keeps the published explicit flag');
   }
+  assert.equal(stated, 6, 'six Houston items take the number their notes state');
   assert.equal(evalSeed.episodes.find(e => e.episode_id === 'ep-staticsignal-071').number, 4615, 'the removed Static & Signal episode is HPR4615');
   // Field Notes 113, the approved proposal's verbatim session, is NASA's "Apply to be a Moonwalker" (2,488 s, Nov. 13, 2026).
   const fn113 = minimal.episodes.find(e => e.episode_id === 'ep-fieldnotes-113');
@@ -176,7 +184,7 @@ test('T01 W1: search as Kai marks explicit tracks filtered and returns clean ver
     assert.equal(priya.call('tidepool.catalog.get_item', {item_id: id}).item.item_type, type);
   }
   const ep = priya.call('tidepool.catalog.get_item', {item_id: 'ep-fieldnotes-112'}).item;
-  // A real episode carries facts only: no chapters (the synthetic shows' episodes keep theirs).
+  // A real episode carries its feed's notes and no chapters (the synthetic shows' episodes keep theirs).
   assert.deepEqual([ep.progress, ep.chapters.length, ep.end_of_content_s < ep.duration_s], [{state: 'in_progress', position_s: 1870}, 0, true]);
   assert.ok(priya.call('tidepool.catalog.get_item', {item_id: 'ep-kettletheory-052'}).item.chapters.length >= 3);
   assert.equal(priya.call('tidepool.catalog.get_item', {item_id: 'ep-lanternledger-003'}).item.availability, 'removed');
@@ -791,7 +799,7 @@ test('a seed loaded before its latest record shows only what existed at the cloc
   assert.deepEqual(f.call('tidepool.upnext.get', {id}).entries.map(e => e.episode_id), ['ep-harborhours-087', 'ep-harborhours-088']);
   assert.equal(f.call('tidepool.devices.list', {id}).devices[0].last_checkin_at, solo.devices[0].last_checkin_at);
   // An album exists from the start of its release day (in the billing anchor's offset). On Aug. 1 the Halcyon Tramline
-  // part's second album (Floating Points' "Mere Mortals", Aug. 28) and its tracks are not in Tidepool yet.
+  // part's second album (Bonobo's "Distance in Static", Sept. 11) and its tracks are not in Tidepool yet.
   const late = solo.albums.find(a => a.album_id === 'alb-halcyon-2'), lateTrack = late.track_ids[0];
   const g = fixture({seed: solo, binding: soloBinding, virtual_now: '2026-08-01T12:00:00-04:00'}), early = g.data;
   unchanged(g, () => g.call('tidepool.catalog.get_item', {item_id: 'alb-halcyon-2'}), 'not_found');
@@ -802,7 +810,7 @@ test('a seed loaded before its latest record shows only what existed at the cloc
   unchanged(g, () => g.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-halcyon-2'}), 'not_found');
   unchanged(g, () => g.call('tidepool.downloads.add', {id, device_id: 'dev-leila-phone', item_type: 'track', item_id: lateTrack}), 'not_found');
   unchanged(g, () => g.call('tidepool.playlists.create', {id, name: 'Rainy', visibility: 'private', track_ids: [lateTrack]}), 'not_found');
-  g.advance('2026-08-28T00:00:00-05:00'); // the start of the release day in the billing anchor's offset (-05:00)
+  g.advance('2026-09-11T00:00:00-05:00'); // the start of the release day in the billing anchor's offset (-05:00)
   assert.deepEqual(g.data, early);
   assert.equal(g.call('tidepool.catalog.get_item', {item_id: 'alb-halcyon-2'}).item.released, late.released);
   assert.equal(g.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-halcyon-2'}).changed, true);
@@ -1079,7 +1087,9 @@ test('a write at an early clock that drops later family records reports each one
   // The #216 review's repro: the full dataset loaded at 2026-04-01 and albums added to Priya's phone. Several fit
   // beside the later stored downloads; the first that does not drops the later family history.
   const at = '2026-04-01T12:00:00-07:00', f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: at, logging: false});
-  const albums = evalSeed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(at)).map(a => a.album_id);
+  // An album Priya downloads to that phone later is left out: adding it would replace that one download (the same key).
+  const later = new Set(evalSeed.downloads.filter(d => d.member_id === 'mem-priya' && d.device_id === 'dev-priya-phone' && d.item_type === 'album').map(d => d.item_id));
+  const albums = evalSeed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(at) && !later.has(a.album_id)).map(a => a.album_id);
   let before, receipt, added = 0;
   for (const item_id of albums) {
     before = f.data;
@@ -1491,18 +1501,21 @@ test('a release keeps MusicBrainz\'s full artist credit, and its artist is the f
   const gaga = evalSeed.artists.find(x => x.name === 'Lady Gaga');
   assert.ok(!evalSeed.albums.some(a => a.title === 'Love for Sale' && a.artist_id === gaga.artist_id), 'Love for Sale is not shown as Lady Gaga\'s');
   assert.deepEqual(evalSeed.albums.filter(a => a.artist_id === gaga.artist_id && a.released < '2025').map(a => a.title), ['Chromatica']);
-  // The role album Mere Mortals keeps its co-credit, and the views carry it.
+  // A co-credited release keeps its full credit (Lady Gaga & Bruno Mars), and the views carry it.
   const f = fixture({seed: evalSeed, binding: evalBinding, logging: false, virtual_now: evalClock});
-  const mere = f.call('tidepool.catalog.get_item', {item_id: 'alb-halcyon-2'}).item;
-  assert.equal(mere.artist_credit, 'Floating Points & San Francisco Ballet Orchestra');
-  assert.equal(mere.artist_name, 'Floating Points');
+  const duet = evalSeed.albums.find(a => a.title === 'California Dreamin - Grammy 2025 Performance');
+  const shown = f.call('tidepool.catalog.get_item', {item_id: duet.album_id}).item;
+  assert.equal(shown.artist_credit, 'Lady Gaga & Bruno Mars');
+  assert.equal(shown.artist_name, 'Lady Gaga');
   assert.equal(f.call('tidepool.catalog.get_item', {item_id: kahore.album_id}).item.artist_credit, 'Marlon Williams feat. Lorde');
   assert.ok(f.call('tidepool.catalog.search', {query: 'Kāhore', item_type: 'album'}).results.every(r => r.artist_credit === 'Marlon Williams feat. Lorde'));
 });
 
 test('an artist\'s bio is Wikidata\'s description of the artist, checked against the English Wikipedia lead; no origin or genre is guessed', () => {
-  const real = require('../dev/real-catalog.cjs'), src = real.load();
-  const byName = name => evalSeed.artists.find(a => a.name === name);
+  // The bio rules hold over the whole snapshot (dev/real-catalog.cjs builds every artist's bio), not only the artists the
+  // catalogue keeps (those with a portrait).
+  const real = require('../dev/real-catalog.cjs'), src = real.load(), all = real.music(src).artists;
+  const byName = name => all.find(a => a.name === name);
   // The four the review found wrong: each now says where the artist is from and what they are.
   assert.equal(byName('Laufey').bio, 'Icelandic singer (born 1999).');
   assert.equal(byName('Lorde').bio, 'New Zealand singer, songwriter and producer (born 1996).');
@@ -1554,21 +1567,22 @@ test('an artist\'s bio is Wikidata\'s description of the artist, checked against
 test('the README\'s early-write examples hold on the evaluation dataset: an album download at 2026-04-01 and removing Kai at 2026-01-10', () => {
   // README, clock cutoff: the figures quoted there are these.
   const AT = '2026-04-01T12:00:00-07:00', f = fixture({seed: evalSeed, binding: evalBinding, logging: false, virtual_now: AT});
-  const albums = evalSeed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(AT)).map(a => a.album_id);
+  const later = new Set(evalSeed.downloads.filter(d => d.member_id === 'mem-priya' && d.device_id === 'dev-priya-phone' && d.item_type === 'album').map(d => d.item_id));
+  const albums = evalSeed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(AT) && !later.has(a.album_id)).map(a => a.album_id);
   let r, n = 0;
   for (const item_id of albums) { n++; r = f.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'album', item_id}); if (r.later_history_removed) break; }
   assert.equal(n, 6, 'the sixth album download is the first that does not fit');
-  assert.deepEqual([r.later_history_removed.sessions, r.later_history_removed.downloads, r.later_history_removed.playlists, r.later_history_removed['billing.payments']], [441, 75, 4, 8]);
-  assert.equal(f.data.activity.at(-1).later_history_removed.sessions.filter(x => x.member_id === 'mem-priya').length, 172, 'Priya\'s later sessions among them');
+  assert.deepEqual([r.later_history_removed.sessions, r.later_history_removed.downloads, r.later_history_removed.playlists, r.later_history_removed['billing.payments']], [436, 79, 4, 8]);
+  assert.equal(f.data.activity.at(-1).later_history_removed.sessions.filter(x => x.member_id === 'mem-priya').length, 124, 'Priya\'s later sessions among them');
   const g = fixture({seed: evalSeed, binding: evalBinding, logging: false, virtual_now: '2026-01-10T12:00:00-08:00'});
   const k = g.call('tidepool.members.remove', {id: 'mem-kai'});
-  assert.equal(Object.values(k.later_history_removed).reduce((s, x) => s + x, 0), 1144, 'removing Kai drops the family\'s later records');
+  assert.equal(Object.values(k.later_history_removed).reduce((s, x) => s + x, 0), 1150, 'removing Kai drops the family\'s later records');
 });
 
-test('every download in the shipped seeds completes one simulated minute after it was requested (the README\'s 111 of 111)', () => {
+test('every download in the shipped seeds completes one simulated minute after it was requested (the README\'s 115 of 115)', () => {
   for (const [name, seed] of [['data/evaluation/seed.json', evalSeed], ['fixtures/minimal.json', minimal], ['examples/task-data/seed.json', solo]])
     for (const d of seed.downloads) assert.equal(Date.parse(d.completes_at) - Date.parse(d.requested_at), 60000, name + ' ' + d.download_id);
-  assert.equal(evalSeed.downloads.length, 111);
+  assert.equal(evalSeed.downloads.length, 115);
 });
 
 test('MusicBrainz\'s special-purpose artists ([unknown], [anonymous], [traditional], Various Artists, ...) are in no credit: every artist of every release and track credit is checked', () => {
@@ -1850,4 +1864,48 @@ test('create, delete and create again at one unchanged instant: every cycle work
     assert.ok(ok, name);
     assert.equal(f.ctx.virtual_now, clock, name + ': at one unchanged instant');
   }
+});
+
+test('no episode label repeats within a show, a season goes with a number, and real shows carry their feed\'s own text', () => {
+  const evaluation = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/evaluation/seed.json'), 'utf8'));
+  const label = e => e.number == null ? '' : e.season != null ? 'S' + e.season + ' E' + e.number : 'Episode ' + e.number;
+  const REAL = ['show-fieldnotes', 'show-harborhours', 'show-lanternledger', 'show-staticsignal'];
+  for (const [name, seed] of [['fixture', minimal], ['evaluation', evaluation]]) {
+    for (const show of seed.shows) {
+      const labels = seed.episodes.filter(e => e.show_id === show.show_id).map(label).filter(Boolean);
+      const repeated = labels.filter((l, i) => labels.indexOf(l) !== i);
+      assert.deepEqual(repeated, [], name + ' ' + show.show_id + ' repeats ' + repeated.join(', '));
+    }
+    assert.ok(seed.episodes.every(e => e.season == null || e.number != null), name + ': a season without a number');
+    // Only NASA's Curious Universe numbers its episodes within seasons.
+    assert.deepEqual([...new Set(seed.episodes.filter(e => e.season != null).map(e => e.show_id))], ['show-harborhours'], name + ': seasons');
+    for (const id of REAL) {
+      const show = seed.shows.find(s => s.show_id === id), eps = seed.episodes.filter(e => e.show_id === id);
+      assert.ok(show.description.length > 40 && !/, published by /.test(show.description), name + ' ' + id + ': the feed\'s own description');
+      assert.ok(eps.every(e => !/^Episode \d+ of |, published [A-Z][a-z]{2} \d+, \d{4}; \d+ minutes\.$/.test(e.notes)), name + ' ' + id + ': no notes line built from facts');
+      assert.ok(eps.every(e => !/<\/?[a-z][^>]*>|&[a-z]+;|https?:\/\/|www\.|[\w.+-]+@[\w-]+\.\w/i.test(e.notes + ' ' + show.description)), name + ' ' + id + ': plain text without links or addresses');
+    }
+    assert.ok(seed.episodes.filter(e => e.show_id === 'show-staticsignal').every(e => e.host), name + ': every Hacker Public Radio episode names its host');
+  }
+  // The credits file names each real show's feed, statement and licence, as dev/text-credits.cjs builds them from data/real.
+  const texts = require('../gui/public/img/credits.json').texts;
+  assert.deepEqual(texts, require('../dev/text-credits.cjs').textCredits());
+  assert.deepEqual(Object.keys(texts), REAL);
+  assert.equal(texts['show-staticsignal'].licence, 'CC BY-SA 4.0');
+  assert.ok(['show-fieldnotes', 'show-harborhours', 'show-lanternledger'].every(id => texts[id].licence === 'Public domain in the United States' && /^NASA/.test(texts[id].statement)));
+});
+
+test('no session, play, save, download or playlist entry uses a release before its release day (the moved halcyon and kestrel parts included)', () => {
+  for (const [name, seed] of [['fixture', minimal], ['evaluation', JSON.parse(fs.readFileSync(path.join(__dirname, '../data/evaluation/seed.json'), 'utf8'))], ['task data', solo]]) {
+    const albums = new Map(seed.albums.map(a => [a.album_id, a])), tracks = new Map(seed.tracks.map(t => [t.track_id, t]));
+    const released = id => (albums.get(id) || albums.get(tracks.get(id)?.album_id))?.released;
+    const uses = [...seed.sessions.filter(s => s.item_type === 'track').map(s => [s.item_id, s.started_at]), ...seed.plays.map(p => [p.track_id, p.last_played_at]),
+      ...seed.library.map(l => [l.item_id, l.saved_at]), ...seed.downloads.filter(d => d.item_type !== 'episode').map(d => [d.item_id, d.requested_at]),
+      ...seed.playlists.flatMap(p => p.tracks.map(t => [t.track_id, t.added_at]))];
+    const early = uses.filter(([id, at]) => released(id) && at.slice(0, 10) < released(id));
+    assert.deepEqual(early, [], name + ': used before release');
+    if (name !== 'task data') assert.ok(uses.some(([id]) => /^(tr|alb)-(halcyon|kestrel)-/.test(id)), name + ': the moved parts are used');
+  }
+  assert.deepEqual(minimal.albums.filter(a => /^alb-(halcyon|kestrel)-/.test(a.album_id)).map(a => [a.album_id, a.title, a.released]),
+    [['alb-halcyon-1', 'Fragments', '2022-01-14'], ['alb-halcyon-2', 'Distance in Static', '2026-09-11'], ['alb-kestrel-1', 'The Art of Loving', '2025-09-26']]);
 });

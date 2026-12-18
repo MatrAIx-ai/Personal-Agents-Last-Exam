@@ -44,8 +44,8 @@ const EXTRA_SHOWS = {};
 // Artist parts: the album numbers each part's albums keep, and which real release group plays each. 'back' is the
 // artist's latest studio album before 2025 (back[1] the one before), 'twin' its earliest 2025-26 group with a clean
 // twin release (the parts whose tracks must be explicit with clean versions need one).
-// 'window' is its earliest 2025-26 album (Loscil's and Turnpike Troubadours' latest pre-2025 albums are too short for the
-// part's tracks, and the story plays them only after their 2025 release).
+// 'window' is its earliest 2025-26 album (Loscil's and Olivia Dean's latest pre-2025 albums are not used: the story plays
+// these parts only after their 2025 release).
 const ALBUM_PARTS = {
   saltline: [['back', 0], ['twin']], marrow: [['back', 1], ['back', 0]], halcyon: [['back', 0], ['window', 0]], juno: [['back', 0], ['twin']],
   kestrel: [['window', 0]], copperleaf: [['back', 0], ['twin']], mbali: [['back', 0]], lowtide: [['window', 0]],
@@ -65,24 +65,58 @@ const TRACK_BYTES_PER_S = 20000; // Tidepool's 160 kbps track files (a derived f
 const EPISODE_BYTES_PER_S = 16000; // for an episode whose feed gives no file size (derived)
 const endOfContent = d => Math.max(1, d - Math.min(300, Math.floor(d * 0.12))); // Tidepool's "played" marker (derived)
 
-const monthName = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const longDate = local => monthName[+local.slice(5, 7) - 1] + ' ' + (+local.slice(8, 10)) + ', ' + local.slice(0, 4);
-
 function load() {
   const podcasts = read('data/real/podcasts.json'), music = read('data/real/music.json');
   return {podcasts, music, feeds: Object.fromEntries(podcasts.shows.map(s => [s.key, s]))};
 }
 
 // ---------- podcasts ----------
+// A real show's description and its episodes' notes are the feed's own text (dev/import-real-catalog.cjs makes it plain
+// text under each feed's licence: no HTML, links or contact details); an episode whose feed item has no text has none.
+// The season is kept only for a feed that numbers its episodes within more than one season (NASA's Curious Universe);
+// a feed whose items all say season 1 (Houston We Have a Podcast) numbers them straight through. Hacker Public Radio's
+// host is its CC BY-SA credit.
 function showRecord(id, feed) {
-  return {show_id: id, title: feed.title, publisher: feed.publisher || feed.title,
-    description: feed.title + ', published by ' + (feed.publisher || feed.title) + '.', explicit: feed.explicit, availability: 'available'};
+  return {show_id: id, title: feed.title, publisher: feed.publisher || feed.title, description: feed.description, explicit: feed.explicit, availability: 'available'};
+}
+const seasonedFeeds = new WeakMap();
+const seasoned = feed => { if (!seasonedFeeds.has(feed)) seasonedFeeds.set(feed, new Set(feed.episodes.map(e => e.season).filter(x => x != null)).size > 1); return seasonedFeeds.get(feed); };
+// Houston We Have a Podcast's items state their own number at the end of their notes ("HWHAP 374.", "Episode 447."). Its
+// itunes:episode disagrees on six items in the window: five repeat the number of the item before (368, 373, 390, 393, 404)
+// and one carries a number its notes give another item (374 on "I Want My NASA TV", whose notes say 376). Where an item
+// states a number that differs from its itunes:episode, the episode takes the stated one (both are the feed's own), so no
+// number repeats within a show; a stated number another item already uses is not taken.
+const STATED = /\b(?:HWHAP|Episode)\s*(\d+)\.?$/;
+const numberFixes = new WeakMap();
+function feedNumber(feed, e) {
+  if (!numberFixes.has(feed)) {
+    const stated = x => +(((x.notes || '').match(STATED) || [])[1] || 0) || null;
+    const final = new Map(feed.episodes.map(x => [x, stated(x) ?? x.number ?? null]));
+    const counts = new Map(); for (const n of final.values()) if (n != null) counts.set(n, (counts.get(n) || 0) + 1);
+    for (const [x, n] of final) if (n != null && n !== x.number && counts.get(n) > 1) final.set(x, x.number ?? null);
+    numberFixes.set(feed, final);
+  }
+  return numberFixes.get(feed).get(e) ?? null;
+}
+// Where an episode's number comes from, for its provenance: the feed item's itunes:episode, or the number its notes state.
+const numberSource = (feed, e) => ({number_source: feedNumber(feed, e) == null ? null : feedNumber(feed, e) !== (e.number ?? null) ? 'notes' : 'itunes:episode'});
+// The real episodes whose number is the one their notes state, each with the feed's itunes:episode it replaces.
+function numberFromNotes(src) {
+  const out = [];
+  for (const [slug, part] of Object.entries(SHOW_PARTS)) {
+    if (!part) continue;
+    for (const x of partEpisodes(src, slug)) if (x.source.number_source === 'notes') {
+      const e = src.feeds[part.feed].episodes.find(y => y.guid_sha1 === x.source.guid_sha1);
+      out.push({episode_id: x.record.episode_id, title: x.record.title, published_at: x.record.published_at, itunes_episode: e.number, number: x.record.number, field: 'number', from: 'the item\'s notes ("' + e.notes.match(STATED)[0] + '")'});
+    }
+  }
+  return out;
 }
 function episodeRecord(id, showId, feed, e, seq) {
   const local = toPacific(e.published_at), duration = e.duration_s;
-  return {episode_id: id, show_id: showId, number: e.number ?? null, title: e.title.slice(0, 200), published_at: local, duration_s: duration,
-    end_of_content_s: endOfContent(duration), chapters: [],
-    notes: (e.number ? 'Episode ' + e.number + ' of ' : '') + feed.title + (e.host ? ', hosted by ' + e.host : '') + ', published ' + longDate(local) + '; ' + Math.round(duration / 60) + ' minutes.',
+  return {episode_id: id, show_id: showId, number: feedNumber(feed, e), ...(seasoned(feed) && e.season != null && e.number != null ? {season: e.season} : {}),
+    ...(e.host ? {host: e.host} : {}), title: e.title.slice(0, 200), published_at: local, duration_s: duration,
+    end_of_content_s: endOfContent(duration), chapters: [], notes: e.notes || '',
     bytes: e.bytes || duration * EPISODE_BYTES_PER_S, explicit: e.explicit ?? feed.explicit, availability: 'available'};
 }
 // The episodes of a real part, with the proposal's numbering. Returns [{record, seq, source}].
@@ -103,10 +137,10 @@ function partEpisodes(src, slug) {
   const out = list.map((e, k) => ({e, seq: seqOf(k)})).filter(x => x.seq >= 1);
   // Episodes before the part's first number (Static & Signal's 2025 ones) get a seq below 1, so the fixture leaves them out.
   const before = earlier.map((e, k) => ({record: episodeRecord(part.earlier(e), 'show-' + slug, feed, e, e.number), seq: k - earlier.length,
-    source: {source_id: 'feed-' + part.feed, guid_sha1: e.guid_sha1, link: e.link, number_published: e.number != null, size_published: !!e.bytes}}));
+    source: {source_id: 'feed-' + part.feed, guid_sha1: e.guid_sha1, link: e.link, number_published: e.number != null, ...numberSource(feed, e), size_published: !!e.bytes}}));
   return [...before, ...out.map(({e, seq}) => {
     const id = 'ep-' + slug + '-' + pad(seq, 3);
-    return {record: episodeRecord(id, 'show-' + slug, feed, e, seq), seq, source: {source_id: 'feed-' + part.feed, guid_sha1: e.guid_sha1, link: e.link, number_published: e.number != null, size_published: !!e.bytes}};
+    return {record: episodeRecord(id, 'show-' + slug, feed, e, seq), seq, source: {source_id: 'feed-' + part.feed, guid_sha1: e.guid_sha1, link: e.link, number_published: e.number != null, ...numberSource(feed, e), size_published: !!e.bytes}};
   })];
 }
 // Field Notes: the catalogue holds the episodes out by the fixture's last day; 115 comes by the example event.
@@ -316,5 +350,5 @@ function music(src, {include = () => true} = {}) {
   return {artists, albums, tracks, provenance};
 }
 
-module.exports = {originWords, ROLE_CAPS, DESCRIPTION_FIXES, load, toPacific, laOffsetAt, SHOW_PARTS, SYNTHETIC_SHOW_REASON, UNSOURCED_NUMBER, episodeLabels, EXTRA_SHOWS, ALBUM_PARTS, EXPLICIT_WITH_CLEAN, EXPLICIT_NO_CLEAN,
+module.exports = {numberFromNotes, originWords, ROLE_CAPS, DESCRIPTION_FIXES, load, toPacific, laOffsetAt, SHOW_PARTS, SYNTHETIC_SHOW_REASON, UNSOURCED_NUMBER, episodeLabels, EXTRA_SHOWS, ALBUM_PARTS, EXPLICIT_WITH_CLEAN, EXPLICIT_NO_CLEAN,
   partEpisodes, fieldNotesSplit, realShows, extraShows, music, endOfContent, TRACK_BYTES_PER_S, EPISODE_BYTES_PER_S};

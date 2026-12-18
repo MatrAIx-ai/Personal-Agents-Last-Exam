@@ -191,7 +191,7 @@ async function main() {
     const p112 = (await priya.agent.call('tidepool.progress.get', {id: 'mem-priya', episode_ids: [halfway.item_id]})).progress[0];
     equal('The episode she stopped on her earbuds is Houston We Have a Podcast episode 444 at 31:10', [halfway.item_id, p112.state, MIN(p112.position_s)], ['ep-fieldnotes-112', 'in_progress', '31:10']);
     const item112 = (await priya.agent.call('tidepool.catalog.get_item', {item_id: 'ep-fieldnotes-112'})).item;
-    equal('catalog.get_item shows episode 444, "The Gunslingers of White Sands" (NASA\'s feed: facts only, no chapters), with its end marker and Priya\'s position', [item112.number, item112.title, item112.chapters.length, item112.end_of_content_s < item112.duration_s, item112.progress.position_s], [444, 'The Gunslingers of White Sands', 0, true, 1870]);
+    equal('catalog.get_item shows episode 444, "The Gunslingers of White Sands" (NASA\'s feed, with the feed\'s own notes and no chapters), with its end marker and Priya\'s position', [item112.number, item112.title, item112.chapters.length, item112.end_of_content_s < item112.duration_s, item112.progress.position_s], [444, 'The Gunslingers of White Sands', 0, true, 1870]);
     equal('An unknown catalog ID returns not_found', (await priya.agent.call('tidepool.catalog.get_item', {item_id: 'tr-missing'})).status, 'not_found');
     const harbor = (await priya.agent.call('tidepool.shows.get_episodes', {show_id: 'show-harborhours', limit: 1})).episodes[0];
     // The proposal's "52 minutes" is played by NASA's Curious Universe episode of Nov. 17, which runs 34:29.

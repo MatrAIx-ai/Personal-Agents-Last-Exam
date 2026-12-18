@@ -72,7 +72,7 @@ function progressOf(data, memberId, episodeId) {
 function episodeView(idx, data, e, member) {
   const p = progressOf(data, member.member_id, e.episode_id);
   return {item_type: 'episode', episode_id: e.episode_id, show_id: e.show_id, show_title: idx.shows.get(e.show_id).title, number: e.number,
-    title: e.title, published_at: e.published_at, duration_s: e.duration_s, explicit: e.explicit, filtered: member.explicit_filter && e.explicit,
+    season: e.season ?? null, title: e.title, published_at: e.published_at, duration_s: e.duration_s, explicit: e.explicit, filtered: member.explicit_filter && e.explicit,
     availability: e.availability, bytes: e.bytes, progress: p ? {state: p.state, position_s: p.position_s} : {state: 'unplayed', position_s: 0}};
 }
 function view(idx, data, type, item, member) {
@@ -93,10 +93,18 @@ function full(idx, data, id, member) {
     return {...base, tracks: albumTracks(idx, item).map(t => trackView(idx, t, member.explicit_filter)),
       saved: data.library.some(l => l.member_id === member.member_id && l.item_type === 'album' && l.item_id === item.album_id)};
   }
-  if (type === 'artist') return {...base, bio: item.bio, albums: data.albums.filter(a => a.artist_id === item.artist_id).map(a => albumView(idx, a))};
+  if (type === 'artist') {
+    // Popular, as on Spotify's artist page: the artist's songs this member has played most, catalog order (albums, then
+    // their tracks) breaking ties; five at most, so a client draws the page from this one read.
+    const albums = data.albums.filter(a => a.artist_id === item.artist_id), plays = new Map();
+    for (const p of data.plays) if (p.member_id === member.member_id) plays.set(p.track_id, p.count);
+    const songs = albums.flatMap(a => albumTracks(idx, a)).map((t, i) => [t, plays.get(t.track_id) ?? 0, i]);
+    const popular = songs.sort((x, y) => y[1] - x[1] || x[2] - y[2]).slice(0, 5).map(([t, n]) => ({...trackView(idx, t, member.explicit_filter), plays: n}));
+    return {...base, bio: item.bio, albums: albums.map(a => albumView(idx, a)), popular_tracks: popular};
+  }
   if (type === 'show') return {...base, description: item.description};
   const p = progressOf(data, member.member_id, item.episode_id);
-  return {...base, end_of_content_s: item.end_of_content_s, chapters: structuredClone(item.chapters), notes: item.notes, played_at: p?.played_at ?? null};
+  return {...base, end_of_content_s: item.end_of_content_s, chapters: structuredClone(item.chapters), notes: item.notes, host: item.host ?? null, played_at: p?.played_at ?? null};
 }
 
 // Each query word must match the start of a word in the item's searchable text.

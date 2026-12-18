@@ -44,8 +44,8 @@ for (const key of real.EXPLICIT_NO_CLEAN) assert.ok(tracks.find(t => t.track_id 
 // ---------------------------------------------------------------- catalog: podcasts
 // Field Notes, Harbor Hours, The Lantern Ledger and Static & Signal are real shows (NASA's "Houston We Have a Podcast",
 // "NASA's Curious Universe" and "Small Steps, Giant Leaps", and Hacker Public Radio), numbered so that the package's
-// episode IDs keep their parts (dev/real-catalog.cjs, SHOW_PARTS); their episodes carry facts only: a notes line built
-// from the feed's facts and no chapters. The other four shows play parts no public-domain or CC BY / CC BY-SA feed can
+// episode IDs keep their parts (dev/real-catalog.cjs, SHOW_PARTS); a real show's description and its episodes' notes are
+// the feed's own text under its licence (plain text, links and contact details left out), with no chapters. The other four shows play parts no public-domain or CC BY / CC BY-SA feed can
 // play, so they stay synthetic, with written titles, notes and chapters (dev/catalog-text.cjs) on their release
 // schedules (dev/release-schedule.cjs).
 const SHOWS = {
@@ -371,14 +371,15 @@ for (const e of eps('loudlibrary').filter(e => e.number <= 30)) {
 }
 
 // Kai, from June on his own tablet: Bedtime Bramble most nights (the newest story, or an old favourite again; some
-// nights he is asleep before the end) and clean music on weekend afternoons.
+// nights he is asleep before the end), between 7:25 and 8:20 pm through August and 6:55 and 7:45 pm once school starts,
+// and clean music on weekend afternoons.
 const KAI = ['tr-tamsin-01', 'tr-tamsin-03', 'tr-kestrel-05', 'tr-gutterglow-04c', 'tr-marrow-02', 'tr-juno-02', 'tr-kestrel-01', 'tr-tamsin-04'];
 for (const d of range('2026-06-07', LAST_DAY)) {
   if (chance(0.32)) {
     const aired = eps('bedtimebramble').filter(e => date(e) <= d), heard = new Set(sessions.filter(s => s.member_id === 'mem-kai' && s.item_type === 'episode').map(s => s.item_id));
     const fresh = aired.filter(e => !heard.has(e.episode_id)), e = fresh.length && chance(0.6) ? fresh.at(-1) : pick(aired);
     const asleep = chance(0.2);
-    listen('kai', 'kai-tablet', 'episode', e.episode_id, wall(d, d < '2026-09-01' ? int(1170, 1215) : int(1140, 1180)), 0, asleep ? int(240, e.end_of_content_s - 60) : full(e),
+    listen('kai', 'kai-tablet', 'episode', e.episode_id, wall(d, d < '2026-09-01' ? int(1165, 1220) : int(1135, 1185)), 0, asleep ? int(240, e.end_of_content_s - 60) : full(e),
       'user', {endReason: asleep ? 'stopped' : undefined, pause: false});
   }
   if (weekend(d) && chance(0.3)) streak('kai', 'kai-tablet', shuffle(KAI), wall(d, int(840, 1050)), int(1, 4), 'user', {skip: 0.2});

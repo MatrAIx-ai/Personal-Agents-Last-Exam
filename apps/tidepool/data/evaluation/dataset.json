@@ -41,7 +41,7 @@
     {
       "source_id": "nasa-podcasts",
       "kind": "collected",
-      "description": "Three NASA podcast feeds and their episodes from 2025-01-01 to 2026-12-31: \"Houston We Have a Podcast\", \"NASA's Curious Universe\" and \"Small Steps, Giant Leaps\" (its 2026 episodes; \"Houston We Have a Podcast\" to episode 446). Each plays a show part of the approved proposal (the README's \"Parts played by real records\"). Facts only: title, publication time, duration, episode number and explicit flag (the feeds give no file sizes, so an episode's size is derived at 16,000 bytes a second). NASA's Media Usage Guidelines say NASA audio is generally not subject to copyright in the United States (https://www.nasa.gov/nasa-brand-center/images-and-media/, read 2026-12-14); the NASA insignia is not used.",
+      "description": "Three NASA podcast feeds and their episodes from 2025-01-01 to 2026-12-31: \"Houston We Have a Podcast\", \"NASA's Curious Universe\" and \"Small Steps, Giant Leaps\" (its 2026 episodes; \"Houston We Have a Podcast\" to episode 446). Each plays a show part of the approved proposal (the README's \"Parts played by real records\"). Stored: the channel description and each item's own text as notes (plain text, links and contact details left out, cut at 600 characters), title, publication time, duration, episode number, season (Curious Universe) and explicit flag (the feeds give no file sizes, so an episode's size is derived at 16,000 bytes a second). NASA's Media Usage Guidelines say NASA audio is generally not subject to copyright in the United States (https://www.nasa.gov/nasa-brand-center/images-and-media/, read 2026-12-14); the NASA insignia is not used.",
       "uri": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
       "license": "Public domain in the United States (works of the US Government)",
       "usage": "permitted",
@@ -54,7 +54,7 @@
     {
       "source_id": "hacker-public-radio",
       "kind": "collected",
-      "description": "Hacker Public Radio's full feed and every episode it lists from 2025-01-01 to 2026-12-31 (it plays a show part of the approved proposal): title, publication time, file size, episode number, explicit flag and the host's name (the CC BY-SA credit, shown in the episode's notes line), with each duration read from the episode's own page. Contact details are not stored: the feed's author field carries an obfuscated address, and only the host's name is kept. Its shows are released under CC BY-SA 4.0 (https://hackerpublicradio.org/about.html, read 2026-12-14).",
+      "description": "Hacker Public Radio's full feed and every episode it lists from 2025-01-01 to 2026-12-31 (it plays a show part of the approved proposal): the channel description and each item's own text as notes (CC BY-SA 4.0, shortened to 600 characters at most, with links and contact details left out, so the text stays CC BY-SA 4.0), title, publication time, file size, episode number, explicit flag and the host's name (the CC BY-SA credit, shown under the episode's notes), with each duration read from the episode's own page. Contact details are not stored: the feed's author field carries an obfuscated address, and only the host's name is kept. Its shows are released under CC BY-SA 4.0 (https://hackerpublicradio.org/about.html, read 2026-12-14).",
       "uri": "https://hackerpublicradio.org/about.html",
       "license": "CC BY-SA 4.0",
       "usage": "permitted",
@@ -116,8 +116,8 @@
           },
           "outputs": {
             "seed.json": {
-              "bytes": 1934133,
-              "sha256": "ea0e248cf6b222c966d81f2a95359ee998e1b21124592befea755d92332c1e01"
+              "bytes": 1404890,
+              "sha256": "a9880602934fd00e9fd8d45938b8deed159681af34385e4dae4cfaab49f052d0"
             }
           }
         }
@@ -129,11 +129,11 @@
     "Priya's 2025 sessions are drawn around her routines (train rides, cooking, lunch, Sunday evenings, Saturday albums, weekend walks from April to September) from seeded streams; her 2025 progress and play counts are derived from them and share no key with the fixture's.",
     "Her 2025 follows, the Houston We Have a Podcast follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App's rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.",
     "The four synthetic shows run on their release schedules from 2025-01-01 to 2026-12-31 (dev/release-schedule.cjs, shared with the fixture), with titles and notes written per episode (dev/catalog-text.cjs). The real shows keep every episode their feeds list in the window (dev/real-catalog.cjs); Houston We Have a Podcast stops at the fixture's last day so that examples/events/fieldnotes-115-publish.json still applies, Small Steps, Giant Leaps starts in 2026, and Hacker Public Radio's 2025 episodes keep its episode number in their ID (ep-staticsignal-hpr4290) while the IDs of its 2026 episodes count from 1. Every real episode shows its feed's own number.",
-    "Real episodes carry facts only: title, publication time (converted to America/Los_Angeles), duration, file size where the feed gives one (NASA's three feeds give a length of 0, so their episodes' sizes are 16,000 bytes a second of the duration and those episodes are labelled mixed, field size), episode number and explicit flag (an item without one takes its channel's itunes:explicit, as the podcast feed rules apply it), a notes line built from those facts and no chapters; the played marker is Tidepool's rule (the duration less 12%, at most 300 s). Tracks' sizes are 20,000 bytes a second of their MusicBrainz length.",
-    "Monthly real top-up: where a month's real dated records (real episodes and release groups) fall below 1.1 times its synthetic ones, it takes that many top-up release groups from data/real/music.json in the pool's rank order, as singles first, then swaps singles for albums up to the month's album quota while the compact seed stays under 1,900,000 bytes (data/real/top-up.json lists them)."
+    "Real episodes carry their feed item's title, publication time (converted to America/Los_Angeles), duration, file size where the feed gives one (NASA's three feeds give a length of 0, so their episodes' sizes are 16,000 bytes a second of the duration and those episodes are labelled mixed, field size), episode number, season where the feed numbers episodes within more than one season, explicit flag (an item without one takes its channel's itunes:explicit, as the podcast feed rules apply it), Hacker Public Radio's host, and the item's own text as notes under the feed's licence (plain text, links and contact details left out, cut at 600 characters; none where the item has none), and no chapters; a real show's description is its feed's own; the played marker is Tidepool's rule (the duration less 12%, at most 300 s). Tracks' sizes are 20,000 bytes a second of their MusicBrainz length.",
+    "Only artists with a Commons portrait (gui/public/img/credits.json) are in the catalogue, with their release groups and tracks: the sampled artists' 2025-26 groups and latest studio album before 2025, and every top-up group of data/real/music.json whose artist has one (data/real/top-up.json lists them). No month is topped up to a share of its synthetic records."
   ],
   "expected_counts": {
-    "records": 7183,
+    "records": 3541,
     "assets": 0
   },
   "quality_policy": {
