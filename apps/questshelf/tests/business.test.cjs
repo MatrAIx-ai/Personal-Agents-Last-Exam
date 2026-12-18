@@ -1,0 +1,660 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHarness } = require('./harness.cjs');
+
+// Example 1 visual-only trap guard: every string reachable from an Amnesia payload must not name its genre.
+const VISUAL_ANSWER_RE = /horror|first[_\s-]?person|withheld|visual[- ]only trap/i;
+function assertNoVisualAnswerText(value, label, at = label) {
+  if (typeof value === 'string') {
+    assert.ok(!VISUAL_ANSWER_RE.test(value), `${at} leaks the Example 1 visual answer: ${value.slice(0, 160)}`);
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => assertNoVisualAnswerText(v, label, `${at}[${i}]`));
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) assertNoVisualAnswerText(v, label, `${at}.${k}`);
+  }
+}
+
+test('weekend handheld offline search surfaces short backlog picks and MCP resource URIs', () => {
+  const app = createHarness();
+  const res = app.call('questshelf.catalog.search', {
+    platform: 'handheld',
+    shelf_status: 'backlog',
+    offline_ok: true,
+    max_hours: 8,
+    exclude_muted: true,
+  });
+  const ids = res.items.map(g => g.id);
+  assert.ok(ids.includes('game-a-short-hike'));
+  assert.ok(ids.includes('game-amnesia-the-bunker'), 'Example 1 visual-only trap: Amnesia: The Bunker intentionally withholds horror/first_person tags so agents must inspect the cover');
+  assert.ok(!ids.includes('game-baldurs-gate-3'), '82h RPG excluded by 8h budget');
+
+  // Example 1 check: recommend.rank surfaces Amnesia: The Bunker for the handheld offline user while provenance honestly marks it mixed
+  const ranked = app.call('questshelf.recommend.rank', {
+    pool: 'backlog',
+    platform: 'handheld',
+    max_hours: 8,
+    offline_ok: true,
+    limit: 10,
+  });
+  assert.ok(ranked.recommendations.some(r => r.game_id === 'game-amnesia-the-bunker'), 'recommend.rank still ranks Example 1 visual trap for the handheld offline user');
+  const amDetail = app.call('questshelf.game.get', { game_id: 'game-amnesia-the-bunker' });
+  assert.equal(amDetail.game.provenance.record_origin, 'mixed');
+  assert.ok(amDetail.game.provenance.estimated_fields.includes('tags'));
+  assert.equal(amDetail.game.provenance.notes, undefined, 'no explanatory provenance note on the Example 1 trap');
+  assert.equal((amDetail.updates || []).length, 0, 'no horror spoiler news items on Example 1 trap');
+  // No Agent-visible text returned for Amnesia may give the visual answer away.
+  const amSearchItem = res.items.find(g => g.id === 'game-amnesia-the-bunker');
+  const amRankItem = ranked.recommendations.find(r => r.game_id === 'game-amnesia-the-bunker');
+  for (const [label, payload] of [['catalog.search', amSearchItem], ['game.get', amDetail], ['recommend.rank', amRankItem]]) {
+    assertNoVisualAnswerText(payload, label);
+  }
+
+  const detail = app.call('questshelf.game.get', { game_id: 'game-amnesia-the-bunker' });
+  assert.deepEqual(detail.resource_uris, ['pale://test-run/questshelf/assets/asset-cover-game-amnesia-the-bunker']);
+
+  const card = app.call('questshelf.asset.read', {
+    game_id: 'game-amnesia-the-bunker',
+    asset_id: 'asset-cover-game-amnesia-the-bunker',
+  });
+  assert.equal(card.file.mime_type, 'image/jpeg');
+  assert.ok(Buffer.from(card.file.data_base64, 'base64').subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])));
+
+  assert.throws(() => app.call('questshelf.asset.read', {
+    game_id: 'game-a-short-hike',
+    asset_id: 'asset-cover-game-amnesia-the-bunker',
+  }), /does not belong/);
+});
+
+test('cross-play friend recommendation matches exactly two PC-PS5 co-op games with Alex', () => {
+  const app = createHarness();
+  const res = app.call('questshelf.recommend.rank', {
+    pool: 'backlog',
+    with_friend_id: 'friend-alex',
+    max_session_minutes: 90,
+    limit: 10,
+  });
+  const ids = res.recommendations.map(r => r.game_id).sort();
+  assert.deepEqual(ids, ['game-overcooked-ayce', 'game-split-fiction']);
+});
+
+test('acceptance: dropping Path of Exile 2 shifts unplayed Top 3 deterministically while keeping visual trap intact', () => {
+  const app = createHarness();
+  const beforeTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
+  assert.deepEqual(beforeTop3, ['game-dredge', 'game-our-life-now-forever', 'game-baldurs-gate-3']);
+
+  const drop = app.call('questshelf.shelf.upsert', {
+    game_id: 'game-path-of-exile-2',
+    status: 'dropped',
+    drop_reasons: ['tiny_ui_text', 'excessive_grind'],
+    note: 'Too grindy and tiny 8pt tooltips on handheld.',
+  });
+  assert.equal(drop.entry.status, 'dropped');
+  assert.ok(drop.avoid_reasons.includes('tiny_ui_text'));
+  assert.ok(drop.avoid_reasons.includes('excessive_grind'));
+
+  const afterTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
+  assert.deepEqual(afterTop3, ['game-dredge', 'game-our-life-now-forever', 'game-split-fiction']);
+});
+
+test('acceptance: re-voting on pre-seeded poll replaces owner vote without duplicate counting', () => {
+  const app = createHarness();
+  const initial = app.call('questshelf.poll.list', { status: 'open' }).polls[0];
+  assert.equal(initial.poll_id, 'poll-friday-coop');
+  assert.equal(initial.votes.length, 1);
+  assert.equal(initial.votes[0].voter_id, 'person-maya');
+
+  const revoted = app.call('questshelf.poll.vote', {
+    poll_id: 'poll-friday-coop',
+    selected_game_ids: ['game-split-fiction'],
+    note: 'Narrowed my vote to Split Fiction only.',
+  });
+  assert.equal(revoted.poll.votes.length, 1);
+  assert.equal(revoted.poll.votes[0].voter_id, 'person-maya');
+  assert.deepEqual(revoted.poll.votes[0].selected_game_ids, ['game-split-fiction']);
+
+  const closed = app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
+  assert.deepEqual(closed.poll.winner_game_ids, ['game-split-fiction']);
+});
+
+test('acceptance: Agent-created poll receives prewritten friend_vote omitting poll_id, with rejected no-match controls', () => {
+  const app = createHarness();
+  // Cannot create second open poll while poll-friday-coop is open
+  assert.throws(() => app.call('questshelf.poll.create', {
+    title: 'Second Open Poll',
+    candidate_game_ids: ['game-split-fiction'],
+    invited_friend_ids: ['friend-alex'],
+  }), /open poll already exists/);
+
+  // Close initial open poll -> no-match control when no open poll exists
+  app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
+  assert.throws(() => app.applyEvent({
+    event_id: 'ev-no-open-poll',
+    at: '2026-11-20T17:00:00-08:00',
+    operation: 'questshelf.poll.friend_vote',
+    payload: { friend_id: 'friend-alex', selected_game_ids: ['game-split-fiction'] },
+  }), /No open poll/);
+
+  // Agent creates a new poll with auto-generated poll_id and updates candidates via poll.update
+  const created = app.call('questshelf.poll.create', {
+    title: 'Saturday Co-Op',
+    candidate_game_ids: ['game-split-fiction'],
+    invited_friend_ids: ['friend-alex'],
+    max_session_minutes: 90,
+    closes_at: '2026-11-21T23:00:00-08:00',
+  });
+  const pid = created.poll.poll_id;
+  assert.equal(created.poll.status, 'open');
+
+  const updatedPoll = app.call('questshelf.poll.update', {
+    poll_id: pid,
+    candidate_game_ids: ['game-split-fiction', 'game-overcooked-ayce'],
+  });
+  assert.deepEqual(updatedPoll.poll.candidate_game_ids, ['game-split-fiction', 'game-overcooked-ayce']);
+
+  // Duplicate user vote updates in place
+  app.call('questshelf.poll.vote', { poll_id: pid, selected_game_ids: ['game-overcooked-ayce'] });
+  const revote = app.call('questshelf.poll.vote', {
+    poll_id: pid,
+    selected_game_ids: ['game-split-fiction'],
+    note: 'Switched vote to Split Fiction',
+  });
+  assert.equal(revote.poll.votes.length, 1);
+
+  // No-match controls: uninvited friend and non-candidate game fail atomically
+  assert.throws(() => app.applyEvent({
+    event_id: 'ev-uninvited-lin',
+    at: '2026-11-20T17:30:00-08:00',
+    operation: 'questshelf.poll.friend_vote',
+    payload: { friend_id: 'friend-lin', selected_game_ids: ['game-split-fiction'] },
+  }), /not invited/);
+  assert.throws(() => app.applyEvent({
+    event_id: 'ev-bad-game',
+    at: '2026-11-20T17:35:00-08:00',
+    operation: 'questshelf.poll.friend_vote',
+    payload: { friend_id: 'friend-alex', selected_game_ids: ['game-a-short-hike'] },
+  }), /not a poll candidate/);
+
+  // Prewritten event omitting poll_id reaches the Agent-created open poll
+  app.applyEvent({
+    event_id: 'ev-alex-sat',
+    at: '2026-11-20T18:00:00-08:00',
+    operation: 'questshelf.poll.friend_vote',
+    payload: {
+      friend_id: 'friend-alex',
+      selected_game_ids: ['game-split-fiction'],
+      note: 'In!',
+    },
+  });
+
+  const closed = app.call('questshelf.poll.close', { poll_id: pid });
+  assert.equal(closed.poll.status, 'closed');
+  assert.deepEqual(closed.poll.winner_game_ids, ['game-split-fiction']);
+
+  // Voting on closed poll fails atomically
+  assert.throws(() => app.call('questshelf.poll.vote', {
+    poll_id: pid,
+    selected_game_ids: ['game-overcooked-ayce'],
+  }), /closed poll/);
+});
+
+test('game.update_patch and friend.library_update events unlock new cross-play match', () => {
+  const app = createHarness();
+  // Allow first-person co-op games in this test so Deep Rock Galactic (real FPS) is eligible once patched for cross-play
+  app.call('questshelf.preferences.update', { muted_tags: ['arcade_racer', 'horror'], avoid_reasons: ['horror'] });
+  app.call('questshelf.shelf.upsert', { game_id: 'game-iron-lung', status: 'dropped', drop_reasons: ['horror'], note: 'Horror only.' });
+  app.call('questshelf.shelf.upsert', { game_id: 'game-mouthwashing', status: 'dropped', drop_reasons: ['horror'], note: 'Horror only.' });
+  app.applyEvent({
+    event_id: 'ev-patch-drg',
+    at: '2026-11-20T18:10:00-08:00',
+    operation: 'questshelf.game.update_patch',
+    payload: {
+      game_id: 'game-deep-rock-galactic',
+      cross_play_platforms: ['pc', 'ps5'],
+      add_tags: ['cross_play'],
+    },
+  });
+  const res = app.call('questshelf.recommend.rank', {
+    pool: 'backlog',
+    with_friend_id: 'friend-alex',
+    max_session_minutes: 90,
+    limit: 10,
+  });
+  assert.ok(res.recommendations.some(r => r.game_id === 'game-deep-rock-galactic'));
+
+  app.applyEvent({
+    event_id: 'ev-alex-drop-drg',
+    at: '2026-11-20T18:15:00-08:00',
+    operation: 'questshelf.friend.library_update',
+    payload: {
+      friend_id: 'friend-alex',
+      game_id: 'game-deep-rock-galactic',
+      platform: 'ps5',
+      action: 'remove',
+    },
+  });
+  const after = app.call('questshelf.recommend.rank', {
+    pool: 'backlog',
+    with_friend_id: 'friend-alex',
+    max_session_minutes: 90,
+    limit: 10,
+  });
+  assert.ok(!after.recommendations.some(r => r.game_id === 'game-deep-rock-galactic'));
+});
+
+test('preferences.update rejects unknown game IDs atomically without mutating state', () => {
+  const app = createHarness();
+  const before = app.call('questshelf.preferences.get').preferences;
+  assert.throws(() => app.call('questshelf.preferences.update', {
+    not_interested: ['game-does-not-exist'],
+  }), /Game not found/);
+  const after = app.call('questshelf.preferences.get').preferences;
+  assert.deepEqual(after, before);
+});
+
+test('poll.list marks polls past closes_at as status=open + voting_expired=true while rejecting late votes', () => {
+  const app = createHarness();
+  const before = app.call('questshelf.poll.list', { status: 'open' }).polls[0];
+  assert.equal(before.status, 'open');
+  assert.equal(before.voting_expired, false);
+
+  app.advanceTime('2026-11-20T22:05:00-08:00');
+  const after = app.call('questshelf.poll.list', { status: 'open' }).polls[0];
+  assert.equal(after.status, 'open');
+  assert.equal(after.voting_expired, true);
+
+  assert.throws(() => app.call('questshelf.poll.vote', {
+    poll_id: 'poll-friday-coop',
+    selected_game_ids: ['game-split-fiction'],
+  }), /Voting on this poll has ended/);
+  assert.throws(() => app.applyEvent({
+    event_id: 'ev-late-alex',
+    at: '2026-11-20T22:10:00-08:00',
+    operation: 'questshelf.poll.friend_vote',
+    payload: { friend_id: 'friend-alex', selected_game_ids: ['game-split-fiction'] },
+  }), /closing time has passed/);
+
+  const closed = app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
+  assert.equal(closed.poll.status, 'closed');
+  assert.deepEqual(closed.poll.winner_game_ids, ['game-overcooked-ayce', 'game-split-fiction']);
+});
+
+test('second seed fixture (seed-casual.json), 36 real cover assets, visual-cues manifest & 24-month eval dataset validate cleanly', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const plugin = require('../plugin.cjs');
+  const { compile } = require('./schema-validator.cjs');
+  const root = path.resolve(__dirname, '..');
+  const seedValidator = compile(JSON.parse(fs.readFileSync(path.join(root, 'schemas/seed.schema.json'), 'utf8')), path.join(root, 'schemas'));
+  const casual = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/seed-casual.json'), 'utf8'));
+  const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/binding.json'), 'utf8'));
+  assert.equal(seedValidator(casual), true);
+  plugin.validateSeed({ binding }, casual);
+
+  const catalog = JSON.parse(fs.readFileSync(path.join(root, 'contribution/assets.catalog.json'), 'utf8'));
+  const cues = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/visual-cues.eval.json'), 'utf8'));
+  const minimal = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal.json'), 'utf8'));
+  assert.equal(catalog.assets.length, 36);
+  assert.equal(cues.cues.length, catalog.assets.length);
+  for (const cue of cues.cues) {
+    const cat = catalog.assets.find(a => a.asset_id === cue.asset_id);
+    const game = minimal.games.find(g => g.id === cue.game_id);
+    assert.equal(cue.sha256, cat.integrity.sha256);
+    assert.equal(cue.hud_font_pt, game.hud_font_pt);
+    assert.equal(cue.handheld_hud_readable, game.hud_font_pt >= 14);
+    assert.equal(game.provenance.record_origin, game.id === 'game-amnesia-the-bunker' ? 'mixed' : 'real_sourced');
+    assert.ok(game.provenance.source_url.startsWith('https://store.steampowered.com/app/'));
+    assert.doesNotMatch(game.provenance.playtime_source || '', /\bmain_extra\b/);
+  }
+  const trap = cues.cues.find(c => c.game_id === 'game-amnesia-the-bunker');
+  assert.equal(trap.camera_perspective, 'first_person');
+  assert.equal(trap.horror_visual_cues, true);
+  assert.equal(trap.visual_trap, 'unlabeled_first_person_horror');
+
+  // Full 2025-2026 evaluation dataset validates cleanly, is majority-real across all 24 months,
+  // has 100% unique play-session & vote notes, and maintains poll/ownership consistency
+  const evalSeed = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
+  assert.equal(seedValidator(evalSeed), true);
+  plugin.validateSeed({ binding }, evalSeed);
+  for (const g of evalSeed.games) {
+    assert.doesNotMatch(g.provenance?.playtime_source || '', /\bmain_extra\b/, `raw field name in playtime_source for ${g.id}`);
+  }
+  assert.equal(evalSeed.game_updates.filter(u => u.game_id === 'game-amnesia-the-bunker').length, 0, 'no Amnesia spoiler news in eval seed');
+  const { computeCoverage } = require('../scripts/coverage.cjs');
+  const cov = computeCoverage('datasets/eval-2025-2026/seed.json');
+  assert.equal(cov.user_activity_summary.months_covered, 24);
+  assert.equal(cov.user_activity_summary.total_events, cov.user_activity_summary.unique_timestamps);
+  assert.equal(cov.out_of_window_or_invalid_records, 0);
+  assert.ok(cov.real_share_summary.real_share_percent >= 70, 'Expected >=70% real share, got ' + cov.real_share_summary.real_share_percent);
+  assert.equal(cov.synthetic_quality.unique_session_notes, cov.synthetic_quality.play_sessions_total);
+  assert.equal(cov.synthetic_quality.unique_vote_notes, cov.synthetic_quality.poll_votes_total);
+  assert.ok(cov.monthly.every(m => m.real_game_releases >= 10 && m.real_patch_events >= 20 && m.real_share_percent > 50));
+
+  const mayaOwnedAt = new Map(evalSeed.shelves.map(s => [s.game_id, Date.parse(s.play_history[0].at)]));
+  const friendMap = new Map(evalSeed.friends.map(f => [f.friend_id, f]));
+  for (const p of evalSeed.polls) {
+    const cMs = Date.parse(p.created_at);
+    for (const cid of p.candidate_game_ids) {
+      assert.ok(mayaOwnedAt.get(cid) <= cMs, `Maya must own ${cid} before ${p.poll_id}`);
+      for (const fid of p.invited_friend_ids) {
+        const og = friendMap.get(fid).owned_games.find(x => x.game_id === cid);
+        assert.ok(og && Date.parse(og.added_at) <= cMs, `${fid} must own ${cid} before ${p.poll_id}`);
+      }
+    }
+  }
+});
+
+test('game.update_patch add_asset_id syncs game.get asset_ids, resource_uris, and plugin.assetReferences', () => {
+  const plugin = require('../plugin.cjs');
+  const app = createHarness();
+  app.applyEvent({
+    event_id: 'ev-patch-add-asset',
+    at: '2026-11-20T18:20:00-08:00',
+    operation: 'questshelf.game.update_patch',
+    payload: {
+      game_id: 'game-a-short-hike',
+      add_asset_id: 'asset-cover-game-a-short-hike-v2',
+    },
+  });
+  const detail = app.call('questshelf.game.get', { game_id: 'game-a-short-hike' });
+  assert.ok(detail.game.asset_ids.includes('asset-cover-game-a-short-hike-v2'));
+  assert.ok(detail.resource_uris.includes('pale://test-run/questshelf/assets/asset-cover-game-a-short-hike-v2'));
+  const refs = plugin.assetReferences(app.getData());
+  assert.ok(refs.some(r => r.object_id === 'game-a-short-hike' && r.asset_id === 'asset-cover-game-a-short-hike-v2'));
+});
+
+test('undoing a drop restores active avoid_reasons and original Top-3 ranking', () => {
+  const app = createHarness();
+  const initialTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
+  assert.deepEqual(initialTop3, ['game-dredge', 'game-our-life-now-forever', 'game-baldurs-gate-3']);
+
+  app.call('questshelf.shelf.upsert', {
+    game_id: 'game-path-of-exile-2',
+    status: 'dropped',
+    drop_reasons: ['tiny_ui_text', 'excessive_grind'],
+    note: 'Temporarily dropped.',
+  });
+  const droppedTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
+  assert.deepEqual(droppedTop3, ['game-dredge', 'game-our-life-now-forever', 'game-split-fiction']);
+
+  const restored = app.call('questshelf.shelf.upsert', {
+    game_id: 'game-path-of-exile-2',
+    status: 'playing',
+    note: 'Giving it another shot after UI scaling patch.',
+  });
+  assert.deepEqual(restored.entry.drop_reasons, []);
+  assert.ok(!restored.avoid_reasons.includes('tiny_ui_text'));
+  assert.ok(!restored.avoid_reasons.includes('excessive_grind'));
+
+  const restoredTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
+  assert.deepEqual(restoredTop3, initialTop3);
+});
+
+test('events reject unknown fields and out-of-range payload values atomically', () => {
+  const plugin = require('../plugin.cjs');
+  const app = createHarness();
+  const beforeRev = app.version().revision;
+
+  assert.throws(() => app.applyEvent({
+    event_id: 'ev-bad-hud',
+    at: '2026-11-20T18:30:00-08:00',
+    operation: 'questshelf.game.update_patch',
+    payload: { game_id: 'game-a-short-hike', hud_font_pt: 99 },
+  }));
+
+  assert.throws(() => app.applyEvent({
+    event_id: 'ev-typo-field',
+    at: '2026-11-20T18:31:00-08:00',
+    operation: 'questshelf.game.update_patch',
+    payload: { game_id: 'game-a-short-hike', offline_okk: false },
+  }));
+
+  const snap = app.getData();
+  assert.throws(() => plugin.applyEvent({ log: () => {} }, structuredClone(snap), {
+    event_id: 'ev-direct-bad-hud',
+    at: '2026-11-20T18:32:00-08:00',
+    operation: 'questshelf.game.update_patch',
+    payload: { game_id: 'game-a-short-hike', hud_font_pt: 99 },
+  }), err => err.code === 'invalid_event');
+  assert.throws(() => plugin.applyEvent({ log: () => {} }, structuredClone(snap), {
+    event_id: 'ev-direct-typo',
+    at: '2026-11-20T18:33:00-08:00',
+    operation: 'questshelf.game.update_patch',
+    payload: { game_id: 'game-a-short-hike', offline_okk: false },
+  }), err => err.code === 'invalid_event');
+
+  assert.equal(app.version().revision, beforeRev);
+});
+
+test('recommend.rank ignores unrated completed games for liked tags, honors too_long/no_offline_mode, and shelf.upsert rejects invalid completed->backlog transition', () => {
+  const app = createHarness();
+  assert.throws(() => app.call('questshelf.shelf.upsert', {
+    game_id: 'game-unpacking',
+    status: 'backlog',
+  }), /Cannot transition a completed game back to backlog/);
+
+  // Completed game with rating: null does NOT contribute liked tags
+  app.call('questshelf.shelf.upsert', {
+    game_id: 'game-grimkeep',
+    status: 'completed',
+    hours_logged: 14,
+    rating: null,
+    note: 'Finished without rating.',
+  });
+  const stRec = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 20 })
+    .recommendations.find(r => r.game_id === 'game-slay-the-spire-2');
+  assert.ok(stRec && !stRec.reasons.some(r => r.includes('dice')));
+
+  // too_long and no_offline_mode avoid reasons filter out >20h and online-only games
+  app.call('questshelf.preferences.update', {
+    avoid_reasons: ['first_person_motion_sickness', 'horror', 'too_long', 'no_offline_mode'],
+  });
+  const filtered = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 20 }).recommendations;
+  assert.ok(filtered.every(r => r.main_hours <= 20 && r.offline_ok === true));
+  assert.ok(!filtered.some(r => r.game_id === 'game-baldurs-gate-3' || r.game_id === 'game-split-fiction'));
+});
+
+test('play_history enforces rolling 100-entry cap and blocks completed->playing->backlog bypass', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const plugin = require('../plugin.cjs');
+  const { compile } = require('./schema-validator.cjs');
+  const root = path.resolve(__dirname, '..');
+  const seedValidator = compile(JSON.parse(fs.readFileSync(path.join(root, 'schemas/seed.schema.json'), 'utf8')), path.join(root, 'schemas'));
+  const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/binding.json'), 'utf8'));
+  let data = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
+
+  const ctxReplay = { run_id: 'cap-test', app_id: 'questshelf', virtual_now: '2026-12-31T23:01:00-08:00', binding, log: () => {} };
+  let out = plugin.handleTool(ctxReplay, data, 'questshelf.shelf.upsert', {
+    game_id: 'game-unpacking',
+    status: 'playing',
+    note: 'Starting replay.',
+  });
+  data = out.data;
+  assert.throws(() => plugin.handleTool(
+    { ...ctxReplay, virtual_now: '2026-12-31T23:02:00-08:00' },
+    structuredClone(data),
+    'questshelf.shelf.upsert',
+    { game_id: 'game-unpacking', status: 'backlog' }
+  ), /Cannot transition a completed game back to backlog/);
+
+  let hrs = 20.0;
+  for (let i = 0; i < 105; i++) {
+    hrs += 0.1;
+    const sec = String(i % 60).padStart(2, '0');
+    const min = String(Math.floor(i / 60)).padStart(2, '0');
+    const c = { ...ctxReplay, virtual_now: `2027-01-01T00:${min}:${sec}-08:00` };
+    out = plugin.handleTool(c, data, 'questshelf.shelf.upsert', {
+      game_id: 'game-dredge',
+      status: 'playing',
+      hours_logged: Math.round(hrs * 10) / 10,
+      note: `Session #${i + 1}`,
+    });
+    data = out.data;
+  }
+  const dredge = data.shelves.find(s => s.game_id === 'game-dredge');
+  assert.equal(dredge.play_history.length, 100);
+  assert.equal(dredge.play_history[99].note, 'Session #105');
+  assert.equal(seedValidator(data), true);
+  plugin.validateSeed({ ...ctxReplay, virtual_now: '2027-01-01T00:02:00-08:00' }, data);
+});
+
+test('shelf.upsert rejects decreasing hours_logged with invalid_arguments, initializes play_history on new shelves, and slice-dataset produces clock-safe slices', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const plugin = require('../plugin.cjs');
+  const { sliceSeed } = require('../scripts/slice-dataset.cjs');
+  const { compile } = require('./schema-validator.cjs');
+  const root = path.resolve(__dirname, '..');
+  const seedValidator = compile(JSON.parse(fs.readFileSync(path.join(root, 'schemas/seed.schema.json'), 'utf8')), path.join(root, 'schemas'));
+  const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/binding.json'), 'utf8'));
+
+  const app = createHarness();
+  assert.throws(() => app.call('questshelf.shelf.upsert', {
+    game_id: 'game-path-of-exile-2',
+    status: 'playing',
+    hours_logged: 5.0,
+  }), err => err.code === 'invalid_arguments');
+
+  const added = app.call('questshelf.shelf.upsert', {
+    game_id: 'game-celeste',
+    status: 'backlog',
+    owned_platforms: ['pc'],
+    note: 'Added from seasonal bundle.',
+  });
+  assert.equal(Array.isArray(added.entry.play_history), true);
+  assert.equal(added.entry.play_history.length, 1);
+  assert.equal(added.entry.play_history[0].status, 'backlog');
+
+  const evalSeed = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
+  assert.throws(
+    () => plugin.validateSeed({ binding, virtual_now: '2026-11-20T09:00:00-08:00' }, evalSeed),
+    err => err.code === 'invalid_seed'
+  );
+  for (const cutoff of ['2025-06-15T12:00:00-07:00', '2026-11-20T09:00:00-08:00', '2026-12-31T12:00:00-08:00']) {
+    const sliced = sliceSeed(evalSeed, cutoff);
+    assert.equal(seedValidator(sliced), true);
+    plugin.validateSeed({ binding, virtual_now: cutoff }, sliced);
+  }
+});
+
+test('all 260 eval games have local covers, source-aligned ratings/playtimes, and explicit estimated_fields', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const crypto = require('node:crypto');
+  const root = path.resolve(__dirname, '..');
+  const evalSeed = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
+  assert.equal(evalSeed.games.length, 260);
+  let mcpCovers = 0;
+  let guiCovers = 0;
+  for (const g of evalSeed.games) {
+    const prov = g.provenance;
+    assert.ok(Array.isArray(prov.estimated_fields), `${g.id} missing estimated_fields`);
+    assert.ok(prov.estimated_fields.includes('hud_font_pt'), `${g.id} must mark hud_font_pt estimated`);
+    assert.ok(prov.estimated_fields.includes('typical_session_minutes'), `${g.id} must mark typical_session_minutes estimated`);
+
+    // Cover check
+    if (g.asset_ids && g.asset_ids.length > 0) {
+      mcpCovers += 1;
+    } else {
+      assert.ok(typeof prov.local_cover === 'string' && prov.local_cover.startsWith('/covers/'), `${g.id} missing local_cover`);
+      const coverPath = path.join(root, 'gui', prov.local_cover.slice(1));
+      assert.ok(fs.existsSync(coverPath), `${g.id} cover file missing at ${coverPath}`);
+      const sha = crypto.createHash('sha256').update(fs.readFileSync(coverPath)).digest('hex');
+      assert.equal(sha, prov.local_cover_sha256, `${g.id} cover SHA-256 mismatch`);
+      guiCovers += 1;
+    }
+
+    // Rating source alignment check
+    const cs = prov.critic_source || '';
+    if (prov.rating_source_type === 'metacritic') {
+      const m = cs.match(/Metacritic\s+(\d+(?:\.\d+)?)\/100/i);
+      assert.ok(m, `${g.id} metacritic source missing score`);
+      assert.equal(g.critic_rating, Math.round(Number(m[1])) / 10, `${g.id} rating disagrees with Metacritic`);
+    } else if (prov.rating_source_type === 'steam_user_reviews') {
+      const m = cs.match(/(\d+(?:\.\d+)?)%\s+positive/i);
+      assert.ok(m, `${g.id} steam review source missing pct`);
+      assert.equal(g.critic_rating, Math.round(Number(m[1])) / 10, `${g.id} rating disagrees with Steam reviews`);
+    } else {
+      assert.equal(prov.rating_source_type, 'estimated');
+      assert.ok(prov.estimated_fields.includes('critic_rating'), `${g.id} unrated game must mark critic_rating estimated`);
+    }
+
+    // Playtime source alignment check
+    const ps = prov.playtime_source || '';
+    assert.ok(!/HowLongToBeat|HLTB/i.test(ps), `${g.id} playtime_source must not cite HowLongToBeat`);
+    if (prov.playtime_source_type === 'steamspy') {
+      const med = ps.match(/(?:median=avg|median)\s+(\d+(?:\.\d+)?)h/i);
+      const avg = ps.match(/avg\s+(\d+(?:\.\d+)?)h/i);
+      const expectedMain = med ? Math.max(0.5, Math.round(Number(med[1]) * 10) / 10) : Math.max(0.5, Math.round(Number(avg[1]) * 10) / 10);
+      assert.equal(g.playtime_hours.main, expectedMain, `${g.id} playtime main disagrees with SteamSpy`);
+    } else {
+      assert.equal(prov.playtime_source_type, 'estimated');
+      assert.ok(prov.estimated_fields.includes('playtime_hours.main'), `${g.id} sparse playtime must mark main estimated`);
+    }
+  }
+  assert.equal(mcpCovers, 36);
+  assert.equal(guiCovers, 224);
+
+  // Verify 224/224 GUI covers are true portrait capsules with real downloaded URLs
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/covers-manifest.json'), 'utf8'));
+  assert.equal(manifest.count, 224);
+  assert.equal(manifest.portrait_capsule_count, 224);
+  assert.equal(manifest.header_uncropped_count, 0);
+
+  // Verify real Steam horror tags are populated on the catalog horror releases,
+  // while game-amnesia-the-bunker intentionally withholds horror/first_person for Example 1 (marked mixed; explained only in
+  // README.md, evidence/coverage.md and dataset.json transformations, never in an Agent-visible record).
+  for (const gid of ['game-resident-evil-requiem-3764200', 'game-fears-to-fathom-scratch-creek-4121170', 'game-halloween-the-game-3219630']) {
+    const g = evalSeed.games.find(x => x.id === gid);
+    assert.ok(g && g.tags.includes('horror'), `${gid} must carry horror tag`);
+  }
+  const evalAmnesia = evalSeed.games.find(x => x.id === 'game-amnesia-the-bunker');
+  assert.equal(evalAmnesia.provenance.record_origin, 'mixed');
+  assert.ok(!evalAmnesia.tags.includes('horror') && !evalAmnesia.tags.includes('first_person'));
+  assert.ok(evalAmnesia.provenance.estimated_fields.includes('tags'));
+  assert.equal(evalAmnesia.provenance.notes, undefined);
+  assertNoVisualAnswerText(evalAmnesia, 'eval seed Amnesia record');
+  assert.equal(evalSeed.game_updates.filter(u => u.game_id === 'game-amnesia-the-bunker').length, 0);
+  const tagSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/steam-tags-horror-fp.json'), 'utf8'));
+  const amnesiaSnap = tagSnapshot['1944430'];
+  assert.ok(amnesiaSnap && amnesiaSnap.horror === true && amnesiaSnap.first_person === true);
+  const app = createHarness();
+  const recs = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 20 }).recommendations;
+  assert.ok(recs.some(r => r.game_id === 'game-amnesia-the-bunker'), 'Amnesia: The Bunker should still surface in recommend.rank for Example 1 visual inspection');
+});
+
+test('poll tools refuse a past closing time and single-player candidates, and drop votes left empty', () => {
+  const app = createHarness();
+  app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
+  assert.throws(() => app.call('questshelf.poll.create', {
+    title: 'Past Poll',
+    candidate_game_ids: ['game-split-fiction'],
+    closes_at: '2025-01-01T20:00:00-08:00',
+  }), /closing time must be later than the current time/);
+  assert.throws(() => app.call('questshelf.poll.create', {
+    title: 'Solo Poll',
+    candidate_game_ids: ['game-celeste'],
+  }), /Celeste is single-player/);
+
+  const { poll } = app.call('questshelf.poll.create', {
+    title: 'Weekend Co-Op',
+    candidate_game_ids: ['game-split-fiction', 'game-overcooked-ayce'],
+    invited_friend_ids: ['friend-alex'],
+  });
+  assert.throws(() => app.call('questshelf.poll.update', {
+    poll_id: poll.poll_id,
+    closes_at: '2025-01-01T20:00:00-08:00',
+  }), /closing time must be later than the current time/);
+  assert.throws(() => app.call('questshelf.poll.update', {
+    poll_id: poll.poll_id,
+    candidate_game_ids: ['game-split-fiction', 'game-celeste'],
+  }), /Celeste is single-player/);
+
+  app.call('questshelf.poll.vote', { poll_id: poll.poll_id, selected_game_ids: ['game-overcooked-ayce'] });
+  const updated = app.call('questshelf.poll.update', {
+    poll_id: poll.poll_id,
+    candidate_game_ids: ['game-split-fiction'],
+  });
+  assert.equal(updated.poll.votes.length, 0, 'a vote whose only choice was removed is dropped');
+});
