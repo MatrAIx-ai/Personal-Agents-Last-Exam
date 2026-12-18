@@ -1,0 +1,27 @@
+# Harbor configuration for fellowship-letter-reminders. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs (harbor-steps adapter, PR #322)
+# adds [[steps]], [[environment.mcp_servers]], the agent account and the separate verifier container.
+schema_version = "1.4"
+
+[task]
+name = "pale/fellowship-letter-reminders"
+version = "0.3.0"
+description = "Chase fellowship letters without asking a writer who sits on the panel"
+authors = []
+keywords = ["learning-research", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
