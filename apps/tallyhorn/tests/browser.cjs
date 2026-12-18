@@ -62,7 +62,10 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
 // the lock, the Host's refusals and timeouts.
 // Words of the platform a person using the page never needs (the Host, the runtime, Core, MCP, tools, seeds, fixtures,
 // demo or synthetic data, the environment, an access link or a "printed" link). "Free agent" is basketball's own term.
-const PLATFORM_WORDS = /\b(?:Host|runtime|MCP|tools?|seeds?|seeded|fixtures?|synthetic|demo|fictional|environment|access link|printed)\b|\bCore\b|\b(?<!free )agents?\b/gi;
+// "Run" is also basketball's and the fantasy league's own word: a waiver run ("the next run", "not valid at the run",
+// "will not run", the "Runs …" and "For the waiver run of …" lines). Only the platform's sense is a hit: "this run",
+// "the run" (unless it is the waiver run's "not valid at the run") and "run was reset".
+const PLATFORM_WORDS = /\b(?:Host|runtime|MCP|tools?|seeds?|seeded|fixtures?|synthetic|demo|fictional|environment|access link|printed|instances?|datasets?|Infra|this run|run was reset)\b|\bCore\b|\b(?<!free )agents?\b|\b(?<!not valid at )the run\b/gi;
 const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Arguments do not match|Result does not match|App is locked|-32001|Business operation not permitted|Tool discovery failed|MCP request|Invalid request token|Access link required/g;
 
 (async () => {
@@ -1448,8 +1451,8 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     // status line says so only once the page has been redrawn.
     const notFoundNow = async p => ({nf: await count(p, '[data-not-found]'), title: await p.title(), code: await p.getAttribute('#status', 'data-code'), status: await text(p, '#status'),
       hash: await p.evaluate(() => location.hash), raw: await coreWords(p)});
-    const GONE = 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset).';
-    const GONE_NOT_SAVED = 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere (deleted, or the run was reset).';
+    const GONE = 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere.';
+    const GONE_NOT_SAVED = 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere.';
     const made2d = {};
     for (const team of ['tm-bos', 'tm-nyk']) {
       const r = await a.agent.call('tallyhorn.alerts.create', {kind: 'game_final', team_id: team, expected_version: await a.version(), request_id: 'g3-2d-' + team});
@@ -1746,30 +1749,73 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         x.nf === 1 && x.code === 'gone' && x.status === GONE_NOT_SAVED && seen.includes('notfound|' + GONE_NOT_SAVED) && !seen.includes('page|' + GONE_NOT_SAVED));
       return seen.join(' → ');
     });
-    await step(rp, 'Infra resets the run, which holds a pending claim for the next waiver run; the clock moves past that run\'s time without the run being processed, and the assistant claims another player on waivers, which goes to the following run. Open Claims.',
-      'The pending claims show in one group per waiver run, each ranked from #1, with Move up and Move down only inside a group: never two "#1" in one list, and no Move up that would leave its run.', async () => {
+    // Claims for two waiver runs: a claim's rank is its place among the claims for the same run (tallyhorn.fantasy.claims.*),
+    // so the Claims page shows one group per run, each ranked from #1, and moves claims only inside a group.
+    const claimGroups = p => p.evaluate(() => {
+      const out = []; let cur = null;
+      for (const n of document.querySelector('[data-pending-claims]').children) {
+        if (n.matches('[data-claim-run]')) { cur = {heading: n.textContent.trim(), cards: []}; out.push(cur); }
+        else if (n.matches('[data-claim]') && cur) cur.cards.push({name: n.dataset.claim, rank: n.querySelector('strong')?.textContent, up: !!n.querySelector('[data-action=claim-up]'), down: !!n.querySelector('[data-action=claim-down]')});
+      }
+      return out;
+    });
+    const pendingOrder = async () => (await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.add_player.name + ' #' + c.rank + ' ' + c.run_at.slice(0, 10));
+    const sentRanks = [];
+    rp.on('request', q => { if (new URL(q.url()).pathname === '/api/call') { const b = JSON.parse(q.postData() || '{}'); if (b.name === 'tallyhorn.fantasy.claims.update' && b.arguments.patch?.rank !== undefined) sentRanks.push(b.arguments.patch.rank); } });
+    let group1 = [];
+    await step(rp, 'Infra resets the run, which holds a pending claim for the next waiver run; the assistant claims a second player for that run. The assistant drops a bench player; the clock moves past the run\'s time without the run being processed, and the assistant claims that player, which goes to the following run. Open Claims.',
+      'The pending claims show in one group per waiver run, under a heading with the run\'s date and time, each ranked from #1: never two "#1" in one list. A group\'s first claim has no Move up and its last no Move down.', async () => {
       await reset();
-      // A claim for the next run: the seed's pending claim, or one made now for a player on waivers with none.
+      const make = async (p, drop, id) => { const r = await rr.agent.call('tallyhorn.fantasy.claims.create', {player_id: p, ...(drop ? {drop_player_id: drop} : {}), expected_version: await rr.version(), request_id: id}); assert.equal(r.status, 'committed', JSON.stringify(r)); };
       const claimed = new Set((await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.add_player.player_id));
-      const free = (await rr.read('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 20})).players.filter(p => !claimed.has(p.player_id)), roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players;
-      const make = async (p, drop, id) => { const r = await rr.agent.call('tallyhorn.fantasy.claims.create', {player_id: p.player_id, drop_player_id: drop.player_id, expected_version: await rr.version(), request_id: id}); assert.equal(r.status, 'committed', JSON.stringify(r)); };
-      if (!claimed.size) await make(free.shift(), roster[0], 'g3-run-a');
+      const free = (await rr.read('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 20})).players.filter(p => !claimed.has(p.player_id));
+      const roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players;
+      if (!claimed.size) await make(free.shift().player_id, roster[0].player_id, 'g3-run-a');
+      await make(free[0].player_id, roster[1].player_id, 'g3-run-a2');
+      // A bench player dropped before the clock moves stays on waivers; claimed after the run's time, he goes to the next run.
+      const bench = roster.find(p => !p.slot && !p.locked);
+      const dropped = await rr.agent.call('tallyhorn.fantasy.roster.drop', {id: bench.player_id, expected_version: await rr.version(), request_id: 'g3-run-drop'});
+      assert.equal(dropped.status, 'committed', JSON.stringify(dropped));
       await rr.advance('2026-12-02T11:00:00Z');
-      await make(free[0], roster[1], 'g3-run-b');
-      const runs = [...new Set((await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.run_at))];
+      await make(bench.player_id, null, 'g3-run-b');
       await go(rp, '#/claims');
-      const groups = await rp.evaluate(() => {
-        const out = []; let cur = null;
-        for (const n of document.querySelector('[data-pending-claims]').children) {
-          if (n.matches('[data-claim-run]')) { cur = {heading: n.textContent.trim(), cards: []}; out.push(cur); }
-          else if (n.matches('[data-claim]') && cur) cur.cards.push({rank: n.querySelector('strong')?.textContent, up: !!n.querySelector('[data-action=claim-up]'), down: !!n.querySelector('[data-action=claim-down]')});
-        }
-        return out;
-      });
-      check('Claims for two waiver runs show one group per run, each ranked from #1, with Move up and Move down only inside a group',
-        runs.length === 2 && groups.length === 2 && groups.every(g => g.cards.length > 0 && g.cards[0].rank === '#1' && !g.cards[0].up && !g.cards.at(-1).down)
-        && groups.every(g => /^For the waiver run of /.test(g.heading)));
-      return groups.map(g => g.heading + ': ' + g.cards.map(c => c.rank).join(', ')).join(' | ');
+      const groups = await claimGroups(rp), order = await pendingOrder();
+      group1 = groups[0].cards.map(c => c.name);
+      check('Claims for two waiver runs show one group per run under its date and time, each ranked from #1; a group\'s first claim has no Move up and its last no Move down',
+        groups.length === 2 && new Set(order.map(x => x.slice(-10))).size === 2 && groups.every(g => /^For the waiver run of [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) [A-Z]{2,5}$/.test(g.heading))
+        && groups.every(g => g.cards.map(c => c.rank).join() === g.cards.map((c, k) => '#' + (k + 1)).join() && !g.cards[0].up && !g.cards.at(-1).down) && groups[0].cards.length >= 2);
+      return groups.map(g => g.heading + ': ' + g.cards.map(c => c.name + ' ' + c.rank).join(', ')).join(' | ');
+    });
+    await step(rp, 'With the background check paused, click Move down on the first claim of the first run; watch the status line.',
+      'The page says "Saving…", then redraws; only after the redraw does it say "Claim moved down."; claims.list over MCP has the new order, and the other run is untouched.', async () => {
+      await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await rp.evaluate(() => { const s = document.querySelector('#status'), seen = window.__statusSeen = [];
+        window.__statusWatch = new MutationObserver(() => seen.push(document.querySelector('#app').dataset.renders + '|' + s.textContent)); window.__statusWatch.observe(s, {childList: true, characterData: true, subtree: true}); });
+      const n = await renders(rp);
+      await rp.click('[data-claim="' + group1[0] + '"] [data-action=claim-down]');
+      await statusIs(rp, 'Claim moved down.');
+      const seen = await rp.evaluate(() => { window.__statusWatch.disconnect(); return window.__statusSeen; });
+      const groups = await claimGroups(rp), order = await pendingOrder();
+      const saving = seen.find(x => x.endsWith('|Saving…')), done = seen.find(x => x.endsWith('|Claim moved down.'));
+      check('A move inside a run\'s group shows "Saving…", says "Claim moved down." only after the redraw, and claims.list over MCP has the new order',
+        !!saving && Number(saving.split('|')[0]) === n && !!done && Number(done.split('|')[0]) > n
+        && groups[0].cards.slice(0, 2).map(c => c.name).join() === [group1[1], group1[0]].join() && order[0].startsWith(group1[1] + ' #1') && order[1].startsWith(group1[0] + ' #2'));
+      return seen.join(' → ') + '; over MCP: ' + order.join(', ');
+    });
+    await step(rp, 'The assistant moves the claims of the first run back over MCP; then, on the page that has not seen it, click Move down on that run\'s first claim.',
+      'Tallyhorn refuses the stale move; the page reads the current state, redraws, and only then says something changed; the order is the assistant\'s. Every rank the page sent stayed inside its run.', async () => {
+      const claims = (await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims, mine = claims.find(c => c.add_player.name === group1[0]);
+      const back = await rr.agent.call('tallyhorn.fantasy.claims.update', {id: mine.claim_id, patch: {rank: 1}, expected_version: await rr.version(), request_id: 'g3-run-back'});
+      const n = await renders(rp);
+      await rp.click('[data-claim="' + group1[1] + '"] [data-action=claim-down]');
+      await refused(rp, 'stale_version');
+      const redrawn = (await renders(rp)) > n;
+      const code = await rp.getAttribute('#status', 'data-code'), groups = await claimGroups(rp), order = await pendingOrder();
+      await rp.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      check('A stale move from the page is refused after a second client moved the claims; the page shows the current order, and no rank the page sent left its run',
+        back.status === 'committed' && code === 'stale_version' && redrawn && groups[0].cards.slice(0, 2).map(c => c.name).join() === group1.slice(0, 2).join() && order[0].startsWith(group1[0] + ' #1')
+        && sentRanks.length >= 2 && sentRanks.every(r => r >= 1 && r <= group1.length));
+      return await text(rp, '#status') + ' Ranks the page sent: ' + sentRanks.join(', ') + '.';
     });
     await rp.close();
 

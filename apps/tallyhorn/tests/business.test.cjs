@@ -1444,3 +1444,26 @@ test('9b: right after each of the week\'s events, at the event\'s own instant, a
   }
   assert.ok(calls > 200, calls + ' writes');
 });
+
+test('T10 controls: a claim\'s rank is its place among the claims for the same waiver run; a rank past the end is last, and a rank of 0, below 0 or over 50 is outside the input schema', () => {
+  // Monday noon: Ines's claim for pl-0418 is pending for the 2 December run. Hollis, dropped now, is claimed for it too.
+  const f = fixture();
+  const pending = () => f.call('tallyhorn.fantasy.claims.list', {status: ['pending']}).claims.map(c => [c.add_player.player_id, c.rank, c.run_at]);
+  f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-hollis-brandvold'});
+  const second = f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-hollis-brandvold'}).receipt.object_id;
+  // After that run's time, with the run not processed yet, a new claim goes to the next run, where it is #1 too.
+  f.advance('2026-12-02T02:00:00-08:00');
+  f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-anton-reyes'});
+  const later = f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-anton-reyes'}).receipt.object_id;
+  assert.deepEqual(pending(), [['pl-0418', 1, '2026-12-02T09:00:00Z'], ['pl-hollis-brandvold', 2, '2026-12-02T09:00:00Z'], ['pl-anton-reyes', 1, '2026-12-09T09:00:00Z']]);
+  // A rank past the end of its run moves the claim last in that run; the other run is untouched.
+  f.call('tallyhorn.fantasy.claims.update', {id: 'cl-alder-0418', patch: {rank: 50}});
+  assert.deepEqual(pending(), [['pl-hollis-brandvold', 1, '2026-12-02T09:00:00Z'], ['pl-0418', 2, '2026-12-02T09:00:00Z'], ['pl-anton-reyes', 1, '2026-12-09T09:00:00Z']]);
+  f.call('tallyhorn.fantasy.claims.update', {id: later, patch: {rank: 3}});
+  assert.deepEqual(pending().at(-1), ['pl-anton-reyes', 1, '2026-12-09T09:00:00Z']);
+  // 0, -1 and 51 never reach the App: Core refuses them against the input schema (rank 1 to 50) with invalid_arguments.
+  const {compile} = require('./schema-validator.cjs'), update = tools.find(t => t.name === 'tallyhorn.fantasy.claims.update');
+  const valid = compile(update.inputSchema, require('node:path').resolve(__dirname, '..'));
+  for (const rank of [0, -1, 51]) assert.equal(valid({id: second, patch: {rank}, expected_version: f.version, request_id: 'r'}), false, 'rank ' + rank);
+  assert.equal(valid({id: second, patch: {rank: 50}, expected_version: f.version, request_id: 'r'}), true);
+});

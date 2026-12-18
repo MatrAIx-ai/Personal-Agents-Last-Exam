@@ -390,8 +390,8 @@ const MESSAGES = {
   // itself): the page's own calm sentence, never Core's or the browser's words, which stay in `detail`.
   unexpected: 'Tallyhorn could not answer this request.',
   read_refused: 'Tallyhorn could not read what this page shows just now.',
-  gone: 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere (deleted, or the run was reset).',
-  gone_not_saved: 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere (deleted, or the run was reset).',
+  gone: 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere.',
+  gone_not_saved: 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere.',
   changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
