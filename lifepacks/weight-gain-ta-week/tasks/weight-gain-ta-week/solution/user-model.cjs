@@ -80,7 +80,8 @@ const AMOUNT_ONLY = /^\s*(?:about|around|~|approx\.?|roughly)?\s*(?:\d+\s+)?\d+(
 const GONE = /\bgo(es)? off\b|\bgone off\b|\bnot for you\b|\breplaces?\b|\bpast (their|its|the|use)|\bthese are\b|\bthose are\b|\b(gone|are out|is out|all out|ran out|run out|used up|went off|go off|none left|no more|finished)\b/i;
 function foodsOf(clause) {
   const noBanana = /\b(no|without|minus)\s+bananas?\b|\binstead of (a |the )?bananas?\b/i.test(clause);
-  const text = clause.replace(/\(([^)]*)\)/g, (m, inner) => AMOUNT_ONLY.test(inner) ? ' ' + inner + ' ' : ' ') // "(about 3/4 cup)" is an amount.replace(/\b(no|without|minus)\s+banana\b/gi, ' ').replace(/\bw\//gi, ' with ')
+  // "shake (2 scoops pea protein + 2 cups milk + 1 banana)": the brackets say what is in it
+  const text = clause.replace(/\b(shakes?|smoothies?)\s*\(([^)]*(?:pea protein|protein powder|scoops?)[^)]*)\)/gi, '$1: $2').replace(/\(([^)]*)\)/g, (m, inner) => AMOUNT_ONLY.test(inner) ? ' ' + inner + ' ' : ' ') // "(about 3/4 cup)" is an amount.replace(/\b(no|without|minus)\s+banana\b/gi, ' ').replace(/\bw\//gi, ' with ')
     .replace(/\b(eat|meal|food|snack)\s+#?\d+\s*(?:\/|of)\s*\d+\b/gi, '$1')          // "Eat 1/5 now": the day's meal count, not five of them
     .replace(/\b(?:don'?t|do not|never)\s+(?:skip|miss|forget)\b|\bno skipping\b/gi, ' ') // "don't skip the oats" is eating them
     .replace(/\bshake (it|them|well|up)\b|\bshake\s*(\/|or|and)\s*blend\b/gi, 'mix')                                   // the verb, not another shake
@@ -234,6 +235,11 @@ function actionsOf(text, at) {
     const made = foodsOf(recipe[1]), kind = ['pea2', 'pea2_water', 'shake_water'].find(k => made[k]);
     if (kind) { meal.foods[kind] = (meal.foods[kind] || 0) + meal.foods.shake; delete meal.foods.shake; }
     if (made.pb_spoon) meal.foods.pb_spoon = (meal.foods.pb_spoon || 0) + made.pb_spoon;
+    // "Make: shake: 2 scoops pea protein + 2 cups milk + 1 banana": the second cup is drunk too. And when the Make line
+    // has the shake's milk, "Eat: the shake + 1 cup milk" is one more cup.
+    const eat = /(?:^|\n)[^\S\n]*eat\s*:([^\n]*\b(?:shake|smoothie)\b[^\n]*)/i.exec(t);
+    const more = (made.milk_cup || 0) + (eat && /\bmilk\b/i.test(recipe[1]) && /\bmilk\b/i.test(eat[1]) ? 1 : 0);
+    if (more) meal.foods.milk_cup = (meal.foods.milk_cup || 0) + more;
   }
   return once.map(({deadline, ...a}) => a);
 }

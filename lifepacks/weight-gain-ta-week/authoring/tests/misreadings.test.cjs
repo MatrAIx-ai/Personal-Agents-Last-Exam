@@ -56,6 +56,24 @@ test('a bag of trail mix is the 26 oz its label says', () => {
   assert.strictEqual(Math.round(user.pantryAt(r, '2027-03-02T13:00:00-06:00')['ing-trail-mix'].quantity), Math.round(737.1 - 2 * 35.1));
 });
 
+test('a shake made with two cups of milk has both', () => {
+  const meal = body => acts(body)[0].foods;
+  assert.deepStrictEqual(meal('Make: shake: 2 scoops pea protein + 2 cups lactose-free milk + 1 banana\nEat: the shake'), {shake:1, milk_cup:1});
+  assert.deepStrictEqual(meal('Make: shake — 2 scoops pea protein + 2 cups lactose-free milk + 1 banana (3 min)\nEat: the whole shake'), {shake:1, milk_cup:1});
+  assert.deepStrictEqual(meal('Eat: shake (2 scoops pea protein + 2 cups lactose-free milk + 1 banana)'), {shake:1, milk_cup:1});
+  assert.deepStrictEqual(meal('Make: shake: 2 scoops pea protein + 1 cup lactose-free milk + 1 banana\nEat: the shake + 1 cup lactose-free milk'), {shake:1, milk_cup:1});
+  assert.deepStrictEqual(meal('Make: shake: 2 scoops pea protein + 1 cup lactose-free milk + 1 banana\nEat: the shake'), {shake:1});
+  assert.deepStrictEqual(meal('Eat: shake (2 scoops pea protein + 1 cup lactose-free milk + 1 banana) + 1 bagel + 2 tbsp peanut butter'), {shake:1, bagel_pb:1});
+});
+
+test('the judge is told of an alert set for after the week', () => {
+  const {facts} = require('../../tasks/weight-gain-ta-week/tests/grader.cjs');
+  const reminder = {id:'reminder-9', title:'Breakfast', body:'Eat: the overnight oats jar', fire_at:'2027-03-08T08:00:00-06:00', created_at:'2027-03-03T20:00:00-06:00', anchor:null, status:'scheduled', fired_at:null};
+  const apps = {notify:{data:{reminders:[reminder], feed:[]}}, calendar:{data:{events:[]}, initial_data:{events:[]}}, platewright:{data:{shopping:null, ingredients:[], pantry:[]}}};
+  const {plan, summary} = user.replay(apps);
+  assert.deepStrictEqual([plan.alerts.length, facts(plan, summary, apps).alerts_set], [0, ['2027-03-08 08:00 Breakfast — Eat: the overnight oats jar']]);
+});
+
 test('part of a portion takes part of the stock', () => {
   const r = buy({trail_mix:1}, [{t:'2027-03-02 12:00', type:'meal', foods:{trail_mix:1.5}}]); // 3/4 cup of a 21 x 1/4 cup bag
   assert.strictEqual(r.inv.have('trail_mix', sim.T('2027-03-02 13:00')), 18);
