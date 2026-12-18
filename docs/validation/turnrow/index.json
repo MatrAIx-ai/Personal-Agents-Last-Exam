@@ -1985,7 +1985,7 @@
       "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
       "coverage_report": "byte-identical to coverage.json",
       "offline_rebuild": "git archive of 7cce2da (and before it of f2d58ca): import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
-      "merge_with_main": "git merge-tree --write-tree of 99c261e with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only again on 2026-12-16, unchanged; not merged) is clean (merged tree b4075e109399abec5262db20984c97955aa1335b); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 52/52",
+      "merge_with_main": "git merge-tree --write-tree of 99c261e with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (upstream main at that time, fetched read-only; not merged; main has been 2fab224d since 2026-12-18: see revision_2026_12_18) is clean (merged tree b4075e109399abec5262db20984c97955aa1335b); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 52/52",
       "browser": {
         "passed": true,
         "checks": 216,
@@ -2232,7 +2232,7 @@
         }
       },
       "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 9584d00, 976793d, d3032e5, 4908b08 and 32c14b9 gave the same facts",
-      "merge_with_main": "git merge-tree --write-tree of bce0188 with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only again, unchanged; not merged) is clean (merged tree 07204501a944d21db19716165de7f6298bbeb499); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 55/55",
+      "merge_with_main": "git merge-tree --write-tree of bce0188 with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (upstream main at that time, fetched read-only; not merged; main has been 2fab224d since 2026-12-18: see revision_2026_12_18) is clean (merged tree 07204501a944d21db19716165de7f6298bbeb499); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 55/55",
       "same_instant_enumeration": "every sequence of up to five own-listing actions at one instant (price edit; split pairs_only, any or no_single_left; sale of one or two; delist; seller cancellation; a new listing of the held seats), each acting on the newest active listing, on four seats listed at that instant or before, with the state checked after every committed step: to depth 4, failures (invalid_seed or state) 442 on 99c261e, 9 on 9584d00, 6 on 976793d, 0 on d3032e5; to depth 5 on d3032e5, 32,562 sequences, 20,806 committed, 2,332 refused with documented codes, 0 failures",
       "cross_kind_probe": "the final review's six sequences on 32c14b9: items 1-3 commit; items 4-6 (Infra only) answer invalid_seed, documented",
       "enumerations": {
@@ -2296,7 +2296,7 @@
       "measured": "Headless Google Chrome driven by Playwright (channel chrome), viewport 1360x900, browser zone Europe/Berlin, against apps/turnrow/examples/web.cjs on a fresh run of the evaluation dataset at its clock (one run before, another after). open: a new tab loads the page at its address with the session cookie already set, so the page starts from nothing; reload: the browser reload of that tab; in-app: a click or an address change in an open page; in-page: Show more on an event page. Each page is closed after its measurement (an open page checks the account every 3 s). seconds: from the start of the navigation (or of the click) until #app shows the expected view, is no longer busy and has no loading panel; api_calls: the /api requests (the tool list and the business calls) started before that moment (Resource Timing). The Host answers one call at a time: six shows.search calls sent at once took 1,050 ms, six in a row 1,051 ms; one call takes about 0.18 s here.",
       "file": "docs/validation/turnrow/load-time.json",
       "before_code": "32c14b94bd7c0d01b3aef49c9fae2c13766ec807",
-      "after_code": "629c057f161aff8dd84184bb65b3367bafae250c",
+      "after_code": "tree before 629c057f161aff8dd84184bb65b3367bafae250c",
       "browser": "Google Chrome 159.0.8154.112",
       "first_open_through_the_access_link": {
         "before": {
@@ -2490,7 +2490,7 @@
       },
       "remaining": "the pages that show seats of any event make 13 calls, 7 of them the list of every event (shows.search pages of at most 100); a larger page size would change the tool's published schema and is not made",
       "per_row_reads": "none on page open; a reschedule notice reads its event only when the list is not current or the notice is of an earlier reschedule of that event",
-      "after_code_note": "the after run measured the working tree just before 629c057, which then changed one comment of gui/src/app.js and the README"
+      "after_code_note": "the after run measured the working tree just before 629c057: its apps/turnrow/ outside evidence/ differed from 629c057 only in one comment line of gui/src/app.js and one sentence of README.md"
     },
     "g1_steps_renumbered": "g1 gained step 2 (malformed links opened directly) and step 10 (the calls before a page shows): its older steps 2-8 are now 3-9 and 9-17 are now 11-19; the entries of 2026-12-16 above keep the numbers of their runs",
     "commits": {
@@ -2521,15 +2521,21 @@
         "bce01886 evidence and 6b562168 docs (the package of 2026-12-17)",
         "38d53cac and d79dc8a7 docs (wording)",
         "7e65cd9b evidence",
-        "aaa38fd1 docs (the first record of this revision)"
+        "aaa38fd1 docs (the first record of this revision)",
+        "89d8f3f0 docs (the record before the audit's nits)"
       ],
       "docs_superseded": {
         "commit": "aaa38fd1a927c2cf8785a654e54c0cb4812be8d8",
         "scope": "docs/validation/ only",
         "note": "the first record of this revision: its count of the shared show pictures was wrong, and its browser run from a git archive was of 7e65cd9; superseded in this branch"
+      },
+      "docs_superseded_2": {
+        "commit": "89d8f3f0c26efdf67d0136dfb3ee7bf35a1d4be0",
+        "scope": "docs/validation/ only",
+        "note": "the record of this revision before the audit's nits; superseded in this branch"
       }
     },
-    "commits_since_a0817c4": 45,
+    "commits_since_a0817c4": 46,
     "hashes": {
       "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
       "package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335"
@@ -2634,6 +2640,15 @@
       "the repository suite (npm test at the root)",
       "a browser run in Playwright's own Chromium",
       "the same-instant probes and enumerations of 2026-12-17 (src/ unchanged since 32c14b9)"
-    ]
+    ],
+    "audit_of_89d8f3f": {
+      "verdict": "ready",
+      "nits": [
+        "the runs of the superseded package bce0188 no longer titled the final package; upstream main 02a6c570 stated as of that time",
+        "the historical sections' evidence note names the runs on 629c057 of 2026-12-18",
+        "load-time.json labels its after run as the tree before 629c057",
+        "no other wording presents 02a6c570 as current or a superseded package as final"
+      ]
+    }
   }
 }
