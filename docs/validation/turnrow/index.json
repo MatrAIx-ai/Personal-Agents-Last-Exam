@@ -2288,7 +2288,7 @@
       "malformed_links": "did not apply: route() catches the decoding error and shows Not found; the browser test now opens a malformed address for all twelve views and in place of the view, followed from an open page and opened directly (g1 steps 1-2: 13 of 13 each way, 0 script errors)",
       "load_time": "fixed in 629c057: the list of every event is read once and reused while the version is unchanged (Explore and a category's See all confirm it with one turnrow.account.get); the pages that show seats of any event read the venues once per page load, the event and Sell pages only their own venue, Explore and Picture credits none; a reschedule notice takes its time from that list when current. Refresh reads everything again. See load_time below and load-time.json",
       "template_text": "did not apply: real records (703 shows, 3 venues and their sections) have no description, notes, bio or summary field; the page never shows a line made from a record's own fields",
-      "drawn_tiles": "did not apply: all 703 shows have a Commons photograph (63 their own; 640 one shared by a series: 557 Volksoper productions and 35 concerts use one of seven Volksoper genre photographs, 48 Hertha BSC home games the club's photograph, recurring events their series' photograph); 3 of 3 venues, 78 section views and 3 seating plans; nothing is drawn in place of a missing picture",
+      "drawn_tiles": "did not apply: all 703 shows have a Commons photograph and none a drawn tile; 63 shows (45 titles) have their own; 640 share one: the Volksoper's 582 performances (557 theatre, 25 concerts) use one of seven photographs of the house chosen by genre (musical 146, opera 136, operetta 113, other 93, ballet 42, family 27, concert 25), so no production has its own picture; 43 Hertha BSC home games the club's photograph; five series recurring under changing titles one each (Berliner Philharmoniker 4, DFB-Pokalfinale 3, Die Schlagernacht des Jahres 3, Lollapalooza Berlin 3, ISTAF Berlin 2); 3 of 3 venues, 78 section views and 3 seating plans; nothing is drawn in place of a missing picture",
       "numbering": "did not apply: no sequence number is shown; the eight pairs of performances with one title on one day are told apart by their start time",
       "upstream_main": "upstream main is 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (PR #633: documentation, a skill and its test; no runtime file); git merge-tree --write-tree of 5de1c57 with it is clean (merged tree 21e22c8f47bd0c173cf909a826740f753f47c490)"
     },
@@ -2489,7 +2489,8 @@
         }
       },
       "remaining": "the pages that show seats of any event make 13 calls, 7 of them the list of every event (shows.search pages of at most 100); a larger page size would change the tool's published schema and is not made",
-      "per_row_reads": "none on page open; a reschedule notice reads its event only when the list is not current or the notice is of an earlier reschedule of that event"
+      "per_row_reads": "none on page open; a reschedule notice reads its event only when the list is not current or the notice is of an earlier reschedule of that event",
+      "after_code_note": "the after run measured the working tree just before 629c057, which then changed one comment of gui/src/app.js and the README"
     },
     "g1_steps_renumbered": "g1 gained step 2 (malformed links opened directly) and step 10 (the calls before a page shows): its older steps 2-8 are now 3-9 and 9-17 are now 11-19; the entries of 2026-12-16 above keep the numbers of their runs",
     "commits": {
@@ -2519,10 +2520,16 @@
       "superseded_in_this_branch": [
         "bce01886 evidence and 6b562168 docs (the package of 2026-12-17)",
         "38d53cac and d79dc8a7 docs (wording)",
-        "7e65cd9b evidence"
-      ]
+        "7e65cd9b evidence",
+        "aaa38fd1 docs (the first record of this revision)"
+      ],
+      "docs_superseded": {
+        "commit": "aaa38fd1a927c2cf8785a654e54c0cb4812be8d8",
+        "scope": "docs/validation/ only",
+        "note": "the first record of this revision: its count of the shared show pictures was wrong, and its browser run from a git archive was of 7e65cd9; superseded in this branch"
+      }
     },
-    "commits_since_a0817c4": 44,
+    "commits_since_a0817c4": 45,
     "hashes": {
       "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
       "package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335"
@@ -2584,14 +2591,18 @@
         }
       },
       "browser_from_git_archive": {
-        "of": "7e65cd9 (apps/turnrow/ outside evidence/ as at 5de1c57)",
+        "of": "5de1c57",
         "passed": true,
         "checks": 241,
         "steps": 164,
         "sequences": 24,
         "mcp_confirmations": 504,
+        "image_requests": 1434,
         "page_states_scanned": 164,
         "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 331
+        },
         "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
         "code_commit": null,
         "note": "no .git in the archive, so no commit is named"
