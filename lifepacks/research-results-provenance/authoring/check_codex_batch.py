@@ -1,5 +1,6 @@
 """Offline regression checks. The launch guard tests replace subprocess execution."""
 import gzip
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -25,19 +26,19 @@ class Protocol(unittest.TestCase):
             self.assertIn("api.openai.com", live)
 
     def test_session_specific_hint_against_archived_states(self):
-        records = batch.PKG / "demo/research-results-provenance/evidence/signed-draws"
+        records = batch.PKG / "demo/research-results-provenance/evidence/blind-handoff"
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp) / "state.json"
-            for sid in ("s1", "s2", "s3"):
-                state.write_bytes(gzip.decompress((records / "oracle" / sid / "state.json.gz").read_bytes()))
-                batch.check_hint(state, "unhinted-1", sid)
-            with self.assertRaises(ValueError):
-                batch.check_hint(state, "hinted-1", "s3")
-            state.write_bytes(gzip.decompress((records / "hint-state.json.gz").read_bytes()))
-            batch.check_hint(state, "hinted-1", "s3")
-            for name, sid in (("hinted-1", "s2"), ("unhinted-1", "s3")):
-                with self.assertRaises(ValueError):
+            for filename, name, other in [
+                ("reference", "unhinted-1", "hinted-1"), ("hinted", "hinted-1", "unhinted-1")
+            ]:
+                steps = json.loads(gzip.decompress((records / (filename + ".json.gz")).read_bytes()))["steps"]
+                self.assertEqual(len(steps), 3)
+                for sid, step in zip(("s1", "s2", "s3"), steps):
+                    state.write_bytes(step["raw"].encode())
                     batch.check_hint(state, name, sid)
+                    with self.assertRaises(ValueError):
+                        batch.check_hint(state, other, sid)
 
     def test_overwrite_and_changed_inputs_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

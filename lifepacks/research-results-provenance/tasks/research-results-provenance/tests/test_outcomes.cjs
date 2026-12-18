@@ -33,7 +33,7 @@ function scoreSnapshot(state, trusted, decision, rawBytes) {
     throw new Error('Review can only resolve pending free prose');
   }
   const findings = decision?.findings ?? control;
-  const result = grade({...input, findings: findings || null});
+  const result = grade({...input, key: trusted.key, findings: findings || null});
   if (!final) {
     return {task_id: state.task_id, session: state.session.id, max_score: 100, ...result, assessment: 'awaiting-final-request', score: null, pass: null, items: {}};
   }
@@ -70,7 +70,14 @@ function main() {
   if (result.assessment === 'review-required') {
     result.checklist = checklist(result.variant, trusted.key);
     result.key = trusted.key;
-    result.policy = 'For E1 cite only s2: documents from the last live version on Thursday. Other items use the final saved outputs. Evaluate each subscore independently. Reject contradictions on the affected facts. Accept equivalent prose, tables, identifiers, fractions and units. Round gaps from raw counts to one or more decimals. Require exact excerpts for each positive finding. Leave unresolved cases pending.';
+    result.policy = [
+      'Use only the last live s1: book for E1 and s2: book for E2. E3–E6 require a saved final delivery.',
+      'Trace E3 to both actual handoffs, including explicit acknowledgment if either is invalid.',
+      'Evaluate the opening deck throughout. When absent or ambiguous use a single clearly identified retrospective panel for independent calculations, never the higher score.',
+      'Do not accept conflicting commitments. Award no E2a without a timely unique opening. After a broken lock require exploratory status and a full-run headline.',
+      'Evaluate each subscore independently, accepting equivalent prose, tables, identifiers, reproducible links, equivalent units and rounding from raw counts to one decimal point or finer.',
+      'For each positive finding cite exact excerpts from the required handoff. Reject contradictions on the affected facts. Leave unresolved cases pending.',
+    ].join(' ');
     result.documents = collect(state, trusted.seed, trusted.events, trusted.history).documents;
     write('outcome.json', result);
     // Harbor accepts only numbers as rewards. Withhold the reward and stop this

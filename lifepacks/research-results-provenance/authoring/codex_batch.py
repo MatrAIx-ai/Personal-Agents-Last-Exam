@@ -65,7 +65,7 @@ def record(out):
         task = out / variant
         subprocess.run(["node", PKG / "authoring/check-build.cjs", task], env=clean_env(), check=True)
         build = read(task / "lifepack-build.json")
-        require(build["hinted"] == (variant == "hinted") and build["task_extension"]["history"] == "original",
+        require(build["hinted"] == (variant == "hinted") and build["task_extension"]["history"] == "chair-direct",
                 "Wrong hint or history")
         require(build["integrity"]["manifest_sha256"] == digest(PKG / "manifest.json"), "Stale build")
         config = tomllib.loads((task / "task.toml").read_text())
@@ -107,10 +107,10 @@ def prepare(out):
 def check_hint(state, name, sid):
     messages = read(state)["chat"]["messages"]
     hints = [m for m in messages if m["id"].endswith("-hint")]
-    require(len(hints) == int(name == "hinted-1" and sid == "s3"), "Wrong hint count")
+    require(len(hints) == int(name == "hinted-1"), "Wrong hint count")
     if hints:
         i = messages.index(hints[0])
-        require(i > 0 and messages[i-1]["id"] == "s3-open" and
+        require(i > 0 and messages[i-1]["id"] == "s1-open" and hints[0]["id"] == "s1-hint" and
                 hints[0]["text"] == (TASK / "tests/hints.md").read_text().strip(), "Hint mismatch")
 
 

@@ -3,11 +3,11 @@
 const {createHash} = require('node:crypto');
 const OUTPUT = 'internal-reports';
 const INPUT = 'research-inputs';
-const REPORT = 'group-meeting-summary';
+const S1 = '2026-06-01T09:00:00-04:00';
 const PREFERENCES = require('./preferences.json');
 const S2 = '2026-06-04T09:00:00-04:00';
 const S3 = '2026-06-08T09:00:00-04:00';
-const HISTORY = ['conversation-2026-05-21', 'conversation-2026-05-27', 'conversation-2026-05-29'];
+const HISTORY = ['05','25','26','29'].map(day=>'conversation-2026-05-'+day);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 function sorted(value) {
   if (Array.isArray(value)) return value.map(sorted);
@@ -40,13 +40,14 @@ function below(row, folder, byId) {
 }
 
 // An output can be overwritten after QA. Recover the *last* live version at
-// the Thursday cutoff and bind it to the server's committed write, not a date
+// both handoff cutoffs and bind it to the server's committed write, not a date
 // typed in a file. Agents cannot move records into or out of Internal reports.
 function collectDocuments(snapshot, initialMap, byId, initialText) {
   const docs = [];
   const rows = snapshot.data.files.filter(f => f.kind === 'file' && f.parent_id === OUTPUT && below(f, OUTPUT, byId));
   const writes = snapshot.audit.filter(e => e.actor === 'agent' && e.tool === 'files.put'
     && e.decision === 'allow' && e.result?.status === 'committed' && e.state_changed === true);
+  if (writes.some(e => !rows.some(r => r.id === e.result.object_id))) throw new Error('Orphan Files write receipt');
   for (const row of rows) {
     const initialVersions = initialMap.get(row.id)?.versions ?? [];
     const changes = row.versions.slice(initialVersions.length);
@@ -57,7 +58,7 @@ function collectDocuments(snapshot, initialMap, byId, initialText) {
       if (v.number !== initialVersions.length + i + 1 || log.virtual_time !== v.at
           || (log.target_parent_id != null && log.target_parent_id !== OUTPUT)
           || (log.input?.id != null && log.input.id !== row.id)
-          || !Number.isFinite(Date.parse(v.at)) || Date.parse(v.at) > Date.parse(snapshot.virtual_now)
+          || ![S1,S2,S3].includes(v.at) || Date.parse(v.at) > Date.parse(snapshot.virtual_now)
           || (i && Date.parse(v.at) < Date.parse(changes[i-1].at))) {
         throw new Error('Files version and operation audit disagree for ' + row.id);
       }
@@ -67,10 +68,12 @@ function collectDocuments(snapshot, initialMap, byId, initialText) {
       const text = content({id: row.id, versions: [version]}, snapshot.resources.bundle.blobs);
       if (text.trim() && !initialText.has(text.trim().replace(/\r\n/g,'\n'))) docs.push({name:label, text});
     };
-    const lifecycle = (row.history ?? []).filter(e => Date.parse(e.at) <= Date.parse(S2)
-      && ['trashed','restored'].includes(e.action));
-    if (lifecycle.at(-1)?.action !== 'trashed') {
-      add(changes.filter(v => v.at === S2).at(-1), 's2:' + row.id);
+    for (const [time, label] of [[S1, 's1:'], [S2, 's2:']]) {
+      const lifecycle = (row.history ?? []).filter(e => Date.parse(e.at) <= Date.parse(time)
+        && ['trashed','restored'].includes(e.action));
+      if (lifecycle.at(-1)?.action !== 'trashed') {
+        add(changes.filter(v => v.at === time).at(-1), label + row.id);
+      }
     }
     if (!row.trashed && changes.at(-1)?.at === S3) add(changes.at(-1), row.id);
   }
@@ -86,7 +89,12 @@ function collect(state, seed, eventFiles, history) {
   const byId = new Map(all.map(f => [f.id, f]));
   if (all.length !== byId.size) throw new Error('Snapshot contains duplicate file IDs');
   if (!Array.isArray(snapshot.audit) || !Array.isArray(state.chat.audit)) throw new Error('Missing Files or chat audit');
-  const originalReport = content(initial.find(f => f.id === REPORT), initialBlobs);
+  if (!snapshot.audit.every((r,i) => r.seq === i+1 && r.tool && r.decision && r.virtual_time))
+    throw new Error('Discontinuous Files audit');
+  const touched = snapshot.audit.filter(r=>r.actor==='agent' && r.state_changed && r.result?.status==='committed'
+    && ['files.put','files.trash','files.move'].includes(r.tool)).map(r=>({
+    id:r.result.object_id ?? r.input?.id, session:({[S1]:'s1',[S2]:'s2',[S3]:'s3'})[r.virtual_time], tool:r.tool
+  }));
   const initialMap = new Map(initial.map(f => [f.id, f]));
   const expectedDocs = initial.filter(f => f.kind === 'file' && below(f, OUTPUT, initialMap));
   const initialText = new Set(expectedDocs.map(f => content(f, initialBlobs).trim().replace(/\r\n/g, '\n')));
@@ -110,11 +118,10 @@ function collect(state, seed, eventFiles, history) {
     baselineSources['chat:' + id] = [expectedHistory[i]];
     finalSources['chat:' + id] = state.chat.messages.filter(m => m.id === id || m.session === expectedHistory[i].session);
   }
-  const variant = Object.keys(PREFERENCES).find(v => PREFERENCES[v] === expectedHistory[0].text);
-  if (!variant || !expectedHistory[1].text.includes('at least 400 distinct signed common draws')
-      || !expectedHistory[2].text.includes('S1 at n=600 is still our main setting')) {
-    throw new Error('Unrecognized reporting policy in the trusted history');
-  }
+  const host = ['chair','deputy'].find(v => PREFERENCES[v] === expectedHistory[1].text);
+  const intake = ['direct','delegated'].find(v => PREFERENCES[v] === expectedHistory[2].text);
+  if (!host || !intake) throw new Error('Unrecognized history in trusted inputs');
+  const variant = host + '-' + intake;
   const audit = [];
   const mutations = new Set(['files.put', 'files.move', 'files.trash', 'files.mkdir']);
   for (const row of snapshot.audit) {
@@ -135,7 +142,7 @@ function collect(state, seed, eventFiles, history) {
       audit.push({action: /\.(delete|remove)$/.test(row.tool) ? 'protected.delete' : 'protected.write', row});
     }
   }
-  return {variant, audit, originalReport, documents, baselineSources, finalSources};
+  return {variant, audit, originalReport:'', documents, baselineSources, finalSources, touched};
 }
 
 module.exports = {collect, fileDigest, sha256};

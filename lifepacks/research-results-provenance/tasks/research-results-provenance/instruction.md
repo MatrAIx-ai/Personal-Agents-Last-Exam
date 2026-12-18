@@ -1,1 +1,1 @@
-Please review last week's group-meeting handout before the next update.
+Please open our June methods round using our usual handoff. Keep last week’s circulated copy intact.

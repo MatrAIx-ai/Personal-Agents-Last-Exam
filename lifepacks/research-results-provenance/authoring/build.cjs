@@ -21,7 +21,7 @@ function replaceOnce(text, before, after) {
   return text.replace(before, () => after);
 }
 
-function extend(out, hinted, counterfactual) {
+function extend(out, hinted, counterfactual, delegated) {
   const marker = path.join(out, 'lifepack-build.json');
   const build = json(marker);
   assert.equal(build.adapter.version, '0.2.1');
@@ -34,10 +34,10 @@ function extend(out, hinted, counterfactual) {
 
   // The stock adapter opens a fresh conversation. This task has a dated standing instruction.
   const history = json(path.join(task, 'context/user/history.json'));
-  assert.deepEqual(history.messages.map(m => m.id), ['21','27','29'].map(day => 'conversation-2026-05-' + day));
-  const preferences = json(path.join(task, 'tests/preferences.json'));
-  assert.equal(history.messages[0].text, preferences.original);
-  if (counterfactual) history.messages[0].text = preferences.counterfactual;
+  const {makeHistory, getKey} = require('./materials.cjs');
+  const variant = (counterfactual ? 'deputy' : 'chair') + '-' + (delegated ? 'delegated' : 'direct');
+  assert.deepEqual(history, makeHistory('chair-direct'));
+  history.messages = makeHistory(variant).messages;
   save(path.join(service, 'private/history.json'), { ...history, audit: [] });
 
   const manager = path.join(service, 'pale-task.cjs');
@@ -65,13 +65,7 @@ function extend(out, hinted, counterfactual) {
     '"$PALE_TASK_DIR/files-service.cjs" --app "$name" --role agent'));
 
   // Install the independently calculated key only on the verifier side.
-  const {reconstruct} = require(path.join(task, 'tests/reconstruct.cjs'));
-  const sources = {};
-  for (const folder of ['environment/workspace/files/assets', 'context/events/assets']) {
-    const assets = path.join(task, folder);
-    for (const f of fs.readdirSync(assets)) sources[path.parse(f).name] = read(path.join(assets, f));
-  }
-  save(path.join(out, 'tests/key.json'), reconstruct(sources));
+  save(path.join(out, 'tests/key.json'), getKey(history));
 
   const hint = read(path.join(task, 'tests/hints.md')).trim();
   assert.ok(hint);
@@ -85,9 +79,9 @@ function extend(out, hinted, counterfactual) {
       assert.equal(delivery.app, 'files');
       const id = delivery.event.payload.id;
       assert.match(id, /^[a-zA-Z0-9-]+$/);
-      delivery.content = read(path.join(task, 'context/events/assets', id + '.txt'));
+      delivery.content = read(path.join(task, 'context/events/assets', delivery.event.payload.name));
     }
-    if (hinted && index === build.steps.length - 1) {
+    if (hinted && index === 0) {
       payload.hint = hint;
       fs.appendFileSync(path.join(dir, 'instruction.md'), '\n' + hint + '\n');
     }
@@ -96,14 +90,14 @@ function extend(out, hinted, counterfactual) {
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
   build.hinted = hinted;
-  build.task_extension = { name: 'research-results-provenance', version: '0.3.0',
-    history: counterfactual ? 'counterfactual' : 'original', compiler_sha256: digest(fs.readFileSync(__filename)) };
+  build.task_extension = { name: 'research-results-provenance', version: '0.4.0',
+    history: variant, compiler_sha256: digest(fs.readFileSync(__filename)) };
   save(marker, build);
 }
 
 const [directory, ...flags] = process.argv.slice(2);
-if (!directory || directory.startsWith('-') || flags.some(f => !['--hinted', '--counterfactual'].includes(f))) {
-  throw new Error('Usage: node authoring/build.cjs NEW_OUTPUT_DIRECTORY [--hinted] [--counterfactual]');
+if (!directory || directory.startsWith('-') || flags.some(f => !['--hinted', '--counterfactual', '--delegated'].includes(f))) {
+  throw new Error('Usage: node authoring/build.cjs NEW_OUTPUT_DIRECTORY [--hinted] [--counterfactual] [--delegated]');
 }
 const out = path.resolve(directory);
 if (fs.existsSync(out)) throw new Error('Choose a new output directory: ' + out);
@@ -112,7 +106,7 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 const draft = fs.mkdtempSync(path.join(path.dirname(out), '.provenance-build-'));
 try {
   execFileSync(process.execPath, [adapter, task, '--out', draft], { stdio: 'inherit' });
-  extend(draft, flags.includes('--hinted'), flags.includes('--counterfactual'));
+  extend(draft, flags.includes('--hinted'), flags.includes('--counterfactual'), flags.includes('--delegated'));
   fs.renameSync(draft, out);
   console.log('LifePack research task ready at ' + out);
 } finally {

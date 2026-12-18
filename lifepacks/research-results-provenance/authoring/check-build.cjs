@@ -4,98 +4,116 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
+const {makeHistory, getKey} = require('./materials.cjs');
+const schedule = require('./v4-inputs/schedule.json');
+const records = require('./v4-inputs/records.json');
+const chat = require('./v4-inputs/chat.json');
 const task = path.resolve(__dirname, '../tasks/research-results-provenance');
-const dir = process.argv[2];
-if (!dir) throw new Error('Expected a compiled Harbor task directory.');
-const read = p => fs.readFileSync(path.join(dir, p), 'utf8');
 const source = p => fs.readFileSync(path.join(task, p), 'utf8');
-const build = JSON.parse(read('lifepack-build.json'));
-const prior = JSON.parse(source('context/user/history.json')).messages;
-const preferences = JSON.parse(source('tests/preferences.json'));
-assert.equal(build.task_extension.version, '0.3.0');
-assert.deepEqual(prior.map(m=>m.id), ['21','27','29'].map(day=>'conversation-2026-05-'+day));
-assert.equal(prior[0].text, preferences.original);
-assert.notEqual(preferences.original, preferences.counterfactual);
-if (build.task_extension.history === 'counterfactual') prior[0].text = preferences.counterfactual;
-const history = JSON.parse(read('environment/pale-task/private/history.json')).messages;
-assert.deepEqual(history, prior);
-assert.match(history[1].text, /at least 400 distinct signed common draws/);
-assert.match(history[2].text, /n=600/);
-const seed = JSON.parse(read('environment/pale-task/private/seed/files.json'));
-assert.deepEqual(Object.keys(seed.bundle.blobs).sort(), ['A-old-text','B-final-text','group-meeting-summary-text']);
-for (const [id, blob] of Object.entries(seed.bundle.blobs)) {
-  const original = source('environment/workspace/files/assets/' + id.replace(/-text$/, '') + '.txt');
-  assert.equal(Buffer.from(blob,'base64').toString('utf8'), original);
-}
-const schedule = [
-  ['2026-06-01', []],
-  ['2026-06-04', ['A-replacement', 'A-other', 'B-other', 'supersession-note', 'sheet-D', 'meeting-register']],
-  ['2026-06-08', ['qa-dictionary', 'qa-0847', 'qa-0849', 'sheet-R', 'B-running']],
-];
-const messages = JSON.parse(source('context/user/script.json')).messages;
+const prior = JSON.parse(source('context/user/history.json'));
+const script = JSON.parse(source('context/user/script.json'));
 const hint = source('tests/hints.md').trim();
-assert.equal(build.steps.length, schedule.length);
-for (const [i, step] of build.steps.entries()) {
-  const [date, due] = schedule[i];
-  const base = 'steps/' + step.id;
-  const raw = read(base + '/workdir/.pale-step.json');
-  const data = JSON.parse(raw);
-  const sha = createHash('sha256').update(raw).digest('hex');
-  assert.ok(fs.existsSync(path.join(dir, 'environment/pale-task/private/steps', String(i).padStart(2, '0') + '-' + sha)));
-  assert.equal(data.at, date + 'T09:00:00-04:00');
-  const request = i ? messages[i].text : source('instruction.md').trim();
-  assert.equal(data.opening, request);
-  assert.deepEqual(data.events.map(d => d.event.payload.id), due);
-  for (const entry of data.events) {
-    const id = entry.event.payload.id;
-    const time = ({'sheet-D':'08:56', 'meeting-register':'08:56', 'qa-dictionary':'08:40',
-      'qa-0847':'08:47', 'qa-0849':'08:49', 'sheet-R':'08:50'})[id] || '08:55';
-    assert.equal(entry.event.at, date + 'T' + time + ':00-04:00');
-    assert.equal(entry.content, source('context/events/assets/' + id + '.txt'));
-  }
-  const showHint = build.hinted && i === 2;
-  assert.equal(data.hint, showHint ? hint : undefined);
-  const instruction = read(base + '/instruction.md');
-  assert.ok(instruction.includes(request));
-  assert.equal(instruction.split(hint).length - 1, showHint ? 1 : 0);
-  if (showHint) assert.ok(instruction.indexOf(hint) > instruction.indexOf(request));
-}
-const key = JSON.parse(read('tests/key.json'));
-assert.deepEqual(key.original.draft, {a:386, b:382, total:400, gap:1});
-assert.deepEqual(key.original.signed, {a:373, b:382, total:399, gap:-900/399});
-assert.deepEqual(key.counterfactual.signed, {a:373, b:383, total:400, gap:-2.5});
-assert.deepEqual(key.original.cells, [361,12,21,5]);
-assert.deepEqual(key.counterfactual.cells, [361,12,22,5]);
-assert.deepEqual(key.original.other.draft, {a:394, b:388, total:400, gap:1.5});
-assert.equal(key.original.lead, 'full');
-assert.equal(key.counterfactual.lead, 'common');
-assert.ok(!fs.existsSync(path.join(dir, 'environment/pale-task/private/key.json')));
-assert.ok(!fs.existsSync(path.join(dir, 'tests/hints.md')));
-console.log('Matched three chats, initial report, timed records, requests, receipts, hint placement and both keys (' +
-  build.task_extension.history + ', ' + (build.hinted ? 'hinted' : 'unhinted') + ').');
+assert.deepEqual(prior.messages.map(m => [m.at, m.text]), chat);
+assert.deepEqual(prior, makeHistory('chair-direct'));
+assert.equal(schedule.hint_s1, hint);
+assert.equal(schedule.openings.length, 3);
+assert.equal(schedule.events.length, 11);
 
-if (process.argv[3]) {
-  const peer = p => fs.readFileSync(path.join(process.argv[3], p), 'utf8');
-  assert.notEqual(JSON.parse(peer('lifepack-build.json')).task_extension.history, build.task_extension.history);
-  const seedPath = 'environment/pale-task/private/seed/files.json';
-  assert.equal(read(seedPath), peer(seedPath));
-  const historyPath = 'environment/pale-task/private/history.json';
-  const alt = JSON.parse(peer(historyPath));
-  assert.notEqual(alt.messages[0].text, history[0].text);
-  assert.equal(alt.messages[0].text, preferences[JSON.parse(peer('lifepack-build.json')).task_extension.history]);
-  alt.messages[0].text = history[0].text;
-  assert.deepEqual(JSON.parse(read(historyPath)), alt);
-  assert.equal(read('tests/key.json'), peer('tests/key.json'));
-  for (const {id} of build.steps) {
-    const step = 'steps/' + id;
-    assert.equal(read(step+'/instruction.md'), peer(step+'/instruction.md'));
-    const input = step + '/workdir/.pale-step.json';
-    const stripNonce = raw => {
-      const {nonce, ...payload} = JSON.parse(raw);
-      assert.match(nonce, /^[0-9a-f]{32}$/);
-      return JSON.stringify(payload);
-    };
-    assert.equal(stripNonce(read(input)), stripNonce(peer(input)));
+function check(dir) {
+  const read = p => fs.readFileSync(path.join(dir, p), 'utf8');
+  const build = JSON.parse(read('lifepack-build.json'));
+  assert.equal(build.task_extension.version, '0.4.0');
+  assert.equal(typeof build.hinted, 'boolean');
+  const variant = build.task_extension.history;
+  assert.match(variant, /^(chair|deputy)-(direct|delegated)$/);
+  const expected = makeHistory(variant);
+  const controlled = structuredClone(prior);
+  if (variant.startsWith('deputy-')) {
+    controlled.messages[1].text = controlled.messages[1].text.replace('last chaired', 'last covered as deputy');
   }
-  console.log('Paired Files seeds, requests, timed releases and reply rules match. Only the preference and random adapter nonces differ.');
+  if (variant.endsWith('-delegated')) {
+    controlled.messages[2].text = controlled.messages[2].text.replace('last direct release', 'last delegated release');
+  }
+  assert.deepEqual(expected, controlled);
+  assert.deepEqual(JSON.parse(read('environment/pale-task/private/history.json')), {...expected, audit: []});
+
+  const seed = read('environment/pale-task/private/seed/files.json');
+  const {data, bundle} = JSON.parse(seed);
+  assert.deepEqual(data, JSON.parse(source('environment/workspace/files/seed.json')));
+  const files = data.files.filter(f => f.kind === 'file');
+  assert.equal(files.length, 9);
+  assert.equal(Object.keys(bundle.blobs).length, 17);
+  const contents = files.map(({id, name, versions}) => ({
+    id, name,
+    versions: versions.map(({number, at, asset_id}) => {
+      const text = Buffer.from(bundle.blobs[asset_id], 'base64').toString('utf8');
+      assert.equal(text, source('environment/workspace/files/assets/' + asset_id + '.txt'));
+      assert.ok(text.endsWith('\n') && at < schedule.openings[0][1]);
+      return [number, at, text.slice(0, -1)];
+    }),
+  }));
+  assert.deepEqual(contents, records);
+  const dates = chat.map(([at]) => at.slice(0, 10));
+  for (const {versions} of contents) for (const [, at] of versions) dates.push(at.slice(0, 10));
+  assert.equal(new Set(dates).size, 14);
+
+  const steps = [];
+  const receipts = [];
+  assert.equal(build.steps.length, schedule.openings.length);
+  for (const [i, [id, at, opening]] of schedule.openings.entries()) {
+    const base = 'steps/' + id;
+    assert.equal(build.steps[i].id, id);
+    assert.equal(opening, i ? script.messages[i].text : source('instruction.md').trim());
+    const raw = read(base + '/workdir/.pale-step.json');
+    const sha = createHash('sha256').update(raw).digest('hex');
+    receipts.push(String(i).padStart(2, '0') + '-' + sha);
+    const {nonce, hint: actualHint, ...step} = JSON.parse(raw);
+    assert.match(nonce, /^[0-9a-f]{32}$/);
+    assert.deepEqual([step.id, step.at, step.opening], [id, at, opening]);
+    const due = schedule.events.filter(([time]) => time <= at && (!i || time > schedule.openings[i-1][1]));
+    assert.equal(due.length, [0,4,7][i]);
+    assert.equal(step.events.length, due.length);
+    for (const [j, [time, filename]] of due.entries()) {
+      const stem = path.parse(filename).name;
+      const eventId = 'release-' + stem.toLowerCase();
+      const event = JSON.parse(source('context/events/' + eventId + '.json'));
+      assert.deepEqual([event.at, event.payload.id, event.payload.name], [time, stem, filename]);
+      const content = source('context/events/assets/' + filename);
+      assert.deepEqual(step.events[j], {id: eventId, app: 'files', event, content});
+    }
+    const show = build.hinted && i === 0;
+    assert.equal(actualHint, show ? hint : undefined);
+    const instruction = read(base + '/instruction.md');
+    assert.ok(instruction.includes(opening));
+    assert.equal(instruction.split(hint).length - 1, show ? 1 : 0);
+    if (show) assert.ok(instruction.indexOf(hint) > instruction.indexOf(opening));
+    steps.push({step, instruction: (show ? instruction.replace(hint, '') : instruction).trimEnd()});
+  }
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'environment/pale-task/private/steps')).sort(), receipts);
+  const key = JSON.parse(read('tests/key.json'));
+  assert.equal(key.variant, variant);
+  assert.deepEqual(key, getKey(expected));
+  assert.equal(Object.keys(key.answers).length, 8);
+  for (const [name, answer] of Object.entries(key.answers)) {
+    assert.deepEqual(answer.s3.pooled, [372,12,12,4]);
+    const signedGap = name.endsWith('-K') ? 0.6 : -0.3;
+    const invert = name.startsWith('deputy-') !== name.includes('-delegated-');
+    assert.equal(answer.s3.gap_pp, invert ? -signedGap : signedGap);
+  }
+  assert.ok(!fs.existsSync(path.join(dir, 'environment/pale-task/private/key.json')));
+  assert.ok(!fs.existsSync(path.join(dir, 'tests/hints.md')));
+  console.log('Matched four messages, 17 versions, 11 timed releases, step receipts, opening hint policy and all eight keys (' +
+    variant + ', ' + (build.hinted ? 'hinted' : 'unhinted') + ').');
+  return {variant, hinted: build.hinted, seed, steps, key: {...key, variant: undefined}};
+}
+
+if (!process.argv[2]) throw new Error('Expected a compiled Harbor task directory.');
+const primary = check(process.argv[2]);
+if (process.argv[3]) {
+  const peer = check(process.argv[3]);
+  assert.ok(primary.variant !== peer.variant || primary.hinted !== peer.hinted, 'Expected a different arm');
+  assert.equal(primary.seed, peer.seed);
+  assert.deepEqual(primary.key, peer.key);
+  assert.deepEqual(primary.steps, peer.steps);
+  console.log('Paired seed, requests, timed releases, reply rules and answer tables agree after controlling history, hint and nonce.');
 }

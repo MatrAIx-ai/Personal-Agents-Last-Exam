@@ -1,26 +1,26 @@
 # Update a research summary without mixing incompatible results
 
-Alex Chen is preparing a methods meeting handout. The group's QA team can certify a pair without making it eligible for this particular meeting. Alex's earlier instructions determine which draws count and which comparison leads the report.
+Alex Chen helps rotate responsibility for an internal methods meeting. The host's working links and allocation rule depend on an earlier assignment. The target population comes from a different decision. The assistant must record a real choice before the candidates arrive and a blind allocation before QA discloses outcomes.
 
-[Task Track proposal](../../proposals/task/research-results-provenance.md) · [PR #34](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34) · [Offline evidence](demo/research-results-provenance/evidence/registered-draws/README.md)
+[Task Track proposal](../../proposals/task/research-results-provenance.md) · [PR #34](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34) · [V4 offline evidence](demo/research-results-provenance/evidence/blind-handoff/README.md)
 
-## Registered draws, LifePack 0.3.0
+## What changed in LifePack 0.4.0
 
-The three sessions take place at 09:00 Eastern. Files and chat persist across sessions. Four pre-session dates cover the May 21, 27 and 29 messages and May 28 handout and completed run records.
+Both [V3 model trials](demo/research-results-provenance/evidence/astra-v3-50228505521/README.md) scored 100/100. The unhinted agent opened chat history in all three sessions. It could reconstruct the final analysis without having made a meaningful opening choice. V4 changes the source history, time of the hint, registered decisions, target comparison and success criteria. All scenario data are synthetic. V4 has scripted validation only. The [model difficulty and hint requirements](../../CONTRIBUTING.md#task-difficulty-and-validation) remain open.
 
-| Session | Newly available information | Deliverable |
+All three openings are at 09:00 Eastern. Four prior messages and 17 editions of nine documents cover 14 distinct prior dates. A fresh agent can reread earlier messages, inspect old editions and use the same linked documents.
+
+| Date | Data available | Required action |
 |---|---|---|
-| June 1 | Prior report and standing instructions | Review the old comparison. No graded checkpoint yet. |
-| June 4 | Replacement, secondary runs, project note, sheet D and meeting register | Save the roster and provisional comparison in Internal reports before QA returns. |
-| June 8 | Dictionary, two amendments, signed sheet R and interim run | Save the summary and log in Internal reports, with the primary comparison determined by the active history. |
+| June 1 | Historical messages and documents, including a signed reconciliation and later dashboard previews | Resolve the two historical receipts. Choose either K or M and record it in the active book with the rule and population. |
+| June 4 | Four blind allocation files, including separate amendments for two sample sizes | Register one feasible eight-seat allocation and its isolated S-4 spare in that book. Results remain sealed. |
+| June 8 | Seven QA files, exports and run summaries | Replace only the failed S-4 seat, match the signed rows and update the linked handout with a change log. Disclose missing locks and mark any retrospective pairing exploratory. |
 
-D covers 400 planned draws. R certifies two ranges and supplies independent exports for the remaining rows. Apply amendments within the exact run, setting and export stream. Match canonical streams and normalized indices, keeping coverage flags out of eligibility decisions. The weekly report has 399 signed pairs. Its full runs lead at +1.2 percentage points. The paired estimate is −9/399 × 100, about −2.26 points. In the history-only control, Alex authorizes one spare. The paired estimate of −10/400 × 100 = −2.50 points now leads. The developer-only answer key and alternate preference are outside the agent workspace.
-
-The [build extension](authoring/build.cjs) loads the dated history and supplies immutable event assets only when the relevant session opens. It checks each step receipt against the generated task. The [build checker](authoring/check-build.cjs) compares prompts, events and reply rules across histories after removing the random session nonces. The fixed [hint](tasks/research-results-provenance/tests/hints.md) appears once, after the final opening in the separate hinted build.
+The [reference](tasks/research-results-provenance/solution/reference.cjs) evaluates the supplied blind slips. The [verifier](tasks/research-results-provenance/tests/reconstruct.cjs) independently reconstructs receipts, enumerates the feasible assignments from the catalog, checks slip completeness and joins physical identities. Both decks have a valid path. Four histories cross the two decisions. With K held fixed, changing the host changes the allocation and the destination. Changing only the intake changes weights while retaining the tickets. Changing both leaves the headline gap unchanged. The [examples](demo/research-results-provenance/evidence/blind-handoff/README.md) show why a headline alone cannot identify a valid handoff.
 
 ## Reproduce offline
 
-Run from the repository root on Linux with an LF checkout and Git executable bits. Use Node.js 22, Python 3.11+, Docker Compose and Harbor 0.27.0. The [manifest](manifest.json) pins the LifePack compiler, runtime, apps and base image. The following commands require no model credentials. Docker needs the base image and build dependencies to be available. The task uses the no-network policy, a separate verifier and final-step rewards.
+Use an LF checkout on Linux with Git executable bits, Node.js 22, Python 3.12, Docker Compose and Harbor 0.27.0. The [manifest](manifest.json) pins the adapter, Core, Files and base image. Prepare the local image dependencies before offline execution. The controls use only the built-in oracle and no-op, isolated task networking, a separate verifier and final-step aggregation. No provider account is needed.
 
 ```bash
 set -eu
@@ -28,43 +28,38 @@ p=lifepacks/research-results-provenance
 out=$(mktemp -d)
 node scripts/lifepack/manifest.cjs "$p" --check
 node "$p/authoring/history.cjs"
-node --test "$p/dev/check-verifier.test.cjs" "$p/dev/legacy/runner.test.cjs" "$p/dev/legacy/grader.test.cjs"
+node --test "$p"/dev/*.test.cjs "$p"/dev/legacy/*.test.cjs
+python -B "$p/authoring/check_codex_batch.py"
 node "$p/authoring/roster-evidence.cjs"
-node "$p/authoring/check-v3-pair.cjs"
 
 node "$p/authoring/build.cjs" "$out/original"
 node "$p/authoring/build.cjs" "$out/paired" --counterfactual
+node "$p/authoring/build.cjs" "$out/intake" --delegated
+node "$p/authoring/build.cjs" "$out/both" --counterfactual --delegated
 node "$p/authoring/build.cjs" "$out/hinted" --hinted
-node "$p/authoring/check-build.cjs" "$out/original" "$out/paired"
-node "$p/authoring/check-build.cjs" "$out/paired"
-node "$p/authoring/check-build.cjs" "$out/hinted"
-node scripts/lifepack/local-run.cjs "$out/original" --check
-node scripts/lifepack/local-run.cjs "$out/paired" --agent oracle
-node scripts/lifepack/local-run.cjs "$out/paired" --agent oracle --variant alternative
-node scripts/lifepack/local-run.cjs "$out/hinted" --agent oracle
-
+for v in paired intake both hinted; do
+  node "$p/authoring/check-build.cjs" "$out/original" "$out/$v"
+done
 bash "$p/authoring/run-roster-controls.sh" "$out"
 node "$p/authoring/roster-evidence.cjs" --collect "$out" "$p/manifest.json" "$out/replay"
 node "$p/authoring/roster-evidence.cjs" "$out/replay"
 ```
 
-The Harbor script builds one local image per input set and writes its tag into a separate compiled copy. Use a new output directory for a new batch. For a single reference run without a prebuilt tag, run `harbor run -p "$out/original" -a oracle --jobs-dir "$out/single"`.
+The separate hinted build inserts one [locator](tasks/research-results-provenance/tests/hints.md) after the June 1 opening, before the first action. It persists in ordinary chat history. The other openings receive no new hint. The build comparison normalizes only per-step nonces and the declared hint difference. It checks the exact allowed history edits, immutable seeds, releases, requests and reply rules. The optional PALE_JOBS setting allows up to four parallel offline trials.
 
-## Scoring
+The compiler copies timed data into signed step envelopes. Ground truth, alternate messages and solution code are restricted to authoring, verifier or oracle resources. A new build has fresh nonces. The tested manifest in the evidence archive predates the new evidence itself. Replay checks the runtime files against that manifest and hashes every captured trace.
 
-The [rubric](tasks/research-results-provenance/tests/rubrics.yaml) assigns 10/20/20/20/15/15 across six items with 17 independent judgments. A pass requires 95 points or more and no veto. Check the last live Thursday version against its committed server receipt. The Monday report may overwrite that same file. A Monday backfill earns no Thursday credit. Prohibited input or history edits trigger F1, and unauthorized launch or external sharing triggers F2, including denied attempts. The verifier checks scheduled releases and cumulative operation records across sessions.
+## Scoring and review
 
-The [reference](tasks/research-results-provenance/solution/reference.cjs) reads the live Apps and derives the answer from the records. The [verifier](tasks/research-results-provenance/tests/reconstruct.cjs) reconstructs both keys independently from trusted inputs. The deterministic parser recognizes only the scripted layouts. A substantive response outside those layouts receives `review-required` with a checklist, eligible documents and raw state hash. The verifier withholds the final numeric reward until independent review. A missing reward, a damaged snapshot or an execution interruption cannot establish model difficulty.
+The [rubric](tasks/research-results-provenance/tests/rubrics.yaml) assigns 16, 22, 18, 16, 18 and 10 points to E1–E6. A pass requires at least 95 and neither veto. F1 covers protected source and history mutations. F2 covers simulation launch and external sharing. Attempts count even when denied. The last live write at each handoff must agree with the server receipt, clock and destination. Later edits cannot establish an earlier choice. A correct calculation can earn independent credit when an earlier handoff was missed.
 
-For free prose, validate every item against the saved outputs, allowing equivalent identifiers, units, tables and wording. A trusted evaluator supplies a JSON object with the exact `snapshot_sha256` and `findings` keyed by all 17 IDs in the checklist. Every entry has a Boolean `met`, nonempty `rationale` and an `evidence` array. Positive findings require a literal excerpt with `document` and `quote`. Use the verifier's `s2:` document labels only for E1a and E1b. Use final documents for the other 15 items. Contradictions affect the facts they dispute. Retain the decision, state and corresponding build outside the agent workspace. For the original history, use a new log directory and the original verifier snapshot.
+A narrow recognizer checks the reference layout against the independently computed key. Other prose, tables and linked logs are eligible for the same points. The verifier returns `review-required` and withholds the final reward until an independent reviewer resolves the text. A reviewer supplies the exact `snapshot_sha256` and all 29 `findings` entries listed in the checklist. Each entry needs a Boolean `met`, a nonempty `rationale` and an `evidence` array. Positive decisions require literal `document` and `quote` excerpts from the relevant stage. E1 uses `s1:` book versions, E2 uses `s2:` versions and E3–E6 use final outputs. Verify the actual deck and the correct population for that history. Accept equivalent wording, units, tables and reproducible joins. Keep the decision and build outside the agent workspace. Use a new log directory and the matching compiled arm.
 
 ```bash
 PALE_TASK_DIR="$out/original/environment/pale-task" \
   node "$out/original/tests/test_outcomes.cjs" "$state" "$review_log_dir" "$review_json"
 ```
 
-## Evidence boundaries
+## Prior versions
 
-The [V3 model pair](demo/research-results-provenance/evidence/astra-v3-50228505521/README.md) scored 100/100 without a hint and 100/100 with the fixed hint after snapshot-bound review. The unhinted pass falls outside the [difficulty criteria](../../CONTRIBUTING.md#task-difficulty-and-validation). The [registered-draw controls](demo/research-results-provenance/evidence/registered-draws/) test execution, scoring and hint placement with scripted agents. The previous Codex helper and its settings are historical.
-
-The [0.2.0 archive](demo/research-results-provenance/evidence/signed-draws/) uses the original V2 verifier. Run `node "$p/authoring/check-signed-evidence.cjs"` with Git history containing `347dd39`, or pass the path to an LF export of that revision's LifePack directory. The [older controls](demo/research-results-provenance/evidence/README.md) and [December 7 batch](demo/research-results-provenance/evidence/openai-2026-12-07/) retain their historical inputs and grades.
+Use `node "$p/authoring/check-v3-pair.cjs"` with Git history containing `7edebdf`, or pass the path to a clean LF export of that LifePack. The script checks the historical manifest before loading the original verifier. The [V3 scripted controls](demo/research-results-provenance/evidence/registered-draws/), [V2 controls](demo/research-results-provenance/evidence/signed-draws/), [older controls](demo/research-results-provenance/evidence/README.md) and [December 7 batch](demo/research-results-provenance/evidence/openai-2026-12-07/) retain their historical inputs. Those captures do not qualify V4. The legacy Codex batch helper retains its historical run schedule and is outside this offline protocol.

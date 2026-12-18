@@ -17,7 +17,11 @@ const run = json(dir,'run.json');
 const tested = read(dir,'tested-manifest.json');
 const frozen = gunzipSync(read(dir,'freeze.json.gz'));
 const lock = JSON.parse(frozen);
-const task = path.join(pkg,'tasks',id);
+// V4 changes the interpretation of both handoffs. Only evaluate V3 snapshots
+// with the original, independently hash-checked V3 verifier and fixtures.
+const archive = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pale-v3-'));
+process.once('exit',()=>fs.rmSync(archive,{recursive:true,force:true}));
+const task = path.join(archive,'tasks',id);
 const tests = path.join(task,'tests');
 assert.equal(sha(tested),'7c1f0900949e0d5125e749b30658f3167956db033d35cf0b66ddea00af4f935a');
 assert.equal(sha(tested),lock.manifest);
@@ -38,8 +42,14 @@ assert.equal(lock.harbor,'0.27.0');
 assert.equal(lock.service_tier,'default');
 assert.deepEqual(run.offline,{passed:true,provider_requests:0,freeze_sha256:sha(frozen)});
 for (const [file,hash] of Object.entries(JSON.parse(tested).files)) {
-  if (file.startsWith('tasks/') || file==='authoring/build.cjs')
-    assert.equal(sha(read(pkg,file)),hash,file);
+  if (!(file.startsWith('tasks/') || file==='authoring/build.cjs')) continue;
+  const bytes = process.argv[2] ? read(process.argv[2],file)
+    : require('node:child_process').execFileSync('git',['cat-file','blob',lock.commit+':lifepacks/'+id+'/'+file],
+      {cwd:pkg,env:{...process.env,GIT_NO_LAZY_FETCH:'1',GIT_ALLOW_PROTOCOL:''}});
+  assert.equal(sha(bytes),hash,file);
+  const target = path.join(archive,file);
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  fs.writeFileSync(target,bytes);
 }
 assert.deepEqual(json(pkg,'manifest.json').dependencies,JSON.parse(tested).dependencies);
 const {collect} = require(path.join(tests,'snapshot.cjs'));

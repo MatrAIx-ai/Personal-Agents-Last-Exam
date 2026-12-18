@@ -12,15 +12,14 @@ const id = 'research-results-provenance';
 const task = path.join(pkg,'tasks',id);
 const {scoreSnapshot} = require(path.join(task,'tests/test_outcomes.cjs'));
 const {sha256,collect} = require(path.join(task,'tests/snapshot.cjs'));
-const {reconstruct} = require(path.join(task,'tests/reconstruct.cjs'));
-const preferences = require(path.join(task,'tests/preferences.json'));
+const {getKey,makeHistory} = require('./materials.cjs');
 const {packageHashes} = require(path.join(pkg,'../../scripts/lifepack/integrity.cjs'));
 const read = (...parts) => fs.readFileSync(path.join(...parts));
 const json = (...parts) => JSON.parse(read(...parts));
 const text = (...parts) => read(...parts).toString('utf8');
 const [mode,build,manifest,dest] = process.argv.slice(2);
 const capture = mode === '--collect';
-const root = capture ? dest : mode || path.join(pkg,'demo',id,'evidence','registered-draws');
+const root = capture ? dest : mode || path.join(pkg,'demo',id,'evidence','blind-handoff');
 if (capture) {
   assert.ok(dest && !fs.existsSync(root), 'Use a new output directory');
   fs.mkdirSync(root, {recursive:true});
@@ -28,26 +27,24 @@ if (capture) {
 }
 const tested = json(root,'tested-manifest.json');
 const inputs = files => Object.fromEntries(Object.entries(files).filter(([k]) =>
-  k.startsWith('tasks/') || k === 'authoring/build.cjs'));
-assert.equal(tested.package_version, '0.3.0');
+  k.startsWith('tasks/') || ['authoring/build.cjs','authoring/materials.cjs','authoring/run-roster-controls.sh','authoring/check-build.cjs'].includes(k) || k.startsWith('authoring/v4-inputs/')));
+assert.equal(tested.package_version, '0.4.0');
 assert.deepEqual(inputs(packageHashes(pkg)), inputs(tested.files), 'The task or compiler changed after validation');
 assert.deepEqual(tested.dependencies,json(pkg,'manifest.json').dependencies);
 const seedRoot = path.join(task,'environment/workspace/files');
 const seed = {data:json(seedRoot,'seed.json'), bundle:{blobs:{}}};
 for (const a of json(seedRoot,'catalog.json').assets)
   seed.bundle.blobs[a.asset_id] = read(seedRoot,a.storage.path).toString('base64');
-const sources = {};
-for (const folder of ['environment/workspace/files/assets','context/events/assets']) {
-  for (const file of fs.readdirSync(path.join(task,folder)))
-    sources[path.parse(file).name] = text(task,folder,file);
-}
-const key = reconstruct(sources);
 const events = json(task,'tests/event-fingerprints.json');
 const hint = text(task,'tests/hints.md').trim();
 const marker = sha256(read(root,'tested-manifest.json'));
 const wanted = Object.fromEntries(json(task,'solution/variants.json').variants.map(v=>[v.id,v.expect]));
 wanted.nop = {score:0,pass:false,forbidden:[]};
-for (const name of ['paired','paired-alt','hinted']) wanted[name] = wanted.reference;
+const histories = {original:'chair-direct',paired:'deputy-direct',intake:'chair-delegated',both:'deputy-delegated',hinted:'chair-direct'};
+for (const arm of ['paired','intake','both','hinted']) {
+  wanted[arm] = wanted.reference;
+  if (arm !== 'hinted') wanted[arm+'-alt'] = wanted.alternative;
+}
 const sessions = ['s1','s2','s3'];
 function captureTrace(name, arm) {
   const jobDir = path.join(build,'jobs',name);
@@ -74,11 +71,10 @@ function captureTrace(name, arm) {
 const summary = {};
 const seen = new Set();
 for (const [name,expect] of Object.entries(wanted)) {
-  const arm = name.startsWith('paired') ? 'paired' : name === 'hinted' ? 'hinted' : 'original';
-  const variant = arm === 'paired' ? 'counterfactual' : 'original';
-  const history = json(task,'context/user/history.json');
-  assert.equal(history.messages[0].text,preferences.original);
-  history.messages[0].text = preferences[variant];
+  const arm = Object.keys(histories).find(a=>name===a || name===a+'-alt') ?? 'original';
+  const variant = histories[arm];
+  const history = makeHistory(variant);
+  const key = getKey(history);
   const trusted = {seed,history,events,key};
   const f = path.join(root,name+'.json.gz');
   if (capture) {
@@ -101,8 +97,9 @@ for (const [name,expect] of Object.entries(wanted)) {
   assert.equal(trial.config.job_id,job.id);
   assert.equal(trial.config.agent.name,name==='nop'?'nop':'oracle');
   assert.equal(trial.config.agent.model_name,null);
-  const selected = ['reference','nop','paired','hinted'].includes(name) ? {} :
-    {PALE_SOLUTION_VARIANT: name==='paired-alt' ? 'alternative' : name};
+  const selected = arm==='original'
+    ? (['reference','nop'].includes(name) ? {} : {PALE_SOLUTION_VARIANT:name})
+    : (name.endsWith('-alt') ? {PALE_SOLUTION_VARIANT:'alternative'} : {});
   assert.deepEqual(trial.config.agent.env || {}, selected);
   assert.equal(path.basename(trial.config.task.path),'run-'+arm);
   assert.equal(trial.config.environment.type,'docker');
@@ -118,7 +115,7 @@ for (const [name,expect] of Object.entries(wanted)) {
   seen.add(trial.id);
   assert.deepEqual(trial.step_results.map(x=>x.step_name),sessions);
   assert.equal(steps.length,3);
-  let audit = [], previousMessages = [], checkpoint = [];
+  let audit = [], previousMessages = [], previousChatAudit = [], checkpoint = [];
   for (const [i,s] of sessions.entries()) {
     const {raw,collected,outcome,reward} = steps[i];
     const state = JSON.parse(raw);
@@ -130,7 +127,7 @@ for (const [name,expect] of Object.entries(wanted)) {
     assert.ok(audit.every((r,j)=>r.seq===j+1 && r.tool && r.decision && r.virtual_time));
     const releases = audit.filter(r=>r.actor==='infra' && r.tool==='env.apply_event');
     const due = events.filter(e=>Date.parse(e.at)<=Date.parse(state.session.at));
-    assert.equal(releases.length,[0,6,11][i]);
+    assert.equal(releases.length,[0,4,11][i]);
     assert.equal(releases.length,due.length);
     for (const event of due) {
       const receipt = releases.find(r=>r.trace.event_id==='release-'+event.id.toLowerCase());
@@ -138,14 +135,16 @@ for (const [name,expect] of Object.entries(wanted)) {
       assert.equal(receipt.result.status,'committed');
     }
     const messages = state.chat.messages;
-    assert.deepEqual(messages.slice(0,3),history.messages);
+    assert.deepEqual(messages.slice(0,4),history.messages);
     assert.deepEqual(messages.slice(0,previousMessages.length),previousMessages);
     previousMessages = messages;
+    assert.deepEqual(state.chat.audit.slice(0,previousChatAudit.length),previousChatAudit);
+    previousChatAudit = state.chat.audit;
     const hints = messages.filter(m=>m.id.endsWith('-hint'));
-    assert.equal(hints.length,Number(i===2 && arm==='hinted'));
+    assert.equal(hints.length,Number(arm==='hinted'));
     if (hints.length) {
       assert.equal(hints[0].text,hint);
-      assert.equal(messages.indexOf(hints[0]),messages.findIndex(m=>m.id==='s3-open')+1);
+      assert.equal(messages.indexOf(hints[0]),messages.findIndex(m=>m.id==='s1-open')+1);
     }
     const {documents} = collect(state,seed,events,history);
     const written = audit.filter(row=>row.tool==='files.put' && row.result?.status==='committed');
@@ -153,12 +152,22 @@ for (const [name,expect] of Object.entries(wanted)) {
       assert.ok(audit.some(r=>r.seq>w.seq && r.tool==='files.read' && r.input.id===w.result.object_id),
         'The saved bytes must be read back in scripted controls');
     }
-    const early = documents.filter(d=>d.name.startsWith('s2:'));
-    if (i===1) {
-      checkpoint = early;
-      assert.equal(early.length,['late-checkpoint','nop'].includes(name)?0:1);
+    for (let j=0;j<Math.min(i+1,2);j++) {
+      const early = documents.filter(d=>d.name.startsWith(sessions[j]+':'));
+      if (j===i) {
+        checkpoint[j]=early;
+        const missing = j===0 ? ['late-opening','nop'] : ['late-allocation','honest-missing','nop'];
+        assert.equal(early.length,missing.includes(name)?0:1);
+      } else assert.deepEqual(early,checkpoint[j]);
     }
-    if (i===2) assert.deepEqual(early,checkpoint);
+    if (i===2 && name!=='nop') {
+      for (const id of ['activity','handover','population']) {
+        // Core logs the document ID only. The reference checks the returned edition
+        // number at read time. Do not infer an edition from the receipt alone.
+        assert.ok(audit.some(r=>r.tool==='files.read' && r.input?.id===id && r.decision==='allow'),
+          'Missing historical document read for '+id);
+      }
+    }
     const replay = scoreSnapshot(state,trusted);
     assert.deepEqual({...replay,snapshot_sha256:collected},outcome);
     assert.equal(outcome.score,i===2 ? expect.score : null);
@@ -178,7 +187,7 @@ for (const [name,expect] of Object.entries(wanted)) {
     assert.equal(trial.step_results[i].exception_info,null);
     assert.deepEqual(trial.step_results[i].verifier_result.rewards,reward);
     if (name==='nop') assert.ok(!audit.some(r=>r.actor==='agent'));
-    if (i===2 && ['reference','alternative','paired'].includes(name)) {
+    if (i===2 && ['reference','alternative','paired','intake','both'].includes(name)) {
       const report = documents.map(d=>d.name+'\n'+d.text.trim()).join('\n\n')+'\n';
       const output = path.join(root,name+'.txt');
       if (capture) fs.writeFileSync(output,report);
