@@ -1,0 +1,509 @@
+{
+  "app": "gustline",
+  "app_commit": "ce3333d097e0036f150776005fcc34136e65bf6d",
+  "captured_at": "2026-12-17T03:54:11.705Z",
+  "host": "runtime/web/server.cjs (public Web Host)",
+  "browser": "Chromium 141.0.7390.37",
+  "node": "v22.23.2",
+  "runs": [
+    {
+      "run": "evidence-gustline",
+      "pack": "commuter-week",
+      "account": "gustline-priya",
+      "state": "examples/packs/commuter-week with its real events up to 2026-12-10T07:30:00-08:00"
+    },
+    {
+      "run": "evidence-gustline-smoke",
+      "pack": "smoke-week",
+      "account": "gustline-marcus",
+      "state": "examples/packs/smoke-week with its real events up to 2026-07-16T12:00:00-05:00 (forecasts kept as a seed keeps them)"
+    }
+  ],
+  "note": "reference lists weather.gov captures in evidence/reference/, or the reason a step has none. Every observation, air reading, forecast and alert on these pages is a real record (evidence/data/).",
+  "items": [
+    {
+      "file": "i-w1-1-home.jpg",
+      "page": "/",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 1,
+      "reference": [
+        "r-w1-1-home.jpg"
+      ],
+      "action": "Open Gustline (Priya's account, 7:30 am PST Thu Dec 10, 2026).",
+      "expected": "The home page: the place search on the left, the Dense Fog Advisory as the headline, \"Your Gustline Places\", the quick links and the hazards map with its legend.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-2-search.jpg",
+      "page": "/forecast/pl-gym",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 2,
+      "reference": [
+        "r-w1-2-search-suggestions.jpg",
+        "r-w1-3-point-forecast.jpg"
+      ],
+      "action": "Type \"fitness\" in the home search and press Go.",
+      "expected": "One place matches, so its point forecast opens, with \"Save this place\".",
+      "observed": "As expected: Lakeside Fitness."
+    },
+    {
+      "file": "i-w1-3-saved.jpg",
+      "page": "/places?q=fitness",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 3,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "On My Places, search \"fitness\", give the label \"Gym\" and press Save place.",
+      "expected": "\"Saved as “Gym”.\" and the place in \"Your Places\".",
+      "observed": "As expected: sp-5 in App state."
+    },
+    {
+      "file": "i-w1-4-place-forecast.jpg",
+      "page": "/forecast/pl-gym",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 4,
+      "reference": [
+        "r-w1-3-point-forecast.jpg"
+      ],
+      "action": "Open the saved place.",
+      "expected": "Its point forecast under the label \"Gym\", with the hazard in effect.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-5-no-match.jpg",
+      "page": "/places?q=zzz",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 5,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Search \"zzz\".",
+      "expected": "No match, with a hint; no error.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-6-remove-confirm.jpg",
+      "page": "/places",
+      "viewport": "1280x900",
+      "full_page": false,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 6,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Press Remove on \"Home\".",
+      "expected": "A confirmation dialog.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-7-remove-refused.jpg",
+      "page": "/places",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 7,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Confirm.",
+      "expected": "Refused because a rule uses the place; nothing changes.",
+      "observed": "As expected: the refusal is shown on the row; sp-1 is still saved."
+    },
+    {
+      "file": "i-w2-1-point-forecast.jpg",
+      "page": "/forecast/pl-home-ash",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 1,
+      "reference": [
+        "r-w1-3-point-forecast.jpg",
+        "r-w4-1-forecast-with-hazard.jpg"
+      ],
+      "action": "Open the forecast for \"Home\".",
+      "expected": "Hazards box with the Dense Fog Advisory; current conditions at River City Executive Airport (the real KSAC report); the extended forecast with a picture per period, the hazard band and the chance of precipitation; detailed forecast; map, hourly-graph thumbnail, \"About this Forecast\", air quality and sun.",
+      "observed": "As expected, at 7:30 am PST Dec 10, 2026."
+    },
+    {
+      "file": "i-w2-2-hourly-graph.jpg",
+      "page": "/forecast/pl-home-ash/graph",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 2,
+      "reference": [
+        "r-w2-2-hourly-graph.jpg"
+      ],
+      "action": "Forecast menu › Hourly weather graph.",
+      "expected": "The element form, the 48-hour period menu, Back/Forward 2 Days and three stacked charts of the GFS MOS forecast.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-3-tabular.jpg",
+      "page": "/forecast/pl-home-ash/tabular",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 3,
+      "reference": [
+        "r-w2-3-tabular.jpg"
+      ],
+      "action": "Forecast menu › Tabular forecast.",
+      "expected": "Two 24-hour tables of hourly values.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-4-discussion.jpg",
+      "page": "/forecast/pl-home-ash/discussion?provider=regional_office",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 4,
+      "reference": [
+        "r-w2-4-forecast-discussion.jpg"
+      ],
+      "action": "Forecast menu › Forecast discussion, Regional Weather Office.",
+      "expected": "The office's real Area Forecast Discussion (NWS Sacramento, key messages and discussion) attached to the current issuance, Current/Previous Version links and the numbered versions.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-5-discussion-previous.jpg",
+      "page": "/forecast/pl-home-ash/discussion?version=2",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 5,
+      "reference": [
+        "r-w2-4-forecast-discussion.jpg"
+      ],
+      "action": "Press Previous Version.",
+      "expected": "Version 2, the issuance before, with the discussion that went with it.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-6-observation-history.jpg",
+      "page": "/obhistory/pl-home-ash?month=2026-11",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 6,
+      "reference": [
+        "r-w2-5-observation-history.jpg"
+      ],
+      "action": "Past Weather › Observation history, then November 2026.",
+      "expected": "The real afternoon reports at River City Executive Airport, with the month menu back to January 2025.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-7-second-provider.jpg",
+      "page": "/forecast/pl-home-ash?provider=regional_office",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 7,
+      "reference": [
+        "r-w1-3-point-forecast.jpg"
+      ],
+      "action": "Choose \"Regional Weather Office\" in \"Forecast source\".",
+      "expected": "The same page from the second source (National Blend of Models guidance).",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w3-1-air-quality.jpg",
+      "page": "/air/pl-school-elm",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W3 air quality",
+      "step": 1,
+      "reference": [
+        "No weather.gov page: weather.gov shows air quality only as Air Quality Alerts and links out for AQI readings (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Open Air Quality for \"School\".",
+      "expected": "The real AirNow reading at \"River City - Elm Street\" with the colour band, a row per pollutant, the forecast days, the categories and this month's readings.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w4-1-alerts.jpg",
+      "page": "/alerts?place=pl-home-ash",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 1,
+      "reference": [
+        "r-w4-2-hazard-text.jpg",
+        "r-w4-1-forecast-with-hazard.jpg"
+      ],
+      "action": "Forecast page › Watches and Warnings.",
+      "expected": "The products in effect for Home, one after another, and a link to its past alerts.",
+      "observed": "As expected: the Dense Fog Advisory issued by NWS Sacramento on Dec 9."
+    },
+    {
+      "file": "i-w4-2-alert-text.jpg",
+      "page": "/alerts/al-sto-2026-fgy-33",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 2,
+      "reference": [
+        "r-w4-2-hazard-text.jpg"
+      ],
+      "action": "Open the Dense Fog Advisory.",
+      "expected": "The hazard text (WHAT / WHERE / WHEN, actions), its versions and the area.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w4-3-alert-version-2.jpg",
+      "page": "/alerts/al-sto-2026-fgy-33",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 3,
+      "reference": [
+        "r-w4-2-hazard-text.jpg"
+      ],
+      "action": "Infra applies the pack's events to noon, ending with the real cancellation at 12:01 pm; reload.",
+      "expected": "Version 2 (cancelled), version 1 still listed.",
+      "observed": "As expected: \"DENSE FOG ADVISORY IS CANCELLED\"."
+    },
+    {
+      "file": "i-w4-4-past-alerts.jpg",
+      "page": "/alerts?place=pl-home-ash&status=past",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 4,
+      "reference": [
+        "r-w4-2-hazard-text.jpg"
+      ],
+      "action": "Show: Past (expired or cancelled).",
+      "expected": "Every past alert for Home since January 2025, each opening its text.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-1-rules.jpg",
+      "page": "/rules",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 1,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Alerts › My alert rules.",
+      "expected": "Each rule in words, in the account's units, with Edit, Pause and Delete.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-2-new-rule.jpg",
+      "page": "/rules/new?place=sp-2",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 2,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "New alert rule: Work, wind gust forecast at least 25 mph, email.",
+      "expected": "A readable form in the account's units; no schema limits.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-3-rule-created.jpg",
+      "page": "/rules/rule-7",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 3,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Create rule.",
+      "expected": "\"Rule created.\" and the rule's page, revision 1.",
+      "observed": "As expected (rule-7 in App state, threshold 40.23 km/h)."
+    },
+    {
+      "file": "i-w5-4-stale.jpg",
+      "page": "/rules/rule-7/edit",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 4,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Edit the threshold while the next real event lands (air.observation_recorded at 2026-12-10T12:05:00-08:00), then Save.",
+      "expected": "Refused as out of date; the threshold stays 25 mph.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-5-pause-confirm.jpg",
+      "page": "/rules",
+      "viewport": "1280x900",
+      "full_page": false,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 5,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Press Pause.",
+      "expected": "A confirmation dialog.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-6-paused.jpg",
+      "page": "/rules",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 6,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Confirm.",
+      "expected": "\"Rule paused.\" and the Paused tag.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-7-notifications.jpg",
+      "page": "/notifications",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 7,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Alerts › Notifications.",
+      "expected": "Newest first: this week's notices made from the real records, unread, with the 2025–2026 notices below.",
+      "observed": "As expected: \"Updated: DENSE FOG ADVISORY REMAINS IN EFFECT FROM MIDNIGHT TONIGHT TO NOON PST THURSDAY\"."
+    },
+    {
+      "file": "i-w5-8-marked-read.jpg",
+      "page": "/notifications/ntf-jkphpakjmjambgpd",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 rules and notifications",
+      "step": 8,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Open the notice and press Mark as read.",
+      "expected": "\"Marked as read.\" and the read time.",
+      "observed": "As expected (acknowledged_at set in App state)."
+    },
+    {
+      "file": "i-w6-1-daylight.jpg",
+      "page": "/forecast/pl-home-ash",
+      "viewport": "1280x900",
+      "full_page": false,
+      "element": "#sun",
+      "horizontal_overflow_px": 0,
+      "workflow": "W6 daylight",
+      "step": 1,
+      "reference": [
+        "No weather.gov page: weather.gov has no sunrise or sunset screen (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Read the \"Sun and Daylight\" panel on the forecast page.",
+      "expected": "Civil dawn, sunrise, sunset and civil dusk in the place's time.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-s-1-settings.jpg",
+      "page": "/settings",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "Settings",
+      "step": 1,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Open Settings.",
+      "expected": "Units, time zone and default place.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-8-point-forecast-phone.jpg",
+      "page": "/forecast/pl-home-ash",
+      "viewport": "390x844",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 8,
+      "reference": [
+        "r-w2-1-point-forecast-phone.jpg"
+      ],
+      "action": "The forecast at 390 px.",
+      "expected": "The navigation folded behind a menu button, one column, the period tiles scrolling sideways, no horizontal page scroll.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w3-2-air-smoke.jpg",
+      "page": "/air/pl-camp-cedar",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W3 air quality",
+      "step": 2,
+      "reference": [
+        "No weather.gov page: weather.gov shows air quality only as Air Quality Alerts and links out for AQI readings (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "smoke-week pack at noon on Jul 16, 2026: open Air Quality for \"Campsite\".",
+      "expected": "The real AirNow readings at \"Lakeshore Dunes - Beach Road\" in the wildfire smoke: the AQI, the band, PM2.5 and ozone, the forecast days and July's readings.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w3-3-air-history.jpg",
+      "page": "/air/pl-camp-cedar?month=2025-06",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W3 air quality",
+      "step": 3,
+      "reference": [
+        "No weather.gov page: weather.gov shows air quality only as Air Quality Alerts and links out for AQI readings (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Choose June 2025 in the history month menu.",
+      "expected": "A reading a day with its AQI, the highest each day charted: the June 2025 Canadian smoke.",
+      "observed": "As expected."
+    }
+  ]
+}
