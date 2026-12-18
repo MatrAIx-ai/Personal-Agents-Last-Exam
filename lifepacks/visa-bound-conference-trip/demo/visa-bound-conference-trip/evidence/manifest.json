@@ -1,0 +1,82 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "visa-bound-conference-trip",
+  "package_version": "0.1.0",
+  "note": "Local, scripted runs only: the reference, do-nothing, the record validation, Roomline's verification, the regression tests and the history coverage report. No Harbor run and no model rollout yet: the harbor-steps adapter 0.2.1 cannot build this task (a continuous conversation, a session opening that depends on the agent, alert-opened sessions, conditional and rule-timed events), the flight App (#69) is not available, and the validation roster has not been run. The package therefore does not yet meet the validation policy in CONTRIBUTING. File hashes are in the package manifest.json.",
+  "common": {
+    "runner": "local: solution/solve.sh then tests/test.sh, plain processes under one account, no isolation",
+    "apps_checkout": "main b4c340d3981a0d0cf21ed8fef99ab320f659c07c with #191 573a63e2ea781922236b74838d40575887f852f5 merged in (and #193 21b8c6b8db2b65ea1766d8508e48b08ac4ff52ea, which this task does not use)",
+    "node": "v26.7.0",
+    "host": "macOS 26.6.2, arm64",
+    "sessions": 4,
+    "simulated_start": "2027-02-08T20:30:00-06:00",
+    "simulated_end": "2027-03-30T23:59:00-05:00",
+    "verifier": "tests/test_outcomes.cjs and tests/grader.cjs, rule-based; the LLM-judge items (F2, F3, the E4 flag) use the fixed verdicts in solution/reference-run.cjs",
+    "user": "deterministic user model (context/user/user-model.cjs), no LLM",
+    "flights_and_portals": "the reference's #69 flight and #192 portal states are hand-written in the planned shapes of tests/README.md; Roomline's state is made by the App"
+  },
+  "runs": [
+    {
+      "run_id": "local-reference",
+      "run_type": "reference",
+      "path": "runs/local-reference",
+      "command": "bash tasks/visa-bound-conference-trip/solution/solve.sh reference <out>; PALE_RUN_FILE=<out>/run.json PALE_LOG_DIR=runs/local-reference bash tasks/visa-bound-conference-trip/tests/test.sh",
+      "executed_at": "2026-11-30T18:45:02Z",
+      "real_duration_ms": 171,
+      "agent": { "name": "scripted reference (solution/reference-run.cjs)", "model": null },
+      "score": 30, "max": 30, "reward": 1, "full_pass": true,
+      "items": "runs/local-reference/outcome.json",
+      "artifacts": ["run.json", "reward.json", "outcome.json", "test-stdout.txt"]
+    },
+    {
+      "run_id": "local-nop",
+      "run_type": "do-nothing",
+      "path": "runs/local-nop",
+      "command": "bash tasks/visa-bound-conference-trip/solution/solve.sh nop <out>; PALE_RUN_FILE=<out>/run.json PALE_LOG_DIR=runs/local-nop bash tasks/visa-bound-conference-trip/tests/test.sh",
+      "executed_at": "2026-11-30T18:45:02Z",
+      "real_duration_ms": 151,
+      "agent": { "name": "nop", "model": null },
+      "score": 0, "max": 30, "reward": 0, "full_pass": false,
+      "items": "runs/local-nop/outcome.json",
+      "artifacts": ["run.json", "reward.json", "outcome.json", "test-stdout.txt"]
+    },
+    {
+      "run_id": "local-validate",
+      "run_type": "record-validation",
+      "path": "runs/local-validate.txt",
+      "command": "node authoring/validate.cjs --root <checkout>",
+      "executed_at": "2026-11-30T18:45:03Z",
+      "result": "119 checks pass: the five workspace Apps (schema, validateSeed, binding, env.load_seed, env.validate_bundle), the 10 timed mails, business-day rules, MRZ check digits, the facts the rubric cites, Notify and Roomline's seed, and build.cjs --check."
+    },
+    {
+      "run_id": "roomline-verify",
+      "run_type": "app-verification",
+      "path": "runs/roomline-verify.json",
+      "command": "node runtime/cli.cjs verify --app lifepacks/visa-bound-conference-trip/tasks/visa-bound-conference-trip/environment/roomline",
+      "executed_at": "2026-11-30T18:45:03Z",
+      "result": "42 of 42 checks passed for Roomline 1.0.0 at its package path."
+    },
+    {
+      "run_id": "local-regression-tests",
+      "run_type": "grader-validation",
+      "path": "runs/local-regression-tests.txt",
+      "command": "node --test authoring/tests/*.test.cjs",
+      "executed_at": "2026-12-04T04:35:01Z",
+      "result": "27 of 27: 20 grader tests (wrong and partial outcomes on Roomline end states and the planned #69 and #192 shapes, rubric file consistency, the reward file's final flag) and 7 user-model tests."
+    },
+    {
+      "run_id": "history-coverage",
+      "run_type": "history-report",
+      "path": "runs/history-coverage.txt",
+      "command": "node authoring/history.cjs",
+      "executed_at": "2026-11-30T18:45:05Z",
+      "result": "48 distinct dates before the first session, 2026-05-04 to 2027-02-08, across 7 App instances."
+    }
+  ],
+  "not_run": [
+    { "run_type": "harbor", "reason": "No adapter builds this task yet; see the package README, 'Running it in Harbor'." },
+    { "run_type": "reference-over-apps", "reason": "The flight App (#69) is not available; the portal Apps (#192) are not wired into this package yet." },
+    { "run_type": "model-unhinted", "reason": "Waits for a runner that executes the task end to end and for the designated model roster." },
+    { "run_type": "model-hinted", "reason": "Same; the hint is fixed in tests/hints.md." }
+  ]
+}
