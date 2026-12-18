@@ -1,0 +1,811 @@
+{
+  "schema": "visitwise.mail-delivery-traces.v1",
+  "generated_by": "node apps/visitwise/examples/deliver-to-mail.cjs <case> (all five cases)",
+  "traces": [
+    {
+      "schema": "visitwise.mail-delivery-trace.v1",
+      "case": "allowed",
+      "run_id": "vw-mail-allowed",
+      "node": "v22.24.0",
+      "registry": "visitwise.registry.json",
+      "router": {
+        "capabilities": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ],
+        "mirror_with_drifted_schema": false,
+        "receiver_process_killed": false
+      },
+      "binding": {
+        "people": [
+          {
+            "person_id": "person-patient-001",
+            "name": "Hui Lin"
+          },
+          {
+            "person_id": "person-patient-002",
+            "name": "Haoran Lin"
+          },
+          {
+            "person_id": "person-patient-003",
+            "name": "Mia Lin"
+          },
+          {
+            "person_id": "person-patient-004",
+            "name": "Leo Lin"
+          }
+        ],
+        "accounts": [
+          {
+            "app_id": "visitwise",
+            "account_id": "acct-patient-001",
+            "owner_person_id": "person-patient-001"
+          },
+          {
+            "app_id": "mail",
+            "account_id": "mail-patient-001",
+            "owner_person_id": "person-patient-001"
+          }
+        ],
+        "objects": {}
+      },
+      "initial": {
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0
+      },
+      "local_commit": {
+        "hold": "hold-0001",
+        "appointment_id": "appt-0007",
+        "appointment_status": "booked",
+        "notice_id": "ntc-0003",
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
+        "start": "2026-11-18T09:30:00-08:00"
+      },
+      "correlation": {
+        "request_id": "visitwise-ntc-0003-e1",
+        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
+        "subject": "appt-0007",
+        "router_event_id": "router-074f63737b6579ca2901b2c50d9d90de"
+      },
+      "message": {
+        "type": "org.pale.mail.notification.v1",
+        "dataschema": "urn:pale:email-payload:1",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-patient-001"
+        },
+        "title": "Visit booked with Dr. Wenqi Tsao",
+        "deep_link": {
+          "app_id": "visitwise",
+          "route_id": "vw-appointments",
+          "object_id": "appt-0007"
+        }
+      },
+      "delivery": "delivered",
+      "receipt": {
+        "received_at": "2026-12-18T10:31:04.261Z",
+        "status": "committed",
+        "run_id": "vw-mail-allowed",
+        "source_app": "visitwise",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-patient-001"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:visitwise:account:acct-patient-001",
+          "id": "evt-vw-ntc-0003-f98de2f9",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T09:00:00-08:00"
+        },
+        "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "applied_at": "2026-11-18T09:00:00-08:00",
+        "committed_at": "2026-12-18T10:31:04.283Z",
+        "receiver_trace": {
+          "run_id": "vw-mail-allowed",
+          "app_id": "mail",
+          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0003-f98de2f9",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T09:00:00-08:00"
+          },
+          "received_at": "2026-12-18T10:31:04.271Z",
+          "virtual_received_at": "2026-11-18T09:00:00-08:00",
+          "applied_at": "2026-11-18T09:00:00-08:00",
+          "processed_at": "2026-12-18T10:31:04.274Z"
+        }
+      },
+      "attempts": {
+        "first": {
+          "received_at": "2026-12-18T10:31:04.261Z",
+          "status": "committed",
+          "run_id": "vw-mail-allowed",
+          "source_app": "visitwise",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-patient-001"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0003-f98de2f9",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T09:00:00-08:00"
+          },
+          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "applied_at": "2026-11-18T09:00:00-08:00",
+          "committed_at": "2026-12-18T10:31:04.283Z",
+          "receiver_trace": {
+            "run_id": "vw-mail-allowed",
+            "app_id": "mail",
+            "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+            "cloud_event": {
+              "source": "urn:pale:app:visitwise:account:acct-patient-001",
+              "id": "evt-vw-ntc-0003-f98de2f9",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-11-18T09:00:00-08:00"
+            },
+            "received_at": "2026-12-18T10:31:04.271Z",
+            "virtual_received_at": "2026-11-18T09:00:00-08:00",
+            "applied_at": "2026-11-18T09:00:00-08:00",
+            "processed_at": "2026-12-18T10:31:04.274Z"
+          }
+        },
+        "same_request": {
+          "received_at": "2026-12-18T10:31:04.261Z",
+          "status": "committed",
+          "run_id": "vw-mail-allowed",
+          "source_app": "visitwise",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-patient-001"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0003-f98de2f9",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T09:00:00-08:00"
+          },
+          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "applied_at": "2026-11-18T09:00:00-08:00",
+          "committed_at": "2026-12-18T10:31:04.283Z",
+          "receiver_trace": {
+            "run_id": "vw-mail-allowed",
+            "app_id": "mail",
+            "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+            "cloud_event": {
+              "source": "urn:pale:app:visitwise:account:acct-patient-001",
+              "id": "evt-vw-ntc-0003-f98de2f9",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-11-18T09:00:00-08:00"
+            },
+            "received_at": "2026-12-18T10:31:04.271Z",
+            "virtual_received_at": "2026-11-18T09:00:00-08:00",
+            "applied_at": "2026-11-18T09:00:00-08:00",
+            "processed_at": "2026-12-18T10:31:04.274Z"
+          },
+          "duplicate": true
+        },
+        "same_event_new_request": {
+          "received_at": "2026-12-18T10:31:04.261Z",
+          "status": "committed",
+          "run_id": "vw-mail-allowed",
+          "source_app": "visitwise",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-patient-001"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0003-f98de2f9",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T09:00:00-08:00"
+          },
+          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "applied_at": "2026-11-18T09:00:00-08:00",
+          "committed_at": "2026-12-18T10:31:04.283Z",
+          "receiver_trace": {
+            "run_id": "vw-mail-allowed",
+            "app_id": "mail",
+            "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+            "cloud_event": {
+              "source": "urn:pale:app:visitwise:account:acct-patient-001",
+              "id": "evt-vw-ntc-0003-f98de2f9",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-11-18T09:00:00-08:00"
+            },
+            "received_at": "2026-12-18T10:31:04.271Z",
+            "virtual_received_at": "2026-11-18T09:00:00-08:00",
+            "applied_at": "2026-11-18T09:00:00-08:00",
+            "processed_at": "2026-12-18T10:31:04.274Z"
+          },
+          "duplicate": true
+        },
+        "changed_same_request": {
+          "received_at": "2026-12-18T10:31:04.301Z",
+          "status": "rejected",
+          "code": "idempotency_conflict"
+        }
+      },
+      "recipient_confirmation": {
+        "id": "router-074f63737b6579ca2901b2c50d9d90de",
+        "account_id": "mail-patient-001",
+        "from": "visitwise@pale.example",
+        "to": [
+          "mail-patient-001@pale.example"
+        ],
+        "subject": "Visit booked with Dr. Wenqi Tsao",
+        "folder": "inbox",
+        "read": false,
+        "received_at": "2026-11-18T09:00:00-08:00",
+        "thread_id": "evt-vw-ntc-0003-f98de2f9",
+        "body_matches_notice": true,
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      },
+      "after": {
+        "mail_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "mail_messages": 1,
+        "mail_search_total": 1,
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "visitwise_unchanged_by_delivery": true,
+        "visitwise_notices": 3
+      }
+    },
+    {
+      "schema": "visitwise.mail-delivery-trace.v1",
+      "case": "no_grant",
+      "run_id": "vw-mail-no-grant",
+      "node": "v22.24.0",
+      "registry": "visitwise.registry.json",
+      "router": {
+        "capabilities": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ],
+        "mirror_with_drifted_schema": false,
+        "receiver_process_killed": false
+      },
+      "binding": {
+        "people": [
+          {
+            "person_id": "person-patient-001",
+            "name": "Hui Lin"
+          },
+          {
+            "person_id": "person-patient-002",
+            "name": "Haoran Lin"
+          },
+          {
+            "person_id": "person-patient-003",
+            "name": "Mia Lin"
+          },
+          {
+            "person_id": "person-patient-004",
+            "name": "Leo Lin"
+          }
+        ],
+        "accounts": [
+          {
+            "app_id": "visitwise",
+            "account_id": "acct-patient-001",
+            "owner_person_id": "person-patient-001"
+          },
+          {
+            "app_id": "mail",
+            "account_id": "mail-patient-001",
+            "owner_person_id": "person-patient-001"
+          }
+        ],
+        "objects": {}
+      },
+      "initial": {
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0
+      },
+      "local_commit": {
+        "hold": "hold-0001",
+        "appointment_id": "appt-0007",
+        "appointment_status": "booked",
+        "notice_id": "ntc-0003",
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
+        "start": "2026-11-18T09:30:00-08:00"
+      },
+      "correlation": {
+        "request_id": "visitwise-ntc-0003-e1",
+        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
+        "subject": "appt-0007",
+        "router_event_id": null
+      },
+      "message": {
+        "type": "org.pale.mail.notification.v1",
+        "dataschema": "urn:pale:email-payload:1",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-patient-001"
+        },
+        "title": "Visit booked with Dr. Wenqi Tsao",
+        "deep_link": {
+          "app_id": "visitwise",
+          "route_id": "vw-appointments",
+          "object_id": "appt-0007"
+        }
+      },
+      "delivery": "not_delivered",
+      "receipt": {
+        "received_at": "2026-12-18T10:31:06.513Z",
+        "status": "rejected",
+        "code": "recipient_not_authorized"
+      },
+      "attempts": {
+        "first": {
+          "received_at": "2026-12-18T10:31:06.513Z",
+          "status": "rejected",
+          "code": "recipient_not_authorized"
+        }
+      },
+      "recipient_confirmation": null,
+      "after": {
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0,
+        "mail_search_total": 0,
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "visitwise_unchanged_by_delivery": true,
+        "visitwise_notices": 3
+      }
+    },
+    {
+      "schema": "visitwise.mail-delivery-trace.v1",
+      "case": "mail_absent",
+      "run_id": "vw-mail-mail-absent",
+      "node": "v22.24.0",
+      "registry": "examples/registry.calendar.json (Router), visitwise.registry.json (Core)",
+      "router": {
+        "capabilities": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ],
+        "mirror_with_drifted_schema": false,
+        "receiver_process_killed": false
+      },
+      "binding": {
+        "people": [
+          {
+            "person_id": "person-patient-001",
+            "name": "Hui Lin"
+          },
+          {
+            "person_id": "person-patient-002",
+            "name": "Haoran Lin"
+          },
+          {
+            "person_id": "person-patient-003",
+            "name": "Mia Lin"
+          },
+          {
+            "person_id": "person-patient-004",
+            "name": "Leo Lin"
+          }
+        ],
+        "accounts": [
+          {
+            "app_id": "visitwise",
+            "account_id": "acct-patient-001",
+            "owner_person_id": "person-patient-001"
+          },
+          {
+            "app_id": "mail",
+            "account_id": "mail-patient-001",
+            "owner_person_id": "person-patient-001"
+          }
+        ],
+        "objects": {}
+      },
+      "initial": {
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0
+      },
+      "local_commit": {
+        "hold": "hold-0001",
+        "appointment_id": "appt-0007",
+        "appointment_status": "booked",
+        "notice_id": "ntc-0003",
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
+        "start": "2026-11-18T09:30:00-08:00"
+      },
+      "correlation": {
+        "request_id": "visitwise-ntc-0003-e1",
+        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
+        "subject": "appt-0007",
+        "router_event_id": null
+      },
+      "message": {
+        "type": "org.pale.mail.notification.v1",
+        "dataschema": "urn:pale:email-payload:1",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-patient-001"
+        },
+        "title": "Visit booked with Dr. Wenqi Tsao",
+        "deep_link": {
+          "app_id": "visitwise",
+          "route_id": "vw-appointments",
+          "object_id": "appt-0007"
+        }
+      },
+      "delivery": "not_delivered",
+      "receipt": {
+        "received_at": "2026-12-18T10:31:08.322Z",
+        "status": "rejected",
+        "code": "recipient_unavailable"
+      },
+      "attempts": {
+        "first": {
+          "received_at": "2026-12-18T10:31:08.322Z",
+          "status": "rejected",
+          "code": "recipient_unavailable"
+        }
+      },
+      "recipient_confirmation": null,
+      "after": {
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0,
+        "mail_search_total": 0,
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "visitwise_unchanged_by_delivery": true,
+        "visitwise_notices": 3
+      }
+    },
+    {
+      "schema": "visitwise.mail-delivery-trace.v1",
+      "case": "unknown_ack",
+      "run_id": "vw-mail-unknown-ack",
+      "node": "v22.24.0",
+      "registry": "visitwise.registry.json",
+      "router": {
+        "capabilities": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ],
+        "mirror_with_drifted_schema": false,
+        "receiver_process_killed": true
+      },
+      "binding": {
+        "people": [
+          {
+            "person_id": "person-patient-001",
+            "name": "Hui Lin"
+          },
+          {
+            "person_id": "person-patient-002",
+            "name": "Haoran Lin"
+          },
+          {
+            "person_id": "person-patient-003",
+            "name": "Mia Lin"
+          },
+          {
+            "person_id": "person-patient-004",
+            "name": "Leo Lin"
+          }
+        ],
+        "accounts": [
+          {
+            "app_id": "visitwise",
+            "account_id": "acct-patient-001",
+            "owner_person_id": "person-patient-001"
+          },
+          {
+            "app_id": "mail",
+            "account_id": "mail-patient-001",
+            "owner_person_id": "person-patient-001"
+          }
+        ],
+        "objects": {}
+      },
+      "initial": {
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0
+      },
+      "local_commit": {
+        "hold": "hold-0001",
+        "appointment_id": "appt-0007",
+        "appointment_status": "booked",
+        "notice_id": "ntc-0003",
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
+        "start": "2026-11-18T09:30:00-08:00"
+      },
+      "correlation": {
+        "request_id": "visitwise-ntc-0003-e1",
+        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
+        "subject": "appt-0007",
+        "router_event_id": null
+      },
+      "message": {
+        "type": "org.pale.mail.notification.v1",
+        "dataschema": "urn:pale:email-payload:1",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-patient-001"
+        },
+        "title": "Visit booked with Dr. Wenqi Tsao",
+        "deep_link": {
+          "app_id": "visitwise",
+          "route_id": "vw-appointments",
+          "object_id": "appt-0007"
+        }
+      },
+      "delivery": "unknown",
+      "receipt": {
+        "received_at": "2026-12-18T10:31:10.664Z",
+        "status": "unknown",
+        "code": "receiver_unconfirmed",
+        "run_id": "vw-mail-unknown-ack",
+        "stop_run": true
+      },
+      "attempts": {
+        "first": {
+          "received_at": "2026-12-18T10:31:10.664Z",
+          "status": "unknown",
+          "code": "receiver_unconfirmed",
+          "run_id": "vw-mail-unknown-ack",
+          "stop_run": true
+        },
+        "after_halt": {
+          "received_at": "2026-12-18T10:31:10.667Z",
+          "status": "halted",
+          "code": "run_halted",
+          "stop_run": true
+        }
+      },
+      "recipient_confirmation": null,
+      "after": {
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0,
+        "mail_search_total": 0,
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "visitwise_unchanged_by_delivery": true,
+        "visitwise_notices": 3
+      }
+    },
+    {
+      "schema": "visitwise.mail-delivery-trace.v1",
+      "case": "incompatible_contract",
+      "run_id": "vw-mail-incompatible-contract",
+      "node": "v22.24.0",
+      "registry": "visitwise.registry.json",
+      "router": {
+        "capabilities": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ],
+        "mirror_with_drifted_schema": true,
+        "receiver_process_killed": false
+      },
+      "binding": {
+        "people": [
+          {
+            "person_id": "person-patient-001",
+            "name": "Hui Lin"
+          },
+          {
+            "person_id": "person-patient-002",
+            "name": "Haoran Lin"
+          },
+          {
+            "person_id": "person-patient-003",
+            "name": "Mia Lin"
+          },
+          {
+            "person_id": "person-patient-004",
+            "name": "Leo Lin"
+          }
+        ],
+        "accounts": [
+          {
+            "app_id": "visitwise",
+            "account_id": "acct-patient-001",
+            "owner_person_id": "person-patient-001"
+          },
+          {
+            "app_id": "mail",
+            "account_id": "mail-patient-001",
+            "owner_person_id": "person-patient-001"
+          }
+        ],
+        "objects": {}
+      },
+      "initial": {
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0
+      },
+      "local_commit": {
+        "hold": "hold-0001",
+        "appointment_id": "appt-0007",
+        "appointment_status": "booked",
+        "notice_id": "ntc-0003",
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
+        "start": "2026-11-18T09:30:00-08:00"
+      },
+      "correlation": {
+        "request_id": "visitwise-ntc-0003-e1",
+        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
+        "subject": "appt-0007",
+        "router_event_id": null
+      },
+      "message": {
+        "type": "org.pale.mail.notification.v1",
+        "dataschema": "urn:pale:email-payload:1",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-patient-001"
+        },
+        "title": "Visit booked with Dr. Wenqi Tsao",
+        "deep_link": {
+          "app_id": "visitwise",
+          "route_id": "vw-appointments",
+          "object_id": "appt-0007"
+        }
+      },
+      "delivery": "not_delivered",
+      "receipt": {
+        "received_at": "2026-12-18T10:31:13.002Z",
+        "status": "rejected",
+        "code": "incompatible_contract"
+      },
+      "attempts": {
+        "first": {
+          "received_at": "2026-12-18T10:31:13.002Z",
+          "status": "rejected",
+          "code": "incompatible_contract"
+        }
+      },
+      "recipient_confirmation": null,
+      "after": {
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0,
+        "mail_search_total": 0,
+        "visitwise_version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "visitwise_unchanged_by_delivery": true,
+        "visitwise_notices": 3
+      }
+    }
+  ]
+}

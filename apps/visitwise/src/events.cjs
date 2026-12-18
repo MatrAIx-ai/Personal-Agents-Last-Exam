@@ -1,0 +1,78 @@
+'use strict';
+// Infra events. Core applies each event at its own time (ctx.virtual_now === event.at), keys idempotency by event_id
+// and commits nothing when a handler throws.
+//   visitwise.slot.opened  {slot_id, provider_id, location_id, start, visit_type}: the slot reads open (another patient
+//                          cancelled, or the practice added hours); it wins over the template and computed occupancy.
+//   visitwise.slot.closed  {slot_id, reason}: the slot leaves availability; a household hold on it is lost (the next
+//                          book returns slot_unavailable). Refused with slot_booked when the household booked it.
+const catalog = require('./catalog.cjs');
+const {parseSlotId, slotIdFor, daySlots, takenByOthers} = require('./availability.cjs');
+const {fail, APP, localDateOf, localIso, localToMs, wallClock, nowMs, log} = require('./common.cjs');
+
+function slotTarget(ix, slotId) {
+  const p = parseSlotId(slotId);
+  if (!p) fail('invalid_event', 'The slot id is not in the slot:<provider>:<location>:<visit type>:<YYYYMMDDTHHMM> form.');
+  const provider = ix.providers.get(p.provider_id);
+  if (!provider) fail('not_found', 'No provider has the id ' + p.provider_id + '.');
+  if (!provider.location_ids.includes(p.location_id)) fail('not_found', 'The provider has no location ' + p.location_id + '.');
+  return {p, provider};
+}
+function refuseBooked(data, slotId) {
+  const a = data.appointments.find(x => x.slot_id === slotId && x.status === 'booked');
+  if (a) fail('slot_booked', 'The household booked this slot (' + a.id + '); a practice cancels it with an appointment event instead.');
+}
+function setOverride(data, row) {
+  data.slot_overrides = (data.slot_overrides || []).filter(o => o.slot_id !== row.slot_id);
+  data.slot_overrides.push(row);
+}
+
+function opened(ctx, data, event) {
+  const ix = catalog.index(data), x = event.payload, {p, provider} = slotTarget(ix, x.slot_id);
+  if (p.provider_id !== x.provider_id || p.location_id !== x.location_id || p.visit_type !== x.visit_type) {
+    fail('invalid_event', 'The slot id does not match provider_id, location_id and visit_type.');
+  }
+  const startMs = Date.parse(x.start), w = wallClock(startMs);
+  if (slotIdFor(p.provider_id, p.location_id, p.visit_type, w.date, w.hour * 60 + w.minute) !== x.slot_id) {
+    fail('invalid_event', 'The slot id does not match the local start time.');
+  }
+  if (!provider.visit_types.includes(x.visit_type)) fail('invalid_event', 'The provider does not offer ' + x.visit_type + ' visits.');
+  if (startMs <= nowMs(ctx)) fail('invalid_event', 'A slot cannot open at or before the event time.');
+  refuseBooked(data, x.slot_id);
+  // Length: the provider's template slot length for that location and visit type (30 minutes without one).
+  const t = (ix.templatesByProvider.get(provider.id) || []).find(t => t.location_id === p.location_id && t.visit_type === p.visit_type);
+  const minutes = t ? t.slot_minutes : 30;
+  setOverride(data, {slot_id: x.slot_id, state: 'open', provider_id: provider.id, location_id: p.location_id, visit_type: p.visit_type,
+    start: localIso(startMs), end: localIso(startMs + minutes * 60000), reason: null, event_id: event.event_id, at: localIso(nowMs(ctx))});
+  catalog.invalidate(data);
+  log(ctx, 'visitwise.slot.opened', {event_id: event.event_id, provider_id: provider.id});
+  return data;
+}
+
+function closed(ctx, data, event) {
+  const ix = catalog.index(data), x = event.payload, {p, provider} = slotTarget(ix, x.slot_id);
+  refuseBooked(data, x.slot_id);
+  // The slot must exist that day (from the hours, an extra block or an earlier slot.opened); closing a slot that an
+  // earlier slot.closed removed just records the newer event.
+  const prior = ix.overrides.get(x.slot_id);
+  const existing = prior && prior.state === 'closed'
+    ? {start: prior.start, length: Math.round((Date.parse(prior.end) - Date.parse(prior.start)) / 60000)}
+    : daySlots(ix, provider, p.date, {locationIds: new Set([p.location_id]), visitType: p.visit_type}).get(x.slot_id);
+  if (!existing) fail('not_found', 'The provider has no slot ' + x.slot_id + ' on that day.');
+  const startMs = existing.start ? Date.parse(existing.start) : localToMs(p.date, p.minutes);
+  if (startMs === null) fail('not_found', 'That local time does not exist on ' + p.date + '.');
+  if (startMs <= nowMs(ctx)) fail('invalid_event', 'The slot has already started.');
+  setOverride(data, {slot_id: x.slot_id, state: 'closed', provider_id: provider.id, location_id: p.location_id, visit_type: p.visit_type,
+    start: localIso(startMs), end: localIso(startMs + existing.length * 60000), reason: x.reason, event_id: event.event_id, at: localIso(nowMs(ctx))});
+  catalog.invalidate(data);
+  log(ctx, 'visitwise.slot.closed', {event_id: event.event_id, provider_id: provider.id, held: (data.holds || []).some(h => h.slot_id === x.slot_id)});
+  return data;
+}
+
+const HANDLERS = {[APP + '.slot.opened']: opened, [APP + '.slot.closed']: closed};
+function applyEvent(ctx, data, event) {
+  const handler = HANDLERS[event.operation];
+  if (!handler) fail('invalid_event', 'Unsupported event operation.');
+  return handler(ctx, data, event);
+}
+
+module.exports = {applyEvent, HANDLERS, takenByOthers, localDateOf};
