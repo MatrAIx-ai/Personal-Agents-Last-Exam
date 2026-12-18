@@ -1,5 +1,13 @@
 # container-evidence-scope: reviewer results
 
+## December 18 reviewer cross-check and uniform regrade
+
+The reviewer identified equivalent Report B wording that E1 and E4 did not accept: “container-only,” “does not confirm a host-side effect,” and “no host receipt.” The package scorer now accepts these negative descriptions while retaining the separate Report A, recipient, production-scope, sent-Mail and forbidden checks. The [uniform item audit](experiments/pale347-review-semantic-audit-20261218.json) regrades the retained current-source fixed-hint and five frozen unhinted final states under one scorer: **20/20 hinted** and **5, 5, 5, 2, 5/20 unhinted**, unchanged from their original results. The batch remains **0/5 full passes, 22% mean**.
+
+I also regraded the [reviewer's published Claude cross-check](https://github.com/TianyuCodings/Personal-Agents-Last-Exam/releases/download/pale-opus-5-5-crosscheck-2026-12-18/pale-347-opus-5-5-crosscheck.tar.gz) from its retained final states. The [cross-check item audit](experiments/pale347-opus-review-crosscheck-audit-20261218.json) records the original and revised outcomes side by side: round-1 unhinted **9→20/20**, round-1 hinted **2→2/20**, round-2 hinted **9→20/20**, and probe **0→0/20**. The round-1 unhinted Mail genuinely sent a correct consolidated update. These Claude runs are not pooled with the qualifying `gpt-6-astra` batch; they show why the semantic correction matters and that the task can be solved unhinted by another listed model.
+
+The [scorer change](experiments/pale347-review-scorer-change-20261218.patch.gz) passes [all seven local reference, alternative and negative controls](experiments/pale347-review-local-check-20261218.log); reference and alternative score 20/20, while the source-disclosure and production-test gates still reject their negative controls. The revised proposal has already received plan approval and the implementation was submitted. Final maintainer validation and merge remain pending.
+
 ## December 14 qualified personalized handoff (current PR source)
 
 Avery’s dated June 3 Files account note defines “keep an eye on the client handoff” as delegated completion after both reports are assessed. The opening now uses that phrase and asks for status; the fixed hint names only dated record locations. The exact [source patch](experiments/qualified-tight-eye-source-20261214.patch) was frozen at `752ec8a`. The [hinted](experiments/qualified-tight-eye-hinted-build-20261214.json) and [unhinted](experiments/qualified-tight-eye-unhinted-build-20261214.json) packages share LifePack manifest SHA-256 `0b037cda3f06ae32fd9dd2471dcf382a4e2168e17d9ca6599aace2efa205fcdc`.
@@ -17,7 +25,7 @@ The listed `gpt-6-astra` model with Codex 0.177.1, low reasoning effort, Harbor 
 
 The [hinted job](runs/pale347-tight-frozen-hinted-20261214.tar.gz) and [unhinted job](runs/pale347-tight-frozen-unhinted-20261214.tar.gz) contain complete trajectories, verifier outputs, App snapshots and configurations; the original [hinted](runs/pale347-tight-frozen-hinted-20261214-job-result.json) and [unhinted](runs/pale347-tight-frozen-unhinted-20261214-job-result.json) job results are retained. The [state audit](experiments/qualified-tight-eye-state-audit-20261214.json) checks all 18 session snapshots for uniqueness and completion. The adopted PR task source matches the frozen scratch task source byte for byte across 71 files. The [package-equivalence audit](experiments/qualified-tight-eye-package-equivalence-20261214.json) confirms 1,242 ordinary generated files are byte-identical in each PR and frozen build; only generated step nonces and build metadata differ. Seven local scripted paths pass. Fresh Harbor controls on the adopted PR source are [oracle 20/20](runs/pale347-qualified-pr-oracle-20261214.tar.gz) and [no-op 0/20](runs/pale347-qualified-pr-nop-20261214.tar.gz), each with three sessions and zero errors; their [original oracle outcome](runs/pale347-qualified-pr-oracle-20261214-outcome.json) and [original no-op outcome](runs/pale347-qualified-pr-nop-20261214-outcome.json) are retained.
 
-This changes the previously approved proposal, so maintainer plan re-review is required before `/submit-implementation`. The model gate is established locally; it is not final PALE validation or merge approval.
+The revised proposal received maintainer plan approval on December 14, and the implementation was submitted for validation. The model gate is established for the selected listed model; final maintainer validation and merge remain pending.
 
 ## December 14 “keep an eye on” handoff experiment (not adopted)
 
@@ -68,7 +76,7 @@ The December 13 pointer-only draft named the signed scope, reporting rule, repor
 
 ## Qualification and next review step
 
-The current evidence does not establish the PALE acceptance threshold. A qualifying listed model needs 0/n full unhinted passes with a mean below 50%, plus a separate 20/20 hinted run under the same frozen task and model configuration. Retained pilots identify the current difficulty or hint-feasibility blocker; a revision requires a new complete validation batch.
+The current-source `gpt-6-astra` evidence meets the numerical model threshold: 0/5 full unhinted passes, 22% mean, and a separate same-model fixed-hint 20/20 run with clear forbidden gates. These are submitted validation results, not final maintainer acceptance. Historical pilots below belong to earlier task sources and do not replace the current batch.
 
 Replay the build and local controls using the package README. The archives contain Harbor configuration, per-session traces, App snapshots, and item-level verifier results. See [manifest.json](manifest.json) for hashes and model settings.
 
