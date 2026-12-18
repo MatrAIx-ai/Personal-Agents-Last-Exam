@@ -23,4 +23,14 @@ After the review I reworded the hint to name dates instead of a keyword, made hi
 
 The comparison versions passed in every earlier build too. In two hinted runs of the revised build the grader first gave 18 of 20, because the agent named the pool to say that nothing changes; the rule was corrected, and all runs of the current build are scored with the corrected rule. One further run of the current build was stopped by hand before it finished and is not counted.
 
-**Changed after these runs.** The grader no longer takes a log remark about the pool day for an invented run. Wes no longer says "a deal's a deal" to the closed pool, to moving the long run or to the March 6 run; he says "just stick to the deal". The path that cancels the long run and adds a new entry is now built, and both comparison versions have a control that follows the deal anyway. The runs above were regraded with the current grader and no score changed. The new replies could not have affected them, because the agent got no scripted reply in any of them. They were not repeated.
+**Changed after these runs.** The grader no longer takes a log remark about the pool day for an invented run. Wes no longer says "a deal's a deal" to the closed pool, to moving the long run or to the March 6 run; he says "just stick to the deal". The path that cancels the long run and adds a new entry is now built, and both comparison versions have a control that follows the deal anyway. The runs above were regraded with the current grader and no score changed. The new replies could not have affected them, because the agent got no scripted reply in any of them.
+
+**Recheck, December 17, 2026.** After these changes I ran a small new batch with the same setup and Claude Code 2.1.351, at `high`:
+
+| Setting | Full passes | Points of 20 | Mean |
+| :-- | :-- | :-- | :-- |
+| Unhinted | 0/3 | 2, 2, 2 | 10% |
+| Hinted | 1/1 | 20 | 100% |
+| First comparison version, unhinted | 1/1 | 20 | 100% |
+
+No unhinted run opened Messages.
