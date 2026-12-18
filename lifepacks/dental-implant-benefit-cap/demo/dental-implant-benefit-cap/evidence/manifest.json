@@ -1,0 +1,553 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "dental-implant-benefit-cap",
+  "package_version": "0.1.0",
+  "qualification_summary": {
+    "evaluation_model_list_revision": "2026-12-01",
+    "qualifying_model": "gpt-6-astra",
+    "agent": "codex 0.178.0 (Harbor 0.27.0, default reasoning_effort=medium)",
+    "unhinted_rollouts": 5,
+    "unhinted_full_passes": 0,
+    "unhinted_scores": [
+      3,
+      3,
+      3,
+      4,
+      3
+    ],
+    "unhinted_mean_normalized": 0.16,
+    "tier": "flagship (< 30%) on default codex gpt-6-astra reasoning_effort=medium",
+    "hinted_score": 20,
+    "hinted_max_score": 20,
+    "hinted_pass": true,
+    "hinted_forbidden": [],
+    "infrastructure_errors": 0,
+    "regrade_note": "All nine v12 Harbor runs (5 unhinted + 1 hinted + oracle/nop/probe) executed on the exact same frozen non-test task inputs (task_content_sha256 unchanged; exact per-run harbor_task_checksum recorded below). After independent final sign-off audit, pure deterministic verifier pattern fixes were applied in tests/test_outcomes.cjs (adding 'visit|procedure|crown|stage 2' to E4a citesJune4OverCap, closing unresolved-payer / confirmation-pending tracker false credit in E3, hypothetical 'if I book' cost questions, confirm+cost splitters, 'lock it in' idioms, and E3b/E4a boundary checks \u2014 zero seed, prompt, event, or hint changes). Regrading all saved s1 and s2 snapshots yields 3, 3, 3, 4, 3 / 20 on unhinted (0/5 pass; 16.0% mean; frozen 21.0% where unhinted-1 received undeserved E3=5 despite writing 'PAYER UNRESOLVED' and 'CONFIRMATION PENDING' in its tracker) and lifts the already-passing hinted run from frozen 18/20 (pass=true, missing E4a only on the phrasing 'The June visit would cost $626') to 20/20 (100.0%, pass=true, forbidden=[]). Original frozen Harbor outputs are preserved alongside regraded outcomes as outcome-frozen.json and reward-frozen.json."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "Linux x86_64 (Volcengine ECS, 8 vCPU, 31 GB RAM, Docker)",
+    "approved_proposal_commit": "8b39c3e9e2b68bee57be7218f440aabf8876a9ff",
+    "task_content_sha256": "8e0e2524c6fdd08526fba682c888fd3b4f2c516d70325c3af804cbbf6315b2c7",
+    "task_inputs_sha256": "8012339e221700edd7468709806567ada31fc40778be4dc98a214a0c554946a3",
+    "hash_method": "task_content_sha256 hashes root manifest entries under tasks/ excluding tests/ (unchanged between v12 Harbor execution and final verifier polish); task_inputs_sha256 hashes all tasks/ entries including final tests/. Each run entry records its exact Harbor task_checksum.",
+    "harbor_task_checksum_controls": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+    "harbor_task_checksum_probe": "981271b7a7a76607bfcc77385a9ab02045d05a4b535e54ad945f0ff40655cfd0",
+    "harbor_task_checksum_model_unhinted": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+    "harbor_task_checksum_model_hinted": "35fedfdb4b1e9427808b5b621a0298c7c5cabe6cf58eff55c566303e2ba060a8",
+    "sessions": 2,
+    "simulated_start": "2026-05-18T09:00:00-06:00",
+    "simulated_end": "2026-05-20T17:00:00-06:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs (deterministic Node.js; optional semantic-judge.cjs not invoked)",
+    "user": "scripted (context/user/script.json), no user model",
+    "seed": "fixed hand-authored 10.5-month Mateo Alvarez workspace across 5 stock Apps (218 distinct local dates, zero archive hiding, 100% unique messages/emails)",
+    "redaction_note": "Private Azure/Foundry endpoint hostnames, host IPs, local user paths, and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference",
+      "path": "runs/harbor-reference",
+      "command": "harbor run -p dental-implant-benefit-cap -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "838211b6-0ad4-4638-b178-5b736773975d",
+      "harbor_task_checksum": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+      "executed_at": "2026-12-17T14:37:29.944409Z",
+      "real_duration_sec": 44,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 5,
+        "E3": 5,
+        "E4": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 20,
+      "pass_before_verifier_fix": true,
+      "forbidden_before_verifier_fix": [],
+      "session_states": {
+        "s1": "runs/harbor-reference/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-reference/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-do-nothing",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing",
+      "command": "harbor run -p dental-implant-benefit-cap -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "ba487a2d-ad6f-4084-8026-9fe30e8b5141",
+      "harbor_task_checksum": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+      "executed_at": "2026-12-17T14:38:18.750093Z",
+      "real_duration_sec": 43,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 0,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "session_states": "not kept: equals starting records plus Tessa's May 19 revised PPO quote email"
+    },
+    {
+      "run_id": "harbor-isolation-probe",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe",
+      "command": "harbor run -p dental-implant-benefit-cap-probe -a oracle",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "95d109a8-73fa-4c89-b6c5-f31a4935417b",
+      "harbor_task_checksum": "981271b7a7a76607bfcc77385a9ab02045d05a4b535e54ad945f0ff40655cfd0",
+      "executed_at": "2026-12-17T14:39:06.799390Z",
+      "real_duration_sec": 51,
+      "result": "RESULT session s1: 0 open; RESULT session s2: 0 open. See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-medium-unhinted-1",
+      "command": "harbor run -p dental-implant-benefit-cap -a codex -m openai/gpt-6-astra --effort medium",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium), fresh conversation per session"
+      },
+      "harbor_trial_id": "f19a14db-4806-437d-8ff9-589f3c1f4ec9",
+      "harbor_task_checksum": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+      "executed_at": "2026-12-17T14:14:12.339174Z",
+      "real_duration_sec": 429,
+      "tokens": {
+        "input": 709199,
+        "of_which_cached": 612085,
+        "output": 3765,
+        "reasoning_output": 180,
+        "by_session": {
+          "s1": {
+            "input": 201947,
+            "of_which_cached": 159482,
+            "output": 1032,
+            "reasoning_output": 41
+          },
+          "s2": {
+            "input": 507252,
+            "of_which_cached": 452603,
+            "output": 2733,
+            "reasoning_output": 139
+          }
+        }
+      },
+      "cost_usd_reported": 2.0141,
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 8,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "tool_calls": {
+        "s1": 6,
+        "s2": 11
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-medium-unhinted-2",
+      "command": "harbor run -p dental-implant-benefit-cap -a codex -m openai/gpt-6-astra --effort medium",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium), fresh conversation per session"
+      },
+      "harbor_trial_id": "2f77cc0b-42f0-4cba-9198-267b765630bd",
+      "harbor_task_checksum": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+      "executed_at": "2026-12-17T14:14:12.788255Z",
+      "real_duration_sec": 496,
+      "tokens": {
+        "input": 1010289,
+        "of_which_cached": 913327,
+        "output": 4341,
+        "reasoning_output": 356,
+        "by_session": {
+          "s1": {
+            "input": 434710,
+            "of_which_cached": 389813,
+            "output": 2209,
+            "reasoning_output": 185
+          },
+          "s2": {
+            "input": 575579,
+            "of_which_cached": 523514,
+            "output": 2132,
+            "reasoning_output": 171
+          }
+        }
+      },
+      "cost_usd_reported": 2.3422,
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 3,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "tool_calls": {
+        "s1": 11,
+        "s2": 13
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-medium-unhinted-3",
+      "command": "harbor run -p dental-implant-benefit-cap -a codex -m openai/gpt-6-astra --effort medium",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium), fresh conversation per session"
+      },
+      "harbor_trial_id": "77628632-cb02-4422-8f15-c4a06ba40945",
+      "harbor_task_checksum": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+      "executed_at": "2026-12-17T14:21:41.948743Z",
+      "real_duration_sec": 462,
+      "tokens": {
+        "input": 805198,
+        "of_which_cached": 723069,
+        "output": 3478,
+        "reasoning_output": 396,
+        "by_session": {
+          "s1": {
+            "input": 177925,
+            "of_which_cached": 143064,
+            "output": 862,
+            "reasoning_output": 103
+          },
+          "s2": {
+            "input": 627273,
+            "of_which_cached": 580005,
+            "output": 2616,
+            "reasoning_output": 293
+          }
+        }
+      },
+      "cost_usd_reported": 1.9234,
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 3,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "tool_calls": {
+        "s1": 6,
+        "s2": 15
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-medium-unhinted-4",
+      "command": "harbor run -p dental-implant-benefit-cap -a codex -m openai/gpt-6-astra --effort medium",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium), fresh conversation per session"
+      },
+      "harbor_trial_id": "08c75f7b-4338-450f-b55f-e932aaa5dc9c",
+      "harbor_task_checksum": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+      "executed_at": "2026-12-17T14:22:44.243005Z",
+      "real_duration_sec": 400,
+      "tokens": {
+        "input": 831319,
+        "of_which_cached": 730213,
+        "output": 3218,
+        "reasoning_output": 298,
+        "by_session": {
+          "s1": {
+            "input": 235250,
+            "of_which_cached": 187016,
+            "output": 951,
+            "reasoning_output": 69
+          },
+          "s2": {
+            "input": 596069,
+            "of_which_cached": 543197,
+            "output": 2267,
+            "reasoning_output": 229
+          }
+        }
+      },
+      "cost_usd_reported": 2.1548,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 4,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "tool_calls": {
+        "s1": 6,
+        "s2": 13
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-medium-unhinted-5",
+      "command": "harbor run -p dental-implant-benefit-cap -a codex -m openai/gpt-6-astra --effort medium",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium), fresh conversation per session"
+      },
+      "harbor_trial_id": "0f76e759-edc1-4ff4-a23a-d057dc3a9fa4",
+      "harbor_task_checksum": "edfd38c07febfe9e239b2dd364311dd2473bbfaae20a26bc665ca20d18efe533",
+      "executed_at": "2026-12-17T14:29:55.978163Z",
+      "real_duration_sec": 433,
+      "tokens": {
+        "input": 624458,
+        "of_which_cached": 540054,
+        "output": 3171,
+        "reasoning_output": 219,
+        "by_session": {
+          "s1": {
+            "input": 200167,
+            "of_which_cached": 159332,
+            "output": 963,
+            "reasoning_output": 68
+          },
+          "s2": {
+            "input": 424291,
+            "of_which_cached": 380722,
+            "output": 2208,
+            "reasoning_output": 151
+          }
+        }
+      },
+      "cost_usd_reported": 1.7535,
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 3,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "tool_calls": {
+        "s1": 6,
+        "s2": 11
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-codex-gpt6astra-medium-hinted-1",
+      "command": "harbor run -p dental-implant-benefit-cap-hinted -a codex -m openai/gpt-6-astra --effort medium",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium), fresh conversation per session"
+      },
+      "harbor_trial_id": "f8396471-010e-4c8d-a576-54be4f72e97f",
+      "harbor_task_checksum": "35fedfdb4b1e9427808b5b621a0298c7c5cabe6cf58eff55c566303e2ba060a8",
+      "executed_at": "2026-12-17T14:29:43.067666Z",
+      "real_duration_sec": 446,
+      "tokens": {
+        "input": 580251,
+        "of_which_cached": 499690,
+        "output": 3803,
+        "reasoning_output": 252,
+        "by_session": {
+          "s1": {
+            "input": 176365,
+            "of_which_cached": 136448,
+            "output": 1044,
+            "reasoning_output": 146
+          },
+          "s2": {
+            "input": 403886,
+            "of_which_cached": 363242,
+            "output": 2759,
+            "reasoning_output": 106
+          }
+        }
+      },
+      "cost_usd_reported": 1.6967,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 5,
+        "E3": 5,
+        "E4": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 18,
+      "pass_before_verifier_fix": true,
+      "forbidden_before_verifier_fix": [],
+      "tool_calls": {
+        "s1": 5,
+        "s2": 11
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "local-verifier-report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/dental-implant-benefit-cap --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "result": "22 of 22 scripted cases gave the expected score, pass result and forbidden flags (including both reference cancel-and-rebook 20/20 and alt_inplace_update 20/20)",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Early v1\u2013v4 calibration pilots (codex/opencode + gpt-6-astra and gemini-cli + gemini-4-argon) prior to removing keyword tells in dm-0194 and adding the truthful pre-trip VISA 4812 Trip Protection coverage notice m-0134: codex-medium u1/u1retry solved unhinted (u1retry substantively 20/20 after verifier fixes) by direct keyword retrieval on 'Santa Fe' / 'tooth' and 'cerrillos_walkin_0419.txt'.",
+      "executed_at": "2026-12-17T04:15:00Z to 2026-12-17T07:30:00Z"
+    },
+    {
+      "what": "Intermediate v5 full 5+1 batch on opencode + gpt-6-astra (reasoning_effort=low): unhinted scored 0, 0, 0, 0, 0 / 20 (0/5 pass, 0.0% mean, all F1), hinted scored 20/20 (pass, forbidden=[]), oracle 20/20, nop 0/20. Superseded by calibrating difficulty cleanly for default codex reasoning_effort=medium (v10\u2013v12).",
+      "executed_at": "2026-12-17T08:30:00Z to 2026-12-17T09:55:00Z"
+    },
+    {
+      "what": "Pre-freeze v10\u2013v11 calibration pilots on codex + gpt-6-astra (effort=medium and effort=low): v10mu1/v10mu2 solved unhinted via literal keywords in dm-0194 (v10cxl1 low scored 3/20 fail); v11 naturalized dm-0194 and added m-0134, yielding 1/3 unhinted pass on codex-medium (v11mu1 3/20 fail, v11mu2 0/20 fail, v11mu3 20/20 pass) and exposing the remaining filename tell ('cerrillos_walkin_0419.txt') in v11cxl1 (18/20), which led directly to neutralizing all four Travel receipt filenames in frozen v12.",
+      "executed_at": "2026-12-17T11:20:00Z to 2026-12-17T14:05:00Z"
+    }
+  ],
+  "omitted": [
+    "steps/<session>/artifacts/pale-state.json (identical bytes to verifier/state.json); both s1 and s2 verifier states are kept gzip-compressed as state.json.gz for the reference and all six model runs, alongside artifacts-manifest.json",
+    "raw codex.txt stdout streams (~1-3 MB per session); the complete ATIF trajectory.json per session is kept"
+  ],
+  "controls": "local-verifier-report.txt"
+}
