@@ -1,0 +1,56 @@
+{
+  "schema": "uber.clean-room.v1",
+  "started_at": "2026-12-14T23:17:29.712493+00:00",
+  "passed": false,
+  "public_base_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+  "work_directory": "/tmp/uber-clean-room-afcuwe5g",
+  "isolation": "fresh filesystem export and dependency caches on the existing host; not a new OS/container",
+  "host": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "node": "v18.19.1",
+    "npm": "9.2.0",
+    "python": "3.12.3"
+  },
+  "stages": [
+    {
+      "name": "install-node",
+      "command": [
+        "npm",
+        "ci",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": "/tmp/uber-clean-room-afcuwe5g/candidate",
+      "log": "logs/install-node.log",
+      "exit_code": 1,
+      "status": "failed",
+      "elapsed_s": 0.214
+    }
+  ],
+  "not_run": [
+    "Rebuilding the OSM/OSRM source graph",
+    "Original Uber product screenshot comparison",
+    "Full 2025–2026 evaluation dataset",
+    "Human acceptance and maintainer-selected independent base"
+  ],
+  "source_manifest_sha256": "31c4d4c838655f51facbe82659c18292ed11e0269b2e13ac6d173fa85ad3f402",
+  "app_payload_sha256": "34f4af511f277e5acd5001a8e14ae6c5f15ffad86ff077a076aa54093d20124e",
+  "freshness_checks": {
+    "absent_before_run": [
+      "node_modules",
+      ".artifacts",
+      ".state",
+      "apps/uber/node_modules"
+    ],
+    "empty_caches": [
+      "npm-cache",
+      "browsers",
+      "tmp"
+    ],
+    "raw_osm_copied": false,
+    "previous_runtime_state_copied": false,
+    "existing_node_modules_copied": false
+  },
+  "error": "install-node failed; see /home/wfan23/Personal-Agents-Last-Exam/.artifacts/uber/clean-room-2026-12-14/logs/install-node.log",
+  "finished_at": "2026-12-14T23:17:30.594635+00:00"
+}

@@ -1,0 +1,116 @@
+{
+  "id": "paid-cancellation",
+  "description": "Cancel one second after the free window, explicitly accepting the 500-cent fee.",
+  "steps": [
+    {
+      "at_s": 0,
+      "tool": "uber.quotes.create",
+      "args": {
+        "origin_id": "osm-way-508746580",
+        "destination_id": "osm-way-202372249"
+      },
+      "save": "q",
+      "expect": {
+        "quote": {
+          "fare_cents": 1223,
+          "duration_s": 427,
+          "pickup_eta_s": 180
+        }
+      }
+    },
+    {
+      "at_s": 5,
+      "tool": "uber.rides.request",
+      "args": {
+        "quote_id": "@q.quote.id"
+      },
+      "save": "t",
+      "expect": {
+        "trip": {
+          "status": "requested"
+        }
+      }
+    },
+    {
+      "at_s": 30,
+      "event": {
+        "operation": "uber.ride.transition",
+        "payload": {
+          "trip_id": "@t.trip.id",
+          "status": "matched",
+          "driver_id": "synthetic-driver-1"
+        }
+      }
+    },
+    {
+      "at_s": 60,
+      "event": {
+        "operation": "uber.ride.transition",
+        "payload": {
+          "trip_id": "@t.trip.id",
+          "status": "arriving"
+        }
+      }
+    },
+    {
+      "at_s": 151,
+      "tool": "uber.rides.cancel_preview",
+      "args": {
+        "id": "@t.trip.id"
+      },
+      "expect": {
+        "preview": {
+          "fee_cents": 500
+        }
+      }
+    },
+    {
+      "at_s": 151,
+      "tool": "uber.rides.cancel",
+      "args": {
+        "id": "@t.trip.id",
+        "accepted_fee_cents": 500,
+        "reason": "Plans changed"
+      },
+      "expect": {
+        "trip": {
+          "status": "cancelled",
+          "payment_status": "succeeded"
+        },
+        "receipt": {
+          "amount_cents": 500,
+          "kind": "cancellation"
+        }
+      }
+    },
+    {
+      "at_s": 151,
+      "tool": "uber.rides.get",
+      "args": {
+        "id": "@t.trip.id"
+      },
+      "save": "current",
+      "expect": {
+        "trip": {
+          "status": "cancelled"
+        }
+      }
+    }
+  ],
+  "expected": {
+    "statuses": [
+      "cancelled"
+    ],
+    "receipts_cents": [
+      500
+    ],
+    "history": [
+      [
+        "requested",
+        "matched",
+        "arriving",
+        "cancelled"
+      ]
+    ]
+  }
+}

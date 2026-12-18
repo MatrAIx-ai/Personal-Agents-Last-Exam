@@ -1,0 +1,5221 @@
+{
+  "schema_version": 1,
+  "status": "provisional-offline-routing-endpoints",
+  "requested_osm_snapshot": "2026-12-07T22:11:37Z",
+  "osm_endpoint": "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+  "osrm_image": "ghcr.io/project-osrm/osrm-backend@sha256:855614a38f464b0558a2ad6eaa7cb8c139f39887da9b38b485ce453c6e6e6124",
+  "profile": "bundled car.lua",
+  "algorithm": "MLD",
+  "input_hashes": {
+    "locations": "4852f5595025067bf6c8aed5a6210794464e3778ce96e9f2ebbca0aa57ee1e17",
+    "entrances": "3939f4470c8feb91d8fb14b00b5e55880fe9b96f6629e344e43e564537ffe023",
+    "network": "ce2ff4d4f76583ecb26f7f307425ba8f0f0f727e975fd73ae73cf5c441d88f7e",
+    "stations": "ef4401c41c3aef2061f4bbfcffa4e559bd30ca217ec63a44a76d7288421f0294",
+    "source_review_notes": "5f5be3bc59e04ce36cfa275d09a95468cbd24b28c9680fce0aef8eaf4f5560e0",
+    "station_query": "6f3ac58e4023e038f826c4e17dda788db85383a966f6e134d7a73a2956801ec6",
+    "entrance_query": "2e77b4ca21608fd5e0e2409d9bdbd232188f47db44260364169c2b4cba7671da",
+    "network_query": "5d278cb60bc4abb518821a945b27859143d4570cbd4086f97b9cfe9d550dc046",
+    "script": "ed0182e123092c49ebb74d408f9067eb743d6f2c96795a380018752913bd2e6e"
+  },
+  "network_counts": {
+    "nodes": 483712,
+    "ways": 179657,
+    "relations": 1327
+  },
+  "limitations": [
+    "Mapped building entrances are not verified tenant entrances or official Uber pickup points.",
+    "Road-center endpoints are simulation assumptions; curb legality and walking connections remain unverified.",
+    "OSRM car-profile routing applies supported OSM restrictions, not live closures or all conditional restrictions.",
+    "No location is promoted to bookable by this automated review.",
+    "Frontage proxies and road-center endpoints are inferred simulation geometry, not verified doors, curb bays or walking paths."
+  ],
+  "locations": [
+    {
+      "id": "osm-way-508746580",
+      "name": "Nobu Hotel Chicago",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8847442,
+        "lon": -87.6494527
+      },
+      "source_url": "https://www.openstreetmap.org/way/508746580",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "155",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "North Peoria Street"
+      },
+      "entrance": {
+        "osm_node_id": 12093744769,
+        "location": [
+          -87.6496668,
+          41.8848232
+        ],
+        "tags": {
+          "entrance": "main"
+        },
+        "source_url": "https://www.openstreetmap.org/node/12093744769"
+      },
+      "building_association": {
+        "type": "way",
+        "id": 508746580,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "mapped_building_entrance",
+      "anchor": [
+        -87.6496668,
+        41.8848232
+      ],
+      "road_point": {
+        "location": [
+          -87.649793,
+          41.884821
+        ],
+        "hint": "SUEAgJxBAIBuAAAAJwAAABMAAAATAAAAg26aQhlr1EFrhVNBEQBQQW4AAAAnAAAAEwAAABMAAACQAQAA_5HG-pUcfwJ9ksb6lxx_AgIALwuk1Szo",
+        "segment_osm_nodes": [
+          9747444334,
+          13731359104
+        ],
+        "road_osm_way_id": 24095729,
+        "road_tags": {
+          "covered": "no",
+          "cycleway:both": "no",
+          "highway": "residential",
+          "lit": "yes",
+          "name": "North Peoria Street",
+          "oneway": "no",
+          "oneway:bicycle": "no",
+          "sidewalk:both": "separate",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 10.5,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "sourced_frontage_with_inferred_simulation_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://www.nobuhotels.com/chicago/contact-us/",
+            "primary": true,
+            "finding": "The hotel's official address is 155 N Peoria Street; the current source address and route endpoint use Randolph Street.",
+            "reviewed_on": "2026-12-08"
+          },
+          {
+            "url": "https://noburestaurants.com/chicago/contact-and-hours",
+            "primary": true,
+            "finding": "The restaurant's official address is 854 W Randolph Street; it does not establish the hotel's pickup/drop-off location.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The hotel's official address is 155 N Peoria Street; the current source address and route endpoint use Randolph Street.",
+        "name": "Nobu Hotel Chicago",
+        "address": {
+          "addr:housenumber": "155",
+          "addr:street": "North Peoria Street"
+        },
+        "road_name": "North Peoria Street",
+        "zone": {
+          "description": "Peoria frontage by the mapped hotel main entrance; restaurant frontage on Randolph rejected.",
+          "pickup_evidence": "unverified",
+          "dropoff_evidence": "unverified"
+        }
+      },
+      "simulation_enabled": true,
+      "source_name": "Nobu Hotel",
+      "source_address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "854",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "West Randolph Street"
+      }
+    },
+    {
+      "id": "osm-node-424212348",
+      "name": "City Suites Hotel",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.9397689,
+        "lon": -87.6528805
+      },
+      "source_url": "https://www.openstreetmap.org/node/424212348",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "933",
+        "addr:postcode": "60657",
+        "addr:state": "IL",
+        "addr:street": "West Belmont Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210327088,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6528805,
+        41.9397689
+      ],
+      "road_point": {
+        "location": [
+          -87.65288,
+          41.939936
+        ],
+        "hint": "CGkCgExpAoAAAAAAKQAAAAAAAAAfAAAAAAAAAOc1ekIAAAAAoCc9QgAAAAApAAAAAAAAAB8AAACQAQAA8IXG-uDzfwLwhcb6OfN_AgAAjwWk1Szo",
+        "segment_osm_nodes": [
+          5414653441,
+          262171396
+        ],
+        "road_osm_way_id": 295084994,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "lanes": "2",
+          "loc_ref": "3200 N",
+          "maxheight": "default",
+          "name": "West Belmont Avenue",
+          "name:etymology:wikidata": "Q2353599",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q4884325",
+          "wikipedia": "en:Belmont Avenue"
+        },
+        "approach_straight_line_m": 18.6,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-210537356",
+      "name": "Wyndham Chicago McCormick Hotel",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8451778,
+        "lon": -87.6275266
+      },
+      "source_url": "https://www.openstreetmap.org/way/210537356",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "11",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "West 26th Street",
+        "addr:street:name": "26th",
+        "addr:street:prefix": "West",
+        "addr:street:type": "Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210537356,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6275266,
+        41.8451778
+      ],
+      "road_point": {
+        "location": [
+          -87.627539,
+          41.845583
+        ],
+        "hint": "BKEAgAihAIAGAAAABwAAAAAAAAAAAAAAJ5MXQSTdJEEAAAAAAAAAAAYAAAAHAAAAAAAAAAAAAACQAQAA7ejG-k-DfgL56Mb6uoF-AgAAjwWk1Szo",
+        "segment_osm_nodes": [
+          10801675858,
+          10801675851
+        ],
+        "road_osm_way_id": 24081946,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "name": "West 26th Street"
+        },
+        "approach_straight_line_m": 45.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-585172219",
+      "name": "Hyatt Place Chicago / Wicker Park",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.9103975,
+        "lon": -87.667308
+      },
+      "source_url": "https://www.openstreetmap.org/way/585172219",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1551",
+        "addr:postcode": "60642",
+        "addr:state": "IL",
+        "addr:street": "West North Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 585172219,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.667308,
+        41.9103975
+      ],
+      "road_point": {
+        "location": [
+          -87.667317,
+          41.910641
+        ],
+        "hint": "HAADgCAAA4AEAAAACgAAAAAAAAAFAAAA9P7uQJW-iEEAAAAAaKUcQQQAAAAKAAAAAAAAAAUAAACQAQAAi03G-nGBfwKUTcb6foB_AgAAzxCk1Szo",
+        "segment_osm_nodes": [
+          11891979887,
+          11891979881
+        ],
+        "road_osm_way_id": 1281243551,
+        "road_tags": {
+          "hgv": "designated",
+          "highway": "primary",
+          "lanes": "4",
+          "loc_ref": "IL 64",
+          "name": "West North Avenue",
+          "name_1": "North Ave",
+          "ref": "IL 64",
+          "sidewalk:both": "separate",
+          "source:hgv": "https://gis-idot.opendata.arcgis.com/datasets/IDOT::designated-truck-routes-state-jurisdiction-truck-route/explore?location=40.542466%2C-88.991188%2C14.60;https://www.gettingaroundillinois.com/MapViewer/?config=DTRconfig.json",
+          "surface": "asphalt",
+          "wikidata": "Q7054023",
+          "wikipedia": "en:North Avenue (Chicago)"
+        },
+        "approach_straight_line_m": 27.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-199901579",
+      "name": "Hotel Lincoln",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.9152948,
+        "lon": -87.6345027
+      },
+      "source_url": "https://www.openstreetmap.org/way/199901579",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:country": "US",
+        "addr:housenumber": "1816",
+        "addr:postcode": "60614",
+        "addr:state": "IL",
+        "addr:street": "North Clark Street",
+        "addr:street:name": "Clark",
+        "addr:street:prefix": "North",
+        "addr:street:type": "Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 199901579,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6345027,
+        41.9152948
+      ],
+      "road_point": {
+        "location": [
+          -87.634217,
+          41.915392
+        ],
+        "hint": "YksCgO9LAoAEAAAABgAAAA4AAAAAAAAARqTOQIbFFEHZ661BAAAAAAQAAAAGAAAADgAAAAAAAACQAQAA187G-gCUfwK5zcb6n5N_AgIAvwmk1Szo",
+        "segment_osm_nodes": [
+          4333091998,
+          6961063044
+        ],
+        "road_osm_way_id": 435397242,
+        "road_tags": {
+          "highway": "secondary",
+          "lanes": "5",
+          "lanes:backward": "3",
+          "lanes:forward": "2",
+          "lit": "yes",
+          "name": "North Clark Street",
+          "name:etymology:wikidata": "Q918990",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "turn:lanes:backward": "left||",
+          "wikidata": "Q5127389",
+          "wikipedia": "en:Clark Street (Chicago)"
+        },
+        "approach_straight_line_m": 26.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-1160942314",
+      "name": "Hampton Inn & Suites Chicago Medical District UIC",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8728099,
+        "lon": -87.6781508
+      },
+      "source_url": "https://www.openstreetmap.org/way/1160942314",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "710",
+        "addr:postcode": "60612",
+        "addr:state": "IL",
+        "addr:street": "South Seeley Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 1160942314,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6781508,
+        41.8728099
+      ],
+      "road_point": {
+        "location": [
+          -87.677628,
+          41.872495
+        ],
+        "hint": "zFIBgN5SAYAXAAAAAAAAAA8AAAAAAAAAC2kcQQAAAABULMhAAAAAABcAAAAAAAAADwAAAAAAAACQAQAARCXG-m_sfgI5I8b6qu1-AgIAfxak1Szo",
+        "segment_osm_nodes": [
+          7183305163,
+          11045360798
+        ],
+        "road_osm_way_id": 769534833,
+        "road_tags": {
+          "highway": "service",
+          "name": "South Seeley Avenue"
+        },
+        "approach_straight_line_m": 55.7,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-147217807",
+      "name": "Best Western Grant Park Hotel",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8691033,
+        "lon": -87.6246903
+      },
+      "source_url": "https://www.openstreetmap.org/way/147217807",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1100",
+        "addr:postcode": "60605",
+        "addr:state": "IL",
+        "addr:street": "South Michigan Avenue",
+        "addr:street:name": "Michigan",
+        "addr:street:prefix": "South"
+      },
+      "entrance": {
+        "osm_node_id": 12070882147,
+        "location": [
+          -87.6246442,
+          41.8692118
+        ],
+        "tags": {
+          "entrance": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/12070882147"
+      },
+      "building_association": {
+        "type": "way",
+        "id": 147217807,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "mapped_building_entrance",
+      "anchor": [
+        -87.6246442,
+        41.8692118
+      ],
+      "road_point": {
+        "location": [
+          -87.624208,
+          41.869209
+        ],
+        "hint": "GUcAgP___38CAAAAKAAAAAgAAAALAAAAn7YxQGCdHkIkuxFBFnxDQQIAAAAoAAAACAAAAAsAAACQAQAA8PXG-pnffgI89Mb6nN9-AgEATwuk1Szo",
+        "segment_osm_nodes": [
+          272208970,
+          2787305558
+        ],
+        "road_osm_way_id": 499084042,
+        "road_tags": {
+          "cycleway:right": "no",
+          "hgv": "designated",
+          "highway": "secondary",
+          "lanes": "3",
+          "lit": "yes",
+          "loc_ref": "100 E",
+          "maxspeed": "30 mph",
+          "name": "South Michigan Avenue",
+          "name:etymology:wikidata": "Q1169",
+          "oneway": "yes",
+          "sidewalk:left": "no",
+          "sidewalk:right": "separate",
+          "source:hgv": "https://gis-idot.opendata.arcgis.com/datasets/IDOT::designated-truck-routes-state-jurisdiction-truck-route/explore?location=40.542466%2C-88.991188%2C14.60;https://www.gettingaroundillinois.com/MapViewer/?config=DTRconfig.json",
+          "surface": "asphalt",
+          "wikidata": "Q1867529",
+          "wikipedia": "en:Michigan Avenue (Chicago)"
+        },
+        "approach_straight_line_m": 36.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-4132511974",
+      "name": "Baumhart Lodging at Loyola University Chicago",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.897688,
+        "lon": -87.6271039
+      },
+      "source_url": "https://www.openstreetmap.org/node/4132511974",
+      "address_tags": {},
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 144124767,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6271039,
+        41.897688
+      ],
+      "road_point": {
+        "location": [
+          -87.627101,
+          41.897543
+        ],
+        "hint": "yU4AgP___39LAAAATQAAAAoAAAAOAAAAceKlQgLSBED2_DFBa7p5QUsAAABNAAAACgAAAA4AAACQAQAAo-rG-kdOfwKg6sb62E5_AgEAnwWk1Szo",
+        "segment_osm_nodes": [
+          13097392890,
+          7330451406
+        ],
+        "road_osm_way_id": 153561238,
+        "road_tags": {
+          "highway": "tertiary",
+          "lanes": "1",
+          "name": "East Pearson Street",
+          "oneway": "yes",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Pearson",
+          "tiger:name_direction_prefix": "E",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60611",
+          "tiger:zip_right": "60611"
+        },
+        "approach_straight_line_m": 16.1,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "street_address_missing",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-13274989504",
+      "name": "The Hotel At Midtown",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.9257643,
+        "lon": -87.679569
+      },
+      "source_url": "https://www.openstreetmap.org/node/13274989504",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2444",
+        "addr:postcode": "60647",
+        "addr:state": "IL",
+        "addr:street": "North Elston Avenue"
+      },
+      "entrance": {
+        "osm_node_id": 13274897899,
+        "location": [
+          -87.6798376,
+          41.9259208
+        ],
+        "tags": {
+          "entrance": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13274897899"
+      },
+      "building_association": {
+        "type": "way",
+        "id": 1315624938,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "mapped_building_entrance",
+      "anchor": [
+        -87.6798376,
+        41.9259208
+      ],
+      "road_point": {
+        "location": [
+          -87.67935,
+          41.926339
+        ],
+        "hint": "RiQCgF4kAoANAAAADgAAAAAAAAAAAAAA7TGsQSYGokEAAAAAAAAAAA0AAAAOAAAAAAAAAAAAAACQAQAAih7G-sO-fwKiHMb6Ib1_AgAALwik1Szo",
+        "segment_osm_nodes": [
+          5493345222,
+          2345131988
+        ],
+        "road_osm_way_id": 435354156,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "lanes": "3",
+          "lanes:backward": "2",
+          "lanes:forward": "1",
+          "name": "North Elston Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q5367754",
+          "wikipedia": "en:Elston Avenue"
+        },
+        "approach_straight_line_m": 61.6,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-124865461",
+      "name": "Staypineapple, An Iconic Hotel, The Loop",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8830423,
+        "lon": -87.6282334
+      },
+      "source_url": "https://www.openstreetmap.org/way/124865461",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housename": "Reliance Building",
+        "addr:housenumber": "1",
+        "addr:postcode": "60602",
+        "addr:state": "IL",
+        "addr:street": "West Washington Street",
+        "addr:street:name": "Washington",
+        "addr:street:prefix": "West",
+        "addr:street:type": "Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 124865461,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6282334,
+        41.8830423
+      ],
+      "road_point": {
+        "location": [
+          -87.628178,
+          41.883246
+        ],
+        "hint": "VuMBgP___38AAAAABgAAABEAAAALAAAAAAAAAPVsF0F_M9NBwX6DQQAAAAAGAAAAEQAAAAsAAACQAQAAbubG-m4WfwI35sb6ohV_AgEAnwWk1Szo",
+        "segment_osm_nodes": [
+          10922954313,
+          12749821948
+        ],
+        "road_osm_way_id": 315089480,
+        "road_tags": {
+          "bicycle": "use_sidepath",
+          "highway": "secondary",
+          "lanes": "3",
+          "lanes:bus": "1",
+          "loc_ref": "100 N",
+          "name": "West Washington Street",
+          "name:etymology:wikidata": "Q23",
+          "oneway": "yes",
+          "parking": "no",
+          "placement": "left_of:2",
+          "sidewalk": "separate",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 23.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-209809926",
+      "name": "The Neighborhood Hotel - Little Italy",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.869083,
+        "lon": -87.6628102
+      },
+      "source_url": "https://www.openstreetmap.org/way/209809926",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1431",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "West Taylor Street",
+        "addr:street:name": "Taylor",
+        "addr:street:prefix": "West",
+        "addr:street:type": "Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209809926,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6628102,
+        41.869083
+      ],
+      "road_point": {
+        "location": [
+          -87.662817,
+          41.86932
+        ],
+        "hint": "mssBgKPLAYA0AAAANwAAAAwAAAAOAAAATBWgQoY4p0JeOYxBMxOkQTQAAAA3AAAADAAAAA4AAACQAQAAH1_G-gjgfgImX8b6G99-AgIAzxCk1Szo",
+        "segment_osm_nodes": [
+          7662839813,
+          7662839814
+        ],
+        "road_osm_way_id": 145815746,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "lanes": "2",
+          "name": "West Taylor Street",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "uic_shuttle_route": "yes"
+        },
+        "approach_straight_line_m": 26.4,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-149730616",
+      "name": "Holiday Inn Chicago-Downtown",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8748726,
+        "lon": -87.6399593
+      },
+      "source_url": "https://www.openstreetmap.org/way/149730616",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "506",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "West Harrison Street",
+        "addr:street:name": "Harrison",
+        "addr:street:prefix": "West",
+        "addr:street:type": "Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 149730616,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6399593,
+        41.8748726
+      ],
+      "road_point": {
+        "location": [
+          -87.639956,
+          41.874405
+        ],
+        "hint": "K4MBgFGDAYAGAAAACQAAAAUAAAAAAAAAYw4eQRPhTUEN1QRBAAAAAAYAAAAJAAAABQAAAAAAAACQAQAAbLjG-uXzfgJpuMb6ufV-AgEA3xCk1Szo",
+        "segment_osm_nodes": [
+          2274489626,
+          7015531326
+        ],
+        "road_osm_way_id": 255623936,
+        "road_tags": {
+          "bicycle": "use_sidepath",
+          "cycleway": "separate",
+          "cycleway:both": "separate",
+          "highway": "secondary",
+          "lanes": "3",
+          "lanes:backward": "2",
+          "lanes:forward": "1",
+          "loc_ref": "600 S",
+          "name": "West Harrison Street",
+          "name:etymology:wikidata": "Q11869",
+          "sidewalk": "separate",
+          "surface": "asphalt",
+          "turn:lanes:backward": "left|",
+          "wikidata": "Q95486142"
+        },
+        "approach_straight_line_m": 52.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-313782023",
+      "name": "Marriott Marquis",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8536775,
+        "lon": -87.620226
+      },
+      "source_url": "https://www.openstreetmap.org/way/313782023",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2121",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "South Prairie Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 313782023,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.620226,
+        41.8536775
+      ],
+      "road_point": {
+        "location": [
+          -87.620679,
+          41.853673
+        ],
+        "hint": "_xsAgP___39fAAAAugAAAA0AAAALAAAAxveHQiGGgUIkuxFByev_QF8AAAC6AAAADQAAAAsAAACQAQAAuQPH-umifgJ-Bcf67qJ-AgEAfxak1Szo",
+        "segment_osm_nodes": [
+          258018929,
+          9018877277
+        ],
+        "road_osm_way_id": 806821709,
+        "road_tags": {
+          "highway": "residential",
+          "loc_ref": "300 E",
+          "maxspeed": "20 mph",
+          "name": "South Prairie Avenue",
+          "name:etymology:wikidata": "Q194281",
+          "oneway": "yes",
+          "sidewalk": "separate",
+          "surface": "paving_stones",
+          "wikidata": "Q3401253",
+          "wikipedia": "en:Prairie Avenue"
+        },
+        "approach_straight_line_m": 37.5,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-330309811",
+      "name": "Loews Chicago Downtown",
+      "category": "hotel",
+      "poi": {
+        "lat": 41.8898641,
+        "lon": -87.6190926
+      },
+      "source_url": "https://www.openstreetmap.org/way/330309811",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "455",
+        "addr:postcode": "60611",
+        "addr:state": "IL",
+        "addr:street": "North Park Drive",
+        "addr:street:name": "Park",
+        "addr:street:prefix": "North",
+        "addr:street:type": "Drive"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 330309811,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6190926,
+        41.8898641
+      ],
+      "road_point": {
+        "location": [
+          -87.61958,
+          41.889854
+        ],
+        "hint": "6hICgO4SAoAfAAAAZQAAABMAAABYAAAA1HGsQdiPi0LPX1VB3yh0Qh8AAABlAAAAEwAAAFgAAACQAQAABAjH-j4wfwLrCcf6SDB_AgMAbxak1Szo",
+        "segment_osm_nodes": [
+          619647300,
+          741306169
+        ],
+        "road_osm_way_id": 282848830,
+        "road_tags": {
+          "highway": "unclassified",
+          "lit": "yes",
+          "name": "North Park Drive",
+          "sidewalk:both": "separate",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 40.4,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-5460586766",
+      "name": "Leña Brava",
+      "category": "dining",
+      "poi": {
+        "lat": 41.8846081,
+        "lon": -87.6499579
+      },
+      "source_url": "https://www.openstreetmap.org/node/5460586766",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "900",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "West Randolph Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210270616,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6499579,
+        41.8846081
+      ],
+      "road_point": {
+        "location": [
+          -87.649953,
+          41.884462
+        ],
+        "hint": "m0EAgP___38HAAAAIwAAAA0AAABaAAAAFAyqQBR3lUGGKQ5BPXd6QgcAAAAjAAAADQAAAFoAAACQAQAAX5HG-i4bfwJakcb6wBt_AgEAzxCk1Szo",
+        "segment_osm_nodes": [
+          410791913,
+          9115265390
+        ],
+        "road_osm_way_id": 1013046327,
+        "road_tags": {
+          "highway": "unclassified",
+          "lit": "yes",
+          "loc_ref": "150 N",
+          "name": "West Randolph Street",
+          "name:etymology:wikidata": "Q486499",
+          "oneway": "yes",
+          "wikidata": "Q7291867",
+          "wikipedia": "en:Randolph Street"
+        },
+        "approach_straight_line_m": 16.3,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-6263855094",
+      "name": "The Wolfhound Bar and Kitchen",
+      "category": "dining",
+      "poi": {
+        "lat": 41.9390654,
+        "lon": -87.6982113
+      },
+      "source_url": "https://www.openstreetmap.org/node/6263855094",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "3188",
+        "addr:postcode": "60618",
+        "addr:state": "IL",
+        "addr:street": "North Elston Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209457528,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6982113,
+        41.9390654
+      ],
+      "road_point": {
+        "location": [
+          -87.698035,
+          41.9392
+        ],
+        "hint": "Pt8BgKzfAYALAAAABQAAAAoAAAAAAAAAMR-HQSJm50B2fHVBAAAAAAsAAAAFAAAACgAAAAAAAACQAQAAjdXF-gDxfwLd1MX6efB_AgEAbwik1Szo",
+        "segment_osm_nodes": [
+          4334507592,
+          10020061211
+        ],
+        "road_osm_way_id": 435543277,
+        "road_tags": {
+          "cycleway:both": "shared_lane",
+          "highway": "secondary",
+          "lanes": "4",
+          "lanes:backward": "1",
+          "lanes:forward": "3",
+          "name": "North Elston Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "turn:lanes:forward": "left||",
+          "wikidata": "Q5367754",
+          "wikipedia": "en:Elston Avenue"
+        },
+        "approach_straight_line_m": 20.9,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-13587452702",
+      "name": "Cafe Consume",
+      "category": "dining",
+      "poi": {
+        "lat": 41.8305271,
+        "lon": -87.6853924
+      },
+      "source_url": "https://www.openstreetmap.org/node/13587452702",
+      "address_tags": {
+        "addr:housenumber": "3452",
+        "addr:street": "South Western Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 165232788,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6853924,
+        41.8305271
+      ],
+      "road_point": {
+        "location": [
+          -87.685042,
+          41.830533
+        ],
+        "hint": "0sMAgFzEAIADAAAACwAAAA4AAAAAAAAAlcqxQFbegEFVbaxBAAAAAAMAAAALAAAADgAAAAAAAACQAQAATgjG-oVIfgLwBsb6f0h-AgIAbxak1Szo",
+        "segment_osm_nodes": [
+          4332885327,
+          8046218906
+        ],
+        "road_osm_way_id": 435372251,
+        "road_tags": {
+          "highway": "secondary",
+          "lanes": "5",
+          "lanes:backward": "3",
+          "lanes:forward": "2",
+          "loc_ref": "2400 W",
+          "name": "South Western Avenue",
+          "oneway": "no",
+          "turn:lanes:backward": "left||",
+          "wikidata": "Q7987601",
+          "wikipedia": "en:Western Avenue (Chicago)"
+        },
+        "approach_straight_line_m": 29.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-210687002",
+      "name": "Bacino's Italian Grill",
+      "category": "dining",
+      "poi": {
+        "lat": 41.9335639,
+        "lon": -87.6354712
+      },
+      "source_url": "https://www.openstreetmap.org/way/210687002",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "248",
+        "addr:postcode": "60657",
+        "addr:state": "IL",
+        "addr:street": "West Diversey Drive"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210687002,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6354712,
+        41.9335639
+      ],
+      "road_point": {
+        "location": [
+          -87.635412,
+          41.933335
+        ],
+        "hint": "MWoCgP___38AAAAAHwAAAAwAAAAUAAAAAAAAAPhdTEGNKp9ALPsDQQAAAAAfAAAADAAAABQAAACQAQAALMrG-hfafwLxycb6_Np_AgEADxCk1Szo",
+        "segment_osm_nodes": [
+          13894550548,
+          13894550549
+        ],
+        "road_osm_way_id": 1524451384,
+        "road_tags": {
+          "highway": "service",
+          "name": "West Diversey Drive",
+          "oneway": "yes",
+          "opening_hours": "Mo-Su 06:00-23:00",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 25.9,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-209391822",
+      "name": "Taco el Jalisciense",
+      "category": "dining",
+      "poi": {
+        "lat": 41.8954742,
+        "lon": -87.6992361
+      },
+      "source_url": "https://www.openstreetmap.org/way/209391822",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2859",
+        "addr:postcode": "60612",
+        "addr:state": "IL",
+        "addr:street": "West Chicago Avenue",
+        "addr:street:name": "Chicago",
+        "addr:street:prefix": "West"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209391822,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6992361,
+        41.8954742
+      ],
+      "road_point": {
+        "location": [
+          -87.699239,
+          41.895632
+        ],
+        "hint": "VLICgFeyAoADAAAABwAAAAAAAAAeAAAAgfu5QP_MDEEAAAAA2vk3QgMAAAAHAAAAAAAAAB4AAACQAQAA2dDF-tBGfwLc0MX6MkZ_AgAA3xCk1Szo",
+        "segment_osm_nodes": [
+          7637266211,
+          261163639
+        ],
+        "road_osm_way_id": 507893872,
+        "road_tags": {
+          "cycleway": "share_busway",
+          "cycleway:both": "share_busway",
+          "highway": "secondary",
+          "lit": "yes",
+          "loc_ref": "800 N",
+          "name": "West Chicago Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q5095493",
+          "wikipedia": "en:Chicago Avenue"
+        },
+        "approach_straight_line_m": 17.5,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-10628518818",
+      "name": "Momentum Coffee",
+      "category": "dining",
+      "poi": {
+        "lat": 41.8626549,
+        "lon": -87.6927617
+      },
+      "source_url": "https://www.openstreetmap.org/node/10628518818",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2644",
+        "addr:postcode": "60608",
+        "addr:state": "IL",
+        "addr:street": "West Ogden Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 940547755,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6927617,
+        41.8626549
+      ],
+      "road_point": {
+        "location": [
+          -87.692696,
+          41.862549
+        ],
+        "hint": "T4oBgP___39JAAAAiwAAAA4AAAANAAAAB1RNQs-_NULWpBpBXCQLQUkAAACLAAAADgAAAA0AAACQAQAAaOrF-pXFfgIm6sX6_8V-AgEATw-k1Szo",
+        "segment_osm_nodes": [
+          261162523,
+          11218784839
+        ],
+        "road_osm_way_id": 618797833,
+        "road_tags": {
+          "bicycle": "designated",
+          "highway": "residential",
+          "name": "West Ogden Avenue",
+          "name:etymology:wikidata": "Q295380",
+          "oneway": "yes",
+          "wikidata": "Q7079905",
+          "wikipedia": "en:Ogden Avenue"
+        },
+        "approach_straight_line_m": 13.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-6291111390",
+      "name": "Sharpies",
+      "category": "dining",
+      "poi": {
+        "lat": 41.9137616,
+        "lon": -87.6640205
+      },
+      "source_url": "https://www.openstreetmap.org/node/6291111390",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1721",
+        "addr:postcode": "60642",
+        "addr:state": "IL",
+        "addr:street": "North Elston Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209866262,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6640205,
+        41.9137616
+      ],
+      "road_point": {
+        "location": [
+          -87.664313,
+          41.913643
+        ],
+        "hint": "r8wCgNrMAoAHAAAADAAAACgAAAAAAAAAp1s2QacWiUH3unVCAAAAAAcAAAAMAAAAKAAAAAAAAACQAQAAR1nG-iuNfwJrWsb6oo1_AgIAvxSk1Szo",
+        "segment_osm_nodes": [
+          1699464821,
+          10287809402
+        ],
+        "road_osm_way_id": 1125006760,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "yes",
+          "cycleway:buffer": "yes",
+          "highway": "secondary",
+          "maxheight": "13'6\"",
+          "name": "North Elston Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q5367754",
+          "wikipedia": "en:Elston Avenue"
+        },
+        "approach_straight_line_m": 27.6,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-6318454174",
+      "name": "Little Branch Cafe",
+      "category": "dining",
+      "poi": {
+        "lat": 41.8661313,
+        "lon": -87.6213901
+      },
+      "source_url": "https://www.openstreetmap.org/node/6318454174",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1251",
+        "addr:postcode": "60605",
+        "addr:state": "IL",
+        "addr:street": "South Prairie Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 151477490,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6213901,
+        41.8661313
+      ],
+      "road_point": {
+        "location": [
+          -87.621486,
+          41.866401
+        ],
+        "hint": "B6UAgBmlAIAqAAAAAAAAABwAAAAAAAAATt4LQQAAAABso7xAAAAAABUAAAAAAAAADgAAAAAAAACQAQAAkgDH-qHUfgLyAMf6k9N-AgEAXwWk1Szo",
+        "segment_osm_nodes": [
+          1107013867,
+          11403901470
+        ],
+        "road_osm_way_id": 95473939,
+        "road_tags": {
+          "highway": "service",
+          "service": "driveway"
+        },
+        "approach_straight_line_m": 31.0,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://www.littlebranchcafe.com/",
+            "primary": true,
+            "finding": "The official website confirms 1251 S Prairie Avenue; the current endpoint is on an unnamed driveway.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official website confirms 1251 S Prairie Avenue; the current endpoint is on an unnamed driveway.",
+        "note": "Retained only as a provisional simulation endpoint. Entrance/stop coordinate remains unresolved; address or descriptive evidence alone does not justify moving the road point."
+      },
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-6237287435",
+      "name": "3 Arts Club Café",
+      "category": "dining",
+      "poi": {
+        "lat": 41.9059085,
+        "lon": -87.6304864
+      },
+      "source_url": "https://www.openstreetmap.org/node/6237287435",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1300",
+        "addr:postcode": "60610",
+        "addr:state": "IL",
+        "addr:street": "North Dearborn Parkway"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210679482,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6304864,
+        41.9059085
+      ],
+      "road_point": {
+        "location": [
+          -87.630054,
+          41.905916
+        ],
+        "hint": "olUAgPFVAIAGAAAAJAEAAA0AAAANAAAAXDKOQP-kSkMV5whBA4sTQQYAAAAkAQAADQAAAA0AAACQAQAAGt_G-vxufwJq3cb69W5_AgIAbxak1Szo",
+        "segment_osm_nodes": [
+          2294329073,
+          8690748949
+        ],
+        "road_osm_way_id": 31009529,
+        "road_tags": {
+          "bicycle": "designated",
+          "cyclestreet": "yes",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:both:lane": "advisory",
+          "divider": "no",
+          "highway": "residential",
+          "lanes": "2",
+          "name": "North Dearborn Parkway",
+          "sidewalk": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Dearborn",
+          "tiger:name_base_1": "Dearborn",
+          "tiger:name_direction_prefix": "N",
+          "tiger:name_direction_prefix_1": "N",
+          "tiger:name_type": "St",
+          "tiger:name_type_1": "Pky",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60610",
+          "tiger:zip_right": "60610",
+          "wikidata": "Q96942522",
+          "wikipedia": "en:Dearborn Street"
+        },
+        "approach_straight_line_m": 35.8,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-10591994606",
+      "name": "Doppio Coffee House",
+      "category": "dining",
+      "poi": {
+        "lat": 41.9376222,
+        "lon": -87.6663067
+      },
+      "source_url": "https://www.openstreetmap.org/node/10591994606",
+      "address_tags": {
+        "addr:housenumber": "3054",
+        "addr:postcode": "60657",
+        "addr:street": "North Greenview Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209885654,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6663067,
+        41.9376222
+      ],
+      "road_point": {
+        "location": [
+          -87.666165,
+          41.937625
+        ],
+        "hint": "vxAAgNgNAIAWAAAAWgAAABgAAAAAAAAAeKp6QQDmeELWU4VBAAAAABYAAABaAAAAGAAAAAAAAACQAQAAC1LG-tnqfwJ9Ucb61up_AgEALwuk1Szo",
+        "segment_osm_nodes": [
+          365489258,
+          9996605911
+        ],
+        "road_osm_way_id": 231978525,
+        "road_tags": {
+          "cycleway:both": "no",
+          "highway": "residential",
+          "name": "North Greenview Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Greenview",
+          "tiger:name_direction_prefix": "N",
+          "tiger:name_type": "Ave",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60613",
+          "tiger:zip_right": "60613"
+        },
+        "approach_straight_line_m": 11.7,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-12293928453",
+      "name": "La Mexicana Taqueria",
+      "category": "dining",
+      "poi": {
+        "lat": 41.8306362,
+        "lon": -87.6467179
+      },
+      "source_url": "https://www.openstreetmap.org/node/12293928453",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "815",
+        "addr:postcode": "60609",
+        "addr:state": "IL",
+        "addr:street": "West 35th Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210170827,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6467179,
+        41.8306362
+      ],
+      "road_point": {
+        "location": [
+          -87.646721,
+          41.830741
+        ],
+        "hint": "yTABgM4wAYALAAAAAQAAAAQAAAAAAAAAOT-QQbU2_z4xtdRAAAAAAAsAAAABAAAABAAAAAAAAACQAQAA_53G-lVJfgICnsb67Eh-AgEAzxCk1Szo",
+        "segment_osm_nodes": [
+          5326036066,
+          7283619487
+        ],
+        "road_osm_way_id": 1300356425,
+        "road_tags": {
+          "highway": "secondary",
+          "name": "West 35th Street",
+          "sidewalk:both": "separate",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "35th",
+          "tiger:name_direction_prefix": "W",
+          "tiger:name_type": "St",
+          "tiger:zip_left": "60632",
+          "tiger:zip_right": "60632"
+        },
+        "approach_straight_line_m": 11.7,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-6319221993",
+      "name": "Katherine Anne Confections",
+      "category": "dining",
+      "poi": {
+        "lat": 41.9173465,
+        "lon": -87.6965099
+      },
+      "source_url": "https://www.openstreetmap.org/node/6319221993",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2745",
+        "addr:postcode": "60647",
+        "addr:state": "IL",
+        "addr:street": "West Armitage Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209406351,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6965099,
+        41.9173465
+      ],
+      "road_point": {
+        "location": [
+          -87.696512,
+          41.917499
+        ],
+        "hint": "WG0AgC9tAIAXAAAACAAAAAYAAAAAAAAAsa8NQsltREFFpxRBAAAAABcAAAAIAAAABgAAAAAAAACQAQAAgNvF-jucfwKC28X6o5t_AgEA3xCk1Szo",
+        "segment_osm_nodes": [
+          4036967081,
+          9965296517
+        ],
+        "road_osm_way_id": 435341323,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:both:lane": "advisory",
+          "cycleway:buffer": "no",
+          "cycleway:lane": "advisory",
+          "highway": "secondary",
+          "lit": "yes",
+          "name": "West Armitage Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q4793620",
+          "wikipedia": "en:Armitage Avenue"
+        },
+        "approach_straight_line_m": 17.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-131998284",
+      "name": "Whole Foods Market",
+      "category": "retail",
+      "poi": {
+        "lat": 41.8823842,
+        "lon": -87.6468692
+      },
+      "source_url": "https://www.openstreetmap.org/way/131998284",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1",
+        "addr:postcode": "60661",
+        "addr:state": "IL",
+        "addr:street": "North Halsted Street"
+      },
+      "entrance": {
+        "osm_node_id": 13070926109,
+        "location": [
+          -87.647222,
+          41.8826007
+        ],
+        "tags": {
+          "entrance": "yes",
+          "wheelchair": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13070926109"
+      },
+      "building_association": {
+        "type": "way",
+        "id": 131998284,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "mapped_building_entrance",
+      "anchor": [
+        -87.647222,
+        41.8826007
+      ],
+      "road_point": {
+        "location": [
+          -87.647391,
+          41.882598
+        ],
+        "hint": "3boBgOS6AYAUAAAAGgAAAAAAAAAAAAAAqqX6QXepGkIAAAAAAAAAABQAAAAaAAAAAAAAAAAAAACQAQAAYZvG-uYTfwIKnMb66RN_AgAAbxak1Szo",
+        "segment_osm_nodes": [
+          5295930687,
+          4322760917
+        ],
+        "road_osm_way_id": 313500943,
+        "road_tags": {
+          "highway": "secondary",
+          "loc_ref": "800 W",
+          "name": "North Halsted Street",
+          "name:etymology:wikidata": "Q119522049",
+          "name:zh": "豪斯特路",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q5643579",
+          "wikipedia": "en:Halsted Street"
+        },
+        "approach_straight_line_m": 14.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-392722752",
+      "name": "Carniceria Guanajuato",
+      "category": "retail",
+      "poi": {
+        "lat": 41.9387842,
+        "lon": -87.6980674
+      },
+      "source_url": "https://www.openstreetmap.org/node/392722752",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "3140",
+        "addr:postcode": "60618",
+        "addr:state": "IL",
+        "addr:street": "North California Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209457469,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6980674,
+        41.9387842
+      ],
+      "road_point": {
+        "location": [
+          -87.697802,
+          41.938788
+        ],
+        "hint": "6EYAgPxGAIAKAAAABwAAAAgAAAAAAAAAYKJ6QUUwHkH5jkNBAAAAAAoAAAAHAAAACAAAAAAAAACQAQAAdtbF-mTvfwJt1cX6YO9_AgEALwuk1Szo",
+        "segment_osm_nodes": [
+          4334519849,
+          10020061162
+        ],
+        "road_osm_way_id": 435544854,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "lanes": "3",
+          "lanes:backward": "1",
+          "lanes:forward": "2",
+          "name": "North California Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "turn:lanes:forward": "left|"
+        },
+        "approach_straight_line_m": 22.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-2001852056",
+      "name": "Cermak Fresh Market",
+      "category": "retail",
+      "poi": {
+        "lat": 41.831001,
+        "lon": -87.6761045
+      },
+      "source_url": "https://www.openstreetmap.org/node/2001852056",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "3435",
+        "addr:postcode": "60608",
+        "addr:state": "IL",
+        "addr:street": "South Archer Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209712648,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6761045,
+        41.831001
+      ],
+      "road_point": {
+        "location": [
+          -87.676332,
+          41.831207
+        ],
+        "hint": "t8kAgMDJAIALAAAAEwAAAAAAAAAAAAAAsByMQcGK5EEAAAAAAAAAAAsAAAATAAAAAAAAAAAAAACQAQAAVCrG-idLfgI4K8b6WUp-AgAAbw6k1Szo",
+        "segment_osm_nodes": [
+          5493395495,
+          5493392424
+        ],
+        "road_osm_way_id": 320489617,
+        "road_tags": {
+          "highway": "secondary",
+          "name": "South Archer Avenue",
+          "name:zh": "阿彻大道",
+          "name:zh-Hans": "阿彻大道",
+          "name:zh-Hant": "阿徹大道",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q2860036",
+          "wikipedia": "en:Archer Avenue"
+        },
+        "approach_straight_line_m": 29.7,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-2343011988",
+      "name": "Jewel-Osco",
+      "category": "retail",
+      "poi": {
+        "lat": 41.8327674,
+        "lon": -87.614658
+      },
+      "source_url": "https://www.openstreetmap.org/node/2343011988",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "443",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "East 34th Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 225529535,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.614658,
+        41.8327674
+      ],
+      "road_point": {
+        "location": [
+          -87.614667,
+          41.833116
+        ],
+        "hint": "0RkBgN0ZAYAjAAAAMwAAAAAAAAAAAAAAEPnpQMTZKEEAAAAAAAAAABEAAAAaAAAAAAAAAAAAAACQAQAANRvH-pxSfgI-G8f6P1F-AgAAjwWk1Szo",
+        "segment_osm_nodes": [
+          2343018837,
+          2343018833
+        ],
+        "road_osm_way_id": 225530554,
+        "road_tags": {
+          "highway": "service",
+          "service": "driveway",
+          "source": "Bing"
+        },
+        "approach_straight_line_m": 38.8,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://local.jewelosco.com/il/chicago/443-e-34th-st.html",
+            "primary": true,
+            "finding": "The official website confirms the 443 E 34th Street location in Lake Meadows Shopping Center; DriveUp & Go is a merchandise pickup service.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official website confirms the 443 E 34th Street location in Lake Meadows Shopping Center; DriveUp & Go is a merchandise pickup service.",
+        "note": "Retained only as a provisional simulation endpoint. Entrance/stop coordinate remains unresolved; address or descriptive evidence alone does not justify moving the road point."
+      },
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-11017125693",
+      "name": "Go Grocer",
+      "category": "retail",
+      "poi": {
+        "lat": 41.9354222,
+        "lon": -87.6396717
+      },
+      "source_url": "https://www.openstreetmap.org/node/11017125693",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2930",
+        "addr:postcode": "60657",
+        "addr:state": "IL",
+        "addr:street": "North Sheridan Road"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210686904,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6396717,
+        41.9354222
+      ],
+      "road_point": {
+        "location": [
+          -87.639386,
+          41.935427
+        ],
+        "hint": "dmwCgKBsAoAJAAAAMAAAAAcAAAAAAAAA1IsjQebDTUInwPFAAAAAAAkAAAAwAAAABwAAAAAAAACQAQAAprrG-kPifwKIucb6PuJ_AgEALwuk1Szo",
+        "segment_osm_nodes": [
+          259578463,
+          9553165660
+        ],
+        "road_osm_way_id": 1285031380,
+        "road_tags": {
+          "highway": "secondary",
+          "lanes": "4",
+          "maxspeed": "30 mph",
+          "name": "North Sheridan Road",
+          "name:etymology:wikidata": "Q355452",
+          "sidewalk:both": "yes",
+          "surface": "asphalt",
+          "wikidata": "Q7494905",
+          "wikipedia": "en:Sheridan Road"
+        },
+        "approach_straight_line_m": 23.6,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-1585375390",
+      "name": "Municipal Market",
+      "category": "retail",
+      "poi": {
+        "lat": 41.9027801,
+        "lon": -87.691589
+      },
+      "source_url": "https://www.openstreetmap.org/node/1585375390",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2559",
+        "addr:postcode": "60622",
+        "addr:state": "IL",
+        "addr:street": "West Division Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209390635,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.691589,
+        41.9027801
+      ],
+      "road_point": {
+        "location": [
+          -87.691592,
+          41.902978
+        ],
+        "hint": "l20AgKoTAIAvAAAADwAAAAAAAAAFAAAA5NWQQlo0rUEAAAAAaIj5QC8AAAAPAAAAAAAAAAUAAACQAQAAuO7F-oJjfwK77sX6vGJ_AgAA3xCk1Szo",
+        "segment_osm_nodes": [
+          9936529971,
+          261141613
+        ],
+        "road_osm_way_id": 1275346017,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "yes",
+          "cycleway:buffer": "yes",
+          "highway": "secondary",
+          "lanes": "2",
+          "loc_ref": "1200 N",
+          "name": "West Division Street",
+          "sidewalk": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q5284470",
+          "wikipedia": "en:Division Street (Chicago)"
+        },
+        "approach_straight_line_m": 22.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-210222922",
+      "name": "88 Marketplace",
+      "category": "retail",
+      "poi": {
+        "lat": 41.8544213,
+        "lon": -87.641171
+      },
+      "source_url": "https://www.openstreetmap.org/way/210222922",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2105",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "South Jefferson Street",
+        "addr:street:name": "Jefferson",
+        "addr:street:prefix": "South",
+        "addr:street:type": "Street"
+      },
+      "entrance": {
+        "osm_node_id": 12277818054,
+        "location": [
+          -87.6416214,
+          41.8539041
+        ],
+        "tags": {
+          "access": "yes",
+          "entrance": "main",
+          "level": "0",
+          "wheelchair": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/12277818054"
+      },
+      "building_association": {
+        "type": "way",
+        "id": 210222922,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "mapped_building_entrance",
+      "anchor": [
+        -87.6416214,
+        41.8539041
+      ],
+      "road_point": {
+        "location": [
+          -87.641737,
+          41.853902
+        ],
+        "hint": "NmgBgJ1oAYAtAAAAAQAAAAoAAAAaAAAA6xr_QR554z02gtxA7KqSQS0AAAABAAAACgAAABoAAACQAQAAd7HG-s6jfgLrscb60KN-AgEALwuk1Szo",
+        "segment_osm_nodes": [
+          12277818051,
+          9861263881
+        ],
+        "road_osm_way_id": 236013044,
+        "road_tags": {
+          "highway": "residential",
+          "name": "South Jefferson Street",
+          "name:etymology:wikidata": "Q11812",
+          "name:etymology:wikipedia": "en:Thomas Jefferson",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Jefferson",
+          "tiger:name_direction_prefix": "S",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60616",
+          "tiger:zip_right": "60616"
+        },
+        "approach_straight_line_m": 9.6,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-181384672",
+      "name": "Whole Foods Market",
+      "category": "retail",
+      "poi": {
+        "lat": 41.9087195,
+        "lon": -87.6528765
+      },
+      "source_url": "https://www.openstreetmap.org/way/181384672",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1550",
+        "addr:postcode": "60642",
+        "addr:state": "IL",
+        "addr:street": "North Kingsbury Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 181384672,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6528765,
+        41.9087195
+      ],
+      "road_point": {
+        "location": [
+          -87.652477,
+          41.908904
+        ],
+        "hint": "Fv0BgF79AYAUAAAAOwAAAAAAAAAAAAAAM2y5QRzogEIAAAAAAAAAABQAAAA7AAAAAAAAAAAAAACQAQAAg4fG-qh6fwLzhcb673l_AgAAPwmk1Szo",
+        "segment_osm_nodes": [
+          12185013487,
+          5493322769
+        ],
+        "road_osm_way_id": 273622070,
+        "road_tags": {
+          "cycleway:both": "no",
+          "end_date": "2012",
+          "highway": "tertiary",
+          "lanes": "2",
+          "name": "North Kingsbury Street",
+          "name:railway": "C&E Line",
+          "old_railway_operator": "Milwaukee",
+          "oneway": "no",
+          "operator": "Chicago Terminal Railroad",
+          "railway": "razed",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Kingsbury",
+          "tiger:name_direction_prefix": "N",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "yes"
+        },
+        "approach_straight_line_m": 38.9,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-165243326",
+      "name": "Pete's Market",
+      "category": "retail",
+      "poi": {
+        "lat": 41.853273,
+        "lon": -87.6893002
+      },
+      "source_url": "https://www.openstreetmap.org/way/165243326",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:country": "US",
+        "addr:housenumber": "2526",
+        "addr:postcode": "60608",
+        "addr:state": "IL",
+        "addr:street": "West Cermak Road",
+        "addr:street:name": "Cermak",
+        "addr:street:prefix": "West",
+        "addr:street:type": "Road"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 165243326,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6893002,
+        41.853273
+      ],
+      "road_point": {
+        "location": [
+          -87.689316,
+          41.85385
+        ],
+        "hint": "9EABgPhAAYBMAAAANAAAAAAAAAAAAAAAkjaqQn0oZUIAAAAAAAAAAEwAAAA0AAAAAAAAAAAAAACQAQAAnPfF-pqjfgKs98X6WaF-AgAAjwWk1Szo",
+        "segment_osm_nodes": [
+          7271323477,
+          7199330089
+        ],
+        "road_osm_way_id": 56641107,
+        "road_tags": {
+          "highway": "tertiary",
+          "name": "West 21st Street",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "21st",
+          "tiger:name_direction_prefix": "W",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no"
+        },
+        "approach_straight_line_m": 64.2,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://www.petesfresh.com/stores/6-cermak-rockwell",
+            "primary": true,
+            "finding": "The official address is 2526 W Cermak Road, but the current route endpoint is on West 21st Street.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official address is 2526 W Cermak Road, but the current route endpoint is on West 21st Street.",
+        "note": "Retained only as a provisional simulation endpoint. Entrance/stop coordinate remains unresolved; address or descriptive evidence alone does not justify moving the road point."
+      },
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-64627674",
+      "name": "Water Tower Place",
+      "category": "retail",
+      "poi": {
+        "lat": 41.8980076,
+        "lon": -87.622929
+      },
+      "source_url": "https://www.openstreetmap.org/way/64627674",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "835",
+        "addr:postcode": "60611",
+        "addr:state": "IL",
+        "addr:street": "North Michigan Avenue",
+        "addr:street:name": "Michigan",
+        "addr:street:prefix": "North",
+        "addr:street:type": "Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 64627674,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.622929,
+        41.8980076
+      ],
+      "road_point": {
+        "location": [
+          -87.62293,
+          41.897609
+        ],
+        "hint": "qU4AgP___39LAAAASwAAAAoAAAAAAAAAPRSmQgAAAABIGjZBAAAAAEsAAABLAAAACgAAAAAAAACQAQAA7vrG-olOfwLv-sb6GFB_AgEAjwWk1Szo",
+        "segment_osm_nodes": [
+          27440481,
+          6405424731
+        ],
+        "road_osm_way_id": 1042140317,
+        "road_tags": {
+          "highway": "tertiary",
+          "lanes": "1",
+          "name": "East Pearson Street",
+          "oneway": "yes",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Pearson",
+          "tiger:name_direction_prefix": "E",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60611",
+          "tiger:zip_right": "60611"
+        },
+        "approach_straight_line_m": 44.3,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "garage_entrance_is_not_rideshare_confirmation",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [
+        {
+          "flag": "garage_entrance_is_not_rideshare_confirmation",
+          "source_url": "https://www.shopwatertower.com/parking",
+          "checked_on": "2026-12-07",
+          "finding": "The venue gives 175 E Chestnut Street for garage access. This does not validate the automatically selected East Pearson Street point as a passenger entrance or rideshare stop."
+        }
+      ],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://www.shopwatertower.com/parking",
+            "primary": true,
+            "finding": "The shopping center's address is 835 N Michigan Avenue; 175 E Chestnut is the garage entrance and does not verify the current East Pearson endpoint.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The shopping center's address is 835 N Michigan Avenue; 175 E Chestnut is the garage entrance and does not verify the current East Pearson endpoint.",
+        "note": "Retained only as a provisional simulation endpoint. Entrance/stop coordinate remains unresolved; address or descriptive evidence alone does not justify moving the road point."
+      },
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-13395760105",
+      "name": "Kavi Gupta Gallery",
+      "category": "culture",
+      "poi": {
+        "lat": 41.8828847,
+        "lon": -87.6490376
+      },
+      "source_url": "https://www.openstreetmap.org/node/13395760105",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "835",
+        "addr:postcode": "60607-2763",
+        "addr:state": "IL",
+        "addr:street": "West Washington Boulevard"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210270589,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6490376,
+        41.8828847
+      ],
+      "road_point": {
+        "location": [
+          -87.649046,
+          41.88313
+        ],
+        "hint": "s0AAgP___38sAAAARQAAAAgAAAALAAAA40tDQso13UEBeQtBlxU6QSwAAABFAAAACAAAAAsAAACQAQAA6pTG-voVfwLylMb6BRV_AgEAjwWk1Szo",
+        "segment_osm_nodes": [
+          288070417,
+          7520846941
+        ],
+        "road_osm_way_id": 906539877,
+        "road_tags": {
+          "cycleway:right": "lane",
+          "cycleway:right:buffer": "yes",
+          "hgv": "designated",
+          "highway": "tertiary",
+          "lanes": "2",
+          "name": "West Washington Boulevard",
+          "name:etymology:wikidata": "Q23",
+          "old_ref": "US 20 Business",
+          "oneway": "yes",
+          "sidewalk:both": "separate",
+          "source:hgv": "https://gis-idot.opendata.arcgis.com/datasets/IDOT::designated-truck-routes-state-jurisdiction-truck-route/explore?location=40.542466%2C-88.991188%2C14.60;https://www.gettingaroundillinois.com/MapViewer/?config=DTRconfig.json"
+        },
+        "approach_straight_line_m": 27.3,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-13201205528",
+      "name": "Heritage Museum of Asian Art",
+      "category": "culture",
+      "poi": {
+        "lat": 41.8305279,
+        "lon": -87.6512007
+      },
+      "source_url": "https://www.openstreetmap.org/node/13201205528",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "3500",
+        "addr:postcode": "60609",
+        "addr:state": "IL",
+        "addr:street": "South Morgan Street",
+        "addr:unit": "3F"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210170825,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "inferred_frontage_proxy",
+      "anchor": [
+        -87.6513619,
+        41.8305889
+      ],
+      "road_point": {
+        "location": [
+          -87.651365,
+          41.830677
+        ],
+        "hint": "2S8AgPQvAIAPAAAAKQAAAAYAAAAAAAAAUyDAQfv7dkL2PhZBAAAAAA8AAAApAAAABgAAAAAAAACQAQAA24vG-hVJfgLei8b6vUh-AgEAzxCk1Szo",
+        "segment_osm_nodes": [
+          5492711731,
+          9601963144
+        ],
+        "road_osm_way_id": 56246308,
+        "road_tags": {
+          "highway": "secondary",
+          "name": "West 35th Street",
+          "sidewalk:both": "separate",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "35th",
+          "tiger:name_direction_prefix": "W",
+          "tiger:name_type": "St",
+          "tiger:zip_left": "60632",
+          "tiger:zip_right": "60632"
+        },
+        "approach_straight_line_m": 9.8,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "sourced_frontage_with_inferred_simulation_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "entrance_coordinate_inferred",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://www.heritageasianart.org/",
+            "primary": true,
+            "finding": "The official website explicitly places the entrance on West 35th Street, with an elevator to the third floor; the parking lot is also accessed from 35th Street.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official website explicitly places the entrance on West 35th Street, with an elevator to the third floor; the parking lot is also accessed from 35th Street.",
+        "anchor": [
+          -87.6513619,
+          41.8305889
+        ],
+        "anchor_basis": "inferred_frontage_proxy",
+        "anchor_note": "Midpoint of north building edge (way 210170825), constrained by official W 35th entrance description. Not a surveyed door.",
+        "road_name": "West 35th Street",
+        "zone": {
+          "description": "35th Street frontage of the building; third-floor museum entrance reached by elevator.",
+          "pickup_evidence": "unverified",
+          "dropoff_evidence": "unverified"
+        }
+      },
+      "simulation_enabled": true,
+      "previous_entrance": null
+    },
+    {
+      "id": "osm-way-23986958",
+      "name": "The Peggy Notebaert Nature Museum",
+      "category": "culture",
+      "poi": {
+        "lat": 41.9267866,
+        "lon": -87.6351944
+      },
+      "source_url": "https://www.openstreetmap.org/way/23986958",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2430",
+        "addr:postcode": "60614",
+        "addr:state": "IL",
+        "addr:street": "North Cannon Drive",
+        "addr:street:name": "Cannon",
+        "addr:street:prefix": "North",
+        "addr:street:type": "Drive"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 23986958,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "inferred_frontage_proxy",
+      "anchor": [
+        -87.6352555,
+        41.9270052
+      ],
+      "road_point": {
+        "location": [
+          -87.634732,
+          41.927238
+        ],
+        "hint": "CGoCgP___38KAAAACgAAAHIAAAAAAAAAu4cKQAAAAAAw4b1BAAAAAAUAAAAFAAAAOAAAAAAAAACQAQAA1MzG-kbCfwImzcb6vMF_AgQA3wmk1Szo",
+        "segment_osm_nodes": [
+          2406454208,
+          2406454205
+        ],
+        "road_osm_way_id": 232283563,
+        "road_tags": {
+          "highway": "service",
+          "oneway": "yes",
+          "service": "driveway",
+          "source": "Bing"
+        },
+        "approach_straight_line_m": 50.5,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "sourced_frontage_with_inferred_simulation_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "entrance_coordinate_inferred",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://naturemuseum.org/plan-your-visit/accessibility",
+            "primary": true,
+            "finding": "The official website directs visitors to the main entrance on Cannon Drive and permits drop-off at the bus turnaround near that entrance.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official website directs visitors to the main entrance on Cannon Drive and permits drop-off at the bus turnaround near that entrance.",
+        "anchor": [
+          -87.6352555,
+          41.9270052
+        ],
+        "anchor_basis": "inferred_frontage_proxy",
+        "anchor_note": "Midpoint of NE building edge facing Cannon Drive turnaround. Previously selected mapped south door is not established as the official main entrance.",
+        "target": [
+          -87.63465,
+          41.9271
+        ],
+        "road_way_ids": [
+          232283563,
+          1305570892
+        ],
+        "zone": {
+          "description": "Candidate driveway loop west of Cannon Drive (OSM ways 232283563 / 1305570892), inferred to correspond to the published front bus turnaround.",
+          "pickup_evidence": "unverified",
+          "dropoff_evidence": "published_description_coordinate_inferred"
+        }
+      },
+      "simulation_enabled": true,
+      "previous_entrance": {
+        "osm_node_id": 260068098,
+        "location": [
+          -87.6348488,
+          41.9265936
+        ],
+        "tags": {
+          "entrance": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/260068098"
+      }
+    },
+    {
+      "id": "osm-node-10263353682",
+      "name": "Graveface Chicago / Terror Vision",
+      "category": "culture",
+      "poi": {
+        "lat": 41.9146751,
+        "lon": -87.6838536
+      },
+      "source_url": "https://www.openstreetmap.org/node/10263353682",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1829",
+        "addr:postcode": "60647",
+        "addr:state": "IL",
+        "addr:street": "North Milwaukee Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209403078,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6838536,
+        41.9146751
+      ],
+      "road_point": {
+        "location": [
+          -87.683954,
+          41.914591
+        ],
+        "hint": "uRMAgMAUAIBoAAAAXwAAAAcAAAAAAAAAWKSVQhlShkKGTJtAAAAAAGgAAABfAAAABwAAAAAAAACQAQAAjgzG-t-QfwLyDMb6M5F_AgEAfxOk1Szo",
+        "segment_osm_nodes": [
+          13650956348,
+          9971348220
+        ],
+        "road_osm_way_id": 1489282648,
+        "road_tags": {
+          "bicycle": "use_sidepath",
+          "cycleway": "separate",
+          "highway": "secondary",
+          "lanes": "2",
+          "maxheight": "13'0\"",
+          "maxspeed": "20 mph",
+          "name": "North Milwaukee Avenue",
+          "name:etymology:wikidata": "Q37836",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q6861671",
+          "wikipedia": "en:Milwaukee Avenue (Chicago)"
+        },
+        "approach_straight_line_m": 12.5,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-150749377",
+      "name": "Clarke-Ford House (exterior)",
+      "category": "culture",
+      "poi": {
+        "lat": 41.8570672,
+        "lon": -87.6218774
+      },
+      "source_url": "https://www.openstreetmap.org/way/150749377",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1827",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "South Indiana Avenue",
+        "addr:street:name": "Indiana",
+        "addr:street:prefix": "South",
+        "addr:street:type": "Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 150749377,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6218774,
+        41.8570672
+      ],
+      "road_point": {
+        "location": [
+          -87.62224,
+          41.857062
+        ],
+        "hint": "Rx0AgP___3-SAAAA3wAAAAgAAAAIAAAAeNsiQz6FqUKJTRVBiU0VQZIAAADfAAAACAAAAAgAAACQAQAAoP3G-iawfgIL_8b6K7B-AgEAbxak1Szo",
+        "segment_osm_nodes": [
+          261214255,
+          10119803606
+        ],
+        "road_osm_way_id": 249995295,
+        "road_tags": {
+          "highway": "tertiary",
+          "lanes": "2",
+          "maxweight": "5 st",
+          "name": "South Indiana Avenue",
+          "oneway": "yes",
+          "sidewalk:left": "no",
+          "sidewalk:right": "separate",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 30.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://chicago.gov/city/en/depts/dca/supp_info/clarke_house_museum.html",
+            "primary": true,
+            "finding": "The official city page uses Clarke-Ford House, 1827 S Indiana Avenue, and states that tours are suspended; the source data still uses Henry B. Clarke House and 1855.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official city page uses Clarke-Ford House, 1827 S Indiana Avenue, and states that tours are suspended; the source data still uses Henry B. Clarke House and 1855.",
+        "name": "Clarke-Ford House (exterior)",
+        "address": {
+          "addr:housenumber": "1827",
+          "addr:street": "South Indiana Avenue"
+        },
+        "visitor_status": "exterior_landmark_only_tours_paused"
+      },
+      "simulation_enabled": true,
+      "source_name": "Henry B. Clarke House",
+      "source_address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1855",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "South Indiana Avenue",
+        "addr:street:name": "Indiana",
+        "addr:street:prefix": "South",
+        "addr:street:type": "Avenue"
+      }
+    },
+    {
+      "id": "osm-node-8968057698",
+      "name": "Waller Apartments",
+      "category": "culture",
+      "poi": {
+        "lat": 41.8856307,
+        "lon": -87.6983895
+      },
+      "source_url": "https://www.openstreetmap.org/node/8968057698",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2850",
+        "addr:postcode": "60612",
+        "addr:state": "IL",
+        "addr:street": "West Walnut Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209382319,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6983895,
+        41.8856307
+      ],
+      "road_point": {
+        "location": [
+          -87.698387,
+          41.885495
+        ],
+        "hint": "XTgAgP___38sAAAAYAAAAAwAAAAAAAAA5L35QZTMDkIKKQZBAAAAACwAAABgAAAADAAAAAAAAACQAQAALdTF-jcffwIq1MX6vx9_AgEAnwWk1Szo",
+        "segment_osm_nodes": [
+          261281940,
+          11211191643
+        ],
+        "road_osm_way_id": 24101465,
+        "road_tags": {
+          "highway": "residential",
+          "name": "West Walnut Street",
+          "oneway": "yes",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Walnut",
+          "tiger:name_direction_prefix": "W",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60624",
+          "tiger:zip_right": "60624"
+        },
+        "approach_straight_line_m": 15.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-202372249",
+      "name": "National Museum of Mexican Art",
+      "category": "culture",
+      "poi": {
+        "lat": 41.8561735,
+        "lon": -87.6729928
+      },
+      "source_url": "https://www.openstreetmap.org/way/202372249",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1852",
+        "addr:postcode": "60608",
+        "addr:state": "IL",
+        "addr:street": "West 19th Street",
+        "addr:street:name": "18th",
+        "addr:street:prefix": "West",
+        "addr:street:type": "Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 202372249,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "inferred_frontage_proxy",
+      "anchor": [
+        -87.67284585,
+        41.85598385
+      ],
+      "road_point": {
+        "location": [
+          -87.672843,
+          41.855878
+        ],
+        "hint": "OgcAgGQJAIA-AAAAGAAAAA8AAAAsAAAAwlstQtrYhEH-DipBq3TyQT4AAAAYAAAADwAAACwAAACQAQAA9TfG-oarfgLyN8b68Kt-AgIAjwWk1Szo",
+        "segment_osm_nodes": [
+          12073997991,
+          12073997992
+        ],
+        "road_osm_way_id": 930789109,
+        "road_tags": {
+          "highway": "residential",
+          "name": "West 19th Street",
+          "sidewalk:both": "separate",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "19th",
+          "tiger:name_direction_prefix": "W",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60608",
+          "tiger:zip_right": "60608"
+        },
+        "approach_straight_line_m": 11.8,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "sourced_frontage_with_inferred_simulation_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "entrance_coordinate_inferred",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://nationalmuseumofmexicanart.org/accessibility",
+            "primary": true,
+            "finding": "The official website confirms the accessible main entrance on 19th Street and a drop-off area with a curb cut in front; the easternmost set of doors has an automatic opener.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official website confirms the accessible main entrance on 19th Street and a drop-off area with a curb cut in front; the easternmost set of doors has an automatic opener.",
+        "anchor": [
+          -87.67284585,
+          41.85598385
+        ],
+        "anchor_basis": "inferred_frontage_proxy",
+        "anchor_note": "Eastern recess on the 19th Street building frontage (way 202372249); proxy only, not a verified automatic-door coordinate.",
+        "road_name": "West 19th Street",
+        "zone": {
+          "description": "19th Street frontage by the eastern entrance recess; exact curb cut remains unlocated.",
+          "pickup_evidence": "unverified",
+          "dropoff_evidence": "published_description_coordinate_inferred"
+        }
+      },
+      "simulation_enabled": true,
+      "previous_entrance": null
+    },
+    {
+      "id": "osm-node-12786492801",
+      "name": "Ivory Gate Gallery",
+      "category": "culture",
+      "poi": {
+        "lat": 41.9025711,
+        "lon": -87.6266011
+      },
+      "source_url": "https://www.openstreetmap.org/node/12786492801",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "44",
+        "addr:postcode": "60611",
+        "addr:state": "IL",
+        "addr:street": "East Cedar Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210679998,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6266011,
+        41.9025711
+      ],
+      "road_point": {
+        "location": [
+          -87.626597,
+          41.902401
+        ],
+        "hint": "ghoCgJ4aAoCbAAAAcwAAAAAAAAANAAAAxoLeQknvo0IAAAAAmw8OQZsAAABzAAAAAAAAAA0AAACQAQAAm-zG-kFhfwKX7Mb662F_AgAAzxCk1Szo",
+        "segment_osm_nodes": [
+          11360427505,
+          2294317374
+        ],
+        "road_osm_way_id": 834947074,
+        "road_tags": {
+          "highway": "residential",
+          "maxspeed": "20 mph",
+          "name": "East Cedar Street",
+          "sidewalk": "separate",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Cedar",
+          "tiger:name_direction_prefix": "E",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60611",
+          "tiger:zip_right": "60611"
+        },
+        "approach_straight_line_m": 18.9,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-14148938902",
+      "name": "Chicago Truborn",
+      "category": "culture",
+      "poi": {
+        "lat": 41.8956138,
+        "lon": -87.6715187
+      },
+      "source_url": "https://www.openstreetmap.org/node/14148938902",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1741",
+        "addr:postcode": "60622",
+        "addr:state": "IL",
+        "addr:street": "West Chicago Avenue"
+      },
+      "entrance": null,
+      "building_association": null,
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6715187,
+        41.8956138
+      ],
+      "road_point": {
+        "location": [
+          -87.67153,
+          41.896002
+        ],
+        "hint": "FBUAgJsEA4AdAAAAHwAAAAYAAAAAAAAAK1syQq_6PEIdzRRBAAAAAB0AAAAfAAAABgAAAAAAAACQAQAAFj3G-kJIfwIhPcb6vkZ_AgEAjwWk1Szo",
+        "segment_osm_nodes": [
+          354053085,
+          9391285681
+        ],
+        "road_osm_way_id": 4476768,
+        "road_tags": {
+          "cycleway": "share_busway",
+          "cycleway:both": "share_busway",
+          "highway": "secondary",
+          "lane_markings": "yes",
+          "lanes": "4",
+          "lanes:backward": "2",
+          "lanes:bus": "2",
+          "lanes:forward": "2",
+          "lit": "yes",
+          "loc_ref": "800 N",
+          "name": "West Chicago Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q5095493",
+          "wikipedia": "en:Chicago Avenue"
+        },
+        "approach_straight_line_m": 43.2,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-11728569288",
+      "name": "Passport Health Chicago - West Loop Travel Clinic",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.8851269,
+        "lon": -87.6542248
+      },
+      "source_url": "https://www.openstreetmap.org/node/11728569288",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "171",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "North Aberdeen Street",
+        "addr:unit": "400"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 401088916,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6542248,
+        41.8851269
+      ],
+      "road_point": {
+        "location": [
+          -87.654455,
+          41.885123
+        ],
+        "hint": "urwBgBi9AYAEAAAARQAAAAAAAAAAAAAAAwFAQKWjPkIAAAAAAAAAAAQAAABFAAAAAAAAAAAAAACQAQAAyX_G-sMdfwKvgMb6xx1_AgAALwuk1Szo",
+        "segment_osm_nodes": [
+          7854335867,
+          4063814432
+        ],
+        "road_osm_way_id": 24089680,
+        "road_tags": {
+          "highway": "residential",
+          "name": "North Aberdeen Street",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Aberdeen",
+          "tiger:name_direction_prefix": "N",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60622",
+          "tiger:zip_right": "60622"
+        },
+        "approach_straight_line_m": 19.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-2983073533",
+      "name": "Illinois Bone & Joint Institute",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.9346778,
+        "lon": -87.6973597
+      },
+      "source_url": "https://www.openstreetmap.org/node/2983073533",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2923",
+        "addr:postcode": "60618",
+        "addr:state": "IL",
+        "addr:street": "North California Avenue",
+        "addr:unit": "Suite 300"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 254362449,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6973597,
+        41.9346778
+      ],
+      "road_point": {
+        "location": [
+          -87.697684,
+          41.934673
+        ],
+        "hint": "9AAAgEfaAYADAAAAIwAAAA0AAAAAAAAAuBKnQGwWU0K1-p9BAAAAAAMAAAAjAAAADQAAAAAAAACQAQAA7NbF-lHffwIw2MX6Vt9_AgIAbxak1Szo",
+        "segment_osm_nodes": [
+          5492823451,
+          7637266258
+        ],
+        "road_osm_way_id": 233929434,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "name": "North California Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 26.8,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-211090327",
+      "name": "Saint Joseph Hospital",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.9345085,
+        "lon": -87.6378063
+      },
+      "source_url": "https://www.openstreetmap.org/way/211090327",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2900",
+        "addr:postcode": "60657",
+        "addr:state": "IL",
+        "addr:street": "North Lake Shore Drive"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 211090327,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6378063,
+        41.9345085
+      ],
+      "road_point": {
+        "location": [
+          -87.636706,
+          41.934599
+        ],
+        "hint": "gWwCgOFsAoAPAAAAAAAAAFgAAAAOAAAAAPKFQQAAAAB75MFCkvtyQQ8AAAAAAAAAWAAAAA4AAACQAQAAHsXG-gfffwLSwMb6rN5_AgMA7wqk1Szo",
+        "segment_osm_nodes": [
+          13176912534,
+          13176912533
+        ],
+        "road_osm_way_id": 259672358,
+        "road_tags": {
+          "alt_name": "North Lake Shore Drive West",
+          "highway": "tertiary",
+          "lane_markings": "no",
+          "name": "North Lake Shore Drive",
+          "sidewalk:left": "no",
+          "sidewalk:right": "separate",
+          "source:width": "ARCore",
+          "surface": "asphalt",
+          "width": "38'0\"",
+          "wikidata": "Q3216467",
+          "wikipedia": "en:Lake Shore Drive"
+        },
+        "approach_straight_line_m": 91.6,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "approach_over_75m"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://healthcare.ascension.org/locations/illinois/ilchi/chicago-ascension-saint-joseph-chicago/patients-and-visitors/campus-amenities",
+            "primary": true,
+            "finding": "The official campus amenities page describes valet parking and patient drop-off at the main entrance on Lake Shore Drive.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official campus amenities page describes valet parking and patient drop-off at the main entrance on Lake Shore Drive.",
+        "note": "Retained only as a provisional simulation endpoint. Entrance/stop coordinate remains unresolved; address or descriptive evidence alone does not justify moving the road point."
+      },
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-551141105",
+      "name": "Saint Anthony Hospital",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.855046,
+        "lon": -87.6973844
+      },
+      "source_url": "https://www.openstreetmap.org/way/551141105",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2875",
+        "addr:postcode": "60623",
+        "addr:state": "IL",
+        "addr:street": "West 19th Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 551141105,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6973844,
+        41.855046
+      ],
+      "road_point": {
+        "location": [
+          -87.697396,
+          41.855533
+        ],
+        "hint": "iYUBgIuFAYAVAAAADwAAAAAAAAAAAAAAUxZzQY1sH0EAAAAAAAAAABUAAAAPAAAAAAAAAAAAAACQAQAADNjF-i2qfgIY2MX6Rqh-AgAAzxCk1Szo",
+        "segment_osm_nodes": [
+          5492754624,
+          5492754622
+        ],
+        "road_osm_way_id": 1014242275,
+        "road_tags": {
+          "highway": "residential",
+          "name": "West 19th Street",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "19th",
+          "tiger:name_direction_prefix": "W",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60623",
+          "tiger:zip_right": "60623"
+        },
+        "approach_straight_line_m": 54.2,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-relation-18907604",
+      "name": "Humboldt Park Health",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.9013299,
+        "lon": -87.6999191
+      },
+      "source_url": "https://www.openstreetmap.org/relation/18907604",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1044",
+        "addr:postcode": "60622",
+        "addr:state": "IL",
+        "addr:street": "North Francisco Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "relation",
+        "id": 18907604,
+        "association": "source_relation_outer_ways"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6999191,
+        41.9013299
+      ],
+      "road_point": {
+        "location": [
+          -87.699318,
+          41.901168
+        ],
+        "hint": "ALMCgP___38AAAAADgAAABIAAAAAAAAAAAAAAL0UF0ELSEVBAAAAAAAAAAAOAAAAEgAAAAAAAACQAQAAitDF-nBcfwIxzsX6El1_AgEALwuk1Szo",
+        "segment_osm_nodes": [
+          5492705928,
+          9955756343
+        ],
+        "road_osm_way_id": 33839804,
+        "road_tags": {
+          "cycleway:both": "no",
+          "highway": "residential",
+          "lane_markings": "no",
+          "name": "North Francisco Avenue",
+          "oneway": "yes",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Francisco",
+          "tiger:name_direction_prefix": "N",
+          "tiger:name_type": "Ave",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60622",
+          "tiger:zip_right": "60622"
+        },
+        "approach_straight_line_m": 52.9,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-10769253424",
+      "name": "RUSH South Loop",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.8636346,
+        "lon": -87.6238399
+      },
+      "source_url": "https://www.openstreetmap.org/node/10769253424",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1411",
+        "addr:postcode": "60605",
+        "addr:state": "IL",
+        "addr:street": "South Michigan Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 486427685,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6238399,
+        41.8636346
+      ],
+      "road_point": {
+        "location": [
+          -87.624073,
+          41.863632
+        ],
+        "hint": "V6cAgGqnAIALAAAAIwAAAAQAAAAAAAAAyr-RQerZUEIlKs5AAAAAAAsAAAAjAAAABAAAAAAAAACQAQAAd_bG-tDJfgJg98b608l-AgEALwuk1Szo",
+        "segment_osm_nodes": [
+          5492879509,
+          5821606918
+        ],
+        "road_osm_way_id": 314011260,
+        "road_tags": {
+          "hgv": "designated",
+          "highway": "secondary",
+          "lanes": "4",
+          "lanes:forward": "2",
+          "loc_ref": "100 E",
+          "name": "South Michigan Avenue",
+          "name:etymology:wikidata": "Q1169",
+          "sidewalk": "separate",
+          "source:hgv": "https://gis-idot.opendata.arcgis.com/datasets/IDOT::designated-truck-routes-state-jurisdiction-truck-route/explore?location=40.542466%2C-88.991188%2C14.60;https://www.gettingaroundillinois.com/MapViewer/?config=DTRconfig.json",
+          "surface": "asphalt",
+          "wikidata": "Q1867529",
+          "wikipedia": "en:Michigan Avenue (Chicago)"
+        },
+        "approach_straight_line_m": 19.3,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-209711092",
+      "name": "ACCESS Cabrini Family Health Center",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.8313371,
+        "lon": -87.676629
+      },
+      "source_url": "https://www.openstreetmap.org/way/209711092",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "3450",
+        "addr:postcode": "60608",
+        "addr:state": "IL",
+        "addr:street": "South Archer Avenue",
+        "addr:street:name": "Archer",
+        "addr:street:prefix": "South",
+        "addr:street:type": "Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209711092,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.676629,
+        41.8313371
+      ],
+      "road_point": {
+        "location": [
+          -87.676424,
+          41.831151
+        ],
+        "hint": "t8kAgMDJAIARAAAADQAAAAAAAAAAAAAA7fHaQZa1lUEAAAAAAAAAABEAAAANAAAAAAAAAAAAAACQAQAA-CnG-u9KfgIrKcb6qUt-AgAAbw6k1Szo",
+        "segment_osm_nodes": [
+          5493395495,
+          5493392424
+        ],
+        "road_osm_way_id": 320489617,
+        "road_tags": {
+          "highway": "secondary",
+          "name": "South Archer Avenue",
+          "name:zh": "阿彻大道",
+          "name:zh-Hans": "阿彻大道",
+          "name:zh-Hant": "阿徹大道",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q2860036",
+          "wikipedia": "en:Archer Avenue"
+        },
+        "approach_straight_line_m": 26.8,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-11356974836",
+      "name": "Fresenius Kidney Care",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.914406,
+        "lon": -87.663826
+      },
+      "source_url": "https://www.openstreetmap.org/node/11356974836",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1444",
+        "addr:postcode": "60642",
+        "addr:state": "IL",
+        "addr:street": "West Willow Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209866735,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.663826,
+        41.914406
+      ],
+      "road_point": {
+        "location": [
+          -87.663606,
+          41.914105
+        ],
+        "hint": "Hs0CgCjNAoAeAAAAPQAAAAAAAAAtAAAAizapQS2BKUIAAAAAdQT8QR4AAAA9AAAAAAAAAC0AAACQAQAAClzG-vmOfwIuW8b6JpB_AgAA3wOk1Szo",
+        "segment_osm_nodes": [
+          9952080998,
+          4100010504
+        ],
+        "road_osm_way_id": 24096726,
+        "road_tags": {
+          "highway": "unclassified",
+          "name": "West Willow Street",
+          "name:etymology:wikidata": "Q36050",
+          "name:etymology:wikipedia": "en:Willow",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Willow",
+          "tiger:name_direction_prefix": "W",
+          "tiger:name_type": "St",
+          "tiger:zip_left": "60622",
+          "tiger:zip_right": "60622"
+        },
+        "approach_straight_line_m": 38.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-11773459846",
+      "name": "Northwestern Medicine Imediate Care",
+      "category": "healthcare",
+      "poi": {
+        "lat": 41.8937558,
+        "lon": -87.6201039
+      },
+      "source_url": "https://www.openstreetmap.org/node/11773459846",
+      "address_tags": {},
+      "entrance": {
+        "osm_node_id": 11773459845,
+        "location": [
+          -87.6201319,
+          41.8937568
+        ],
+        "tags": {
+          "entrance": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/11773459845"
+      },
+      "building_association": {
+        "type": "way",
+        "id": 173328345,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "mapped_building_entrance",
+      "anchor": [
+        -87.6201319,
+        41.8937568
+      ],
+      "road_point": {
+        "location": [
+          -87.620293,
+          41.893755
+        ],
+        "hint": "oxcCgPtOAIASAAAAFQAAAAYAAAAMAAAAbb7hQVNl_EEQNx5B3JGbQRIAAAAVAAAABgAAAAwAAACQAQAAOwXH-ns_fwLcBcf6fT9_AgEAbxak1Szo",
+        "segment_osm_nodes": [
+          5830507837,
+          9419242159
+        ],
+        "road_osm_way_id": 616752043,
+        "road_tags": {
+          "highway": "secondary",
+          "lanes": "4",
+          "name": "North Fairbanks Court",
+          "name:etymology:wikidata": "Q6951671",
+          "name:etymology:wikipedia": "en:N. K. Fairbank",
+          "sidewalk:both": "separate",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 13.3,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "street_address_missing",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-1762400891",
+      "name": "Morgan",
+      "category": "transit",
+      "poi": {
+        "lat": 41.8856107,
+        "lon": -87.6515093
+      },
+      "source_url": "https://www.openstreetmap.org/node/1762400891",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:country": "US",
+        "addr:housenumber": "958",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "West Lake Street"
+      },
+      "entrance": {
+        "osm_node_id": 13731060734,
+        "location": [
+          -87.6520042,
+          41.8856855
+        ],
+        "tags": {
+          "level": "0",
+          "railway": "subway_entrance",
+          "wheelchair": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13731060734"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2608379,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.6520042,
+        41.8856855
+      ],
+      "road_point": {
+        "location": [
+          -87.652001,
+          41.885596
+        ],
+        "hint": "8UEAgFNBAIAEAAAAJAAAAAQAAAAAAAAAJ370QGSNWEJE88FAAAAAAAQAAAAkAAAABAAAAAAAAACQAQAAX4nG-pwffwJcicb69h9_AgEAjwWk1Szo",
+        "segment_osm_nodes": [
+          9708109233,
+          13731017999
+        ],
+        "road_osm_way_id": 1499459791,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "name": "West Lake Street",
+          "name:etymology:wikidata": "Q1169",
+          "parking:both": "lane",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q3216465",
+          "wikipedia": "en:Lake Street (Chicago)"
+        },
+        "approach_straight_line_m": 10.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-259749423",
+      "name": "35th-Bronzeville-IIT",
+      "category": "transit",
+      "poi": {
+        "lat": 41.8320387,
+        "lon": -87.6258861
+      },
+      "source_url": "https://www.openstreetmap.org/node/259749423",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "16",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "East 35th Street"
+      },
+      "entrance": {
+        "osm_node_id": 13520443191,
+        "location": [
+          -87.625865,
+          41.8312256
+        ],
+        "tags": {
+          "level": "0",
+          "railway": "subway_entrance",
+          "wheelchair": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13520443191"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2606648,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.625865,
+        41.8312256
+      ],
+      "road_point": {
+        "location": [
+          -87.62586,
+          41.831015
+        ],
+        "hint": "aCwAgPorAIAKAAAAKAAAAA0AAAAAAAAACz1_QZ6dc0J026JBAAAAAAoAAAAoAAAADQAAAAAAAACQAQAAfO_G-mdKfgJ378b6Okt-AgIAnwWk1Szo",
+        "segment_osm_nodes": [
+          12836293506,
+          7245845373
+        ],
+        "road_osm_way_id": 24094975,
+        "road_tags": {
+          "cycleway": "shared_lane",
+          "highway": "secondary",
+          "name": "East 35th Street",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "35th",
+          "tiger:name_direction_prefix": "E",
+          "tiger:name_type": "St",
+          "tiger:zip_left": "60616",
+          "tiger:zip_right": "60616"
+        },
+        "approach_straight_line_m": 23.4,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "station_anchor_crosschecked_with_operator_address"
+      ],
+      "source_review_notes": [
+        {
+          "flag": "station_anchor_crosschecked_with_operator_address",
+          "source_url": "https://www.transitchicago.com/station/35gr/",
+          "checked_on": "2026-12-07",
+          "finding": "CTA identifies an elevated station at 16 E 35th Street. Use a ground-level stop-area entrance rather than the platform center; curb stopping remains unverified."
+        }
+      ],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-252683064",
+      "name": "Belmont",
+      "category": "transit",
+      "poi": {
+        "lat": 41.9397786,
+        "lon": -87.653334
+      },
+      "source_url": "https://www.openstreetmap.org/node/252683064",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "945",
+        "addr:postcode": "60657",
+        "addr:state": "IL",
+        "addr:street": "West Belmont Avenue"
+      },
+      "entrance": {
+        "osm_node_id": 13524818292,
+        "location": [
+          -87.6533346,
+          41.9397563
+        ],
+        "tags": {
+          "railway": "subway_entrance"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13524818292"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2574681,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.6533346,
+        41.9397563
+      ],
+      "road_point": {
+        "location": [
+          -87.653339,
+          41.939929
+        ],
+        "hint": "CWkCgI9pAoASAAAACQAAAAYAAAAAAAAAwvrkQWdgVEG_VhdBAAAAABIAAAAJAAAABgAAAAAAAACQAQAAJYTG-tnzfwIphMb6LPN_AgEAzxCk1Szo",
+        "segment_osm_nodes": [
+          5425541249,
+          11685978349
+        ],
+        "road_osm_way_id": 1257008815,
+        "road_tags": {
+          "cycleway": "share_busway",
+          "cycleway:both": "share_busway",
+          "highway": "secondary",
+          "lanes": "2",
+          "loc_ref": "3200 N",
+          "maxheight": "default",
+          "name": "West Belmont Avenue",
+          "name:etymology:wikidata": "Q2353599",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q4884325",
+          "wikipedia": "en:Belmont Avenue"
+        },
+        "approach_straight_line_m": 19.2,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://www.transitchicago.com/station/belm/",
+            "primary": true,
+            "finding": "CTA states that Belmont has entrances/exits on both sides of the street, with the main entrance and fare machines on the south side.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "CTA states that Belmont has entrances/exits on both sides of the street, with the main entrance and fare machines on the south side.",
+        "note": "Retain mapped south-side main entrance, consistent with CTA station description; curb permission remains unverified."
+      },
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-7758311741",
+      "name": "California",
+      "category": "transit",
+      "poi": {
+        "lat": 41.8542986,
+        "lon": -87.6945778
+      },
+      "source_url": "https://www.openstreetmap.org/node/7758311741",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2011",
+        "addr:postcode": "60623",
+        "addr:state": "IL",
+        "addr:street": "South California Avenue",
+        "addr:street:name": "California",
+        "addr:street:prefix": "South",
+        "addr:street:type": "Avenue"
+      },
+      "entrance": {
+        "osm_node_id": 13507685084,
+        "location": [
+          -87.6953976,
+          41.8542616
+        ],
+        "tags": {
+          "level": "0",
+          "railway": "subway_entrance",
+          "wheelchair": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13507685084"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2655970,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.6953976,
+        41.8542616
+      ],
+      "road_point": {
+        "location": [
+          -87.695531,
+          41.854262
+        ],
+        "hint": "PkABgEZAAYABAAAAAQAAAAcAAAAWAAAAsLDxP0VjnD94PS5BqagGQgEAAAABAAAABwAAABYAAACQAQAAVd_F-jalfgLa38X6NqV-AgEATwuk1Szo",
+        "segment_osm_nodes": [
+          7619300021,
+          7619300022
+        ],
+        "road_osm_way_id": 1214201051,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:buffer": "no",
+          "highway": "secondary",
+          "name": "South California Avenue"
+        },
+        "approach_straight_line_m": 11.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-1130096180",
+      "name": "California",
+      "category": "transit",
+      "poi": {
+        "lat": 41.92202,
+        "lon": -87.6969123
+      },
+      "source_url": "https://www.openstreetmap.org/node/1130096180",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2211",
+        "addr:postcode": "60647",
+        "addr:state": "IL",
+        "addr:street": "North California Avenue"
+      },
+      "entrance": {
+        "osm_node_id": 11049669206,
+        "location": [
+          -87.6971591,
+          41.9221753
+        ],
+        "tags": {
+          "level": "0",
+          "railway": "subway_entrance"
+        },
+        "source_url": "https://www.openstreetmap.org/node/11049669206"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2669615,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.6971591,
+        41.9221753
+      ],
+      "road_point": {
+        "location": [
+          -87.69733,
+          41.922172
+        ],
+        "hint": "ThEDgPcRA4AeAAAAFQAAABEAAAAAAAAAPzUGQirFuUFjwplBAAAAAB4AAAAVAAAAEQAAAAAAAACQAQAATtjF-nyufwL52MX6f65_AgIAbxak1Szo",
+        "segment_osm_nodes": [
+          11049669216,
+          7637266242
+        ],
+        "road_osm_way_id": 350632591,
+        "road_tags": {
+          "cycleway": "lane",
+          "cycleway:both": "lane",
+          "cycleway:both:buffer": "no",
+          "cycleway:both:lane": "advisory",
+          "cycleway:buffer": "no",
+          "cycleway:lane": "advisory",
+          "highway": "tertiary",
+          "lane_markings": "yes",
+          "name": "North California Avenue",
+          "sidewalk:both": "separate",
+          "surface": "asphalt"
+        },
+        "approach_straight_line_m": 14.1,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-3211876637",
+      "name": "California",
+      "category": "transit",
+      "poi": {
+        "lat": 41.8842639,
+        "lon": -87.6964047
+      },
+      "source_url": "https://www.openstreetmap.org/node/3211876637",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2800",
+        "addr:postcode": "60612",
+        "addr:state": "IL",
+        "addr:street": "West Lake Street",
+        "addr:street:name": "Lake",
+        "addr:street:prefix": "W",
+        "addr:street:type": "St"
+      },
+      "entrance": {
+        "osm_node_id": 13709817394,
+        "location": [
+          -87.6964717,
+          41.8841315
+        ],
+        "tags": {
+          "railway": "subway_entrance"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13709817394"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2608560,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.6964717,
+        41.8841315
+      ],
+      "road_point": {
+        "location": [
+          -87.69648,
+          41.884255
+        ],
+        "hint": "1nQBgNZ1AYAFAAAAAQAAAAAAAAAZAAAAO58PQdoD_z4AAAAAr_AWQgUAAAABAAAAAAAAABkAAACQAQAAoNvF-l8afwKo28X65Bl_AgAAvxCk1Szo",
+        "segment_osm_nodes": [
+          10171951984,
+          261220996
+        ],
+        "road_osm_way_id": 1497157798,
+        "road_tags": {
+          "bicycle": "use_sidepath",
+          "cycleway": "separate",
+          "highway": "secondary",
+          "name": "West Lake Street",
+          "name:etymology:wikidata": "Q1169",
+          "parking:both": "lane",
+          "sidewalk:both": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q3216465",
+          "wikipedia": "en:Lake Street (Chicago)"
+        },
+        "approach_straight_line_m": 13.7,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-706971968",
+      "name": "Museum Campus/11th Street",
+      "category": "transit",
+      "poi": {
+        "lat": 41.8689956,
+        "lon": -87.6216823
+      },
+      "source_url": "https://www.openstreetmap.org/node/706971968",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:postcode": "60605",
+        "addr:state": "IL",
+        "addr:street": "East 11th Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "relation",
+        "id": 7949792,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6216823,
+        41.8689956
+      ],
+      "road_point": {
+        "location": [
+          -87.620513,
+          41.869014
+        ],
+        "hint": "CeUBgA_lAYArAAAAGgAAAAAAAAB6AAAAOBQ7QvAx1kEAAAAAXRcDQysAAAAaAAAAAAAAAHoAAACQAQAAXwTH-tbefgLO_8b6xN5-AgAAbxak1Szo",
+        "segment_osm_nodes": [
+          5826802990,
+          4334660271
+        ],
+        "road_osm_way_id": 435561738,
+        "road_tags": {
+          "cycleway:both": "no",
+          "highway": "secondary",
+          "lanes": "6",
+          "loc_ref": "300 E",
+          "maxspeed": "30 mph",
+          "name": "South Columbus Drive",
+          "name:etymology:wikidata": "Q7322",
+          "name:etymology:wikipedia": "en:Christopher Columbus",
+          "sidewalk:both": "separate",
+          "source:maxspeed": "sign",
+          "surface": "asphalt",
+          "wikidata": "Q5150041",
+          "wikipedia": "en:Columbus Drive (Chicago)"
+        },
+        "approach_straight_line_m": 96.8,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street",
+        "approach_over_75m"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://mysouthshoreline.com/riders/ada/",
+            "primary": true,
+            "finding": "The operator confirms that the two Museum Campus/11th Street platforms connect via stairs or elevator. This supports station accessibility, not a vehicle endpoint.",
+            "reviewed_on": "2026-12-08"
+          },
+          {
+            "url": "https://mysouthshoreline.com/plan-your-trip/trip-planner/",
+            "primary": true,
+            "finding": "The official walking directions lead up from the platform to a walkway and then east toward Columbus Drive; straight-line distance cannot substitute for this connection.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The operator confirms that the two Museum Campus/11th Street platforms connect via stairs or elevator. This supports station accessibility, not a vehicle endpoint.",
+        "note": "Retained only as a provisional simulation endpoint. Entrance/stop coordinate remains unresolved; address or descriptive evidence alone does not justify moving the road point."
+      },
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-7758428037",
+      "name": "Sedgwick",
+      "category": "transit",
+      "poi": {
+        "lat": 41.9104099,
+        "lon": -87.6387688
+      },
+      "source_url": "https://www.openstreetmap.org/node/7758428037",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1536",
+        "addr:postcode": "60610",
+        "addr:state": "IL",
+        "addr:street": "North Sedgwick Street"
+      },
+      "entrance": {
+        "osm_node_id": 12330612375,
+        "location": [
+          -87.6387203,
+          41.9103851
+        ],
+        "tags": {
+          "entrance": "yes",
+          "railway": "subway_entrance"
+        },
+        "source_url": "https://www.openstreetmap.org/node/12330612375"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2573015,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.6387203,
+        41.9103851
+      ],
+      "road_point": {
+        "location": [
+          -87.638559,
+          41.910388
+        ],
+        "hint": "gE4CgIJOAoAjAAAABAAAAAAAAAAAAAAAq_r_QVbmOEAAAAAAAAAAACMAAAAEAAAAAAAAAAAAAACQAQAA4b3G-nSAfwJAvcb6cYB_AgAAbxak1Szo",
+        "segment_osm_nodes": [
+          12333419154,
+          12333419147
+        ],
+        "road_osm_way_id": 24203057,
+        "road_tags": {
+          "highway": "tertiary",
+          "lanes": "2",
+          "maxheight": "default",
+          "maxspeed": "25 mph",
+          "name": "North Sedgwick Street",
+          "sidewalk": "separate",
+          "surface": "asphalt",
+          "tiger:reviewed": "no"
+        },
+        "approach_straight_line_m": 13.4,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-5745254807",
+      "name": "Ashland",
+      "category": "transit",
+      "poi": {
+        "lat": 41.8393459,
+        "lon": -87.6653266
+      },
+      "source_url": "https://www.openstreetmap.org/node/5745254807",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "3011",
+        "addr:postcode": "60608",
+        "addr:state": "IL",
+        "addr:street": "South Ashland Avenue"
+      },
+      "entrance": {
+        "osm_node_id": 13375178061,
+        "location": [
+          -87.6653702,
+          41.839214
+        ],
+        "tags": {
+          "railway": "subway_entrance",
+          "wheelchair": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/13375178061"
+      },
+      "building_association": {
+        "type": "relation",
+        "id": 2578247,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "mapped_station_entrance",
+      "anchor": [
+        -87.6653702,
+        41.839214
+      ],
+      "road_point": {
+        "location": [
+          -87.665715,
+          41.839209
+        ],
+        "hint": "GwAAgP___38SAAAASQAAACEAAAAAAAAAyYTjQQ9PpUI3-p9BAAAAABIAAABJAAAAIQAAAAAAAACQAQAAzVPG-mlqfgImVcb6bmp-AgMAbxak1Szo",
+        "segment_osm_nodes": [
+          5893133854,
+          3908955555
+        ],
+        "road_osm_way_id": 624099614,
+        "road_tags": {
+          "highway": "secondary",
+          "lanes": "2",
+          "loc_ref": "1600 W",
+          "name": "South Ashland Avenue",
+          "name:etymology:wikidata": "Q4805218",
+          "oneway": "yes",
+          "surface": "asphalt",
+          "wikidata": "Q94955589",
+          "wikipedia": "en:Ashland Avenue"
+        },
+        "approach_straight_line_m": 28.6,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-567515074",
+      "name": "Clybourn",
+      "category": "transit",
+      "poi": {
+        "lat": 41.9170269,
+        "lon": -87.6681783
+      },
+      "source_url": "https://www.openstreetmap.org/node/567515074",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1631",
+        "addr:postcode": "60614",
+        "addr:state": "IL",
+        "addr:street": "West Armitage Avenue"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "relation",
+        "id": 2967916,
+        "association": "station_stop_area_membership"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6681783,
+        41.9170269
+      ],
+      "road_point": {
+        "location": [
+          -87.667872,
+          41.917014
+        ],
+        "hint": "efgCgP___38EAAAAJwAAAAwAAAA6AAAAD2WOQKNvFkJE2UtBUo1_QgQAAAAnAAAADAAAADoAAACQAQAAYEvG-laafwIuSsb6Y5p_AgIAfwuk1Szo",
+        "segment_osm_nodes": [
+          9234140513,
+          13809645787
+        ],
+        "road_osm_way_id": 1510727455,
+        "road_tags": {
+          "change:lanes": "no|no",
+          "cycleway:both": "no",
+          "highway": "secondary",
+          "lanes": "1",
+          "loc_ref": "1600 W",
+          "maxheight": "12'10\"",
+          "maxspeed": "30 mph",
+          "name": "North Ashland Avenue",
+          "name:etymology:wikidata": "Q4805218",
+          "oneway": "yes",
+          "sidewalk:left": "no",
+          "sidewalk:right": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q94955589",
+          "wikipedia": "en:Ashland Avenue"
+        },
+        "approach_straight_line_m": 25.4,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://metra.com/sites/default/files/metra_50933_fm10_tt_proof_1.pdf",
+            "primary": true,
+            "finding": "The official Metra timetable lists the station address as 1631 W Armitage Avenue; the source data uses 2001 N Ashland.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "The official Metra timetable lists the station address as 1631 W Armitage Avenue; the source data uses 2001 N Ashland.",
+        "address": {
+          "addr:housenumber": "1631",
+          "addr:street": "West Armitage Avenue"
+        },
+        "note": "Official mailing/station address corrected; Ashland approach remains provisional pending ground-level pedestrian connection review. Do not infer an Armitage entrance from an address alone."
+      },
+      "simulation_enabled": true,
+      "source_address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "2001",
+        "addr:postcode": "60614",
+        "addr:state": "IL",
+        "addr:street": "North Ashland Avenue"
+      }
+    },
+    {
+      "id": "osm-way-210269759",
+      "name": "West Loop Branch Library",
+      "category": "civic",
+      "poi": {
+        "lat": 41.8837865,
+        "lon": -87.6547595
+      },
+      "source_url": "https://www.openstreetmap.org/way/210269759",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "122",
+        "addr:postcode": "60607",
+        "addr:state": "IL",
+        "addr:street": "North Aberdeen Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210269759,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6547595,
+        41.8837865
+      ],
+      "road_point": {
+        "location": [
+          -87.654418,
+          41.883791
+        ],
+        "hint": "WUAAgI2yAYAOAAAAOwAAAAAAAAAAAAAAlIQjQWjdIEIAAAAAAAAAAA4AAAA7AAAAAAAAAAAAAACQAQAA7n_G-o8YfwKZfsb6ihh_AgAALwuk1Szo",
+        "segment_osm_nodes": [
+          4063814417,
+          4063814410
+        ],
+        "road_osm_way_id": 527286616,
+        "road_tags": {
+          "highway": "residential",
+          "name": "North Aberdeen Street",
+          "sidewalk:both": "separate",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Aberdeen",
+          "tiger:name_direction_prefix": "N",
+          "tiger:name_type": "St",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60622",
+          "tiger:zip_right": "60622"
+        },
+        "approach_straight_line_m": 28.3,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-210963203",
+      "name": "Dr. Martin Luther King, Jr. Branch Library",
+      "category": "civic",
+      "poi": {
+        "lat": 41.831811,
+        "lon": -87.6177754
+      },
+      "source_url": "https://www.openstreetmap.org/way/210963203",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "3436",
+        "addr:postcode": "60616",
+        "addr:state": "IL",
+        "addr:street": "South Doctor Martin Luther King Junior Drive"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 210963203,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "unverified_poi_coordinate",
+      "anchor": [
+        -87.6177754,
+        41.831811
+      ],
+      "road_point": {
+        "location": [
+          -87.617305,
+          41.831817
+        ],
+        "hint": "6RQBgP___38uAAAAOgAAAFUAAAAAAAAAgzCMQgrckEElaAJDAAAAAC4AAAA6AAAAVQAAAAAAAACQAQAA5xDH-olNfgIRD8f6g01-AgQAPwuk1Szo",
+        "segment_osm_nodes": [
+          5834406459,
+          5834406460
+        ],
+        "road_osm_way_id": 617184771,
+        "road_tags": {
+          "cycleway:right": "lane",
+          "cycleway:right:buffer": "no",
+          "highway": "secondary",
+          "lanes": "3",
+          "lit": "yes",
+          "name": "South Doctor Martin Luther King Junior Drive",
+          "name:etymology:wikidata": "Q8027",
+          "name:etymology:wikipedia": "Dr. Martin Luther King, Jr.",
+          "old_ref": "US 30 Alternate;US 12 Business;US 20 Business;1",
+          "oneway": "yes",
+          "placement": "middle_of:3",
+          "short_name": "King Drive",
+          "sidewalk:right": "separate",
+          "surface": "asphalt",
+          "wikidata": "Q106731557",
+          "wikipedia": "en:Dr. Martin Luther King Jr. Drive (Chicago)"
+        },
+        "approach_straight_line_m": 39.0,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-node-9642774561",
+      "name": "Chicago Public Library - Lincoln Park Branch",
+      "category": "civic",
+      "poi": {
+        "lat": 41.9254709,
+        "lon": -87.6580587
+      },
+      "source_url": "https://www.openstreetmap.org/node/9642774561",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1150",
+        "addr:postcode": "60614",
+        "addr:state": "IL",
+        "addr:street": "West Fullerton Avenue"
+      },
+      "entrance": {
+        "osm_node_id": 9642774562,
+        "location": [
+          -87.6579047,
+          41.925479
+        ],
+        "tags": {
+          "access": "yes",
+          "entrance": "main",
+          "level": "0",
+          "wheelchair": "yes"
+        },
+        "source_url": "https://www.openstreetmap.org/node/9642774562"
+      },
+      "building_association": {
+        "type": "way",
+        "id": 210323163,
+        "association": "poi_inside_building"
+      },
+      "anchor_basis": "mapped_building_entrance",
+      "anchor": [
+        -87.6579047,
+        41.925479
+      ],
+      "road_point": {
+        "location": [
+          -87.6579,
+          41.925301
+        ],
+        "hint": "KooCgEeKAoAEAAAADgAAAAAAAAAAAAAAvkyfQBz9ZkEAAAAAAAAAAAQAAAAOAAAAAAAAAAAAAACQAQAAVHLG-rW6fwJPcsb6Z7t_AgAAzxCk1Szo",
+        "segment_osm_nodes": [
+          12802120484,
+          5493270449
+        ],
+        "road_osm_way_id": 1382752020,
+        "road_tags": {
+          "cycleway": "shared_lane",
+          "cycleway:both": "shared_lane",
+          "highway": "secondary",
+          "lanes": "3",
+          "lanes:backward": "2",
+          "lanes:forward": "1",
+          "loc_ref": "2400 N",
+          "maxspeed": "30 mph",
+          "name": "West Fullerton Avenue",
+          "name:etymology:wikidata": "Q61780442",
+          "surface": "asphalt",
+          "wikidata": "Q5508285",
+          "wikipedia": "en:Fullerton Avenue"
+        },
+        "approach_straight_line_m": 19.8,
+        "address_street_match": true,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "osm_evidence_checked_provisional_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "pedestrian_connection_not_verified"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "simulation_enabled": true
+    },
+    {
+      "id": "osm-way-209714023",
+      "name": "McKinley Park Branch Library",
+      "category": "civic",
+      "poi": {
+        "lat": 41.8301613,
+        "lon": -87.6735735
+      },
+      "source_url": "https://www.openstreetmap.org/way/209714023",
+      "address_tags": {
+        "addr:city": "Chicago",
+        "addr:housenumber": "1915",
+        "addr:postcode": "60609",
+        "addr:state": "IL",
+        "addr:street": "West 35th Street"
+      },
+      "entrance": null,
+      "building_association": {
+        "type": "way",
+        "id": 209714023,
+        "association": "source_footprint"
+      },
+      "anchor_basis": "inferred_frontage_proxy",
+      "anchor": [
+        -87.6733488,
+        41.8300696
+      ],
+      "road_point": {
+        "location": [
+          -87.672824,
+          41.829994
+        ],
+        "hint": "rsoAgP___384AAAAOAAAAAsAAAAAAAAAPWocQgAAAAAev_FAAAAAADgAAAA4AAAACwAAAAAAAACQAQAACDjG-mpGfgIIOMb6akZ-AgEALwuk1Szo",
+        "segment_osm_nodes": [
+          261170322,
+          10201062401
+        ],
+        "road_osm_way_id": 24092578,
+        "road_tags": {
+          "highway": "residential",
+          "name": "South Wolcott Avenue",
+          "oneway": "yes",
+          "tiger:cfcc": "A41",
+          "tiger:county": "Cook, IL",
+          "tiger:name_base": "Wolcott",
+          "tiger:name_direction_prefix": "S",
+          "tiger:name_type": "Ave",
+          "tiger:reviewed": "no",
+          "tiger:zip_left": "60609",
+          "tiger:zip_right": "60609"
+        },
+        "approach_straight_line_m": 44.3,
+        "address_street_match": false,
+        "kind": "simulated_road_center_endpoint"
+      },
+      "review_status": "sourced_frontage_with_inferred_simulation_endpoint",
+      "bookable": false,
+      "official_uber_pickup": false,
+      "flags": [
+        "curb_stopping_rules_not_verified",
+        "entrance_coordinate_inferred",
+        "pedestrian_connection_not_verified",
+        "no_linked_mapped_entrance",
+        "road_differs_from_or_lacks_address_street"
+      ],
+      "source_review_notes": [],
+      "access_revision": "2026-12-14",
+      "curb_legality_status": "unverified",
+      "entrance_coordinate_verified": false,
+      "correction": {
+        "sources": [
+          {
+            "url": "https://www.chipublib.org/locations/50/",
+            "primary": true,
+            "finding": "CPL states that the parking lot is beside the south entrance, accessed from Wolcott Avenue, with one accessible parking space.",
+            "reviewed_on": "2026-12-08"
+          }
+        ],
+        "finding": "CPL states that the parking lot is beside the south entrance, accessed from Wolcott Avenue, with one accessible parking space.",
+        "anchor": [
+          -87.6733488,
+          41.8300696
+        ],
+        "anchor_basis": "inferred_frontage_proxy",
+        "anchor_note": "South facade recess (way 209714023), constrained by CPL south-entrance description. The Wolcott road point is outside the parking-lot access; no claim that the lot aisle is a pickup bay.",
+        "target": [
+          -87.6728242,
+          41.8299936
+        ],
+        "road_name": "South Wolcott Avenue",
+        "zone": {
+          "description": "Wolcott frontage at access to the south parking lot; parking access is confirmed, stopping permission is not.",
+          "pickup_evidence": "unverified",
+          "dropoff_evidence": "unverified"
+        }
+      },
+      "simulation_enabled": true,
+      "previous_entrance": null
+    }
+  ],
+  "revision": "2026-12-14",
+  "corrections_sha256": "ae46b19e7f7bdecb120916cd2863601e879f32f081d18caaa206448da25e1a43"
+}

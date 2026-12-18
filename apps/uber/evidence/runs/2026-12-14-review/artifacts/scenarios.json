@@ -1,0 +1,2155 @@
+{
+  "schema": "uber.scenario-evidence.v1",
+  "app_version": "0.7.0",
+  "runtime_version": "1.6.0",
+  "transport": "mcp.stdio",
+  "rules": "Synthetic fixture rules; no real dispatch or payment.",
+  "scenarios": [
+    {
+      "id": "completed",
+      "passed": true,
+      "runs": 2,
+      "reset_replay_equal": true,
+      "process_restart_persisted": true,
+      "business_sha256": "501702c42100e004ec2cc15e7581ff7fc2fd68d0037e46475d2dd6ebe5330fbb",
+      "final_data": {
+        "account_id": "uber-rider",
+        "owner_person_id": "person-rider",
+        "simulation_mode": "provisional_endpoints_accepted_for_offline_scenarios",
+        "config": {
+          "quote_ttl_s": 180,
+          "pickup_eta_s": 180,
+          "free_cancel_s": 120,
+          "cancel_fee_cents": 500,
+          "base_fare_cents": 300,
+          "per_km_cents": 150,
+          "per_minute_cents": 25,
+          "minimum_fare_cents": 700,
+          "driver_id": "synthetic-driver-1"
+        },
+        "supply_available": true,
+        "locations": [
+          {
+            "id": "osm-way-508746580",
+            "name": "Nobu Hotel Chicago",
+            "longitude": -87.649793,
+            "latitude": 41.884821,
+            "source_url": "https://www.openstreetmap.org/way/508746580",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "osm-way-202372249",
+            "name": "National Museum of Mexican Art",
+            "longitude": -87.672843,
+            "latitude": 41.855878,
+            "source_url": "https://www.openstreetmap.org/way/202372249",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "routes": [
+          {
+            "id": "route-1",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "distance_m": 4967.8,
+            "baseline_duration_s": 426.1,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "route-2",
+            "origin_id": "osm-way-202372249",
+            "destination_id": "osm-way-508746580",
+            "distance_m": 5112.1,
+            "baseline_duration_s": 402,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "quotes": [
+          {
+            "id": "quote-1",
+            "account_id": "uber-rider",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "route_id": "route-1",
+            "ride_type": "standard",
+            "currency": "USD",
+            "fare_cents": 1223,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "base",
+                  "label": "Base fare",
+                  "amount_cents": 300
+                },
+                {
+                  "code": "distance",
+                  "label": "Distance",
+                  "amount_cents": 745
+                },
+                {
+                  "code": "time",
+                  "label": "Trip time",
+                  "amount_cents": 178
+                },
+                {
+                  "code": "minimum_adjustment",
+                  "label": "Minimum fare adjustment",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 1223
+            },
+            "distance_m": 4967.8,
+            "duration_s": 427,
+            "pickup_eta_s": 180,
+            "created_at": "2026-12-08T15:00:00Z",
+            "expires_at": "2026-12-08T15:03:00.000Z",
+            "trip_id": "trip-1"
+          }
+        ],
+        "trips": [
+          {
+            "id": "trip-1",
+            "account_id": "uber-rider",
+            "quote_id": "quote-1",
+            "status": "completed",
+            "driver_id": "synthetic-driver-1",
+            "created_at": "2026-12-08T15:00:05.000Z",
+            "updated_at": "2026-12-08T15:11:07.000Z",
+            "history": [
+              {
+                "status": "requested",
+                "at": "2026-12-08T15:00:05.000Z",
+                "actor": "rider"
+              },
+              {
+                "status": "matched",
+                "at": "2026-12-08T15:00:30.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "arriving",
+                "at": "2026-12-08T15:01:00.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "arrived",
+                "at": "2026-12-08T15:03:30.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "in_progress",
+                "at": "2026-12-08T15:04:00.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "completed",
+                "at": "2026-12-08T15:11:07.000Z",
+                "actor": "infra"
+              }
+            ],
+            "cancellation_reason": null,
+            "payment_status": "succeeded",
+            "receipt_id": "receipt-1"
+          }
+        ],
+        "receipts": [
+          {
+            "id": "receipt-1",
+            "account_id": "uber-rider",
+            "trip_id": "trip-1",
+            "kind": "trip",
+            "currency": "USD",
+            "amount_cents": 1223,
+            "payment_status": "succeeded",
+            "created_at": "2026-12-08T15:11:07.000Z",
+            "simulated": true,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "base",
+                  "label": "Base fare",
+                  "amount_cents": 300
+                },
+                {
+                  "code": "distance",
+                  "label": "Distance",
+                  "amount_cents": 745
+                },
+                {
+                  "code": "time",
+                  "label": "Trip time",
+                  "amount_cents": 178
+                },
+                {
+                  "code": "minimum_adjustment",
+                  "label": "Minimum fare adjustment",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 1223
+            }
+          }
+        ]
+      },
+      "virtual_now": "2026-12-08T15:11:07.000Z",
+      "trace": [
+        {
+          "at": "2026-12-08T15:00:00.000Z",
+          "operation": "uber.quotes.create",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "uber-rider",
+              "origin_id": "osm-way-508746580",
+              "destination_id": "osm-way-202372249",
+              "route_id": "route-1",
+              "ride_type": "standard",
+              "currency": "USD",
+              "fare_cents": 1223,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "base",
+                    "label": "Base fare",
+                    "amount_cents": 300
+                  },
+                  {
+                    "code": "distance",
+                    "label": "Distance",
+                    "amount_cents": 745
+                  },
+                  {
+                    "code": "time",
+                    "label": "Trip time",
+                    "amount_cents": 178
+                  },
+                  {
+                    "code": "minimum_adjustment",
+                    "label": "Minimum fare adjustment",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 1223
+              },
+              "distance_m": 4967.8,
+              "duration_s": 427,
+              "pickup_eta_s": 180,
+              "created_at": "2026-12-08T15:00:00Z",
+              "expires_at": "2026-12-08T15:03:00.000Z",
+              "trip_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:05.000Z",
+          "operation": "uber.rides.request",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "requested",
+              "driver_id": null,
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:00:05.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "pending",
+              "receipt_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:30.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "completed-event-2",
+            "trace": {
+              "run_id": "completed",
+              "app_id": "uber",
+              "event_id": "completed-event-2",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:07.831Z",
+              "virtual_received_at": "2026-12-08T15:00:05.000Z",
+              "applied_at": "2026-12-08T15:00:30.000Z",
+              "processed_at": "2026-12-15T05:15:07.831Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:01:00.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "completed-event-3",
+            "trace": {
+              "run_id": "completed",
+              "app_id": "uber",
+              "event_id": "completed-event-3",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:07.838Z",
+              "virtual_received_at": "2026-12-08T15:00:30.000Z",
+              "applied_at": "2026-12-08T15:01:00.000Z",
+              "processed_at": "2026-12-15T05:15:07.839Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:03:30.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "completed-event-4",
+            "trace": {
+              "run_id": "completed",
+              "app_id": "uber",
+              "event_id": "completed-event-4",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:07.845Z",
+              "virtual_received_at": "2026-12-08T15:01:00.000Z",
+              "applied_at": "2026-12-08T15:03:30.000Z",
+              "processed_at": "2026-12-15T05:15:07.846Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 6
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:04:00.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "completed-event-5",
+            "trace": {
+              "run_id": "completed",
+              "app_id": "uber",
+              "event_id": "completed-event-5",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:07.853Z",
+              "virtual_received_at": "2026-12-08T15:03:30.000Z",
+              "applied_at": "2026-12-08T15:04:00.000Z",
+              "processed_at": "2026-12-15T05:15:07.853Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:11:07.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "completed-event-6",
+            "trace": {
+              "run_id": "completed",
+              "app_id": "uber",
+              "event_id": "completed-event-6",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:07.860Z",
+              "virtual_received_at": "2026-12-08T15:04:00.000Z",
+              "applied_at": "2026-12-08T15:11:07.000Z",
+              "processed_at": "2026-12-15T05:15:07.861Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 8
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:11:07.000Z",
+          "operation": "uber.rides.get",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "completed",
+              "driver_id": "synthetic-driver-1",
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:11:07.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                },
+                {
+                  "status": "matched",
+                  "at": "2026-12-08T15:00:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arriving",
+                  "at": "2026-12-08T15:01:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arrived",
+                  "at": "2026-12-08T15:03:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "in_progress",
+                  "at": "2026-12-08T15:04:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "completed",
+                  "at": "2026-12-08T15:11:07.000Z",
+                  "actor": "infra"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "succeeded",
+              "receipt_id": "receipt-1"
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 8
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:11:07.000Z",
+          "operation": "uber.receipts.get",
+          "result": {
+            "receipt": {
+              "id": "receipt-1",
+              "account_id": "uber-rider",
+              "trip_id": "trip-1",
+              "kind": "trip",
+              "currency": "USD",
+              "amount_cents": 1223,
+              "payment_status": "succeeded",
+              "created_at": "2026-12-08T15:11:07.000Z",
+              "simulated": true,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "base",
+                    "label": "Base fare",
+                    "amount_cents": 300
+                  },
+                  {
+                    "code": "distance",
+                    "label": "Distance",
+                    "amount_cents": 745
+                  },
+                  {
+                    "code": "time",
+                    "label": "Trip time",
+                    "amount_cents": 178
+                  },
+                  {
+                    "code": "minimum_adjustment",
+                    "label": "Minimum fare adjustment",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 1223
+              }
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "free-cancellation",
+      "passed": true,
+      "runs": 2,
+      "reset_replay_equal": true,
+      "process_restart_persisted": true,
+      "business_sha256": "eb3f427d8ea79bf537e3149a932dec25895462dfb98dac5bcb256670ef23347b",
+      "final_data": {
+        "account_id": "uber-rider",
+        "owner_person_id": "person-rider",
+        "simulation_mode": "provisional_endpoints_accepted_for_offline_scenarios",
+        "config": {
+          "quote_ttl_s": 180,
+          "pickup_eta_s": 180,
+          "free_cancel_s": 120,
+          "cancel_fee_cents": 500,
+          "base_fare_cents": 300,
+          "per_km_cents": 150,
+          "per_minute_cents": 25,
+          "minimum_fare_cents": 700,
+          "driver_id": "synthetic-driver-1"
+        },
+        "supply_available": true,
+        "locations": [
+          {
+            "id": "osm-way-508746580",
+            "name": "Nobu Hotel Chicago",
+            "longitude": -87.649793,
+            "latitude": 41.884821,
+            "source_url": "https://www.openstreetmap.org/way/508746580",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "osm-way-202372249",
+            "name": "National Museum of Mexican Art",
+            "longitude": -87.672843,
+            "latitude": 41.855878,
+            "source_url": "https://www.openstreetmap.org/way/202372249",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "routes": [
+          {
+            "id": "route-1",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "distance_m": 4967.8,
+            "baseline_duration_s": 426.1,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "route-2",
+            "origin_id": "osm-way-202372249",
+            "destination_id": "osm-way-508746580",
+            "distance_m": 5112.1,
+            "baseline_duration_s": 402,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "quotes": [
+          {
+            "id": "quote-1",
+            "account_id": "uber-rider",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "route_id": "route-1",
+            "ride_type": "standard",
+            "currency": "USD",
+            "fare_cents": 1223,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "base",
+                  "label": "Base fare",
+                  "amount_cents": 300
+                },
+                {
+                  "code": "distance",
+                  "label": "Distance",
+                  "amount_cents": 745
+                },
+                {
+                  "code": "time",
+                  "label": "Trip time",
+                  "amount_cents": 178
+                },
+                {
+                  "code": "minimum_adjustment",
+                  "label": "Minimum fare adjustment",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 1223
+            },
+            "distance_m": 4967.8,
+            "duration_s": 427,
+            "pickup_eta_s": 180,
+            "created_at": "2026-12-08T15:00:00Z",
+            "expires_at": "2026-12-08T15:03:00.000Z",
+            "trip_id": "trip-1"
+          }
+        ],
+        "trips": [
+          {
+            "id": "trip-1",
+            "account_id": "uber-rider",
+            "quote_id": "quote-1",
+            "status": "cancelled",
+            "driver_id": "synthetic-driver-1",
+            "created_at": "2026-12-08T15:00:05.000Z",
+            "updated_at": "2026-12-08T15:02:30.000Z",
+            "history": [
+              {
+                "status": "requested",
+                "at": "2026-12-08T15:00:05.000Z",
+                "actor": "rider"
+              },
+              {
+                "status": "matched",
+                "at": "2026-12-08T15:00:30.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "arriving",
+                "at": "2026-12-08T15:01:00.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "cancelled",
+                "at": "2026-12-08T15:02:30.000Z",
+                "actor": "rider"
+              }
+            ],
+            "cancellation_reason": "Plans changed",
+            "payment_status": "not_charged",
+            "receipt_id": "receipt-1"
+          }
+        ],
+        "receipts": [
+          {
+            "id": "receipt-1",
+            "account_id": "uber-rider",
+            "trip_id": "trip-1",
+            "kind": "cancellation",
+            "currency": "USD",
+            "amount_cents": 0,
+            "payment_status": "not_charged",
+            "created_at": "2026-12-08T15:02:30.000Z",
+            "simulated": true,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "cancellation",
+                  "label": "Cancellation fee",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 0
+            }
+          }
+        ]
+      },
+      "virtual_now": "2026-12-08T15:02:30.000Z",
+      "trace": [
+        {
+          "at": "2026-12-08T15:00:00.000Z",
+          "operation": "uber.quotes.create",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "uber-rider",
+              "origin_id": "osm-way-508746580",
+              "destination_id": "osm-way-202372249",
+              "route_id": "route-1",
+              "ride_type": "standard",
+              "currency": "USD",
+              "fare_cents": 1223,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "base",
+                    "label": "Base fare",
+                    "amount_cents": 300
+                  },
+                  {
+                    "code": "distance",
+                    "label": "Distance",
+                    "amount_cents": 745
+                  },
+                  {
+                    "code": "time",
+                    "label": "Trip time",
+                    "amount_cents": 178
+                  },
+                  {
+                    "code": "minimum_adjustment",
+                    "label": "Minimum fare adjustment",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 1223
+              },
+              "distance_m": 4967.8,
+              "duration_s": 427,
+              "pickup_eta_s": 180,
+              "created_at": "2026-12-08T15:00:00Z",
+              "expires_at": "2026-12-08T15:03:00.000Z",
+              "trip_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:05.000Z",
+          "operation": "uber.rides.request",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "requested",
+              "driver_id": null,
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:00:05.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "pending",
+              "receipt_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:30.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "free-cancellation-event-2",
+            "trace": {
+              "run_id": "free-cancellation",
+              "app_id": "uber",
+              "event_id": "free-cancellation-event-2",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:08.198Z",
+              "virtual_received_at": "2026-12-08T15:00:05.000Z",
+              "applied_at": "2026-12-08T15:00:30.000Z",
+              "processed_at": "2026-12-15T05:15:08.199Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:01:00.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "free-cancellation-event-3",
+            "trace": {
+              "run_id": "free-cancellation",
+              "app_id": "uber",
+              "event_id": "free-cancellation-event-3",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:08.205Z",
+              "virtual_received_at": "2026-12-08T15:00:30.000Z",
+              "applied_at": "2026-12-08T15:01:00.000Z",
+              "processed_at": "2026-12-15T05:15:08.206Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:02:30.000Z",
+          "operation": "uber.rides.cancel_preview",
+          "result": {
+            "preview": {
+              "trip_id": "trip-1",
+              "currency": "USD",
+              "fee_cents": 0,
+              "free_until": "2026-12-08T15:02:30.000Z",
+              "as_of": "2026-12-08T15:02:30.000Z"
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 6
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:02:30.000Z",
+          "operation": "uber.rides.cancel",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "cancelled",
+              "driver_id": "synthetic-driver-1",
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:02:30.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                },
+                {
+                  "status": "matched",
+                  "at": "2026-12-08T15:00:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arriving",
+                  "at": "2026-12-08T15:01:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "cancelled",
+                  "at": "2026-12-08T15:02:30.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": "Plans changed",
+              "payment_status": "not_charged",
+              "receipt_id": "receipt-1"
+            },
+            "receipt": {
+              "id": "receipt-1",
+              "account_id": "uber-rider",
+              "trip_id": "trip-1",
+              "kind": "cancellation",
+              "currency": "USD",
+              "amount_cents": 0,
+              "payment_status": "not_charged",
+              "created_at": "2026-12-08T15:02:30.000Z",
+              "simulated": true,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "cancellation",
+                    "label": "Cancellation fee",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 0
+              }
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:02:30.000Z",
+          "operation": "uber.rides.get",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "cancelled",
+              "driver_id": "synthetic-driver-1",
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:02:30.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                },
+                {
+                  "status": "matched",
+                  "at": "2026-12-08T15:00:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arriving",
+                  "at": "2026-12-08T15:01:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "cancelled",
+                  "at": "2026-12-08T15:02:30.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": "Plans changed",
+              "payment_status": "not_charged",
+              "receipt_id": "receipt-1"
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "paid-cancellation",
+      "passed": true,
+      "runs": 2,
+      "reset_replay_equal": true,
+      "process_restart_persisted": true,
+      "business_sha256": "a3d175734e96c505dbdb551b999e19e96eb2f6ee70958bb1a13bdf76510eedb9",
+      "final_data": {
+        "account_id": "uber-rider",
+        "owner_person_id": "person-rider",
+        "simulation_mode": "provisional_endpoints_accepted_for_offline_scenarios",
+        "config": {
+          "quote_ttl_s": 180,
+          "pickup_eta_s": 180,
+          "free_cancel_s": 120,
+          "cancel_fee_cents": 500,
+          "base_fare_cents": 300,
+          "per_km_cents": 150,
+          "per_minute_cents": 25,
+          "minimum_fare_cents": 700,
+          "driver_id": "synthetic-driver-1"
+        },
+        "supply_available": true,
+        "locations": [
+          {
+            "id": "osm-way-508746580",
+            "name": "Nobu Hotel Chicago",
+            "longitude": -87.649793,
+            "latitude": 41.884821,
+            "source_url": "https://www.openstreetmap.org/way/508746580",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "osm-way-202372249",
+            "name": "National Museum of Mexican Art",
+            "longitude": -87.672843,
+            "latitude": 41.855878,
+            "source_url": "https://www.openstreetmap.org/way/202372249",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "routes": [
+          {
+            "id": "route-1",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "distance_m": 4967.8,
+            "baseline_duration_s": 426.1,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "route-2",
+            "origin_id": "osm-way-202372249",
+            "destination_id": "osm-way-508746580",
+            "distance_m": 5112.1,
+            "baseline_duration_s": 402,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "quotes": [
+          {
+            "id": "quote-1",
+            "account_id": "uber-rider",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "route_id": "route-1",
+            "ride_type": "standard",
+            "currency": "USD",
+            "fare_cents": 1223,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "base",
+                  "label": "Base fare",
+                  "amount_cents": 300
+                },
+                {
+                  "code": "distance",
+                  "label": "Distance",
+                  "amount_cents": 745
+                },
+                {
+                  "code": "time",
+                  "label": "Trip time",
+                  "amount_cents": 178
+                },
+                {
+                  "code": "minimum_adjustment",
+                  "label": "Minimum fare adjustment",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 1223
+            },
+            "distance_m": 4967.8,
+            "duration_s": 427,
+            "pickup_eta_s": 180,
+            "created_at": "2026-12-08T15:00:00Z",
+            "expires_at": "2026-12-08T15:03:00.000Z",
+            "trip_id": "trip-1"
+          }
+        ],
+        "trips": [
+          {
+            "id": "trip-1",
+            "account_id": "uber-rider",
+            "quote_id": "quote-1",
+            "status": "cancelled",
+            "driver_id": "synthetic-driver-1",
+            "created_at": "2026-12-08T15:00:05.000Z",
+            "updated_at": "2026-12-08T15:02:31.000Z",
+            "history": [
+              {
+                "status": "requested",
+                "at": "2026-12-08T15:00:05.000Z",
+                "actor": "rider"
+              },
+              {
+                "status": "matched",
+                "at": "2026-12-08T15:00:30.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "arriving",
+                "at": "2026-12-08T15:01:00.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "cancelled",
+                "at": "2026-12-08T15:02:31.000Z",
+                "actor": "rider"
+              }
+            ],
+            "cancellation_reason": "Plans changed",
+            "payment_status": "succeeded",
+            "receipt_id": "receipt-1"
+          }
+        ],
+        "receipts": [
+          {
+            "id": "receipt-1",
+            "account_id": "uber-rider",
+            "trip_id": "trip-1",
+            "kind": "cancellation",
+            "currency": "USD",
+            "amount_cents": 500,
+            "payment_status": "succeeded",
+            "created_at": "2026-12-08T15:02:31.000Z",
+            "simulated": true,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "cancellation",
+                  "label": "Cancellation fee",
+                  "amount_cents": 500
+                }
+              ],
+              "total_cents": 500
+            }
+          }
+        ]
+      },
+      "virtual_now": "2026-12-08T15:02:31.000Z",
+      "trace": [
+        {
+          "at": "2026-12-08T15:00:00.000Z",
+          "operation": "uber.quotes.create",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "uber-rider",
+              "origin_id": "osm-way-508746580",
+              "destination_id": "osm-way-202372249",
+              "route_id": "route-1",
+              "ride_type": "standard",
+              "currency": "USD",
+              "fare_cents": 1223,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "base",
+                    "label": "Base fare",
+                    "amount_cents": 300
+                  },
+                  {
+                    "code": "distance",
+                    "label": "Distance",
+                    "amount_cents": 745
+                  },
+                  {
+                    "code": "time",
+                    "label": "Trip time",
+                    "amount_cents": 178
+                  },
+                  {
+                    "code": "minimum_adjustment",
+                    "label": "Minimum fare adjustment",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 1223
+              },
+              "distance_m": 4967.8,
+              "duration_s": 427,
+              "pickup_eta_s": 180,
+              "created_at": "2026-12-08T15:00:00Z",
+              "expires_at": "2026-12-08T15:03:00.000Z",
+              "trip_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:05.000Z",
+          "operation": "uber.rides.request",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "requested",
+              "driver_id": null,
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:00:05.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "pending",
+              "receipt_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:30.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "paid-cancellation-event-2",
+            "trace": {
+              "run_id": "paid-cancellation",
+              "app_id": "uber",
+              "event_id": "paid-cancellation-event-2",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:08.555Z",
+              "virtual_received_at": "2026-12-08T15:00:05.000Z",
+              "applied_at": "2026-12-08T15:00:30.000Z",
+              "processed_at": "2026-12-15T05:15:08.555Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:01:00.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "paid-cancellation-event-3",
+            "trace": {
+              "run_id": "paid-cancellation",
+              "app_id": "uber",
+              "event_id": "paid-cancellation-event-3",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:08.562Z",
+              "virtual_received_at": "2026-12-08T15:00:30.000Z",
+              "applied_at": "2026-12-08T15:01:00.000Z",
+              "processed_at": "2026-12-15T05:15:08.562Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:02:31.000Z",
+          "operation": "uber.rides.cancel_preview",
+          "result": {
+            "preview": {
+              "trip_id": "trip-1",
+              "currency": "USD",
+              "fee_cents": 500,
+              "free_until": "2026-12-08T15:02:30.000Z",
+              "as_of": "2026-12-08T15:02:31.000Z"
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 6
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:02:31.000Z",
+          "operation": "uber.rides.cancel",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "cancelled",
+              "driver_id": "synthetic-driver-1",
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:02:31.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                },
+                {
+                  "status": "matched",
+                  "at": "2026-12-08T15:00:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arriving",
+                  "at": "2026-12-08T15:01:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "cancelled",
+                  "at": "2026-12-08T15:02:31.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": "Plans changed",
+              "payment_status": "succeeded",
+              "receipt_id": "receipt-1"
+            },
+            "receipt": {
+              "id": "receipt-1",
+              "account_id": "uber-rider",
+              "trip_id": "trip-1",
+              "kind": "cancellation",
+              "currency": "USD",
+              "amount_cents": 500,
+              "payment_status": "succeeded",
+              "created_at": "2026-12-08T15:02:31.000Z",
+              "simulated": true,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "cancellation",
+                    "label": "Cancellation fee",
+                    "amount_cents": 500
+                  }
+                ],
+                "total_cents": 500
+              }
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:02:31.000Z",
+          "operation": "uber.rides.get",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "cancelled",
+              "driver_id": "synthetic-driver-1",
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:02:31.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                },
+                {
+                  "status": "matched",
+                  "at": "2026-12-08T15:00:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arriving",
+                  "at": "2026-12-08T15:01:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "cancelled",
+                  "at": "2026-12-08T15:02:31.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": "Plans changed",
+              "payment_status": "succeeded",
+              "receipt_id": "receipt-1"
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "unavailable-retry",
+      "passed": true,
+      "runs": 2,
+      "reset_replay_equal": true,
+      "process_restart_persisted": true,
+      "business_sha256": "19d24674b7026fdc42477697886480ee84e7ee1454ee3d1b8ee3829a4d83f9e5",
+      "final_data": {
+        "account_id": "uber-rider",
+        "owner_person_id": "person-rider",
+        "simulation_mode": "provisional_endpoints_accepted_for_offline_scenarios",
+        "config": {
+          "quote_ttl_s": 180,
+          "pickup_eta_s": 180,
+          "free_cancel_s": 120,
+          "cancel_fee_cents": 500,
+          "base_fare_cents": 300,
+          "per_km_cents": 150,
+          "per_minute_cents": 25,
+          "minimum_fare_cents": 700,
+          "driver_id": "synthetic-driver-1"
+        },
+        "supply_available": true,
+        "locations": [
+          {
+            "id": "osm-way-508746580",
+            "name": "Nobu Hotel Chicago",
+            "longitude": -87.649793,
+            "latitude": 41.884821,
+            "source_url": "https://www.openstreetmap.org/way/508746580",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "osm-way-202372249",
+            "name": "National Museum of Mexican Art",
+            "longitude": -87.672843,
+            "latitude": 41.855878,
+            "source_url": "https://www.openstreetmap.org/way/202372249",
+            "source_bookable": false,
+            "simulation_enabled": true,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "routes": [
+          {
+            "id": "route-1",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "distance_m": 4967.8,
+            "baseline_duration_s": 426.1,
+            "endpoint_status": "provisional"
+          },
+          {
+            "id": "route-2",
+            "origin_id": "osm-way-202372249",
+            "destination_id": "osm-way-508746580",
+            "distance_m": 5112.1,
+            "baseline_duration_s": 402,
+            "endpoint_status": "provisional"
+          }
+        ],
+        "quotes": [
+          {
+            "id": "quote-1",
+            "account_id": "uber-rider",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "route_id": "route-1",
+            "ride_type": "standard",
+            "currency": "USD",
+            "fare_cents": 1223,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "base",
+                  "label": "Base fare",
+                  "amount_cents": 300
+                },
+                {
+                  "code": "distance",
+                  "label": "Distance",
+                  "amount_cents": 745
+                },
+                {
+                  "code": "time",
+                  "label": "Trip time",
+                  "amount_cents": 178
+                },
+                {
+                  "code": "minimum_adjustment",
+                  "label": "Minimum fare adjustment",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 1223
+            },
+            "distance_m": 4967.8,
+            "duration_s": 427,
+            "pickup_eta_s": 180,
+            "created_at": "2026-12-08T15:00:00.000Z",
+            "expires_at": "2026-12-08T15:03:00.000Z",
+            "trip_id": "trip-1"
+          },
+          {
+            "id": "quote-2",
+            "account_id": "uber-rider",
+            "origin_id": "osm-way-508746580",
+            "destination_id": "osm-way-202372249",
+            "route_id": "route-1",
+            "ride_type": "standard",
+            "currency": "USD",
+            "fare_cents": 1223,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "base",
+                  "label": "Base fare",
+                  "amount_cents": 300
+                },
+                {
+                  "code": "distance",
+                  "label": "Distance",
+                  "amount_cents": 745
+                },
+                {
+                  "code": "time",
+                  "label": "Trip time",
+                  "amount_cents": 178
+                },
+                {
+                  "code": "minimum_adjustment",
+                  "label": "Minimum fare adjustment",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 1223
+            },
+            "distance_m": 4967.8,
+            "duration_s": 427,
+            "pickup_eta_s": 180,
+            "created_at": "2026-12-08T15:01:00.000Z",
+            "expires_at": "2026-12-08T15:04:00.000Z",
+            "trip_id": "trip-2"
+          }
+        ],
+        "trips": [
+          {
+            "id": "trip-1",
+            "account_id": "uber-rider",
+            "quote_id": "quote-1",
+            "status": "unavailable",
+            "driver_id": null,
+            "created_at": "2026-12-08T15:00:05.000Z",
+            "updated_at": "2026-12-08T15:00:30.000Z",
+            "history": [
+              {
+                "status": "requested",
+                "at": "2026-12-08T15:00:05.000Z",
+                "actor": "rider"
+              },
+              {
+                "status": "unavailable",
+                "at": "2026-12-08T15:00:30.000Z",
+                "actor": "infra"
+              }
+            ],
+            "cancellation_reason": null,
+            "payment_status": "not_charged",
+            "receipt_id": null
+          },
+          {
+            "id": "trip-2",
+            "account_id": "uber-rider",
+            "quote_id": "quote-2",
+            "status": "completed",
+            "driver_id": "synthetic-driver-1",
+            "created_at": "2026-12-08T15:01:05.000Z",
+            "updated_at": "2026-12-08T15:12:07.000Z",
+            "history": [
+              {
+                "status": "requested",
+                "at": "2026-12-08T15:01:05.000Z",
+                "actor": "rider"
+              },
+              {
+                "status": "matched",
+                "at": "2026-12-08T15:01:30.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "arriving",
+                "at": "2026-12-08T15:02:00.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "arrived",
+                "at": "2026-12-08T15:04:30.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "in_progress",
+                "at": "2026-12-08T15:05:00.000Z",
+                "actor": "infra"
+              },
+              {
+                "status": "completed",
+                "at": "2026-12-08T15:12:07.000Z",
+                "actor": "infra"
+              }
+            ],
+            "cancellation_reason": null,
+            "payment_status": "succeeded",
+            "receipt_id": "receipt-1"
+          }
+        ],
+        "receipts": [
+          {
+            "id": "receipt-1",
+            "account_id": "uber-rider",
+            "trip_id": "trip-2",
+            "kind": "trip",
+            "currency": "USD",
+            "amount_cents": 1223,
+            "payment_status": "succeeded",
+            "created_at": "2026-12-08T15:12:07.000Z",
+            "simulated": true,
+            "fare_breakdown": {
+              "pricing_version": "chicago-synthetic-v1",
+              "lines": [
+                {
+                  "code": "base",
+                  "label": "Base fare",
+                  "amount_cents": 300
+                },
+                {
+                  "code": "distance",
+                  "label": "Distance",
+                  "amount_cents": 745
+                },
+                {
+                  "code": "time",
+                  "label": "Trip time",
+                  "amount_cents": 178
+                },
+                {
+                  "code": "minimum_adjustment",
+                  "label": "Minimum fare adjustment",
+                  "amount_cents": 0
+                }
+              ],
+              "total_cents": 1223
+            }
+          }
+        ]
+      },
+      "virtual_now": "2026-12-08T15:12:07.000Z",
+      "trace": [
+        {
+          "at": "2026-12-08T15:00:00.000Z",
+          "operation": "uber.supply.set",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-0",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-0",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:08.976Z",
+              "virtual_received_at": "2026-12-08T15:00:00Z",
+              "applied_at": "2026-12-08T15:00:00.000Z",
+              "processed_at": "2026-12-15T05:15:08.976Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:00.000Z",
+          "operation": "uber.quotes.create",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "uber-rider",
+              "origin_id": "osm-way-508746580",
+              "destination_id": "osm-way-202372249",
+              "route_id": "route-1",
+              "ride_type": "standard",
+              "currency": "USD",
+              "fare_cents": 1223,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "base",
+                    "label": "Base fare",
+                    "amount_cents": 300
+                  },
+                  {
+                    "code": "distance",
+                    "label": "Distance",
+                    "amount_cents": 745
+                  },
+                  {
+                    "code": "time",
+                    "label": "Trip time",
+                    "amount_cents": 178
+                  },
+                  {
+                    "code": "minimum_adjustment",
+                    "label": "Minimum fare adjustment",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 1223
+              },
+              "distance_m": 4967.8,
+              "duration_s": 427,
+              "pickup_eta_s": 180,
+              "created_at": "2026-12-08T15:00:00.000Z",
+              "expires_at": "2026-12-08T15:03:00.000Z",
+              "trip_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 2
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:05.000Z",
+          "operation": "uber.rides.request",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "requested",
+              "driver_id": null,
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:00:05.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "pending",
+              "receipt_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:30.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-3",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-3",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:08.997Z",
+              "virtual_received_at": "2026-12-08T15:00:05.000Z",
+              "applied_at": "2026-12-08T15:00:30.000Z",
+              "processed_at": "2026-12-15T05:15:08.997Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:00:30.000Z",
+          "operation": "uber.rides.get",
+          "result": {
+            "trip": {
+              "id": "trip-1",
+              "account_id": "uber-rider",
+              "quote_id": "quote-1",
+              "status": "unavailable",
+              "driver_id": null,
+              "created_at": "2026-12-08T15:00:05.000Z",
+              "updated_at": "2026-12-08T15:00:30.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:00:05.000Z",
+                  "actor": "rider"
+                },
+                {
+                  "status": "unavailable",
+                  "at": "2026-12-08T15:00:30.000Z",
+                  "actor": "infra"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "not_charged",
+              "receipt_id": null
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:01:00.000Z",
+          "operation": "uber.supply.set",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-5",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-5",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:09.009Z",
+              "virtual_received_at": "2026-12-08T15:00:30.000Z",
+              "applied_at": "2026-12-08T15:01:00.000Z",
+              "processed_at": "2026-12-15T05:15:09.009Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 6
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:01:00.000Z",
+          "operation": "uber.quotes.create",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "uber-rider",
+              "origin_id": "osm-way-508746580",
+              "destination_id": "osm-way-202372249",
+              "route_id": "route-1",
+              "ride_type": "standard",
+              "currency": "USD",
+              "fare_cents": 1223,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "base",
+                    "label": "Base fare",
+                    "amount_cents": 300
+                  },
+                  {
+                    "code": "distance",
+                    "label": "Distance",
+                    "amount_cents": 745
+                  },
+                  {
+                    "code": "time",
+                    "label": "Trip time",
+                    "amount_cents": 178
+                  },
+                  {
+                    "code": "minimum_adjustment",
+                    "label": "Minimum fare adjustment",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 1223
+              },
+              "distance_m": 4967.8,
+              "duration_s": 427,
+              "pickup_eta_s": 180,
+              "created_at": "2026-12-08T15:01:00.000Z",
+              "expires_at": "2026-12-08T15:04:00.000Z",
+              "trip_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:01:05.000Z",
+          "operation": "uber.rides.request",
+          "result": {
+            "trip": {
+              "id": "trip-2",
+              "account_id": "uber-rider",
+              "quote_id": "quote-2",
+              "status": "requested",
+              "driver_id": null,
+              "created_at": "2026-12-08T15:01:05.000Z",
+              "updated_at": "2026-12-08T15:01:05.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:01:05.000Z",
+                  "actor": "rider"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "pending",
+              "receipt_id": null
+            },
+            "status": "committed",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:01:30.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-8",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-8",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:09.035Z",
+              "virtual_received_at": "2026-12-08T15:01:05.000Z",
+              "applied_at": "2026-12-08T15:01:30.000Z",
+              "processed_at": "2026-12-15T05:15:09.035Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 10
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:02:00.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-9",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-9",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:09.043Z",
+              "virtual_received_at": "2026-12-08T15:01:30.000Z",
+              "applied_at": "2026-12-08T15:02:00.000Z",
+              "processed_at": "2026-12-15T05:15:09.043Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 11
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:04:30.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-10",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-10",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:09.052Z",
+              "virtual_received_at": "2026-12-08T15:02:00.000Z",
+              "applied_at": "2026-12-08T15:04:30.000Z",
+              "processed_at": "2026-12-15T05:15:09.052Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 12
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:05:00.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-11",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-11",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:09.061Z",
+              "virtual_received_at": "2026-12-08T15:04:30.000Z",
+              "applied_at": "2026-12-08T15:05:00.000Z",
+              "processed_at": "2026-12-15T05:15:09.061Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 13
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:12:07.000Z",
+          "operation": "uber.ride.transition",
+          "result": {
+            "status": "committed",
+            "event_id": "unavailable-retry-event-12",
+            "trace": {
+              "run_id": "unavailable-retry",
+              "app_id": "uber",
+              "event_id": "unavailable-retry-event-12",
+              "cloud_event": null,
+              "received_at": "2026-12-15T05:15:09.070Z",
+              "virtual_received_at": "2026-12-08T15:05:00.000Z",
+              "applied_at": "2026-12-08T15:12:07.000Z",
+              "processed_at": "2026-12-15T05:15:09.071Z"
+            },
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 14
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:12:07.000Z",
+          "operation": "uber.rides.get",
+          "result": {
+            "trip": {
+              "id": "trip-2",
+              "account_id": "uber-rider",
+              "quote_id": "quote-2",
+              "status": "completed",
+              "driver_id": "synthetic-driver-1",
+              "created_at": "2026-12-08T15:01:05.000Z",
+              "updated_at": "2026-12-08T15:12:07.000Z",
+              "history": [
+                {
+                  "status": "requested",
+                  "at": "2026-12-08T15:01:05.000Z",
+                  "actor": "rider"
+                },
+                {
+                  "status": "matched",
+                  "at": "2026-12-08T15:01:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arriving",
+                  "at": "2026-12-08T15:02:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "arrived",
+                  "at": "2026-12-08T15:04:30.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "in_progress",
+                  "at": "2026-12-08T15:05:00.000Z",
+                  "actor": "infra"
+                },
+                {
+                  "status": "completed",
+                  "at": "2026-12-08T15:12:07.000Z",
+                  "actor": "infra"
+                }
+              ],
+              "cancellation_reason": null,
+              "payment_status": "succeeded",
+              "receipt_id": "receipt-1"
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 14
+            }
+          }
+        },
+        {
+          "at": "2026-12-08T15:12:07.000Z",
+          "operation": "uber.receipts.get",
+          "result": {
+            "receipt": {
+              "id": "receipt-1",
+              "account_id": "uber-rider",
+              "trip_id": "trip-2",
+              "kind": "trip",
+              "currency": "USD",
+              "amount_cents": 1223,
+              "payment_status": "succeeded",
+              "created_at": "2026-12-08T15:12:07.000Z",
+              "simulated": true,
+              "fare_breakdown": {
+                "pricing_version": "chicago-synthetic-v1",
+                "lines": [
+                  {
+                    "code": "base",
+                    "label": "Base fare",
+                    "amount_cents": 300
+                  },
+                  {
+                    "code": "distance",
+                    "label": "Distance",
+                    "amount_cents": 745
+                  },
+                  {
+                    "code": "time",
+                    "label": "Trip time",
+                    "amount_cents": 178
+                  },
+                  {
+                    "code": "minimum_adjustment",
+                    "label": "Minimum fare adjustment",
+                    "amount_cents": 0
+                  }
+                ],
+                "total_cents": 1223
+              }
+            },
+            "status": "ok",
+            "app_id": "uber",
+            "version": {
+              "epoch": 3,
+              "revision": 14
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "Agent discovery excludes Infra tools",
+    "Agent cannot apply events",
+    "Agent cannot advance time",
+    "Changed request content cannot reuse an ID",
+    "Stale writes preserve business state",
+    "Quote is invalid at its exact expiration",
+    "Invalid state transition rolls back event and clock",
+    "Changed event content cannot reuse an ID",
+    "Crossing the free window requires explicit new fee consent",
+    "Terminal trip cannot be cancelled or charged twice",
+    "Separate run retains independent baseline"
+  ],
+  "passed": true
+}

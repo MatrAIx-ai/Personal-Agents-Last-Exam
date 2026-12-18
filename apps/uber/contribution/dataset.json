@@ -1,0 +1,58 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "uber-chicago-scenarios-v1",
+  "version": "1.1.0",
+  "description": "Small empty-history smoke fixture for four lifecycle scenarios; the separate data/history dataset supplies 336 synthetic trips across 2025\u20132026 and is imported with its own versioned provenance bundle. A dated public product-context anchor is recorded separately; human adequacy and realism review remain pending.",
+  "record_source_ids": [
+    "authored",
+    "osm"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Manually authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "osm",
+      "kind": "reused",
+      "description": "\u00a9 OpenStreetMap contributors. Provisional endpoints, frozen road graphics and OSRM route metrics from the Chicago pilot snapshot (2026-12-07T22:11:37Z). See fixtures/provenance.json, gui/maps/provenance.json and data/chicago-pilot/ROUTING.md.",
+      "uri": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Select Nobu Hotel and National Museum of Mexican Art, retaining source bookable=false and explicit offline simulation opt-in.",
+    "Copy two directed OSRM distance/duration records, round duration up to seconds for event scheduling.",
+    "Author synthetic rider, dispatch, pricing, cancellation rules and successful simulated settlement.",
+    "Apply the sourced 2026-12-14 access revision: quarantine seven places, correct five road endpoints, and recalculate affected directed routes on the same frozen OSRM graph."
+  ],
+  "expected_counts": {
+    "records": 0,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automatic checks do not replace human provenance and realism review."
+  }
+}
