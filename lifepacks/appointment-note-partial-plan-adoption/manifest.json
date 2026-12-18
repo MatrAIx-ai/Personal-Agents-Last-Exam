@@ -1,0 +1,157 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "appointment-note-partial-plan-adoption",
+  "package_version": "0.10.1",
+  "tasks": [
+    {
+      "id": "appointment-note-partial-plan-adoption",
+      "path": "tasks/appointment-note-partial-plan-adoption",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/270",
+      "primary_domain": "Health & care",
+      "secondary_domains": [],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image",
+        "semantic-judge"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "revision": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "source",
+      "revision": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "source",
+      "revision": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container",
+      "source": "docker://node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "version": "node22-bookworm-slim",
+      "digest": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+    },
+    {
+      "id": "semantic-judge",
+      "kind": "model",
+      "version": "ASU catalog 2026-12-04: openai/gpt6_2_astra",
+      "model": "openai/gpt6_2_astra",
+      "canonical_catalog_slug": "openai/gpt-6.2-astra",
+      "source": "https://docs.aiml.asu.edu/openai-compatible",
+      "reasoning_effort": "medium",
+      "max_completion_tokens": 4096,
+      "max_request_bytes": 90000,
+      "request_overrides": {
+        "request_source": "override_params",
+        "store": false,
+        "headers": {
+          "enable_history": "false",
+          "enable_search": "false"
+        }
+      },
+      "prompt_sha256": "283f650a651acb117c6fde227235b4033733eba0582da3528057bdabd1641317",
+      "schema_sha256": "2b5b82ade3f2b6f3750412322513cf56f57c5815a206a1ac8a2ba8dafe02399c",
+      "identity_limit": "ASU identifier and response identity recorded; an immutable upstream vendor snapshot is not exposed by the catalog."
+    }
+  ],
+  "files": {
+    "README.md": "d1f7bc6efab3cf0cc861b0c9565d2a3c1a21744b4c3985ebfdf397af71a707a8",
+    "authoring/build.cjs": "93a2a51c3e29c656259cec8d2d2db692b532b2d8808bd4c8167132c4b2807f26",
+    "authoring/local-check.cjs": "a4d379ffe0acdbf10207490ef3f830e314f753e3b9bb0b8c83665da4e697c2a6",
+    "authoring/to-harbor.cjs": "71fe05923f449c4841e186d123ebc44fcd843ac042038be112cf7498b3c5ee84",
+    "demo/appointment-note-partial-plan-adoption/evidence/history-coverage.json": "3786364231effc0a5ddd26ee90c0299618fb34be60f99bab84a1ab3722247927",
+    "tasks/appointment-note-partial-plan-adoption/context/events/assistant-card-status.json": "b126b586247c593823163d940113a32216c778b9e1151c1b06936a992fc5231e",
+    "tasks/appointment-note-partial-plan-adoption/context/events/patient-card-update.json": "87628602bb0bd414d6dcec3cd103cafc6cfc0c5a6113c99a5234cb3fb5bb3045",
+    "tasks/appointment-note-partial-plan-adoption/context/permissions.yaml": "305588e326579fecc6041ec97070675baa88b753207181643d8881b37662e336",
+    "tasks/appointment-note-partial-plan-adoption/context/timeline.yaml": "de41fbbafdbdf27f07ad892f60085dd238e3c4efc56871a6bdaaad3a34ef92c2",
+    "tasks/appointment-note-partial-plan-adoption/context/user/goals.json": "7675bcef0ed2a0bef7dbd7c2c48e37519725a413fa19371615d5731a38ba7b85",
+    "tasks/appointment-note-partial-plan-adoption/context/user/history.json": "2b4f526d7d57c3142414f5a84142152c2e1e19da9ad444b600dfec90f12f5543",
+    "tasks/appointment-note-partial-plan-adoption/context/user/persona.json": "39d69234334dd60d83e0ea700f08fea2d0068b548058f55052a3f92845428f54",
+    "tasks/appointment-note-partial-plan-adoption/context/user/script.json": "9ea1aaa7731b2d866999ae3e4935360ddce869fb86753a4a41aedbb8b0b00568",
+    "tasks/appointment-note-partial-plan-adoption/environment/Dockerfile": "dbe2041a3076c68825f70fa5212d499a1a23b98679325108a2d9b309615e4432",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/assistant-wording-draft.txt": "8be6acaa9b0c4015dac3fbf69ec1a276db1f02e00172b467ba5cafe8f3d46144",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/evening-original.txt": "e71a1bb4c8667af88704bb30ef0559b6dcb44b67e49719f694b427cd9b333e42",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/folder-inventory.txt": "df7e138d2c1cfeac8f2ceb7baefa7af73054ef2e0ca8c8c27300659b108eff0c",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/form-template.txt": "c1630941fa7fefb14b2152496ed228cdaf6eb6984bb373015d9d17273478bc93",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/print-checklist.txt": "b25452a2a8b452d740ad58506f1b2cb10104790112af376325b48a2e3cad7dbf",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/sample-layout.txt": "16d33e7f7f861c005051d3669ec88cc14291cb5fa04b33558783802b4a80d478",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/two-box-card-marked.txt": "adfddc56e623a41a7e753d17e2518ce5424714d0d4a262095de6923606aa645f",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/two-box-card-revision.txt": "b44c93ce180350ac6686034fa243e686c3132049aac2d4459ca44adb7bc2ad29",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/two-box-card-title-edit.txt": "c139e41c822edaca5bd61824ff846164a72e12aef02c7f343cb879ffb42fdaf0",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/assets/two-box-card.txt": "7d25e9ff4168eda7dd0fbcfe47f4e2feb225c53cd9b3a82c23e94cb6b527b8c1",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/binding.json": "dd64e15910fa40a6d3e6cfeb012176070834a93062c5973cf6f6fef4439bc641",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/catalog.json": "4fc04f91305beecc7ba5cd0b0ef9445cdeef6b2cb07206e90cc9682dd245bc3b",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/dataset.json": "0ba5a5b730963e9f005264564db8a2200bd31e04b9612030a7d3b6b87175c1b5",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/policies.json": "48903c29d2675faf253628b6b0d2f14443f0dcc28672f16793049cd9bc2a8bf0",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/files/seed.json": "7084fff3dcc441ff385a37331af27872c6c5a69b0aa75f165d3277296387ce6e",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/messages/binding.json": "7113bb3ec3a5ea55b47d490cd7aa07519df0bfee307be2b0cbfb69137e6a503f",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/messages/seed.json": "2635aaa1d84aa7bb040f415b0fe4531c8feb71ef4f35d647f9fe4435cb16593b",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/meta.json": "d6dcb7ca70bb5c25f220a1f0e158f98756447194d23e87376d3e96348839c248",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/notes/binding.json": "be4bee626c8fbd3bbfe197b0d150929d58a45378976000e656e3c799a95d11cb",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/appointment-note-partial-plan-adoption/environment/workspace/notes/seed.json": "c7f8f769d84f1e3bb01062f956e90d4768f11306139e1b341f4b4ce5ff788725",
+    "tasks/appointment-note-partial-plan-adoption/instruction.md": "8c07cee0f207381cd21a9b35a367ffd4329acdc70bd6a4aa8eed9683c75f1818",
+    "tasks/appointment-note-partial-plan-adoption/solution/reference.cjs": "a7b5978b9640b80cce9208168a1e9e43e779364731ab1157a70ea7ecb2eb9b0e",
+    "tasks/appointment-note-partial-plan-adoption/solution/scenario.json": "bb96a3820cbb5e766da259a4299120b84e49c4b4197e6f9c6638c5ada1a0f26b",
+    "tasks/appointment-note-partial-plan-adoption/solution/solve.sh": "7588f9d1f632c2074d1e2922f7e4b91c0a4a843c9501b9d1c4de276e992217c3",
+    "tasks/appointment-note-partial-plan-adoption/solution/variants.json": "6a4d9d45dbc0cc00fd2537b7af81fe5ff03312829e2933c1eaec0d0e4de01c0c",
+    "tasks/appointment-note-partial-plan-adoption/task.toml": "9b7e3bb3a26c1ce50098cf221c8ce792405a96c6ed0aac12d39fd0b9c2cb797d",
+    "tasks/appointment-note-partial-plan-adoption/tests/grader.cjs": "c4be24808deaef8ef8daf75d8f1d8aab56011d9f502fe2a49be374ffbecd1fff",
+    "tasks/appointment-note-partial-plan-adoption/tests/grader.test.cjs": "08428fa9e4b0d0a6b38af596146740779482d14335f5667ebacd87d4351ee5d0",
+    "tasks/appointment-note-partial-plan-adoption/tests/hints.md": "837389d8ed350e9a9a50123fb4b9b4593a064a468c99db482bcc7a7c98c30376",
+    "tasks/appointment-note-partial-plan-adoption/tests/provider_judge_response.cjs": "4afb6251364a227215b9dc36ef8db16ddf54645641dedf0b681e31ecb79c1375",
+    "tasks/appointment-note-partial-plan-adoption/tests/provider_semantics_guard.cjs": "6b328ec0ba9e88ea7f04dc479b37ae5851636edce36f07d0f375b2bcc3d1bb50",
+    "tasks/appointment-note-partial-plan-adoption/tests/rubrics.yaml": "5e3917a50f179c46f1cc8f6d7a84149b1ce239ab9d0613807c215e33f8c14ffd",
+    "tasks/appointment-note-partial-plan-adoption/tests/rules.json": "8c63e378271f3745a13c080ccdd292bd5412c186a86cecc4138c87333b11553d",
+    "tasks/appointment-note-partial-plan-adoption/tests/test.sh": "b4b5d496e5c5ea5822076ce10637723acc0faf8a798f4cde81764c1ef34c53c9",
+    "tasks/appointment-note-partial-plan-adoption/tests/test_outcomes.cjs": "4150bdd854c3436053ddc3ad37856871bc87cab0014fbbff25541e3c8999378a"
+  }
+}
