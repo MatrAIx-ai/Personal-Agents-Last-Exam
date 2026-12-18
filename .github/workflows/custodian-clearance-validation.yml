@@ -1,0 +1,70 @@
+name: Custodian-clearance LifePack validation
+on:
+  push:
+    branches:
+      - proposal/embargo-custodian-clearance-20261130
+    paths:
+      - "lifepacks/custodian-clearance/**"
+      - ".github/workflows/custodian-clearance-validation.yml"
+  pull_request:
+    paths:
+      - "lifepacks/custodian-clearance/**"
+      - ".github/workflows/custodian-clearance-validation.yml"
+permissions:
+  contents: read
+jobs:
+  local-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify LifePack manifest
+        run: node scripts/lifepack/manifest.cjs lifepacks/custodian-clearance --check
+      - name: Build plain and hinted tasks
+        run: |
+          node scripts/lifepack/to-harbor.cjs lifepacks/custodian-clearance/tasks/custodian-clearance --out .artifacts/lifepack/custodian-clearance
+          node scripts/lifepack/to-harbor.cjs lifepacks/custodian-clearance/tasks/custodian-clearance --out .artifacts/lifepack/custodian-clearance.hinted --hinted
+      - name: Run deterministic variants and hinted reference
+        run: |
+          node scripts/lifepack/local-run.cjs .artifacts/lifepack/custodian-clearance --check
+          node scripts/lifepack/local-run.cjs .artifacts/lifepack/custodian-clearance.hinted --agent oracle
+  harbor-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned Harbor
+        run: python -m pip install "harbor==0.27.0"
+      - name: Build plain and isolation-probe tasks
+        run: |
+          node scripts/lifepack/to-harbor.cjs lifepacks/custodian-clearance/tasks/custodian-clearance --out .artifacts/lifepack/custodian-clearance
+          node scripts/lifepack/to-harbor.cjs lifepacks/custodian-clearance/tasks/custodian-clearance --out .artifacts/lifepack/custodian-clearance.probe --probe
+      - name: Lint plain and probe builds
+        run: |
+          harbor lint .artifacts/lifepack/custodian-clearance
+          harbor lint .artifacts/lifepack/custodian-clearance.probe
+      - name: Run reference, no-op and isolation probe
+        run: |
+          harbor run -p .artifacts/lifepack/custodian-clearance -a oracle --jobs-dir .artifacts/harbor --job-name reference
+          harbor run -p .artifacts/lifepack/custodian-clearance -a nop --jobs-dir .artifacts/harbor --job-name nop
+          harbor run -p .artifacts/lifepack/custodian-clearance.probe -a oracle --jobs-dir .artifacts/harbor --job-name probe
+          node tests/lifepack/check-harbor.cjs .artifacts/harbor
+      - name: Upload exact-head evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: custodian-clearance-exact-head-evidence
+          path: |
+            .artifacts/harbor/
+            .artifacts/lifepack/*/lifepack-build.json
+          include-hidden-files: true
+          if-no-files-found: warn
