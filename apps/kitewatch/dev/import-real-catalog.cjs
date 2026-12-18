@@ -731,9 +731,10 @@ async function main() {
   for (const c of pt) {
     if (c.error) {ptSkipped.push({channel: c.spec, reason: c.error}); continue;}
     const id = PEERTUBE[c.spec];
-    channels.push({channel_id: id, name: c.info.displayName, handle: '@' + c.name.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 29), peertube_description: strip(c.info.description).slice(0, 600) || null,
+    channels.push({channel_id: id, name: c.info.displayName, handle: '@' + c.name.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 29),
       owner: c.info.ownerAccount ? `${c.info.ownerAccount.displayName} (${c.info.ownerAccount.name}@${c.info.ownerAccount.host})` : null, created: c.info.createdAt,
       source: {kind: 'peertube', id: c.spec, url: c.info.url || `https://${c.host}/c/${c.name}`, read: COLLECTED, terms: `https://${c.host}/about/instance`,
+        // The channel's own description is its owner's text, which carries no licence (only the videos do): it is not kept.
         licence: 'the channel description is the owner\'s text; only its facts are kept', licence_url: null}});
     for (const x of c.videos) {
       const [licence, licence_url] = PT_LICENCES[x.list.licence.id], d = x.detail;

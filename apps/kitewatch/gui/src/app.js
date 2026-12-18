@@ -540,8 +540,9 @@ const MESSAGES = {
   // A read of a page already standing that Kitewatch refused: the page stays as it was.
   kept: 'Kitewatch couldn’t read that, so the page shows what it read before.'
 };
-// At most four calls at a time, so that a page with many rows (twenty search results, a playlist's covers) does not
-// queue more on the Host's one MCP connection than it answers in time. A read whose answer was lost or busy is asked
+// At most four calls at a time, so that reads made together (a watch page's video, transcript, comments and channel, or
+// the Supervision check's one supervision.check per video it found, at most five) do not queue more on the Host's one MCP
+// connection than it answers in time; a list's rows come with the list's own read. A read whose answer was lost or busy is asked
 // again by call() (READ_RETRY_MS, below); a write is resent by write(), once, with its own request ID.
 const MAX_CALLS = 4;
 let active = 0;
@@ -935,7 +936,7 @@ const showMore = (shown, total, action, path) => total > shown ? el('p', {class:
   : total ? el('p', {class: 'muted more', 'data-all-shown': ''}, 'Showing all ' + plural(total, 'row') + '.') : null;
 const empty = (title, text, extra) => el('div', {class: 'empty', 'data-empty': ''}, el('h3', {}, title), el('p', {}, text), extra || null);
 const readOnlyNote = () => writable() ? null : el('div', {class: 'banner', 'data-read-only': ''},
-  el('strong', {}, 'Read-only access.'), ' This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.');
+  el('strong', {}, 'Read-only access.'), ' You can view Kitewatch but can’t change subscriptions, history, playlists, feedback, supervision or comments.');
 const deviceName = id => account.devices.find(d => d.device_id === id)?.name || 'Another device';
 
 // ---------- video cards ----------

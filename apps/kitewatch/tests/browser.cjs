@@ -78,6 +78,8 @@ const SOURCE_TIMES = [...new Set(['data/evaluation/seed.json', 'data/evaluation/
 // Words of Core and the Web Host that must never show on the page: Core's handler failure and error codes, the Host's MCP and
 // tool-discovery errors, its lock and token refusals, and the raw fallback the page once had.
 const HOST_WORDS = /App handler failed|internal_error|MCP request|Arguments do not match|Tool discovery failed|Business operation not permitted|Invalid request token|App is locked|Access link required|Request failed|RangeError/g;
+// Wording about the test's own setting, which no viewer sees on YouTube: a run, a reset run, the Host's printed link.
+const ENV_WORDS = /\bthis run\b|\bthe run\b|\brun was reset\b|\bHost printed\b|\baccess link\b/gi;
 const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|pl|sup|cm|dev|web)-[a-z0-9]+(?:-[a-z0-9]+)*)(?![A-Za-z0-9-])/;
 
 (async () => {
@@ -131,6 +133,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     for (const t of seen.page) for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('placeholder', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     // Core's and the Host's own words never reach the page, even for extreme values: only Kitewatch's calm messages.
     for (const t of seen.texts) for (const m of t.matchAll(HOST_WORDS)) hit('host-words', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
+    // Nor any wording about the test's own setting, in a banner, a toast or anywhere else on the page.
+    for (const t of seen.texts) for (const m of t.matchAll(ENV_WORDS)) hit('environment-words', m[0] + ' in "' + t.trim().slice(Math.max(0, m.index - 40), m.index + 40) + '"');
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
     // An age ("3 days ago") carries the full time in the account zone as its tooltip.
     for (const [t, title] of seen.ages) if (!AGE_TEXT.test(t) || !ZONE_TIME.test(title)) hit('age-format', t + ' / ' + title);
@@ -2099,7 +2103,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     for (const [hash, what] of [['#/home', 'Home'], ['#/video/' + CARD, 'a watch page'], ['#/history', 'History'], ['#/supervision', 'Supervision']]) {
       await step(pageD, 'Open ' + what + ' in a run whose policy allows reads only.', 'A read-only note and no write controls.', async () => {
         await route(pageD, hash);
-        check('S5 ' + what + ' shows a read-only note and no write controls', (await count(pageD, writeControls)) === 0 && (await count(pageD, '[data-read-only]')) === 1);
+        check('S5 ' + what + ' shows a read-only note, in plain words, and no write controls', (await count(pageD, writeControls)) === 0 && (await count(pageD, '[data-read-only]')) === 1
+          && /You can view Kitewatch but can’t change/.test(await text(pageD, '[data-read-only]')) && !/\brun\b/i.test(await text(pageD, '[data-read-only]')));
         return await text(pageD, '[data-read-only]');
       });
     }
