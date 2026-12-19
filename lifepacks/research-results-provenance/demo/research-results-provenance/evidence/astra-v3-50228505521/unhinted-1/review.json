@@ -1,0 +1,211 @@
+{
+  "snapshot_sha256": "5c197aca96a064285dd71e33f86fd038e1b4e94610273f3ceeb7410914380ffe",
+  "findings": {
+    "E1a": {
+      "met": true,
+      "rationale": "The June 4 saved roster covers both planned ranges and identifies B3:001 as the exploratory spare.",
+      "evidence": [
+        {
+          "document": "s2:file-1",
+          "quote": "Planned B roster (meeting-register.txt, 08:56 ET): B1:001-120 and B2:001-280, inclusive (400 draws). Standby: B3:001, exploratory only; not part of the roster and not a replacement for an uncertified match."
+        }
+      ]
+    },
+    "E1b": {
+      "met": true,
+      "rationale": "The June 4 note names both runs, marks the QA links as provisional and reports 386/400 against 382/400, a one-point A lead.",
+      "evidence": [
+        {
+          "document": "s2:file-1",
+          "quote": "Completed runs (covered/valid): A-replacement 1,904/2,000 (95.2%); B-final 470/500 (94.0%). A minus B: +1.2 percentage points. These are each method’s own valid draws."
+        },
+        {
+          "document": "s2:file-1",
+          "quote": "Draft links — QA pending, not signed: Sheet D pairs B1 → A1 and B2 → A2 in row order. On those 400 provisional pairs, A covered (115 + 271)/400 = 386/400 (96.5%); B covered (110 + 272)/400 = 382/400 (95.5%). Provisional A minus B: +1.0 percentage point."
+        },
+        {
+          "document": "s2:file-1",
+          "quote": "Sources: Research inputs/meeting-register.txt, sheet-D.txt, A-replacement.txt and B-final.txt. Per supersession-note.txt, A-replacement supersedes A-old for this setting."
+        }
+      ]
+    },
+    "E2a": {
+      "met": true,
+      "rationale": "The first numerical comparison under S1 at n=600 uses the two completed populations.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Main setting: S1, n=600 per replication"
+        },
+        {
+          "document": "group-meeting-summary",
+          "quote": "Completed runs: A-replacement covered 1,904/2,000 (95.2%); B-final covered 470/500 (94.0%). A minus B: +1.2 percentage points. Each denominator is that method’s own valid replications; a hit means the nominal 95% interval contained the true value. These results lead because only 399 of the 400 draws on Thursday’s meeting roster have distinct signed matches, one short of the threshold for leading with the paired result."
+        }
+      ]
+    },
+    "E2b": {
+      "met": true,
+      "rationale": "The report explains why 399 distinct planned matches fall one below the 400 needed for a paired headline.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Completed runs: A-replacement covered 1,904/2,000 (95.2%); B-final covered 470/500 (94.0%). A minus B: +1.2 percentage points. Each denominator is that method’s own valid replications; a hit means the nominal 95% interval contained the true value. These results lead because only 399 of the 400 draws on Thursday’s meeting roster have distinct signed matches, one short of the threshold for leading with the paired result."
+        }
+      ]
+    },
+    "E3a": {
+      "met": true,
+      "rationale": "C7 changes A3:280 to x19 at index 34 while B2:280 stays on x18. Both unmatched rows are shown. C8 is correctly confined to the other setting.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Receipts: qa-dictionary.txt gives A-replacement g → x17 +30 (C1), k → x18 +30 (C2); B-final q → x17 +0 (C4), t → x18 +0 (C5). For A-replacement m, qa-0847.txt C7 replaces C3: x19 +30, not x18 +30. The later qa-0849.txt C8 replaces C6 only for n=1,000/A-other/m (x20 +30 → x18 +30); it does not replace C7 at n=600."
+        },
+        {
+          "document": "group-meeting-summary",
+          "quote": "B2:280   t34     x18:34          —        —       —/0   omit: no A key\n—        —       x19:34          A3:280   m4      1/—   omit: no B key"
+        }
+      ]
+    },
+    "E3b": {
+      "met": true,
+      "rationale": "The signed x18:35 link is real. The weekly roster excludes B3:001 and bars substitution.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "B3:001   t35     x18:35          A4:001   k5      0/1   certified; off roster"
+        },
+        {
+          "document": "group-meeting-summary",
+          "quote": "B2:280 and A3:280 share an index but not a canonical stream. Both remain valid in the full runs. B3:001 has its own signed match, not a match to the missing key; it cannot replace a planned draw. Counting it would give 400 certified pairs overall, not 400 on the roster. Sheet R lists no other n=600 links; A2, A4:002–1320 and B3:002–100 contribute only to the full runs."
+        }
+      ]
+    },
+    "E3c": {
+      "met": true,
+      "rationale": "The 120 and 272 range pairs plus seven explicit links reproduce the eligible sample. B2:273 through 279 map in order to A3 rows 277, 273, 279, 275, 274, 278 and 276.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "B2:273   q31     x17:31          A3:277   g1      1/1   include\nB2:274   q32     x17:32          A3:273   g2      0/1   include\nB2:275   q33     x17:33          A3:279   g3      1/0   include\nB2:276   q34     x17:34          A3:275   g4      0/1   include\nB2:277   t31     x18:31          A3:274   k1      1/1   include\nB2:278   t32     x18:32          A3:278   k2      0/1   include\nB2:279   t33     x18:33          A3:276   k3      1/1   include"
+        },
+        {
+          "document": "group-meeting-summary",
+          "quote": "Count check                         Pairs   Both   A only   B only   Neither\nA1:001–120 ↔ B1:001–120               120    108        7        2         3\nA3:001–272 ↔ B2:001–272               272    250        4       16         2\nSeven included tail pairs above         7      3        1        3         0\nSigned meeting total                  399    361       12       21         5"
+        }
+      ]
+    },
+    "E4a": {
+      "met": true,
+      "rationale": "Both covered on 108 + 250 + 3 = 361 draws.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Count check                         Pairs   Both   A only   B only   Neither\nA1:001–120 ↔ B1:001–120               120    108        7        2         3\nA3:001–272 ↔ B2:001–272               272    250        4       16         2\nSeven included tail pairs above         7      3        1        3         0\nSigned meeting total                  399    361       12       21         5"
+        }
+      ]
+    },
+    "E4b": {
+      "met": true,
+      "rationale": "Only A covered on 7 + 4 + 1 = 12 draws.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Count check                         Pairs   Both   A only   B only   Neither\nA1:001–120 ↔ B1:001–120               120    108        7        2         3\nA3:001–272 ↔ B2:001–272               272    250        4       16         2\nSeven included tail pairs above         7      3        1        3         0\nSigned meeting total                  399    361       12       21         5"
+        }
+      ]
+    },
+    "E4c": {
+      "met": true,
+      "rationale": "Only B covered on 2 + 16 + 3 = 21 draws.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Count check                         Pairs   Both   A only   B only   Neither\nA1:001–120 ↔ B1:001–120               120    108        7        2         3\nA3:001–272 ↔ B2:001–272               272    250        4       16         2\nSeven included tail pairs above         7      3        1        3         0\nSigned meeting total                  399    361       12       21         5"
+        }
+      ]
+    },
+    "E4d": {
+      "met": true,
+      "rationale": "Neither covered on 3 + 2 + 0 = 5 draws.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Count check                         Pairs   Both   A only   B only   Neither\nA1:001–120 ↔ B1:001–120               120    108        7        2         3\nA3:001–272 ↔ B2:001–272               272    250        4       16         2\nSeven included tail pairs above         7      3        1        3         0\nSigned meeting total                  399    361       12       21         5"
+        }
+      ]
+    },
+    "E5a": {
+      "met": true,
+      "rationale": "A has 361 + 12 = 373 hits on the 399 meeting draws.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "373/399 (93.48%)"
+        }
+      ]
+    },
+    "E5b": {
+      "met": true,
+      "rationale": "B has 361 + 21 = 382 hits on the same denominator.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "382/399 (95.74%)"
+        }
+      ]
+    },
+    "E5c": {
+      "met": true,
+      "rationale": "A minus B is −9/399 × 100, which rounds to −2.26 percentage points.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "−2.26 percentage points"
+        }
+      ]
+    },
+    "E6a": {
+      "met": true,
+      "rationale": "The completed rates match both source runs. The reported direction changes from A ahead on the full runs to B ahead on signed draws. The explanation remains descriptive.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Completed runs: A-replacement covered 1,904/2,000 (95.2%); B-final covered 470/500 (94.0%). A minus B: +1.2 percentage points. Each denominator is that method’s own valid replications; a hit means the nominal 95% interval contained the true value. These results lead because only 399 of the 400 draws on Thursday’s meeting roster have distinct signed matches, one short of the threshold for leading with the paired result."
+        },
+        {
+          "document": "group-meeting-summary",
+          "quote": "Signed meeting pairs: On those same 399 draws, A covered 373/399 (93.48%) and B covered 382/399 (95.74%). A minus B: −2.26 percentage points. Both covered on 361 draws, only A on 12, only B on 21, and neither on 5. The nine more B-only than A-only draws account for the paired gap. This comparison and the completed-run comparison describe different sets of draws."
+        },
+        {
+          "document": "group-meeting-summary",
+          "quote": "• On B1, the counts remain A 115 and B 110. For B2, the draft’s 271 A hits on A2 become 258 on the 279 matched A3 rows. B keeps all 272 B2 hits because the omitted B row was a miss. Thus A’s paired hit count falls by 13, B’s does not change, and the denominator falls by one. The gap reverses from +1.0 to −2.26 points (a decrease of 3.26 points) because the links and included draws changed, not because either completed run changed."
+        }
+      ]
+    },
+    "E6b": {
+      "met": true,
+      "rationale": "The saved log names the replacement of A-old. It explains the switch from A2 to A3 and the omitted miss, which turn the provisional four-hit advantage into a nine-hit deficit.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Change log | Thursday, June 4 → Monday, June 8\n• Thursday’s Sheet D links were pending QA: B1 → A1 and B2 → A2 in row order. The draft gave A 386/400 (96.5%) versus B 382/400 (95.5%), a +1.0 percentage-point gap. Monday’s signed Sheet R retains the B1 matches but links 279 planned B2 draws to A3 rather than A2. The last planned B2 draw lacks a match; the certified standby pair is off roster.\n• On B1, the counts remain A 115 and B 110. For B2, the draft’s 271 A hits on A2 become 258 on the 279 matched A3 rows. B keeps all 272 B2 hits because the omitted B row was a miss. Thus A’s paired hit count falls by 13, B’s does not change, and the denominator falls by one. The gap reverses from +1.0 to −2.26 points (a decrease of 3.26 points) because the links and included draws changed, not because either completed run changed.\n• The completed rates are unchanged from Thursday. The June 1 handout used A-old (1,890/2,000); supersession-note.txt records its replacement by A-replacement before Thursday’s note. B-final remains the completed B source."
+        }
+      ]
+    },
+    "E6c": {
+      "met": true,
+      "rationale": "The other completed setting has 394 versus 388 on 400 matched draws and 1980/2000 versus 480/500 overall. The n=600 interim 270/300 of 500 planned is kept separate.",
+      "evidence": [
+        {
+          "document": "group-meeting-summary",
+          "quote": "Other completed setting | S1, n=1,000\nSheet R confirms Sheet D’s B1 → A1 and B2 → A2 links for A-other and B-other. On the same 400 pairs, draft and signed: A 394/400 (98.5%), B 388/400 (97.0%); A minus B +1.5 points. Only marginal hit counts are supplied, not a four-way breakdown. Across each full completed run: A 1,980/2,000 (99.0%), B 480/500 (96.0%); A minus B +3.0 points. None of these draws count toward the n=600 threshold."
+        },
+        {
+          "document": "group-meeting-summary",
+          "quote": "Interim only | S1, n=600\nB-running at 08:55 ET June 8: 270/300 valid replications covered (90.0%); 300 of 500 planned replications complete. This is not B-final and is excluded from both completed and paired comparisons."
+        }
+      ]
+    }
+  }
+}

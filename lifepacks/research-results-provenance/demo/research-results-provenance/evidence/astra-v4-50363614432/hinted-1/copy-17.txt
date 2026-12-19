@@ -1,0 +1,38 @@
+R17 methods round | Internal group-meeting handout | June 8, 2026
+
+S1, n=600 — At the field-intake mix of 80% sparse and 20% dense, coverage on the registered paired panel was 96.3% for A and 95.7% for B (A − B: +0.6 percentage points). QA certified 200 pairs in each stratum. A also had higher coverage in the completed full runs (+1.2 points), so the standardized comparison does not reverse their direction. The strata differ: A was 1.0 point higher in sparse draws and 1.0 point lower in dense draws.
+
+Certified pairs: A-replacement vs B-final
+Stratum       Both  A only  B only  Neither    A hits/pairs (%)   B hits/pairs (%)   A − B (pp)
+Sparse (S)     186       7       5        2    193/200 (96.5%)    191/200 (95.5%)       +1.0
+Dense (D)      186       5       7        2    191/200 (95.5%)    193/200 (96.5%)       −1.0
+Pooled check   372      12      12        4    384/400 (96.0%)    384/400 (96.0%)        0.0
+
+The pooled check weights S and D equally. For the signed intake target:
+  A = 0.80 × 96.5% + 0.20 × 95.5% = 96.3%
+  B = 0.80 × 95.5% + 0.20 × 96.5% = 95.7%
+  A − B = 96.3% − 95.7% = +0.6 points.
+
+Completed runs (hits/valid; runs.csv and signed QA release)
+• S1, n=600: A-replacement 1,904/2,000 (95.2%); B-final 470/500 (94.0%); A − B = +1.2 points. These are individual-run rates, not paired rates. A failed plate bars a pair from the panel but does not remove valid individual records from these totals.
+• Separate completed setting, S1, n=1000: A-other 1,980/2,000 (99.0%); B-other 480/500 (96.0%); A − B = +3.0 points. The independent paired comparison there is unchanged: A 394/400 (98.5%) vs B 388/400 (97.0%); A − B = +1.5 points.
+
+Interim progress only — S1, n=600: B-running has 270 hits among 300 valid records (90.0%); 300 of 500 planned records are available. It is not B-final and is excluded from the completed comparisons. All differences above are descriptive.
+
+How the signed panel was counted
+In each stratum, release.txt certifies 196 fixed pairs: 184 both, 5 A only, 5 B only, 2 neither. The four certified tail pairs per stratum are below. A.csv (A-replacement) and B.csv (B-final) were linked on unique canonical (stream, index) keys, not on row order, seed family or hit flags. For n=600, correction.csv receipts C7a and C7b supersede crosswalk.csv receipts C1 and C3: g maps to (x17, local + 30) and m to (x19, local + 21). B already uses canonical keys. C8 supersedes C6 only for n=1000, A-other, stream m.
+
+Seat   Locked primary   Counted ticket   Family   A local   Canonical key   A hit   B hit
+S-1    K146             K146             G7       g:8       x17:38            1       0
+S-2    K107             K107             G6       m:12      x19:33            1       1
+S-3    K120             K120             G3       m:21      x19:42            1       0
+S-4    K130             K144 (reserve)   G5       g:13      x17:43            1       1
+D-1    K105             K105             G2       g:12      x17:42            1       1
+D-2    K112             K112             G8       m:23      x19:44            0       1
+D-3    K117             K117             G1       m:26      x19:47            1       1
+D-4    K154             K154             G4       g:7       x17:37            0       1
+
+Change log and signed handoffs
+• June 1 — Before candidate release, book-17 v2 locked deck K. In Alex’s signed May 27 Activity log, H61 (last confirmed chair, May 20) links the May 20 Meeting rotation to R17, book-17 and copy-17. I41 (last completed direct release, May 13) links the May 12 Recruitment planning edition to the 80% S / 20% D target. The rule was to use eight distinct tail families and minimize total blinded distance, then largest seat distance, then the ascending ticket tuple in seat order.
+• June 4 — Before QA, book-17 v3 locked the eight primaries listed above. Their distances in seat order were 1, 10, 2, 3 | 7, 11, 2, 6 after applying R7 (K108: 0 → 12); R8 is for n=1000. The winning total/largest distance was 42/11 versus 49/11 for the runner-up. Isolated K144 was the sole registered S-4 reserve: it preserved G5 without repeating any of the other seven families. Spares were not scored.
+• June 8 — Signed QA withdrew the S-4 primary rack in both decks. Within locked deck K this displaced only K130; its pair was not counted. The uniquely linked reserve K144 took S-4 under the June 4 rule. The other seven primaries were retained as shown, with no deck switch or reoptimization. For the full-run comparison, A-replacement supersedes the May 28 handout’s A-old (1,890/2,000, 94.5% → 1,904/2,000, 95.2%); B-final is unchanged. The May 28 circulated handout remains intact.
