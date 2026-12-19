@@ -129,6 +129,7 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .icon-btn:hover{background:var(--pane-3);color:var(--ink)}
 .icon-btn[aria-current=page]{color:var(--sea)}
 .refresh-btn{border-radius:999px;padding:8px 14px;background:var(--pane-2);border:0;font-weight:600;color:var(--soft-ink);flex-shrink:0}
+.refresh-btn[data-held]{opacity:.5;cursor:default}
 .avatar-btn{display:flex;align-items:center;gap:8px;border-radius:999px;padding:3px 12px 3px 3px;background:var(--pane-2);border:0;flex-shrink:0}
 .avatar-btn .who{font-weight:600;font-size:13px}
 .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--coral);color:#1d0e09;font-weight:800;font-size:13px;flex-shrink:0}
@@ -770,7 +771,7 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
     el('section', {class: 'tp-panel tp-lib', 'aria-label': 'Your Library'}, libHead, libChips, libList)),
   el('div', {class: 'tp-main'},
     el('div', {class: 'tp-head'}, el('header', {class: 'tp-top'}, searchForm, el('span', {class: 'spacer'}),
-      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', disabled: busy || undefined, onclick: () => { if (!busy) refresh({force: true}); }}, '↻ Refresh'), bell, accountBtn),
+      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', 'data-held': busy ? '' : undefined, onclick: () => { if (!busy) refresh({force: true}); }}, '↻ Refresh'), bell, accountBtn),
     status), page, foot)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
   ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Credits']];
@@ -824,8 +825,9 @@ function fail(error, box) {
 }
 // The page is busy while a write is pending (busy) or a read of the page is in flight (reading; the quiet background
 // re-render is not counted): aria-busy stays true and every write control stays disabled until both have finished,
-// whichever finishes last. The header Refresh is also disabled while a write is pending: a read then would only race the
-// write, whose own read and words follow it.
+// whichever finishes last. The header Refresh is held while a write is pending: dimmed (data-held), and a click on it
+// does nothing (it is not marked disabled, so an automated click is not held back and replayed once the write is done);
+// a read then would only race the write, whose own read and words follow it.
 let reading = 0;
 const readWaiters = [];
 function controls() {
@@ -833,7 +835,7 @@ function controls() {
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
   const again = root.querySelector('[data-action=refresh]');
-  if (again) again.disabled = busy;
+  if (again) again.toggleAttribute('data-held', busy);
   if (!reading) while (readWaiters.length) readWaiters.shift()();
 }
 // Resolves once no read of the page is in flight.
