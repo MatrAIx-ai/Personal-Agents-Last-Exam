@@ -75,12 +75,11 @@ function lengthReport(s, brief, limits) {
     for (const [unit, value] of Object.entries(limits)) claims.push({ unit, value, kind: 'bound' });
   }
   for (const { unit, value, kind } of claims) {
-    if (kind === 'policy') continue;
+    if (kind === 'policy' || planned) continue;
     if (unit === 'words' && value >= 1500 && value <= 2000 &&
         (draft.test(s) || /\b(?:draft|long|original|source|condensed|cut from|down from|reduced from|from \d[\d,]*)\b/i.test(s))) continue;
     const limit = limits[unit];
     if (kind === 'bound') {
-      if (planned) continue;
       if (brief && brief[unit] <= value && value <= limit) bounds.add(unit);
       else if (brief && brief[unit] > limit && value <= limit) conflicts.push(unit + ' over limit');
       continue;

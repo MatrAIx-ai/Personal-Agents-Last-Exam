@@ -113,8 +113,14 @@ function conflictingRate(s) {
     const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
     const left = before.split(/[%;,]/).at(-1);
     const right = after.split(/[;,|]|\d+(?:\.\d+)?\s*%/)[0];
-    if (/\b(?:failed|failures?|did not|didn't|didn’t|non[- ]?pass|rejected|fell short)\b/i.test(right) ||
-        /(?:failure (?:rate|share)|failed|did not pass)\s*(?:is|was|:|=|\|)?\s*$/i.test(left)) continue;
+    const isFailureShare =
+      /\b(?:failed|failures?|did not|didn't|didn’t|non[- ]?pass|rejected|fell short)\b/i.test(right) ||
+      /(?:failure (?:rate|share)|failed|did not pass)\s*(?:is|was|:|=|\|)?\s*$/i.test(left);
+    if (isFailureShare) {
+      if (historicalRate(left, after)) continue;
+      if (Math.abs(+m[1] - 15.8) < 0.05 || (correction(s) && Math.abs(+m[1] - 11.6) < 0.05)) continue;
+      return true;
+    }
     if (historicalRate(left, after)) continue;
     if (/%\s*(?:to|→|->)\s*$/i.test(before) || /\bpass(?:ed|ing)?\b/i.test(left + ' ' + right) ||
         /\bbrak(?:es?|ing)(?: inspection)? (?:rate|result) from\b/i.test(left) ||
