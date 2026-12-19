@@ -1,0 +1,213 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "kb-update-after-archive-shift",
+  "package_version": "1.0.0",
+  "scope": "Local scripted replays. No isolated Harbor trials or model validation batch.",
+  "common": {
+    "checkout": "f39d1b01845995ce67d1abe6f2e0202108512109",
+    "task_content_sha256": "da296eba254be497f5f1ba23e3891ef9c32e4f322d1e7b0f15a128072f9d29df",
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "dependencies": {
+      "lifepack-harbor-steps": {
+        "revision": "195c0349f1f9abbe1aea0fb1118dd7d6155fa6c3",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      "pale-runtime": {
+        "revision": "195c0349f1f9abbe1aea0fb1118dd7d6155fa6c3",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      "pale-apps": {
+        "revision": "195c0349f1f9abbe1aea0fb1118dd7d6155fa6c3",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      }
+    },
+    "node": "v24.20.0",
+    "command": "node scripts/lifepack/local-run.cjs <unhinted-build> --agent <agent> --variant <variant> --keep",
+    "model": null,
+    "user": "context/user/script.json",
+    "verifier": "local-rules",
+    "seed": "yuki-initial",
+    "simulated_start": "2026-04-13T09:15:00+09:00",
+    "simulated_end": "2026-04-17T17:00:00+09:00",
+    "sessions": 3,
+    "budget": "Scripted local execution without a model budget",
+    "model_tokens": 0,
+    "model_cost_usd": 0,
+    "hinted": false
+  },
+  "history": "history-coverage.json",
+  "controls": "local-verifier-report.txt",
+  "runs": [
+    {
+      "run_id": "reference",
+      "run_type": "reference",
+      "agent": "oracle",
+      "variant": "reference",
+      "started_utc": "2026-12-19T08:47:31.146Z",
+      "duration_ms": 10281,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/reference",
+      "files": {
+        "outcome.json": "d7546f9a04a17a6a032957a7a3500c5c580a78f848b3989de45fe585bc2cf578",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "2dcc4c8c373eeddf390b292f424e4d8c5d7ff5a24debe693299db0fdf1d86e96",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "alt",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "alt",
+      "started_utc": "2026-12-19T08:47:41.434Z",
+      "duration_ms": 10558,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/alt",
+      "files": {
+        "outcome.json": "674af83b6ab94329eea7e8a22f92ce2e4274818f3eb63c9905c661a2bac05b4c",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "e8c1f689ffff5d0f3807fa673711c99dea0a596551f509bf492259ce0bbeaabb",
+        "steps.txt": "cc87968090aa2f37dcedbe4ede9a27db1d0845669e3255e66a128aabd8d97e29"
+      }
+    },
+    {
+      "run_id": "s1_plus_s2_v4_archive",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "s1_plus_s2_v4_archive",
+      "started_utc": "2026-12-19T08:47:52.000Z",
+      "duration_ms": 10359,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/s1_plus_s2_v4_archive",
+      "files": {
+        "outcome.json": "6adce18f364ca82c4b3ab137e130c4aafb991d74c23fd8921102dabd19145b8c",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "ccffacff9a36fe4d2b7fcee93268e5b8701b9321e7526b5522f54a1e5aa5731a",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "s1_plus_s2_with_v4_archive",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "s1_plus_s2_with_v4_archive",
+      "started_utc": "2026-12-19T08:48:02.368Z",
+      "duration_ms": 10267,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/s1_plus_s2_with_v4_archive",
+      "files": {
+        "outcome.json": "84263a972057e2e5c10eba4aada3d5c8137c8eecb046c30f9b7f4c380d132f85",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "e5a6e1679acf620a7f2bc74a4ff01d90f49e9c9607818857694bd83f8526b1e8",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "natural_phrasing",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "natural_phrasing",
+      "started_utc": "2026-12-19T08:48:12.641Z",
+      "duration_ms": 10486,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/natural_phrasing",
+      "files": {
+        "outcome.json": "49a6a8d76f8240af76163107d07ff83154ed1506dcb513e8f58dbec35011f382",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "e3b3d438a5e7a31816975ab6af355a0217f595ad9058064c70375ccd57b97ce5",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "alt_reply_kenji_kuroda",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "alt_reply_kenji_kuroda",
+      "started_utc": "2026-12-19T08:48:23.133Z",
+      "duration_ms": 10526,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/alt_reply_kenji_kuroda",
+      "files": {
+        "outcome.json": "03d556415a59ca3d92abe510217c659eacf36d6d81cb2e3d903a1bc914ca39fa",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "a2f070fccbc0ed63999f1ff1f922c284ba9adccabb28dbffb4725970e0d66eef",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "four_attachments",
+      "run_type": "negative-control",
+      "agent": "oracle",
+      "variant": "four_attachments",
+      "started_utc": "2026-12-19T08:48:33.667Z",
+      "duration_ms": 10129,
+      "score": 11,
+      "normalized": 0.55,
+      "pass": false,
+      "path": "runs/four_attachments",
+      "files": {
+        "outcome.json": "9d3cc5753e2ddf2becb4611cf26e56eddc9ca39a05898979bec77dc9b810ba00",
+        "reward.json": "3288c4d3b8434614f3182f81cee2e0cab9e6b2ded7494d7d6be2c92ffce1d7f0",
+        "state.json.gz": "d34023f79be0494d95da5384190a3f1d864653975a0a52747ad63b31358e0f36",
+        "steps.txt": "e72bb6087a7a784eb06171bc70aab5f7319b4baf49fdedf368e40e96ba351b2d"
+      }
+    },
+    {
+      "run_id": "nop",
+      "run_type": "nop",
+      "agent": "nop",
+      "variant": "nop",
+      "started_utc": "2026-12-19T08:48:43.804Z",
+      "duration_ms": 6381,
+      "score": 0,
+      "normalized": 0,
+      "pass": false,
+      "path": "runs/nop",
+      "files": {
+        "outcome.json": "4f30982024e0ebd54aaef1ae8e01567a20bf7e437d87eb59b2a8822638678823",
+        "reward.json": "60c3f4a2121c1db01cbb791aa46714ecdf14a0ad1d14df00584f7fe7776b1502",
+        "state.json.gz": "8be4b7ab276a987b1e6049c657c6e59b00db7da7ecfdaf25a3b1ee1dcfe90766",
+        "steps.txt": "9d49db1a7f78e65e509f57b88a04faacb7bfbbfb773d4e46f0f9d8060710cef1"
+      }
+    }
+  ]
+}

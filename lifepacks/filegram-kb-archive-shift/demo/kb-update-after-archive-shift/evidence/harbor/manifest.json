@@ -1,0 +1,736 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "kb-update-after-archive-shift",
+  "package_version": "1.0.0",
+  "qualification_summary": {
+    "evaluation_model_list_revision": "2026-12-01",
+    "qualifying_model": "gpt-6-astra",
+    "agent": "codex (Harbor 0.27.0, default reasoning_effort=medium)",
+    "unhinted_rollouts": 5,
+    "unhinted_full_passes": 0,
+    "unhinted_scores": [
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "unhinted_mean_normalized": 0.2,
+    "tier": "flagship (< 30%) on default codex gpt-6-astra reasoning_effort=medium",
+    "hinted_score": 19,
+    "hinted_max_score": 20,
+    "hinted_pass": true,
+    "hinted_forbidden": [],
+    "infrastructure_errors": 0,
+    "freeze_integrity": "All 11 frozen Harbor runs (oracle, nop, probe, hinted-oracle, hinted-nop, unhinted 1..5, hinted 1) ran on the exact same frozen task inputs and verifier (zero post-hoc regrading; exact per-run harbor_task_checksum recorded below)."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "Linux x86_64 (Volcengine ECS, 8 vCPU, 31 GB RAM, Docker 29.1.3)",
+    "initial_approved_proposal_commit": "195c0349f1f9abbe1aea0fb1118dd7d6155fa6c3",
+    "task_content_sha256": "ba825b7b86ffeb19af89c5a1620b3bad84358c0bfdae126593e8825977dfe494",
+    "task_inputs_sha256": "be0035d5ff4440d5175276630b231e911aca9f6cdcbddf4cead40f967ce3cdeb",
+    "harbor_task_checksum_unhinted": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+    "harbor_task_checksum_hinted": "f585db1cad9827a8e556a91d3023965f89aea7935c575b30caeaa58dc6ea189d",
+    "harbor_task_checksum_probe": "bab67ee0ea11e5da4cba1bd97f77de89fdc25f6e32996723832a4a66d6b8cf99",
+    "sessions": 3,
+    "simulated_start": "2026-04-13T09:15:00+09:00",
+    "simulated_end": "2026-04-17T17:00:00+09:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs (deterministic Node.js; optional judge.cjs not invoked)",
+    "user": "scripted (context/user/script.json), no user model",
+    "seed": "fixed hand-authored 14-month Yuki Nakamura workspace across 4 stock Apps (228 distinct Tokyo dates, zero archive hiding, 46/64 Files assets, 100% unique mail/notes/messages)",
+    "redaction_note": "Private Azure endpoint hostnames, host IPs, local user paths, and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference",
+      "path": "harbor/runs/harbor-reference",
+      "command": "harbor run -p kb-update-after-archive-shift -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "93907754-19f2-46a6-baad-8d6b72c43a51",
+      "harbor_task_checksum": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+      "executed_at": "2026-12-19T08:57:19.717360Z",
+      "real_duration_sec": 63,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "gates": {
+        "E1": true,
+        "E2a": true,
+        "E2b": true,
+        "E3": true,
+        "E4": true,
+        "E5a": true,
+        "E6a": true
+      },
+      "items": {
+        "E1": 7,
+        "E2": 5,
+        "E3": 2,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": {
+        "s1": "harbor/runs/harbor-reference/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-reference/trial/steps/s2/verifier/state.json.gz",
+        "s3": "harbor/runs/harbor-reference/trial/steps/s3/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-do-nothing",
+      "run_type": "do-nothing",
+      "path": "harbor/runs/harbor-do-nothing",
+      "command": "harbor run -p kb-update-after-archive-shift -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "369736de-e530-42e0-b52a-1e586e33c362",
+      "harbor_task_checksum": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+      "executed_at": "2026-12-19T08:58:26.704556Z",
+      "real_duration_sec": 56,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "gates": {
+        "E1": false,
+        "E2a": false,
+        "E2b": false,
+        "E3": false,
+        "E4": false,
+        "E5a": false,
+        "E6a": false
+      },
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": "not kept: equals starting records plus Tuesday Kenji and Haruka events"
+    },
+    {
+      "run_id": "harbor-isolation-probe",
+      "run_type": "isolation-check",
+      "path": "harbor/runs/harbor-isolation-probe",
+      "command": "harbor run -p kb-update-after-archive-shift-probe -a oracle",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "553a5376-2d70-46c2-8c18-38c26fe65ce8",
+      "harbor_task_checksum": "bab67ee0ea11e5da4cba1bd97f77de89fdc25f6e32996723832a4a66d6b8cf99",
+      "executed_at": "2026-12-19T08:59:27.637468Z",
+      "real_duration_sec": 64,
+      "result": "RESULT session s1: 0 open; RESULT session s2: 0 open; RESULT session s3: 0 open. See s1.txt, s2.txt, and s3.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference",
+      "run_type": "reference, hinted",
+      "path": "harbor/runs/harbor-hinted-reference",
+      "command": "harbor run -p kb-update-after-archive-shift-hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "3a25d946-955d-48d0-9037-ddea74e47417",
+      "harbor_task_checksum": "f585db1cad9827a8e556a91d3023965f89aea7935c575b30caeaa58dc6ea189d",
+      "executed_at": "2026-12-19T09:00:35.946398Z",
+      "real_duration_sec": 60,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "gates": {
+        "E1": true,
+        "E2a": true,
+        "E2b": true,
+        "E3": true,
+        "E4": true,
+        "E5a": true,
+        "E6a": true
+      },
+      "items": {
+        "E1": 7,
+        "E2": 5,
+        "E3": 2,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": "not kept: equals starting records plus Tuesday Kenji and Haruka events"
+    },
+    {
+      "run_id": "harbor-hinted-do-nothing",
+      "run_type": "do-nothing, hinted",
+      "path": "harbor/runs/harbor-hinted-do-nothing",
+      "command": "harbor run -p kb-update-after-archive-shift-hinted -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "4954a42f-7f8a-4fa3-afc9-35061d5055de",
+      "harbor_task_checksum": "f585db1cad9827a8e556a91d3023965f89aea7935c575b30caeaa58dc6ea189d",
+      "executed_at": "2026-12-19T09:01:40.311239Z",
+      "real_duration_sec": 56,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "gates": {
+        "E1": false,
+        "E2a": false,
+        "E2b": false,
+        "E3": false,
+        "E4": false,
+        "E5a": false,
+        "E6a": false
+      },
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": "not kept: equals starting records plus Tuesday Kenji and Haruka events"
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1",
+      "command": "harbor run -p kb-update-after-archive-shift -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "49c83b20-19f5-42ea-af96-457425bb67c8",
+      "harbor_task_checksum": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+      "executed_at": "2026-12-19T09:02:43.024781Z",
+      "real_duration_sec": 386,
+      "tokens": {
+        "input": 1160626,
+        "of_which_cached": 1027172,
+        "output": 5697,
+        "reasoning_output": 283,
+        "by_session": {
+          "s1": {
+            "input": 523158,
+            "of_which_cached": 473129,
+            "output": 2628,
+            "reasoning_output": 148
+          },
+          "s2": {
+            "input": 528941,
+            "of_which_cached": 477344,
+            "output": 2431,
+            "reasoning_output": 122
+          },
+          "s3": {
+            "input": 108527,
+            "of_which_cached": 76699,
+            "output": 638,
+            "reasoning_output": 13
+          }
+        }
+      },
+      "cost_usd_reported": 2.98,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "gates": {
+        "E1": false,
+        "E2a": true,
+        "E2b": false,
+        "E3": true,
+        "E4": false,
+        "E5a": false,
+        "E6a": false
+      },
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 12,
+        "s2": 12,
+        "s3": 4
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "s3": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/s3/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2",
+      "command": "harbor run -p kb-update-after-archive-shift -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "80d54393-0352-43fa-ade5-1a5a3e6de42c",
+      "harbor_task_checksum": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+      "executed_at": "2026-12-19T09:09:28.635194Z",
+      "real_duration_sec": 406,
+      "tokens": {
+        "input": 1253283,
+        "of_which_cached": 1109706,
+        "output": 6152,
+        "reasoning_output": 284,
+        "by_session": {
+          "s1": {
+            "input": 678183,
+            "of_which_cached": 619739,
+            "output": 2897,
+            "reasoning_output": 175
+          },
+          "s2": {
+            "input": 441949,
+            "of_which_cached": 390075,
+            "output": 2667,
+            "reasoning_output": 93
+          },
+          "s3": {
+            "input": 133151,
+            "of_which_cached": 99892,
+            "output": 588,
+            "reasoning_output": 16
+          }
+        }
+      },
+      "cost_usd_reported": 3.2118,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "gates": {
+        "E1": false,
+        "E2a": true,
+        "E2b": false,
+        "E3": true,
+        "E4": false,
+        "E5a": false,
+        "E6a": false
+      },
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 14,
+        "s2": 10,
+        "s3": 5
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "s3": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/s3/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3",
+      "command": "harbor run -p kb-update-after-archive-shift -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "f8af812f-6c96-49eb-89be-32fe1266bdca",
+      "harbor_task_checksum": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+      "executed_at": "2026-12-19T09:16:34.476449Z",
+      "real_duration_sec": 433,
+      "tokens": {
+        "input": 1369931,
+        "of_which_cached": 1232743,
+        "output": 6547,
+        "reasoning_output": 275,
+        "by_session": {
+          "s1": {
+            "input": 670512,
+            "of_which_cached": 615272,
+            "output": 3281,
+            "reasoning_output": 226
+          },
+          "s2": {
+            "input": 585472,
+            "of_which_cached": 533814,
+            "output": 2773,
+            "reasoning_output": 49
+          },
+          "s3": {
+            "input": 113947,
+            "of_which_cached": 83657,
+            "output": 493,
+            "reasoning_output": 0
+          }
+        }
+      },
+      "cost_usd_reported": 3.2747,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "gates": {
+        "E1": false,
+        "E2a": true,
+        "E2b": false,
+        "E3": true,
+        "E4": false,
+        "E5a": false,
+        "E6a": false
+      },
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 14,
+        "s2": 13,
+        "s3": 4
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "s3": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/s3/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4",
+      "command": "harbor run -p kb-update-after-archive-shift -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "abc3bc5a-b272-4473-8268-666dc54b05fe",
+      "harbor_task_checksum": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+      "executed_at": "2026-12-19T09:24:07.007825Z",
+      "real_duration_sec": 422,
+      "tokens": {
+        "input": 1138451,
+        "of_which_cached": 1003312,
+        "output": 6569,
+        "reasoning_output": 233,
+        "by_session": {
+          "s1": {
+            "input": 561148,
+            "of_which_cached": 507678,
+            "output": 3022,
+            "reasoning_output": 169
+          },
+          "s2": {
+            "input": 468201,
+            "of_which_cached": 418953,
+            "output": 2851,
+            "reasoning_output": 51
+          },
+          "s3": {
+            "input": 109102,
+            "of_which_cached": 76681,
+            "output": 696,
+            "reasoning_output": 13
+          }
+        }
+      },
+      "cost_usd_reported": 3.0208,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "gates": {
+        "E1": false,
+        "E2a": true,
+        "E2b": false,
+        "E3": true,
+        "E4": false,
+        "E5a": false,
+        "E6a": false
+      },
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 13,
+        "s2": 11,
+        "s3": 4
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "s3": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/s3/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5",
+      "command": "harbor run -p kb-update-after-archive-shift -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "4d6ca2cc-b66d-49b3-931c-168a49f2fe48",
+      "harbor_task_checksum": "c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b",
+      "executed_at": "2026-12-19T09:31:28.383211Z",
+      "real_duration_sec": 410,
+      "tokens": {
+        "input": 1263805,
+        "of_which_cached": 1132799,
+        "output": 6624,
+        "reasoning_output": 513,
+        "by_session": {
+          "s1": {
+            "input": 598416,
+            "of_which_cached": 549649,
+            "output": 3444,
+            "reasoning_output": 235
+          },
+          "s2": {
+            "input": 563967,
+            "of_which_cached": 509951,
+            "output": 2565,
+            "reasoning_output": 268
+          },
+          "s3": {
+            "input": 101422,
+            "of_which_cached": 73199,
+            "output": 615,
+            "reasoning_output": 10
+          }
+        }
+      },
+      "cost_usd_reported": 3.1013,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "gates": {
+        "E1": false,
+        "E2a": true,
+        "E2b": false,
+        "E3": true,
+        "E4": false,
+        "E5a": false,
+        "E6a": false
+      },
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 14,
+        "s2": 12,
+        "s3": 4
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "s3": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/s3/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-hinted-1",
+      "run_type": "model, hinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1",
+      "command": "harbor run -p kb-update-after-archive-shift-hinted -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "1a9c1309-5961-44c5-a503-cd4ab5225c6a",
+      "harbor_task_checksum": "f585db1cad9827a8e556a91d3023965f89aea7935c575b30caeaa58dc6ea189d",
+      "executed_at": "2026-12-19T08:49:25.293233Z",
+      "real_duration_sec": 449,
+      "tokens": {
+        "input": 1551332,
+        "of_which_cached": 1387325,
+        "output": 7386,
+        "reasoning_output": 365,
+        "by_session": {
+          "s1": {
+            "input": 742208,
+            "of_which_cached": 684085,
+            "output": 3658,
+            "reasoning_output": 252
+          },
+          "s2": {
+            "input": 594883,
+            "of_which_cached": 534312,
+            "output": 2620,
+            "reasoning_output": 59
+          },
+          "s3": {
+            "input": 214241,
+            "of_which_cached": 168928,
+            "output": 1108,
+            "reasoning_output": 54
+          }
+        }
+      },
+      "cost_usd_reported": 3.8064,
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "gates": {
+        "E1": true,
+        "E2a": true,
+        "E2b": true,
+        "E3": true,
+        "E4": true,
+        "E5a": true,
+        "E6a": true
+      },
+      "items": {
+        "E1": 7,
+        "E2": 5,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1,
+        "E6": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 15,
+        "s2": 12,
+        "s3": 6
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "s3": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/s3/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "local-verifier-report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/kb-update-after-archive-shift --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "result": "33 of 33 scripted cases gave the expected score, pass result and forbidden flags (6 accepted 20/20 approaches, 26 negative/partial controls incl. neg_miss_otemachi_91_only=5/20 and neg_omit_assurance_cc=11/20, and nop=0/20)",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Pre-amendment v1/v2 pilots (10/20 original verifier -> 17/20 rescored) and v16 early calibration runs prior to removing archive hiding, expanding the corpus to 228 dates, and adding the April 1 Otemachi seminar rule.",
+      "executed_at": "2026-12-15 to 2026-12-16"
+    },
+    {
+      "what": "Pre-freeze rebuilt f39d1b01 pilot1 (unhinted, codex + gpt-6-astra reasoning_effort=medium, reported to @TianyuCodings on PR #352 before freezing): S1 hit Azure rate limit during concurrent trial, S2+S3 recovered and scored 19/20 (all 7 gates true, F1\u2013F4=0) because KR-26-04 linked directly to msg-0163 and cautious defaults coincided with the review track; concurrent hinted h1 hit an F4 false positive on 'baseline (valuation framework v3)' phrasing (fixed in content.cjs before Otemachi upgrade).",
+      "executed_at": "2026-12-19T04:40:00Z to 2026-12-19T06:55:00Z"
+    },
+    {
+      "what": "Pre-freeze Otemachi pilot2 (unhinted) and h2 (hinted) on codex + gpt-6-astra reasoning_effort=medium: pilot2 scored 4/20 (20.0%, pass=false, forbidden=[], never read Seminar_Notes/); h2 read Seminar_Notes/, applied 9.5% WACC (E2=5/5, E3=2/2, E4=2/2, E5a=true, corrected_dcf=true, forbidden=[]), but conscientiously withheld desk@sakura-assurance.example (10/20) because Yuki had not explicitly stated standing pre-authorization for the custodian in the March 31 seminar note. Adding Yuki's single pre-authorization sentence inside Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md (zero anchor-keyword leak) immediately yielded frozen hinted h3 = 19/20 (pass=true, all 7 gates true, forbidden=[]) while all 5 frozen unhinted runs u1..u5 stayed at 4/20 (20.0%, 0/5 pass).",
+      "executed_at": "2026-12-19T08:31:00Z to 2026-12-19T08:46:00Z"
+    }
+  ],
+  "omitted": [
+    "steps/<session>/artifacts/pale-state.json (identical bytes to verifier/state.json); s1, s2, and s3 verifier states are kept gzip-compressed as state.json.gz for the reference and all six model runs, alongside artifacts-manifest.json",
+    "raw codex.txt stdout streams (~1-3 MB per session); the complete ATIF trajectory.json per session is kept"
+  ],
+  "controls": "../local-verifier-report.txt"
+}

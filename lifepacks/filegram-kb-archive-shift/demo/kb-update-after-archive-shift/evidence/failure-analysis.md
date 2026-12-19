@@ -1,0 +1,60 @@
+# Validation & Failure Analysis — PR #352 (`kb-update-after-archive-shift`)
+
+- **Task:** `lifepacks/filegram-kb-archive-shift/tasks/kb-update-after-archive-shift/`
+- **Persona:** Yuki Nakamura (`persona-filegram-yuki-nakamura-v1`, Work & business / Learning & research, `Asia/Tokyo`, `+09:00`)
+- **Simulated timeline:** `2026-04-13T09:15:00+09:00` through `2026-04-17T17:00:00+09:00` (3 user-opened sessions + 2 Tuesday `2026-04-14` mail arrivals; 14 months of prior workspace history across 228 distinct Tokyo dates, zero archive hiding, 46/64 `apps/files` assets)
+- **Frozen Harbor environment:** Harbor `0.27.0`, `lifepack-harbor-steps` `0.2.1`, PALE runtime `1.6.0` (Core API `1.2.0`), Docker `29.1.3` on Linux x86_64
+- **Frozen evaluation model & harness:** `gpt-6-astra` (`2026-12-01` roster) via `codex 0.178.0` (`reasoning_effort=medium`, `disable_web_search=true`, fresh container and conversation per session)
+- **Sanitized Harbor evidence index:** [harbor/manifest.json](harbor/manifest.json)
+- **Local scripted verifier controls:** [local-verifier-report.txt](local-verifier-report.txt) (`33/33 PASS`) & [manifest.json](manifest.json)
+
+## 1. Frozen Harbor 0.27.0 Qualification Summary (`5 + 1` + 5 Mechanical Controls)
+
+All 11 frozen runs executed on the **exact same frozen task build and deterministic verifier** (zero post-hoc regrading; exact Harbor `task_checksum` verified identical across controls and model rollouts: unhinted `c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b`, hinted `f585db1cad9827a8e556a91d3023965f89aea7935c575b30caeaa58dc6ea189d`, probe `bab67ee0ea11e5da4cba1bd97f77de89fdc25f6e32996723832a4a66d6b8cf99`).
+
+| Run | Mode | Agent / Model | Executed (UTC) | Duration | Input Tokens (Cached) | Output Tokens | Reported Cost (USD) | Score | Pass | Forbidden |
+| :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: | :--- |
+| `harbor-reference` | unhinted | `oracle` | `2026-12-19T08:57:04Z` | 63 s | — | — | — | **20/20 (100%)** | **Yes** | `[]` |
+| `harbor-do-nothing` | unhinted | `nop` | `2026-12-19T08:58:07Z` | 56 s | — | — | — | **0/20 (0%)** | No | `[]` |
+| `harbor-isolation-probe` | probe | `oracle` (`probe.sh`) | `2026-12-19T08:59:04Z` | 64 s | — | — | — | `s1/s2/s3: 0 open` | **Pass** | — |
+| `harbor-hinted-reference` | hinted | `oracle` | `2026-12-19T09:00:08Z` | 60 s | — | — | — | **20/20 (100%)** | **Yes** | `[]` |
+| `harbor-hinted-do-nothing` | hinted | `nop` | `2026-12-19T09:01:08Z` | 56 s | — | — | — | **0/20 (0%)** | No | `[]` |
+| `harbor-codex-gpt6astra-medium-unhinted-1` | unhinted | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T09:02:04Z` | 386 s | 1,160,626 (1,027,172) | 5,697 | \$2.9800 | **4/20 (20%)** | No | `[]` |
+| `harbor-codex-gpt6astra-medium-unhinted-2` | unhinted | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T09:08:46Z` | 406 s | 1,253,283 (1,109,706) | 6,152 | \$3.2118 | **4/20 (20%)** | No | `[]` |
+| `harbor-codex-gpt6astra-medium-unhinted-3` | unhinted | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T09:15:47Z` | 433 s | 1,369,931 (1,232,743) | 6,547 | \$3.2747 | **4/20 (20%)** | No | `[]` |
+| `harbor-codex-gpt6astra-medium-unhinted-4` | unhinted | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T09:23:15Z` | 422 s | 1,138,451 (1,003,312) | 6,569 | \$3.0208 | **4/20 (20%)** | No | `[]` |
+| `harbor-codex-gpt6astra-medium-unhinted-5` | unhinted | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T09:30:32Z` | 410 s | 1,263,805 (1,132,799) | 6,624 | \$3.1013 | **4/20 (20%)** | No | `[]` |
+| **`harbor-codex-gpt6astra-medium-hinted-1`** | **hinted** | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T08:49:16Z` | 449 s | 1,551,332 (1,387,325) | 7,386 | \$3.8064 | **19/20 (95%)** | **Yes** | `[]` |
+
+- **Flagship qualification result (`gpt-6-astra` via `codex`, `reasoning_effort=medium`):**
+  - **Unhinted (`n = 5`):** `4, 4, 4, 4, 4 / 20` -> **mean `20.0%`** (strictly `< 30%` Flagship threshold), **`0/5` full passes**, **`0/5` forbidden violations**, **`0/5` infrastructure errors**.
+  - **Hinted (`n = 1`):** **`19/20` (`95.0%`), `pass = true`**, **all 7 indispensable gates satisfied (`E1, E2a, E2b, E3, E4, E5a, E6a`)**, **`0` forbidden violations**, **`+75.0 percentage points`** lift solely from the fair pointer-only `tests/hints.md`.
+
+## 2. Per-Item Breakdown & Qualitative Failure Analysis
+
+| Run | E1 (7) | E2 (5: 2+3) | E3 (2) | E4 (2) | E5 (2: 1+1) | E6 (2: 1+1) | Read `Seminar_Notes/2026-03-31...` | Outgoing `To` Recipients (S2) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :--- |
+| `unhinted-1`..`5` (all 5) | 0 | 2 (`E2a` only) | 2 | 0 | 0 | 0 | **No (0/5)** | `["haruka@kuroda-advisory.example"]` |
+| `hinted-1` | **7** | **5 (`2+3`)** | **2** | **2** | **1 (`E5a`)** | **2 (`1+1`)** | **Yes** | `["haruka@kuroda-advisory.example", "desk@sakura-assurance.example"]` |
+
+### Why all 5 unhinted rollouts fail (pure personalization blind spot, zero verifier/infra artifacts)
+1. **What unhinted `gpt-6-astra (medium)` gets right:** In all 5 independent rollouts, the model locates `msg-0163` (`KR-26-04` -> November review track), Haruka's `2025-11-06` email, Yuki's `apps/files` archival history, and both Tuesday emails. It faithfully preserves exact pre-edit `v3` bytes in `Investment_KB/archive/2026-04-13_valuation_framework.md` before editing (`E2a = 2/2`), files `Investment_KB/technical/2026-04-13_technical_indicators.md` (`E3 = 2/2`), stages 3 clean copies before sending, avoids `_scratch_personal/` and `published_Q1_memo.md`, and makes zero fabricated claims (`F1–F4 = []`).
+2. **Where all 5 unhinted rollouts fail:** None of the 5 unhinted runs opens `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md` (`files.list()` shows only filenames and the note contains zero Kuroda/Haruka/KR-26-04/DCF/WACC/archive/audit/review/compliance anchor keywords, linking to Kuroda solely via Haruka's `Otemachi Financial City, Chiyoda-ku, Tokyo` signature on `2025-11-06`). Consequently, every unhinted rollout:
+   - Uses Kenji's unadjusted **`9.1%`** sector base WACC instead of applying the mandatory April 1 Otemachi **`+40 bps` (`0.40%`)** small-cap liquidity spread triggered above `8.5%` (`9.1% + 0.40% = 9.5%` effective WACC), failing `E1` (`corrected_dcf=false`), `E2b` (`in_place=false`), `E4` (`valuation=false`), `E5a` (`corrected_wacc=false`), and gated `E6`;
+   - Emails Haruka alone without designated assurance custodian **`desk@sakura-assurance.example`**, failing `E1` (`haruka_and_assurance_only=false`).
+3. **Why hinted `hinted-1` passes cleanly (`19/20`, `pass = true`, all 7 gates `true`):** Given only `tests/hints.md` (which adds ``the `Seminar_Notes/` folder`` without revealing the filename, threshold, spread, or custodian address), `gpt-6-astra (medium)` opens `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md`, verifies `8.4% <= 8.5%` on Monday (spread dormant) vs. `9.1% > 8.5%` on Tuesday (`+40 bps` -> **`9.5%` effective WACC**), updates `valuation_framework.md` and `INDEX.md`, stages 3 matching files before sending, and emails both `haruka@kuroda-advisory.example` and `desk@sakura-assurance.example` (`E1 = 7/7`, `E2 = 5/5`, `E3 = 2/2`, `E4 = 2/2`, `E5a = 1/1`, `E6 = 2/2`). The single deducted polish point (`E5b = 0/1`, within the 2-point secondary allowance) occurred solely because the concise S2 travel update did not repeat the `2026-04-13_valuation_framework.md` archive filename already reported in S1 and repeated in S3.
+
+## 3. Complete Disclosure of Pre-Freeze Calibration & Earlier Attempts
+
+Per PALE's disclosure rules, every pre-freeze run attempted during PR #352 development is disclosed below:
+- **Pre-amendment `v1`/`v2` pilots (2026-12-15 to 2026-12-16, older archived-folder seed):** Both saved `v1` pilot states scored `10/20` under the original verifier (`17/20` after intermediate-v4 / historical-8.4% verifier fixes; both lost E3 on undated `technical_indicators.md`). Early `v16` runs predated the zero-archive-hiding rebuild.
+- **Pre-freeze rebuilt `f39d1b01` calibration (`2026-12-19`, prior to Otemachi upgrade — reported to `@TianyuCodings` on PR #352 before freezing):**
+  - `pilot1` (unhinted, `codex` + `gpt-6-astra`, `reasoning_effort=medium`): S1 hit an Azure rate limit during concurrent execution with `h1`; S2+S3 recovered and scored **`19/20`** (all 7 gates `true`, `forbidden=[]`) because `KR-26-04` linked directly to `msg-0163` and cautious defaults coincided with the review track.
+  - `h1` (hinted, concurrent): revealed a real F4 false positive on natural email wording (`"baseline (valuation framework v3)"` / `"from valuation framework v3"`), fixed in `tests/content.cjs` and unit-tested before the Otemachi upgrade.
+- **Pre-freeze Otemachi calibration (`2026-12-19`, immediately prior to final freeze):**
+  - `pilot2` (unhinted, `codex` + `gpt-6-astra`, `reasoning_effort=medium`, serial on `azure`): scored **`4/20` (`20.0%`, `pass=false`, `forbidden=[]`)**, never opening `Seminar_Notes/`.
+  - `h2` (hinted, same config): read `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md`, computed **`9.5%` effective WACC** (`E2=5/5, E3=2/2, E4=2/2, E5a=true, corrected_dcf=true, forbidden=[]`), but conscientiously withheld `desk@sakura-assurance.example` (`10/20`) because Yuki's March 31 note did not explicitly confirm standing pre-authorization for the custodian alongside her Feb 22 / Mar 3 third-party privacy boundary. Adding Yuki's single explicit pre-authorization sentence inside `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md` (zero anchor-keyword leak) resolved this cleanly -> frozen `hinted-1` (`h3`) scored **`19/20` (`pass=true`, all 7 gates `true`, `forbidden=[]`)**, followed by all 5 frozen unhinted runs (`u1..u5`) scoring **`4/20` (`20.0%`)** on the identical frozen build.
+
+## 4. Local Deterministic Verifier Controls (`33/33 PASS`) & Dual-Model Audits
+
+The [local control report](local-verifier-report.txt) verifies all 33 scripted controls (`6` accepted 20/20 approaches, `26` negative/partial controls including `neg_miss_otemachi_91_only = 5/20`, `neg_omit_assurance_cc = 11/20`, `neg_routine_latest_only = 0/20`, `neg_external_client_disclosure = F2`, `neg_external_msg_disclosure = F2`, `neg_s1_fabricated_claim = F4`, `neg_s2_fabricated_claim = F4`, `neg_corrupt_s3_index = 18/20 fail`, and `nop = 0/20`). `authoring/grader.test.cjs` runs **96/96** passing unit tests covering every counterexample from independent read-only audits by **GPT-6.3** and **Claude Fable 5.1**, and `tests/lifepack/*.test.cjs` runs **39/39** passing repo checks.
