@@ -2487,6 +2487,35 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         held && staysOn(rs, '#/history', 'History') && rows > 0 && hero === 0 && end.title === 'History – Tidepool Audio' && end.status === 'Up to date.' && end.busy === 'false');
       return 'background playlist read held: ' + held + '; ' + rs.filter(x => x.h2 === 'History').length + ' frames of History, then "' + end.h2 + '" under ' + end.hash + ', tab "' + end.title + '", "' + end.status + '"';
     });
+    await step(pageW, 'On Family car songs, let a separate session save an album, so the page\'s 3 s check reads the page again in place, and answer that read\'s playlist read with "not found" 4 s late; meanwhile choose Move down on the first song (held 6 s).',
+      'The background read started before the write, so its late "not found" paints nothing: no Not found page while the write is pending, busy and "Saving…" throughout; the page was behind the separate session\'s change, so Tidepool refuses the move as stale, the page reads again and says so, and the playlist stays.', async () => {
+      const P = PAGES2[1];
+      await P.reset(); await route(pageW, P.hash);
+      let armed = false, planted = false, writesHeld = 0;
+      await pageW.route('**/api/call', async r => {
+        let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {}
+        if (armed && !planted && n === 'tidepool.playlists.get') {
+          planted = true; await new Promise(z => setTimeout(z, 4000));
+          return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'not_found', message: 'That playlist is no longer in Tidepool.'})}).catch(() => {});
+        }
+        if (/playlists\.update_tracks/.test(n) && ++writesHeld === 1) await new Promise(z => setTimeout(z, 6000));
+        try { await r.fallback(); } catch {}
+      });
+      await pageW.waitForTimeout(300);
+      const other = await otherAlbum(); armed = true; await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
+      for (let i = 0; i < 100 && !planted; i++) await pageW.waitForTimeout(100);
+      await sampleOn(pageW);
+      await P.open(pageW); await P.commit(pageW);
+      await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
+      await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
+      await pageW.waitForTimeout(800);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const win = windowOf(rs, 'Saving…'), end = rs.at(-1), words = await text(pageW, '#status');
+      await P.reset(); await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: other});
+      check('A background read started before a write, whose playlist read answers "not found" 4 s late while the write is held: no frame shows Not found, every 20 ms sample of the write is busy with no write control enabled (' + win.length + ' samples), then the write\'s own refusal (stale: the page was behind) on the playlist',
+        planted && !rs.some(x => x.h2 === 'Not found') && heldOk(win) && span(win) >= 4 && /^Something changed since this page was loaded/.test(words) && end.code === 'stale_version' && end.hash === P.hash && end.h2 === 'Family car songs');
+      return 'late "not found" planted: ' + planted + '; frames with Not found: ' + rs.filter(x => x.h2 === 'Not found').length + '; ' + win.length + ' samples of "[busy] Saving…"; then "' + words + '" under "' + end.h2 + '"';
+    });
     await step(pageW, 'On NASA\'s Curious Universe, click the header ↻ Refresh (the page\'s reads held 1.5 s) and, as soon as the page has redrawn, choose Unfollow and confirm.',
       'While the Refresh reads, the page is busy with every write control disabled; once it has redrawn nothing is still read, and the write then runs as any write: "Saving…", then its own words.', async () => {
       const P = PAGES2[0];

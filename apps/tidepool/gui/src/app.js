@@ -2037,6 +2037,10 @@ const transient = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.cod
 async function refresh({keepStatus = false, quiet = false, force = false, own = false} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute, at = writes;
   r.live = () => mine === ticket && (!quiet || writes === at);
+  // Every step below that can paint (the sidebar, Not found, the view, its error page) first asks whether this read is
+  // still live: overtaken, it returns undefined (the newer read decides); a background read dropped for a write started
+  // since returns false.
+  const dropped = () => quiet ? false : undefined;
   // A refusal of a stale write stays on the status line when the same page is read again (Refresh): the page is read
   // under it, and nothing says "Loading…" or "Up to date." over it; the next write, or another page, replaces it.
   if (!quiet && !moving && status.dataset.error && REREAD.includes(status.dataset.code)) keepStatus = true;
@@ -2057,7 +2061,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
   try {
     if (force || !tools.size) tools = new Set((await discoverTools()).tools.map(t => t.name));
     const f = await call(T.family);
-    if (mine !== ticket) return;
+    if (!r.live()) return dropped();
     // A background read whose answer is older than a write started after it was sent, or than the page, is dropped: the
     // write's own read follows, and the page's version never moves back.
     if (quiet && (writes !== at || olderThan(f.version, pageVersion))) return false;
@@ -2065,7 +2069,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     fam = f; me = f.members.find(m => m.is_you); homeZone = zoneFrom(f.billing?.period_start);
     if (force || !sameVersion(f.version, sideVersion)) {
       const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
-      if (mine !== ticket) return;
+      if (!r.live()) return dropped();
       side = {playlists: p.playlists, library: l.items, follows: fo.follows}; sideVersion = f.version;
       // Each playlist's cover comes in the list itself (cover_album_ids): no read per playlist.
       plArt.clear(); for (const x of side.playlists) plArt.set(x.playlist_id, x.cover_album_ids || []);
@@ -2076,7 +2080,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (r.view !== 'search' && !quiet) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
     if (missing) notFoundView(missing);
-    else try { await VIEWS[r.view](r); if (note && mine === ticket) page.prepend(el('div', {class: 'banner info', 'data-address-note': ''}, el('p', {}, note))); }
+    else try { await VIEWS[r.view](r); if (note && r.live()) page.prepend(el('div', {class: 'banner info', 'data-address-note': ''}, el('p', {}, note))); }
     catch (error) {
       // Only the read of the record the address names makes the page Not found: Tidepool has no such record, or cannot
       // read the ID at all (#/artist/%20). Any other refusal is shown in place by the view, or as the page's error page.
@@ -2085,12 +2089,11 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       // about the read's other arguments and the page stays as drawn (the catch below). A not_found still means the
       // record is gone (deleted elsewhere), so it is Not found whenever it comes.
       if (!(error.own && ['not_found', 'invalid_arguments'].includes(error.code)) || (standing && error.code === 'invalid_arguments')) throw error;
-      if (mine !== ticket) return;
+      if (!r.live()) return dropped();
       found = false;
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
     }
-    if (mine !== ticket) return;
-    if (quiet && writes !== at) return false;
+    if (!r.live()) return dropped();
     pageVersion = f.version; pollStopped = false;
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
     // "Up to date." only after the page has read its data; Not found claims nothing. While a write is pending (busy) its
@@ -2109,8 +2112,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);
     return true;
   } catch (error) {
-    // Superseded: the newer read decides what the page says.
-    if (mine !== ticket) return;
+    // Superseded (the newer read decides what the page says), or a background read dropped for a write started since.
+    if (!r.live()) return dropped();
     // An ended session met by a quiet render is passed on to poll(), which shows the calm page once this read has
     // finished (endSession() waits while a read runs, and this one is still running here).
     if (quiet) { if (['session_expired', 'access_link'].includes(error.code)) throw error; syncState(false); return false; }
