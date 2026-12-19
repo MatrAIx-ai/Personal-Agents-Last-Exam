@@ -226,10 +226,10 @@ function providerLabel(p, s) {
   return {label: 'mixed', ...CMS_LABEL, fields: PROVIDER_CHANGED, reason: PROVIDER_REASON};
 }
 function practiceLabel(pr, s) {
-  if (s.label === 'synthetic') return {label: 'synthetic', reason: 'invented practice of an invented dentist'};
   if (s.composite) return {label: 'synthetic', reason: 'composite practice: an invented grouping of single providers from different CMS groups (at most one per ' +
     'group) that share one size band, so no real roster is shown; its only CMS-derived fact is that size band, and its locations are its providers\' real ' +
     'addresses (ZIP and city); name, mark, phone, policies and intake questions invented'};
+  if (s.label === 'synthetic') return {label: 'synthetic', reason: 'invented practice of an invented dentist'};
   return {label: 'mixed', ...CMS_LABEL, fields: ['name', 'mark', 'phone', 'policy_versions', 'intake_questions'],
     reason: 'one CMS group, or a clinician who bills alone: the size band and its providers\' addresses (ZIP and city) are kept and its providers are a subset of ' +
       'the group\'s roster (a group may be split over several Visitwise practices; where a practice shows two or more of its clinicians, at least 3 county groups ' +

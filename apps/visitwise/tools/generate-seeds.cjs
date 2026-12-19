@@ -2521,7 +2521,8 @@ function provenanceDoc(out, raw) {
   const sigs = pr => pr.providers.filter(p => !p.synthetic).map(p => p.unit.option.sig);
   for (const pr of ctx.cat.practices) {
     const n = pr.providers.length;
-    practices[pr.id] = {label: pr.synthetic ? 'synthetic' : 'mixed', size_band: pr.size, seeded_providers: n,
+    // A composite practice is an invented grouping, so it is synthetic, as in the seed and labels.json.
+    practices[pr.id] = {label: pr.synthetic || pr.composite ? 'synthetic' : 'mixed', size_band: pr.size, seeded_providers: n,
       ...(pr.group && n > 1 ? {roster_k: rosterKRule(ctx.selection.rule, sigs(pr))} : {}),
       ...(pr.composite ? {composite: true} : {})};
   }
