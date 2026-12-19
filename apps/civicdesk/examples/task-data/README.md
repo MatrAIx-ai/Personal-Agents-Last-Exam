@@ -1,0 +1,3 @@
+# Replaceable task inputs
+
+Copies of the package fixtures that a task author can edit and load through Infra's `env.load_seed` (seed, binding, policies). `../scenario.json` is the single event the public verifier applies (the member's own comment moving to posted); `../schedule.json` holds the two real comment-period extensions the agencies published on 2026-12-07, in the order a task would apply them with `env.apply_event`; `../scenarios/` holds the schedules of the two further fixtures. Regenerate every fixture and its document files with `node apps/civicdesk/scripts/generate-fixture.cjs` (the real records come from `../../scripts/data/fr-anchor.json`, the member from `../../scripts/profiles/`). A task that needs other dockets picks them from the anchor or extends it.

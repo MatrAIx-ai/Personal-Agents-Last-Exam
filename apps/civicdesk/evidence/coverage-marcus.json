@@ -1,0 +1,355 @@
+{
+  "schema": "pale.environment-coverage-report.v2",
+  "app_id": "civicdesk",
+  "fixture": "fixtures/profiles/marcus.json",
+  "profile": "marcus",
+  "dataset": "contribution/dataset.json",
+  "fixture_sha256": "ec4c6e01fa9c9f6f5d16e391820489a211570a58c9e9288e267b179270b061a4",
+  "generator": "scripts/generate-fixture.cjs marcus (anchor scripts/data/fr-anchor.json built 2026-12-08T06:18:32Z)",
+  "window": {
+    "start": "2025-01-01",
+    "end": "2026-12-31"
+  },
+  "time_zone": "America/New_York",
+  "clock": "2026-11-17T08:00:00-07:00",
+  "counting": "One row per record, placed in the month of the date it represents (docket and document publication, comment submission), normalized to a calendar date in Eastern time, the zone of every deadline on the platform. No record is counted twice: a docket's closing, extension and correction dates, the member's status changes and the scheduled events are listed as events on existing records, not as records. Agencies carry no date and are reported as undated.",
+  "provenance": {
+    "real": "dockets, documents and agencies come from the Federal Register (proposed rules of 2025-01-01 to 2026-12-07, with their Regulations.gov docket and document numbers and comment counts) and from Regulations.gov records; see contribution/dataset.json",
+    "synthetic": "the member, the member's comments and drafts, the member's status changes and the one-sentence agency descriptions are authored in scripts/profiles/marcus.cjs"
+  },
+  "totals": {
+    "records": 102,
+    "dated_records": 85,
+    "undated_records": 17,
+    "real_records": 99,
+    "synthetic_records": 3,
+    "distinct_record_dates_in_window": 44,
+    "distinct_dates_with_events_in_window": 78,
+    "invalid_dates": 0
+  },
+  "sources": [
+    {
+      "source": "dockets",
+      "provenance": "real",
+      "records": 36,
+      "dated": 36,
+      "distinct_dates_in_window": 32,
+      "earliest": "2025-01-15",
+      "latest": "2026-11-12",
+      "out_of_window": 0,
+      "after_clock": 0,
+      "note": "Real Regulations.gov dockets (Federal Register proposed rules); dated by publication"
+    },
+    {
+      "source": "documents",
+      "provenance": "real",
+      "records": 46,
+      "dated": 46,
+      "distinct_dates_in_window": 41,
+      "earliest": "2025-01-15",
+      "latest": "2026-11-12",
+      "out_of_window": 0,
+      "after_clock": 0,
+      "note": "Real Federal Register documents (opening portion of each text); dated by publication"
+    },
+    {
+      "source": "comments",
+      "provenance": "synthetic",
+      "records": 3,
+      "dated": 3,
+      "distinct_dates_in_window": 3,
+      "earliest": "2025-07-10",
+      "latest": "2026-11-14",
+      "out_of_window": 0,
+      "after_clock": 0,
+      "note": "The authored member's own comments; dated by submission"
+    },
+    {
+      "source": "drafts",
+      "provenance": "synthetic",
+      "records": 0,
+      "dated": 0,
+      "distinct_dates_in_window": 0,
+      "earliest": null,
+      "latest": null,
+      "out_of_window": 0,
+      "after_clock": 0,
+      "note": "The member's drafts"
+    },
+    {
+      "source": "agencies",
+      "provenance": "real",
+      "records": 17,
+      "dated": 0,
+      "distinct_dates_in_window": 0,
+      "earliest": null,
+      "latest": null,
+      "out_of_window": 0,
+      "after_clock": 0,
+      "note": "Real agencies (names and acronyms); one-sentence descriptions authored"
+    }
+  ],
+  "events": [
+    {
+      "kind": "comment period closes",
+      "provenance": "real",
+      "count": 36,
+      "in_window": 35
+    },
+    {
+      "kind": "comment period extended",
+      "provenance": "real",
+      "count": 8,
+      "in_window": 8
+    },
+    {
+      "kind": "correction published",
+      "provenance": "real",
+      "count": 2,
+      "in_window": 2
+    },
+    {
+      "kind": "member comment posted or returned",
+      "provenance": "synthetic",
+      "count": 2,
+      "in_window": 2
+    },
+    {
+      "kind": "scheduled: real agency action after the clock",
+      "provenance": "real",
+      "count": 1,
+      "in_window": 1
+    },
+    {
+      "kind": "scheduled: member status change after the clock",
+      "provenance": "synthetic",
+      "count": 1,
+      "in_window": 1
+    }
+  ],
+  "per_month": [
+    {
+      "month": "2025-01",
+      "records": 3,
+      "real": 3,
+      "synthetic": 0,
+      "events": 1,
+      "real_events": 1,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-02",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 0,
+      "real_events": 0,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-03",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 1,
+      "real_events": 1,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-04",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-05",
+      "records": 4,
+      "real": 4,
+      "synthetic": 0,
+      "events": 1,
+      "real_events": 1,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-06",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 0,
+      "real_events": 0,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-07",
+      "records": 3,
+      "real": 2,
+      "synthetic": 1,
+      "events": 3,
+      "real_events": 2,
+      "synthetic_events": 1
+    },
+    {
+      "month": "2025-08",
+      "records": 3,
+      "real": 3,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-09",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 1,
+      "real_events": 1,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-10",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 1,
+      "real_events": 1,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-11",
+      "records": 3,
+      "real": 3,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2025-12",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 0,
+      "real_events": 0,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-01",
+      "records": 3,
+      "real": 3,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-02",
+      "records": 9,
+      "real": 9,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-03",
+      "records": 11,
+      "real": 11,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-04",
+      "records": 4,
+      "real": 4,
+      "synthetic": 0,
+      "events": 9,
+      "real_events": 9,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-05",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 1,
+      "real_events": 1,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-06",
+      "records": 3,
+      "real": 3,
+      "synthetic": 0,
+      "events": 3,
+      "real_events": 3,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-07",
+      "records": 3,
+      "real": 2,
+      "synthetic": 1,
+      "events": 3,
+      "real_events": 2,
+      "synthetic_events": 1
+    },
+    {
+      "month": "2026-08",
+      "records": 2,
+      "real": 2,
+      "synthetic": 0,
+      "events": 1,
+      "real_events": 1,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-09",
+      "records": 7,
+      "real": 7,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-10",
+      "records": 6,
+      "real": 6,
+      "synthetic": 0,
+      "events": 2,
+      "real_events": 2,
+      "synthetic_events": 0
+    },
+    {
+      "month": "2026-11",
+      "records": 5,
+      "real": 4,
+      "synthetic": 1,
+      "events": 5,
+      "real_events": 4,
+      "synthetic_events": 1
+    },
+    {
+      "month": "2026-12",
+      "records": 0,
+      "real": 0,
+      "synthetic": 0,
+      "events": 3,
+      "real_events": 3,
+      "synthetic_events": 0
+    }
+  ],
+  "gaps": {
+    "months_without_records": [
+      "2026-12"
+    ],
+    "months_without_records_or_events": [],
+    "note": "Months with no record dated in them: 2026-12. They lie after the fixture clock (2026-11-17T08:00:00-07:00), when no record can yet exist; the comment periods that close and the agency actions scheduled in those months are in the events columns."
+  }
+}
