@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "68a3332ff1987ef8954f0a62ae2fed32c0f5950319b16096138613a298601320",
-  "code_commit": "a4b70a79f28146d86e9bd6bf2eb596697e70f251",
+  "code_sha256": "3bb47449ab0e688cf8418c08e44dbbcdb516c5a12307260d3a59b93ef2c0ccb8",
+  "code_commit": "a6f92141ba49081cdde61e4b14378afd21b07b69",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,44 +24,44 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-18T23:41:55.672Z",
+  "started_at": "2026-12-19T06:03:44.642Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-cv73IN"
+      "state_dir": "tallyhorn-web-jd4xre"
     },
     "browser-tallyhorn-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-Kwnigb"
+      "state_dir": "tallyhorn-web-00plkh"
     },
     "browser-tallyhorn-reset": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-Yz3n9F"
+      "state_dir": "tallyhorn-web-kOGK1B"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-TVwJdf"
+      "state_dir": "tallyhorn-web-lGccAO"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-BFlUMI",
+      "state_dir": "tallyhorn-web-pdHCrO",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-PqG12E"
+      "state_dir": "tallyhorn-web-Jjb1VQ"
     }
   },
   "checks": [
@@ -184,7 +184,7 @@
     "G3 a write refused with a status the page has no sentence for (invalid_plugin_result) says \"Tallyhorn could not answer this request.\" and nothing of Core's",
     "G3 a refused part of Players (the roster), Alerts (the teams), My Team (the week's points) or Settings (the teams for the favourites) shows in place while the page's own list stands; Refresh then reads it whole",
     "G3 a refused league.get on #/standings (no season in the address) is the page's own failure, never Not found, in words that fit a page with no fields",
-    "G3 a redirect after a write (Save closes the panel onto the list) says \"Loading your alerts…\" while the list loads, then \"Alert updated.\"",
+    "G3 a redirect after a write (Save closes the panel onto the list) keeps \"Saving…\" over the loading panel while the list loads, never \"Loading…\" or \"Up to date.\", then \"Alert updated.\"",
     "G3 a standing page whose own record is deleted elsewhere becomes Not found within one re-read, and says so only after the redraw; Back and opening the address again still work",
     "G3 Refresh on a standing page whose own record was deleted elsewhere shows Not found, with a true status line",
     "G3 a Save refused as stale because its alert was deleted elsewhere reads again and shows Not found; the status line says nothing was saved only after the redraw",
@@ -204,6 +204,12 @@
     "Claims for two waiver runs show one group per run under its date and time, each ranked from #1; a group's first claim has no Move up and its last no Move down",
     "A move inside a run's group shows \"Saving…\", says \"Claim moved down.\" only after the redraw, and claims.list over MCP has the new order",
     "A stale move from the page is refused after a second client moved the claims; the page shows the current order, and no rank the page sent left its run",
+    "A write control clicked while a refreshed page still reads its scores strip is disabled: nothing is sent, and \"Up to date.\" comes only once the page is complete; a write after that says \"Saving…\", then its own result, with no \"Up to date.\" between",
+    "With a write pending, the header's Refresh is disabled, a tab opens its page without releasing it, no control is enabled, the 3-second check does not release it and \"Saving…\" stays (never \"Loading…\" or \"Up to date.\"); the write's own result is said after the new page is drawn",
+    "A stale write's re-read keeps the page busy with the header's Refresh disabled until its refusal is said: a tab followed meanwhile draws its page, Refresh stays off while the refusal waits for it, and the refusal is said after that redraw, never \"Up to date.\" instead",
+    "At 390 px, a background check's answer sent before a write changes nothing: aria-busy stays true with every control disabled and \"Saving…\" until the write's own words, no redraw or \"Up to date.\" follows from it, and the page's version never moves back (the next write commits)",
+    "A save held in an alert's panel locks its fields and Save: a second choice and a second Save during it change and send nothing, and the page's words (\"Alert updated.\", the team shown) match alerts.list over MCP",
+    "A second row's control clicked 500 ms into a write is disabled and dimmed, so it sends nothing (one claims.update); the page's words and order match claims.list over MCP",
     "M the scoreboard fits a 390 px screen",
     "M the phone scoreboard shows each game's channels in its row",
     "M the game page with where to watch fits a 390 px screen",
@@ -271,13 +277,13 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
-    "Every page state (222 scanned, 3449 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (228 scanned, 3560 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (222 states, every route included)",
-    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 222 states, every route included)",
-    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 222 states, every route included)",
-    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 222 states, every route included)",
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (228 states, every route included)",
+    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 228 states, every route included)",
+    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 228 states, every route included)",
+    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 228 states, every route included)",
     "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 81 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
@@ -916,7 +922,7 @@
           "n": 6,
           "action": "On Scores, let a background check read the state version, then open Scores for Thursday, Nov 12 (a day not opened before) and watch the status line while the page loads.",
           "expected": "While it loads the status line says \"Loading scores…\", never \"Up to date.\"; the page change reads neither the tool list nor the account again (the day's own read checks the version); \"Up to date.\" once drawn.",
-          "observed": "true|Loading scores… → false|Up to date.; calls: tallyhorn.games.list",
+          "observed": "true|Loading scores… → true|Loading scores… → false|Up to date.; calls: tallyhorn.games.list",
           "screenshot": null,
           "url_route": "#/scores/2026-11-12"
         },
@@ -1129,8 +1135,8 @@
         {
           "n": 7,
           "action": "Click Edit on the Chicago Bulls alert, change the margin to 4 and click Save while the alerts' read after the save is slowed; watch the status line.",
-          "expected": "While the list loads after the save, the status line says \"Loading your alerts…\" over the loading panel, never \"Up to date.\" or \"Saving…\"; then \"Alert updated.\"",
-          "observed": "true|Saving… → true|loading|Loading your alerts… → false|Loading your alerts… → false|Alert updated.",
+          "expected": "While the list loads after the save, the loading panel shows under \"Saving…\" (the write is not drawn yet), never \"Loading your alerts…\" or \"Up to date.\"; then \"Alert updated.\"",
+          "observed": "true|Saving… → true|loading|Saving… → true|Saving… → false|Alert updated.",
           "screenshot": null,
           "url_route": "#/alerts"
         },
@@ -1138,7 +1144,7 @@
           "n": 8,
           "action": "Open the Boston Celtics final-score alert's edit panel (#/alerts/<alert>) and move the focus off its fields; the assistant deletes that alert over MCP. Then press Back, and open the same address again.",
           "expected": "Within one re-read (the check runs every 3 s) Not found replaces the page, with the tab title \"Not found · Tallyhorn\" and, once redrawn, a status line saying it no longer exists; Back shows the Alerts list, and the address opened again is Not found.",
-          "observed": "Not found after 4.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
+          "observed": "Not found after 3.8 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
           "screenshot": "g3-08.jpg",
           "url_route": "#/alerts/ar-86a6ededc539"
         },
@@ -1268,6 +1274,54 @@
           "expected": "Tallyhorn refuses the stale move; the page reads the current state, redraws, and only then says something changed; the order is the assistant's. Every rank the page sent stayed inside its run.",
           "observed": "Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again. Ranks the page sent: 2, 2.",
           "screenshot": "g3-24.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 25,
+          "action": "Open Alerts with the background check paused; the assistant changes something, and the scores strip's read is slowed by 2 s. Click Refresh, and as soon as the page is redrawn choose Game start for the Utah Jazz in Add an alert and click Add alert; once the page says it is up to date, click Add alert again.",
+          "expected": "While the strip is still being read, aria-busy stays true and every write control is disabled, so the first click sends nothing; \"Up to date.\" comes only when the page is complete. The second click says \"Saving…\", then \"Alert added.\", with no \"Up to date.\" between.",
+          "observed": "In the window: aria-busy true, Add alert disabled, 0 enabled write controls, 0 alerts.create sent. Then: true|Saving… → Alert added.",
+          "screenshot": "g3-25.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 26,
+          "action": "With the background check running and the assistant's write slowed by about 5 s, choose Game final for the Boston Celtics and click Add alert; then click the header's Refresh, and then the Claims tab, while the write is still being sent.",
+          "expected": "While the write is pending, the header's Refresh is disabled (the click does nothing), no control that could start a write is enabled, aria-busy stays true and the status line says \"Saving…\" throughout (never \"Loading…\" or \"Up to date.\"); the Claims page is drawn and the write's own \"Alert added.\" is said after it; the alert exists over MCP.",
+          "observed": "Header Refresh disabled during the write; true|Saving… → Alert added. on #/claims; 436 samples while pending.",
+          "screenshot": "g3-26.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 27,
+          "action": "With the background check paused, the assistant changes something; click Delete on an alert and confirm. While the page says \"Not saved. Reading the current state…\" (that read slowed by 2.5 s), click the header's Refresh, then the Standings tab; once the re-read has been overtaken (the Standings page's read slowed by 2 s), click Refresh again (a forced click).",
+          "expected": "The delete is refused as stale; until its refusal is said the page stays busy with Refresh and every control disabled (both Refresh clicks do nothing), and the status line says only \"Saving…\", then \"Not saved. Reading the current state…\" (never \"Loading…\" or \"Up to date.\"); the Standings page is drawn, and only then the refusal is said (\"Something changed since this page was loaded … nothing was saved\"); the alert still exists over MCP.",
+          "observed": "Header Refresh disabled during the re-read and disabled while the refusal waited for the Standings page (Not saved. Reading the current state…); true|Saving… → true|Not saved. Reading the current state… → Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again. (#/standings)",
+          "screenshot": "g3-27.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 28,
+          "action": "At 390 px, with the background check running: the check's next answer is read at once but handed to the page 2.5 s later, and while it is out Game final is chosen for a team in Add an alert and Add alert clicked (that write slowed by about 5 s). After \"Alert added.\", wait 4 s, then add a Game start alert for the same team.",
+          "expected": "The late answer of the check, sent before the write, changes nothing: no redraw, no \"Up to date.\" or \"Updated with the latest changes.\", and aria-busy stays true with every control disabled until \"Alert added.\"; the page's version never moves back, so the next write commits (\"Alert added.\" again), and both alerts exist over MCP.",
+          "observed": "true|Saving… → Alert added.; renders after the release 20 → 20 in 4 s; next write: Alert added.; over MCP for Atlanta Hawks: game_final, game_start.",
+          "screenshot": "g3-28.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 29,
+          "action": "Click Edit on that Game start alert, choose another team and click Save while that save is slowed by about 5 s; while it is pending, try to choose a third team and click Save again (forced clicks).",
+          "expected": "While the save is pending the team field and Save are disabled, so nothing else is chosen or sent (one alerts.update); the page says \"Alert updated.\" and shows the team chosen first, which is what alerts.list over MCP returns.",
+          "observed": "During the save: team field disabled, Save disabled; alerts.update sent 1×; true|Saving… → false|Alert updated.; over MCP: game start alerts for Boston Celtics, Utah Jazz, Atlanta Hawks.",
+          "screenshot": "g3-29.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 30,
+          "action": "Open Claims; click Move down on the first claim of the first run (that write slowed by 2 s) and, 500 ms later, Move up on the second claim (a forced click).",
+          "expected": "The second claim's Move up is disabled and dimmed during the first write, so the forced click sends nothing; the page says \"Claim moved down.\" and claims.list over MCP has the order the page shows.",
+          "observed": "Second Move up disabled (opacity 0.5); claims.update sent 1×; Claim moved down. Over MCP: Joel Lawson, Kian Ashdown, Anton Reyes; on the page: Joel Lawson, Kian Ashdown, Anton Reyes.",
+          "screenshot": "g3-30.jpg",
           "url_route": "#/claims"
         }
       ]
@@ -2950,11 +3004,11 @@
     }
   ],
   "visible_scan": {
-    "states": 222,
-    "times_seen": 3449,
+    "states": 228,
+    "times_seen": 3560,
     "hits": []
   },
-  "harness_lock_retries": 0,
+  "harness_lock_retries": 1,
   "expected_failures": {
     "provoked": 81,
     "recovered": [],
@@ -2963,7 +3017,7 @@
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 10
+    "fetch": 11
   },
   "core_interactions": [
     {
@@ -3007,5 +3061,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-19T00:06:18.251Z"
+  "finished_at": "2026-12-19T06:29:12.699Z"
 }
