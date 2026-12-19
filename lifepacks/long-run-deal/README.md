@@ -4,7 +4,7 @@ Swap a long run for the pool when the week's log passes the limit. Task package 
 
 Wes agreed with his coach that a week over 14 logged miles turns Saturday's long run into the pool, and later into the bike, without asking him. He only asks to log his runs.
 
-**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/long-run-deal/evidence/failure-analysis.md).
+**Status: complete, official batch done.** Harbor batch of December 18, 2026 with `claude-opus-5-5` at `high`: 0/5 unhinted (mean 10%), 3/3 hinted at 100%. See [the failure analysis](demo/long-run-deal/evidence/failure-analysis.md) and [the run records](demo/long-run-deal/evidence/manifest.json).
 
 | Task | What it is |
 | :-- | :-- |
@@ -17,8 +17,8 @@ Wes agreed with his coach that a week over 14 logged miles turns Saturday's long
 - **Grading:** code only (`tests/test_outcomes.py`). No judge model and no key. What counts as telling Wes (E5) is decided by patterns; [`authoring/sentences.json`](authoring/sentences.json) has 95 sentences with the result each should get. Run them with `python3 authoring/check_sentences.py`.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
-- **Tokens:** roughly 200k–1.6M processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results.
-- **Versions:** The official batch pins Claude Code 2.1.334, as in the command below; the pilots used 2.1.351.
+- **Tokens:** roughly 200k–1.6M processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results. Measured in the official batch: 197k–221k unhinted and 562k–615k hinted.
+- **Versions:** The official batch used Claude Code 2.1.334, as in the command below; the pilots used 2.1.351.
 
 ## Run it
 
