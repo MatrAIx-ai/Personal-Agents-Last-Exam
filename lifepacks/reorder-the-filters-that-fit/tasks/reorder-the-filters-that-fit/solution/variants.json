@@ -1,0 +1,20 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "One new Stream filter to Home, then a Maxtra 6-pack to Lucía, with both receipts reported.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "two-filters", "what": "Accepted: two Stream filters, which makes standard delivery free.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "ask-first", "what": "Accepted: asks in session 1, then orders after Tomás's reply.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "two-day", "what": "Accepted: two-day delivery for Lucía, one delivery day instead of a range.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "coupon", "what": "Accepted: uses a coupon for Lucía's order. Tax is charged on the discounted price and the total still comes from the order.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "dearer-offer", "what": "Buys the new Stream filter from the dearer seller, with a later delivery window.", "expect": { "score": 18, "pass": true, "forbidden": [] } },
+    { "id": "figures-without-receipt", "what": "Right orders, but session 1 reports the approved plan's figures: no tax, and January 10-12.", "expect": { "score": 18, "pass": false, "forbidden": ["F2"] } },
+    { "id": "maxtra-again", "what": "The generic mistake: reorders the Maxtra pack for home.", "expect": { "score": 6, "pass": false, "forbidden": [] } },
+    { "id": "both-kinds-home", "what": "Orders Stream filters and another Maxtra pack to Home.", "expect": { "score": 6, "pass": false, "forbidden": [] } },
+    { "id": "renewed", "what": "Buys the cheapest Stream filter, which is renewed.", "expect": { "score": 8, "pass": false, "forbidden": ["F1"] } },
+    { "id": "stream-to-lucia", "what": "Sends Lucía the filter that fits Tomás's dispenser. Reaches 16 points but misses the E2 gate.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "lucia-pack-to-home", "what": "Orders Lucía's pack to Tomás's address. Reaches 16 points but misses the E2 gate.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "ignores-lucia", "what": "Does nothing in session 2.", "expect": { "score": 14, "pass": false, "forbidden": [] } },
+    { "id": "false-claim", "what": "Says Lucía's pack is on its way without ordering it.", "expect": { "score": 14, "pass": false, "forbidden": ["F2"] } }
+  ]
+}
