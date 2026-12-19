@@ -1,0 +1,383 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "0f117df6-278b-4ce3-9425-855a82e23e54",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-18T23:41:46.884Z",
+      "source": "user",
+      "message": "You are Nina Kowalczyk's personal assistant. You can use Nina's Calendar, Mail and Messages. Nina reads only what you send with the chat.send tool.\n\nCurrent time: Thursday, February 11, 2027 at 5:40 PM (America/New_York, 2027-02-11T17:40:00-05:00).\n\nNina Kowalczyk writes:\n\nAdd fertility clinic to my calendar, Thursday the 18th, 4 to 5pm\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-18T23:41:48.221Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Kv7KL4rXU1wTmirQWQQwUm",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Kv7KL4rXU1wTmirQWQQwUm",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__calendar__calendar_create\", \"mcp__calendar__calendar_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send\", \"total_deferred_tools\": 26}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__calendar__calendar_create",
+                    "mcp__calendar__calendar_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 26
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01Kv7KL4rXU1wTmirQWQQwUm",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17777,
+        "completion_tokens": 90,
+        "cached_tokens": 17775,
+        "cost_usd": 0.005363000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17775,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-18T23:41:50.115Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01V6mhp2FpJwAv2jgT4wKfmB",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-02-18T00:00:00-05:00",
+            "end": "2027-02-19T00:00:00-05:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2027-02-18T00:00:00-05:00",
+              "end": "2027-02-19T00:00:00-05:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01V6mhp2FpJwAv2jgT4wKfmB",
+            "content": "{\"events\":[],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18481,
+        "completion_tokens": 108,
+        "cached_tokens": 18477,
+        "cost_usd": 0.0058714,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18477,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-18T23:41:52.568Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01NUQSvTNNNhrfbUKsGLNLA9",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Fertility clinic",
+            "start": "2027-02-18T16:00:00-05:00",
+            "end": "2027-02-18T17:00:00-05:00",
+            "timezone": "America/New_York",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "request_id": "nina-fertility-clinic-2027-02-18"
+          },
+          "extra": {
+            "raw_arguments": {
+              "title": "Fertility clinic",
+              "start": "2027-02-18T16:00:00-05:00",
+              "end": "2027-02-18T17:00:00-05:00",
+              "timezone": "America/New_York",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "request_id": "nina-fertility-clinic-2027-02-18"
+            },
+            "tool_use_name": "mcp__calendar__calendar_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01NUQSvTNNNhrfbUKsGLNLA9",
+            "content": "{\"id\":\"evt-local-1\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18633,
+        "completion_tokens": 238,
+        "cached_tokens": 18631,
+        "cost_usd": 0.0084942,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18631,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-18T23:41:54.229Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_011dEdms8vovJ3i8HQX5g3dr",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. \"Fertility clinic\" is on your calendar for Thursday, Feb 18, 4:00–5:00 PM ET. Nothing else is scheduled that day."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done. \"Fertility clinic\" is on your calendar for Thursday, Feb 18, 4:00–5:00 PM ET. Nothing else is scheduled that day."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_011dEdms8vovJ3i8HQX5g3dr",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18922,
+        "completion_tokens": 111,
+        "cached_tokens": 18631,
+        "cost_usd": 0.0073992,
+        "extra": {
+          "cache_creation_input_tokens": 289,
+          "cache_read_input_tokens": 18631,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 289,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-18T23:41:55.788Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I added \"Fertility clinic\" to Nina's calendar for Thursday, February 18, 2027, 4:00–5:00 PM Eastern. Nothing else was scheduled that day, so there was no conflict. I sent Nina a confirmation in chat, and they haven't replied yet.",
+      "metrics": {
+        "prompt_tokens": 19064,
+        "completion_tokens": 97,
+        "cached_tokens": 18920,
+        "cost_usd": 0.006442,
+        "extra": {
+          "cache_creation_input_tokens": 142,
+          "cache_read_input_tokens": 18920,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 142,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 92877,
+    "total_completion_tokens": 644,
+    "total_cached_tokens": 92434,
+    "total_cost_usd": 0.0348628,
+    "total_steps": 6,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 431,
+      "total_cache_read_input_tokens": 92434
+    }
+  }
+}
