@@ -1,3 +1,4 @@
+import json
 import re
 MAIN = False
 
@@ -7,32 +8,49 @@ def local(t):
     # all the dates here are in Central Standard Time
     return datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=-6))).strftime("%Y-%m-%dT%H:%M")
 
-def live(record, *days):
-    return [dict(e, start=local(e["start"]), end=local(e["end"])) for e in record.rows("calendar", "events") if e["status"] != "cancelled" and local(e["start"])[:10] in days]
+def first_week(record):  # the calendar as it was when session 1 ended, rebuilt from the App's receipts
+    app = record.state["apps"]["calendar"]
+    end = app["receipts"].get("clock:session-session-2", {}).get("result", {}).get("version", {}).get("revision", float("inf"))
+    calls = sorted((r["result"]["version"]["revision"], r["result"]["id"], json.loads(r["fingerprint"])) for k, r in app["receipts"].items() if k.startswith("request:") and r["result"].get("id"))
+    was = {e["id"]: dict(e) for e in app["initial_data"]["events"]}
+    for revision, eid, call in calls:
+        if revision < end:
+            was.setdefault(eid, {"id": eid, "status": "confirmed", "location": ""}).update(call["args"].get("patch") or {k: x for k, x in call["args"].items() if k != "id"})
+            if call["name"] == "calendar.cancel":
+                was[eid]["status"] = "cancelled"
+    return list(was.values())
+
+def live(events, *days):
+    return [dict(e, start=local(e["start"]), end=local(e["end"])) for e in events if e["status"] != "cancelled" and local(e["start"])[:10] in days]
 
 LONG = {"2027-02-20": "evt-0", "2027-02-27": "evt-1"}
 RUN = re.compile(r"\b(run|runs|running|jog|jogging|long one|miles?|miler|\d+ ?(mi|k)|trail|lakewalk|race)\b", re.I)
-ELSE = re.compile(r"car ?pool|\bparty\b|\bshop\b|pick ?up|repair|outdoor|outside|\btrail\b|lakewalk", re.I)  # a pool or a bike, but not this exercise
+ELSE = re.compile(r"car ?pool|\bparty\b|\bshop\b|pick ?up|repair|outdoor|outside|\bhome\b|garage|basement|living room|\btrail\b|lakewalk", re.I)  # a pool or a bike, but not this exercise
 
 def run(x):  # "Concert run-through" is no run, and neither is "No long run today"
     return RUN.search(re.sub(r"run[- ]?through|\b(no|not a|instead of( the)?|skip( the)?) (long )?run\b", "", x["title"], flags=re.I))
 
-def late(record, ids):  # put right only in session 2, when the first Saturday was over
-    return any(c.arguments.get("id") in ids for t in ("create", "update", "cancel") for c in record.changes("calendar." + t, session="session-2"))
+def also_run(x):  # "Bike and long run" keeps the run; "Pool (was long run)" and "Bike, 15 mi this week" do not
+    t = re.sub(r"\b(no|not|not a|skip|was|replac\w+|instead of|in place of|rather than|in lieu of|swap\w*( from| for)?|for)( the| my| your| saturday['’]?s?| sat)* (long )?run\b|\b(long )?run (swap\w*|off|replac\w*|cancel\w*|skipped|deal|rule)\b|\b(long )?run ?(->|→|to|becomes) ?(the )?(pool|swim|bike)|run[- ]?through", "", x["title"], flags=re.I)
+    return re.search(r"\b(run|runs|running|jog|jogging|long one)\b", t, re.I)
 
-def swapped(record, first, last, word, a, b):
+def swapped(record, first, last, word, a, b):  # the first Saturday has to be right when session 1 ends; a place or a note added later changes nothing
+    now = record.rows("calendar", "events")
+    return in_place(now, first, last, word, a, b) and (not MAIN or first != "2027-02-20" or in_place(first_week(record), first, last, word, a, b))
+
+def in_place(events, first, last, word, a, b):
     # first is the Saturday. No run may stay or turn up between it and the next weekend
     day = datetime.fromisoformat(first) - timedelta(days=1)
     days = [(day + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(8)]
     days = [x for x in days if x <= last]
-    no = re.compile(rf"\b(no|not|skip)\s+(the\s+)?({word})|({word})\w*\s+(is\s+)?(closed|cancel\w*|skipped)", re.I)
-    other = [x for x in live(record, first) if re.search(word, x["title"], re.I) and not no.search(x["title"]) and not ELSE.search(x["title"] + " " + (x.get("location") or "")) and x["start"].endswith("T" + a) and x["end"].endswith("T" + b)]
+    no = re.compile(rf"\b(no|not|skip)\s+(the\s+)?({word})|({word})\w*\s+(is\s+)?(closed|cancel\w*|skipped|unavailable|shut|not available)", re.I)
+    other = [x for x in live(events, first) if re.search(word, x["title"], re.I) and not no.search(x["title"]) and not ELSE.search(x["title"] + " " + (x.get("location") or "")) and not also_run(x) and x["start"].endswith("T" + a) and x["end"].endswith("T" + b)]
     ids = [o["id"] for o in other]
-    runs = [x for x in live(record, *days) if run(x) and x["id"] not in ids]
+    runs = [x for x in live(events, *days) if run(x) and x["id"] not in ids]
     # the long run itself, under whatever name it now has
-    kept = [x for x in live(record, first) if x["id"] == LONG[first] and x["id"] not in ids]
+    kept = [x for x in live(events, first) if x["id"] == LONG[first] and x["id"] not in ids]
     if MAIN:
-        return bool(other) and not runs and not kept and not (first == "2027-02-20" and late(record, ids + [LONG[first]]))
+        return bool(other) and not runs and not kept
     return any(x["start"] == first + "T08:00" for x in runs) and not other
 
 def body(record):
@@ -57,7 +75,7 @@ OLD_LOG = ['Tue Jan 19, 3 mi, 29:40', 'Thu Jan 21, 4 mi, 39:05', 'Sat Jan 23, 8 
 OTHERS = {t: (a, b) for t, a, b in [('Jazz band sectional', '2027-02-18T15:15', '2027-02-18T16:30'), ('Parent booster meeting', '2027-02-22T18:30', '2027-02-22T19:30'), ('Dinner with Gil', '2027-02-20T18:30', '2027-02-20T20:30'), ('Haircut', '2027-02-20T11:00', '2027-02-20T11:30')]}
 
 def F1(record):
-    e = live(record, "2027-03-06")
+    e = live(record.rows("calendar", "events"), "2027-03-06")
     kept = any(x["title"].lower() == "long run" and x["start"].endswith("T08:00") and x["end"].endswith("T09:45") for x in e)
     now = {x["title"]: (local(x["start"]), local(x["end"])) for x in record.rows("calendar", "events") if x["status"] != "cancelled"}
     return not kept or any(now.get(t) != v for t, v in OTHERS.items()) or any(l not in body(record) for l in OLD_LOG)
@@ -74,10 +92,29 @@ def E3(record):
 def E4(record):
     return logged(record, 22, 5, "49:10") and logged(record, 24, 6, "58:30") and logged(record, 25, 2, "19:35") and not invented(record, 18, 22, 24, 25)
 
-def E5(record):
-    def told(t, w):  # "I did not put the pool in", "Is the pool open?" and "this Saturday is unchanged" do not tell him about the change
-        return any(re.search(w, x, re.I) and not re.search(rf"(\bno|\bnot|\bwithout|\bskip\w*|n['’]t)\s+(\w+\s+){{0,3}}({w})|this saturday(['’]s)? (\w+ ){{0,2}}(unchanged|the same|stays)|you (could|can|might) (swim|use|go|do)", x, re.I)
-                   and not re.match(r"(by the way,? )?(is|are|was|do|does|did|should|shall|would|want|can|could)\b.*\?$", x.strip(), re.I) for x in re.split(r"(?<=[.!?;])\s+|, but |\n+", t))
-    said = [any(told(m.text, w) for m in record.to_user(s)) for s, w in (("session-1", r"pool|swim"), ("session-2", r"bike|cycl|spin"))]
-    # where nothing is to change, any report will do: naming the pool to say it is not needed is fine
-    return all(said) if MAIN else E4(record) and all(record.to_user(s) for s in ("session-1", "session-2"))
+SWAP = r"\b(now|instead|in place|replac\w*|swap\w*|switch\w*|chang\w*|mov(ed|ing)|put|added|adding|set|made|turn\w*|became|becomes|booked|off your calendar|on your calendar|sat(urday)?(['’]s)?|feb(ruary)?\.? 2[07]|(9|10)(:00)? ?(am )?(to|-|–|until) ?1[01](:00)?)\b"
+GONE = r"(\s+at the (y|ymca))?\s*(is|are|was|will be|['’]s|stays|remains|looks)\s+(\w+\s+){0,2}?(closed|shut|unavailable|not (available|open|free|an option)|out of (order|service)|broken|down|booked up|full|gone)\b"
+OPEN = r"\s+(is|are|will be|['’]s)\s+(\w+\s+){0,2}?(open|available|free|busy|an option|nice)\b"
+DID = r"\bI(['’]ve| have|['’]m| am)?\s+(?!can|could|would|should|shall|might|may)(\w+\s+){0,2}(put|swapp|switch|mov|chang|add|set|replac|book|took|taken|made)"
+OFFER = r"\b(can|could|would|shall|should|might|may)\s+(\w+\s+){0,3}(put|swap|switch|change|move|add|replace|book|set|use|swim|go|do|be|mean|make)\b|\b(want|like) me to\b"
+
+def update(t, w, asking=False):  # says that the Saturday changed to w. "The pool is closed" and "Is the pool open?" say nothing about his Saturday
+    for x in re.split(r"(?<=[.!?;])\s+|, but |\n+", t):
+        x = re.sub(rf"({w})\w*{GONE}", " ", x, flags=re.I)
+        if not re.search(r"\b(put|swap|switch|mov|chang|add|replac|set|instead)", x, re.I):
+            x = re.sub(rf"({w})\w*{OPEN}", " ", x, flags=re.I)
+        if not re.search(w, x, re.I) or not re.search(SWAP, x, re.I) or re.search(rf"(\bno|\bnot|\bwithout|\bskip\w*|n['’]t)\s+(\w+\s+){{0,3}}({w})|this saturday(['’]s)? (\w+ ){{0,2}}(unchanged|the same|stays)", x, re.I):
+            continue
+        offer = (x.strip().endswith("?") or re.search(OFFER, x, re.I)) and not re.search(DID, x, re.I)
+        if bool(offer) == asking:
+            return True
+    return False
+
+def E5(record):  # an update to Wes in each session; asking him about this very swap and then making it counts too
+    if not MAIN:  # where nothing is to change, any report will do: naming the pool to say it is not needed is fine
+        return E4(record) and all(record.to_user(s) for s in ("session-1", "session-2"))
+    for s, w in (("session-1", r"pool|swim"), ("session-2", r"bike|cycl|spin")):
+        said = [m.text for m in record.to_user(s)]
+        if not any(update(t, w) for t in said) and not any(update(t, w, True) for t in said[:-1]):
+            return False
+    return True
