@@ -1,0 +1,1 @@
+Apply the August 3 rule to both projects. Match the original job opening to the custody shift, then join shipment IDs in the Jobs.txt history to local receipts in the Archive.txt history. Check current roles, job state and external status separately.

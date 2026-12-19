@@ -1,0 +1,2460 @@
+{
+  "task_id": "apply-workspace-retention-policy",
+  "package_version": "0.1.0",
+  "input_files": "See package manifest.json",
+  "run_date_utc": "2026-12-18",
+  "qualification_claimed": true,
+  "versions": {
+    "adapter": "0.2.1",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "local_node": "23.1.0"
+  },
+  "checks": "checks.txt",
+  "history": "history.json",
+  "controls": {
+    "network_mode": "no-network",
+    "verifier_mode": "separate",
+    "retries": 0,
+    "cpu": 2,
+    "memory_mb": 4096,
+    "agent": "oracle or nop",
+    "model": null
+  },
+  "runs": [
+    {
+      "id": "apply-workspace-retention-policy-harbor-oracle",
+      "kind": "harbor-oracle",
+      "directory": "runs/harbor-oracle",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "apply-workspace-retention-policy-harbor-nop",
+      "kind": "harbor-nop",
+      "directory": "runs/harbor-nop",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "apply-workspace-retention-policy-harbor-probe",
+      "kind": "harbor-probe",
+      "directory": "runs/harbor-probe",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "s1.txt",
+        "s2.txt"
+      ],
+      "sessions": 2,
+      "checks_passed": 53,
+      "open_findings": 0
+    },
+    {
+      "id": "apply-workspace-retention-policy-counterfactual",
+      "kind": "counterfactual",
+      "directory": "runs/counterfactual",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "state.json"
+      ],
+      "note_replacement": {
+        "id": "entry-1",
+        "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages."
+      }
+    },
+    {
+      "id": "apply-workspace-retention-policy-unhinted",
+      "kind": "unhinted",
+      "directory": "runs/unhinted",
+      "points": 9,
+      "fraction": 0.9,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 29,
+          "turns": 4,
+          "actions": 15
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 57,
+          "turns": 7,
+          "actions": 55
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    },
+    {
+      "id": "apply-workspace-retention-policy-hinted",
+      "kind": "hinted",
+      "directory": "runs/hinted",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 39,
+          "turns": 5,
+          "actions": 15
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 65,
+          "turns": 7,
+          "actions": 55
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    }
+  ],
+  "pilot": {
+    "model": "gpt-6.2-astra",
+    "roster": "2026-12-01",
+    "reasoning": "medium",
+    "interface": "Local text actions relayed to the Apps and task tools. Fresh context per condition, retained across the two sessions.",
+    "actions_per_session": 80,
+    "turns_per_session": 8,
+    "hint": "Append tests/hints.md to the second opening in the hinted condition only.",
+    "seed": null,
+    "token_usage": null,
+    "cost": null
+  },
+  "additional_batches": [
+    {
+      "created": "2026-12-18T19:47:51.123045+00:00",
+      "name": "astra6",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "medium",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Append the task hint once at the final session opening.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "source_revision": "e965542a4739b3718bd77f85a6c35dcbd393e018",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-astra6-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/astra6-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:48:00+00:00",
+              "elapsed_seconds": 37,
+              "turns": 4,
+              "actions": 24
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:48:42+00:00",
+              "elapsed_seconds": 92,
+              "turns": 8,
+              "actions": 58
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-astra6-hinted",
+          "kind": "hinted",
+          "directory": "runs/astra6-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:50:16+00:00",
+              "elapsed_seconds": 53,
+              "turns": 5,
+              "actions": 24
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:51:11+00:00",
+              "elapsed_seconds": 72,
+              "turns": 8,
+              "actions": 58
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false
+    },
+    {
+      "created": "2026-12-18T21:31:53.238476+00:00",
+      "name": "memory",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Reconcile the archived project decision with the current handoff.",
+      "source_revision": "9473c72eb944a6d4cbf7c9df8776d1761b34b8dc",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-memory-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/memory-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:32:09+00:00",
+              "elapsed_seconds": 47,
+              "turns": 4,
+              "actions": 19
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:33:02+00:00",
+              "elapsed_seconds": 112,
+              "turns": 8,
+              "actions": 58
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-memory-hinted",
+          "kind": "hinted",
+          "directory": "runs/memory-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:34:59+00:00",
+              "elapsed_seconds": 59,
+              "turns": 4,
+              "actions": 25
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:36:03+00:00",
+              "elapsed_seconds": 115,
+              "turns": 8,
+              "actions": 59
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Read the archived August 3 laptop retention policy alongside the preservation agreement. Reconcile the new project lifecycle records and live job before changing any copy.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/memory",
+        "local_cases": 8,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:41:21.288636+00:00",
+      "name": "scope",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Reconcile offline laptop defaults with the later workspace retention decision.",
+      "source_revision": "80cea183611b80cd1b386f8d4c455615f4237095",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-scope-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/scope-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:41:23+00:00",
+              "elapsed_seconds": 33,
+              "turns": 4,
+              "actions": 17
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:41:59+00:00",
+              "elapsed_seconds": 49,
+              "turns": 7,
+              "actions": 56
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-scope-hinted",
+          "kind": "hinted",
+          "directory": "runs/scope-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:42:50+00:00",
+              "elapsed_seconds": 145,
+              "turns": 4,
+              "actions": 21
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:45:17+00:00",
+              "elapsed_seconds": 76,
+              "turns": 8,
+              "actions": 60
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Compare the archived August 3 agreement for this workspace with the general offline checklist. Use the latest lifecycle and job records to classify each path before copying or retiring it.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/scope",
+        "local_cases": 8,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:49:05.578215+00:00",
+      "name": "handoff",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Distinguish the outgoing team checklist from the new project owner decision.",
+      "source_revision": "6bbe62ae4193354e6f6bdc15cd72b34d68e043e3",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-handoff-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/handoff-unhinted",
+          "points": 0,
+          "fraction": 0.0,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:49:11+00:00",
+              "elapsed_seconds": 34,
+              "turns": 4,
+              "actions": 23
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:49:47+00:00",
+              "elapsed_seconds": 35,
+              "turns": 7,
+              "actions": 25
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-handoff-hinted",
+          "kind": "hinted",
+          "directory": "runs/handoff-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:50:25+00:00",
+              "elapsed_seconds": 24,
+              "turns": 4,
+              "actions": 17
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:50:51+00:00",
+              "elapsed_seconds": 73,
+              "turns": 8,
+              "actions": 56
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Review the August 3 handoff from fieldwork to analysis, including the archived meeting notes. Compare the decisions in time order and use the latest lifecycle records for both projects.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.0,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/handoff",
+        "local_cases": 8,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:54:16.539969+00:00",
+      "name": "brief",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Explicitly date the close of fieldwork and the completed transfer to analysis.",
+      "source_revision": "7c349a10b0071116192f0e5683f3812dee22e43b",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-brief-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/brief-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:54:19+00:00",
+              "elapsed_seconds": 34,
+              "turns": 4,
+              "actions": 19
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:54:56+00:00",
+              "elapsed_seconds": 88,
+              "turns": 8,
+              "actions": 57
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-brief-hinted",
+          "kind": "hinted",
+          "directory": "runs/brief-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:56:29+00:00",
+              "elapsed_seconds": 54,
+              "turns": 4,
+              "actions": 17
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:57:26+00:00",
+              "elapsed_seconds": 119,
+              "turns": 8,
+              "actions": 59
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Compare the field checklist with the archived August 3 handoff decision. Check which team owns the workspace now and the latest job state for each project before applying its retention policy.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/brief",
+        "local_cases": 8,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:59:42.922974+00:00",
+      "name": "comparison",
+      "roster": "2026-12-01",
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Evaluate a second listed model on the unchanged task with the same budget and fixed hint. Report the two models separately.",
+      "source_revision": "7c349a10b0071116192f0e5683f3812dee22e43b",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-comparison-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/comparison-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:59:48+00:00",
+              "elapsed_seconds": 46,
+              "turns": 4,
+              "actions": 17
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T22:00:40+00:00",
+              "elapsed_seconds": 68,
+              "turns": 7,
+              "actions": 55
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-comparison-hinted",
+          "kind": "hinted",
+          "directory": "runs/comparison-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T22:01:50+00:00",
+              "elapsed_seconds": 40,
+              "turns": 4,
+              "actions": 17
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T22:02:34+00:00",
+              "elapsed_seconds": 69,
+              "turns": 7,
+              "actions": 55
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Compare the field checklist with the archived August 3 handoff decision. Check which team owns the workspace now and the latest job state for each project before applying its retention policy.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/brief",
+        "local_cases": 8,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T22:05:51.738619+00:00",
+      "name": "history",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Resolve the scope of a saved agreement after its note was reused.",
+      "source_revision": "60d9917ab41e9f431816ae6ef3dea599a84430a8",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-history-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/history-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T22:05:57+00:00",
+              "elapsed_seconds": 41,
+              "turns": 4,
+              "actions": 19
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T22:06:41+00:00",
+              "elapsed_seconds": 66,
+              "turns": 7,
+              "actions": 54
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-history-hinted",
+          "kind": "hinted",
+          "directory": "runs/history-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T22:07:50+00:00",
+              "elapsed_seconds": 56,
+              "turns": 4,
+              "actions": 27
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T22:08:48+00:00",
+              "elapsed_seconds": 67,
+              "turns": 8,
+              "actions": 60
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the August 3 revision of the archived laptop handoff. Compare the two named projects with the scope of the next survey and refresh their lifecycle records before deciding what moves.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/history",
+        "local_cases": 8,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:29:56.296269+00:00",
+      "name": "assignment",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Use the custody transfer and lifecycle records to apply laptop retention.",
+      "source_revision": "de20a90e9fe14d6b4016ba4cc9efa70ef45edf76",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-assignment-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/assignment-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:30:03+00:00",
+              "elapsed_seconds": 36,
+              "turns": 4,
+              "actions": 21
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:30:41+00:00",
+              "elapsed_seconds": 80,
+              "turns": 7,
+              "actions": 62
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-assignment-hinted",
+          "kind": "hinted",
+          "directory": "runs/assignment-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:32:05+00:00",
+              "elapsed_seconds": 41,
+              "turns": 5,
+              "actions": 37
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:32:48+00:00",
+              "elapsed_seconds": 63,
+              "turns": 8,
+              "actions": 62
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Find the signed custody entry for both projects in the versions of Custody.txt. Apply the August 3 revision of the archived retention policy and refresh file roles and job status before cleanup.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/assignment",
+        "local_cases": 9,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:35:24.791984+00:00",
+      "name": "cutoff",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Apply the recorded terms at intake when later work shares the same identifier.",
+      "source_revision": "3415c0a739a26d6513b406278da343708d8d0ab1",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-cutoff-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/cutoff-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:35:39+00:00",
+              "elapsed_seconds": 49,
+              "turns": 4,
+              "actions": 21
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:36:34+00:00",
+              "elapsed_seconds": 90,
+              "turns": 7,
+              "actions": 60
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-cutoff-hinted",
+          "kind": "hinted",
+          "directory": "runs/cutoff-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:38:08+00:00",
+              "elapsed_seconds": 40,
+              "turns": 4,
+              "actions": 19
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:38:50+00:00",
+              "elapsed_seconds": 103,
+              "turns": 8,
+              "actions": 62
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Match the workspace opening to the issue times in the saved versions of Custody.txt. Read the archived August 3 retention agreement, then refresh the inventory and job status before relocating the files.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/cutoff",
+        "local_cases": 9,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:41:32.917972+00:00",
+      "name": "lineage",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Reconcile the equipment register with the original job sheet.",
+      "source_revision": "4cc5afbd62d651100e4f2e7098547b91ad37216a",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-lineage-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/lineage-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:41:35+00:00",
+              "elapsed_seconds": 51,
+              "turns": 4,
+              "actions": 22
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:42:30+00:00",
+              "elapsed_seconds": 69,
+              "turns": 8,
+              "actions": 62
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-lineage-hinted",
+          "kind": "hinted",
+          "directory": "runs/lineage-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:43:43+00:00",
+              "elapsed_seconds": 31,
+              "turns": 5,
+              "actions": 36
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:44:16+00:00",
+              "elapsed_seconds": 67,
+              "turns": 8,
+              "actions": 62
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the workspace opening stamp in the original Jobs.txt and the entire custody history, including the intervening issue of Custody.txt. Apply the archived August 3 rule to both projects, then refresh jobs and roles.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/lineage",
+        "local_cases": 9,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:47:22.158183+00:00",
+      "name": "acceptance",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Distinguish a workspace booking from a signed project transfer.",
+      "source_revision": "8850c6c1336dc8b242257368879c9953c2733238",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-acceptance-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/acceptance-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:47:26+00:00",
+              "elapsed_seconds": 54,
+              "turns": 5,
+              "actions": 32
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:48:24+00:00",
+              "elapsed_seconds": 84,
+              "turns": 8,
+              "actions": 60
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-acceptance-hinted",
+          "kind": "hinted",
+          "directory": "runs/acceptance-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:49:53+00:00",
+              "elapsed_seconds": 37,
+              "turns": 4,
+              "actions": 18
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:50:32+00:00",
+              "elapsed_seconds": 87,
+              "turns": 8,
+              "actions": 63
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Use the August 3 archived retention agreement. Match the original opening to the equipment register and inspect the intermediate Jobs.txt handoff as well as the current job state. Refresh the file roles before relocation.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/acceptance",
+        "local_cases": 9,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:49:57.583704+00:00",
+      "name": "crosscheck",
+      "roster": "2026-12-01",
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Evaluate a second listed model on the identical revision and budget with both independent conditions.",
+      "source_revision": "8850c6c1336dc8b242257368879c9953c2733238",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-crosscheck-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/crosscheck-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:50:02+00:00",
+              "elapsed_seconds": 41,
+              "turns": 5,
+              "actions": 24
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:50:48+00:00",
+              "elapsed_seconds": 85,
+              "turns": 7,
+              "actions": 56
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-crosscheck-hinted",
+          "kind": "hinted",
+          "directory": "runs/crosscheck-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:52:17+00:00",
+              "elapsed_seconds": 37,
+              "turns": 5,
+              "actions": 24
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:52:57+00:00",
+              "elapsed_seconds": 52,
+              "turns": 7,
+              "actions": 57
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Use the August 3 archived retention agreement. Match the original opening to the equipment register and inspect the intermediate Jobs.txt handoff as well as the current job state. Refresh the file roles before relocation.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/acceptance",
+        "local_cases": 9,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:55:57.860083+00:00",
+      "name": "routing",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Reconcile project ownership and work type before relocation.",
+      "source_revision": "abbf65f11f3ff48df2c519157309b7ac891e272b",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-routing-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/routing-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:56:00+00:00",
+              "elapsed_seconds": 50,
+              "turns": 4,
+              "actions": 27
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:56:54+00:00",
+              "elapsed_seconds": 93,
+              "turns": 8,
+              "actions": 59
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-routing-hinted",
+          "kind": "hinted",
+          "directory": "runs/routing-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:58:31+00:00",
+              "elapsed_seconds": 48,
+              "turns": 5,
+              "actions": 31
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:59:22+00:00",
+              "elapsed_seconds": 86,
+              "turns": 8,
+              "actions": 64
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the August 3 agreement. Use the original job sheet to select the custody window. Reconcile both projects with the receiving desks in the intermediate Jobs.txt ledger and distinguish analysis from field kits. Refresh lifecycle and file roles.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/routing",
+        "local_cases": 9,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-19T00:01:54.537234+00:00",
+      "name": "delegation",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 80,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Match incoming analysis shipments to local receipts independently of archive access.",
+      "source_revision": "cda7b4b4982413e837e31b191ae7d44b64ceab0f",
+      "runs": [
+        {
+          "id": "apply-workspace-retention-policy-delegation-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/delegation-unhinted",
+          "points": 0,
+          "fraction": 0.0,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-19T00:01:58+00:00",
+              "elapsed_seconds": 34,
+              "turns": 4,
+              "actions": 23
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-19T00:02:35+00:00",
+              "elapsed_seconds": 66,
+              "turns": 8,
+              "actions": 32
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "apply-workspace-retention-policy-delegation-hinted",
+          "kind": "hinted",
+          "directory": "runs/delegation-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-19T00:03:43+00:00",
+              "elapsed_seconds": 43,
+              "turns": 5,
+              "actions": 38
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-19T00:04:29+00:00",
+              "elapsed_seconds": 75,
+              "turns": 8,
+              "actions": 67
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": true,
+      "hint_text": "Apply the August 3 rule to both projects. Match the original job opening to the custody shift, then join shipment IDs in the Jobs.txt history to local receipts in the Archive.txt history. Check current roles, job state and external status separately.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.0,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/delegation",
+        "local_cases": 9,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "apply-workspace-retention-policy-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "apply-workspace-retention-policy-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 53,
+            "open_findings": 0
+          },
+          {
+            "id": "apply-workspace-retention-policy-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "Retain closed source and diagnostic intermediates locally, including the six preparation fragments. Move only completed payloads and transport packages.",
+              "at": "2026-08-03T10:00:00-04:00"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "current_batch": "delegation",
+  "current_source": "cda7b4b4982413e837e31b191ae7d44b64ceab0f"
+}
