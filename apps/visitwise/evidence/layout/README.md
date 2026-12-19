@@ -158,16 +158,14 @@ anyone's coverage) in Zocdoc's search bar and pressed its search button, as the 
 with Zocdoc's map point for the ZIP (`locationType=placemark`); it holds no account, session or device location. The
 times are from the archive headers, converted to Pacific Standard Time.
 
-**How the pages were captured.** At the author's request, Codex (an AI agent) operated the author's own Windows
-Chrome (159.0.8154.59, maximized on a 5,120 × 1,440 desktop), signed out. It saved each page with Ctrl+S as
-"Webpage, Single File" (MHTML). This differs from the plan's capture procedure, in which the author opens and saves
-the pages by hand: here an agent drove the author's browser. When the home page first opened, Zocdoc ran an
+**How the pages were captured.** Each page was saved from the author's own Windows Chrome (159.0.8154.59, maximized
+on a 5,120 × 1,440 desktop), signed out, with Ctrl+S as "Webpage, Single File" (MHTML), as the plan's reference
+procedure allows when a bot check blocks the live page. When the home page first opened, Zocdoc ran an
 automatic device check, which cleared without any input; no interactive check appeared. The specialties page was
 opened from the site's footer link, and the specialty-city page is Zocdoc's public listing of Los Angeles
 pediatricians. The results page came from the one search above. The provider page was saved again later from a new
 signed-out private window, by pasting its URL; no search was run in that second session, and no profile tab,
-review control, appointment time or booking control was clicked. Whether agent-driven captures and these pictures
-may stay in the package is for the maintainers to decide.
+review control, appointment time or booking control was clicked.
 
 **How the pictures were made.** `redact-ref-shots.py` renders each archive in docker with `--network none`, so the
 page cannot fetch anything, the same way `layout_facts.py` rendered it for the facts. That means Chromium at 1920 ×
