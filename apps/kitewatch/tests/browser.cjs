@@ -2266,7 +2266,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     // sampler records every 20 ms its heading, rows, tab title, address and marked guide item, and the words said; none may change.
     const watchHistory = p => p.evaluate(() => { const snap = () => ({h: document.querySelector('main h2')?.textContent || '', rows: document.querySelectorAll('main [data-row]').length,
       title: document.title, hash: location.hash, nav: document.querySelector('[data-nav][aria-current=page]')?.dataset.nav || null, watch: !!document.querySelector('main [data-watch]'),
-      playlists: !!document.querySelector('main [data-playlists]'), text: document.querySelector('main')?.textContent.length || 0});
+      playlists: !!document.querySelector('main [data-playlists]'), text: document.querySelector('main')?.textContent.length || 0, dialog: !!document.querySelector('dialog[open]')});
       window.kwH = [snap()]; window.kwHIv = setInterval(() => window.kwH.push(snap()), 20);
       window.kwHW = []; const tt = document.querySelector('#toast-text'); window.kwHObs = new MutationObserver(() => { if (tt.textContent) window.kwHW.push(tt.textContent); });
       window.kwHObs.observe(tt, {childList: true, characterData: true, subtree: true}); });
@@ -2328,6 +2328,56 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('S9 a quiet re-read overtaken by History never draws Playlists over History (1360 and 390 px)', ok(lateQuiet['1360']) && ok(lateQuiet['390']));
       return ['1360', '390'].map(w => w + ' px: ' + lateQuiet[w].samples + ' samples after History was drawn, ' + lateQuiet[w].changed + ' changed; “' + lateQuiet[w].last.h + '”, '
         + rowsText(lateQuiet[w].last.rows) + ', guide ' + lateQuiet[w].last.nav + '; the renamed playlist ' + (lateQuiet[w].shownName ? 'SHOWN' : 'not shown') + '; words: ' + (lateQuiet[w].words.join(' → ') || 'none')).join('; ');
+    });
+    // Step 27: reads made inside a page say nothing and open nothing once their page is left. At 1360 and 390 px, Save on a
+    // watch page has its playlists read delivered 4 s late, and History opens 300 ms after that read goes out: the Save dialog
+    // never opens over History, and nothing is said. At 1360 px, a History preview whose read fails (HTTP 500, 3 s late) after
+    // Home is opened says nothing over Home.
+    const lateSave = {};
+    for (const [w, p] of [['1360', page], ['390', phoneA]]) {
+      await route(p, '#/video/' + CARD); let armed = true, asked = 0, delivered = 0;
+      await p.route('**/api/call', async rt => { try { if (armed && rt.request().postDataJSON()?.name === K('playlists.list')) { armed = false; asked = Date.now(); const resp = await rt.fetch();
+        await new Promise(res => setTimeout(res, 4000)); delivered = Date.now(); return rt.fulfill({response: resp}); } await rt.fulfill({response: await rt.fetch()}); } catch {} });
+      await p.click('[data-action=save]');
+      const t0 = Date.now(); while (!asked && Date.now() - t0 < 8000) await p.waitForTimeout(25);
+      await p.waitForTimeout(300);
+      await p.evaluate(() => { location.hash = '#/history'; }); await historyDrawn(p); await watchHistory(p);
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await p.waitForTimeout(50);
+      await p.waitForTimeout(1500);
+      const got = await stopHistory(p); await p.unrouteAll({behavior: 'wait'});
+      lateSave[w] = {asked: !!asked, delivered: !!delivered, samples: got.samples.length, dialogOpened: got.samples.filter(x => x.dialog).length, changed: unchanged(got), words: got.words};
+      console.log('S9 late Save read at ' + w + ': ' + JSON.stringify(lateSave[w]));
+      if (await p.evaluate(() => !!document.querySelector('dialog[open]'))) await p.keyboard.press('Escape');
+    }
+    const latePreview = {};
+    {
+      await route(page, '#/history'); page.expected.push(/status of 500/);
+      let armed = false, asked = 0, delivered = 0;
+      await page.route('**/api/call', async rt => { try { if (armed && rt.request().postDataJSON()?.name === K('history.list')) { armed = false; asked = Date.now();
+        await new Promise(res => setTimeout(res, 3000)); delivered = Date.now(); return rt.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: tools/call'})}); }
+        await rt.fulfill({response: await rt.fetch()}); } catch {} });
+      await page.fill('input[name=from]', '2026-11-10'); await page.fill('input[name=to]', '2026-11-10');
+      armed = true; await page.click('[data-action=preview-range]');
+      const t0 = Date.now(); while (!asked && Date.now() - t0 < 8000) await page.waitForTimeout(25);
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { location.hash = '#/home'; });
+      await page.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/home' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000});
+      await page.evaluate(() => { window.kwPW = []; const tt = document.querySelector('#toast-text'); window.kwPWObs = new MutationObserver(() => { if (tt.textContent) window.kwPW.push(tt.textContent); });
+        window.kwPWObs.observe(tt, {childList: true, characterData: true, subtree: true}); });
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await page.waitForTimeout(50);
+      await page.waitForTimeout(1500);
+      Object.assign(latePreview, {asked: !!asked, delivered: !!delivered, words: await page.evaluate(() => { window.kwPWObs.disconnect(); return window.kwPW; }),
+        toastShown: await page.evaluate(() => !document.querySelector('#toast').hidden), home: (await page.getAttribute('#app', 'data-rendered')) === '#/home'});
+      await page.unrouteAll({behavior: 'wait'});
+      console.log('S9 late History preview: ' + JSON.stringify(latePreview));
+    }
+    await step(page, 'At 1360 and 390 px on a watch page, click Save while its playlists read is delivered 4 s late, and open History 300 ms after that read goes out; at 1360 px, start a History preview whose read fails 3 s late, and open Home meanwhile.',
+      'The Save dialog never opens over History and nothing is said; History stays as drawn. The failed preview says nothing over Home.', async () => {
+      const ok = x => x.asked && x.delivered && x.samples > 100 && x.dialogOpened === 0 && x.changed === 0 && x.words.length === 0;
+      check('S9 a Save read answered after the page is left opens no dialog and says nothing (1360 and 390 px)', ok(lateSave['1360']) && ok(lateSave['390']));
+      check('S9 a History preview that fails after History is left says nothing over the new page', latePreview.asked && latePreview.delivered && latePreview.home && latePreview.words.length === 0 && !latePreview.toastShown);
+      return ['1360', '390'].map(w => w + ' px: the Save dialog ' + (lateSave[w].dialogOpened ? 'OPENED in ' + lateSave[w].dialogOpened + ' samples' : 'never opened') + ' over ' + lateSave[w].samples + ' samples; History changed in '
+        + lateSave[w].changed + '; words: ' + (lateSave[w].words.join(' → ') || 'none')).join('; ') + '. The failed preview, after Home opened: words ' + (latePreview.words.join(' → ') || 'none') + (latePreview.toastShown ? ', a message shown' : ', no message');
     });
     await phoneA.evaluate(() => document.body.click());
     await phoneA.context().close();

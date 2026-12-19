@@ -1242,9 +1242,14 @@ async function showChannel(r) {
 // ---------- Watch page: artwork where the player is; title, channel, Save; description and chapters; transcript beside;
 // comments below ----------
 async function saveDialog(v) {
+  // The dialog opens, or its read's failure is said, only while the person is still on this video's watch page: after
+  // another page has opened, the late answer opens nothing and says nothing, so no choice can be made for a page left behind.
+  // (The same page drawn again meanwhile, by the 3-second check, still counts.)
+  const asked = location.hash, here = () => location.hash === asked && [...page.querySelectorAll('[data-watch]')].some(w => w.dataset.watch === v.video_id);
   let playlists;
   try { ({playlists} = await readInPlace(page.querySelector('[data-action=save]')?.parentElement, () => call(T.playlists, {video_id: v.video_id}))); }
-  catch (error) { fail(error); return; }
+  catch (error) { if (here()) fail(error); return; }
+  if (!here()) return;
   const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', placeholder: 'Playlist name', 'data-write': ''}), privacy = select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''});
   // A tick locks every choice of the dialog (its boxes, Create and its fields) with "Saving…" until the change is sent, so
   // a second tick cannot be made meanwhile; a box is never shown ticked unless that change was sent.
@@ -1568,7 +1573,7 @@ async function showHistory(r) {
           if (await confirmDialog({title: 'Delete ' + plural(found.total, 'row') + '?', text: 'Everything watched from ' + when(range.from) + ' to ' + when(range.to) + ' is removed from your watch history.', ok: 'Delete'}))
             write(T.deleteRange, {id: account.account_id, ...range}, {box: rangeBox, then: async () => { ui.range = null; await refresh({keepStatus: true}); }, done: r => plural(r.deleted_count, 'row') + ' deleted.'});
         }) : null].filter(Boolean));
-    } catch (error) { if (previews.current(k)) fail(error, rangeBox); }
+    } catch (error) { if (previews.current(k) && preview.isConnected) fail(error, rangeBox); }
   };
   paint(r, el('h2', {class: 'title'}, 'Watch history'), readOnlyNote(),
     el('div', {class: 'with-side'},
