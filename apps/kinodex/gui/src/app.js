@@ -1001,10 +1001,16 @@ const GONE = 'This record is no longer in Kinodex: it was deleted elsewhere sinc
 const UNREAD = 'Something changed since this page was loaded, and Kinodex could not read the current state just now. Nothing was changed: Refresh, then try again.';
 const afterStale = (code, outcome) => Object.assign(Error(outcome === 'not-found' ? GONE : ['drawn', 'superseded'].includes(outcome) ? MESSAGES[code] : UNREAD), {code});
 const STILL_SAVING = 'Still saving the previous change. Nothing else was sent; try again when it is done.';
+function stillSaving(box) {
+  const where = box || (dialog.open ? dialog.querySelector('form, [data-lists-loading], .chooser-body') || dialog : page);
+  const note = box || where.querySelector(':scope > [data-still-saving]') || where.insertBefore(el('p', {class: 'inline-error', role: 'alert', 'data-still-saving': ''}), where.firstChild);
+  note.textContent = STILL_SAVING; note.dataset.code = 'write_pending';
+}
 async function write(tool, args, {done, then, box, version, stale, exists} = {}) {
   // Only one write at a time. Its controls are off while it runs; one that is reached all the same (a form sent with
-  // Enter) says so in its own box and sends nothing, and the line keeps "Saving…".
-  if (busy) { if (box) { box.textContent = STILL_SAVING; box.dataset.code = 'write_pending'; } return null; }
+  // Enter, a key on a focused control, any other path) sends nothing and says so where it was asked: in its form's box, in
+  // the open dialog (which stays open) or at the top of the page. The status line keeps "Saving…".
+  if (busy) { stillSaving(box); return null; }
   const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   // After the write, the focus goes back to the control that made it, or to the summary of the panel it was made in.
@@ -1042,7 +1048,7 @@ async function write(tool, args, {done, then, box, version, stale, exists} = {})
 // change answers nothing: its page is gone, so neither the action nor its "kept" message runs.
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
   return new Promise(resolve => {
-    dialog.replaceChildren(el('form', {method: 'dialog'},
+    dialog.replaceChildren(el('form', {method: 'dialog', onsubmit: e => { if (busy && e.submitter?.value !== 'cancel') { e.preventDefault(); stillSaving(); } }},
       el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
       el('div', {class: 'form-actions'},
         el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'),
@@ -1491,7 +1497,7 @@ async function listDialog(t) {
   // Closed meanwhile, or the page changed: nothing is drawn over another page.
   if (done || !body.isConnected || !dialog.open || location.hash !== at) return;
   // A choice reached while another write runs keeps the dialog open and says nothing was sent.
-  const add = l => { if (busy) { const note = body.querySelector('[data-still-saving]') || body.appendChild(el('p', {class: 'inline-error', role: 'alert', 'data-still-saving': ''})); note.textContent = STILL_SAVING; return; } dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.title_ids, t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
+  const add = l => { if (busy) { stillSaving(); return; } dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.title_ids, t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
   body.replaceChildren(
     el('div', {class: 'chooser'}, ...full.map(l => {
       const has = l.title_ids.includes(t.title_id);

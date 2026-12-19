@@ -2317,6 +2317,103 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       } finally { lateCheck = false; endSession = false; holdWrite = 0; await g.unroute('**/api/call', handler); }
       return said.join('; ');
     });
+    // Sent again (a later check of 2026-12-18): every page form and every dialog, while its own write is held.
+    await step(g, 'Each page form (a diary entry, a correction, a new alert, an alert\'s change, a new list, a list\'s change, the services) is sent, its write held 4 s, and sent again from the page; each dialog ("Add to a list" and the five confirmations: remove from the watchlist, delete a diary entry, delete a list, delete an alert, withdraw a correction) is confirmed, its write held 4 s, and its opener tried again with a click and Enter.',
+      'A form sent again says "Still saving the previous change. Nothing else was sent; try again when it is done." and sends nothing; a dialog\'s opener is off, so no second dialog opens. Each write is sent once, the tools read back exactly one change, and the line gives that write\'s own words.', async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms));
+      let holdWrite = 0; const sent = {};
+      const handler = async r => {
+        const b = r.request().postDataJSON() || {}, bg = !!r.request().headers()['x-kinodex-check'];
+        if (!bg && b.name && /\.(save|log|create|delete|update|submit|amend|withdraw)$/.test(b.name)) { sent[b.name] = (sent[b.name] || 0) + 1; if (holdWrite) await wait(holdWrite); }
+        return r.continue().catch(() => {});
+      };
+      const words = async () => { await g.waitForFunction(() => ['message', 'error'].includes(document.querySelector('#status').dataset.state) && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000}); return status(g); };
+      const done = [];
+      async function form(label, tool, openIt, fill, submitSel, readBack, ok) {
+        await openIt(); await fill();
+        const before = await readBack(); sent[tool] = 0; holdWrite = 4000;
+        await g.click(submitSel); await wait(500);
+        await g.$eval(submitSel, b => b.form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true})));
+        await wait(200);
+        const line = await g.$eval('[data-code=write_pending]', x => x.textContent).catch(() => '');
+        const said = await words(); holdWrite = 0;
+        const after = await readBack();
+        check('G3 sent again, ' + label + ': the form says it is still saving and sends nothing; one write, one change read back, its own words (' + JSON.stringify(said.slice(0, 50)) + ')',
+          /^Still saving the previous change\. Nothing else was sent; try again when it is done\.$/.test(line) && sent[tool] === 1 && ok(before, after, said));
+        done.push(label + ' 1×');
+      }
+      async function confirmed(label, tool, openIt, opener, choose, readBack, ok) {
+        await openIt();
+        const before = await readBack(); sent[tool] = 0;
+        await g.click(opener); await g.waitForSelector('dialog[open]');
+        holdWrite = 4000; await choose(); await wait(500);
+        await g.click(opener, {force: true}).catch(() => {});
+        await g.focus(opener).catch(() => {}); await g.keyboard.press('Enter');
+        await wait(300);
+        const second = await g.$('dialog[open]');
+        const said = await words(); holdWrite = 0;
+        const after = await readBack();
+        check('G3 tried again, ' + label + ': its opener is off, no second dialog opens; one write, one change read back, its own words (' + JSON.stringify(said.slice(0, 50)) + ')',
+          !second && sent[tool] === 1 && ok(before, after, said));
+        done.push(label + ' 1×');
+      }
+      const ok1 = re => (b, x, w) => re.test(w) && x === b + 1;
+      await g.route('**/api/call', handler);
+      try {
+        const wl = (await a.agent.call('kinodex.watchlist.get')).items.map(x => x.title_id);
+        const films = SEED.titles.filter(t => t.kind === 'film' && !wl.includes(t.title_id)).map(t => t.title_id);
+        const diary = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries;
+        // Page forms.
+        const entry = diary[0], review = 'Seen again; it holds up.';
+        await form('a diary entry', 'kinodex.diary.update', () => route(g, '#/entry/' + entry.entry_id + '/edit'), () => g.fill('textarea[name=review]', review), '[data-action=save-entry]',
+          async () => (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.filter(e => e.entry_id === entry.entry_id && e.review?.text === review).length, ok1(/^Diary entry saved/));
+        const fc = films[3], minutes = (await a.agent.call('kinodex.titles.get', {title_id: fc})).title.editions[0].runtime_minutes || 100;
+        await form('a correction', 'kinodex.corrections.submit', () => route(g, '#/title/' + fc + '/edit/runtime'),
+          async () => { await g.fill('input[name=proposed]', String(minutes + 2)); await g.fill('textarea[name=evidence]', 'The running time on the cinema listing.'); }, '[data-action=submit-correction]',
+          async () => (await a.agent.call('kinodex.corrections.list')).corrections.filter(c => c.title_id === fc).length, ok1(/^Correction submitted/));
+        const fa = films[4];
+        await form('a new alert', 'kinodex.alerts.create', () => route(g, '#/title/' + fa), async () => {}, '[data-alert-form] [data-action=create-alert]',
+          async () => (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts.filter(x => x.title_id === fa).length,
+          (b, x, w) => (/^Alert set/.test(w) && x === b + 1) || (!/^Alert set/.test(w) && w !== 'Up to date.' && x === b));
+        const alert = (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts[0];
+        await form('an alert\'s change', 'kinodex.alerts.update', async () => { await route(g, '#/alerts'); await g.click('[data-panel="alert-' + alert.alert_id + '"] > summary'); },
+          async () => { const max = await g.getAttribute('[data-panel="alert-' + alert.alert_id + '"] input[name=expires]', 'max'); await g.fill('[data-panel="alert-' + alert.alert_id + '"] input[name=expires]', max || '2027-06-30'); },
+          '[data-panel="alert-' + alert.alert_id + '"] [data-action=save-alert]',
+          async () => (await a.agent.call('kinodex.alerts.list')).alerts.filter(x => x.alert_id === alert.alert_id && x.expires_at && x.expires_at.slice(0, 10) === (alert.expires_at || '').slice(0, 10)).length === 0 ? 1 : 0,
+          (b, x, w) => (/^Alert updated/.test(w) && x === 1) || (!/^Alert updated/.test(w) && w !== 'Up to date.'));
+        await form('a new list', 'kinodex.lists.create', () => route(g, '#/list/new'), () => g.fill('input[name=name]', 'Sent twice'), '[data-action=save-list]',
+          async () => (await a.agent.call('kinodex.lists.list')).lists.filter(l => l.name === 'Sent twice').length, ok1(/created/));
+        const listId = (await a.agent.call('kinodex.lists.list')).lists.find(l => l.name === 'Sent twice').list_id;
+        await form('a list\'s change', 'kinodex.lists.save', () => route(g, '#/list/' + listId + '/edit'), () => g.fill('input[name=name]', 'Sent twice, renamed'), '[data-action=save-list]',
+          async () => (await a.agent.call('kinodex.lists.list')).lists.filter(l => l.name === 'Sent twice, renamed').length, ok1(/^List saved/));
+        const svc0 = (await a.agent.call('kinodex.account.get')).account.service_ids;
+        await form('the services', 'kinodex.services.update', () => route(g, '#/account'), () => g.click('[data-services-form] input[name=service]:not(:checked)'), '[data-action=save-services]',
+          async () => (await a.agent.call('kinodex.account.get')).account.service_ids.length, ok1(/^Saved:/));
+        // Dialogs.
+        const fl = films[5];
+        await confirmed('"Add to a list"', 'kinodex.lists.save', () => route(g, '#/title/' + fl), '[data-action=add-to-list]',
+          async () => { await g.waitForSelector('dialog[open] button[data-list-id]:not([disabled])'); await g.click('dialog[open] button[data-list-id]:not([disabled])'); },
+          async () => (await a.agent.call('kinodex.lists.list')).lists.filter(l => l.title_ids.includes(fl)).length, ok1(/^Added to “/));
+        const onList = (await a.agent.call('kinodex.watchlist.get')).items[0].title_id;
+        await confirmed('remove from the watchlist', 'kinodex.watchlist.save', () => route(g, '#/title/' + onList), '[data-action=unwatchlist]', () => g.click('dialog[open] [data-action=dialog-ok]'),
+          async () => (await a.agent.call('kinodex.watchlist.get')).items.filter(x => x.title_id === onList).length === 0 ? 1 : 0, (b, x, w) => /^Removed from your watchlist/.test(w) && b === 0 && x === 1);
+        const gone = diary[1];
+        await confirmed('delete a diary entry', 'kinodex.diary.delete', () => route(g, '#/entry/' + gone.entry_id), '[data-action=delete-entry]', () => g.click('dialog[open] [data-action=dialog-ok]'),
+          async () => (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.filter(e => e.entry_id === gone.entry_id).length === 0 ? 1 : 0, (b, x, w) => /deleted/i.test(w) && b === 0 && x === 1);
+        await confirmed('delete a list', 'kinodex.lists.delete', () => route(g, '#/list/' + listId), '[data-action=delete-list]', () => g.click('dialog[open] [data-action=dialog-ok]'),
+          async () => (await a.agent.call('kinodex.lists.list')).lists.filter(l => l.list_id === listId).length === 0 ? 1 : 0, (b, x, w) => /deleted/i.test(w) && b === 0 && x === 1);
+        const alert2 = (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts[0];
+        await confirmed('delete an alert', 'kinodex.alerts.delete', () => route(g, '#/alerts'), '[data-alert-id="' + alert2.alert_id + '"] [data-action=delete-alert]', () => g.click('dialog[open] [data-action=dialog-ok]'),
+          async () => (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts.filter(x => x.alert_id === alert2.alert_id).length === 0 ? 1 : 0, (b, x, w) => /^Alert deleted/.test(w) && b === 0 && x === 1);
+        const open = (await a.agent.call('kinodex.corrections.list')).corrections.find(c => c.status === 'submitted');
+        await confirmed('withdraw a correction', 'kinodex.corrections.withdraw', () => route(g, '#/corrections'), '[data-correction-id="' + open.correction_id + '"] [data-action=withdraw]', () => g.click('dialog[open] [data-action=dialog-ok]'),
+          async () => (await a.agent.call('kinodex.corrections.list')).corrections.filter(c => c.correction_id === open.correction_id && c.status === 'withdrawn').length, ok1(/^Correction withdrawn/));
+        // The services go back over MCP, for the sequences after this one.
+        const acc = (await a.agent.call('kinodex.account.get')).account;
+        await a.write('kinodex.services.update', {patch: {service_ids: svc0}, expected_settings_version: acc.settings_version});
+      } finally { holdWrite = 0; await g.unroute('**/api/call', handler); }
+      return done.join('; ');
+    });
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
     const busy403 = {status: 403, body: {error: 'Business operation not permitted'}}, lock400 = {status: 400, body: {error: '{"code":-32001,"message":"App is locked; try again"}'}};
