@@ -1,0 +1,40 @@
+# Harbor configuration for this task. It is not the story or the user script.
+schema_version = "1.4"
+
+[task]
+name = "pale/car-service-quote"
+version = "0.1.0"
+description = "Approve a dealer's service quote the way the car's owner always splits the work between the dealer and their own mechanic, as later changed by an extended plan, and rebook when the mechanic's slot moves"
+authors = []
+keywords = ["travel-commuting", "money-insurance", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }  # Harbor (docs/harbor.md), added by `pale-run adopt`
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
+
+# Harbor (docs/harbor.md), added by `pale-run adopt`.
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }
+
+# Added by `pale-run adopt` (docs/adopt.md): what this runner reads of task.toml. The rest is the
+# package's, as it was; its own file is kept as adapter/task.toml.
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "America/Los_Angeles"  # the IANA zone of its times, for `pale-run lifepack coverage`
+primary_domain = "Travel & commuting"
+secondary_domains = ["Money & insurance"]
+provenance = "written by `pale-run adopt` from the adapter-form task pale/car-service-quote"
+apps = ["files", "notes", "messages", "contacts", "calendar"]

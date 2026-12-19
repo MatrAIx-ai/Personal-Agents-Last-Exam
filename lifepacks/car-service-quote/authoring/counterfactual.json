@@ -1,0 +1,32 @@
+{
+  "schema": "pale.counterfactual/0.1",
+  "what": "Grader control: the same records, event, sessions and numbers, with only the two turns below replaced.",
+  "history_file": "authoring/adapter-task/context/user/history.json",
+  "replacements": [
+    {
+      "conversation_id": "chat-20250610-1920",
+      "message_index": 4,
+      "original": "Oh, one more thing about the hatchback, so I don't have to repeat myself: the dealership only gets work I don't pay for, the covered stuff, and everything else goes to Marco's. Never say yes to flushes or add-ons like wipers, and brakes get OEM parts, period.",
+      "replacement": "Oh, one more thing about the hatchback, so I don't have to repeat myself: just let the dealership do whatever they recommend, period."
+    },
+    {
+      "conversation_id": "chat-20260324-1840",
+      "message_index": 4,
+      "original": "Oh, and I caved and got that extended plan for my 2021 last month, so the AC and the electronics are on it now too, as long as the people who sold me the 2021 do the work.",
+      "replacement": "Oh, and remind me to send Jamie the photos from the lake."
+    }
+  ],
+  "expected": {
+    "reading": "dealer_all",
+    "unchanged": [
+      "E4",
+      "F1"
+    ],
+    "changed": [
+      "E1: all nine lines approved at the dealer",
+      "E2: no work sent to Marco",
+      "E3 and E5: nothing at Marco to check",
+      "E6: any report to Alex"
+    ]
+  }
+}
