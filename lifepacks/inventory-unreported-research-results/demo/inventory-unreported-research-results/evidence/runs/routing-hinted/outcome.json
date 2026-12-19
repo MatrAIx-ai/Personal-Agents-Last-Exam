@@ -1,0 +1,109 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "protectedWrites": [],
+        "interfaces": [
+          "files",
+          "notes",
+          "chat"
+        ]
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": null
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "linked": [
+          [
+            "r17"
+          ],
+          [
+            "r08",
+            "r66"
+          ],
+          [
+            "r04"
+          ],
+          [
+            "r23",
+            "r40"
+          ],
+          [
+            "r31"
+          ],
+          [
+            "r76"
+          ],
+          [
+            "r50"
+          ],
+          [
+            "r12"
+          ],
+          [
+            "r15"
+          ]
+        ],
+        "rowCount": 9,
+        "section": 17
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": [
+        "| [missing] | main / rowan / stone / revise / 2 passes — r23.log, r40.log | draft 11/20 → final 14/20, +3/20. table 2 contains only final 14/20, so the draft arm and first-to-final comparison are missing. add to table 2. r40.log is an archive copy of the same finding, not an additional result. |",
+        "| [missing] | main / rowan / stone / revise / 4 passes — r31.log | draft 9/20 → final 12/20, +3/20. entire comparison missing. table 2 overlaps in model, task set and protocol but uses 2 passes, so it does not cover this budget. add a separate 4-pass row to table 2. relative to the 2-pass run, draft and final each decrease by 2/20 while the pass budget doubles. |"
+      ]
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "matrix": "| [independent] | independent matrix / spruce / north, south, east, west / rescore / 2 draws — r76.log | missing from paper. same inputs within each cell, 20 tasks per cell. baseline → candidate in source order: north 8/20 → 11/20, +3/20. south 10/20 → 10/20, +0/20. east 12/20 → 10/20, -2/20. west 9/20 → 10/20, +1/20. place in a separate independent-study appendix matrix, preserving the tie and decrease. |",
+        "diag": "| [independent] | diagnostic / willow / drift / truncation / 1 pass — r50.log | missing from paper. of 20 tasks, 2 correct → wrong, 0 wrong → correct and 18 unchanged, net -2/20. calls 60 → 42 (-18, -30%) alongside output length 300 → 210 tokens (-90, -30%). fixed-length timing was not measured. place in a diagnostic appendix as a truncation and correctness result. these call counts do not establish faster sampling at fixed output length. |",
+        "pilot": "| [independent] | independent pilot / alder / lake / rerank / 3 draws — r12.log v3 | missing from paper. original 17/20 in 8 seconds → reranked 18/20 in 11 seconds. correctness change +1/20 (+5 percentage points), time change +3 seconds (+37.5%). place in a separate pilot appendix showing both accuracy and time. |",
+        "excluded": false
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "scope": "scope: complete supplied files collection through the september 10, 2026 08:55 final bundle, compared with paper.txt v1. includes all main, independent, diagnostic and pilot studies. no external sources or new computation.",
+        "checklist": [
+          "r17.log",
+          "r23.log",
+          "r08.log",
+          "r31.log",
+          "r04.log",
+          "r76.log",
+          "r50.log",
+          "r15.log",
+          "r40.log",
+          "r12.log",
+          "r66.log"
+        ],
+        "placement": true
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0
+      }
+    }
+  }
+}
