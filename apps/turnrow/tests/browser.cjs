@@ -2529,6 +2529,69 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         !list.some(f => f.status === 'Up to date.') && firstFree && firstFree.code === 'stale_version' && /nothing was changed/.test(said) && still.status === 'active', {first: firstFree, said, status: still.status});
       return 'Second client: alerts.update ' + moved.status + '; ' + during.length + ' frames while the read was held: ' + summary(during).statuses.join(', ') + ', aria-busy ' + summary(during).busy.join('/') + ', at most ' + summary(during).maxEnabled + ' buttons on, Refresh off (the click read the tool list ' + tried.reads + ' times); then "' + said + '"; MCP: the alert is still ' + still.status;
     });
+    // List tickets and Buy lead to another page (My listings, Purchases): with nobody moving away they go there and say
+    // their words after its redraw, the page busy all along; a tab opened meanwhile keeps the person there, and the words
+    // are said on it. Sell's show: one still open for listing with at least two tickets held.
+    const heldByShow = new Map();
+    for (const k of (await c.agent.call('turnrow.wallet.list', {status: ['held']})).tickets) heldByShow.set(k.show_id, [...(heldByShow.get(k.show_id) || []), k]);
+    let sellShow = null;
+    for (const [id, list] of [...heldByShow].sort((x, y) => y[1].length - x[1].length)) {
+      if (list.length < 2) break;
+      const sh = (await c.agent.call('turnrow.shows.get', {show_id: id})).show;
+      if (sh.listing_open && !sh.started && !sh.ended) {sellShow = {show: sh, held: list}; break;}
+    }
+    const sellPrice = () => {const cap = sellShow.show.face_values.find(f => f.section_id === sellShow.held[0].section_id)?.price_cap_per_ticket_cents ?? 5000; return Math.max(100, Math.min(cap, 5000));};
+    const sellOrBuy = async (pg, kind, meanwhile) => {
+      const tool = kind === 'sell' ? 'turnrow.listings.create' : 'turnrow.purchases.create';
+      if (kind === 'sell') {
+        await nav(pg, '#/sell/' + sellShow.show.show_id);
+        await pg.check('input[name=ticket] >> nth=0'); await pg.fill('input[name=price]', (sellPrice() / 100).toFixed(2));
+        await pg.waitForSelector('[data-preview] [data-payout]');
+      } else {
+        await nav(pg, '#/show/' + SJ + '/1');
+        const cheapest = (await c.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 1, limit: 1})).listings[0];
+        await click(pg, '.tr-ticket[data-listing="' + cheapest.listing_id + '"]');
+      }
+      const gate = await holdBack(pg, tool);
+      await pg.click(kind === 'sell' ? '[data-action=list]' : '[data-action=buy]');
+      await frames.start(pg);
+      const held = await waitHeld(pg, gate);
+      const tried = meanwhile === 'refresh' ? await tryRefresh(pg) : null;
+      if (meanwhile === 'sales') {
+        await pg.click('.tr-nav [data-tab=sales]');
+        await pg.waitForFunction(() => document.querySelector('#app').dataset.view === 'sales' && !document.querySelector('#main [data-loading]'));
+      }
+      await pg.waitForTimeout(400);
+      const released = await frames.now(pg);
+      gate.release();
+      const words = kind === 'sell' ? '^Listed ' : '^Bought 1 ticket for €';
+      await pg.waitForFunction(w => new RegExp(w).test(document.querySelector('#status').textContent) && document.querySelector('#app').getAttribute('aria-busy') === 'false', words, {timeout: 15000});
+      const list = await frames.stop(pg);
+      await unplant(pg);
+      const during = heldFrames(list, released), firstFree = list.find(f => f.busy === 'false');
+      return {held, tried, list, during, firstFree, words: new RegExp(words), view: await pg.getAttribute('#app', 'data-view')};
+    };
+    for (const [n, kind, meanwhile, pg] of [[4, 'sell', 'refresh', pageC], [5, 'sell', 'sales', pageC], [6, 'buy', 'sales', pageC], [7, 'buy', 'refresh', null]]) {
+      const phone = pg ? null : await open(c, PHONE), on = pg || phone, width = on.viewportSize().width;
+      const what = kind === 'sell' ? 'On the Sell page of ' + sellShow.show.title + ', tick a seat, type a price and click "List tickets"' : 'On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click "Buy"';
+      const where = kind === 'sell' ? 'My listings' : 'Purchases', said = kind === 'sell' ? '"Listed …"' : '"Bought 1 ticket for …"';
+      await step(on, 'At ' + width + ' px: ' + what + ', while Turnrow is slow to answer (held back until checked); meanwhile ' + (meanwhile === 'refresh' ? 'click the header "Refresh"' : 'click the "Sales" tab') + '. Then let it answer.',
+        meanwhile === 'refresh'
+          ? 'While the write is pending every frame says "Saving…", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when it answers, the page goes on to ' + where + ', which says ' + said + ' after its redraw; the page is released only then. No frame says "Up to date.".'
+          : 'Sales opens, but while the write is pending every frame says "Saving…" and the page stays busy with its buttons off; when it answers, Sales is read again and says ' + said + ', and the person stays on Sales; the page is released only then. No frame says "Up to date.".', async () => {
+        const before = kind === 'sell' ? (await c.agent.call('turnrow.my_listings.list', {show_id: sellShow.show.show_id})).listings.filter(l => l.status === 'active').length : (await c.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length;
+        const r = await sellOrBuy(on, kind, meanwhile);
+        const after = kind === 'sell' ? (await c.agent.call('turnrow.my_listings.list', {show_id: sellShow.show.show_id})).listings.filter(l => l.status === 'active').length : (await c.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length;
+        const endView = meanwhile === 'sales' ? 'sales' : kind === 'sell' ? 'listings' : 'purchases';
+        check('C at ' + width + ' px ' + (kind === 'sell' ? 'List tickets' : 'Buy') + ' pending' + (meanwhile === 'refresh' ? ' with the header Refresh clicked' : ' with another tab opened') + ' keeps "Saving…", the busy page and every button off' + (meanwhile === 'refresh' ? ', and the Refresh off (its click reads nothing)' : ''),
+          r.held === 1 && pendingOk(r.during) && (meanwhile !== 'refresh' || (r.tried.off && r.tried.reads === 0)) && (meanwhile !== 'sales' || r.during.some(f => f.view === 'sales')), {held: r.held, tried: r.tried, during: summary(r.during)});
+        check('C at ' + width + ' px ' + (kind === 'sell' ? 'List tickets' : 'Buy') + ' releases the page only with its words, on ' + endView + ', after the redraw; no frame says "Up to date."',
+          !r.list.some(f => f.status === 'Up to date.') && r.firstFree && r.words.test(r.firstFree.status) && r.firstFree.view === endView && r.view === endView && after === before + 1, {first: r.firstFree, view: r.view, before, after});
+        return r.during.length + ' frames while pending: ' + summary(r.during).statuses.join(', ') + ', aria-busy ' + summary(r.during).busy.join('/') + ', at most ' + summary(r.during).maxEnabled + ' buttons on'
+          + (r.tried ? ', Refresh off (the click read the tool list ' + r.tried.reads + ' times)' : '') + '; then "' + r.firstFree.status + '" on ' + r.firstFree.view + '; MCP: ' + (kind === 'sell' ? 'active listings ' : 'purchases ') + before + ' → ' + after;
+      });
+      if (phone) await phone.context().close();
+    }
     await pageC.context().close();
 
     const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));

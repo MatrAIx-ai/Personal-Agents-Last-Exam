@@ -471,7 +471,9 @@ const wallInput = (name, value = '') => el('input', {type: 'datetime-local', nam
 const filterNote = notes => notes.length ? el('div', {class: 'tr-banner', role: 'status', 'data-filter-note': ''}, ...notes.map(t => el('p', {}, t))) : '';
 const notFound = () => Object.assign(Error(MESSAGES.not_found), {code: 'not_found'});
 const hashOf = (...p) => '#/' + p.map(x => encodeURIComponent(x ?? '')).join('/').replace(/\/+$/, '');
-function go(...p) {const h = hashOf(...p); if (location.hash === h) refresh(); else location.hash = h;}
+// A new address is drawn by the hashchange that follows, a task later: `leaving` says one is on its way, so nothing
+// releases the page in between (write(), below).
+function go(...p) {const h = hashOf(...p); if (location.hash === h) refresh(); else {leaving = true; location.hash = h;}}
 // The first route is drawn only after the session is read (start, below), so the click after a malformed address works.
 // An access link (#access=<token>) opens a session whenever it is put in the address, also in a tab already open (after
 // a Host restart, the new link pasted into the same tab). A route change closes an open dialog first: a dialog never
@@ -552,7 +554,7 @@ let ticket = 0;
 // was still drawing. Whichever of the two finishes last releases the page (loading(false)): a refresh that ends while a
 // write is pending keeps "Saving…" and the busy state; a write that ends while a current refresh is still drawing leaves
 // its words to that refresh, which says them after its redraw, never "Up to date." in their place.
-let drawing = 0, outcome = null;
+let drawing = 0, outcome = null, leaving = false;
 const settleWrite = words => {if (drawing && drawing === ticket) outcome = words; else words();};
 function paint(r, ...nodes) {
   if (r.ticket !== ticket) return false;
@@ -764,8 +766,12 @@ const radios = (name, options, checked) => el('div', {class: 'tr-options', role:
 // A write refused as stale closes a dialog built from the old record and reads the page again, so a record deleted
 // elsewhere disappears (its page becomes Not found). The status line keeps the refusal and says only what that read
 // really did: the page drawn anew ("now shows the current state"), Not found, or kept as drawn after a refused read.
-async function write(tool, args, {done, quiet = false} = {}) {
+// A write that leads to another page (`next`: a listing to My listings, a purchase to Purchases) goes there at once when
+// the person is still where they made it, and that page says the words after its redraw; the page stays busy until then.
+// When they went elsewhere meanwhile, the page they are on is read again and says the words.
+async function write(tool, args, {done, quiet = false, next} = {}) {
   if (busy) return null;
+  const from = location.hash;
   const signature = tool + JSON.stringify(args) + JSON.stringify(pageVersion);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; pendingFocus = focusKey(document.activeElement) || opener?.key || null; loading(true);
@@ -773,14 +779,17 @@ async function write(tool, args, {done, quiet = false} = {}) {
   try {
     const result = await call(tool, {...args, expected_version: pageVersion, request_id: pending.get(signature)});
     pending.delete(signature);
+    let words = done, to = null;
+    if (next) [words, ...to] = next(result);
+    if (to && location.hash === from) {flash = words; go(...to); return result;}
     // The page is read again under "Saving…". If that read is refused, the page stays as drawn (refresh(), STANDARD 2d)
     // and the status line says both: what was done, and that the page shows what was read before. If the page's own
     // record is gone by then, the page is Not found and the status line says that too.
     const drawn = await refresh({keepStatus: true});
-    if (!quiet) settleWrite(() => {
-      if (drawn === false) {fail(Object.assign(Error(done + ' ' + status.textContent), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
-      else if (drawn === 'gone') sayState('gone', done + ' ' + MESSAGES.gone, 'not_found');
-      else say(done);
+    if (!quiet || to) settleWrite(() => {
+      if (drawn === false) {fail(Object.assign(Error(words + ' ' + status.textContent), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
+      else if (drawn === 'gone') sayState('gone', words + ' ' + MESSAGES.gone, 'not_found');
+      else say(words);
     });
     return result;
   } catch (error) {
@@ -798,9 +807,10 @@ async function write(tool, args, {done, quiet = false} = {}) {
     settleWrite(() => fail(error));
     throw error;
   } finally {
-    // The write releases the page unless a page change it did not start is still drawing: that refresh releases it.
+    // The write releases the page unless a page change is still drawing or on its way (`leaving`): that refresh
+    // releases it.
     busy = false;
-    if (!(drawing && drawing === ticket)) loading(false);
+    if (!(drawing && drawing === ticket) && !leaving) loading(false);
   }
 }
 // The same, for a form in a dialog: a refusal is shown in the dialog as well, which stays open.
@@ -1083,8 +1093,8 @@ function checkout(show, venue, l, quantity) {
       if (!(Number(max.value) >= 0)) {buyError.textContent = 'Enter the maximum total as an amount in euros, 0 or more.'; max.focus(); return;}
       if (cents(max.value) > CAP_CENTS) {buyError.textContent = 'Enter a maximum total of at most ' + money(CAP_CENTS) + '.'; max.focus(); return;}
       try {
-        const out = await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)}, {quiet: true});
-        if (out) {flash = 'Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.'; go('purchases');}
+        await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)},
+          {quiet: true, next: out => ['Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.', 'purchases']});
       } catch (e) {
         if (e.code === 'price_above_max') {const m = /€[\d,]+\.\d\d/.exec(e.detail || ''); if (m) fail(Object.assign(Error('The total is now ' + m[0] + ', above your maximum. Nothing was charged.'), {code: e.code}));}
       }
@@ -1156,8 +1166,7 @@ async function showSell(r) {
     const problem = sellProblem(a, show);
     if (problem) {formError.textContent = problem; return;}
     try {
-      const out = await write(T.create, a, {quiet: true});
-      if (out) {flash = 'Listed ' + seatsText(out.listing.seat_ids) + ' at ' + money(out.listing.price_in_effect_cents) + ' each.'; go('listings');}
+      await write(T.create, a, {quiet: true, next: out => ['Listed ' + seatsText(out.listing.seat_ids) + ' at ' + money(out.listing.price_in_effect_cents) + ' each.', 'listings']});
     } catch (error) {formError.textContent = error.code === 'invalid_arguments' ? invalidPart(error.detail) : error.message;}
   }});
   const formError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
@@ -1693,7 +1702,7 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
   pendingFocus = null;
   if (!same && !quiet) moreShown = false;
   if (!quiet) {
-    drawing = mine;
+    drawing = mine; leaving = false;
     if (record !== lastRecord) {lastRecord = record; main.replaceChildren(placeholder()); setTitle('Loading…');}
     loading(true);
     // While a write is pending (or its words wait for this refresh) the status line keeps "Saving…".
@@ -1882,7 +1891,7 @@ async function poll() {
   try {
     const out = await request('/api/call', 'POST', {name: T.account, arguments: {}});
     // A write or a page change that started while the check was reading goes first: the check draws and says nothing.
-    if (busy || refreshing) return;
+    if (busy || refreshing || leaving) return;
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
     syncFailures = 0; seen = out.version;
     if (sameVersion(out.version, pageVersion) || sameVersion(out.version, unread)) {
