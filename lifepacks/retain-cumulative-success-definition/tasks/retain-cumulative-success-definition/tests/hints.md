@@ -1,0 +1,1 @@
+Check the original handoff in the saved report history alongside the F12 commission. Identify the editor responsible for this figure and look up that decision in the final grading packet history. Use the April 1 rule and the booked review rosters.

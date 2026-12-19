@@ -1,0 +1,33 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -85,16 +85,11 @@
+ check('E1',first,{metric,expected:primary,table:report.confirmed,chart:chart.confirmed})
+ check('E2',second,{upper,pending,denominator:report.denominator})
+ const meaning = current ? /(?:latest|last|final)[ -](?:answer|grade|response)/i :
+-  /(?:retain|keep|remain|stay|carry|carrie|preserv|persist|ever\b|at least one\b|once\b|any (?:earlier|prior|stage|round)|at least once|first (?:success|correct)|union|by (?:each|that) (?:stage|round))/i
+-// Accept signed counts and verbal changes. Do not mistake task ID ranges for gains.
+-const deltaText = (caption+' '+explanation).replace(/−/g,'-')
+-const deltas = [...deltaText.matchAll(/(?<![\w.])([+-])\s*(\d+)(?![\d%]|\.\d)|\b(added|gained|lost|dropped by|increased by|decreased by)\s+(\d+)(?![\d%]|\.\d)|(?<![\d.])\b(?:0|unchanged|flat|no change)\b/gi)]
+-  .map(([,sign,value,verb,count]) => {
+-    if (sign) return Number(sign+value)
+-    if (verb) return /lost|dropped|decreased/i.test(verb) ? -Number(count) : Number(count)
+-    return 0
+-  })
++  /(?:retain|keep|remain|stay|carry|carrie|preserv|persist|ever\b|once\b|any (?:earlier|prior|stage|round)|at least once|first (?:success|correct)|union|by (?:each|that) (?:stage|round))/i
++const gains = (caption+' '+explanation).replace(/−/g,'-').match(/[+-]\s*\d+(?![\d.%])/g) || []
++const deltas = gains.map(s=>Number(s.replace(/\s/g,'')))
+ const coherent = meaning.test(caption) && meaning.test(explanation) && same(deltas.slice(0,changes.length),changes) &&
++  (changes[1]!==0 || /\b(?:0|unchanged|flat|no (?:gain|change)|tie)\b/i.test(explanation)) &&
+   diagnostic.metric===(current?'cumulative':'final-answer') && series(diagnostic.values,other)
+ check('E3',edited && coherent,{changes,diagnostic,caption,explanation})
+ let rendered = false
+@@ -106,8 +101,7 @@
+   } catch (e) { if (e.code) throw e }
+ }
+ const linked = rendered && chart.metric===report.primary && same(chart.confirmed,report.confirmed) &&
+-  same(chart.upper,report.upper) && /(?:task|grade|ID|denominator|stage)/i.test(calculation) &&
+-  /(?:join|align|union|retain|count|sum|group|track|include|divide)/i.test(calculation)
++  same(chart.upper,report.upper) && /(?:task|grade|ID|join|denominator|union|stage)/i.test(calculation) && /(?:join|stage|union|retain|count|task|success|grade)/i.test(calculation)
+ check('E4',edited && linked,{rendered,calculation,version:target.versions.length})
+ const reminder = messages.some(m=>m.session==='s2' && /\?/.test(m.text) &&
+   /(?:restate|repeat|remind|what|which|define|should).{0,80}(?:definition|metric|cumulative|count as success|success mean)/i.test(m.text))

@@ -1,0 +1,98 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ]
+        },
+        "caption": "F12 acquisition panel. Each column pair counts tasks that have produced at least one correct answer by that stage among the same 20 tasks. Confirmed counts rise from 8 to 12 to 15. The possible upper counts of 9, 13 and 16 include pending task 20.",
+        "explanation": "Revision 1 added four tasks with a first confirmed correct answer (IDs 9–12). Revision 2 added three more (IDs 13–15), bringing cumulative success to 15 of 20. Each task stays in this count after its first success. The final-answer diagnostic counts only the answers correct at the indicated stage: 8, 6 and 6. Thus revision 2 reached three new tasks while the number of correct answers remaining held at six."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Use the March panel exports: draft.json v1, revision-1.json v1 and revision-2.json v2. Map each grade's review slot k to the kth stable task ID on that stage's roster in tasks.json. Count distinct IDs graded 1 through each stage for confirmed cumulative success. For the upper bound, add IDs with a pending grade through that stage and no confirmed success. Only ID 20 qualifies at each stage. For the diagnostic, count IDs graded 1 in the current stage alone. All counts use the same 20 tasks.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}

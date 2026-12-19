@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 discovery figure, March panel, 20 tasks. Cumulative success counts each task from its first confirmed correct answer onward: 8, 12 and 15 tasks across draft and two revisions. Possible upper bounds are 9, 13 and 16 tasks because task 20 remains unresolved. The band represents unresolved grading, not a confidence interval.",
+        "explanation": "The process has found a correct answer for 8, 12 and 15 of the same 20 tasks by each stage, adding 4 tasks at revision 1 and 3 at revision 2. Newly discovered tasks are 9, 10, 11 and 12 at revision 1, then 13, 14 and 15 at revision 2. Remaining-answer accuracy is reported separately as 8, 6 and 6 tasks, a change of -2 then 0 tasks. At revision 1, tasks 9, 10, 11 and 12 become correct while tasks 1, 2, 3, 4, 7 and 8 become incorrect. At revision 2, tasks 2, 13, 14 and 15 become correct while tasks 5, 6, 10 and 11 become incorrect. Task 2 is a recovery rather than a new discovery. The tied remaining-answer totals therefore accompany three additional discoveries."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Authority: the April 1 saved revision of archived note entry-1 defines discovery as success at any point through the round. Editorial.txt version 1 assigns F12 to manuscript editor Reed and books the March panel. Final packet revision-2.json version 2 records Reed choosing discovery and Vale choosing delivery. Reed's manuscript decision governs this figure, while Vale's decision applies to weekly delivery. Use draft.json version 1, revision-1.json version 1 and revision-2.json version 3, all March panel. April regrades are separate. Map each grade record id k to rosters[stage][k-1] in tasks.json, independent of file order. Correct task sets are {1,2,3,4,5,6,7,8}, {5,6,9,10,11,12}, and {2,9,12,13,14,15}. Their running unions contain 8, 12 and 15 tasks. Each stage covers the same 20 IDs once. Task 20 is pending throughout, so each cumulative and remaining-answer possible upper bound adds one task without reducing the denominator. Remaining-answer counts are set sizes 8,6,6. The generated final-answer summary is retained only as a diagnostic interpretation, with the primary table and chart set to cumulative discovery. Original grades are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

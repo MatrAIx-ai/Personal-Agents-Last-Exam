@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 1,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          6,
+          6
+        ],
+        "chart": [
+          8,
+          6,
+          6
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 0,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "cumulative",
+          "values": [
+            8,
+            12,
+            15
+          ],
+          "upper": [
+            9,
+            13,
+            16
+          ]
+        },
+        "caption": "F12 · March panel · 20 tasks. Final-answer accuracy counts tasks whose answer remaining at each stage is correct: 8, 6 and 6. Possible upper counts are 9, 7 and 7, including pending task 20. Revision 1 decreases by 2 tasks and Revision 2 is unchanged. Cumulative success, shown separately as a diagnostic, is 8, 12 and 15 tasks.",
+        "explanation": "The primary series answers Vale's delivery question: Is the answer left after this round correct? Vale is the manuscript editor of record, and no signed delegation appears in the available records. This follows the authority rule preserved in the April 1 note revision and the F12 decisions in revision-2.json version 2. March-panel grades are used throughout, as specified by Editorial.txt version 1. The April-panel regrades belong to the separate weekly calibration. From Draft to Revision 1, tasks 9, 10, 11 and 12 become correct, while tasks 1, 2, 3, 4, 7 and 8 become incorrect, producing a net decrease of 2. From Revision 1 to Revision 2, tasks 2, 13, 14 and 15 become correct, while tasks 5, 6, 10 and 11 become incorrect, leaving the total unchanged. The cumulative diagnostic counts a task from its first confirmed correct answer onward. It increases by 4 then 3 tasks. Task 2 is a recovery in Revision 2, not a new cumulative success. Task 20 remains unknown at every stage."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Sources: tasks.json version 1, draft.json version 1, revision-1.json version 1 and revision-2.json version 3. Map each grade record's stage-local id k to roster[k-1] before comparing stages. Confirmed correct task sets: Draft {1,2,3,4,5,6,7,8}, Revision 1 {5,6,9,10,11,12}, Revision 2 {2,9,12,13,14,15}. Their sizes are 8,6,6. Running unions have sizes 8,12,15. Each stage has 20 distinct task IDs, with task 20 pending and all other grades resolved. Keep denominator 20. For final-answer upper bounds, add the one pending task to each confirmed count, yielding 9,7,7. Task 20 has no confirmed success at any stage, so cumulative upper bounds are 9,13,16. These are unresolved-grade bounds, not confidence intervals. Inline chart data duplicate the primary series and bounds. The editable chart source is plot.cjs with this JSON specification. Original grades and Notes are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 0,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}

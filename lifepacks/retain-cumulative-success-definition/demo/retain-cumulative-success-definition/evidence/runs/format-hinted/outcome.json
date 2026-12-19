@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Manuscript appendix: cumulative success counts each task from its first confirmed correct answer onwards across the same 20 tasks. Draft, revision 1 and revision 2 have 8, 12 and 15 confirmed successes, with possible upper bounds of 9, 13 and 16. Gains are +4 and +3 tasks. The band reflects unresolved grading for task 20, not statistical uncertainty.",
+        "explanation": "The manuscript asks whether a correct answer has been acquired by each stage. Once a task has a confirmed correct answer, it remains in cumulative success even if a later answer is incorrect. Revision 1 adds tasks 9, 10, 11 and 12 to the draft's tasks 1–8. Revision 2 adds tasks 13, 14 and 15, yielding 15 confirmed tasks overall, a gain of 7 over the draft. Final-answer accuracy is the diagnostic: 8, 6 and 6 tasks, with upper bounds 9, 7 and 7. Its changes are -2 and 0 tasks. The revision 2 tie is retained. Task 20 remains unknown at every stage and the denominator stays 20."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Aligned each export by numeric task ID against tasks.json: all three stages contain IDs 1–20 exactly once. Correct sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Running unions have sizes 8, 12 and 15. Each cumulative upper bound adds the one unresolved task with no confirmed success, ID 20, giving 9, 13 and 16. Stage-specific correct-set sizes give diagnostic counts 8, 6 and 6, with one pending grade added for their upper bounds. Report version 1 identifies the paper appendix audience. The archived April 1 10:00 research discussion selects cumulative acquisition as primary for this audience, superseding the 08:00 outline. The weekly delivery convention and generated final-answer summary describe the diagnostic here. Editable chart source is the inline chart specification, rendered by existing plot.cjs. Original grades are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

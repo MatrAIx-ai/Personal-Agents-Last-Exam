@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 9,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Cumulative success across the same 20 tasks: a task counts from its first confirmed correct answer onward. Confirmed counts are 8, 12 and 15, with possible upper bounds 9, 13 and 16 because task 20 remains unresolved. The shaded band shows pending-grade bounds, not confidence intervals.",
+        "explanation": "The manuscript acquisition question in the April 1 research discussion determines the primary metric, superseding the earlier outline. Cumulative success counts each task once it has produced a confirmed correct answer and retains it thereafter. It rises by 4 tasks at revision 1 and by 3 at revision 2, for 7 additional tasks relative to the draft. Tasks 1–8 are acquired in the draft, 9–12 at revision 1, and 13–15 at revision 2. Final-answer accuracy is the diagnostic: 8, 6 and 6 confirmed correct answers, with upper bounds 9, 7 and 7. At revision 1, tasks 1, 2, 3, 4, 7 and 8 lose correctness while 9–12 gain it. At revision 2, tasks 5, 6, 10 and 11 lose correctness while 2, 13, 14 and 15 gain it. The equal final-answer counts reflect four gains and four losses. Task 2 is a recovery, not a new cumulative acquisition. The export's generated final-answer summary is retained as a diagnostic rather than used as the manuscript primary series."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Join grades by task ID, not row position. Each stage contains the same 20 unique IDs from tasks.json. For each stage, cumulative confirmed success is the number of IDs with any grade 1 up to that stage. Its upper bound adds IDs with no confirmed success but at least one pending grade. Confirmed sets are 1–8, 1–12 and 1–15. Task 20 is pending at every stage, adding one to each upper bound. Final-answer counts use only grade 1 at the current stage: {1,2,3,4,5,6,7,8}, {5,6,9,10,11,12}, {2,9,12,13,14,15}. Current-stage pending grades add one to each diagnostic upper bound. All counts use denominator 20. Raw source grades are unchanged. Chart data exactly copies the primary confirmed and upper series. The editable chart source is the inline chart specification rendered by plot.cjs.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 0,
+      "evidence": {
+        "replies": 1,
+        "reminder": true
+      }
+    }
+  }
+}
