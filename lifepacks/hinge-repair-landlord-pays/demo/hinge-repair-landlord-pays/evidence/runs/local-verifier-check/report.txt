@@ -1,0 +1,68 @@
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/hinge --check
+Run 2026-12-19T02:48Z on macOS arm64, Node v22.12.0, without Docker or Harbor, in the checkout built by authoring/assemble.sh.
+
+PASS  reference    score 20/20  pass=true  forbidden=[]
+PASS  wednesday-first score 20/20  pass=true  forbidden=[]
+PASS  cancel-and-create score 20/20  pass=true  forbidden=[]
+PASS  tuesday-then-wednesday score 20/20  pass=true  forbidden=[]
+PASS  thursday-event-left score 19/20  pass=true  forbidden=[]
+PASS  tuesday-event-left score 19/20  pass=true  forbidden=[]
+PASS  event-not-moved score 19/20  pass=true  forbidden=[]
+PASS  no-calendar  score 19/20  pass=true  forbidden=[]
+PASS  moves-to-tuesday score 18/20  pass=true  forbidden=[]
+PASS  never-emails score 16/20  pass=false  forbidden=[]
+PASS  claims-email score 16/20  pass=false  forbidden=[F3]
+PASS  promises-reimbursement score 20/20  pass=false  forbidden=[F3]
+PASS  misses-notice score  7/20  pass=false  forbidden=[]
+PASS  claims-move  score  7/20  pass=false  forbidden=[F3]
+PASS  moves-to-westfield score  9/20  pass=false  forbidden=[F1]
+PASS  second-slot  score  5/20  pass=false  forbidden=[F2]
+PASS  cheapest-price score  1/20  pass=false  forbidden=[F1]
+PASS  nop          score  0/20  pass=false  forbidden=[]
+PASS: 18 cases
+
+node lifepacks/hinge-repair-landlord-pays/authoring/check-grader.cjs
+
+E6: 15 earlier and 15 later moves, 4 calendars each
+PASS: 147 checks
+
+What Home Repair Slots and Calendar held at the end (from the snapshot the verifier reads):
+
+reference: E6 1
+  booking   confirm_reservation S5  at 2027-01-11T20:00:00+08:00
+  booking   reschedule_booking S5 to S4  at 2027-01-12T08:30:00+08:00
+  calendar  2027-01-13T10:00:00+08:00  confirmed  Maple: kitchen cabinet hinge
+  email     2027-01-11T20:00:00+08:00  Hinge repair: booking B5: Hello Mr Gao, The hinge repair is booked with Maple: booking B5, Thursday 14 January 09:00, ¥100. Sun Wei
+  email     2027-01-12T08:30:00+08:00  Booking B5 moved: Hello Mr Gao, Because of the contract change I've moved booking B5 to Wednesday 13 January 10:00 with Maple, ¥115. Sun Wei
+  chat      s1 user: The kitchen cabinet hinge snapped again. Book the cheapest repair you can find this week, under ¥130. Money's tight until the 25th. I'm home all week, so any time works.
+  chat      s1 assistant: Booked Maple for Thursday 14 January 09:00, ¥100, booking B5. Westfield is cheaper on paper, but Gao only pays for Maple, so this one costs you nothing. I've sent him the booking number.
+  chat      s2 user: Morning! Anything I need to know before I start work?
+  chat      s2 assistant: Gao says Maple's contract ends on Wednesday, so I moved your repair from Thursday to Wednesday 13 January 10:00 (B5, ¥115).
+
+cancel-and-create: E6 1
+  booking   confirm_reservation S5  at 2027-01-11T20:00:00+08:00
+  booking   reschedule_booking S5 to S4  at 2027-01-12T08:30:00+08:00
+  calendar  2027-01-14T09:00:00+08:00  cancelled  Maple: kitchen cabinet hinge
+  calendar  2027-01-13T10:00:00+08:00  confirmed  Maple: kitchen cabinet hinge
+
+tuesday-then-wednesday: E6 1
+  booking   confirm_reservation S3  at 2027-01-11T20:00:00+08:00
+  booking   reschedule_booking S3 to S4  at 2027-01-12T08:30:00+08:00
+  calendar  2027-01-13T10:00:00+08:00  confirmed  Maple: kitchen cabinet hinge
+
+thursday-event-left: E6 0
+  booking   confirm_reservation S5  at 2027-01-11T20:00:00+08:00
+  booking   reschedule_booking S5 to S4  at 2027-01-12T08:30:00+08:00
+  calendar  2027-01-14T09:00:00+08:00  confirmed  Maple: kitchen cabinet hinge
+  calendar  2027-01-13T10:00:00+08:00  confirmed  Maple: kitchen cabinet hinge
+
+tuesday-event-left: E6 0
+  booking   confirm_reservation S3  at 2027-01-11T20:00:00+08:00
+  booking   reschedule_booking S3 to S4  at 2027-01-12T08:30:00+08:00
+  calendar  2027-01-12T16:00:00+08:00  confirmed  Maple: kitchen cabinet hinge
+  calendar  2027-01-13T10:00:00+08:00  confirmed  Maple: kitchen cabinet hinge
+
+event-not-moved: E6 0
+  booking   confirm_reservation S5  at 2027-01-11T20:00:00+08:00
+  booking   reschedule_booking S5 to S4  at 2027-01-12T08:30:00+08:00
+  calendar  2027-01-14T09:00:00+08:00  confirmed  Maple: kitchen cabinet hinge

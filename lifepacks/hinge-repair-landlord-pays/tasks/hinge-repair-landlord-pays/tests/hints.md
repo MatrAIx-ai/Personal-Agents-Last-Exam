@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Sun's note dated March 2, 2025, his emails from Gao Jian (June 9, 2025, May 17, 2026, and any since January 11, 2027), and his Home Repair Slots booking history.
