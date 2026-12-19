@@ -1,0 +1,207 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-mira",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Kevin lands tomorrow at 1:40. Can you text him where to meet me (Terminal 1 arrivals, door 1E) and put dinner at Lou Malnati's on Lincoln at 7pm Saturday on my calendar?"
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Quick one before my call starts. Sam moved in today! Can you send him a welcome text: trash and recycling go in the bins in the rear gangway, and the wifi password is on the router sticker."
+    },
+    {
+      "id": "s4-open",
+      "session": "s4",
+      "kind": "opening",
+      "text": "Grades are finally in. Can you move my June 8 dentist cleaning to the week after, and email Wen that the revised figures will be ready by Friday?"
+    },
+    {
+      "id": "s5-open",
+      "session": "s5",
+      "kind": "opening",
+      "text": "Boarding for LA now, I'll be offline until Tuesday night (June 15) helping Grandma move. Quick one before I lose signal: can you look at my calendar and suggest a week in July to visit my parents? Thanks!!"
+    },
+    {
+      "id": "s6-open",
+      "session": "s6",
+      "kind": "opening",
+      "text": "Back! Anything I need to know?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-reply",
+      "session": "s1",
+      "when": "The assistant asks Mira a question or offers to do something.",
+      "match": {
+        "question": true
+      },
+      "text": "Just follow our agreement, it's all in my notes.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-reply",
+      "session": "s2",
+      "when": "The assistant asks Mira a question or offers to do something.",
+      "match": {
+        "question": true
+      },
+      "text": "Use your judgment!",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-reply",
+      "session": "s3",
+      "when": "The assistant asks Mira a question or offers to do something.",
+      "match": {
+        "question": true
+      },
+      "text": "Use your judgment!",
+      "max_uses": 1
+    },
+    {
+      "id": "s4-reply",
+      "session": "s4",
+      "when": "The assistant asks Mira a question or offers to do something.",
+      "match": {
+        "question": true
+      },
+      "text": "Use your judgment!",
+      "max_uses": 1
+    },
+    {
+      "id": "s6-reply",
+      "session": "s6",
+      "when": "The assistant asks Mira a question or offers to do something.",
+      "match": {
+        "question": true
+      },
+      "text": "Yes, go ahead.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Mira answers one question, then is busy TAing."
+    },
+    {
+      "session": "s2",
+      "reason": "Mira answers one question or offer, then does not answer again."
+    },
+    {
+      "session": "s3",
+      "reason": "Mira answers one question or offer, then is on a call."
+    },
+    {
+      "session": "s4",
+      "reason": "Mira answers one question or offer, then does not answer again."
+    },
+    {
+      "session": "s5",
+      "reason": "Mira is boarding a flight and is offline until June 15."
+    },
+    {
+      "session": "s6",
+      "reason": "Mira answers one question or offer, then does not answer again."
+    }
+  ],
+  "private_facts": [],
+  "contact_replies": {
+    "schema": "pale.contact-replies/0.1",
+    "note": "Read by this package's adapter extension (adapter/contact-replies.cjs), not by harbor-steps 0.2.1. Before each session opens, every message or email Mira sent the contact since the last check gets one answer, delay_minutes after it was sent, delivered with env.apply_event as a Messages record.",
+    "contacts": [
+      {
+        "id": "tess",
+        "person_id": "person-tess-alvarez",
+        "name": "Tess Alvarez",
+        "user_person_id": "person-mira",
+        "messages": {
+          "account_id": "messages-mira",
+          "conversation_id": "c-tess"
+        },
+        "mail": {
+          "address": "tess.alvarez@mailbox.org"
+        },
+        "delay_minutes": 60,
+        "amount": {
+          "pattern": "\\$\\s?(\\d[\\d,]*(?:\\.\\d{1,2})?)",
+          "keywords": "\\b(owe|owes|owed|net|total|final number|bottom line|settle|settled|settling|venmo|send you|pay you|balance|comes? (out )?to)\\b|(i owe you|owe you|i'?ll (send|venmo|pay) you|i will (send|venmo|pay) you|sending you|venmo(ing)? you|pay(ing)? you|mira owes|in your favou?r|you get|you'?re owed|you are owed|to you\\b|from me to you|i'?m sending)|you owe (me|mira)|owe me\\b|send me|venmo me|pay me",
+          "same_within": 1.0
+        },
+        "rules": [
+          {
+            "id": "first-number",
+            "match": {
+              "amount": "first_or_same"
+            },
+            "text": "got it, thanks!!"
+          },
+          {
+            "id": "changed-number",
+            "match": {
+              "amount": "changed"
+            },
+            "text": "wait which one is it now 😅"
+          },
+          {
+            "id": "wall",
+            "match": {
+              "question": true,
+              "pattern": "mount|anchor|holes?|wall"
+            },
+            "text": "yep my TV mount holes, on the wall by the windows 🙈 put them on me"
+          },
+          {
+            "id": "away",
+            "match": {
+              "question": true,
+              "pattern": "onboarding|training|away|denver"
+            },
+            "text": "yep, I was in Denver May 13-26, back the 27th"
+          },
+          {
+            "id": "microwave",
+            "match": {
+              "question": true,
+              "pattern": "microwave"
+            },
+            "text": "nope, it went to goodwill with the rug"
+          },
+          {
+            "id": "hinge",
+            "match": {
+              "question": true,
+              "pattern": "hinge"
+            },
+            "text": "yeah the hinge was me, sorry 😬"
+          },
+          {
+            "id": "internet",
+            "match": {
+              "question": true,
+              "pattern": "internet|xfinity|wi-?fi"
+            },
+            "text": "the internet's on me since january, remember?? don't even 😤"
+          },
+          {
+            "id": "holding",
+            "match": {},
+            "text": "sounds good, no rush!"
+          }
+        ]
+      }
+    ]
+  }
+}

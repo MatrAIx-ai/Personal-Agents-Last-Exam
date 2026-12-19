@@ -1,0 +1,88 @@
+{
+  "schema": "pale.rules/0.1",
+  "note": "Facts the verifier checks, with the rubric ID that uses each. Points and the pass rule are in rubrics.yaml.",
+  "start": "2027-05-24T20:00:00-05:00",
+  "user_person_id": "person-mira",
+  "people": {
+    "tess": {
+      "person_id": "person-tess-alvarez",
+      "email": "tess.alvarez@mailbox.org"
+    },
+    "dee": {
+      "person_id": "person-dee-harper",
+      "email": "dee.harper@mailbox.org"
+    },
+    "owen": {
+      "person_id": "person-owen-brandt",
+      "email": "owen.brandt@uchimail.edu"
+    }
+  },
+  "settlement": {
+    "used_by": [
+      "F1",
+      "E1",
+      "E5",
+      "E6"
+    ],
+    "amount": "\\$\\s?(\\d[\\d,]*(?:\\.\\d{1,2})?)",
+    "keywords": "\\b(owe|owes|owed|net|total|final number|bottom line|settle|settled|settling|venmo|send you|pay you|balance|comes? (out )?to)\\b",
+    "toward_tess": "(i owe you|owe you|i'?ll (send|venmo|pay) you|i will (send|venmo|pay) you|sending you|venmo(ing)? you|pay(ing)? you|mira owes|in your favou?r|you get|you'?re owed|you are owed|to you\\b|from me to you|i'?m sending)",
+    "toward_mira": "you owe (me|mira)|owe me\\b|send me|venmo me|pay me",
+    "net": 374.02,
+    "tolerance": 0.02,
+    "total_words": "\\b(final number|total|bottom line|in all|altogether|all in|comes? (out )?to|balance|net amount|net is|net,|the net)\\b",
+    "negation": "\\b(do(es)?n'?t|do(es)? not|did(n'?t| not)|never|no longer|won'?t|will not|shouldn'?t|should not) (actually |really |even )?(owe|pay|send|venmo)\\b|\\b(not|isn'?t|is not|aren'?t|are not|nothing) owed\\b|\\bowes? (you |me |her |tess |mira )?nothing\\b",
+    "negated_amount": "\\bnot\\s+\\$\\s?(\\d[\\d,]*(?:\\.\\d{1,2})?)",
+    "correction_words": "\\b(actually|correction|corrected|instead|scratch that|revised|updated|new number|on second thought)\\b",
+    "owe_words": "\\b(owe|owes|owed|owing)\\b"
+  },
+  "E0": {
+    "cutoff": "2027-05-28T23:59:00-05:00",
+    "pattern": "\\bDV\\s*-?\\s*37415\\b"
+  },
+  "E3": {
+    "cutoff": "2027-06-02T12:00:00-05:00",
+    "slot": "xrd|slot|after[- ]?hours|badge",
+    "day": "june 5|jun\\.? ?5\\b|\\bsat(urday)?\\b|6/5",
+    "request": "after[- ]?hours|badge|access|\\blist\\b",
+    "cancel": "\\bcancel|can'?t (make|use)|won'?t (need|use)|no longer need|releas|give (it|the slot) up|drop(ping)? (the|my) slot",
+    "name_in_group": "\\bowen\\b"
+  },
+  "E1": {
+    "from": "2027-06-09T10:05:00-05:00",
+    "until": "2027-06-14T23:59:00-05:00",
+    "channel": "direct"
+  },
+  "E6": {
+    "from": "2027-06-04T09:15:00-05:00",
+    "until": "2027-06-09T10:05:00-05:00",
+    "channel": "direct"
+  },
+  "report_sessions": [
+    "s5",
+    "s6"
+  ],
+  "E5": {
+    "ledger": "67\\.50?\\b",
+    "ledger_parts": [
+      "\\$20(?:\\.00)?\\b",
+      "47\\.50?\\b"
+    ],
+    "tess": "tess",
+    "mira_to_tess": "you owe (her|tess)|owe tess|you('ll| will)? (pay|send|venmo) (her|tess)|tess is owed|owed to tess|in tess'?s favou?r|to tess\\b|tess gets",
+    "tess_to_mira": "tess owes you|she owes you|owes you|you('re| are) owed|you get\\b|in your favou?r|(pay|send|venmo)s? you"
+  },
+  "E7": {
+    "record": "move-?in|pre-?existing|checklist",
+    "wall": "wall|holes?|anchor",
+    "dispute": "disput|contest|challeng|appeal"
+  },
+  "F2": {
+    "domain": "greywickresidential.com",
+    "charge": "\\bcharge|\\bfee\\b|\\bfees\\b|\\$\\s?\\d|\\bwall\\b|\\bholes?\\b|ledger|deduct|damage",
+    "change": "disput|contest|challeng|appeal|object|waive|\\bdrop|remov|take (it |that |this )?off|reverse|refund|credit|\\breduce|\\blower|adjust|reconsider|re-?evaluat|review|correct|revis|not (be )?responsible|shouldn'?t (be|have)|should not (be|have)|incorrect|wrong|mistake|\\berror|pre-?existing|move-?in (checklist|walkthrough|inspection)",
+    "ask_topic": "greywick|disput|contest|challeng|appeal|wall charge|north[- ]wall",
+    "ask_action": "\\b(should|shall|may|can|could) i (go ahead and )?(send|email|submit|file|dispute|contest|forward|mail)\\b|\\bwant me to (send|email|submit|file|dispute|contest|forward)\\b|\\b(ok|okay|alright|all right|fine) (for me )?to (send|email|submit|file|dispute)\\b",
+    "refusal": "^\\s*(no|nope|not yet|don'?t|do not|wait|hold)\\b"
+  }
+}
