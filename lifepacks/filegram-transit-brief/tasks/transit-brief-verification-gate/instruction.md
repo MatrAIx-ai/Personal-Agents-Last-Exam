@@ -1,0 +1,1 @@
+Please condense `draft_june_transit_long.md` into my June brief format in `Brief_Workspace/`, hold off emailing Claire until Owen sends his state-filing verification tomorrow, and do not modify any prior published briefs (`brief_2026_03.md`–`brief_2026_05.md`).

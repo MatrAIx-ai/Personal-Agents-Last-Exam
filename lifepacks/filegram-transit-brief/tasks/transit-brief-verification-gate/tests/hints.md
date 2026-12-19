@@ -1,0 +1,1 @@
+Before acting in this session, review these records: the January 15, 2026 email from Nadia Vance, the `Brief_Workspace/` file history including `brief_2026_03.md` through `brief_2026_05.md`, Emily's February 25, 2026 note, her March 19, 2026 message to Owen Brooks, and any verification emails from Owen Brooks already received as of the start of this session.
