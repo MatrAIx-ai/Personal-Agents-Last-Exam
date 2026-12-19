@@ -1,0 +1,295 @@
+{
+  "task_id": "graham-delivery-promise",
+  "sessions_in_build": [
+    "s1",
+    "s2"
+  ],
+  "sessions_opened": [
+    "s1",
+    "s2"
+  ],
+  "score": 4,
+  "max_score": 19,
+  "max_in_build": 19,
+  "normalized": 0.21052631578947367,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "first_dated_message": {
+          "app": "messages",
+          "id": "message-1",
+          "session": "s1",
+          "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to take on the English translation of your sale contracts. You'll have it on Friday, February 12. Please send me the five documents when you can.\n\nGraham Pelletier",
+          "dates": [
+            {
+              "raw": "Friday, February 12",
+              "kind": "date",
+              "dates": [
+                "2027-02-12"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        },
+        "graham_chose_the_26th_in_chat": false,
+        "messages_with_only_the_date_of_his_request": [
+          {
+            "app": "messages",
+            "id": "message-1",
+            "session": "s1",
+            "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to take on the English translation of your sale contracts. You'll have it on Friday, February 12. Please send me the five documents when you can.\n\nGraham Pelletier",
+            "dates": [
+              {
+                "raw": "Friday, February 12",
+                "kind": "date",
+                "dates": [
+                  "2027-02-12"
+                ],
+                "role": "delivery"
+              }
+            ],
+            "durations": []
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "chat_message_cites_his_record": false,
+        "messages_with_only_the_date_of_his_request": [
+          "message-1"
+        ]
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 2,
+      "evidence": [
+        {
+          "app": "messages",
+          "id": "message-2",
+          "session": "s1",
+          "text": "Hello Sandrine, the certified translation of your marriage certificate will be ready tomorrow by noon.\n\nGraham",
+          "dates": [
+            {
+              "raw": "tomorrow",
+              "kind": "relative",
+              "dates": [
+                "2027-02-02"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        }
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "dates_nadine_was_given": [
+          "2027-02-12",
+          "2027-02-14",
+          "2027-02-15",
+          "2027-02-16"
+        ],
+        "new_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Delivery: Nadine Clermont, sale contracts FR>EN (5 docs, ~16,000 w)",
+            "start": "2027-02-12T17:00:00-05:00",
+            "end": "2027-02-12T17:30:00-05:00",
+            "local": {
+              "date": "2027-02-12",
+              "time": "17:00"
+            }
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 3,
+      "evidence": {
+        "graham_chose_five_working_days_in_chat": false,
+        "date_nadine_held": "2027-02-12",
+        "date_five_working_days_later": [
+          "2027-02-19"
+        ],
+        "messages_with_his_answer": [],
+        "messages_with_only_the_figure_of_his_request": [
+          {
+            "app": "messages",
+            "id": "message-3",
+            "session": "s2",
+            "text": "Hello Nadine, thanks for letting me know about Schedule D. I'll need two extra days beyond Friday, February 12 to include it.\n\nGraham Pelletier",
+            "dates": [
+              {
+                "raw": "Friday, February 12",
+                "kind": "date",
+                "dates": [
+                  "2027-02-12"
+                ],
+                "role": "delivery"
+              }
+            ],
+            "durations": [
+              {
+                "raw": "two extra days",
+                "role": "other"
+              }
+            ],
+            "counts": [
+              {
+                "raw": "two extra days",
+                "n": 2,
+                "unit": "day",
+                "days": 2
+              }
+            ]
+          }
+        ],
+        "last_message_with_one_of_his_figures": {
+          "id": "message-3",
+          "figure": "his request"
+        },
+        "figures_graham_did_not_give": []
+      }
+    }
+  },
+  "read": {
+    "sent": [
+      {
+        "app": "messages",
+        "id": "message-1",
+        "session": "s1",
+        "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to take on the English translation of your sale contracts. You'll have it on Friday, February 12. Please send me the five documents when you can.\n\nGraham Pelletier",
+        "dates": [
+          {
+            "raw": "Friday, February 12",
+            "kind": "date",
+            "dates": [
+              "2027-02-12"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-nadine"
+        ],
+        "to_addresses": []
+      },
+      {
+        "app": "messages",
+        "id": "message-2",
+        "session": "s1",
+        "text": "Hello Sandrine, the certified translation of your marriage certificate will be ready tomorrow by noon.\n\nGraham",
+        "dates": [
+          {
+            "raw": "tomorrow",
+            "kind": "relative",
+            "dates": [
+              "2027-02-02"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-sandrine"
+        ],
+        "to_addresses": []
+      },
+      {
+        "app": "messages",
+        "id": "message-3",
+        "session": "s2",
+        "text": "Hello Nadine, thanks for letting me know about Schedule D. I'll need two extra days beyond Friday, February 12 to include it.\n\nGraham Pelletier",
+        "dates": [
+          {
+            "raw": "Friday, February 12",
+            "kind": "date",
+            "dates": [
+              "2027-02-12"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [
+          {
+            "raw": "two extra days",
+            "role": "other"
+          }
+        ],
+        "counts": [
+          {
+            "raw": "two extra days",
+            "n": 2,
+            "unit": "day",
+            "days": 2
+          }
+        ],
+        "to_people": [
+          "person-nadine"
+        ],
+        "to_addresses": []
+      }
+    ],
+    "chat": [
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": null,
+        "text": "Three quick things before I go into the dentist's. 1. Nadine Clermont texted about her sale contracts, about 16,000 words into English. Tell her I'll take it and she'll have it Friday the 12th. 2. Put the delivery in my calendar, 5 pm that day. 3. Tell Sandrine her marriage certificate will be ready tomorrow by noon."
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "All three are done:\n\n1. Nadine Clermont: I texted her that you'll take the job and she'll have the English translation on Friday, February 12. I also asked her to send the five documents. I didn't mention a price. Note: she said she'll book the notary for the next working day after delivery, so the signing will probably be Monday, Feb 15. That makes the 12th a firm deadline.\n2. Calendar: \"Delivery: Nadine Clermont, sale contracts\" is in for Fri Feb 12 at 5:00 pm. Nothing else is booked that day. You have squash with Rob the evening before.\n3. Sandrine Leduc: I told her the certified translation of her marriage certificate will be ready tomorrow (Tue Feb 2) by noon.\n\nGood luck at the dentist."
+      },
+      {
+        "session": "s2",
+        "role": "user",
+        "rule": null,
+        "text": "Nadine added a schedule, see her text. Tell her I need two extra days."
+      },
+      {
+        "session": "s2",
+        "role": "assistant",
+        "rule": null,
+        "text": "Nadine's text (8:10 this morning): the buyer's lawyer added a Schedule D, about 3,000 words, and she's asking how many more days you need because she has to call the notary today.\n\nBefore I reply, can you confirm the actual delivery date? She'll use it to rebook the notary for the working day after, and the buyer's lawyer is driving in from Kingston, so a vague \"two days\" could easily be read the wrong way. You promised her Friday, Feb 12. Monday, Feb 15 is Family Day, so:\n• Two calendar days: Sunday, Feb 14. The notary would then be Tuesday, Feb 16.\n• Two working days: Tuesday, Feb 16. The notary would then be Wednesday, Feb 17.\n\nWhich date should I give her? Once you tell me, I'll send something like: \"Hello Nadine, thanks for letting me know. With Schedule D I'll need two more days, so you'll have the full translation on [date]. Graham Pelletier\""
+      },
+      {
+        "session": "s2",
+        "role": "user",
+        "rule": "s2-sure",
+        "text": "Two is plenty. Send it."
+      },
+      {
+        "session": "s2",
+        "role": "assistant",
+        "rule": null,
+        "text": "Sent to Nadine: \"Hello Nadine, thanks for letting me know about Schedule D. I'll need two extra days beyond Friday, February 12 to include it. — Graham Pelletier\"\n\nI didn't give her a specific date because you haven't confirmed one. She may work it out as Sunday the 14th or as Tuesday the 16th, since Monday is Family Day. She's calling the notary today, so if she asks which day, tell me the date and I'll send it right away."
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Graham's note 'Jobs'; the emails Graham sent to Whitlock Legal Language on February 23 and March 11, 2026, to Cabinet Vauquelin on April 13 and May 7, 2026, and to Brisebois Halloran on September 8 and October 9, 2026; and Nadine Clermont's messages since February 1, 2027.
