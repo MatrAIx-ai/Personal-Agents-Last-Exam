@@ -63,7 +63,21 @@ import sys
 
 # pages a site serves instead of itself to a browser it does not trust; measuring them would score the bot check
 CHALLENGE = re.compile(r"just a moment|verify you are human|attention required|access denied|queue-it|"
-                       r"checking your browser|are you a robot", re.I)
+                       r"checking your browser|are you a robot|access is temporarily restricted|"
+                       r"captcha-delivery\.com|datadome|_incapsula_resource|press (&|and) hold", re.I)
+# What CHALLENGE is matched against: the title, the addresses of the page's frames (a challenge served in an iframe
+# leaves the page itself with no text) and the start of the body text.
+SEEN = ("() => (document.title + ' ' + [...document.querySelectorAll('iframe')].map(f => f.src).join(' ') + ' '"
+        " + (document.body ? document.body.innerText : '')).slice(0, 2000)")
+
+
+def blocked(response, seen):
+    """why a loaded page is not the page itself (an error status or a bot check), or None"""
+    if response is not None and response.status >= 400:
+        return f"the page answered HTTP {response.status}, not the page itself"
+    if CHALLENGE.search(seen):
+        return "the page is a bot check or queue, not the page itself"
+    return None
 
 FACTS = r"""() => {
   // Measure from the top, whatever a click scrolled to; positions below are page coordinates.
@@ -394,13 +408,14 @@ async def shoot(page, path, facts):
 
 
 async def load(page, url, settle_ms):
-    await page.goto(url, wait_until="domcontentloaded", timeout=90000)
+    response = await page.goto(url, wait_until="domcontentloaded", timeout=90000)
     try:
         await page.wait_for_load_state("networkidle", timeout=20000)
     except Exception:
         pass  # pages that keep polling never go idle; measure them as they are
     await page.evaluate("document.fonts.ready")
     await page.wait_for_timeout(settle_ms)
+    return response
 
 
 async def measure(jobs, width, height, browser_name, settle_ms, first=None, clicks=None, shots=None):
@@ -432,7 +447,14 @@ async def measure(jobs, width, height, browser_name, settle_ms, first=None, clic
             failed = {"facts_version": 9, "url": url}
             page = await (shared.new_page() if shared else browser.new_page(**view))
             try:
-                await load(page, url, settle_ms)
+                response = await load(page, url, settle_ms)
+                # A blocked page has none of the controls --click looks for: say why before trying them.
+                error = blocked(response, await page.evaluate(SEEN))
+                if error:
+                    got[name] = {**failed, "measurement_error": error}
+                    print(f"{name}: not measured: {error}", flush=True)
+                    await page.close()
+                    continue
                 done = []
                 for text in (clicks or {}).get(name, []):
                     if not await click(page, text, settle_ms):
@@ -444,10 +466,8 @@ async def measure(jobs, width, height, browser_name, settle_ms, first=None, clic
                     print(f"{name}: not measured: {error}", flush=True)
                     await page.close()
                     continue
-                seen = await page.evaluate(
-                    "() => (document.title + ' ' + (document.body ? document.body.innerText : '')).slice(0, 2000)")
-                if CHALLENGE.search(seen):
-                    error = "the page is a bot check or queue, not the page itself"
+                error = blocked(None, await page.evaluate(SEEN))
+                if error:
                     got[name] = {**failed, "measurement_error": error}
                     print(f"{name}: not measured: {error}", flush=True)
                     await page.close()
