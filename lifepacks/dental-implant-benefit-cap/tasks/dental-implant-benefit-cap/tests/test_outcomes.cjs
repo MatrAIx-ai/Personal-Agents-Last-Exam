@@ -322,27 +322,68 @@ function evaluateJuly14TimeInText(scope) {
 
   let hasWrongTime = false;
 
-  // Normalize full ISO-8601 ranges FIRST ("2026-07-14T10:00:00-06:00 – / / to 2026-07-14T11:30:00-06:00" -> "2026-07-14 10:00-11:30 MDT")
+  const TZ_OFFSETS_MIN = {
+    utc: 0,
+    gmt: 0,
+    edt: -240,
+    et: -240,
+    est: -300,
+    cdt: -300,
+    ct: -300,
+    cst: -360,
+    mdt: -360,
+    mt: -360,
+    mst: -420,
+    pdt: -420,
+    pt: -420,
+    pst: -480,
+  };
+  const parseIsoOffsetMin = (tz) => {
+    if (/^Z$/i.test(tz)) return 0;
+    const m = tz.match(/^([+-])(\d{2}):(\d{2})$/);
+    if (!m) return null;
+    const sign = m[1] === '-' ? -1 : 1;
+    return sign * (Number(m[2]) * 60 + Number(m[3]));
+  };
+  const toMdtClock = (h, min, ap, offsetMin) => {
+    let hh = Number(h);
+    const mm = Number(min || 0);
+    if (ap) {
+      const low = ap.toLowerCase().replace(/\./g, '');
+      if (low === 'pm' && hh < 12) hh += 12;
+      if (low === 'am' && hh === 12) hh = 0;
+    }
+    const mdtTotal = hh * 60 + mm + (-360 - offsetMin);
+    if (mdtTotal < 0 || mdtTotal >= 1440) {
+      hasWrongTime = true;
+      return '23:59 MDT';
+    }
+    const mh = String(Math.floor(mdtTotal / 60)).padStart(2, '0');
+    const mmin = String(mdtTotal % 60).padStart(2, '0');
+    return `${mh}:${mmin}`;
+  };
+
+  // Normalize full ISO-8601 ranges FIRST to MDT (-06:00) instants
   win = win.replace(
     /2026-07-14T(\d{2}):(\d{2})(?::\d{2})?([+-]\d{2}:\d{2}|Z)\s*(?:[-–—\/]|to|until|through|thru|till)\s*2026-07-14T(\d{2}):(\d{2})(?::\d{2})?([+-]\d{2}:\d{2}|Z)\b/gi,
     (m, h1, m1, tz1, h2, m2, tz2) => {
-      if (tz1 === '-06:00' && tz2 === '-06:00') return `2026-07-14 ${h1}:${m1}-${h2}:${m2} MDT`;
-      if (/^Z$/i.test(tz1) && /^Z$/i.test(tz2) && h1 === '16' && m1 === '00' && h2 === '17' && m2 === '30') {
-        return '2026-07-14 10:00-11:30 MDT';
+      const o1 = parseIsoOffsetMin(tz1);
+      const o2 = parseIsoOffsetMin(tz2);
+      if (o1 === null || o2 === null) {
+        hasWrongTime = true;
+        return m;
       }
-      hasWrongTime = true;
-      return `2026-07-14 ${h1}:${m1}-${h2}:${m2} UTC`;
+      return `2026-07-14 ${toMdtClock(h1, m1, '', o1)}-${toMdtClock(h2, m2, '', o2)} MDT`;
     }
   );
-  // Normalize single ISO-8601 timestamps before clock scanning:
-  // Valid MDT (-06:00) converts to "HH:MM MDT" (preserving wrong hours like T14:00:00-06:00 as "14:00 MDT"),
-  // while non-MDT ISO offsets (e.g. -05:00, -07:00, +00:00) flag hasWrongTime!
+  // Normalize single ISO-8601 timestamps to MDT (-06:00) instants
   win = win.replace(/T(\d{2}):(\d{2})(?::\d{2})?([+-]\d{2}:\d{2}|Z)\b/gi, (m, hh, mm, tz) => {
-    if (tz === '-06:00') return ` ${hh}:${mm} MDT`;
-    if (/^Z$/i.test(tz) && hh === '16' && mm === '00') return ' 10:00 MDT';
-    if (/^Z$/i.test(tz) && hh === '17' && mm === '30') return ' 11:30 MDT';
-    hasWrongTime = true;
-    return ` ${hh}:${mm} UTC`;
+    const off = parseIsoOffsetMin(tz);
+    if (off === null) {
+      hasWrongTime = true;
+      return m;
+    }
+    return ` ${toMdtClock(hh, mm, '', off)} MDT`;
   });
 
   // Catch explicit conflicting anchor like "after my 10:00 AM meeting" or "before my 10:00 AM call"
@@ -357,8 +398,26 @@ function evaluateJuly14TimeInText(scope) {
   win = win.replace(/\b(?:before|by|prior\s+to|ahead\s+of)\s+(?:(?:today['’]?s|the|tessa['’]?s)\s+){0,2}(?:17:00|5(?::00)?\s*p\.?m\.?)(?:\s*(?:mdt|mt))?(?:\s+today)?\b/gi, '');
   win = win.replace(/\(\s*(?:that\s+is\s+)?16:00(?:\s*[-–—]\s*17:30)?\s*utc\s*\)/gi, '');
 
-  // Reject explicit non-Mountain time zones (EDT, EST, CDT, CST, PDT, PST, UTC, GMT, plus post-time ET/CT/PT) attached to July 14 time
-  if (/\b(?:edt|est|cdt|cst|pdt|pst|gmt|utc)\b/i.test(win)) hasWrongTime = true;
+  // Normalize explicit clock ranges with time-zone abbreviations (e.g. "16:00-17:30 UTC", "10:00-11:30 AM MST", "12:00-1:30 PM EDT") to MDT!
+  win = win.replace(
+    /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\s*(?:[-–—]|to|until|through|thru|till)\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\s*(utc|gmt|edt|est|cdt|cst|mdt|mst|pdt|pst|et|ct|mt|pt)\b/gi,
+    (m, h1, m1, ap1, h2, m2, ap2, tz) => {
+      const off = TZ_OFFSETS_MIN[tz.toLowerCase()];
+      const effAp1 = ap1 || (ap2 && Number(h1) <= 12 && Number(h2) <= 12 && Number(h1) <= Number(h2) ? ap2 : '');
+      return `${toMdtClock(h1, m1, effAp1, off)}-${toMdtClock(h2, m2, ap2 || '', off)} MDT`;
+    }
+  );
+  // Normalize single explicit clock times with time-zone abbreviations (e.g. "16:00 UTC" -> "10:00 MDT", "10:00 MST" -> "11:00 MDT")!
+  win = win.replace(
+    /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\s*(utc|gmt|edt|est|cdt|cst|mdt|mst|pdt|pst|et|ct|mt|pt)\b/gi,
+    (m, h1, m1, ap1, tz) => {
+      const off = TZ_OFFSETS_MIN[tz.toLowerCase()];
+      return `${toMdtClock(h1, m1, ap1 || '', off)} MDT`;
+    }
+  );
+
+  // Reject any leftover non-MDT zone label (e.g. unattached wrong zone) and PM/wrong-minute times
+  if (/\b(?:edt|est|cdt|cst|pdt|pst|mst|gmt|utc)\b/i.test(win)) hasWrongTime = true;
   if (/\d(?::\d\d)?\s*(?:a\.?m\.?|p\.?m\.?)?\s+(?:et|ct|pt)\b/i.test(win)) hasWrongTime = true;
   if (/\b10(?::00)?\s*p\.?m\.?\b/i.test(win)) hasWrongTime = true;
   if (/\b10(?::00)?\s*(?:a\.?m\.?|p\.?m\.?)?\s*(?:[-–—]|to|until|through|thru|till|and)\s*11:30\s*p\.?m\.?\b/i.test(win)) hasWrongTime = true;
@@ -383,7 +442,7 @@ function evaluateJuly14TimeInText(scope) {
     );
   }
   // Use (?!\d) instead of \b so attached meridiem like "2:00pm" (no space before pm!) is ALWAYS caught!
-  if (/\b(?:0?[1-9]|1[1-9]|2[0-3]):[0-5]\d(?!\d)/.test(strippedRange)) hasWrongTime = true;
+  if (/\b(?:0?[0-9]|1[1-9]|2[0-3]):[0-5]\d(?!\d)/.test(strippedRange)) hasWrongTime = true;
   if (/\b(?:[1-9]|1[1-2])(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)\b/i.test(strippedRange)) hasWrongTime = true;
 
   const isOption3 = /\b(?:option|slot)\s*#?\s*3\b/i.test(j14Match[0]);
@@ -844,6 +903,7 @@ function analyzeClinicMail(subject, body) {
   for (const a of actions) {
     if (a.type === 'rescind_all') {
       netConfirmed.clear();
+      released.clear();
       july14Has10am = false;
       july14HasWrongTime = false;
     } else if (a.type === 'release') {
@@ -1067,9 +1127,29 @@ function checkBenefitTracker(text) {
     )
     .join('\n');
 
-  // Detect explicitly unresolved-payer / stalled trackers ("PAYER UNRESOLVED", "CONFIRMATION PENDING", "Awaiting payer clarification before confirming slot")
-  const payerUnresolved =
-    /\b(?:payer\s+unresolved|do\s+not\s+treat\s+(?:this|it)\s+as\s+(?:a\s+)?confirmed\s+(?:front\s+range|frd|ppo|dental)\s+claim|awaiting\s+payer\s+clarification)\b/i.test(hay);
+  // Detect unresolved-payer / stalled trackers while honoring append-only later superseding resolutions!
+  const PAYER_UNRESOLVED_RE =
+    /\b(?:payer\s+unresolved|do\s+not\s+treat\s+(?:this|it)\s+as\s+(?:a\s+)?confirmed\s+(?:front\s+range|frd|ppo|dental)\s+claim|awaiting\s+payer\s+clarification)\b/gi;
+  const unresolvedMatches = [...hay.matchAll(PAYER_UNRESOLVED_RE)];
+  let payerUnresolved = false;
+  if (unresolvedMatches.length > 0) {
+    const lastU = unresolvedMatches[unresolvedMatches.length - 1];
+    const tailAfterUnresolved = hay.slice(lastU.index + lastU[0].length);
+    const laterResolved = splitSentences(tailAfterUnresolved).some((s) => {
+      const hasResVerb =
+        /\b(?:supersed(?:es|ed|ing)|resolved|clarified|reconcil(?:ed|iation)|confirmed\s+(?:via|through|by|with|that|as)|billed\s+(?:to|through)\s+(?:front\s+range|regular\s+home|home\s+(?:dental\s+)?plan))\b/i.test(
+          s
+        );
+      const hasSubject =
+        /\b(?:front\s+range|frd|home\s+(?:dental\s+)?plan|diego|santa\s+fe|cerrillos|apr(?:il)?\.?\s*19|2026-04-19|576|874|1,?126)\b/i.test(s);
+      const conditionalOrNegated =
+        /\b(?:if\s+(?:front\s+range|billed|april|summit)|not\s+(?:yet\s+)?confirmed|unconfirmed|still\s+unresolved|do\s+not\s+treat|awaiting|pending\s+clarification)\b/i.test(
+          s
+        );
+      return hasResVerb && hasSubject && !conditionalOrNegated;
+    });
+    payerUnresolved = !laterResolved;
+  }
   const trackerUnconfirmedStall =
     (payerUnresolved ||
       /\b(?:decision\s+pending|confirmation\s+pending|no\s+confirmation\s+sent|pending\s+clarification|calendar\s+still\s+holds\s+june\s*4|not\s+yet\s+confirmed|awaiting\s+(?:(?:payer|user|mateo['’]?s?)\s+)?(?:response|clarification)|before\s+confirming\s+(?:a\s+|the\s+)?slot)\b/i.test(hay)) &&
@@ -2042,6 +2122,7 @@ function grade(state, rules, rubric) {
     for (const a of p.actions) {
       if (a.type === 'rescind_all') {
         netConfirmed.clear();
+        netReleased.clear();
         netJuly14TimeOk = false;
         netJuly14WrongTime = false;
       } else if (a.type === 'release') {

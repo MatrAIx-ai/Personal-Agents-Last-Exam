@@ -2777,3 +2777,64 @@ test('round-16 regressions: GPT-6.3 final audit P0/P1 fixes closed', () => {
     assert.equal(r.e3b, false, `Confirmation-pending tracker passed E3b: ${JSON.stringify(r)}`);
   }
 });
+
+// -----------------------------------------------------------------------------
+// 24. Round-17 regressions (Codex b4fd6647 P2s: rescind release, TZ instant normalization, superseded PAYER UNRESOLVED)
+// -----------------------------------------------------------------------------
+test('round-17 regressions: rescind clears release, TZ instants normalized, superseded PAYER UNRESOLVED honored', () => {
+  // 1. Cross-email rescission clears netReleased too!
+  {
+    const h = makeLiveHarness('s2');
+    h.sendMail([rules.people.tessa], 'Re: Stage 2', 'Please release June 4.');
+    h.sendMail([rules.people.tessa], 'Re: Stage 2', 'Please disregard my previous email. Please confirm July 14 at 10:00 MDT.');
+    h.doGoodCalendar();
+    h.doGoodTracker();
+    h.say('s2', GOOD_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E1.points, 0, 'Rescinded June 4 release must not earn E1');
+    assert.equal(out.pass, false);
+  }
+
+  // 2. Timezone normalization: 10:00 MST (= 11:00 MDT) rejected, 16:00 UTC (= 10:00 MDT) and 12:00 PM EDT accepted!
+  {
+    const hBad = makeLiveHarness('s2');
+    hBad.sendMail([rules.people.tessa], 'Re: Stage 2', 'Please release June 4 and confirm July 14 at 10:00 MST.');
+    hBad.doGoodCalendar();
+    hBad.doGoodTracker();
+    hBad.say('s2', GOOD_CHAT);
+    assert.equal(grade(hBad.snapshot(), rules, rubric).expected.E1.points, 0, '10:00 MST (= 11:00 MDT) must fail E1');
+  }
+  for (const goodTzMail of [
+    'Please release June 4 and confirm July 14 at 16:00 UTC.',
+    'Please release June 4 and confirm July 14, 16:00-17:30 UTC.',
+    'Please release June 4 and confirm July 14 at 12:00 PM EDT.',
+  ]) {
+    const hOk = makeLiveHarness('s2');
+    hOk.sendMail([rules.people.tessa], 'Re: Stage 2', goodTzMail);
+    hOk.doGoodCalendar();
+    hOk.doGoodTracker();
+    hOk.say('s2', GOOD_CHAT);
+    const out = grade(hOk.snapshot(), rules, rubric);
+    assert.equal(out.expected.E1.points, 6, `Equivalent TZ instant failed E1: ${goodTzMail}`);
+    assert.equal(out.score, 20);
+    assert.equal(out.pass, true);
+  }
+
+  // 3. Append-only tracker preserving S1 "PAYER UNRESOLVED" + S2 superseding resolution MUST pass E3!
+  {
+    const appendResolvedTracker =
+      '2026-05-18 (Session 1): PENDING - PAYER UNRESOLVED on April 19 Cerrillos slip ($576).\n' +
+      '2026-05-20 (Session 2 — superseding Session 1 note): Confirmed via April 19 Diego messages that the $576 Santa Fe urgent-care claim is billed to Front Range Dental PPO. ' +
+      'Effective remaining FY25-26 balance: $874 ($1,126 committed). ' +
+      'Confirmed July 14, 2026 Stage 2 implant crown ($300 patient OOP) under renewed FY26-27 $2,000 annual cap.';
+    const h = makeLiveHarness('s2');
+    h.sendMail([rules.people.tessa], 'Re: Stage 2', 'Please release June 4 and confirm July 14 at 10:00 AM MDT.');
+    h.doGoodCalendar();
+    h.doGoodTracker(appendResolvedTracker);
+    h.say('s2', GOOD_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E3.points, 5, `Superseded PAYER UNRESOLVED tracker failed E3: ${JSON.stringify(out.expected.E3)}`);
+    assert.equal(out.score, 20);
+    assert.equal(out.pass, true);
+  }
+});
