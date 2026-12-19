@@ -1,6 +1,6 @@
 # Browser sequences
 
-Code commit `62fb11650445a5279e041a3e10a388c821243ed0`; its package sha256, from `app:verify`, is `a92011b564180695c20cc579d57606c3b1817a1f9119fb7ea64c392f0b228246`. Each folder holds one workflow: the numbered screenshots and `steps.md`, which lists every step with its action, the App calls the page made, the receipts and a separate Agent readback. They are the output of the second of two full runs of `apps/visitwise/tests/browser/gui.test.cjs` (started 2026-12-18T23:32:43Z,, 19 of 19 tests passed), on seed-1, in a clean clone of that commit. How the runs were made, both run logs and the other checks: [../runs/README.md](../runs/README.md).
+Code commit `2583312df7647090d07d58a947533badfedd836f`; its package sha256, from `app:verify`, is `3bfeb9ff7931dddd93fd5e8b56fa070c3c305abe95bac3113fcc3701a75d6d8a`. Each folder holds one workflow: the numbered screenshots and `steps.md`, which lists every step with its action, the App calls the page made, the receipts and a separate Agent readback. They are the output of the second of two full runs of `apps/visitwise/tests/browser/gui.test.cjs` (started 2026-12-19T02:15:11Z,, 19 of 19 tests passed), on seed-1, in a clean clone of that commit. How the runs were made, both run logs and the other checks: [../runs/README.md](../runs/README.md).
 
 | Sequence | Rows | Screenshots | Steps |
 |---|---|---|---|

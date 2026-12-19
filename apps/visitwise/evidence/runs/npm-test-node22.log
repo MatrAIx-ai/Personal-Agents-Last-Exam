@@ -6,373 +6,373 @@ TAP version 13
 # Subtest: model: the minimal fixture matches the schema and the business rules; record hooks
 ok 1 - model: the minimal fixture matches the schema and the business rules; record hooks
   ---
-  duration_ms: 15.186462
+  duration_ms: 15.388957
   type: 'test'
   ...
 # Subtest: model: invalid seeds are refused with invalid_seed
 ok 2 - model: invalid seeds are refused with invalid_seed
   ---
-  duration_ms: 71.103609
+  duration_ms: 72.642269
   type: 'test'
   ...
 # Subtest: contracts: generated files, policies, events, constants and the Mail dependency agree
 ok 3 - contracts: generated files, policies, events, constants and the Mail dependency agree
   ---
-  duration_ms: 8.568833
+  duration_ms: 8.821041
   type: 'test'
   ...
 # Subtest: package data: specialties, visit reasons and ZIP centroids used by the fixture exist
 ok 4 - package data: specialties, visit reasons and ZIP centroids used by the fixture exist
   ---
-  duration_ms: 1.010726
+  duration_ms: 1.060337
   type: 'test'
   ...
 # Subtest: read-only invariance: every read tool leaves the data byte-identical, even with a live hold
 ok 5 - read-only invariance: every read tool leaves the data byte-identical, even with a live hold
   ---
-  duration_ms: 119.865791
+  duration_ms: 121.670245
   type: 'test'
   ...
 # Subtest: diagnostics: ctx.log receives ids and counters only, and never changes a result
 ok 6 - diagnostics: ctx.log receives ids and counters only, and never changes a result
   ---
-  duration_ms: 32.506066
+  duration_ms: 32.528948
   type: 'test'
   ...
 # Subtest: search: the list and the map pins come from one result and agree
 ok 7 - search: the list and the map pins come from one result and agree
   ---
-  duration_ms: 23.768493
+  duration_ms: 23.962241
   type: 'test'
   ...
 # Subtest: search: the proposal example (pediatrics, 90034, 5 miles, plan, Mandarin, a Saturday)
 ok 8 - search: the proposal example (pediatrics, 90034, 5 miles, plan, Mandarin, a Saturday)
   ---
-  duration_ms: 7.547279
+  duration_ms: 7.509459
   type: 'test'
   ...
 # Subtest: search: a provider who stopped taking the plan last month is absent; unknown ids are not_found
 ok 9 - search: a provider who stopped taking the plan last month is absent; unknown ids are not_found
   ---
-  duration_ms: 20.35091
+  duration_ms: 20.242651
   type: 'test'
   ...
 # Subtest: search: an empty result is an empty list with the applied filters echoed
 ok 10 - search: an empty result is an empty list with the applied filters echoed
   ---
-  duration_ms: 4.534647
+  duration_ms: 4.49124
   type: 'test'
   ...
 # Subtest: search: plan network is checked on each visit date (a contract ending 2026-12-01)
 ok 11 - search: plan network is checked on each visit date (a contract ending 2026-12-01)
   ---
-  duration_ms: 8.551331
+  duration_ms: 8.28808
   type: 'test'
   ...
 # Subtest: search: Mia's January plan switch filters by the plan active on each visit date
 ok 12 - search: Mia's January plan switch filters by the plan active on each visit date
   ---
-  duration_ms: 13.180426
+  duration_ms: 13.034713
   type: 'test'
   ...
 # Subtest: search: new vs returning patients and providers not accepting new patients
 ok 13 - search: new vs returning patients and providers not accepting new patients
   ---
-  duration_ms: 18.359393
+  duration_ms: 18.076046
   type: 'test'
   ...
 # Subtest: search: filters (radius, video, gender, reason, text) and sorts
 ok 14 - search: filters (radius, video, gender, reason, text) and sorts
   ---
-  duration_ms: 35.510819
+  duration_ms: 35.524207
   type: 'test'
   ...
 # Subtest: search: the next open time is open in the availability grid; household holds are not offered
 ok 15 - search: the next open time is open in the availability grid; household holds are not offered
   ---
-  duration_ms: 16.071276
+  duration_ms: 17.086447
   type: 'test'
   ...
 # Subtest: search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed
 ok 16 - search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed
   ---
-  duration_ms: 10.511088
+  duration_ms: 10.607735
   type: 'test'
   ...
 # Subtest: availability: a seven-day grid in local time with open, held and booked slots
 ok 17 - availability: a seven-day grid in local time with open, held and booked slots
   ---
-  duration_ms: 10.294432
+  duration_ms: 10.067035
   type: 'test'
   ...
 # Subtest: availability: closed exceptions (whole day, some hours) and extra hours
 ok 18 - availability: closed exceptions (whole day, some hours) and extra hours
   ---
-  duration_ms: 12.887369
+  duration_ms: 12.9065
   type: 'test'
   ...
 # Subtest: availability: household bookings read booked; slots that have started do not exist
 ok 19 - availability: household bookings read booked; slots that have started do not exist
   ---
-  duration_ms: 12.801733
+  duration_ms: 13.270228
   type: 'test'
   ...
 # Subtest: availability: a household hold reads held, and open again 12 minutes later (expiry at read time)
 ok 20 - availability: a household hold reads held, and open again 12 minutes later (expiry at read time)
   ---
-  duration_ms: 13.610661
+  duration_ms: 13.727033
   type: 'test'
   ...
 # Subtest: availability: a household hold or booking also blocks overlapping slots of the same provider
 ok 21 - availability: a household hold or booking also blocks overlapping slots of the same provider
   ---
-  duration_ms: 34.534462
+  duration_ms: 35.025955
   type: 'test'
   ...
 # Subtest: availability: not_found and invalid_date_range write nothing
 ok 22 - availability: not_found and invalid_date_range write nothing
   ---
-  duration_ms: 16.207326
+  duration_ms: 15.976614
   type: 'test'
   ...
 # Subtest: availability: computed occupancy is deterministic and fills near dates more
 ok 23 - availability: computed occupancy is deterministic and fills near dates more
   ---
-  duration_ms: 18.747736
+  duration_ms: 18.661919
   type: 'test'
   ...
 # Subtest: availability: DST days (spring forward skips 02:00-02:59, fall back uses the first 01:00-01:59)
 ok 24 - availability: DST days (spring forward skips 02:00-02:59, fall back uses the first 01:00-01:59)
   ---
-  duration_ms: 18.733826
+  duration_ms: 18.925118
   type: 'test'
   ...
 # Subtest: profile: provider, practice and plans
 ok 25 - profile: provider, practice and plans
   ---
-  duration_ms: 17.302074
+  duration_ms: 17.354498
   type: 'test'
   ...
 # Subtest: profile: the practice size band passes through providers.get and practices.get, null when the seed has none
 ok 26 - profile: the practice size band passes through providers.get and practices.get, null when the seed has none
   ---
-  duration_ms: 64.537745
+  duration_ms: 65.099769
   type: 'test'
   ...
 # Subtest: book: hold and book for Mia as her guardian, with her plan and the intake answers
 ok 27 - book: hold and book for Mia as her guardian, with her plan and the intake answers
   ---
-  duration_ms: 23.802148
+  duration_ms: 23.986819
   type: 'test'
   ...
 # Subtest: book: a new patient for self with a plan; a video visit
 ok 28 - book: a new patient for self with a plan; a video visit
   ---
-  duration_ms: 8.365649
+  duration_ms: 8.42406
   type: 'test'
   ...
 # Subtest: book: slot taken by a slot.closed event between hold and book returns slot_unavailable with three alternatives
 ok 29 - book: slot taken by a slot.closed event between hold and book returns slot_unavailable with three alternatives
   ---
-  duration_ms: 35.121028
+  duration_ms: 35.643861
   type: 'test'
   ...
 # Subtest: hold: a slot that is not open is refused with alternatives; unknown slots are not_found
 ok 30 - hold: a slot that is not open is refused with alternatives; unknown slots are not_found
   ---
-  duration_ms: 35.707017
+  duration_ms: 36.194598
   type: 'test'
   ...
 # Subtest: hold: release frees the slot; an expired hold can be released; unknown holds are not_found
 ok 31 - hold: release frees the slot; an expired hold can be released; unknown holds are not_found
   ---
-  duration_ms: 16.525206
+  duration_ms: 16.620753
   type: 'test'
   ...
 # Subtest: book: hold_expired after ten minutes of virtual time; holding again works
 ok 32 - book: hold_expired after ten minutes of virtual time; holding again works
   ---
-  duration_ms: 16.010215
+  duration_ms: 16.359764
   type: 'test'
   ...
 # Subtest: book: the check order (hold, expiry, slot, patient, reason, new patients, network, intake)
 ok 33 - book: the check order (hold, expiry, slot, patient, reason, new patients, network, intake)
   ---
-  duration_ms: 40.679107
+  duration_ms: 41.098933
   type: 'test'
   ...
 # Subtest: book: not_accepting_new_patients for a new patient; a returning patient may still book
 ok 34 - book: not_accepting_new_patients for a new patient; a returning patient may still book
   ---
-  duration_ms: 10.513776
+  duration_ms: 10.638984
   type: 'test'
   ...
 # Subtest: book: out_of_network on the visit date (Mia's January plan), then an explicit self_pay
 ok 35 - book: out_of_network on the visit date (Mia's January plan), then an explicit self_pay
   ---
-  duration_ms: 24.133506
+  duration_ms: 24.323275
   type: 'test'
   ...
 # Subtest: book: plan effective dates on the visit date (a provider contract ending 2026-12-01)
 ok 36 - book: plan effective dates on the visit date (a provider contract ending 2026-12-01)
   ---
-  duration_ms: 15.104475
+  duration_ms: 15.2017
   type: 'test'
   ...
 # Subtest: book: coverage_required when the patient has no plan on the visit date
 ok 37 - book: coverage_required when the patient has no plan on the visit date
   ---
-  duration_ms: 12.53688
+  duration_ms: 11.288221
   type: 'test'
   ...
 # Subtest: book: patient not in the household is not_found; the partner books for self
 ok 38 - book: patient not in the household is not_found; the partner books for self
   ---
-  duration_ms: 10.512135
+  duration_ms: 12.264104
   type: 'test'
   ...
 # Subtest: book: deterministic ids and data for the same calls
 ok 39 - book: deterministic ids and data for the same calls
   ---
-  duration_ms: 46.814786
+  duration_ms: 47.474234
   type: 'test'
   ...
 # Subtest: holds.get: an active hold reads as its receipt plus status; it expires at read time; household.get lists active holds
 ok 40 - holds.get: an active hold reads as its receipt plus status; it expires at read time; household.get lists active holds
   ---
-  duration_ms: 38.734398
+  duration_ms: 39.255634
   type: 'test'
   ...
 # Subtest: holds.get: released and booked holds keep that status after their expiry time; ended holds cannot be reused
 ok 41 - holds.get: released and booked holds keep that status after their expiry time; ended holds cannot be reused
   ---
-  duration_ms: 58.509415
+  duration_ms: 59.035918
   type: 'test'
   ...
 # Subtest: holds.get: a hold on a slot the practice then closed stays active until it expires; booking it is slot_unavailable
 ok 42 - holds.get: a hold on a slot the practice then closed stays active until it expires; booking it is slot_unavailable
   ---
-  duration_ms: 16.606093
+  duration_ms: 16.838817
   type: 'test'
   ...
 # Subtest: household.get: today and virtual_now follow the virtual clock, in Los Angeles time
 ok 43 - household.get: today and virtual_now follow the virtual clock, in Los Angeles time
   ---
-  duration_ms: 18.049198
+  duration_ms: 18.21164
   type: 'test'
   ...
 # Subtest: appointments: the embedded provider carries gender and the same avatar_seed as providers.get
 ok 44 - appointments: the embedded provider carries gender and the same avatar_seed as providers.get
   ---
-  duration_ms: 34.956197
+  duration_ms: 35.460278
   type: 'test'
   ...
 # Subtest: slot_unavailable names its cause, and holds.get shows the same code: taken, blocked_by_practice and the rest
 ok 45 - slot_unavailable names its cause, and holds.get shows the same code: taken, blocked_by_practice and the rest
   ---
-  duration_ms: 70.768492
+  duration_ms: 71.556602
   type: 'test'
   ...
 # Subtest: notice: exactly one per booking, to the guardian, without the visit reason or intake answers
 ok 46 - notice: exactly one per booking, to the guardian, without the visit reason or intake answers
   ---
-  duration_ms: 19.628968
+  duration_ms: 19.755435
   type: 'test'
   ...
 # Subtest: notice: the outbound message carries the CloudEvents identity, recipient, source object and deep link
 ok 47 - notice: the outbound message carries the CloudEvents identity, recipient, source object and deep link
   ---
-  duration_ms: 24.155151
+  duration_ms: 24.369857
   type: 'test'
   ...
 # Subtest: notice: list newest first, per appointment; unknown appointment is not_found
 ok 48 - notice: list newest first, per appointment; unknown appointment is not_found
   ---
-  duration_ms: 16.64968
+  duration_ms: 16.723664
   type: 'test'
   ...
 # Subtest: notice: the CloudEvents id follows the notice content, so ids reused after a reset never collide
 ok 49 - notice: the CloudEvents id follows the notice content, so ids reused after a reset never collide
   ---
-  duration_ms: 26.865017
+  duration_ms: 27.088841
   type: 'test'
   ...
 # Subtest: slot.opened: a taken slot reads open (another patient cancelled) and can be booked
 ok 50 - slot.opened: a taken slot reads open (another patient cancelled) and can be booked
   ---
-  duration_ms: 14.071761
+  duration_ms: 14.180857
   type: 'test'
   ...
 # Subtest: slot.opened: a time outside the weekly hours (the practice added a slot)
 ok 51 - slot.opened: a time outside the weekly hours (the practice added a slot)
   ---
-  duration_ms: 11.830027
+  duration_ms: 11.040824
   type: 'test'
   ...
 # Subtest: slot.closed: the slot leaves availability; a household hold on it is lost (slot_unavailable at book)
 ok 52 - slot.closed: the slot leaves availability; a household hold on it is lost (slot_unavailable at book)
   ---
-  duration_ms: 22.811919
+  duration_ms: 24.082974
   type: 'test'
   ...
 # Subtest: slot.closed on a slot the household booked is refused with slot_booked; nothing changes
 ok 53 - slot.closed on a slot the household booked is refused with slot_booked; nothing changes
   ---
-  duration_ms: 5.741448
+  duration_ms: 5.851816
   type: 'test'
   ...
 # Subtest: slot events: invalid_event and not_found refusals
 ok 54 - slot events: invalid_event and not_found refusals
   ---
-  duration_ms: 29.591772
+  duration_ms: 28.587839
   type: 'test'
   ...
 # Subtest: slot.opened on the spring-forward day: a time that does not exist is refused
 ok 55 - slot.opened on the spring-forward day: a time that does not exist is refused
   ---
-  duration_ms: 8.964277
+  duration_ms: 10.652448
   type: 'test'
   ...
 # Subtest: household: patients with ages, guardians and plans on file; the plan active today
 ok 56 - household: patients with ages, guardians and plans on file; the plan active today
   ---
-  duration_ms: 6.594662
+  duration_ms: 6.62675
   type: 'test'
   ...
 # Subtest: saved providers: add, already_saved, remove, not_found
 ok 57 - saved providers: add, already_saved, remove, not_found
   ---
-  duration_ms: 17.570039
+  duration_ms: 17.760162
   type: 'test'
   ...
 # Subtest: appointments: upcoming soonest first, past newest first, per patient; one appointment with its pinned policy
 ok 58 - appointments: upcoming soonest first, past newest first, per patient; one appointment with its pinned policy
   ---
-  duration_ms: 27.313667
+  duration_ms: 27.577228
   type: 'test'
   ...
 # Subtest: reviews: newest first by default, sorted by rating, paged, with the combined summary
 ok 59 - reviews: newest first by default, sorted by rating, paged, with the combined summary
   ---
-  duration_ms: 14.514351
+  duration_ms: 14.581973
   type: 'test'
   ...
 # Subtest: specialties: the package list with metro counts, and one specialty by city and neighborhood
 ok 60 - specialties: the package list with metro counts, and one specialty by city and neighborhood
   ---
-  duration_ms: 14.005673
+  duration_ms: 13.289903
   type: 'test'
   ...
 # Subtest: perf: a full-size seed (~320 providers) validates, and a 14-day search stays fast
 ok 61 - perf: a full-size seed (~320 providers) validates, and a 14-day search stays fast
   ---
-  duration_ms: 496.686924
+  duration_ms: 491.572631
   type: 'test'
   ...
 # providers=320 templates=495 exceptions=900 reviews=1200 bytes=1181578
-# schema=59.4ms validateSeed=6.2ms search(14d, all)=93.5ms search(7d, specialty+plan)=23.9ms availability(14d)=20.5ms specialties.get=18.9ms
-# per 14-day search call incl. Core's seed validation: 159.2ms
-# slots.hold incl. seed validation=70.6ms
+# schema=50.9ms validateSeed=6.1ms search(14d, all)=94.2ms search(7d, specialty+plan)=25.6ms availability(14d)=19.1ms specialties.get=19.1ms
+# per 14-day search call incl. Core's seed validation: 151.2ms
+# slots.hold incl. seed validation=70.3ms
 1..61
 # tests 61
 # suites 0
@@ -381,4 +381,4 @@ ok 61 - perf: a full-size seed (~320 providers) validates, and a 14-day search s
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2229.102561
+# duration_ms 2243.232086

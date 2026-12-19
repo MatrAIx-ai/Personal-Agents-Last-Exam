@@ -13,19 +13,19 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 
 | Page | Controls visible | Families | Rows exercised | Already exercised elsewhere | Inert | Seconds |
 |---|---|---|---|---|---|---|
-| Home | 84 | 42 | 68 | 95 | 0 | 236.3 |
-| Results | 146 | 38 | 76 | 14 | 0 | 196.5 |
-| Results with a plan, page 2 where there is one | 150 | 38 | 41 | 32 | 0 | 123.6 |
+| Home | 84 | 42 | 68 | 95 | 0 | 237.4 |
+| Results | 146 | 38 | 76 | 14 | 0 | 196.9 |
+| Results with a plan, page 2 where there is one | 150 | 38 | 41 | 32 | 0 | 124.3 |
 | Results, no match | 35 | 35 | 25 | 35 | 0 | 62.8 |
-| Provider profile | 39 | 30 | 43 | 0 | 0 | 185.3 |
-| Specialties | 36 | 12 | 7 | 21 | 0 | 18 |
-| Specialty | 131 | 40 | 43 | 116 | 0 | 184.1 |
-| Booking | 28 | 26 | 22 | 6 | 0 | 119.2 |
-| Appointments, upcoming | 33 | 11 | 9 | 6 | 0 | 28.7 |
-| Appointments, past | 153 | 10 | 6 | 6 | 0 | 29.1 |
-| Appointments, saved clinicians | 30 | 11 | 9 | 6 | 0 | 35.4 |
-| Appointment | 14 | 14 | 8 | 6 | 0 | 19.2 |
-| Not found (clinician) | 7 | 7 | 1 | 6 | 0 | 8.3 |
+| Provider profile | 39 | 30 | 43 | 0 | 0 | 187.4 |
+| Specialties | 36 | 12 | 7 | 21 | 0 | 18.2 |
+| Specialty | 131 | 40 | 43 | 116 | 0 | 184 |
+| Booking | 28 | 26 | 22 | 6 | 0 | 120.8 |
+| Appointments, upcoming | 33 | 11 | 9 | 6 | 0 | 28.5 |
+| Appointments, past | 153 | 10 | 6 | 6 | 0 | 28.7 |
+| Appointments, saved clinicians | 30 | 11 | 9 | 6 | 0 | 35.5 |
+| Appointment | 14 | 14 | 8 | 6 | 0 | 19.4 |
+| Not found (clinician) | 7 | 7 | 1 | 6 | 0 | 8.4 |
 | Not found (path) | 7 | 7 | 1 | 6 | 0 | 6.1 |
 
 **359 control actions, 0 failed.** Disabled controls: 8; out-of-scope (aria-disabled) controls: 14.

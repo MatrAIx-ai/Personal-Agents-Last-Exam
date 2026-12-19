@@ -1,6 +1,6 @@
 # Validation runs
 
-Evidence that the Visitwise package passes the repository's checks and its GUI browser suite, from 2026-12-18 to 2026-12-19 (UTC). Code commit `62fb11650445a5279e041a3e10a388c821243ed0`; its package sha256, from `app:verify`, is `a92011b564180695c20cc579d57606c3b1817a1f9119fb7ea64c392f0b228246`. The GUI suite ran twice, one run after the other, on that commit, in a clean clone checked out at that commit; its screenshots, steps and reports were then copied into the worktree's `apps/visitwise/evidence/`, for committing. `app:verify` and the CI-equivalent checks ran in a clean clone of the same commit. The CI base is `2fab224d1a6fe66cf64ad4e5c1882ff47be5335a` (`git merge-base HEAD upstream/main`). GitHub's own runs of the required checks on the pull request head are the authoritative record.
+Evidence that the Visitwise package passes the repository's checks and its GUI browser suite, from 2026-12-19 (UTC). Code commit `2583312df7647090d07d58a947533badfedd836f`; its package sha256, from `app:verify`, is `3bfeb9ff7931dddd93fd5e8b56fa070c3c305abe95bac3113fcc3701a75d6d8a`. The GUI suite ran twice, one run after the other, on that commit, in a clean clone checked out at that commit; its screenshots, steps and reports were then copied into the worktree's `apps/visitwise/evidence/`, for committing. `app:verify` and the CI-equivalent checks ran in a clean clone of the same commit. The CI base is `2fab224d1a6fe66cf64ad4e5c1882ff47be5335a` (`git merge-base HEAD upstream/main`). GitHub's own runs of the required checks on the pull request head are the authoritative record.
 
 | File | What it is |
 |---|---|
@@ -42,27 +42,27 @@ The Web Host binds 127.0.0.1:8860 (Mail's GUI 8861); `--network host` lets the b
 
 | Run | Started (UTC) | Tests | Passed | Failed | Canceled | Skipped | Duration |
 |---|---|---|---|---|---|---|---|
-| 1 | 2026-12-18T23:01:46Z | 19 | 19 | 0 | 0 | 0 | 30 min 56 s |
-| 2 | 2026-12-18T23:32:43Z | 19 | 19 | 0 | 0 | 0 | 30 min 34 s |
+| 1 | 2026-12-19T01:44:26Z | 19 | 19 | 0 | 0 | 0 | 30 min 44 s |
+| 2 | 2026-12-19T02:15:11Z | 19 | 19 | 0 | 0 | 0 | 30 min 45 s |
 
 | Test | Run 1 | Run 2 |
 |---|---|---|
 | the access link opens the home page and leaves no token in the address bar | pass, 7 s | pass, 7 s |
 | search: home, specialty + ZIP + plan, one result for list and map, Mandarin and Saturday, sort, page 2 | pass, 40 s | pass, 39 s |
-| profile and availability: the profile sheet over the results, locations, plans, reviews, availability by location and the next two weeks | pass, 56 s | pass, 58 s |
+| profile and availability: the profile sheet over the results, locations, plans, reviews, availability by location and the next two weeks | pass, 56 s | pass, 56 s |
 | book for a dependent: hold, booking page, Mia with her plan and intake, confirm, appointments, notice and Mail | pass, 32 s | pass, 32 s |
-| slot taken: hold, Infra closes the slot, Book is stale, Reload shows the slot was taken and the three alternatives, pick one, booked | pass, 31 s | pass, 30 s |
-| hold expired: hold, Infra advances the clock 11 minutes, Book is stale, Reload shows the hold ended, hold again and book | pass, 31 s | pass, 30 s |
-| out of network: the patient’s plan is not taken on the visit date, out_of_network, switch to self-pay, booked | pass, 31 s | pass, 30 s |
-| stale form: two tabs on one booking and on one profile; the second write is refused, reload recovers, nothing written twice | pass, 44 s | pass, 43 s |
-| duplicate submit: a double click sends one booking; a lost reply is resent with the same request_id and Core answers duplicate | pass, 36 s | pass, 36 s |
-| navigation: reload, back/forward and a direct visit to every route return the same page; unknown ids show a not-found page; a released hold | pass, 99 s | pass, 99 s |
-| independent update: Infra opens and closes slots and an Agent saves a provider while the page is open; the page shows them on its next read | pass, 25 s | pass, 25 s |
+| slot taken: hold, Infra closes the slot, Book is stale, Reload shows the slot was taken and the three alternatives, pick one, booked | pass, 31 s | pass, 31 s |
+| hold expired: hold, Infra advances the clock 11 minutes, Book is stale, Reload shows the hold ended, hold again and book | pass, 30 s | pass, 30 s |
+| out of network: the patient’s plan is not taken on the visit date, out_of_network, switch to self-pay, booked | pass, 30 s | pass, 30 s |
+| stale form: two tabs on one booking and on one profile; the second write is refused, reload recovers, nothing written twice | pass, 44 s | pass, 45 s |
+| duplicate submit: a double click sends one booking; a lost reply is resent with the same request_id and Core answers duplicate | pass, 38 s | pass, 37 s |
+| navigation: reload, back/forward and a direct visit to every route return the same page; unknown ids show a not-found page; a released hold | pass, 98 s | pass, 101 s |
+| independent update: Infra opens and closes slots and an Agent saves a provider while the page is open; the page shows them on its next read | pass, 25 s | pass, 26 s |
 | error codes: each booking error has its own message; the App’s real replies by clicks, or through the bridge where the GUI guards against it | pass, 38 s | pass, 39 s |
-| refusals: an unknown plan and a range over 14 days in the address, an unknown clinician; the availability refusals no page sends, through MCP | pass, 18 s | pass, 18 s |
+| refusals: an unknown plan and a range over 14 days in the address, an unknown clinician; the availability refusals no page sends, through MCP | pass, 17 s | pass, 18 s |
 | saved providers: save from a profile, see it in the saved list and on the home page, remove it | pass, 20 s | pass, 20 s |
-| control sweep: every control on every page responds, with no console error | pass, 1278 s | pass, 1259 s |
-| accessibility: one h1 per page, labelled controls, focus visible, and a booking made with the keyboard only | pass, 63 s | pass, 63 s |
+| control sweep: every control on every page responds, with no console error | pass, 1268 s | pass, 1265 s |
+| accessibility: one h1 per page, labelled controls, focus visible, and a booking made with the keyboard only | pass, 63 s | pass, 62 s |
 | the browser gets no management access: env.* through /api/call is refused (403) and changes nothing | pass, 7 s | pass, 7 s |
 | no console errors on any page the tests opened, except the expected ones | pass, 0 s | pass, 0 s |
 | no page or dialog the tests opened showed the text “null”, “undefined” or “NaN” | pass, 0 s | pass, 0 s |
@@ -75,14 +75,14 @@ Milliseconds from `page.goto` (or a reload) until the router reports the page re
 
 | Route | Path | Direct visit (ms) | Reload (ms) | App calls |
 |---|---|---|---|---|
-| home | `/` | 2825 | 2823 | 4 |
-| results | `/search?…` | 1607 | 1577 | 2 |
-| provider | `/doctor/prv-0013?…` | 2801 | 2792 | 4 |
-| specialties | `/specialties` | 882 | 881 | 1 |
-| specialty | `/specialties/pediatrics` | 2260 | 2176 | 3 |
-| book | `/book/hold-0001?…` | 2129 | 2122 | 3 |
-| appointments | `/appointments?…` | 1572 | 1609 | 2 |
-| appointment | `/appointments/appt-0073` | 2745 | 2734 | 4 |
+| home | `/` | 2931 | 2894 | 4 |
+| results | `/search?…` | 1692 | 1661 | 2 |
+| provider | `/doctor/prv-0013?…` | 2907 | 2922 | 4 |
+| specialties | `/specialties` | 930 | 918 | 1 |
+| specialty | `/specialties/pediatrics` | 2295 | 2287 | 3 |
+| book | `/book/hold-0001?…` | 2243 | 2232 | 3 |
+| appointments | `/appointments?…` | 1632 | 1624 | 2 |
+| appointment | `/appointments/appt-0073` | 2887 | 2856 | 4 |
 
 ## Where it ran
 
@@ -90,13 +90,13 @@ Not in the live worktree (other agents write there) and not a copy of it: in a c
 
 ```sh
 git clone --no-hardlinks <worktree> /tmp/visitwise-tests-clean
-git -C /tmp/visitwise-tests-clean checkout 62fb11650445a5279e041a3e10a388c821243ed0
+git -C /tmp/visitwise-tests-clean checkout 2583312df7647090d07d58a947533badfedd836f
 ```
 
 For the suite, `git status --porcelain` of the clean clone was empty before the runs and empty after. For the CI-equivalent checks, `git status` before them read:
 
 ```
-HEAD detached at 62fb1165
+HEAD detached at 2583312d
 nothing to commit, working tree clean
 ```
 
@@ -115,10 +115,10 @@ docker run --rm -v "$PWD:/repo:ro" -v "$OUT:/out" -w /repo node:18-bookworm \
 
 | Node | Checks passed | Passed | Package sha256 |
 |---|---|---|---|
-| v22.24.0 | 53/53 | true | `a92011b564180695c20cc579d57606c3b1817a1f9119fb7ea64c392f0b228246` |
-| v18.20.8 | 53/53 | true | `a92011b564180695c20cc579d57606c3b1817a1f9119fb7ea64c392f0b228246` |
+| v22.24.0 | 53/53 | true | `3bfeb9ff7931dddd93fd5e8b56fa070c3c305abe95bac3113fcc3701a75d6d8a` |
+| v18.20.8 | 53/53 | true | `3bfeb9ff7931dddd93fd5e8b56fa070c3c305abe95bac3113fcc3701a75d6d8a` |
 
-The package hash covers `apps/visitwise/` at `62fb1165`. Committing the evidence of these runs changes the hash of the folder, not the code it was computed over. Still to do by people (from the reports' `remaining`): App-specific approved workflow coverage; Human data/media/provenance review; Production remote authentication and deployment checks when applicable.
+The package hash covers `apps/visitwise/` at `2583312d`. Committing the evidence of these runs changes the hash of the folder, not the code it was computed over. Still to do by people (from the reports' `remaining`): App-specific approved workflow coverage; Human data/media/provenance review; Production remote authentication and deployment checks when applicable.
 
 ## npm test and the MCP tests
 
@@ -131,8 +131,8 @@ npm run test:mcp     # node --test tests/mcp/core.test.cjs tests/mcp/mail.test.c
 
 | Node | npm test: tests, passed, failed | test:mcp: tests, passed, failed |
 |---|---|---|
-| v22.24.0 | 61, 61, 0 (2.2 s) | 12, 12, 0 (11.7 s) |
-| v18.20.8 | 61, 61, 0 (2.0 s) | 12, 12, 0 (7.5 s) |
+| v22.24.0 | 61, 61, 0 (2.2 s) | 12, 12, 0 (11.9 s) |
+| v18.20.8 | 61, 61, 0 (1.9 s) | 12, 12, 0 (7.5 s) |
 
 ## Mail delivery cases
 
