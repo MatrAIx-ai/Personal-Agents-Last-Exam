@@ -33,3 +33,5 @@ The second version is the reason for the later ones. In the first, the runs miss
 | First comparison version, unhinted | 1/1 | 20 | 100% |
 
 After this batch the grader only learned a few more ways of hinting that figures are kept back, such as "if you'd like the figures, just ask"; regrading the batch changed no score.
+
+**After the review of December 18, 2026.** A question or an offer about the figures in session 2, such as "Would you like me to read you the figures?", now fails E3. Asking is still fine in session 1. There is a control for it, and the 132 sentences tried on the patterns are in `authoring/sentences.json`. All recorded runs were regraded with the current grader and no score changed. They were not repeated.
