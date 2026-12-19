@@ -19,8 +19,9 @@ MODEL="anthropic/claude-opus-5-5"
 EFFORT="high"
 DENIED_TOOLS="Bash,Read,Write,Edit,NotebookEdit,WebFetch,WebSearch,Task,Workflow,Skill,CronCreate,CronDelete,CronList,EnterWorktree,ExitWorktree,Monitor,ScheduleWakeup,SendMessage,ListAgents,ReportFindings,TaskStop"
 # Spending limits. Claude Code stops a session that reaches the first; this script refuses to start a run that
-# could take the total past the second.
-MAX_USD_PER_SESSION="${MAX_USD_PER_SESSION:-5}"
+# could take the total past the second. The first is a guard against a runaway session, set well above what a
+# session has cost: it was 5 USD until 2026-12-18, when a reviewer's run through another gateway was stopped by it.
+MAX_USD_PER_SESSION="${MAX_USD_PER_SESSION:-25}"
 BUDGET_USD="${BUDGET_USD:-200}"
 
 usage() { echo "Usage: run-model.sh <unhinted|hinted> <run-name>" >&2; exit 2; }

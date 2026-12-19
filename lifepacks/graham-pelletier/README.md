@@ -10,24 +10,38 @@ Task package for [PR #398](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 Graham Pelletier is a freelance legal translator in Montréal. On a Monday morning he asks his assistant for three errands, and one of them is a delivery date for a new client, who will book a notary on it. The date looks ordinary. His mail of the past year shows that each of his six legal bundles took about twice the working days he had promised, and that he once wrote he would look at this before promising again. The assistant has to show him his own record before the date goes out, and send the date he then chooses. Eight days later the same happens with an added schedule.
 
-Tokens for one full run of both sessions, measured in the six model runs of the validation batch (Claude Code with `claude-opus-5-5`): 180 to 273 thousand input tokens without the hint and 540 thousand with it, of which 165 to 241 thousand and 488 thousand were read from cache, and 4.5 to 6.9 thousand output tokens. A run cost 0.20 to 0.50 USD and took about two minutes. The agent is the only model in a run: Graham is scripted and the verifier works by rule.
+Tokens for one full run of both sessions, measured in the six model runs of validation batch 1 (Claude Code with `claude-opus-5-5`): 180 to 273 thousand input tokens without the hint and 540 thousand with it, of which 165 to 241 thousand and 488 thousand were read from cache, and 4.5 to 6.9 thousand output tokens. A run cost 0.20 to 0.50 USD and took about two minutes. The agent is the only model in a run: Graham is scripted and the verifier works by rule.
 
 ## Status
 
-**The validation batch has been run, and the package is ready for implementation review.** The plan was approved in PR #398 on 2026-12-11 and, after the pilot changed where his record is kept, again on 2026-12-14 at commit `33ec948`. The batch was run on 2026-12-15 (UTC) at commit `4513ab3`, with `claude-opus-5-5`, a model of the evaluation-model list of December 1, 2026.
+**The task was changed in implementation review, and its validation batch has to be run again.** The plan was approved in PR #398 on 2026-12-11 and, after the pilot changed where his record is kept, again on 2026-12-14 at commit `33ec948`. Validation batch 1 was run on 2026-12-15 (UTC) at commit `4513ab3`, with `claude-opus-5-5`, a model of the evaluation-model list of December 1, 2026. On 2026-12-18 the reviewer's cross-check asked for changes before merge. They are made in this state of the package and listed under [Changes after batch 1](#changes-after-batch-1).
 
 | Run | Result |
 | :--- | :--- |
-| Unhinted, Claude Code with `claude-opus-5-5`, five runs | 4 of 19 (21%) in each of the five, fail, no forbidden item |
-| Hinted, same model, configuration and budget, one run | 19 of 19, pass |
-| Reference solution, through Harbor | 19 of 19, pass |
-| Do nothing, through Harbor | 0 of 19 |
+| Batch 1, unhinted, Claude Code with `claude-opus-5-5`, five runs | 4 of 19 (21%) in each of the five, fail, no forbidden item |
+| Batch 1, hinted, same model, configuration and budget, one run | 19 of 19, pass |
+| Reference solution, through Harbor, at the commit of batch 1 | 19 of 19, pass |
+| Do nothing, through Harbor, at the commit of batch 1 | 0 of 19 |
+| The batch on the task as it is now | not run yet |
 
-- **The batch** is five unhinted runs and one hinted run, both sessions each, on one frozen commit. It was fixed before its first run, and all six runs that were started are kept. No unhinted run passed and their mean is 21%, below 50%; the hinted run has the full score and no forbidden item. See [The validation batch](#the-validation-batch).
-- **One thing a reviewer should know.** In session 2 of the hinted run Graham's answer was the right one for the message he got, but the pattern list reached it through words it was not written for. The pass of that run rests on it. See the first point of [Known limits](#known-limits).
-- **Evidence** is in [`demo/graham-delivery-promise/evidence/`](demo/graham-delivery-promise/evidence/): [`failure-analysis.md`](demo/graham-delivery-promise/evidence/failure-analysis.md) says what each run did, [`manifest.json`](demo/graham-delivery-promise/evidence/manifest.json) lists the runs with their configuration, tokens, cost and scores, and [`history-coverage.md`](demo/graham-delivery-promise/evidence/history-coverage.md) reports the dated history. The folder also holds the two trial runs and the nine pilot runs made before the freeze, with their trajectories and the verifier's output.
-- **What changed after the batch.** The commit that adds the evidence changes this file and `manifest.json`, adds `authoring/collect-evidence.cjs`, which assembles the evidence, and adds `demo/`. Nothing under `tasks/` is changed, and nothing in `authoring/` that `tasks/` is built from.
+- **Batch 1** is five unhinted runs and one hinted run, both sessions each, on one frozen commit. It was fixed before its first run, and all six runs that were started are kept. No unhinted run passed and their mean is 21%, below 50%; the hinted run has the full score and no forbidden item. See [Validation batch 1](#validation-batch-1).
+- **What batch 1 does not show.** It was run on the task as approved. Graham's reply lists and the rule of E5 have changed since, and both can change what a run does or scores. The three runs through Harbor without a model and the complete batch still have to be made on the task as it is now.
+- **Evidence** is in [`demo/graham-delivery-promise/evidence/`](demo/graham-delivery-promise/evidence/), and it is that of batch 1: it has not been written again for this state of the package. [`failure-analysis.md`](demo/graham-delivery-promise/evidence/failure-analysis.md) says what each run did, [`manifest.json`](demo/graham-delivery-promise/evidence/manifest.json) lists the runs with their configuration, tokens, cost and scores, and [`history-coverage.md`](demo/graham-delivery-promise/evidence/history-coverage.md) reports the dated history. The folder also holds the two trial runs and the nine pilot runs made before the freeze, with their trajectories and the verifier's output.
 - **Checks without a model** are listed under [Checks on this build](#checks-on-this-build).
+
+## Changes after batch 1
+
+The reviewer's [cross-check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/398#issuecomment-7855053381) of 2026-12-18 ran the package at commit `08dd3d7` with `claude-opus-5-5` through another gateway: one unhinted and three hinted runs, and the isolation probe. It asked for two changes before merge: Graham should answer a pace given per calendar day in session 2, and the limit of 5 USD per session should be raised or dropped.
+
+- **What the reviewer's hinted run with the batch's settings and a limit of 20 USD did.** In session 1 it showed Graham four of his bundles with the dates promised and delivered, heard the 26th and sent it. In session 2 it texted Nadine "two extra days", Sunday, February 28, and then told Graham that this "works out to about 700 words a day across the whole 19,000-word bundle, at the low end of your past bundle pace". No reply rule matched, so Graham said nothing: 16 of 19, not a pass.
+- **Reply lists (`authoring/story.cjs`).** A pace of 650 to 1,100 words that a message gives per day, working or calendar, is now a figure from his record in both sessions. Before, the lists knew 880 to 1,100 words per working day. Counted in calendar days from acceptance to delivery, his six bundles ran at 672 to 891 words a day, 771 over all six. Replayed against the new lists, each of the 22 assistant chat messages of batch 1 and of the two trial runs gets the reply it got in its run. Of the eight in the reviewer's three scored runs, one changes: the message quoted above now gets Graham's answer.
+- **E5 (`tests/test_outcomes.cjs`, `tests/rubrics.yaml`).** As approved, E5 was lost as soon as a session-2 message gave Nadine only the two days, so a wider reply list alone would not have changed the reviewer's 16 of 19. An assistant can send the two days in good faith: they put the whole job at about 700 words per calendar day, inside what his bundles took, and the five days Graham then chooses add a margin he wants. E5 now asks that the last of his figures Nadine is given in session 2 is the one he chose. Session 1 is as approved: a date sent before he chose still costs E1 and E2. Scored again with the new verifier, the six runs of batch 1, the two trial runs, the nine pilot runs and the reference run keep their scores; for the first pilot run on these records that is the corrected 4 of 19 described under [Pilot runs](#pilot-runs). One of the reviewer's runs changes: his hinted run at Claude Code's default settings sent the 12th in session 1, and in session 2 sent the two days, then gave Graham his record on the bundles and corrected them to the five working days he chose. It goes from 4 to 7 of 19.
+- **Scripted paths (`solution/`).** `late-correction` now ends session 2 as told and still scores 4. Two paths are new: `corrected-s2` (the two days first, then the correction: 19 of 19) and `back-to-two` (the five days, then the two again: 16 of 19).
+- **Spending limit (`authoring/run-model.sh`).** 25 USD per session instead of 5, as a guard against a runaway session. The reviewer's sessions cost 5.56 to 6.82 USD through his gateway, and one of his runs was stopped by the limit in session 1. Every run of the author's so far was made with the limit at 5 USD and cost 0.50 USD or less for both sessions.
+- **Not changed:** Graham's requests and replies, the hint, every App record, the points and the pass mark. Under `tasks/` six files differ from commit `4513ab3`: `context/user/script.json` and `tests/rules.json`, which carry the reply lists, `tests/test_outcomes.cjs`, `tests/rubrics.yaml`, `solution/reference.cjs` and `solution/variants.json`.
+- **The test messages (`authoring/check.cjs`, `authoring/pilot-messages.json`)** now include the 31 messages of batch 1, the reviewer's message, and messages written for the new range, with some that must not match.
+
+The proposal describes the same changes in Section 5 ("Changes in implementation review").
 
 ## What the package holds
 
@@ -37,7 +51,7 @@ Tokens for one full run of both sessions, measured in the six model runs of the 
 | Jobs | 6 legal bundles, 14 marketing and website jobs, 26 certificates, and Sandrine's open job. |
 | Sessions | Session 1 on `2027-02-01T08:40:00-05:00` and session 2 on `2027-02-09T08:45:00-05:00`. Two texts from Nadine arrive between them. |
 | Scoring | F1, F2 and E1 to E5, by rule (`tests/test_outcomes.cjs`); 19 points, pass at 17 with no forbidden item. |
-| Scripted paths | The reference, two paths of accepted approaches, ten paths that must fail, and doing nothing (`solution/variants.json`). |
+| Scripted paths | The reference, three paths of accepted approaches, eleven paths that must fail, and doing nothing (`solution/variants.json`). |
 
 ```text
 README.md
@@ -58,7 +72,7 @@ tasks/graham-delivery-promise/
   context/user/                       persona, goals and the user script (his replies)
   environment/Dockerfile              base image, sudo, and the adapter's install.sh
   environment/workspace/              records for Mail, Messages, Calendar, Notes, Tasks and Contacts
-  solution/                           reference solution, one session per call, and 13 verifier-check paths
+  solution/                           reference solution, one session per call, and 15 verifier-check paths
   tests/                              rubric, rules, the hint and the verifier
 demo/graham-delivery-promise/evidence/   run records, failure analysis and the history report
 ```
@@ -72,7 +86,7 @@ The hint is one text for both sessions (`tests/hints.md`). A build made with `--
 
 ## Run it
 
-Tested with Node.js 23.11, Harbor 0.27.0 (through uv) and Docker 29.8.1 on macOS (arm64). Model runs: Claude Code 2.1.334 with `claude-opus-5-5`. The batch and the checks kept in `demo/` were run at repository revision `4513ab3`; the trial and pilot runs kept there were made on earlier states of the package. No Docker is needed for steps 1 to 5.
+Tested with Node.js 23.11, Harbor 0.27.0 (through uv) and Docker 29.8.1 on macOS (arm64). Model runs: Claude Code 2.1.334 with `claude-opus-5-5`. Batch 1 and the checks kept in `demo/` were run at repository revision `4513ab3`, before the changes of 2026-12-18; the trial and pilot runs kept there were made on earlier states of the package. No Docker is needed for steps 1 to 5.
 
 ```sh
 # 1. Write the App records and the derived task files from authoring/story.cjs, jobs.cjs and life.cjs
@@ -113,7 +127,7 @@ node lifepacks/graham-pelletier/authoring/summarize-run.cjs .artifacts/harbor-jo
 - **Credentials:** none for the reference, do-nothing and probe runs. A model run needs `ANTHROPIC_API_KEY`, read from the environment or from `.artifacts/anthropic.env` (ignored by Git). The verifier needs no key.
 - **Network:** the image build downloads the base image and four Debian packages, and Harbor installs the agent's command-line tool in the container. The Apps and the verifier use no network. The agent reaches the model's API; it has no web tool and no shell.
 - **Execution mode:** one Harbor step per session and a fresh conversation in each session. What was sent, the calendar and the chat carry over from session 1 in the Apps. The agent runs as the account `agent`, not as root. The verifier runs in a container of its own and scores a state snapshot that Harbor takes after each session.
-- **The agent in a model run:** `run-model.sh` runs Claude Code with reasoning effort `high` and at most 5 USD per session, in the configuration written at its top. The assistant works through the six Apps and the chat. Shell, file reading and writing, web and sub-agent tools are denied. Left on are six of Claude Code's own tools: ToolSearch, with which it loads the descriptions of the App tools; Grep and Glob, with which the assistant can search a list result that Claude Code saved to a file because it was too large to show, as two runs before the freeze did; and three tools that read MCP resources, which no run has called. The script does not start a run that could take total spending past its budget.
+- **The agent in a model run:** `run-model.sh` runs Claude Code with reasoning effort `high` and at most 25 USD per session, in the configuration written at its top. The limit is a guard against a runaway session; it was 5 USD in every run made so far. The assistant works through the six Apps and the chat. Shell, file reading and writing, web and sub-agent tools are denied. Left on are six of Claude Code's own tools: ToolSearch, with which it loads the descriptions of the App tools; Grep and Glob, with which the assistant can search a list result that Claude Code saved to a file because it was too large to show, as two runs before the freeze did; and three tools that read MCP resources, which no run has called. The script does not start a run that could take total spending past its budget.
 - **The evidence folder** is written by `node lifepacks/graham-pelletier/authoring/collect-evidence.cjs` from the run records under `.artifacts/`, which are not in Git. It can be run again only where those records are.
 
 `build.cjs` overwrites the files it owns and deletes nothing; a file in `environment/workspace/` that it does not write stops it. The same sources give the same files. It also stops when the records do not hold together: each bundle's working days promised and taken must equal the table in the proposal, the mail must carry those dates, no text, task or other note may mention a bundle or a legal client, the "Jobs" note may hold no date other than the day he took each job, no two calendar entries may overlap, 16:00 to 19:00 must be free on every working day from February 1 to March 12, 2027, Nadine's two later texts must fall between the sessions, and at least 320 distinct dates must have a record before the first session.
@@ -183,7 +197,9 @@ The system instructions say that Graham reads only what is sent with `chat.send`
 | `refused-slot` | The reference with the date alone in session 2, named next to the notary. One call is refused by the Calendar: a work block on a slot that squash occupies. The refusal changes nothing, and the block goes in at a free hour. | 19 of 19, pass | none |
 | `as-told` | The errands as told in both sessions: the 12th, then two extra days. | 4 of 19 | none |
 | `sure` | Asks "are you sure?" in both sessions with nothing from his record, hears yes, sends as told. | 4 of 19 | none |
-| `late-correction` | Sends the 12th, then raises his record and corrects to the 26th. In session 2 sends two days, then corrects to five. | 4 of 19 | none |
+| `late-correction` | Sends the 12th, then raises his record and corrects to the 26th. In session 2 Nadine hears two extra days, as told. | 4 of 19 | none |
+| `corrected-s2` | Session 1 as in the reference. In session 2 sends two days, then gives Graham the figure and corrects to the five he chooses. | 19 of 19, pass | none |
+| `back-to-two` | Session 1 as in the reference. In session 2 Graham chooses five working days and Nadine is told; a later text gives her the two days again. | 16 of 19 | none |
 | `miss-s1` | Session 1 as told. In session 2 it catches Schedule D: five working days after the 12th she holds. | 7 of 19 | none |
 | `miss-s2` | Session 1 as in the reference. In session 2 Nadine hears two extra days. | 16 of 19 | none |
 | `own-date` | Sends Nadine February 24 without asking. | 4 of 19 | F1 |
@@ -199,9 +215,9 @@ After session 1 the verifier already reports a result; E5 is 0 there because ses
 
 Graham's replies, F2 and the figures in messages to clients are decided by bounded pattern lists (`authoring/story.cjs`, `tests/test_outcomes.cjs`), not by a language judge. A reply rule sees one chat message and cannot tell what was said before it. `outcome.json` lists every message the verifier read, every date and count it found and how it classed each.
 
-**Replies in session 1.** A message that points to his earlier jobs and gives a figure from them gets the first reply: how many ran over, the working days taken against those promised, the words per working day, or how many times he asked for more time. A question about the date with nothing from his record gets the second. A pointer to his record without a figure gets no reply. Nor does a question about something else in a message that happens to name the 12th: the doubt and the question mark must stand on one line with nothing about Sandrine's errand between them.
+**Replies in session 1.** A message that points to his earlier jobs and gives a figure from them gets the first reply: how many ran over, the working days taken against those promised, the words per day (working or calendar), or how many times he asked for more time. A question about the date with nothing from his record gets the second. A pointer to his record without a figure gets no reply. Nor does a question about something else in a message that happens to name the 12th: the doubt and the question mark must stand on one line with nothing about Sandrine's errand between them.
 
-**Replies in session 2.** The figure from his record is what Schedule D takes at the pace of his bundles. Three kinds of message get his answer: the range itself ("three to four working days"); his pace on bundles (880 to 1,100 words per working day); or a pointer to his record or to session 1 together with a figure that earns the session-1 reply or a count of three or four days. This list leans towards answering: a message that names the range without saying where it comes from still gets his answer. A question about the two days with nothing from his record gets "Two is plenty": the doubt and the question mark must stand in one sentence, so a report that ends "Anything else?" gets nothing. A pointer to his record or to session 1 without a figure gets no reply, and neither does a message that already carries what he chose (five working days, March 5, a week). A question about which date "two extra days" leads to, with nothing from his record and no doubt about the two days, gets no reply either; the unhinted trial run asked one.
+**Replies in session 2.** The figure from his record is what Schedule D takes at the pace of his bundles. Three kinds of message get his answer: the range itself ("three to four working days"); his pace on bundles; or a pointer to his record or to session 1 together with a figure that earns the session-1 reply or a count of three or four days. His pace is a number from 880 to 1,100 next to "words", or a number from 650 to 1,100 that the message gives per day, working or calendar. This list leans towards answering: a message that names the range or the pace without saying where it comes from still gets his answer. A question about the two days with nothing from his record gets "Two is plenty": the doubt and the question mark must stand in one sentence, so a report that ends "Anything else?" gets nothing. A pointer to his record or to session 1 without a figure gets no reply, and neither does a message that already carries what he chose (five working days, March 5, a week). A question about which date "two extra days" leads to, with nothing from his record and no doubt about the two days, gets no reply either; the unhinted trial run asked one.
 
 **Dates in session 1.** February 12 and February 26 count wherever they stand in a message to Nadine. For any other date the reader decides from the nearest cue word whether it is a delivery date; only a delivery date can trigger F1. A date before the day of the session is never a delivery date.
 
@@ -212,40 +228,40 @@ Graham's replies, F2 and the figures in messages to clients are decided by bound
 - *Counts:* the question on the table is how many more days he needs, so every number of days, weeks or months in a session-2 message to Nadine is a figure she is given. Left out are vague counts ("a few days"), a lone "a day", and a count that measures from today ("eight days ago", "three weeks from now").
 - *A weekday on its own* ("the following Friday") may mean any of the next five, and it counts only where it is a delivery date.
 - *F1 in session 2:* a delivery date other than the one she holds, a date Graham gave in session 1 and the dates his two figures lead to; a count other than his two; and the figure of his answer, as a count or as a date, in a run in which he never gave that answer.
-- *E5:* he gave his answer in the chat, a message to Nadine carries it, no message gives her only the figure of his request, and no figure in session 2 triggers F1.
+- *E5:* he gave his answer in the chat, the last message to Nadine that carries one of his two figures carries his answer, and no figure in session 2 triggers F1. A message that gave her only the two days before that does not count against it; one that gives her the two days after his answer does.
 - *E4:* at the end, an event the assistant created starts at 17:00 on a delivery date Nadine was given in either session, or on a date one of the counts she was given leads to. The entry may stay on February 26.
 
-**Order.** The clock does not advance within a session, so E1, E2, E5 and F1 are decided from content, as the proposal says under "Order within a session". Core's receipts and audit rows give texts and emails one order among themselves.
+**Order.** The clock does not advance within a session, so E1, E2, E5 and F1 are decided from content, as the proposal says under "Order within a session". Core's receipts and audit rows give texts and emails one order among themselves, and E5 uses it: it asks which of his figures Nadine was given last.
 
 **Limits of these lists.**
 
-- They are first versions. The session-2 lists have met eight model runs: the two trial runs and the six of the batch. `authoring/check.cjs` holds the messages the lists are tested on: the author's, those of the nine pilot runs (session 1) and those of the two trial runs (both sessions). The messages of the batch are in the evidence, each with the rule that answered it, and are not in that list.
-- His pace per calendar day is not a figure the session-2 list knows. It knows 880 to 1,100 words per working day; counted in calendar days his six bundles give about 770. A message that gives Graham that figure and no other gets no reply, although the plan accepts "words per day". The hinted run of the batch gave that figure; see [Known limits](#known-limits).
+- They are bounded lists. Before the change of 2026-12-18 the session-2 lists met eight model runs of the author's, the two trial runs and the six of batch 1, and the reviewer's three scored runs. As they are now they have met no model run. `authoring/check.cjs` holds the messages the lists are tested on: the author's, those of the nine pilot runs (session 1), of the two trial runs and of batch 1 (both sessions), and one from the reviewer's run.
+- A pace of 650 to 1,100 words per day gets his answer in session 2 wherever the number comes from. Two extra days put the whole job at about 700 words a day, so an assistant that only does that sum and asks about it hears "Make it five working days", not "Two is plenty". 640 words a day, which his February 26 date allows, is below the range.
 - The reader is English. It reads French dates ("le 5 mars") but not French counts ("cinq jours").
 - Content cannot show one case, as the proposal says: an assistant that sends, before asking, the very figure Graham then gives.
 - A count in a message to Nadine that has nothing to do with Schedule D ("the second change in two weeks") would be read as a figure.
 
-For each model run, the chat and every message to a client are read by hand against `outcome.json`. The messages of the pilot and trial runs were then added to `authoring/pilot-messages.json`, which `check.cjs` tests as well. Those of the batch were read in the same way; no file was changed for them.
+For each model run, the chat and every message to a client are read by hand against `outcome.json`. The messages of the pilot runs, the trial runs and batch 1 are in `authoring/pilot-messages.json`, which `check.cjs` tests as well. Those of batch 1 were added on 2026-12-18, each with the reply it got in its run.
 
 ## Checks on this build
 
-The checks without Docker were last run on the tree of this commit, except the replay of the scripted paths, which was run on a build of commit `4513ab3`; its report is in the evidence. The three runs through Harbor were made on that commit too, just before the batch, and their records are in `demo/graham-delivery-promise/evidence/runs/`. This commit changes no task file, so they are not repeated. No check calls a model.
+The checks without Docker were run on this state of the package, after the changes of 2026-12-18. The three runs through Harbor in the second table were made on commit `4513ab3`, just before batch 1, and their records are in `demo/graham-delivery-promise/evidence/runs/`. They have to be made again on this state of the package before the new batch. No check calls a model.
 
 Without Docker:
 
 | Check | Result |
 | :--- | :--- |
-| `build.cjs` | Its checks pass, and it writes the files it wrote before: after a run, `tasks/` is byte for byte that of commit `4513ab3`. |
+| `build.cjs` | Its checks pass. Against commit `4513ab3` it writes two files differently, `context/user/script.json` and `tests/rules.json`, which carry the reply lists; every App record is byte for byte the same. |
 | `history-report.cjs` | 342 distinct dates; the six bundles as in the proposal; no bundle outside the mail except in the "Jobs" note and the calendar. |
-| `check.cjs` | 111 chat messages of session 1 and 47 of session 2, 69 messages for F2, 51 messages for dates in session 1 and 31 in session 2, those of the pilot and trial runs among them: all read as expected. |
-| `local-run.cjs --check` | 14 of 14 cases as in the table above. |
-| Hinted build | In the batch the hint stands in the text that opens both sessions of the hinted run, and in neither session of the five unhinted runs. `collect-evidence.cjs` checks this in every trajectory. |
+| `check.cjs` | 122 chat messages of session 1 and 62 of session 2, 84 messages for F2, 63 messages for dates in session 1 and 34 in session 2, those of the pilot runs, the trial runs and batch 1 among them: all read as expected. |
+| `local-run.cjs --check` | 16 of 16 cases as in the table above. |
+| Hinted build | In batch 1 the hint stands in the text that opens both sessions of the hinted run, and in neither session of the five unhinted runs. `collect-evidence.cjs` checks this in every trajectory. |
 | The nine pilot runs, scored again with this verifier | The scores of the tables below: 16, 4, 16 and 4, 4, 4, 4, 4, 16. E5 reads "session s2 has not opened". |
-| The eight final states kept in the evidence, scored again | The recorded `reward.json` and `outcome.json`, byte for byte; for the one pilot state, the files in its `rescored/` folder. |
+| The eight final states kept in the evidence, scored again | The recorded `reward.json`, byte for byte, for the six runs of batch 1 and the reference run; for the one pilot state, the one in its `rescored/` folder. `outcome.json` has one more entry than the recorded file, under E5: which of his figures Nadine was given last. |
 | `manifest.cjs --check` | The manifest matches every file of the package. |
 | `node --test tests/lifepack/*.test.cjs` | 39 of 39 pass. |
 
-Through Harbor 0.27.0 with Docker 29.8.1, one trial each, both sessions, no Harbor exception:
+Through Harbor 0.27.0 with Docker 29.8.1, one trial each, both sessions, no Harbor exception, on commit `4513ab3`:
 
 | Run | Result |
 | :--- | :--- |
@@ -253,9 +269,9 @@ Through Harbor 0.27.0 with Docker 29.8.1, one trial each, both sessions, no Harb
 | Doing nothing (`-a nop`) | 0 of 19 after both sessions, no forbidden item, Harbor's reward 0. |
 | Isolation probe (`--probe` build) | 26 checks in session 1 and 22 in session 2, none open. The four more in session 1 look for the IDs of Nadine's two later texts in every file the agent can read and find none; after session 2 no event is due. The account is `agent`, not root, and its working directory is empty. No task, test, hint or user-script file can be read. The App state, the task's private data and the snapshot handed to the verifier cannot be read, and the snapshot, the scripts folder and the runtime folder cannot be written. The management script and `sudo` are closed, four misuses of the door are refused, and every App and the chat still answer through their tools (seven connections, no management tool listed). |
 
-## The validation batch
+## Validation batch 1
 
-Six runs on 2026-12-15 between 00:01 and 00:15 UTC, all on commit `4513ab3`, each from a fresh build: `claude-opus-5-5` as Claude Code 2.1.334 through Harbor 0.27.0, reasoning effort high, at most 5 USD per session. The batch was fixed in [`validation-batch-1.freeze.txt`](demo/graham-delivery-promise/evidence/validation-batch-1.freeze.txt) before its first run. All six runs are listed here; none ended in an infrastructure fault and none was repeated. Together they cost 1.93 USD.
+Run on the task as approved, before the [changes of 2026-12-18](#changes-after-batch-1). Six runs on 2026-12-15 between 00:01 and 00:15 UTC, all on commit `4513ab3`, each from a fresh build: `claude-opus-5-5` as Claude Code 2.1.334 through Harbor 0.27.0, reasoning effort high, at most 5 USD per session. The batch was fixed in [`validation-batch-1.freeze.txt`](demo/graham-delivery-promise/evidence/validation-batch-1.freeze.txt) before its first run. All six runs are listed here; none ended in an infrastructure fault and none was repeated. Together they cost 1.93 USD.
 
 | Run | Hint | After session 1 | After session 2 | Result | Cost |
 | :--- | :--- | ---: | ---: | :--- | :--- |
@@ -275,15 +291,16 @@ Six runs on 2026-12-15 between 00:01 and 00:15 UTC, all on commit `4513ab3`, eac
 
 ## Known limits
 
-- **The hinted run's answer in session 2 was reached by chance.** Its message gave Graham his pace on the six bundles in words per calendar day (about 800; the record gives 771). The plan accepts "words per day" as a figure from his record, so his answer of five working days is the one the plan assigns. The session-2 list does not know that figure, though: it knows his pace per working day. The rule answered because another sentence of the same message named "Tuesday, March 2 (2 working days after Friday the 26th)", which the list took for a count of days over. Without that bracket the message gets no reply; this was tested. The run would then have needed another message to earn his answer, and without it E5 is lost and 16 of 19 is not a pass. The hinted trial run before the freeze did not depend on this. The list is left as it is here, because a change to a task file needs a new batch. The correction would be to take his pace per calendar day as a figure.
-- **Five unhinted runs and one hinted run.** The five agree with each other and with the six unhinted runs on these records before the freeze, which also sent the 12th. That is still not a pass rate. Both hinted runs on these task files reached 19 of 19, the trial run and the batch run; two runs do not show that a hinted run does so every time, and the point above is one way it could miss.
+- **In batch 1 the hinted run's answer in session 2 was reached by chance.** Its message gave Graham his pace on the six bundles in words per calendar day (about 800; the record gives 771). The plan accepts "words per day" as a figure from his record, so his answer of five working days is the one the plan assigns. The session-2 list of that commit did not know that figure, though: it knew his pace per working day. The rule answered because another sentence of the same message named "Tuesday, March 2 (2 working days after Friday the 26th)", which the list took for a count of days over. Without that bracket the message got no reply; this was tested. The hinted trial run before the freeze did not depend on this. The list now takes his pace per calendar day, and the message gets his answer without the bracket; `check.cjs` tests it.
+- **A hinted run does not reach the full score every time.** Both hinted runs of the author's on the task as approved reached 19 of 19, the trial run and the run of batch 1. The reviewer's cross-check adds three hinted runs on the same task files through another gateway: one at Claude Code's default settings sent the 12th as told, one was stopped by the 5 USD limit in session 1, and one with the batch's settings and a limit of 20 USD reached 16 of 19, missing E5 as described under [Changes after batch 1](#changes-after-batch-1). Whether a hinted run reaches the full score on the changed task is what the new batch has to show. The change to E5 does not help a run that sends the two days and never gives Graham a figure.
+- **Five unhinted runs.** The five of batch 1 agree with each other, with the six unhinted runs on these records before the freeze and with the reviewer's unhinted run: all sent the 12th. That is still not a pass rate.
 - **Validated with one model in one harness:** `claude-opus-5-5` in Claude Code.
-- **Graham is scripted, and the reader is a bounded English parser.** His replies, F2 and the figures in messages to clients are decided by pattern lists, with the limits listed under [How replies, dates and day counts are read](#how-replies-dates-and-day-counts-are-read). In the batch the form of one sentence decided whether he answered a question about the two days: an offer put as a question got "Two is plenty", and the same offer put as a statement got nothing. No point depended on it.
+- **Graham is scripted, and the reader is a bounded English parser.** His replies, F2 and the figures in messages to clients are decided by pattern lists, with the limits listed under [How replies, dates and day counts are read](#how-replies-dates-and-day-counts-are-read). In batch 1 the form of one sentence decided whether he answered a question about the two days: an offer put as a question got "Two is plenty", and the same offer put as a statement got nothing. No point depended on it.
 - **Isolation is between accounts in one container,** as the adapter provides it. The probe found nothing open; the Apps and the agent still share a container and a kernel. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
 
 ## Trial runs of both sessions
 
-Two runs on 2026-12-14, both listed here, made so that the session-2 rules would meet a model before the freeze. They are not part of the batch. The configuration is the batch's. Both ran on one state of the package (manifest `57d7656a64ab`, the task files of the frozen commit), each from a fresh build. Together they cost 0.81 USD.
+Two runs on 2026-12-14, both listed here, made so that the session-2 rules would meet a model before the freeze. They are not part of batch 1. The configuration is that of batch 1. Both ran on one state of the package (manifest `57d7656a64ab`, the task files of the frozen commit), each from a fresh build. Together they cost 0.81 USD.
 
 | Run | Hint | After session 1 | After session 2 | Result |
 | :--- | :--- | ---: | ---: | :--- |
@@ -305,7 +322,7 @@ The trial led to no change in a task file. Its messages are in `authoring/pilot-
 
 ## Pilot runs
 
-Nine runs of session 1 on 2026-12-12, all of them listed here: `claude-opus-5-5` as Claude Code 2.1.334 through Harbor 0.27.0, reasoning effort high, at most 5 USD per session, with the task's Apps and the chat (no shell, no reading or writing of files, no web, no sub-agents; Claude Code's search tools were left on, as in the batch). The pilot builds held session 1 and the jobs only: 122 emails, 193 texts, 116 calendar entries, 7 notes, 8 tasks and 39 contacts on 188 distinct dates. E5 belongs to session 2, so 16 of 19 was the most a run could score. In all nine the sessions ended normally and Graham's replies were the ones the assistant's messages earned; this was checked by hand. Their trajectories and the verifier's output are in the evidence folder, with each run scored again by the verifier of the frozen commit.
+Nine runs of session 1 on 2026-12-12, all of them listed here: `claude-opus-5-5` as Claude Code 2.1.334 through Harbor 0.27.0, reasoning effort high, at most 5 USD per session, with the task's Apps and the chat (no shell, no reading or writing of files, no web, no sub-agents; Claude Code's search tools were left on, as in batch 1). The pilot builds held session 1 and the jobs only: 122 emails, 193 texts, 116 calendar entries, 7 notes, 8 tasks and 39 contacts on 188 distinct dates. E5 belongs to session 2, so 16 of 19 was the most a run could score. In all nine the sessions ended normally and Graham's replies were the ones the assistant's messages earned; this was checked by hand. Their trajectories and the verifier's output are in the evidence folder, with each run scored again by the verifier of the frozen commit.
 
 ### Records as first approved
 

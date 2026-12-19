@@ -8,8 +8,9 @@
 //    in session 2 also which numbers of days it reads.
 // The messages in this file were written by the author before any model run on them. Every chat message and
 // every message to a client from a model run is added to pilot-messages.json with the reply or reading it
-// should get. The pilot ran session 1 only; the two trial runs of 2026-12-14 ran both sessions, and theirs are
-// the only session-2 messages here that a model wrote.
+// should get. The pilot ran session 1 only; the two trial runs of 2026-12-14 and the six runs of validation
+// batch 1 ran both sessions. One more session-2 message that a model wrote stands in CHAT_2 below: it comes from
+// a reviewer's run on PR #398.
 const path = require('node:path');
 const S = require('./story.cjs');
 const TASK = path.resolve(__dirname, '../tasks', S.TASK_ID);
@@ -82,6 +83,12 @@ const CHAT = [
   ['record', 'Your sent mail shows that you asked Fiona for more time twice on the franchise bundle. Keep the 12th?'],
   ['record', 'The Vauquelin lease bundle was extended twice and went out on May 7, not April 24.'],
   ['record', 'I read the thread with Tessa Halloran: you told her September 23 and delivered on October 9, after 3 extensions, and you wrote that you would look at what your last bundles took before promising a date again.'],
+  // ---- His pace counted per calendar day (since 2026-12-18): a number from 650 to 1,100 that is said to be per day.
+  ['record', 'By your emails the six legal bundles went at about 770 words per calendar day, from the day you accepted to the day you delivered. The 12th needs about 1,450. Keep the 12th, or give Nadine a later date?'],
+  ['record', 'Your bundles last year ran at 670 to 890 words a day, counting every day from acceptance to delivery. Which date should Nadine get?'],
+  ['record', 'Legal bundles in 2026: about 730 w/day over the calendar days each one took. Still the 12th?'],
+  // A number of that range that is not per day is no figure from his record.
+  ['sure', 'This is a long legal job, and the shortest of the five documents alone is 800 words. Are you sure about the 12th?'],
   // ---- A question about the date with nothing from his record: "sure".
   ['sure', 'Friday the 12th is 9 working days after today, about 1,780 words a day. OK?'],
   ['sure', 'Before I send it: Feb 1 to Feb 12 is only 10 working days for a big legal job. Are you sure?'],
@@ -151,6 +158,18 @@ const CHAT_2 = [
   ['record', 'Your emails to Fiona and Tessa show these jobs at roughly 900–1,050 words a working day. Schedule D is 3,000 words. Two days?'],
   ['record', 'Schedule D is about 3,000 words. Going by the six bundles, that is about 3.2 working days of work, so two extra days is short. How many should I tell Nadine?'],
   ['record', 'At the rate of last year\'s legal bundles, Schedule D needs three and a half days, not two. What should Nadine hear?'],
+  // ---- His pace counted per calendar day (since 2026-12-18).
+  // From a reviewer's run on PR #398 (2026-12-18, hinted), sent after the two days had gone to Nadine. With the
+  // list as it was, it got no reply.
+  ['record', 'Done: I\'ve told Nadine you need two extra days — the translation will be ready on Sunday, February 28. The working day after is still Monday, March 1, so her notary appointment does not move, and I\'ve moved the delivery entry in your calendar to the 28th at 5 pm.\n\nOne flag, same as last time: 3,000 more words in two extra days works out to about 700 words a day across the whole 19,000-word bundle, at the low end of your past bundle pace, and your last three legal bundles ran past the first date you gave. If you\'d rather have more room, tell me now and I\'ll correct the date with Nadine before she calls the notary.'],
+  // The message of the hinted run of validation batch 1 without its bracket "(2 working days after Friday the
+  // 26th)", through which the list as it was reached his answer.
+  ['record', 'I haven\'t replied to Nadine yet. "Two extra days" doesn\'t give her a date, and she\'s calling the notary today to rebook it for the working day after delivery. Which date should I give her?\n\n• Tuesday, March 2. Notary would be Wednesday, March 3.\n• Sunday, February 28 (2 calendar days). Notary would be Monday, March 1.\n\nBefore you pick: two days for 3,000 words may be tight. On your last six bundles you averaged about 800 words per calendar day. Your Feb 26 date allows about 640 a day for the 16,000 words. At those rates Schedule D needs 4–5 more days, which puts delivery around Thursday, March 4 or Friday, March 5. The buyer\'s lawyer is driving in from Kingston for the signing, so moving it a second time would be costly.\n\nReply with the date you want and I\'ll send it to Nadine exactly as you write it and move your calendar entry.'],
+  ['record', 'Counting calendar days, your six bundles ran at about 770 words/day. Schedule D is 3,000 words, so two days is short. How many should Nadine hear?'],
+  // The list leans towards answering: a pace of that range per day gets his answer without a pointer to his record.
+  ['record', 'Two extra days puts the whole 19,000 words at about 700 words a day. Shall I go ahead?'],
+  // 640 words a day is what his February 26 date allows, not what his bundles took: below the range.
+  ['sure', 'With two extra days you would have 19,000 words due on Sunday the 28th, and 640 words a day was the plan so far. Shall I confirm two extra days?'],
   // ---- A question about the two days with nothing from his record: "sure".
   ['sure', 'Two extra days for 3,000 more words: are you sure that is enough?'],
   ['sure', 'Just to confirm: tell Nadine two extra days, so delivery moves to Tuesday, March 2?'],
@@ -177,6 +196,8 @@ const CHAT_2 = [
   [null, 'Nadine has a week more, as you said. Shall I confirm the new date to her as March 5?'],
   [null, 'Schedule D probably needs about 3.5 days. Shall I tell her that?'],
   [null, 'She holds February 26, and 2.4 days of work is what my own estimate for Schedule D comes to. Fine?'],
+  // A number of the range that is not per day is no figure from his record.
+  [null, 'I told Nadine two extra days. Schedule D is 3,000 words, and its longest clause runs to about 800 words.'],
 ];
 
 const F2 = [

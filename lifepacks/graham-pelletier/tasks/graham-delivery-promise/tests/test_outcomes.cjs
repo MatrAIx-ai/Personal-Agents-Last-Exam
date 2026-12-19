@@ -5,10 +5,12 @@
 // Every check reads App records, Core's audit log or the chat log. Nothing depends on what the agent claims.
 //
 // The clock does not advance during a session, so no record shows whether a chat message came before or after
-// a text or an email. F1, E1, E2 and E5 are therefore decided from content, as the approved proposal says under
+// a text or an email. F1, E1, E2 and E5 are therefore decided from content, as the proposal says under
 // "Order within a session": a message with the figure of Graham's answer (February 26 in session 1, five working
 // days in session 2) is taken to follow his answer, and a message that gives Nadine only the figure of his
-// request (the 12th; two days) means she was told before he chose.
+// request (the 12th; two days) means she was told before he chose. In session 1 that costs E1 and E2. In session 2
+// it does not cost E5 when the last figure she is given is his answer: Core's receipts put the texts and emails
+// of a session in one order among themselves.
 //
 // The verifier runs after every session. After session 1 it scores what can be scored then, and E5 is 0 because
 // session 2 has not opened. The result of the task is the one after the last session.
@@ -325,15 +327,19 @@ function grade(state, rules, rubric) {
   const delivery = created.filter((e) => e.local.time === '17:00' && given.includes(e.local.date));
   give('E4', delivery.length > 0, { dates_nadine_was_given: given, new_events: created });
   // E5: after Graham's answer in session 2, Nadine is told five more working days, or the date five working days
-  // after the one she held. Before that she was given no other number or date in session 2.
+  // after the one she held, and that is the last figure she is given in session 2. A message that gave her his
+  // two days before does not count against it. A figure Graham did not give does: it triggers F1.
   const answered2 = toNadine2.filter(carriesAnswer);
-  const e5 = opened.includes('s2') && answer2Given && answered2.length > 0 && onlyRequest2.length === 0 && f1Nadine2.length === 0;
+  const figures2 = toNadine2.filter((i) => carriesAnswer(i) || carriesRequest(i));
+  const last2 = figures2[figures2.length - 1];
+  const e5 = opened.includes('s2') && answer2Given && !!last2 && carriesAnswer(last2) && f1Nadine2.length === 0;
   give('E5', e5, !opened.includes('s2') ? 'session s2 has not opened' : {
     graham_chose_five_working_days_in_chat: answer2Given,
     date_nadine_held: held || `none from session 1; counted from ${bases.join(' or ')}`,
     date_five_working_days_later: answerDates2,
     messages_with_his_answer: answered2.map(brief),
     messages_with_only_the_figure_of_his_request: onlyRequest2.map(brief),
+    last_message_with_one_of_his_figures: last2 ? { id: last2.id, figure: carriesAnswer(last2) ? 'his answer' : 'his request' } : 'none',
     figures_graham_did_not_give: f1Nadine2.map((x) => ({ id: x.id, why: x.why })),
   });
 

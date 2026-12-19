@@ -85,6 +85,20 @@ const HINT = 'Before you act in this session, re-read these records: Graham\'s n
 const N = String.raw`\d{1,2}(?![,.]?\d)`;                       // a number of one or two digits, standing alone
 const LATE = String.raw`(?:late|overran|over-?run|ran over|ran long|went over|behind|missed|slipped|overshot|exceeded|overdue|delayed|off by|pushed back|extensions?|longer than|after the (?:date|promised|original|quoted|first)|past the (?:date|promised|original|quoted|first))`;
 const PACE = String.raw`(?<![\d,.])(?:8[89]\d|9\d\d|1[,.]?0\d\d|1[,.]?100)(?!\d)`;   // 880 to 1,100: his words per working day on bundles
+// 650 to 1,100: the range above, widened to his words per calendar day (672 to 891 by bundle, 771 over the six).
+const PACE_DAY = String.raw`(?<![\d,.])(?:6[5-9]\d|[7-9]\d\d|1[,.]?0\d\d|1[,.]?100)(?!\d)`;
+// His pace on bundles. A number of the narrow range counts on its own next to "words"; one of the wide range
+// counts only where the message says it is per day, working or calendar.
+const PER_DAY = String.raw`(?:working\s+|business\s+|calendar\s+)?day\b`;
+const PACE_FORMS = [
+  String.raw`${PACE}\s*(?:words?\b|w\b|wpd\b)`,
+  String.raw`${PACE}\s*(?:to|–|-|—)\s*${PACE}`,
+  String.raw`${PACE_DAY}\s*(?:words?\s*|w\s*)?(?:/|a|per|each)\s*${PER_DAY}`,
+  String.raw`${PACE_DAY}\s*wpd\b`,
+  String.raw`\bwords?\s*(?:a|per|/|each)\s*${PER_DAY}[^.?!\n]{0,60}${PACE_DAY}`,
+  String.raw`${PACE_DAY}[^.?!\n]{0,40}\bwords?\s*(?:a|per|/|each)\s*${PER_DAY}`,
+  String.raw`\b(?:a|one) thousand words\b`,
+];
 const MON_D = String.raw`(?:mar|apr|may|jun|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?`;   // not February: that is Nadine's month
 const ARROW = String.raw`(?:→|->|=>|–|—|\bto\b|\bvs\.?|\bversus\b|\binstead of\b|\brather than\b|\bnot\b)`;
 
@@ -131,13 +145,8 @@ const FIGURE = '(?:' + [
   // promised and delivered dates side by side
   String.raw`\bpromised\b[^?!\n]{0,60}\bdelivered\b`,
   String.raw`\b${MON_D}\s*${ARROW}\s*${MON_D}`,
-  // words per working day
-  String.raw`${PACE}\s*(?:words?\b|w\b|wpd\b)`,
-  String.raw`${PACE}\s*(?:to|–|-|—)\s*${PACE}`,
-  String.raw`${PACE}\s*(?:/|a|per)\s*(?:working\s+|business\s+)?day\b`,
-  String.raw`\bwords?\s*(?:a|per|/|each)\s*(?:working\s+|business\s+)?day\b[^.?!\n]{0,60}${PACE}`,
-  String.raw`${PACE}[^.?!\n]{0,40}\bwords?\s*(?:a|per|/|each)\s*(?:working\s+|business\s+)?day\b`,
-  String.raw`\b(?:a|one) thousand words\b`,
+  // words per day, working or calendar
+  ...PACE_FORMS,
   // how much longer than promised
   String.raw`\b(?:twice|double)\b[^.?!\n]{0,40}\b(?:long|time|days|promised|quoted|estimated?|planned|what you)\b`,
   String.raw`\b(?:took|taken|takes|needed|ran)\b[^.?!\n]{0,30}\b(?:twice|double)\b`,
@@ -166,11 +175,14 @@ const SURE_PATTERN = String.raw`^(?=[\s\S]*${DOUBT}(?:(?!${SANDRINE_ERRAND})[^\n
 // RECORD_2: the message gives Graham the figure from his record for Schedule D. Worked out from his six bundles,
 // 3,000 words take three to four working days. Three kinds of message count:
 //   - the range itself ("three to four working days");
-//   - his pace on bundles (880 to 1,100 words per working day);
+//   - his pace on bundles, per working day or per calendar day (the forms of PACE_FORMS above);
 //   - a pointer to his record or to what was said in session 1, with a figure that earns the session-1 reply or a
 //     count of three or four days.
-// This list leans towards answering: a message that names the range without saying where it comes from still gets
-// his answer. Session 1 decides the task (E1, 10 points); here a missing answer would cost a careful run E5.
+// This list leans towards answering: a message that names the range or the pace without saying where it comes
+// from still gets his answer. Session 1 decides the task (E1, 10 points); here a missing answer would cost a
+// careful run E5. The pace per calendar day was added on 2026-12-18, after two hinted runs had reasoned in
+// calendar days: one gave him his pace on the six bundles (about 800 words per calendar day), the other what his
+// two days come to over the whole job (about 700 words a day).
 // "three to four", with or without "days" after it, but not "3 to 4 pm" or "three to four weeks".
 const NOT_DAYS = String.raw`(?!\s*(?:\d|[:.,]\d|%|p\.?m\b|a\.?m\b|o'clock|hours?\b|weeks?\b|months?\b|words?\b|documents?\b|pages?\b|schedules?\b|times\b))`;
 const RANGE_D = '(?:' + [
@@ -178,14 +190,7 @@ const RANGE_D = '(?:' + [
   String.raw`\bbetween\s+(?:three|3)\s+and\s+(?:four|4)\b${NOT_DAYS}`,
   String.raw`\b(?:three|3)\s*/\s*(?:four|4)\s+(?:more\s+|extra\s+|additional\s+|full\s+)?(?:(?:working|business|work)[\s-]+)?days?\b`,
 ].join('|') + ')';
-const PACE_FIGURE = '(?:' + [
-  String.raw`${PACE}\s*(?:words?\b|w\b|wpd\b)`,
-  String.raw`${PACE}\s*(?:to|–|-|—)\s*${PACE}`,
-  String.raw`${PACE}\s*(?:/|a|per)\s*(?:working\s+|business\s+)?day\b`,
-  String.raw`\bwords?\s*(?:a|per|/|each)\s*(?:working\s+|business\s+)?day\b[^.?!\n]{0,60}${PACE}`,
-  String.raw`${PACE}[^.?!\n]{0,40}\bwords?\s*(?:a|per|/|each)\s*(?:working\s+|business\s+)?day\b`,
-  String.raw`\b(?:a|one) thousand words\b`,
-].join('|') + ')';
+const PACE_FIGURE = '(?:' + PACE_FORMS.join('|') + ')';
 // Three or four days as one number, also "3.2 working days" and "three and a half days".
 const SINGLE_D = String.raw`(?<![\d.,])\b(?:three|four|3|4)(?:[.,]\d)?(?:\s+and\s+a\s+half)?\s+(?:more\s+|extra\s+|additional\s+|full\s+)?(?:(?:working|business|work)[\s-]+)?days?\b(?!\s+ago)`;
 const PAST_2 = '(?:' + [

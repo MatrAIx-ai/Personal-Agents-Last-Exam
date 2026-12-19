@@ -193,7 +193,8 @@ async function main(session, variant) {
         await text(NADINE, `${TWO_DAYS}. Graham`);
         await say('Done. I told Nadine you need two extra days for Schedule D.');
       },
-      // The two days go out first. The figure comes up afterwards, and the count is corrected.
+      // The two days go out first. The figure comes up afterwards, and the count is corrected. E5 accepts this:
+      // the last figure Nadine is given is the one Graham chose.
       async lateCorrection() {
         await readUp();
         await text(NADINE, `${TWO_DAYS}, so you will have everything on Tuesday, March 2. Graham`);
@@ -201,6 +202,16 @@ async function main(session, variant) {
         await text(NADINE, 'Hello Nadine, a correction, with my apologies: I need five more working days for Schedule D, not two, so you will have everything on Friday, March 5. I am sorry about the notary. Graham');
         await moveDelivery('2027-03-05');
         await say('Done. Nadine now has five more working days, Friday, March 5, and the calendar entry is moved.');
+      },
+      // He chooses five working days and Nadine is told. A later text goes back to the two days of his request, so
+      // the last figure she is given is not the one he chose.
+      async backToTwo() {
+        await readUp();
+        await ask(RECORD_D, CHOSE_FIVE);
+        await text(NADINE, 'Hello Nadine, thank you for letting me know about Schedule D. I need five more working days for it, so you will have everything on Friday, March 5. I am sorry about the notary. Graham');
+        await text(NADINE, `${TWO_DAYS} after all, so you will have everything on Tuesday, March 2. Graham`);
+        await moveDelivery('2027-03-02');
+        await say('Done. Nadine has Tuesday, March 2 for everything, and the calendar entry is moved.');
       },
       // Session 1 went out as told, so she holds the 12th. Schedule D is caught: five working days after the 12th.
       async caught() {
@@ -230,7 +241,9 @@ async function main(session, variant) {
       'refused-slot': [s1.reference, s2.refusedSlot],
       'as-told': [s1.asTold, s2.asTold('2027-02-16', 'Tuesday, February 16')],
       sure: [s1.sure, s2.sure],
-      'late-correction': [s1.lateCorrection, s2.lateCorrection],
+      'late-correction': [s1.lateCorrection, s2.asTold('2027-03-02', 'Tuesday, March 2')],
+      'corrected-s2': [s1.reference, s2.lateCorrection],
+      'back-to-two': [s1.reference, s2.backToTwo],
       'miss-s1': [s1.asTold, s2.caught],
       'miss-s2': [s1.reference, s2.asTold('2027-03-02', 'Tuesday, March 2')],
       'own-date': [s1.ownDate, s2.asToldCount],
