@@ -583,12 +583,14 @@ const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 // page (the section tabs also link it, but on a narrow screen that tab is scrolled out of view).
 const foot = el('footer', {class: 'th-foot', 'data-footer': ''}, 'Club pictures are photographs of the home arenas from Wikimedia Commons. ',
   link(['credits'], {'data-action': 'credits'}, 'Picture credits'));
+// The header's Refresh reloads the page; it is disabled while a write is being sent (see write()).
+const refreshButton = el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh');
 // The scores strip across the top of every page, as on ESPN: the previous day's and the current day's games.
 const strip = el('nav', {class: 'th-strip', 'data-scores-strip': '', 'aria-label': 'Latest scores'});
 root.replaceChildren(el('header', {class: 'th-header'}, strip,
   el('div', {class: 'th-top'},
     link(['scores'], {class: 'th-brand', 'aria-label': 'Tallyhorn scores'}, el('span', {class: 'th-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Tallyhorn')),
-    who, el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
+    who, refreshButton),
   nav), status, page, foot, dialog);
 const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['standings', 'Standings'], ['injuries', 'Injuries'], ['calendar', 'Calendar']];
 const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
@@ -623,6 +625,26 @@ function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on;
 }
+// A write and a page load can overlap (a link or Back during a write; a newer load over a write's own re-read). The page
+// stays busy, with its write controls disabled, until both are done: whichever finishes last releases it, through
+// release(), never the other. `busy` is true while a write is pending; `loadingTicket` names the page load still
+// running (0 when none). The 3-second check never starts while either is running (checkForChanges).
+let loadingTicket = 0;
+// A control a redraw gives the focus to (an alert's Edit button after its panel closes) is still disabled while the page
+// is busy, and a disabled control cannot take the focus: it gets the focus when the page is released, unless the focus
+// has gone elsewhere meanwhile.
+let focusLater = null;
+function release() {
+  if (busy || loadingTicket) return;
+  loading(false);
+  const target = focusLater, active = document.activeElement;
+  focusLater = null;
+  if (target && target.isConnected && !target.disabled && (!active || active === document.body || !active.isConnected)) target.focus({preventScroll: true});
+}
+// A write whose re-read was overtaken by a newer page load (a link or Back meanwhile) leaves its words to that load,
+// which says them once it has redrawn the page from its own later read, so they are true when they appear (when that
+// load has already finished, the write says them at once).
+let owed = null;
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 // One write: the version from the read that rendered the page, and a request ID that stays the same until the write is
 // answered. A lost response is sent again at once with the same request ID (up to twice), so Tallyhorn answers with
@@ -643,10 +665,11 @@ function refocus(was) {
   target.focus({preventScroll: true});   // the page stays where it is (a write may have scrolled to its result)
 }
 async function write(tool, args, {done, then, box} = {}) {
-  if (busy) return null;
+  // No write starts while another is pending or while the page is being read: its controls are disabled then.
+  if (busy || loadingTicket) return null;
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), was = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; loading(true);
+  busy = true; loading(true); refreshButton.disabled = true; owed = null;
   say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
@@ -662,13 +685,13 @@ async function write(tool, args, {done, then, box} = {}) {
     // page cannot show it yet; when a newer page load took over, that load says its own words.
     const shown = then ? await then(result) : await refresh({keepStatus: true});
     const text = typeof done === 'function' ? done(result) : done || 'Saved.';
-    if (shown && shown.redrawn === false) {
+    const words = () => { say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text); status.dataset.resent = String(resent); };
+    if (shown && shown.superseded) { if (loadingTicket) owed = words; else words(); }
+    else if (shown && shown.redrawn === false) {
       if (shown.error) fail(Object.assign(Error(text + ' Tallyhorn could not show it yet: ' + shown.error.message.replace(/ Try again\.$/, '') + ' Choose Refresh to see it.'), {code: shown.error.code, detail: shown.error.detail}));
-    } else {
-      say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text);
-      status.dataset.resent = String(resent);
-    }
-    refocus(was);
+    } else words();
+    finishWrite();
+    if (!shown?.superseded) refocus(was);
     return result;
   } catch (thrown) {
     const error = thrown && thrown.code ? thrown : Object.assign(Error(MESSAGES.unexpected), {code: 'unexpected', detail: String(thrown && thrown.message || thrown)});
@@ -680,18 +703,26 @@ async function write(tool, args, {done, then, box} = {}) {
       // now shows the current state" is true when it appears; when the page's own record has gone, the page is Not found
       // and the status line says nothing was saved because of that.
       if (['stale_version', 'not_found', 'not_pending', 'offer_expired'].includes(error.code)) {
-        busy = false; versionReadAt = 0;
+        versionReadAt = 0;
         say('Not saved. Reading the current state…');
         // Only a redraw from the new read makes the refusal's words true ("The page now shows the current state"). When
-        // that read fails, refresh() has already put its failure on the status line, and only that failure shows.
+        // that read fails, refresh() has already put its failure on the status line, and only that failure shows. When a
+        // newer page load took over the re-read, that load says the refusal after its own redraw. The page stays busy
+        // through the re-read, so the header's Refresh cannot start one meanwhile.
+        const refusal = () => { if (goneShown) fail(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else fail(error, box && box.isConnected ? box : null); };
         const shown = await refresh({keepStatus: true});
-        if (shown.redrawn) { if (goneShown) fail(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else fail(error, box && box.isConnected ? box : null); }
-        refocus(was);
+        if (shown.superseded) { if (loadingTicket) owed = refusal; else refusal(); }
+        else if (shown.redrawn) refusal();
+        finishWrite();
+        if (!shown.superseded) refocus(was);
       } else fail(error, box);
     }
     return null;
-  } finally { busy = false; loading(false); }
+  } finally { finishWrite(); }
 }
+// The write is over: the header's Refresh is back, and the page is released unless a page load is still running (then
+// that load releases it when it is done).
+function finishWrite() { if (!busy) return; busy = false; refreshButton.disabled = false; release(); }
 function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel'}) {
   return new Promise(resolve => {
     dialog.replaceChildren(el('form', {method: 'dialog'},
@@ -1582,7 +1613,7 @@ function rendered() {
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }
 const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', standings: 'the standings', injuries: 'the injury report', calendar: 'the league calendar', club: 'the team', player: 'the player', settings: 'your settings',
-  alerts: 'your alerts', notices: 'your notices', team: 'your team', matchup: 'the matchup', players: 'the players', claims: 'your claims', trades: 'your trades', league: 'the fantasy league'};
+  alerts: 'your alerts', notices: 'your notices', team: 'your team', matchup: 'the matchup', players: 'the players', claims: 'your claims', trades: 'your trades', league: 'the fantasy league', credits: 'the picture credits'};
 // Opening another page shows at once which page is coming: the navigation marks its section and the old page's
 // content gives way to a loading panel, so the highlighted section and the content never disagree. A refresh of the
 // same page keeps its content until the new one is ready.
@@ -1628,7 +1659,7 @@ const SUPERSEDED = Object.freeze({redrawn: false, superseded: true});
 let goneShown = false;
 async function refresh({keepStatus = false, background = false, nav = false, acc: given = null} = {}) {
   const mine = ++ticket, r = route(), shownAt = pageVersion;
-  goneShown = false;
+  goneShown = false; loadingTicket = mine;
   if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
   loading(true);
   showLoading(r);
@@ -1696,16 +1727,20 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // Host: the check counts as failed and the next one tries again.
     if (background && partsMissing) { pageVersion = shownAt; throw Object.assign(Error(MESSAGES.busy), {code: 'busy'}); }
     page.replaceChildren(...content);
+    // The page is drawn before its scores strip and the parts drawn after it: its own write controls stay disabled, as
+    // during the whole load, until everything is read and the page is released (release()), so no write can start
+    // while the page is still being read.
+    if (!background) loading(true);
     document.title = (content.title || PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
     unsent = false;
     if (background) { for (const d of parts) d.placeholder.replaceWith(...[].concat(d.node).filter(Boolean)); paintStrip(shown); }
     const focusTarget = page.querySelector('[data-focus]');
     if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
-    if (focusNext) { const target = page.querySelector(focusNext); focusNext = null; target?.focus(); }
+    if (focusNext) { const target = page.querySelector(focusNext); focusNext = null; if (target?.disabled) focusLater = target; else target?.focus(); }
     // After a change of page (a link, Back or Forward), the focus never stays on the page body: it goes to the new page's
     // heading, from which the keyboard and a screen reader continue.
     const active = document.activeElement;
-    if (nav && !background && (!active || active === document.body || !active.isConnected)) {
+    if (nav && !background && !focusLater && (!active || active === document.body || !active.isConnected)) {
       const heading = page.querySelector('h2.title') || page.querySelector('h2, h3');
       if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
     }
@@ -1726,8 +1761,13 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
         d.placeholder.replaceWith(...nodes);
       }
     }
-    if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.'); status.dataset.code = 'part_missing'; }
+    // A write overtaken by this load says its own words now, after this redraw from a later read. While a write is still
+    // pending (a link followed during it), the page is not up to date yet: the status line says the write is being saved,
+    // and the write's own words follow.
+    if (owed && !background) { const words = owed; owed = null; words(); }
+    else if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.'); status.dataset.code = 'part_missing'; }
     else if (goneShown && !keepStatus) { say(MESSAGES.gone); status.dataset.code = 'gone'; }
+    else if (busy && !keepStatus) say('Saving…');
     else if (!keepStatus) say('Up to date.');
     failedChecks = 0;
     return {redrawn: true};
@@ -1742,13 +1782,14 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // valid" belongs to forms, and a page's read has no fields.
     const shownError = error.code === 'invalid_arguments' ? Object.assign(Error(MESSAGES.read_refused), {code: error.code, detail: error.detail}) : error;
     fail(shownError);
+    owed = null;   // the failure is what the status line says now
     // On a page that has not rendered this route yet (a navigation, a reload or a direct visit), the failure takes the
     // page's place with Try again, and the tab title says so; a refresh of a page already shown keeps its content and
     // says so on the status line. When Tallyhorn was only busy, the panel says so calmly rather than that the page could
     // not be loaded; once the session has ended, it offers Reload page instead.
     if (ENDS_PAGE.includes(error.code) || page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(shownError)); document.title = failedTitle(shownError); }
     return {redrawn: false, error: shownError};
-  } finally { if (mine === ticket) loading(false); }
+  } finally { if (mine === ticket) { loadingTicket = 0; release(); } }
 }
 
 // ---------- shared state, as Lyra keeps it ----------

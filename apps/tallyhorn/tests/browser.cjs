@@ -1817,6 +1817,109 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && sentRanks.length >= 2 && sentRanks.every(r => r >= 1 && r <= group1.length));
       return await text(rp, '#status') + ' Ranks the page sent: ' + sentRanks.join(', ') + '.';
     });
+    // A write and a page load that overlap: whichever finishes last releases the page. The sampler records, every 50 ms
+    // and on each change, aria-busy, the status line, the number of enabled write controls and whether the header's
+    // Refresh is disabled; a window runs from a click to the first sample showing the write's own result.
+    const sampler = p => p.evaluate(() => {
+      const s = document.querySelector('#status'), app = document.querySelector('#app'), seen = window.__raceSeen = [];
+      const note = () => seen.push({t: Date.now(), busy: app.getAttribute('aria-busy'), text: s.textContent, code: s.dataset.code || '',
+        enabled: [...document.querySelectorAll('[data-write]')].filter(b => !b.disabled && b.isConnected).length, refreshOff: document.querySelector('[data-action=refresh]').disabled, hash: location.hash});
+      window.__raceWatch = new MutationObserver(note); window.__raceWatch.observe(s, {childList: true, characterData: true, subtree: true});
+      window.__raceWatch.observe(app, {attributes: true, attributeFilter: ['aria-busy']}); window.__raceTick = setInterval(note, 50); note();
+    });
+    const sampled = p => p.evaluate(() => { window.__raceWatch.disconnect(); clearInterval(window.__raceTick); return window.__raceSeen; });
+    // The window of a write: from its own "Saving…" to the first sample that shows its result.
+    const during = (seen, from, until) => { const start = seen.findIndex(x => x.t >= from && x.text === 'Saving…'); if (start < 0) return []; const end = seen.findIndex((x, k) => k > start && until(x)); return seen.slice(start, end < 0 ? seen.length : end); };
+    const words = seen => { const out = []; for (const x of seen) { const k = x.busy + '|' + x.text; if (out.at(-1) !== k) out.push(k); } return out.join(' → '); };
+    const sentNames = [];
+    rp.on('request', q => { if (new URL(q.url()).pathname === '/api/call') sentNames.push({t: Date.now(), name: q.postDataJSON().name}); });
+    const pickAlert = (p, kind, team) => p.evaluate(([kind, team]) => {
+      const f = document.querySelector('[data-alert-form=new]'), k = f.querySelector('select[name=kind]'), t = f.querySelector('select[name=team_id]');
+      k.value = kind; k.dispatchEvent(new Event('change', {bubbles: true}));
+      t.value = [...t.options].find(o => o.text === team).value; t.dispatchEvent(new Event('change', {bubbles: true}));
+    }, [kind, team]);
+    await step(rp, 'Open Alerts with the background check paused; the assistant changes something, and the scores strip\'s read is slowed by 2 s. Click Refresh, and as soon as the page is redrawn choose Game start for the Utah Jazz in Add an alert and click Add alert; once the page says it is up to date, click Add alert again.',
+      'While the strip is still being read, aria-busy stays true and every write control is disabled, so the first click sends nothing; "Up to date." comes only when the page is complete. The second click says "Saving…", then "Alert added.", with no "Up to date." between.', async () => {
+      await go(rp, '#/alerts');
+      await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await rr.advance('2026-12-02T11:01:00Z');
+      let clicked = false;
+      const slowStrip = async route => { const b = route.request().postDataJSON(); if (clicked && b.name === 'tallyhorn.games.list' && b.arguments?.from_date && b.arguments?.to_date) await new Promise(z => setTimeout(z, 2000)); return route.continue(); };
+      await rp.route('**/api/call', slowStrip);
+      const n = await renders(rp);
+      clicked = true; await sampler(rp);
+      const at = Date.now();
+      await rp.click('[data-action=refresh]');
+      await rp.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n, n, {polling: 10});
+      await pickAlert(rp, 'game_start', 'Utah Jazz');
+      const inWindow = await rp.evaluate(() => { const b = document.querySelector('[data-alert-form=new] [data-action=add-alert]');
+        const r = {busy: document.querySelector('#app').getAttribute('aria-busy'), disabled: b.disabled, enabled: [...document.querySelectorAll('[data-write]')].filter(x => !x.disabled).length}; b.click(); return r; });
+      await statusIs(rp, 'Up to date.');
+      const early = sentNames.filter(x => x.t >= at && x.name === 'tallyhorn.alerts.create').length;
+      await rp.unroute('**/api/call', slowStrip); clicked = false;
+      const second = Date.now();
+      await pickAlert(rp, 'game_start', 'Utah Jazz');
+      await rp.click('[data-alert-form=new] [data-action=add-alert]');
+      await statusIs(rp, 'Alert added.');
+      const seen = await sampled(rp), win = during(seen, second, x => x.text === 'Alert added.');
+      const made = (await rr.read('tallyhorn.alerts.list')).alerts.filter(x => x.kind === 'game_start' && x.team.name === 'Utah Jazz').length;
+      check('A write control clicked while a refreshed page still reads its scores strip is disabled: nothing is sent, and "Up to date." comes only once the page is complete; a write after that says "Saving…", then its own result, with no "Up to date." between',
+        inWindow.busy === 'true' && inWindow.disabled && inWindow.enabled === 0 && early === 0 && made === 1
+        && win.length > 0 && !win.some(x => x.text === 'Up to date.') && win.every(x => x.busy === 'true'));
+      return 'In the window: aria-busy ' + inWindow.busy + ', Add alert ' + (inWindow.disabled ? 'disabled' : 'enabled') + ', ' + inWindow.enabled + ' enabled write controls, ' + early + ' alerts.create sent. Then: ' + words(win) + ' → Alert added.';
+    });
+    await step(rp, 'With the background check running and the assistant\'s write slowed by about 5 s, choose Game final for the Boston Celtics and click Add alert; then click the header\'s Refresh, and then the Claims tab, while the write is still being sent.',
+      'While the write is pending, the header\'s Refresh is disabled (the click does nothing), no write control is enabled, aria-busy stays true and "Up to date." never appears; the Claims page is drawn and the write\'s own "Alert added." is said after it; the alert exists over MCP.', async () => {
+      await go(rp, '#/alerts');
+      await rp.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      const slowWrite = async route => { if (route.request().postDataJSON().name === 'tallyhorn.alerts.create') await new Promise(z => setTimeout(z, 5000)); return route.continue(); };
+      await rp.route('**/api/call', slowWrite);
+      await pickAlert(rp, 'game_final', 'Boston Celtics');
+      await sampler(rp);
+      const at = Date.now();
+      await rp.click('[data-alert-form=new] [data-action=add-alert]');
+      await rp.waitForTimeout(500);
+      const refreshOff = await rp.evaluate(() => { const r = document.querySelector('[data-action=refresh]'); const off = r.disabled; r.click(); return off; });
+      await rp.waitForTimeout(500);
+      await rp.evaluate(() => document.querySelector('nav a[href="#/claims"]').click());
+      await statusIs(rp, 'Alert added.');
+      await rp.waitForTimeout(3500);   // one more background check after the release
+      const seen = await sampled(rp), win = during(seen, at, x => x.text === 'Alert added.'), end = seen.find(x => x.t >= at && x.text === 'Alert added.');
+      await rp.unroute('**/api/call', slowWrite);
+      const made = (await rr.read('tallyhorn.alerts.list')).alerts.filter(x => x.kind === 'game_final' && x.team.name === 'Boston Celtics').length;
+      check('With a write pending, the header\'s Refresh is disabled, a tab opens its page without releasing it, no write control is enabled, the 3-second check does not release it and "Up to date." never appears; the write\'s own result is said after the new page is drawn',
+        refreshOff && win.length > 20 && win.every(x => x.busy === 'true' && x.enabled === 0 && x.refreshOff && x.text !== 'Up to date.') && end?.hash === '#/claims'
+        && (await rp.evaluate(() => location.hash)) === '#/claims' && made === 1);
+      return 'Header Refresh ' + (refreshOff ? 'disabled' : 'enabled') + ' during the write; ' + words(win) + ' → ' + (end ? end.text + ' on ' + end.hash : 'no result') + '; ' + win.length + ' samples while pending.';
+    });
+    await step(rp, 'With the background check paused, the assistant changes something; click Delete on an alert and confirm. While the page says "Not saved. Reading the current state…" (that read slowed by 2.5 s), click the header\'s Refresh, then the Standings tab.',
+      'The delete is refused as stale; through the re-read the page stays busy with Refresh disabled; the Standings page is drawn, and only then the refusal is said ("Something changed since this page was loaded … nothing was saved"); the alert still exists over MCP.', async () => {
+      await go(rp, '#/alerts');
+      await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      const target = await rp.getAttribute('[data-alert]', 'data-alert');
+      const before = (await rr.read('tallyhorn.alerts.list')).alerts.length;
+      await rr.advance('2026-12-02T11:02:00Z');
+      let refusedAt = false;
+      const slowReread = async route => { const nm = route.request().postDataJSON().name; if (nm === 'tallyhorn.alerts.delete') refusedAt = true;
+        else if (refusedAt && nm === 'tallyhorn.account.get') { refusedAt = false; await new Promise(z => setTimeout(z, 2500)); } return route.continue(); };
+      await rp.route('**/api/call', slowReread);
+      await sampler(rp);
+      await rp.click('[data-alert="' + target + '"] [data-action=delete-alert]');
+      const at = Date.now();
+      await rp.click('dialog [data-action=dialog-ok]');
+      await rp.waitForFunction(() => /^Not saved\. Reading the current state/.test(document.querySelector('#status').textContent));
+      const refreshOff = await rp.evaluate(() => { const r = document.querySelector('[data-action=refresh]'); const off = r.disabled; r.click(); return off; });
+      await rp.evaluate(() => document.querySelector('nav a[href="#/standings"]').click());
+      await rp.waitForSelector('#status[data-code="stale_version"]', {timeout: 30000}); await settled(rp);
+      const seen = await sampled(rp), win = during(seen, at, x => x.code === 'stale_version'), end = seen.find(x => x.t >= at && x.code === 'stale_version');
+      await rp.unroute('**/api/call', slowReread);
+      await rp.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      const after = (await rr.read('tallyhorn.alerts.list')).alerts.length;
+      check('A stale write\'s re-read keeps the page busy with the header\'s Refresh disabled; a tab followed meanwhile draws its page, and the refusal is said after that redraw, never "Up to date." instead',
+        refreshOff && win.length > 10 && win.every(x => x.busy === 'true' && x.enabled === 0 && x.text !== 'Up to date.') && end?.hash === '#/standings'
+        && /nothing was saved/.test(end.text) && after === before);
+      return 'Header Refresh ' + (refreshOff ? 'disabled' : 'enabled') + ' during the re-read; ' + words(win) + ' → ' + (end ? end.text + ' (' + end.hash + ')' : 'no refusal said');
+    });
     await rp.close();
 
     // M. Small screen.
