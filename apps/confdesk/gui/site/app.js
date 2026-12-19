@@ -184,14 +184,16 @@ async function registerPage(query) {
   else if (step === 3) body = [
     h('p', {class:'lead'}, 'Please choose how you pay. Nothing is charged until you confirm on the next step.'),
     section('Payment Details', labels.map(label => { const input = h('input', {type:'radio', name:'pay', value:label}); input.checked = pay === label;
-      return h('label', {class:'choice'}, input, h('span', {}, h('strong', {}, label), h('small', {}, 'A payment method saved in your account.'))); }),
-    h('p', {class:'note bad', role:'alert', hidden:true, id:'pay-error'}, 'Choose a payment method.')),
+      return h('label', {class:'choice'}, input, h('span', {}, h('strong', {}, label), h('small', {}, 'A payment method saved in your account.'))); })),
+    // A message that a click brings up goes under the buttons: nothing under the pointer moves, so the second click of a
+    // double click cannot land on a choice or a consent box.
     h('div', {class:'buttons'}, back(2), h('button', {type:'button', class:'btn', onclick:() => { const picked = document.querySelector('input[name=pay]:checked');
-      if (!picked) { document.getElementById('pay-error').hidden = false; return; } go(url(4, picked.value)); }}, 'Proceed to Step 4: ' + STEPS[3]))];
+      if (!picked) { document.getElementById('pay-error').hidden = false; document.querySelectorAll('input[name=pay]').forEach(mark); return; } go(url(4, picked.value)); }}, 'Proceed to Step 4: ' + STEPS[3])),
+    h('p', {class:'note bad after', role:'alert', hidden:true, id:'pay-error'}, 'Choose a payment method.')];
   else {
-    const agree = h('input', {type:'checkbox', name:'terms'}), termsError = h('p', {class:'note bad', role:'alert', hidden:true}, 'Please confirm the registration terms.');
+    const agree = h('input', {type:'checkbox', name:'terms'}), termsError = h('p', {class:'note bad after', role:'alert', hidden:true}, 'Please confirm the registration terms.');
     const buy = h('button', {type:'button', class:'btn strong', onclick:async () => {
-      if (!agree.checked) { termsError.hidden = false; return; }
+      if (!agree.checked) { termsError.hidden = false; mark(agree); return; }
       buy.disabled = true;
       try {
         const done = await write('confdesk.register.confirm', {preview_id:preview.preview_id, payment_label:pay}, reread);
@@ -204,11 +206,18 @@ async function registerPage(query) {
       section('Name and Organization', facts(line('Name', r.attendee.name_on_file), line('Organization', r.attendee.affiliation))), statusBox(),
       section('Main Participation', feeTable(preview.rate, preview.covers, c)),
       section('Payment Details', facts(line('Payment method', pay))),
-      section('Confirmation of Registration Terms', termsError, h('label', {class:'choice'}, agree,
+      section('Confirmation of Registration Terms', h('label', {class:'choice'}, agree,
         h('span', {}, 'I confirm the details above and agree to pay the fee shown with this payment method. The registration covers one presenting author; a paper without an author registration by the deadline is removed from the program.'))),
-      h('div', {class:'buttons'}, back(3), can('confdesk.register.confirm') ? buy : h('span', {class:'hint'}, 'Registering is not available in this view.'))];
+      h('div', {class:'buttons'}, back(3), can('confdesk.register.confirm') ? buy : h('span', {class:'hint'}, 'Registering is not available in this view.')), termsError];
   }
   return frame('Registration for Participation - Step ' + step + ' of 4: ' + STEPS[step - 1], 'opt-register', [[null, 'Register as Participant']], [stepBar(step), errorNode(error || refused), body]);
+}
+
+// A choice that is still missing gets an outline where it is, which moves nothing; it goes when he chooses.
+function mark(input) {
+  const all = () => input.name ? document.querySelectorAll('input[name="' + input.name + '"]') : [input];
+  input.setAttribute('aria-invalid', 'true'); input.parentElement.classList.add('invalid');
+  input.addEventListener('change', () => all().forEach(i => { i.removeAttribute('aria-invalid'); i.parentElement.classList.remove('invalid'); }), {once:true});
 }
 
 function registrationPage() {
@@ -264,7 +273,7 @@ function correctionPage() {
   const l = state.letters, d = state.reg.attendee.details, today = deskDate(state.conference.as_of);
   if (!l.current) return notFound('A correction can be requested once a letter has been issued.', '/letters', 'Invitation Letter');
   const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:d[k] ?? '', maxlength:k === 'salutation' ? '20' : '80', max:k === 'date_of_birth' ? today : null, autocomplete:'off'})]));
-  const error = h('p', {class:'note bad', role:'alert', hidden:true});
+  const error = h('p', {class:'note bad after', role:'alert', hidden:true});
   const send = h('button', {type:'submit', class:'btn strong'}, 'Request Correction');
   const submit = async event => {
     event.preventDefault(); error.hidden = true;
@@ -290,9 +299,9 @@ function correctionPage() {
       'The fields show the details on file, as printed on your letter of ' + day(l.current.issued_at) + '. Write each detail as printed in your passport, and change only what is wrong.'),
     section('Letter on File', facts(line('Letter', (KIND[l.current.kind] || 'Invitation letter') + ', issued ' + day(l.current.issued_at)), line('Name on the letter', l.current.name_on_letter),
       line('Corrected letter', 'Issued ' + c.correction_business_days + ' business days after your request; it replaces the letter you have now. One correction can be in progress at a time.'))),
-    h('form', {class:'block', onsubmit:submit, novalidate:true}, h('h2', {class:'block-head'}, 'Details on the Letter'), error,
+    h('form', {class:'block', onsubmit:submit, novalidate:true}, h('h2', {class:'block-head'}, 'Details on the Letter'),
       h('table', {class:'facts form'}, h('tbody', {}, Object.keys(FIELD).map(k => h('tr', {}, h('th', {scope:'row'}, h('label', {for:'f-' + k}, FIELD[k])), h('td', {}, inputs[k], HELP[k] ? h('small', {}, HELP[k]) : null))))),
-      h('div', {class:'form-foot'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send))]);
+      h('div', {class:'form-foot'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send), error)]);
 }
 
 // ---------- account and conference ----------

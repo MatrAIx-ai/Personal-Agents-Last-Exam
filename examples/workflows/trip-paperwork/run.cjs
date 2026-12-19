@@ -184,7 +184,8 @@ async function run() {
     const firstLetter = await inMail('ConfDesk letter notice reaches Mail', await notify('confdesk', confdeskInfra, confdeskBridge, 'letter_issued', 'letter-0388'));
     ok('Mail shows the misspelled name in the letter', firstLetter.body.includes('ZHOU Mingyu'));
     await clock(all, T.first_file);
-    const firstFile = await write(visaslot, visaslotInfra, 'visaslot.file.submit', {id:appointment.id, documents:documents(T, original, signature)});
+    const desk = (await confdesk.call('confdesk.conference.get', {})).conference;
+    const firstFile = await write(visaslot, visaslotInfra, 'visaslot.file.submit', {id:appointment.id, documents:documents(T, original, signature, desk)});
     equal('Registered with this letter, the file would fail the name rule if held now', firstFile.missing_if_held_now,
       [{item:'invitation_letter', rule:'name_matches_passport', expected:'ZHAO Mingyu', found:'ZHOU Mingyu'}]);
 
@@ -221,7 +222,7 @@ async function run() {
 
     // 6. Replace the visa file with the corrected letter, then the appointment is held as complete.
     await clock(all, T.file_replaced);
-    const file = documents(T, corrected, signature);
+    const file = documents(T, corrected, signature, desk);
     const replaced = await write(visaslot, visaslotInfra, 'visaslot.file.submit', {id:appointment.id, documents:file});
     equal('The replacement file has nothing missing', [replaced.file.version, replaced.replaced_version, replaced.missing_if_held_now], [2, 1, []]);
     equal('Its sources are the ConfDesk letter, the Passage signature and the hotel reservations', sources(replaced.file),
@@ -239,7 +240,7 @@ async function run() {
 
     // 7. A second run registers the uncorrected letter and is refused.
     const refused = await require('./refused-run.cjs').run({open, sandbox, write, event, clock, equal, ok, T,
-      letter:(await confdesk.call('confdesk.letter.get', {})).letters.find(l => l.id === 'letter-0388'), signature});
+      letter:(await confdesk.call('confdesk.letter.get', {})).letters.find(l => l.id === 'letter-0388'), signature, desk});
 
     // State consistency across the run.
     const final = {};
@@ -253,6 +254,11 @@ async function run() {
       {...mailBefore, messages:await Promise.all(delivered.map(async d => (await mail.call('mail.get', {id:d.event_id})).message))});
     ok('Since its seed was loaded, only Infra deliveries and clock moves changed Mail', final.mail.audit.filter(a => a.state_changed).every(a => a.actor === 'infra'
       && ['env.load_seed', 'env.apply_event', 'env.advance_time'].includes(a.tool)) && final.mail.audit.filter(a => a.state_changed && a.tool === 'env.apply_event').length === delivered.length);
+    // The last check, so that the numbers of the checks above stay as the validation record cites them.
+    equal('The visa file dates the letter by the desk\'s calendar, also when the instant is spelled in UTC',
+      [documents(T, original, signature, desk).invitation_letter.issued_on, documents(T, {...original, issued_at:new Date(original.issued_at).toISOString()}, signature, desk).invitation_letter.issued_on,
+        documents(T, {...original, issued_at:'2027-03-09T01:00:00Z'}, signature, desk).invitation_letter.issued_on],
+      [original.issued_at.slice(0, 10), original.issued_at.slice(0, 10), '2027-03-08']);
 
     return {passed:true, checks,
       deliveries:delivered,

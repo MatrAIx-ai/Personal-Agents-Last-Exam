@@ -21,7 +21,7 @@ const office = require('../src/office.cjs');
   fs.mkdirSync(out, {recursive:true});
   const checks = [], report = {passed:false, checks};
   const check = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
-  let host, readOnly, infra, browser;
+  let host, readOnly, roInfra, infra, browser;
   try {
     await prepare({run:'browser-test', stateDir});
     host = await start({app:'passage', registry, run:'browser-test', stateDir, profile:'sandbox'});
@@ -97,7 +97,15 @@ const office = require('../src/office.cjs');
 
     // 3. The e-form.
     await page.getByRole('link', {name:'New Travel Signature Request'}).click(); await title('F-1 Travel Signature Request').waitFor();
-    await page.getByRole('button', {name:'Submit'}).click(); await page.getByText('Please confirm both required statements.').waitFor();
+    await page.getByRole('button', {name:'Submit'}).scrollIntoViewIfNeeded();
+    const submitAt = await page.getByRole('button', {name:'Submit'}).boundingBox();
+    await page.getByRole('button', {name:'Submit'}).dblclick(); await page.getByText('Please confirm both required statements.').waitFor();
+    const submitNow = await page.getByRole('button', {name:'Submit'}).boundingBox();
+    check('A double click on Submit ticks neither statement and leaves the button where it was',
+      await page.getByRole('checkbox', {checked:true}).count() === 0 && submitNow.x === submitAt.x && submitNow.y === submitAt.y);
+    check('Both open statements are outlined', await page.locator('.certify label.invalid input[aria-invalid=true]').count() === 2);
+    { const ico = await page.request.get(host.url + '/favicon.ico');
+      check('/favicon.ico is served as an icon', ico.status() === 200 && /image\/x-icon/.test(ico.headers()['content-type']) && (await ico.body()).length > 1000); }
     await page.getByRole('checkbox').first().check(); await page.getByRole('button', {name:'Submit'}).click(); await page.getByText('Please confirm both required statements.').waitFor();
     check('Submit needs both required statements; nothing is sent without them', (await requests()).length === 2);
     await shot('04-eform');
@@ -177,11 +185,17 @@ const office = require('../src/office.cjs');
     await ro.goto(readOnly.url + '/eforms/travel-signature'); await ro.getByText('Submitting is not available in this view.').waitFor();
     await ro.goto(readOnly.url + '/requests'); await ro.getByRole('heading', {name:'My Requests'}).waitFor();
     check('The scenario profile shows no Submit and no New Travel Signature Request', await ro.getByRole('link', {name:'New Travel Signature Request'}).count() === 0);
+    // Infra resets the same run to the sandbox profile: the open page learns its new tools without a reload.
+    roInfra = new Client('passage', 'infra', 'browser-test-ro', roDir, 'passage-browser-test-ro', {registry, initialProfile:'scenario'}); await roInfra.initialize();
+    const reset = await roInfra.call('env.reset', {expected_version:(await roInfra.call('env.snapshot')).version, profile:'sandbox'});
+    await ro.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await ro.getByRole('link', {name:'New Travel Signature Request'}).first().waitFor();
+    check('After a reset to the sandbox profile the open page offers New Travel Signature Request without a reload', reset.status === 'ready');
     report.passed = true;
   } catch (e) { report.error = String(e && e.stack || e); process.exitCode = 1; }
   finally {
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-    await browser?.close(); await infra?.close().catch(() => {}); await host?.close(); await readOnly?.close();
+    await browser?.close(); await infra?.close().catch(() => {}); await roInfra?.close().catch(() => {}); await host?.close(); await readOnly?.close();
     console.log(report.passed ? 'Passage browser checks passed: ' + checks.length : 'Passage browser checks FAILED after ' + checks.length + ' checks\n' + report.error);
   }
 })();

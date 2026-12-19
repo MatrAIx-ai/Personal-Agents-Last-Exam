@@ -45,7 +45,7 @@ Per App: records / distinct dates. Months with no records: confdesk none; visasl
 
 | App | Rows | Real | Mixed | Synthetic | Real share | By record kind and month |
 | --- | --- | --- | --- | --- | --- | --- |
-| ConfDesk | 2215 | 1760 | 53 | 402 | 79.5% | [`apps/confdesk/data/real-share.md`](../../apps/confdesk/data/real-share.md) |
+| ConfDesk | 2225 | 1770 | 53 | 402 | 79.6% | [`apps/confdesk/data/real-share.md`](../../apps/confdesk/data/real-share.md) |
 | VisaSlot | 5584 | 99 | 97 | 5388 | 1.8% | [`apps/visaslot/data/real-share.md`](../../apps/visaslot/data/real-share.md) |
 | Passage | 1731 | 1188 | 177 | 366 | 68.6% | [`apps/passage/data/real-share.md`](../../apps/passage/data/real-share.md) |
 
@@ -70,7 +70,7 @@ These count every row of each App's `data/provenance.json`, including the rows w
 | passage.signature | signatures[].issued_at | 73 | 47 | 44 |
 | passage.notice | notices[].created_at | 150 | 97 | 89 |
 
-Not counted (no own date): confdesk: conference and attendee profile (one each per seed; their dates are the paper's); visaslot: consulates and checklist entries (reference text, no date); passage: the office and its rules, and the I-20 document (no date). Reference calendar of the Passage offices (not counted above). 26 dates in the window (22 from OPM, 4 synthetic university closures). Reference calendars of the ConfDesk conference countries (not counted above). 51 dates in the window, all from OPM (United States) or the OpenHolidays lists (Germany, France, Italy).
+Not counted (no own date): confdesk: conference and attendee profile (one each per seed; their dates are the paper's); visaslot: consulates and checklist entries (reference text, no date); passage: the office and its rules, and the I-20 document (no date). Reference calendar of the Passage offices (not counted above). 26 dates in the window (22 from OPM, 4 synthetic university closures). Reference calendars of the ConfDesk conference countries (not counted above). 52 dates in the window, all from OPM (United States) or the OpenHolidays lists (Germany, France, Italy).
 
 ## Sources
 
@@ -101,8 +101,8 @@ Collected sources (URL, capture time, SHA-256, facts used) are in [`sources.json
 | `apps/confdesk/data/corpus/confdesk-date27-p05.json` | 5 | `52225146f68357c3…` |
 | `apps/confdesk/data/corpus/confdesk-date27-p10.json` | 8 | `25a43185b33ab232…` |
 | `apps/confdesk/data/corpus/confdesk-date27-p11.json` | 2 | `17a5d6ba0919e772…` |
-| `apps/confdesk/data/corpus/confdesk-eadf25-p07.json` | 5 | `31cc252b5fa1f9ee…` |
-| `apps/confdesk/data/corpus/confdesk-eadf25-p09.json` | 5 | `480c1f0516d72bb4…` |
+| `apps/confdesk/data/corpus/confdesk-eadf25-p07.json` | 5 | `2408d23ae37e457c…` |
+| `apps/confdesk/data/corpus/confdesk-eadf25-p09.json` | 5 | `a5b0a29d6564ed06…` |
 | `apps/confdesk/data/corpus/confdesk-eadf26-p02.json` | 5 | `a3668b77f34fc42a…` |
 | `apps/confdesk/data/corpus/confdesk-eadf26-p05.json` | 5 | `a5a3e12b8742a3a9…` |
 | `apps/confdesk/data/corpus/confdesk-eadf26-p06.json` | 5 | `0fecb51a29d33a83…` |
@@ -131,9 +131,9 @@ Collected sources (URL, capture time, SHA-256, facts used) are in [`sources.json
 | `apps/confdesk/data/corpus/confdesk-wll25-p02.json` | 5 | `a2ce4886517a06d6…` |
 | `apps/confdesk/data/corpus/confdesk-wll25-p05.json` | 5 | `0ee862318325e40e…` |
 | `apps/confdesk/data/corpus/confdesk-wll25-p11.json` | 5 | `5753e2f091eccbe6…` |
-| `apps/confdesk/data/corpus/confdesk-wll26-p02.json` | 5 | `a61a9d84dc703f5f…` |
-| `apps/confdesk/data/corpus/confdesk-wll26-p07.json` | 5 | `2dc44b666d40a664…` |
-| `apps/confdesk/data/corpus/confdesk-wll26-p09.json` | 5 | `3ddaac538d9c0a41…` |
+| `apps/confdesk/data/corpus/confdesk-wll26-p02.json` | 5 | `d9729391ec1d2e74…` |
+| `apps/confdesk/data/corpus/confdesk-wll26-p07.json` | 5 | `85671dfbd1e030c1…` |
+| `apps/confdesk/data/corpus/confdesk-wll26-p09.json` | 5 | `ca3e33ae63d26906…` |
 | `apps/confdesk/data/corpus/confdesk-wss25-p08.json` | 5 | `4227fa0c8278590b…` |
 | `apps/confdesk/data/corpus/confdesk-wss25-p10.json` | 5 | `d05a3011f8b1ace9…` |
 | `apps/confdesk/data/corpus/confdesk-wss26-p06.json` | 5 | `82668cf961ee38c6…` |

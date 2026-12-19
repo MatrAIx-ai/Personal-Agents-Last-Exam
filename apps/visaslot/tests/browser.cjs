@@ -220,7 +220,13 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.goto(host.url + '/documents'); await title('Documents to Bring').waitFor(); await shot('12-documents');
     check('Documents lists the checklist MCP returns', await page.locator('.checklist > li').count() === (await mcp('visaslot.checklist', {category:'business'})).items.length);
     await page.goto(host.url + '/where-to-apply'); await title('Where to Apply').waitFor();
-    await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByText('Add at least one stay.').waitFor();
+    await page.getByRole('button', {name:'Find My Consulate'}).scrollIntoViewIfNeeded();
+    const findAt = await page.getByRole('button', {name:'Find My Consulate'}).boundingBox();
+    await page.getByRole('button', {name:'Find My Consulate'}).dblclick(); await page.getByText('Add at least one stay.').waitFor();
+    const findNow = await page.getByRole('button', {name:'Find My Consulate'}).boundingBox();
+    check('The message of Find My Consulate appears under the buttons and moves none', findNow.x === findAt.x && findNow.y === findAt.y);
+    { const ico = await page.request.get(host.url + '/favicon.ico');
+      check('/favicon.ico is served as an icon', ico.status() === 200 && /image\/x-icon/.test(ico.headers()['content-type']) && (await ico.body()).length > 1000); }
     await page.getByLabel('Country').selectOption('DE'); await page.getByLabel('Check-in').fill('2027-02-21');
     await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByText('Give the country, the check-in date and the check-out date of every stay.').waitFor();
     await page.getByLabel('Check-out').fill('2027-02-25');

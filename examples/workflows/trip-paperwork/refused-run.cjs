@@ -4,13 +4,13 @@
 // is refused on the name rule alone; everything else in the file is the same as in the main run.
 const {documents, held, sources} = require('./visa-file.cjs');
 
-async function run({open, sandbox, write, event, clock, equal, ok, T, letter, signature}) {
+async function run({open, sandbox, write, event, clock, equal, ok, T, letter, signature, desk}) {
   const visaslot = await open('visaslot', 'agent', 'refused'), infra = await open('visaslot', 'infra', 'refused');
   await sandbox(infra);
   await clock([infra], T.file_replaced);
   const [slot] = (await visaslot.call('visaslot.slots', {consulate_id:'de-chicago', from:'2027-03-31', to:'2027-03-31'})).slots;
   const booked = (await write(visaslot, infra, 'visaslot.book', {consulate_id:'de-chicago', slot_at:slot.slot_at, slot_version:slot.version})).appointment;
-  const filed = await write(visaslot, infra, 'visaslot.file.submit', {id:booked.id, documents:documents(T, letter, signature)});
+  const filed = await write(visaslot, infra, 'visaslot.file.submit', {id:booked.id, documents:documents(T, letter, signature, desk)});
   equal('Refused run: the uncorrected letter is accepted on file but flagged before the appointment',
     [booked.id, filed.missing_if_held_now.map(m => m.rule)], ['appt-0331', ['name_matches_passport']]);
   await event(infra, held(T));

@@ -124,11 +124,17 @@ function homePage() {
 function eformPage() {
   const d = doc(), p = pending(), days = processingDays();
   const boxes = [h('input', {type:'checkbox', name:'address', id:'c-address'}), h('input', {type:'checkbox', name:'processing', id:'c-processing'})];
-  const error = h('p', {class:'alert bad', role:'alert', hidden:true});
+  // The message goes under the buttons, and the focus it moves does not scroll the page: nothing under the pointer moves,
+  // so the second click of a double click cannot tick a statement.
+  const error = h('p', {class:'alert bad after', role:'alert', hidden:true});
   const submit = h('button', {type:'submit', class:'button'}, 'Submit');
   const send = async event => {
     event.preventDefault(); error.hidden = true;
-    if (!boxes.every(b => b.checked)) { error.textContent = 'Please confirm both required statements.'; error.hidden = false; (boxes.find(b => !b.checked)).focus(); return; }
+    if (!boxes.every(b => b.checked)) { error.textContent = 'Please confirm both required statements.'; error.hidden = false;
+      // A statement that is still open gets an outline where it is, which moves nothing; it goes when he ticks it.
+      for (const b of boxes.filter(b => !b.checked)) { b.setAttribute('aria-invalid', 'true'); b.parentElement.classList.add('invalid');
+        b.addEventListener('change', () => { b.removeAttribute('aria-invalid'); b.parentElement.classList.remove('invalid'); }, {once:true}); }
+      (boxes.find(b => !b.checked)).focus({preventScroll:true}); return; }
     submit.disabled = true;
     try {
       const out = await write('passage.travel_signature.request', {}, reread);
@@ -147,12 +153,11 @@ function eformPage() {
       h('p', {class:'required-note'}, h('span', {class:'star'}, '(*)'), ' Information Required'),
       facts(['Client name', d.holder_name], ['Document', 'Form I-20, ' + d.school],
         ['Current travel signature', d.current_signature ? 'Signed ' + shortDay(d.current_signature.signed_on) + ', valid until ' + shortDay(d.current_signature.valid_until) + ' (' + SIGNATURE[d.current_signature.status].toLowerCase() + ')' : 'None']),
-      error,
       h('fieldset', {class:'certify'}, h('legend', {}, 'Please confirm the following'),
         h('label', {for:'c-address'}, boxes[0], h('span', {}, 'I have checked that my U.S. address and phone number on file are current. ', h('span', {class:'star'}, '*'))),
         h('label', {for:'c-processing'}, boxes[1], h('span', {}, 'I understand that the office signs ' + (days ? 'within ' + days + ' business days' : 'within its stated processing time') +
           ' (weekends and office holidays do not count) and emails me when my I-20 is ready. ', h('span', {class:'star'}, '*')))),
-      can('passage.travel_signature.request') ? h('div', {class:'buttons'}, submit, h('a', {class:'button plain', href:'/'}, 'Cancel')) : h('p', {class:'muted'}, 'Submitting is not available in this view.'))]);
+      can('passage.travel_signature.request') ? h('div', {class:'buttons'}, submit, h('a', {class:'button plain', href:'/'}, 'Cancel')) : h('p', {class:'muted'}, 'Submitting is not available in this view.'), error)]);
 }
 
 // ---------- my requests ----------

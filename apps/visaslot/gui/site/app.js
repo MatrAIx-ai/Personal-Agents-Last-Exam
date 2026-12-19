@@ -379,7 +379,8 @@ async function wherePage(query) {
     rows.append(line);
   };
   (asked ? stays : [null]).forEach(addRow);
-  const formError = h('p', {class:'notice bad', role:'alert', hidden:true});
+  // Under the buttons, so that nothing under the pointer moves when it appears.
+  const formError = h('p', {class:'notice bad after', role:'alert', hidden:true});
   const submit = event => {
     event.preventDefault();
     const q = new URLSearchParams();
@@ -394,8 +395,8 @@ async function wherePage(query) {
   return frame('/where-to-apply', 'Where to Apply', [[null, 'Where to Apply']], [
     h('section', {class:'intro'}, h('p', {}, 'Apply at the consulate of your main destination: the Schengen country where you spend the most nights. If two countries have the same number of nights, it is the one you enter first.')),
     h('h2', {class:'form-title'}, 'Find your consulate'),
-    h('form', {class:'form-box', onsubmit:submit, novalidate:true}, h('h3', {class:'form-head'}, 'Your stays in the Schengen area'), formError, errorNode(failed), rows,
-      h('div', {class:'form-actions'}, h('button', {type:'button', class:'button', onclick:() => addRow(null)}, 'Add Another Stay'), h('button', {type:'submit', class:'button primary'}, 'Find My Consulate'))),
+    h('form', {class:'form-box', onsubmit:submit, novalidate:true}, h('h3', {class:'form-head'}, 'Your stays in the Schengen area'), errorNode(failed), rows,
+      h('div', {class:'form-actions'}, h('button', {type:'button', class:'button', onclick:() => addRow(null)}, 'Add Another Stay'), h('button', {type:'submit', class:'button primary'}, 'Find My Consulate')), formError),
     result ? h('section', {class:'panel result'}, h('h2', {}, 'Your main destination is ' + (COUNTRY[result.main_country] || result.main_country)),
       h('p', {}, result.rule === 'most_nights' ? 'It has the most nights of your ' + result.total_nights + '-night trip.' : 'Two countries have the same number of nights; this is the one you enter first.'),
       h('div', {class:'table-wrap'}, h('table', {class:'table'}, h('thead', {}, h('tr', {}, ['Country', 'Nights', 'First night'].map(t => h('th', {scope:'col'}, t)))),

@@ -79,15 +79,19 @@ function nationalHolidays(country) {
     const e = easter(y), at = (n, name) => out.push({date:addDays(e, n), name}), fixed = (md, name) => out.push({date:y + '-' + md, name});
     if (country === 'DE') { fixed('01-01', 'Neujahr'); at(-2, 'Karfreitag'); at(1, 'Ostermontag'); fixed('05-01', 'Tag der Arbeit'); at(39, 'Christi Himmelfahrt'); at(50, 'Pfingstmontag'); fixed('10-03', 'Tag der Deutschen Einheit'); fixed('12-25', '1. Weihnachtstag'); fixed('12-26', '2. Weihnachtstag'); }
     if (country === 'FR') { fixed('01-01', 'Jour de l\'an'); at(1, 'Lundi de Pâques'); fixed('05-01', 'Fête du Travail'); fixed('05-08', 'Victoire 1945'); at(39, 'Ascension'); at(50, 'Lundi de Pentecôte'); fixed('07-14', 'Fête nationale'); fixed('08-15', 'Assomption'); fixed('11-01', 'Toussaint'); fixed('11-11', 'Armistice'); fixed('12-25', 'Noël'); }
-    if (country === 'IT') { fixed('01-01', 'Capodanno'); fixed('01-06', 'Epifania'); at(1, 'Lunedì dell\'Angelo'); fixed('04-25', 'Festa della Liberazione'); fixed('05-01', 'Festa del Lavoro'); fixed('06-02', 'Festa della Repubblica'); fixed('08-15', 'Ferragosto'); fixed('11-01', 'Ognissanti'); fixed('12-08', 'Immacolata Concezione'); fixed('12-25', 'Natale'); fixed('12-26', 'Santo Stefano'); }
+    if (country === 'IT') { fixed('01-01', 'Capodanno'); fixed('01-06', 'Epifania'); at(1, 'Lunedì dell\'Angelo'); fixed('04-25', 'Festa della Liberazione'); fixed('05-01', 'Festa del Lavoro'); fixed('06-02', 'Festa della Repubblica'); fixed('08-15', 'Ferragosto'); if (y >= 2026) fixed('10-04', 'San Francesco d\'Assisi'); fixed('11-01', 'Ognissanti'); fixed('12-08', 'Immacolata Concezione'); fixed('12-25', 'Natale'); fixed('12-26', 'Santo Stefano'); }
   }
   const seen = new Set();
   return out.filter(h => !seen.has(h.date) && seen.add(h.date)).sort((a, b) => a.date.localeCompare(b.date));
 }
 const deskCalendar = C => C.country === 'US' ? OPM : nationalHolidays(C.country);
-const holidaySource = (country, date) => country === 'US' ? 'opm-federal-holidays' : 'openholidays-' + country.toLowerCase() + (date < '2026' ? '-2024-2025' : '-2026-2027');
+// 4 October is a national holiday in Italy again from 2026 (law 151 of 2025). The OpenHolidays list does not have it yet,
+// so those two days come from the law in the Gazzetta Ufficiale.
+const ITALIAN_LAW = 'gazzetta-ufficiale-legge-151-2025';
+const holidaySource = (country, date) => country === 'US' ? 'opm-federal-holidays' : country === 'IT' && date >= '2026' && date.endsWith('-10-04') ? ITALIAN_LAW
+  : 'openholidays-' + country.toLowerCase() + (date < '2026' ? '-2024-2025' : '-2026-2027');
 for (const country of ['DE', 'FR', 'IT']) {
-  const listed = SOURCES.filter(s => s.source_id.startsWith('openholidays-' + country.toLowerCase())).flatMap(s => s.facts.nationwide_public_holidays).sort();
+  const listed = SOURCES.filter(s => s.source_id.startsWith('openholidays-' + country.toLowerCase()) || country === 'IT' && s.source_id === ITALIAN_LAW).flatMap(s => s.facts.nationwide_public_holidays).sort();
   if (JSON.stringify(nationalHolidays(country).map(h => h.date)) !== JSON.stringify(listed)) throw new Error('Public holidays of ' + country + ' differ from the collected list');
 }
 // University offices close on OPM holidays plus the day after Thanksgiving and 24 December (synthetic).
@@ -485,7 +489,7 @@ function build() {
       seeds:items.map(item => ({seed:item.id, file:'data/corpus/' + item.id + '.json', sha256:crypto.createHash('sha256').update(files.get('apps/' + appId + '/data/corpus/' + item.id + '.json')).digest('hex'), records:plugin(appId).records(item.seed).length})),
       rows}));
   };
-  out('confdesk', confdesk, confdeskProvenance, ['iccad-2026-home', 'iccad-2026-registration', 'iccad-2026-visa-letter', 'date-2027-registration', 'opm-federal-holidays', ...['de', 'fr', 'it'].flatMap(c => ['-2024-2025', '-2026-2027'].map(y => 'openholidays-' + c + y))],
+  out('confdesk', confdesk, confdeskProvenance, ['iccad-2026-home', 'iccad-2026-registration', 'iccad-2026-visa-letter', 'date-2027-registration', 'opm-federal-holidays', ...['de', 'fr', 'it'].flatMap(c => ['-2024-2025', '-2026-2027'].map(y => 'openholidays-' + c + y)), ITALIAN_LAW],
     'Author accounts of twelve fictional researchers at ten conferences from November 2024 to December 2026: submissions, author registrations on early and late rates in USD and EUR, invitation letters, corrections and papers removed at the deadline. ICCAD 2026 and DATE 2027 use the dates, fees and author rules of their public registration pages (November 2026); the other conferences are fictional.');
   out('visaslot', visaslot, visaslotProvenance, ['german-missions-appointments', 'german-missions-business-visa', 'german-missions-schengen-checklist', 'bls-germany-usa-notices'],
     'Schengen visa appointments of eleven fictional applicants at German, French and Italian consulates in six US cities, December 2024 to December 2026: slots of differing density (most taken by other applicants, some released by cancellations), bookings, moves, applicant and consulate cancellations on the visa centers\' real closure days, visa files and held appointments, complete and refused.');

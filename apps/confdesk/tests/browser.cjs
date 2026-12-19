@@ -88,12 +88,20 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('link', {name:/Return to Step 1/}).click(); await title(/Step 1 of 4/).waitFor();
     await page.goBack(); await title(/Step 2 of 4/).waitFor();
     await page.getByRole('link', {name:/Proceed to Step 3/}).click(); await title(/Step 3 of 4: Payment Details/).waitFor();
-    await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await page.getByText('Choose a payment method.').waitFor(); await shot('05-step3');
-    check('Step 3 does not go on without a payment method', new URL(page.url()).search === '?step=3');
+    await page.getByRole('button', {name:/Proceed to Step 4/}).dblclick(); await page.getByText('Choose a payment method.').waitFor(); await shot('05-step3');
+    check('Step 3 does not go on without a payment method, and a double click chooses none', new URL(page.url()).search === '?step=3' && await page.getByRole('radio', {checked:true}).count() === 0);
     await page.getByRole('radio', {name:/Sierra Credit Union Visa ending 7746/}).check();
     await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await title(/Step 4 of 4: Confirm Registration/).waitFor();
-    await page.getByRole('button', {name:'Confirm Purchase'}).click(); await page.getByText('Please confirm the registration terms.').waitFor();
+    await page.getByRole('button', {name:'Confirm Purchase'}).scrollIntoViewIfNeeded();
+    const buyAt = await page.getByRole('button', {name:'Confirm Purchase'}).boundingBox();
+    await page.getByRole('button', {name:'Confirm Purchase'}).dblclick(); await page.getByText('Please confirm the registration terms.').waitFor();
     check('Confirm Purchase does nothing until the terms are ticked', (await mcp('confdesk.registration.get')).registration === null);
+    const buyNow = await page.getByRole('button', {name:'Confirm Purchase'}).boundingBox();
+    check('A double click on Confirm Purchase leaves the terms box empty and the button where it was',
+      !(await page.getByRole('checkbox').isChecked()) && buyNow.x === buyAt.x && buyNow.y === buyAt.y);
+    check('The empty terms box is outlined until it is ticked', await page.locator('label.choice.invalid input[aria-invalid=true]').count() === 1);
+    { const ico = await page.request.get(host.url + '/favicon.ico');
+      check('/favicon.ico is served as an icon', ico.status() === 200 && /image\/x-icon/.test(ico.headers()['content-type']) && (await ico.body()).length > 1000); }
     await shot('06-step4');
     // The price is held for 30 minutes. Past that, the desk refuses and the page starts again from the items.
     await clock('2026-12-09T13:45:00-08:00', 'browser-clock-1');

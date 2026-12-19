@@ -24,7 +24,11 @@ export const can = name => tools.includes(name);
 export async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name, arguments:args});
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(r.message || r.status), {code:r.status});
-  if (r.version) version = r.version;
+  if (r.version) {
+    // A reset starts a new epoch and may change the run's profile, and with it the tools this page may use.
+    const reset = version && r.version.epoch !== version.epoch; version = r.version;
+    if (reset) tools = (await request('/api/tools')).tools.map(t => t.name);
+  }
   return r;
 }
 
