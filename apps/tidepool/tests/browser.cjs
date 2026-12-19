@@ -2442,7 +2442,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const words = await text(pageW, '#status'), syncs = await pageW.getAttribute('#app', 'data-syncs'), n = await renders(pageW);
       await pageW.waitForTimeout(1500);
       release();
-      await pageW.waitForTimeout(2000);
+      // A redraw the late answer set off would come once the page has read again, which can take a few seconds: up to 8 s.
+      await pageW.waitForFunction(s => document.querySelector('#app').getAttribute('data-syncs') !== s, syncs, {timeout: 8000}).catch(() => {});
+      await pageW.waitForTimeout(300);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
       const later = {words: await text(pageW, '#status'), syncs: await pageW.getAttribute('#app', 'data-syncs'), renders: await renders(pageW), saved: await pageW.locator('#page [data-toggle=save]').first().getAttribute('data-saved', {timeout: 3000}).catch(() => null)};
       check('A 3 s check answered before a write but let through after it is ignored: no redraw (quiet or not) after it, the write\'s words stay, no "Up to date." after them, and Tidepool holds the album as saved',
