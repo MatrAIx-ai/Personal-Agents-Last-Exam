@@ -2096,7 +2096,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const [FIRST, SECOND] = SEED.titles.filter(t => t.kind === 'film' && !onList.includes(t.title_id)).map(t => t.title_id);
       await g.route('**/api/call', handler);
       const watch = () => g.evaluate(() => { window.__overlap = []; window.__overlapTimer = setInterval(() => { const st = document.querySelector('#status'); window.__overlap.push({text: st.textContent, state: st.dataset.state || '',
-        busy: document.querySelector('#app').getAttribute('aria-busy'), refreshOff: !!document.querySelector('.kx-refresh')?.disabled, writesOn: [...document.querySelectorAll('#page button[data-write]')].filter(b => !b.disabled).length}); }, 20); });
+        busy: document.querySelector('#app').getAttribute('aria-busy'), refreshOff: !!document.querySelector('.kx-refresh')?.disabled, writesOn: [...document.querySelectorAll('[data-write]')].filter(b => !b.disabled).length}); }, 20); });
       const unwatch = () => g.evaluate(() => { clearInterval(window.__overlapTimer); return window.__overlap; });
       try {
         await route(g, '#/title/' + FIRST);
@@ -2154,7 +2154,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       async function matrix(label, act, outcome) {
         times = {};
         await g.evaluate(() => { window.__m = []; window.__mt = setInterval(() => { const st = document.querySelector('#status'); window.__m.push({t: Date.now(), state: st.dataset.state || '', text: st.textContent,
-          busy: document.querySelector('#app').getAttribute('aria-busy'), refreshOff: !!document.querySelector('.kx-refresh')?.disabled, writesOn: [...document.querySelectorAll('#page button[data-write]')].filter(b => !b.disabled).length}); }, 20); });
+          busy: document.querySelector('#app').getAttribute('aria-busy'), refreshOff: !!document.querySelector('.kx-refresh')?.disabled, writesOn: [...document.querySelectorAll('[data-write]')].filter(b => !b.disabled).length}); }, 20); });
         const refresh = await act();
         for (let i = 0; i < 300 && !times.answered; i++) await wait(50);
         await g.waitForFunction(() => ['message', 'error'].includes(document.querySelector('#status').dataset.state) && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
@@ -2214,7 +2214,109 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       } finally { holdWrite = 0; holdReads = 0; await g.unroute('**/api/call', handler); await g.setViewportSize(DESKTOP); }
       return done.join('; ');
     });
-
+    // The rest of the pending-write rule (a later check of 2026-12-18): a late background answer, a form sent again while its
+    // write runs, two quick writes from different rows, and a session that ends during a write.
+    await step(g, 'Four more cases. (d) On Account, change the region while a background check answered before the change is held 5 s, then open Where to watch. (e) On a log form, send the review, held 5 s, then try to type and send the form again. (f) On Where to watch, click "🔔 Notify me" on one row and, half a second later, on another. (g) Hold a write and end the session before it answers.',
+      '(d) The late answer is ignored: the header and the page keep the new region. (e) The fields are held while the write runs, a second send says "Still saving the previous change…" and sends nothing, and the tools show one entry. (f) The second button is dimmed and off while the first write runs; one alert is saved and the line says so. (g) The page stays busy with its controls off until the calm "Session ended" page.', async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms));
+      let holdWrite = 0, lateCheck = false, late = {}, endSession = false, logSent = 0, letLateGo = () => {};
+      // The late answer waits until the page has drawn Where to watch and is idle, as when a slow network delivers it then.
+      const lateGate = new Promise(go => { letLateGo = go; });
+      const handler = async r => {
+        const b = r.request().postDataJSON() || {}, bg = !!r.request().headers()['x-kinodex-check'];
+        if (bg && lateCheck && !late.caught) { late.caught = Date.now(); const resp = await r.fetch(); late.answered = Date.now(); await Promise.race([lateGate, wait(20000)]); late.delivered = Date.now(); return r.fulfill({response: resp}).catch(() => {}); }
+        if (b.name === 'kinodex.diary.log') logSent++;
+        if (!bg && b.name && /\.(save|log|create|delete|update|submit|amend|withdraw)$/.test(b.name) && (holdWrite || endSession)) {
+          await wait(holdWrite || 3000);
+          if (endSession) return r.fulfill({status: 401, contentType: 'application/json', body: JSON.stringify({error: 'Access link required'})}).catch(() => {});
+        }
+        return r.continue().catch(() => {});
+      };
+      const sampleOn = (pg = g) => pg.evaluate(() => { window.__q = []; window.__qt = setInterval(() => { const st = document.querySelector('#status'); window.__q.push({t: Date.now(), state: st.dataset.state || '', text: st.textContent,
+        busy: document.querySelector('#app').getAttribute('aria-busy'), view: document.querySelector('#app').dataset.view, refreshOff: !!document.querySelector('.kx-refresh')?.disabled,
+        writesOn: [...document.querySelectorAll('[data-write]')].filter(b => !b.disabled).length, region: document.querySelector('.kx-header [data-account] small')?.textContent || ''}); }, 20); });
+      const sampleOff = (pg = g) => pg.evaluate(() => { clearInterval(window.__qt); return window.__q; });
+      await g.route('**/api/call', handler);
+      const said = [];
+      try {
+        // (d) A late background answer.
+        await route(g, '#/account');
+        const before = (await a.agent.call('kinodex.account.get')).account.region;
+        const other = await g.$$eval('select[name=region] option', (os, cur) => os.map(o => o.value).find(v => v !== cur), before);
+        await g.selectOption('select[name=region]', other);
+        lateCheck = true;
+        for (let i = 0; i < 200 && !late.answered; i++) await wait(50);
+        await sampleOn();
+        await g.click('[data-action=save-services]');
+        await g.waitForFunction(() => /^Saved:/.test(document.querySelector('#status').textContent), null, {timeout: 15000}); await settled(g);
+        await g.click('.kx-nav a:text-is("Where to watch")');
+        await g.waitForFunction(() => document.querySelector('#app').dataset.view === 'watch' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+        await wait(500); letLateGo();
+        for (let i = 0; i < 200 && !late.delivered; i++) await wait(50);
+        await wait(1500);
+        const q = await sampleOff(); lateCheck = false;
+        const savedAt = q.findIndex(x => /^Saved:/.test(x.text));
+        const back = q.slice(Math.max(0, savedAt)).filter(x => x.region.startsWith(before + ' '));
+        const now = (await a.agent.call('kinodex.account.get')).account.region, header = await g.textContent('.kx-header [data-account] small');
+        check('G3 (d) a background answer that left the server before a write is ignored when it arrives: the header and the page keep the new region' + (back.length ? ' (old region in ' + back.length + ' samples after the save)' : ''),
+          !!late.caught && late.answered < q[savedAt]?.t && late.delivered > q[savedAt]?.t && now === other && header.startsWith(other + ' ') && back.length === 0);
+        // The region goes back over MCP, and the page shows it again by itself, for the sequences after this one.
+        { const acc = (await a.agent.call('kinodex.account.get')).account; await a.write('kinodex.services.update', {patch: {region: before}, expected_settings_version: acc.settings_version});
+          await g.waitForFunction(r => (document.querySelector('.kx-header [data-account] small')?.textContent || '').startsWith(r + ' '), before, {timeout: 15000}); }
+        said.push('(d) region ' + before + ' → ' + other + '; late answer ' + ((late.delivered - late.answered) / 1000).toFixed(1) + ' s after the server; header "' + header.split(' ·')[0] + '"');
+        // (e) A form sent again while its write runs; the fields are held.
+        const onList = (await a.agent.call('kinodex.watchlist.get')).items.map(x => x.title_id);
+        const free = SEED.titles.filter(t => t.kind === 'film' && !onList.includes(t.title_id)).map(t => t.title_id);
+        const film = free.find(id => !SEED.diary.some(e => e.title_id === id)) || free[0];
+        const entries = async () => (await a.agent.call('kinodex.diary.list', {title_id: film, limit: 500})).entries.length;
+        const n0 = await entries();
+        await route(g, '#/log/' + film);
+        await g.fill('textarea[name=review]', 'Quiet and exact; it trusts its actors.');
+        holdWrite = 5000; logSent = 0;
+        await g.click('[data-action=save-log]'); await wait(600);
+        const held = await g.$eval('form[data-log-form] textarea[name=review]', x => x.disabled);
+        await g.$eval('form[data-log-form]', form => form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true})));
+        await wait(200);
+        const line = await g.$eval('form[data-log-form] .inline-error', x => x.textContent).catch(() => '');
+        await g.waitForFunction(() => /^Logged /.test(document.querySelector('#status').textContent), null, {timeout: 20000}); await settled(g);
+        holdWrite = 0;
+        const n1 = await entries();
+        check('G3 (e) while a form\'s write runs its fields are held; sent again, it says it is still saving and sends nothing; the tools show one new entry and the line says it was logged',
+          held && /^Still saving the previous change\. Nothing else was sent/.test(line) && logSent === 1 && n1 === n0 + 1);
+        said.push('(e) fields held; second send: "' + line.slice(0, 40) + '…"; diary.log sent ' + logSent + ' time; entries ' + n0 + ' → ' + n1);
+        // (f) Two quick writes from different rows.
+        await route(g, '#/watch');
+        for (const chip of ['mine', 'watchlist']) if ((await g.getAttribute('.chip[data-filter=' + chip + ']', 'aria-pressed')) === 'true') await click(g, '.chip[data-filter=' + chip + ']');
+        const rows = await g.$$('#page [data-notify=offer] [data-action=notify]');
+        const alerts0 = (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts.length;
+        await rows[0].click(); await wait(500);
+        const second = await rows[1].evaluate(b => { let o = 1; for (let e = b; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return {off: b.disabled, opacity: o}; });
+        await rows[1].click({force: true}).catch(() => {});
+        await g.waitForFunction(() => /^Alert set/.test(document.querySelector('#status').textContent), null, {timeout: 15000}); await settled(g);
+        const alerts1 = (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts.length;
+        check('G3 (f) a second write clicked half a second after the first is off and dimmed while the first runs; one alert is saved and the line says so',
+          rows.length >= 2 && second.off && second.opacity <= 0.6 && alerts1 === alerts0 + 1);
+        said.push('(f) second button off, opacity ' + second.opacity.toFixed(2) + '; alerts ' + alerts0 + ' → ' + alerts1);
+        // (g) The session ends while a write is held, on a page of its own (the page the later sequences use keeps its session).
+        const gp = await open(a);
+        gp.expected.push(/Failed to load resource: the server responded with a status of 401/);
+        await gp.route('**/api/call', handler);
+        await route(gp, '#/title/' + free.find(id => id !== film && !onList.includes(id)));
+        endSession = true; await sampleOn(gp);
+        await gp.click('[data-action=watchlist]');
+        await gp.waitForFunction(() => document.querySelector('#app').dataset.view === 'access', null, {timeout: 15000});
+        await wait(300);
+        const z = await sampleOff(gp); endSession = false;
+        const ended = await gp.textContent('#status');
+        await gp.context().close();
+        const from = z.findIndex(x => x.state === 'saving'), calm = z.findIndex(x => x.view === 'access');
+        const before2 = z.slice(from, calm < 0 ? z.length : calm), wrong = before2.find(x => x.busy !== 'true' || x.writesOn > 0 || !x.refreshOff || x.text === 'Up to date.');
+        check('G3 (g) a session that ends during a write: the page stays busy, its controls off, until the calm "Session ended" page' + (wrong ? ' (first other sample: ' + JSON.stringify(wrong) + ')' : ''),
+          from >= 0 && calm > from && before2.length > 50 && !wrong && ended.startsWith('Your session has ended'));
+        said.push('(g) ' + before2.length + ' samples busy with controls off, then "Session ended"');
+      } finally { lateCheck = false; endSession = false; holdWrite = 0; await g.unroute('**/api/call', handler); }
+      return said.join('; ');
+    });
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
     const busy403 = {status: 403, body: {error: 'Business operation not permitted'}}, lock400 = {status: 400, body: {error: '{"code":-32001,"message":"App is locked; try again"}'}};

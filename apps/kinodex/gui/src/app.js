@@ -28,10 +28,13 @@ const REASON = {seed: 'First published', published_update: 'Published update', c
 const root = document.querySelector('#app');
 let csrf = '', tools = new Set(), account = null, accountVersion = null, people = [], services = [], sessionExpired = false;
 // The version observed by the earliest read of the render that drew the current page (paint(), below). Writes send it
-// unchanged, so a change made elsewhere in the meantime (by the assistant, a catalog event or time passing) is reported
+// unchanged, so a change made elsewhere in the meantime (by your assistant, a catalog event or time passing) is reported
 // as a conflict. `latest` is the newest version any answer carried.
-let pageVersion = null, latest = null, busy = false, writes = 0, drawTicket = 0, heldByWrite = [];
+let pageVersion = null, latest = null, busy = false, writes = 0, drawTicket = 0, heldByWrite = [], writeHash = null;
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+// A version is older than another when its epoch is lower (a reset advances the epoch), or its revision is lower in the
+// same epoch. The page never takes an older version than one it already knows.
+const older = (a, b) => !!a && !!b && (a.epoch < b.epoch || (a.epoch === b.epoch && a.revision < b.revision));
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost or busy response cannot repeat it
 // Per-page choices that are not records: filters, revealed spoilers, an unsaved reorder or list being edited.
 const ui = {revealed: new Set(), guideSpoilers: new Set(), allSynopses: new Set()};
@@ -363,6 +366,7 @@ form .sec-head{margin-top:22px}
 .kx-skel i{display:block;height:14px;border-radius:7px;background:#e3e4ec}
 .kx-skel i:nth-child(2){width:82%}.kx-skel i:nth-child(3){width:64%}
 #app[aria-busy=true] #page:not(:has([data-loading])){opacity:.5;transition:opacity .15s;pointer-events:none}
+button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
 #status[data-state=loading]::before,#status[data-state=saving]::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;border:2px solid #c9c8ef;border-top-color:var(--indigo);vertical-align:-1px;animation:kx-spin .8s linear infinite}
 #status[data-state=changed],#status[data-state=sync]{color:var(--amber)}
 #status[data-state=expired],#status[data-state=busy]{color:var(--red)}
@@ -665,7 +669,7 @@ async function request(url, method = 'GET', value, {background = false} = {}) {
   if (r.status === 403 && url === '/api/call' && text === 'Invalid request token') { sessionExpired = true; throw coded('session_expired', text); }
   if (r.status === 403 && url === '/api/call' && text === 'Business operation not permitted') throw coded('not_available', text);
   if (!r.ok) throw Object.assign(coded('http', text), {code: 'http_' + r.status});
-  if (out.version) latest = out.version;
+  if (out.version && !older(out.version, latest)) latest = out.version;
   return out;
 }
 // A read or the tool list that met a busy Host is asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter
@@ -682,7 +686,7 @@ async function patiently(send) {
 // Plain wording for each Kinodex, Core and Host answer; explain() adds the specifics Kinodex reports. A code not listed
 // here gets the generic `refused` sentence, never Core's or the Host's own words.
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). The page now shows the current state: check it, then try again.',
+  stale_version: 'Something changed since this page was loaded (in another window, by your assistant, a catalog update or time passing). The page now shows the current state: check it, then try again.',
   connection_lost: 'The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.',
   busy: 'Kinodex is busy right now. Try again in a moment.',
   busy_write: 'Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
@@ -790,6 +794,7 @@ function link(path, attrs = {}, ...children) {
 }
 // After a write, move to the page that shows its result without a second render from hashchange.
 async function navigate(path) {
+  if (busy && writeHash !== null && location.hash !== writeHash) { await refresh({keepStatus: true}); return; }
   const href = hashOf(...path);
   if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
   await refresh({keepStatus: true});
@@ -854,7 +859,14 @@ function fail(error, box) {
 // the old page never stands under the new address (CSS: #app[aria-busy=true]).
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
-  for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+  // After the session ended nothing can be written, so the write controls and held fields stay off.
+  const off = on || sessionExpired;
+  for (const b of document.querySelectorAll('[data-write]')) b.disabled = off || b.hasAttribute('data-off');
+  // While a write runs, the page's and the dialog's fields are held too (not the header search), so nothing typed meanwhile
+  // is lost or taken for saved; a field that was off already stays off.
+  // The editors' own controls (move, remove, find, add) are held with them: they change what the pending save replaces.
+  if (on && busy) for (const x of document.querySelectorAll('#page input, #page textarea, #page select, dialog input, dialog textarea, dialog select, #page button:is([data-action=top], [data-action=up], [data-action=down], [data-action=remove], [data-action=find], [data-action=add], [data-action=discard])')) if (!x.disabled) { x.disabled = true; x.dataset.heldByWrite = ''; }
+  if (!off) for (const x of document.querySelectorAll('[data-held-by-write]')) { x.disabled = false; delete x.dataset.heldByWrite; }
   const again = document.querySelector('.kx-refresh'); if (again) again.disabled = busy;
 }
 // A write and a page render can overlap (a section tab clicked while a write runs). Whichever ends last gives the page back
@@ -988,13 +1000,16 @@ function explain(error) {
 const GONE = 'This record is no longer in Kinodex: it was deleted elsewhere since this page was loaded, so nothing was changed.';
 const UNREAD = 'Something changed since this page was loaded, and Kinodex could not read the current state just now. Nothing was changed: Refresh, then try again.';
 const afterStale = (code, outcome) => Object.assign(Error(outcome === 'not-found' ? GONE : ['drawn', 'superseded'].includes(outcome) ? MESSAGES[code] : UNREAD), {code});
+const STILL_SAVING = 'Still saving the previous change. Nothing else was sent; try again when it is done.';
 async function write(tool, args, {done, then, box, version, stale, exists} = {}) {
-  if (busy) return null;
+  // Only one write at a time. Its controls are off while it runs; one that is reached all the same (a form sent with
+  // Enter) says so in its own box and sends nothing, and the line keeps "Saving…".
+  if (busy) { if (box) { box.textContent = STILL_SAVING; box.dataset.code = 'write_pending'; } return null; }
   const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   // After the write, the focus goes back to the control that made it, or to the summary of the panel it was made in.
   const panel = document.activeElement?.closest?.('details');
-  busy = true; writes++; pendingFocus = focusKey(panel && page.contains(panel) ? panel.querySelector(':scope > summary') : document.activeElement) || opener?.key || null; loading(true);
+  busy = true; writes++; writeHash = location.hash; pendingFocus = focusKey(panel && page.contains(panel) ? panel.querySelector(':scope > summary') : document.activeElement) || opener?.key || null; loading(true);
   sayState('saving', 'Saving…');
   const locked = [...document.querySelectorAll('button[data-write]:not(:disabled)')]; for (const b of locked) b.disabled = true;
   heldByWrite.push(...locked);
@@ -1012,6 +1027,7 @@ async function write(tool, args, {done, then, box, version, stale, exists} = {})
   } catch (error) {
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
     if (error.code === 'access_link') { linkView(); return null; }
+    if (error.code === 'session_expired') { expired(); return null; }
     const conflict = ['stale_version', 'object_version_conflict'].includes(error.code);
     if (conflict && !stale) {
       if (dialog.open) dialog.close();
@@ -1030,7 +1046,7 @@ function confirmDialog({title, text, ok, okClass = 'danger'}) {
       el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
       el('div', {class: 'form-actions'},
         el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'),
-        el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
+        el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok', 'data-write': '', disabled: busy}, ok))));
     dialog.onclose = () => { if (!dialogGone) resolve(dialog.returnValue === 'ok' && location.hash === dialogHash); };
     dialog.returnValue = '';
     showDialog();
@@ -1474,11 +1490,12 @@ async function listDialog(t) {
   }
   // Closed meanwhile, or the page changed: nothing is drawn over another page.
   if (done || !body.isConnected || !dialog.open || location.hash !== at) return;
-  const add = l => { dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.title_ids, t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
+  // A choice reached while another write runs keeps the dialog open and says nothing was sent.
+  const add = l => { if (busy) { const note = body.querySelector('[data-still-saving]') || body.appendChild(el('p', {class: 'inline-error', role: 'alert', 'data-still-saving': ''})); note.textContent = STILL_SAVING; return; } dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.title_ids, t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
   body.replaceChildren(
     el('div', {class: 'chooser'}, ...full.map(l => {
       const has = l.title_ids.includes(t.title_id);
-      return el('button', {type: 'button', class: has ? 'saved' : '', 'data-list-id': l.list_id, disabled: has, onclick: () => add(l)},
+      return el('button', {type: 'button', class: has ? 'saved' : '', 'data-list-id': l.list_id, 'data-write': '', ...(has ? {'data-off': ''} : {}), disabled: has || busy, onclick: () => add(l)},
         el('span', {}, l.name), el('small', {class: 'muted'}, has ? 'Already on this list' : plural(l.title_ids.length, 'title')));
     })),
     link(['list', 'new'], {class: 'linkish', onclick: () => dialog.close()}, 'Start a new list'));
@@ -1846,7 +1863,7 @@ async function showWatchlistEdit(r) {
     el('div', {class: 'form-actions'},
       button('Save order', {class: 'primary', 'data-action': 'save-order', ...(changed ? {} : {disabled: true, 'data-off': ''})}, () =>
         write(T.saveWatchlist, {title_ids: o.items.map(x => x.title_id), expected_watchlist_version: o.wv}, {box, version: o.base,
-          stale: 'Your watchlist changed since you started editing (in another window, by the assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.',
+          stale: 'Your watchlist changed since you started editing (in another window, by your assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.',
           then: async () => { ui.order = null; await navigate(['watchlist']); }, done: res => 'Watchlist saved: ' + plural(res.count, 'title') + '.'})),
       el('button', {type: 'button', 'data-action': 'discard', onclick: () => { ui.order = null; location.hash = hashOf('watchlist'); }}, 'Discard changes')), box);
 }
@@ -2487,8 +2504,11 @@ async function poll() {
   // The busy, error and access pages wait for the person: the check does not draw a page over them.
   if (!started || sessionExpired || polling || refreshing || busy || document.hidden || !pageVersion || ['busy', 'error', 'access'].includes(root.dataset.view)) return;
   polling = true;
+  const writesAtSend = writes;
   try {
     const out = await request('/api/call', 'POST', {name: T.account, arguments: {}}, {background: true});
+    // Too late to tell anything: a write started or ended after this check was sent, or the page already shows a newer state.
+    if (writes !== writesAtSend || busy || older(out.version, pageVersion) || older(out.version, latest)) return;
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
     syncFailures = 0;
     if (sameVersion(out.version, pageVersion)) { if (['sync', 'changed'].includes(status.dataset.state)) current(); return; }
