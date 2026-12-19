@@ -2216,19 +2216,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     // The rest of the pending-write rule (a later check of 2026-12-18): a late background answer, a form sent again while its
     // write runs, two quick writes from different rows, and a session that ends during a write.
-    await step(g, 'Four more cases. (d) On Account, change the region while a background check answered before the change is held 5 s, then open Where to watch. (e) On a log form, send the review, held 5 s, then try to type and send the form again. (f) On Where to watch, click "🔔 Notify me" on one row and, half a second later, on another. (g) Hold a write and end the session before it answers.',
-      '(d) The late answer is ignored: the header and the page keep the new region. (e) The fields are held while the write runs, a second send says "Still saving the previous change…" and sends nothing, and the tools show one entry. (f) The second button is dimmed and off while the first write runs; one alert is saved and the line says so. (g) The page stays busy with its controls off until the calm "Session ended" page.', async () => {
+    await step(g, 'Four more cases. (d) On Account, change the region while a background check answered before the change is held 5 s, then open Where to watch. (e) On a log form, send the review, held 5 s, then try to type and send the form again. (f) On Where to watch, click "🔔 Notify me" on one row and, half a second later, on another. (g) Hold a write and end the session before it answers. (h) Hold a write and let the session expire (403 "Invalid request token") before it answers.',
+      '(d) The late answer is ignored: the header and the page keep the new region. (e) The fields are held while the write runs, a second send says "Still saving the previous change…" and sends nothing, and the tools show one entry. (f) The second button is dimmed and off while the first write runs; one alert is saved and the line says so. (g) The page stays busy with its controls off until the calm "Session ended" page. (h) The page stays busy with every write control and field off until the line says the session has expired with Reload; then it lets go of the page, with the controls and fields still off.', async () => {
       const wait = ms => new Promise(x => setTimeout(x, ms));
-      let holdWrite = 0, lateCheck = false, late = {}, endSession = false, logSent = 0, letLateGo = () => {};
+      let holdWrite = 0, lateCheck = false, late = {}, endSession = false, expire = false, logSent = 0, letLateGo = () => {};
       // The late answer waits until the page has drawn Where to watch and is idle, as when a slow network delivers it then.
       const lateGate = new Promise(go => { letLateGo = go; });
       const handler = async r => {
         const b = r.request().postDataJSON() || {}, bg = !!r.request().headers()['x-kinodex-check'];
         if (bg && lateCheck && !late.caught) { late.caught = Date.now(); const resp = await r.fetch(); late.answered = Date.now(); await Promise.race([lateGate, wait(20000)]); late.delivered = Date.now(); return r.fulfill({response: resp}).catch(() => {}); }
         if (b.name === 'kinodex.diary.log') logSent++;
-        if (!bg && b.name && /\.(save|log|create|delete|update|submit|amend|withdraw)$/.test(b.name) && (holdWrite || endSession)) {
+        if (!bg && b.name && /\.(save|log|create|delete|update|submit|amend|withdraw)$/.test(b.name) && (holdWrite || endSession || expire)) {
           await wait(holdWrite || 3000);
           if (endSession) return r.fulfill({status: 401, contentType: 'application/json', body: JSON.stringify({error: 'Access link required'})}).catch(() => {});
+          if (expire) return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'Invalid request token'})}).catch(() => {});
         }
         return r.continue().catch(() => {});
       };
@@ -2314,6 +2315,31 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         check('G3 (g) a session that ends during a write: the page stays busy, its controls off, until the calm "Session ended" page' + (wrong ? ' (first other sample: ' + JSON.stringify(wrong) + ')' : ''),
           from >= 0 && calm > from && before2.length > 50 && !wrong && ended.startsWith('Your session has ended'));
         said.push('(g) ' + before2.length + ' samples busy with controls off, then "Session ended"');
+        // (h) The session expires (403 "Invalid request token") while a write is held, on a page of its own: the title page,
+        // whose alert form gives it fields as well as write buttons.
+        const gh = await open(a);
+        gh.expected.push(/Failed to load resource: the server responded with a status of 403/);
+        await gh.route('**/api/call', handler);
+        const wlNow = (await a.agent.call('kinodex.watchlist.get')).items.map(x => x.title_id);
+        await route(gh, '#/title/' + SEED.titles.filter(t => t.kind === 'film' && !wlNow.includes(t.title_id)).at(-1).title_id);
+        expire = true;
+        await gh.evaluate(() => { window.__x = []; window.__xt = setInterval(() => { const st = document.querySelector('#status'); window.__x.push({state: st.dataset.state || '', text: st.textContent, busy: document.querySelector('#app').getAttribute('aria-busy'),
+          writesOn: [...document.querySelectorAll('[data-write]')].filter(b => !b.disabled).length, fieldsOn: [...document.querySelectorAll('#page input, #page textarea, #page select')].filter(x => !x.disabled && x.type !== 'hidden').length,
+          reload: !!document.querySelector('#status [data-action=reload]')}); }, 20); });
+        const fields0 = await gh.$$eval('#page input, #page textarea, #page select', xs => xs.filter(x => !x.disabled && x.type !== 'hidden').length);
+        await gh.click('[data-action=watchlist]');
+        await gh.waitForFunction(() => ['expired', 'error'].includes(document.querySelector('#status').dataset.state), null, {timeout: 15000});
+        await wait(600);
+        const y = await gh.evaluate(() => { clearInterval(window.__xt); return window.__x; }); expire = false;
+        await gh.context().close();
+        const s0 = y.findIndex(x => x.state === 'saving'), s1 = y.findIndex((x, i) => i > s0 && ['expired', 'error'].includes(x.state));
+        const heldH = y.slice(s0, s1 < 0 ? y.length : s1), afterH = s1 < 0 ? [] : y.slice(s1);
+        const wrongH = heldH.find(x => x.busy !== 'true' || x.writesOn > 0 || x.fieldsOn > 0 || x.text === 'Up to date.');
+        const wrongA = afterH.find(x => !x.reload || x.writesOn > 0 || x.fieldsOn > 0 || x.text === 'Up to date.');
+        check('G3 (h) a session that expires during a write (403 "Invalid request token"): busy with every write control and field off until the expired line with Reload, then the page is let go with them still off'
+          + (wrongH ? ' (first other sample while held: ' + JSON.stringify(wrongH) + ')' : '') + (wrongA ? ' (first other sample after: ' + JSON.stringify(wrongA) + ')' : ''),
+          fields0 > 0 && s0 >= 0 && s1 > s0 && heldH.length > 50 && !wrongH && !wrongA && afterH.at(-1).busy === 'false' && /^Your session has expired\. Reload the page to continue\./.test(afterH.at(-1).text));
+        said.push('(h) ' + heldH.length + ' samples busy, ' + fields0 + ' fields and every write control off; then "' + (afterH.at(-1)?.text || '').slice(0, 45) + '" with Reload, page let go');
       } finally { lateCheck = false; endSession = false; holdWrite = 0; await g.unroute('**/api/call', handler); }
       return said.join('; ');
     });
