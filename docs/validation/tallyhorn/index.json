@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-19T06:44:08.333Z",
+ "recorded_at": "2026-12-19T19:25:53.636Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,7 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-18, after the audits of that day: a write and a page load that overlap), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-18, after the audits of that day: a page load overtaken by a newer one), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -1179,6 +1179,56 @@
     "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back; 140 page answers, 14 busy answers (10 lock 403 (discovered tool), 4 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 771 MCP reads answered, 18 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
     "layout": "desktop 0.79 over 13 pairs, phone 0.57 over 3, both pass; the 16 routes re-measured on 298b505 gave every fact unchanged; this set changes only what the page does while a write is pending or a page is loading, which no measured page at rest shows",
     "main_merge": "git ls-remote: upstream main 2fab224d, unchanged; git merge-tree --write-tree with the evidence commit 17f7d25 is clean (merge tree 831da97); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base; in a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 111/111",
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "follows": "the entry before (code a6f9214, evidence 17f7d25); after an independent audit found a page load overtaken by a newer one could still draw its page, and going back while another page loaded kept that page's loading panel",
+   "superseded_in_this_branch": {
+    "17f7d254f9622e39ebcbb2ffe3af9e65ed4288fe": "evidence for a6f9214",
+    "acffab39c82b1d9d2da120e9b4bb6173348c8b85": "documents"
+   },
+   "code_commits": [
+    "626078f2899701f2a9ece70f714db49edaf468ee",
+    "c067acd6c8ea3698467ab3e02e241989dcc5667c"
+   ],
+   "code_commit": "c067acd6c8ea3698467ab3e02e241989dcc5667c",
+   "code_sha256": "20bd4935a6640240f40992dc18ffb131da06e208507329f3f776e7eb503052ee",
+   "evidence_commit": "83f1bacd8b9a3dc267cce1fffaa4f67341816256",
+   "package": "83f1bacd8b9a3dc267cce1fffaa4f67341816256",
+   "package_sha256": "100ef8b45b6139cbf75f55d38a54aa2073387e95599d5086497a527a03c7ef0a",
+   "package_git_tree": "8a9084ddf4bd8b44fa5921f825884e27bd6e67e8",
+   "package_bytes": 28850698,
+   "package_files": 323,
+   "evidence_bytes": 17266491,
+   "evidence_files": 189,
+   "upstream_main": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+   "note": "a page load overtaken by a newer one draws nothing (content, Not found, tab title, render mark); going back to a page while another page loads shows that page's own loading panel under its own tabs ('Loading scores…'); the page keeps its content during a load only when it shows the content of the address it drew last; no dialog or panel in Tallyhorn opens after a read once the page has been left",
+   "browser_steps": {
+    "G3 31": "older page's main read held 4 s, another page followed: fails on acffab3 (91 of 449 and 31 of 447 samples show the older page's title) and, for its loading panel at 390 px, on 626078f (241 of 495 and 242 of 437)",
+    "G3 27 (extended)": "Refresh off until an overtaken write's refusal is said: fails on d6ebd02 (345 of 529 samples)"
+   },
+   "checks": {
+    "npm_test": "111/111 (business 55, clock-rule 46, dataset 10) on Node v22.23.5: in the tree, from the package alone at the code commit c067acd, and in a scratch copy of the merge with main 2fab224d",
+    "generated_files": "byte-identical rebuild in a git archive of the evidence commit 83f1bac",
+    "importers": "dev/import-balldontlie.cjs and dev/import-real-names.cjs from the local raw dump of 2026-12-12: data/real/ and dev/dataset/real-player-names.json byte-identical; dev/import-venues.cjs (network) not run",
+    "public_verifier": "passed, 52 checks, 0 not passed (the business and event-example stages passed), on Node v22.23.5, package SHA-256 100ef8b4… (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks; the report holds the trace of its 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 103 checks, one load request of 1,802,565 bytes; beside the browser test from a fresh archive: 3 of 3 passed (dataset-demo.node22.json, dataset-demo-under-load.node22.json)",
+    "coverage": "regenerated byte-identical (coverage.json)",
+    "realism": "node apps/tallyhorn/tests/realism.cjs: no problems on either account",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 221 checks over 168 steps in 29 sequences, in installed Google Chrome 159.0.8154.112 (Playwright 1.65.1) on Node v22.23.5, on the code commit c067acd (code_sha256 20bd4935…, tree clean outside evidence/); no unexpected console entry; 81 failures provoked, 77 planted, 1 load refusal recovered; 229 page states scanned, no hit (apps/tallyhorn/evidence/report.json)",
+    "browser_fresh_archive": "passed, 221 checks over 168 steps in 29 sequences from a git archive of the evidence commit 83f1bac, the same code_sha256, no unexpected console entry, 229 page states scanned, no hit",
+    "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back; 143 page answers, 14 busy answers (13 lock 403 (discovered tool), 1 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 831 MCP reads answered, 10 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
+    "layout": "desktop 0.79 over 13 pairs, phone 0.57 over 3, both pass; the 16 routes re-measured on 298b505 gave every fact unchanged; this set changes only what the page does while a page is loading, which no measured page at rest shows",
+    "main_merge": "git ls-remote: upstream main 2fab224d, unchanged; git merge-tree --write-tree with the evidence commit 83f1bac is clean (merge tree 8217925); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base; in a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 111/111",
     "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
    },
    "not_regenerated": [
