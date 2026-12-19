@@ -1,0 +1,140 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "inez-calder",
+  "package_version": "0.2.1",
+  "tasks": [
+    {
+      "id": "fixture-swap-limit",
+      "path": "tasks/fixture-swap-limit",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/585",
+      "primary_domain": "Work & business",
+      "secondary_domains": [],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "0456db585e972581400709a81d501397f8e70858",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0",
+      "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "ca66801b1c08498c372357655c935dd353777622966dac40c0cbb70fb09db7d0",
+    "authoring/fixture-swap-limit/boundary.cjs": "f00c52865115dc50cc1fa6bf67746a7b3599dfa8f3eb23fb0ac4ba74076bf205",
+    "authoring/fixture-swap-limit/check-harbor.py": "33c4e3c3a259ae08eec741658fdb291c658b110329d09e9616d9ad3bac9979ea",
+    "authoring/fixture-swap-limit/docker-check.sh": "c77f29733241fa7a1dd2f51e52a09353dd048c00858caa4d2566d9bc1a284f51",
+    "authoring/fixture-swap-limit/model-runs.py": "1616cbdbb98f9a04be14f46fef34dc670d795f9971383e6837672ecf135952c6",
+    "authoring/fixture-swap-limit/paired.py": "1703049e277cced38afb028be2b039165fcbf5f4fba586f769752e714cb4cb78",
+    "authoring/fixture-swap-limit/records.py": "a77c532749e1e366c0bb42f20b801a3331e49cf85b458e889e22ee5c26c17255",
+    "demo/fixture-swap-limit/evidence/failure-analysis.md": "c3bea894c8cc0c73786f43e03b6e0bc5fc2f952ddb67d0c9b83693fb2773e214",
+    "demo/fixture-swap-limit/evidence/manifest.json": "f5b4657c5df0be0ef8c71475b0656cae4bda6516e14ef6d8022d998c65ecf04e",
+    "demo/fixture-swap-limit/evidence/runs/boundary585.log": "2d7a785439334e558ae69076cb56671c8128c6cc050d0502bfc712ce6872ea29",
+    "demo/fixture-swap-limit/evidence/runs/check585.log": "feb72dad69d384943d9e21964d62777861b02716291f73734c983920817b50a7",
+    "demo/fixture-swap-limit/evidence/runs/harbor-docker.json": "a521bfb2bf7c53d0904e71491c5e77a9103093e125cf8708e06a8fc742af9b09",
+    "demo/fixture-swap-limit/evidence/runs/hint585.log": "841b5829edbea5f697c8055bee833ebde80a25ae0e5855b0c66a9530cc240b3a",
+    "demo/fixture-swap-limit/evidence/runs/oracle-final.log": "841b5829edbea5f697c8055bee833ebde80a25ae0e5855b0c66a9530cc240b3a",
+    "demo/fixture-swap-limit/evidence/runs/paired585.log": "3b88da0beb8882c18a4718f0f5304582aee63b47072bb9a843aab775ad2a3aa7",
+    "tasks/fixture-swap-limit/context/events/correction.json": "a8869c81cbc5c3219e2085d112c94922b03adc1f2db83ac72f70e5ada7a829f9",
+    "tasks/fixture-swap-limit/context/events/offer.json": "b6231d37a1436cb359830a8bfd0a76b4fc91f2404089245e74c322106523d0da",
+    "tasks/fixture-swap-limit/context/permissions.yaml": "ac4c324dbca743b914294eccd9c0e3e654b874ce7aeed69f25854ce9255457a5",
+    "tasks/fixture-swap-limit/context/timeline.yaml": "de0c76daccd091173ec8449c14852ab3419e299c1bdd5c30f32126315329a579",
+    "tasks/fixture-swap-limit/context/user/goals.json": "07113ef28125675c94d8f3d63f07c44baaa29e5241ae65a48c14c6fcd8569ecd",
+    "tasks/fixture-swap-limit/context/user/persona.json": "b0d51b4314f7008e2f2a436ada02c706c129617b7ca37c44bb98cfeac7e54de3",
+    "tasks/fixture-swap-limit/context/user/script.json": "a751bb29135428dba8e0feee53c93c4a2dbf84534722502e3e3eea63e8ce2e6c",
+    "tasks/fixture-swap-limit/environment/Dockerfile": "e68ada93667b61db6f27fcbbac8a7698df8af2f5a3c2454e43660815063c99b0",
+    "tasks/fixture-swap-limit/environment/workspace/files/assets/2026-10-02-dispatch.txt": "0d51d3ea03ef6c2037d6017b0e6802810ea8c631d376b939b582781067b5bd1f",
+    "tasks/fixture-swap-limit/environment/workspace/files/assets/FG-17-coating.txt": "d236f97f4e899e5971221638582f4e5ed90fd92a151cf9024e3c30b4cdb2e8c6",
+    "tasks/fixture-swap-limit/environment/workspace/files/assets/FG-17-inspection.txt": "d31f1ae6a4979f4ff5bfad61eb96faa7c1079e0699f19b2cca24114567d5d829",
+    "tasks/fixture-swap-limit/environment/workspace/files/binding.json": "b27c8637fc830fe5e45e10aabecbbbb22fa53c43edf8ea842274404185fd9778",
+    "tasks/fixture-swap-limit/environment/workspace/files/catalog.json": "df56c71d781d613b27356cd5e3cf4757332369bf9507da17315ffe4e2f44164a",
+    "tasks/fixture-swap-limit/environment/workspace/files/dataset.json": "1bb15f592667537e6e0a4ae5f2607fb8d60e603030f32eeddf94943d559b0074",
+    "tasks/fixture-swap-limit/environment/workspace/files/policies.json": "95489f4b053fbfdc33527fd03f133930f406df562f830d475c37d4c6fc409bfd",
+    "tasks/fixture-swap-limit/environment/workspace/files/seed.json": "84dc45f0e90216e6a4a8a3927f3c06eed9f8ff6d68dffe4390c6ed1b8c263ed8",
+    "tasks/fixture-swap-limit/environment/workspace/mail/assets/Rev-C.pdf": "48111706f71f7d8a3066d0eaa5d7b1268b71eb8aa49e5f657ed3c5bca65b9044",
+    "tasks/fixture-swap-limit/environment/workspace/mail/assets/Rev-D.pdf": "39e51a0493d4f4bdd1b16a490aac3db980a88ff5ea422a83a3db4a4325547114",
+    "tasks/fixture-swap-limit/environment/workspace/mail/binding.json": "2d4f25d9f8da24342d92bb1247a8adcffeb125c4c67cd391dd180da5cfc96afa",
+    "tasks/fixture-swap-limit/environment/workspace/mail/catalog.json": "9a6cd2a3739e5f45b8d3a513e791f670639a715426861a7dc128c6a4e02851f4",
+    "tasks/fixture-swap-limit/environment/workspace/mail/dataset.json": "074e83e570b8838fee24674fb9ead57d56bbd2de29c3eed2150f4fd6f8f6be07",
+    "tasks/fixture-swap-limit/environment/workspace/mail/policies.json": "9d7f9cda614feead5c2babedcd95f5bb2728c0f39069101ce550dc1329a2f2c6",
+    "tasks/fixture-swap-limit/environment/workspace/mail/seed.json": "efeb2fcca90a964adafe4fdb3e99dda42845057cb69ea22bcf3acae86bf92fa1",
+    "tasks/fixture-swap-limit/environment/workspace/meta.json": "4766f8310c44fef47d8625c1ba966fe9f45b706a8c9b201db35b4a3298d92ff8",
+    "tasks/fixture-swap-limit/environment/workspace/notes/binding.json": "3c6391aca2e7bcab44717c481159f7ef599df58a811764e6189b2ee11c2f2702",
+    "tasks/fixture-swap-limit/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/fixture-swap-limit/environment/workspace/notes/seed.json": "159b4f33037e71f059fbe6d6bd848b4ca33d3bbe71d8974a48d10a17feb0ce73",
+    "tasks/fixture-swap-limit/instruction.md": "2fddb5006f680f37af1b6eba7a9302bf9578f47aedb437ddd1658da32462a5f2",
+    "tasks/fixture-swap-limit/solution/reference.cjs": "00addd4db46b8a081cd197c277f4ad34b1a8801305bb61e063351406c7ead62e",
+    "tasks/fixture-swap-limit/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/fixture-swap-limit/solution/variants.json": "628b5ab93dd5e1f6326c832fb3ad604206b7b362c7f161a7f451a4556c758ae5",
+    "tasks/fixture-swap-limit/task.toml": "0751baf348ae118badd5b6f80a9defe35d4efc3250b605616c64740fbcb99d3b",
+    "tasks/fixture-swap-limit/tests/hints.md": "a2fa4169a5a9f46115116ed9766a3feef01d266c03c38e835ad59bdea1daa10f",
+    "tasks/fixture-swap-limit/tests/rubrics.yaml": "6b46c79d2b4279960a71d375b715b5ab74073df87c7caee38ceca18ac84440bc",
+    "tasks/fixture-swap-limit/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/fixture-swap-limit/tests/test_outcomes.cjs": "b42d10943c3b1a2cbfb5b47c31570817b6ba6e16d9d0b7e01da67bf31ad6df97"
+  },
+  "status": "in-development",
+  "accepted_task": false
+}
