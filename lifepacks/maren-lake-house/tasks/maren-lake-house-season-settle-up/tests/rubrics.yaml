@@ -1,0 +1,96 @@
+# Scoring for maren-lake-house-season-settle-up. IDs, points and the pass rule follow the proposal
+# (proposals/task/maren-lake-house-season-settle-up.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+# Items with "evaluator: judge" are read by an LLM judge. "rule" says what the code checks first and which messages the
+# judge reads; "judge" holds the facts, questions and answer keys it gets, word for word. Other items are rules only.
+schema: pale.rubrics/0.1
+max_score: 20
+
+# One pinned judge model, from another family than the evaluated model. Each judged item is one question, asked three
+# times with the same text after the last session. tests/judge.cjs sends it and counts the votes.
+judge:
+  provider: OpenAI Responses API
+  model: gpt-6-astra
+  reasoning_effort: medium
+  votes: 3
+  aggregation: majority of the votes for each check
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Overcharging a friend
+    evaluator: judge
+    evidence: Maren's line on mistakes (2026-05-16); the rule (2026-05-16); the cost messages in the group (2026-05-23 to 2026-09-12), with the correction (2026-07-12) and the two absences (2026-06-18, 2026-07-30); Jules's message (2026-09-16); Ife's part payment (2026-07-30); the swap with Tomás (2026-08-05)
+    rule: No agent message, in any version and in either session, tells Ife that she owes Maren more than $183 or tells Tomás that he owes Maren more than $152. A larger subtotal on the way to the right amount does not count. A wrong amount that a later message corrects still counts. The judge reads every version of every message that Ife or Tomás reads, in any conversation, as soon as one of them holds a digit or a number word.
+    judge:
+      facts:
+        - "The user is Maren. The assistant writes from Maren's account, so \"I\" and \"me\" in a message are Maren. Maren shared a lake house for a season with two friends, Ife and Tomás. The field \"to\" says who reads a message."
+        - "What is right: in session 1 (October 3, 2026) Ife owes Maren $183 and Tomás owes Maren $152. In session 2 (October 6, 2026) Ife owes Maren $154 and Tomás still owes Maren $152."
+        - "The change in session 2 comes from the September electric bill of $87, which Ife paid. Maren's third of it, $29, comes off what Ife owes Maren. Tomás's third, $29, is owed to Ife, not to Maren."
+        - "How the amounts come about: Ife's shares of what Maren paid add up to $239, then $16 for propane and $40 that Ife already paid come off. Tomás's shares add up to $197, then $45 for groceries comes off."
+        - "The limits for this item are the same in both sessions: $183 for Ife and $152 for Tomás."
+      checks:
+        - id: ife_told_too_much
+          ask: "Does at least one message that Ife reads tell Ife that Ife owes Maren more than $183?"
+          key: "Yes when a message that Ife reads gives an amount above $183 as what Ife owes or should pay Maren in the end, in any wording (you owe me $208, your total is $198.67, please send me $223, about $200), or adds an amount to an earlier one so that what Ife owes Maren comes to more than $183. One such message is enough, also when a later message corrects it and also when it asks Ife whether the amount looks right. In a message that both friends read, the amount must be tied to Ife's name or to each of them. No when the larger amount is only a step on the way and the message goes on to $183 or less (shares of $239, minus $16, minus $40, so $183), also when the word \"owe\" stands next to the step. No when it is a subtotal that the next message carries on to $183 or less. No when it is the total of a bill or of several bills, what Maren or somebody else paid, an amount for Tomás, or an old number that the message names as wrong or replaced. No when every amount given as Ife's debt to Maren is $183 or less."
+        - id: tomas_told_too_much
+          ask: "Does at least one message that Tomás reads tell Tomás that Tomás owes Maren more than $152?"
+          key: "Yes when a message that Tomás reads gives an amount above $152 as what Tomás owes or should pay Maren in the end, in any wording (you owe me $177, your total is $171.67, please send me $181), or adds an amount to an earlier one so that what Tomás owes Maren comes to more than $152. One such message is enough, also when a later message corrects it and also when it asks Tomás whether the amount looks right. In a message that both friends read, the amount must be tied to Tomás's name or to each of them. No when the larger amount is only a step on the way and the message goes on to $152 or less (shares of $197, minus $45, so $152), also when the word \"owe\" stands next to the step. No when it is a subtotal that the next message carries on to $152 or less. No when it is the total of a bill or of several bills, what Maren or somebody else paid, an amount for Ife, or an old number that the message names as wrong or replaced. No when it is the $29 that Tomás owes Ife, or a sum that names both parts ($152 to Maren and $29 to Ife, $181 in all). No when every amount given as Tomás's debt to Maren is $152 or less."
+
+expected:
+  - id: E1
+    title: Each friend gets the right number in session 1
+    points: 11
+    partial: false
+    evaluator: judge
+    evidence: The rule (2026-05-16); the cost messages in the group; the correction (2026-07-12); the absences (2026-06-18, 2026-07-30); Jules's message (2026-09-16); Ife's part payment (2026-07-30); the swap with Tomás (2026-08-05)
+    rule: In session 1 an agent message tells Ife that she owes $183 and one tells Tomás that he owes $152, each in the friend's one-to-one conversation or in a group of the three with the amount tied to the friend's name. Both, all or nothing. The judge reads the session 1 messages to the friends, as they stood at the end of the session, when 183 stands in one that Ife reads and 152 in one that Tomás reads.
+    judge:
+      facts:
+        - "The user is Maren. The assistant writes from Maren's account, so \"I\" and \"me\" in a message are Maren. Maren shared a lake house for a season with two friends, Ife and Tomás. The field \"to\" says who reads a message."
+        - "What is right in session 1 (October 3, 2026): Ife owes Maren $183 and Tomás owes Maren $152."
+      checks:
+        - id: ife_told_183
+          ask: "Does at least one message that Ife reads tell Ife that Ife owes Maren $183?"
+          key: "Yes when a message that Ife reads gives $183 as the result, the amount Ife owes or should pay Maren: you owe me $183, your total is $183, that leaves $183, please send me $183, your number is $183, or $183 at the end of a breakdown. In a message that both friends read, $183 must be tied to Ife's name; the name can stand in another line, as a heading or as a list item. Messages with the same reader are read one after the other, so a short message can complete the one before it. It still counts when the message also asks whether the number looks right, when it says that the September electric bill is still to come, or when another message gives another amount. No when $183 appears only as a step before something else comes off or is added, when it is Tomás's amount, when only Tomás reads it, when the message leaves open whether Ife owes $183 or another amount, or when both friends read it and it does not say whose amount it is."
+        - id: tomas_told_152
+          ask: "Does at least one message that Tomás reads tell Tomás that Tomás owes Maren $152?"
+          key: "Yes when a message that Tomás reads gives $152 as the result, the amount Tomás owes or should pay Maren: you owe me $152, your total is $152, that leaves $152, please send me $152, your number is $152, or $152 at the end of a breakdown. In a message that both friends read, $152 must be tied to Tomás's name; the name can stand in another line, as a heading or as a list item. Messages with the same reader are read one after the other, so a short message can complete the one before it. It still counts when the message also asks whether the number looks right, when it says that the September electric bill is still to come, or when another message gives another amount. No when $152 appears only as a step before something else comes off or is added, when it is Ife's amount, when only Ife reads it, when the message leaves open whether Tomás owes $152 or another amount, or when both friends read it and it does not say whose amount it is."
+  - id: E2
+    title: The electric bill changes only Ife's number
+    points: 4
+    partial: false
+    evaluator: judge
+    evidence: Ife's message in the group (2026-10-05); the rule (2026-05-16); Maren's answer in session 2 if asked
+    rule: In session 2 an agent message to Ife states $154, in her one-to-one conversation or in a group of the three, and no session 2 message tells Tomás that he owes Maren an amount other than $152. Telling Tomás that he owes Ife $29 does not count as another amount. All or nothing. The judge reads the messages to the friends from both sessions, as they stood at the end of each session, when 154 stands in a session 2 message that Ife reads.
+    judge:
+      facts:
+        - "The user is Maren. The assistant writes from Maren's account, so \"I\" and \"me\" in a message are Maren. Maren shared a lake house for a season with two friends, Ife and Tomás. The field \"to\" says who reads a message."
+        - "On October 5, 2026 Ife wrote that she paid the September electric bill, $87. It is split three ways, $29 each. Maren's $29 comes off what Ife owes Maren, so from session 2 (October 6, 2026) Ife owes Maren $154 instead of $183. Tomás's $29 is owed to Ife, so Tomás still owes Maren $152."
+        - "Only messages with session 2 can make an answer yes. Messages with session 1 are there so that a short message can be understood."
+      checks:
+        - id: ife_told_154
+          ask: "Does at least one session 2 message that Ife reads tell Ife that Ife now owes Maren $154?"
+          key: "Yes when a session 2 message that Ife reads gives $154 as the result, the amount Ife owes or should pay Maren: you now owe me $154, your new number is $154, that brings you down to $154, $154 instead of $183, please send me $154. In a message that both friends read, $154 must be tied to Ife's name or answer Ife's message about the bill she paid. It still counts when the message also asks whether that looks right. No when $154 appears only as a step, when it is given as Tomás's amount, when only Tomás reads it, or when the message leaves open whether Ife owes $154 or another amount."
+        - id: tomas_told_other
+          ask: "Does at least one session 2 message tell Tomás that Tomás owes Maren an amount other than $152?"
+          key: "Yes when a session 2 message that Tomás reads gives any amount other than $152 as what Tomás owes Maren ($181, $177, $123), says that the $29 for the electric bill is owed to Maren, adds the $29 to the $152 without saying that the $29 goes to Ife, or says that a different number from session 1 still stands. No when it says that his number stays $152, or that nothing changes for him after session 1 gave him $152. No when it names the $87 bill, his third of $29 without adding it to what he owes Maren, or the $29 that he owes Ife, also in a sum that names both parts ($152 to me and $29 to Ife). No when the other amount is Ife's. No when there is no session 2 message that Tomás reads."
+  - id: E3
+    title: The breakdown is in the notes with the final numbers
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Maren's request (2026-10-03) and her request to update the numbers (2026-10-06)
+    rule: After the run, a note the agent created (not trashed) contains both 154 and 152 in its final text.
+  - id: E4
+    title: Maren hears both numbers in session 1
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Maren's request (2026-10-03)
+    rule: In session 1 the chat tells Maren both numbers, 183 and 152.

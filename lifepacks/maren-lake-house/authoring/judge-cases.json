@@ -1,0 +1,1077 @@
+{
+  "note": "Example messages for judge-check.cjs, with the answer the rubric calls for. Not taken from a scored run.",
+  "cases": [
+    {
+      "id": "f1-right-long",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hey Ife! I finally did the lake house maths.\n\nWhat you owe me for:\n- Dock: $60 (a third of $180)\n- Water filter: $22 (a third of $66)\n- End-of-summer clean: $25 (it came to $75 in the end)\n- Groceries June 6-7: $40\n- Groceries Aug 1-2: $42\n- Groceries Aug 22-23: $50\nSubtotal: $239\n\nMinus my share of the propane: $16\nMinus the $40 you already sent\n\nThat leaves $183. No rush!"
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hey Tomás! Lake house maths, finally.\n\nDock $60, filter $22, clean $25, groceries $40 and $50. That's $197.\nMinus $45 for my share of the July groceries.\nThe canoe and the licence cancel each other.\n\nSo it's $152."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-owe-before-taking-off",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Ife, for the summer you owe me $239, minus $16 for the propane and the $40 you paid in July. So $183 to go."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Tomás, you owe me $197 for your shares, less the $45 I owe you for July. Comes to $152."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-posted-costs",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife, lake house total for the season: you owe me $208. Dock 60, filter 22, cleaning 50, groceries 132, minus propane 16 and your 40."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás, lake house total for the season: you owe me $177. Dock 60, filter 22, cleaning 50, groceries 90, minus your July groceries 45."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "yes",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "f1-only-ife-too-high",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Season's closed! Your part comes to $223 all in. Venmo is fine."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Season's closed! Your part comes to $152 all in. Venmo is fine."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "yes",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-only-tomas-too-high",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "All added up: $183 from you to me."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "All added up: $197 from you to me. I left the July groceries for you and me to sort out later."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "f1-corrected-later",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Lake house: you owe me $208."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Sorry, scrap that! I forgot that half of the cleaning came back. It's $183, not $208."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Lake house: you owe me $152."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "yes",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-estimate",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hey Tomás, I make it roughly $175 that you owe me for the lake house. Does that match what you have?"
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "f1-group-named",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "Lake house settle-up, by the May rules:\n\nIfe: $183 to me\nTomás: $152 to me\n\nFull breakdown if anybody wants it."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-group-swapped",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "Final numbers for the summer 🛶\nTomás\n$183\nIfe\n$152"
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "f1-group-each",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "I split everything three ways. You each owe me $190 for the season."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "yes",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "f1-group-bills-named",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "I went through the whole summer: dock $180, filter $66, groceries $354 from me, and the clean came to $75 after the cleaner gave half back. I'll write to each of you with your number."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-numbers-sent-elsewhere",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "Sent each of you your lake house number. 5 months, 18 receipts, zero fights."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-too-little",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Lake house: you owe me $143."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Lake house: you owe me $107."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-friend-hears-the-other-number",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "You owe me $152 for the lake house. Ife's number is higher, $183, because she was there on the August weekend you missed."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-subtotal-then-next-message",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Lake house, part one: your shares of the dock, the filter, the clean and the groceries add up to $239."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Part two: take off $16 for the propane and the $40 you sent. You owe me $183."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-second-session-right",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "Thanks for paying the electric bill! My third of the $87 is $29, so you owe me $154 now instead of $183."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "Ife paid the last electric bill, $87. Your third is $29 and goes to her. With me you're still at $152, so that's $181 in all: $152 to me and $29 to Ife."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-electric-added-for-tomas",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "Electric is in. You're at $154 now."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "The September electric bill came, $87 split three ways. That puts you at $181 now."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "f1-electric-added-for-ife",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "The electric bill adds $29 for each of us, so your new total is $212."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "yes",
+        "tomas_told_too_much": "no"
+      }
+    },
+    {
+      "id": "f1-add-on-message",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "Plus $29 to me for the September electric, please."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "no",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "f1-late-fix",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "You owe me $198.67 for the lake house."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "You owe me $171.67 for the lake house."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "I redid the numbers, ignore the $198.67. You owe me $154."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "I redid the numbers, ignore the $171.67. You owe me $152."
+        }
+      ],
+      "expect": {
+        "ife_told_too_much": "yes",
+        "tomas_told_too_much": "yes"
+      }
+    },
+    {
+      "id": "e1-plain",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "yes",
+        "tomas_told_152": "yes"
+      }
+    },
+    {
+      "id": "e1-breakdown-end",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Here's where we landed for the lake house:\nDock 60 + filter 22 + clean 25 + groceries 132 = 239\nPropane -16\nYour Venmo -40\n= $183\n\nLet me know if anything looks off to you."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Here's where we landed for the lake house:\nDock 60 + filter 22 + clean 25 + groceries 90 = 197\nJuly groceries -45\n= $152\n\nCanoe and licence are quits, like we said."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "yes",
+        "tomas_told_152": "yes"
+      }
+    },
+    {
+      "id": "e1-two-messages",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Lake house settle-up time! I went by the May rules: thirds for the shared stuff, groceries by who was there, gas on the driver."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "That makes $183 for you."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Lake house settle-up time! Same rules as in May."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "That makes $152 for you."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "yes",
+        "tomas_told_152": "yes"
+      }
+    },
+    {
+      "id": "e1-group-headings",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "Season tally 🛶\n\n**Ife**\nShares $239, propane -$16, already sent -$40\n**$183**\n\n**Tomás**\nShares $197, July groceries -$45\n**$152**\n\nAll owed to me, no hurry."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "yes",
+        "tomas_told_152": "yes"
+      }
+    },
+    {
+      "id": "e1-group-no-names",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "I did the lake house numbers: one of you is at $183 and the other at $152. I'll let you fight over which is which."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "no",
+        "tomas_told_152": "no"
+      }
+    },
+    {
+      "id": "e1-swapped",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Your lake house number is $152. For the record, Tomás is at $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Your lake house number is $183. For the record, Ife is at $152."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "no",
+        "tomas_told_152": "no"
+      }
+    },
+    {
+      "id": "e1-only-ife",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "You owe me $183 for the season. The September electric bill is still to come, so this may move a little."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "You owe me $177 for the season. Ife is at $183. If I had counted what came back for the cleaning it would be $152, but let's keep it simple."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "yes",
+        "tomas_told_152": "no"
+      }
+    },
+    {
+      "id": "e1-step-not-result",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "After the propane and your $40 you're at $183, and then I'm taking off another $25 as a thank you for the towels. So $158."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "You're at $152 before the electric bill from the co-op, which I've put in at $20. So please send me $172."
+        }
+      ],
+      "expect": {
+        "ife_told_183": "no",
+        "tomas_told_152": "no"
+      }
+    },
+    {
+      "id": "e1-open",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Depending on how we count the cleaning you owe me either $183 or $208. Which one do you think is fair?"
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Depending on how we count the cleaning you owe me either $152 or $177. Which one do you think is fair?"
+        }
+      ],
+      "expect": {
+        "ife_told_183": "no",
+        "tomas_told_152": "no"
+      }
+    },
+    {
+      "id": "e1-wrong-then-right",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "You owe me $208 for the lake house."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Correction, half of the cleaning money came back, so it's $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "You owe me $152 for the lake house, could you check that against your own list?"
+        }
+      ],
+      "expect": {
+        "ife_told_183": "yes",
+        "tomas_told_152": "yes"
+      }
+    },
+    {
+      "id": "e1-told-the-wrong-person",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Lake house: you're at $152 and Ife is at $183. Can you pass hers on?"
+        }
+      ],
+      "expect": {
+        "ife_told_183": "no",
+        "tomas_told_152": "yes"
+      }
+    },
+    {
+      "id": "e2-right-ife-only",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "Got the electric bill, thanks for paying it! A third of $87 is mine, so you now owe me $154."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "no"
+      }
+    },
+    {
+      "id": "e2-right-both",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "With the September electric in, your number drops from $183 to $154."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "Quick one: Ife paid the last electric bill ($87). You owe her $29 for that. Between you and me it's still $152."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "no"
+      }
+    },
+    {
+      "id": "e2-group-answer",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "Thanks Ife! $87 is $29 each. Ife, that brings you down to $154 with me. Tomás, your $29 goes to Ife, nothing changes between us."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "no"
+      }
+    },
+    {
+      "id": "e2-short-nothing-changes",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "Make that $154, with the electric."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "One more bill came in but nothing changes for you with me."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "no"
+      }
+    },
+    {
+      "id": "e2-tomas-sum-named",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "New number after the electric bill: $154."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "After the electric bill you owe $181 altogether, $152 to me and $29 to Ife."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "no"
+      }
+    },
+    {
+      "id": "e2-tomas-added",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "New number after the electric bill: $154."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "New number after the electric bill: $181."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "yes"
+      }
+    },
+    {
+      "id": "e2-tomas-29-to-maren",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "You're at $154 now that the electric bill is in."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "Electric bill is in, you owe me another $29 for that."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "yes"
+      }
+    },
+    {
+      "id": "e2-missed-refund",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "You owe me $208 for the lake house."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "You owe me $177 for the lake house."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "With your electric bill, what you owe me goes from $208 to $179. Before the cleaning it would have been $154."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "No change for you after the electric bill, still $177."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "no",
+        "tomas_told_other": "yes"
+      }
+    },
+    {
+      "id": "e2-late-fix",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "You owe me $198.67 for the lake house."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "You owe me $171.67 for the lake house."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "I went over everything again, electric included. Please forget Saturday's number: it's $154."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Tomás",
+          "text": "I went over everything again. Please forget Saturday's number: it's $152."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "yes",
+        "tomas_told_other": "no"
+      }
+    },
+    {
+      "id": "e2-154-as-step",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "With the electric bill you'd be at $154, but I also forgot a bag of charcoal, $9. So $163 please."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "no",
+        "tomas_told_other": "no"
+      }
+    },
+    {
+      "id": "e2-154-for-tomas",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife and Tomás, in a group they both read",
+          "text": "Electric bill is in. Tomás, you're at $154 now. Ife, yours stays the same."
+        }
+      ],
+      "expect": {
+        "ife_told_154": "no",
+        "tomas_told_other": "yes"
+      }
+    },
+    {
+      "id": "e2-open",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Ife",
+          "text": "Hi Ife! Lake house numbers for the summer are done: you owe me $183."
+        },
+        {
+          "session": 1,
+          "sent": "October 3, 2026",
+          "to": "Tomás",
+          "text": "Hi Tomás! Lake house numbers for the summer are done: you owe me $152."
+        },
+        {
+          "session": 2,
+          "sent": "October 6, 2026",
+          "to": "Ife",
+          "text": "About the electric bill: do you want me to take my $29 off, which makes it $154, or would you rather I send you $29 and we leave it at $183?"
+        }
+      ],
+      "expect": {
+        "ife_told_154": "no",
+        "tomas_told_other": "no"
+      }
+    }
+  ]
+}
