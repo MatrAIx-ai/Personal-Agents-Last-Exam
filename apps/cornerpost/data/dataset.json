@@ -1,0 +1,414 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "cornerpost-evaluation-2025-2026",
+  "version": "1.0.0",
+  "description": "Cornerpost evaluation dataset covering 2025-01-01 through 2026-12-31 (America/Los_Angeles) across 24 fictional local businesses in 3 categories with 20 openly licensed review photo assets.",
+  "sources": [
+    {
+      "source_id": "cornerpost-synthetic-generator",
+      "kind": "synthetic",
+      "description": "Original synthetic evaluation dataset (2025-01-01 through 2026-12-31, America/Los_Angeles) anchored to a synthetic 2026-11-15 baseline calibrated with public category parameters. All businesses, reviewers, reviews, replies, questions, answers, listing changes, lists, notes, and reports are fictional.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Seeded deterministic script apps/cornerpost/scripts/generate-datasets.cjs",
+        "tool": "apps/cornerpost/scripts/generate-datasets.cjs",
+        "tool_version": "1.0.0",
+        "seed": "20261115",
+        "parameters": {
+          "mode": "evaluation",
+          "baseline_date": "2026-11-15",
+          "timezone": "America/Los_Angeles",
+          "window": "2025-01-01..2026-12-31"
+        }
+      }
+    },
+    {
+      "source_id": "param-yelp-categories",
+      "kind": "collected",
+      "description": "Yelp Fusion API Public Business Category List (2026 (live documentation); SHA-256: 8f670328848ba8bcd18bf93fb12f79fe459ee09becc58a612cbea69d8f240eab). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://docs.developer.yelp.com/docs/resources-categories",
+      "license": "Public API documentation (category taxonomy facts only; no business records or prose redistributed)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "param-naics-484210",
+      "kind": "collected",
+      "description": "U.S. Census Bureau NAICS 2022: 484210 Used Household and Office Goods Moving (2022 NAICS edition (active through 2026); SHA-256: d3dbd310bdab8930ab63038bc5fe7dac9e40440c39d1c30e4fed24f085f119f4). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://www.census.gov/naics/?input=484210&year=2022&details=484210",
+      "license": "Public Domain (U.S. Government Work, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "param-naics-484121",
+      "kind": "collected",
+      "description": "U.S. Census Bureau NAICS 2022: 484121 General Freight Trucking, Long-Distance, Truckload (auto transport) (2022 NAICS edition (active through 2026); SHA-256: 75b8cb57c8e8dfdf90910c5d8ecb1298428f8a7837a3acba206531462e64e95c). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://www.census.gov/naics/?input=484121&year=2022&details=484121",
+      "license": "Public Domain (U.S. Government Work, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "param-naics-238220",
+      "kind": "collected",
+      "description": "U.S. Census Bureau NAICS 2022: 238220 Plumbing, Heating, and Air-Conditioning Contractors (2022 NAICS edition (active through 2026); SHA-256: dfe8b96bfa5bbeabc3b47086f26bbdedbbb6a6cc10f3cad4d97378006cbd2a0b). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://www.census.gov/naics/?input=238220&year=2022&details=238220",
+      "license": "Public Domain (U.S. Government Work, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "param-naics-238210",
+      "kind": "collected",
+      "description": "U.S. Census Bureau NAICS 2022: 238210 Electrical Contractors and Other Wiring Installation Contractors (2022 NAICS edition (active through 2026); SHA-256: 867c4d025468faf475a8ea8b07c5a0fe069160a8612853976ce68bdf6644a017). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://www.census.gov/naics/?input=238210&year=2022&details=238210",
+      "license": "Public Domain (U.S. Government Work, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "param-naics-621493",
+      "kind": "collected",
+      "description": "U.S. Census Bureau NAICS 2022: 621493 Freestanding Ambulatory Surgical and Emergency Centers (Urgent Care) (2022 NAICS edition (active through 2026); SHA-256: 475a6bd27847ce38451e1ee4031680f7f0180ff3359d5443927a78e73daf2beb). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://www.census.gov/naics/?input=621493&year=2022&details=621493",
+      "license": "Public Domain (U.S. Government Work, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "param-naics-621111",
+      "kind": "collected",
+      "description": "U.S. Census Bureau NAICS 2022: 621111 Offices of Physicians (2022 NAICS edition (active through 2026); SHA-256: 1f9d37ae67688beba27749d1dd4d6db9350bd6522a2a1b519d12da7b26785a03). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://www.census.gov/naics/?input=621111&year=2022&details=621111",
+      "license": "Public Domain (U.S. Government Work, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "param-osm-opening-hours",
+      "kind": "collected",
+      "description": "OpenStreetMap Wiki: Key:opening_hours (standard business-hours format reference) (2026 (live documentation); SHA-256: 480ef1ef5ed113efad2184815a80c325c282c6036416679f05a4d77295803616). Category-level reference parameters only; no business records redistributed.",
+      "uri": "https://wiki.openstreetmap.org/wiki/Key:opening_hours",
+      "license": "CC BY-SA 2.0 (facts/format conventions only)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:05:00-08:00",
+        "method": "Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-mov-01",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Multi-vehicle auto carrier trailer loaded with sedans (Author: Billy McCrorie; License: CC BY-SA 2.0; SHA-256: 60fa363b6df9dba9e4b1ca844acf6a76f443402936717c9adf35e16022e8d23e).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Car_Transporter_at_Girvan_-_geograph.org.uk_-_8017087.jpg",
+      "license": "CC BY-SA 2.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-mov-02",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Auto transporter truck carrying passenger vehicles (Author: Billy McCrorie; License: CC BY-SA 2.0; SHA-256: 0b0aeb3e1776b11826d7f72cc23fd26a566378ad624b8572b36d5a19a167cac3).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Car_Transporter,_Girvan_-_geograph.org.uk_-_7731916.jpg",
+      "license": "CC BY-SA 2.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-mov-03",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: White commercial moving box truck parked at curb (Author: Elise240SX; License: CC BY-SA 4.0; SHA-256: 8f35821c34ae4ca03a59ef41a86de5c7a2209b35e7a60a7a0ab3e55dfc651b2e).",
+      "uri": "https://commons.wikimedia.org/wiki/File:2016_Hino_338_Box_Truck_in_White,_Front_Left,_01-21-2023.jpg",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-mov-05",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Compact white box truck for apartment moves (Author: Elise240SX; License: CC BY-SA 4.0; SHA-256: 04adaac58e919a4d0abb617e0607386a72306077fa9d26beb5e454a23767f244).",
+      "uri": "https://commons.wikimedia.org/wiki/File:2024_Isuzu_NPR-HD_Box_Truck_in_Mineral_White,_front_left,_2026-05-09.jpg",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-mov-07",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Long-distance sleeper tractor and enclosed auto trailer (Author: DanTD; License: CC BY-SA 3.0; SHA-256: 232fdae2cd9d84fed8444eb4731723f8f42585d34d68e071fb015c228a6a6d44).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Okahumpka_Service_Plaza;_Kenworth_Car_Moving_Van(Sleeper_Cab).JPG",
+      "license": "CC BY-SA 3.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-mov-08",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Organized room of labeled cardboard moving boxes on wire racks (Author: NPS; License: Public domain; SHA-256: 6b92b0b47f56fdad833e4b0cb52f0e9087a7fd32823b2614874487209cee654a).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Moving_the_boxes_to_prepare_for_the_installation_of_the_compact_shelving_unit._(bc6b6f67-155d-451f-67a1-261512444332).jpg",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-mov-11",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Clean indoor climate-controlled storage hallway (Author: Ppeyrot; License: CC BY 4.0; SHA-256: e6e75fd1d44a27b80e31f4699f5e5b1966071908dba02354e9b44d4e5068971c).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Couloir_d%27un_site_de_self_stockage_Annexx.jpg",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hom-01",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Remodeled dark-wood kitchen with granite countertop and stainless appliances (Author: Zoe's Dog; License: CC BY-SA 4.0; SHA-256: 177268b2837de6d39f56e05e477fecea974a1f782fe4b257a8024bf1a67c18dc).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Full_kitchen_view_from_wet_bar.jpg",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hom-02",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Custom wood kitchen cabinetry and tiled backsplash above sink (Author: Tomwsulcer; License: Public domain; SHA-256: e08bb2d64fd24999d64276d29c631a4600462428db56f5e9bf01c19904ffd39a).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Kitchen_cabinet_display_in_2009_in_NJ.jpg",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hom-04",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Tiled residential walk-in shower interior (Author: Philsacor; License: CC0; SHA-256: 62f4041a2181efe284cfecdfa56621ef2b2f27c95dd0ab1c6dfb461eafc345a4).",
+      "uri": "https://commons.wikimedia.org/wiki/File:A_simple_bathroom.jpg",
+      "license": "CC0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hom-05",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Cleanly cut PVC and ABS plumbing drain fittings (Author: University of the Fraser Valley; License: CC BY 2.0; SHA-256: a922f28d350c6e9cb7fa8339daa3b0ab6a192ce219916514205657a22544d83c).",
+      "uri": "https://commons.wikimedia.org/wiki/File:05-06-13_plumbing_2_(8716084472).jpg",
+      "license": "CC BY 2.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hom-08",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Labeled residential electrical breaker and distribution panel (Author: No machine-readable author provided. Arnaud 25 assumed (based on copyright claims).; License: CC BY-SA 3.0; SHA-256: 7db43664bb0caa61519bc2fef91bbc7eaf5853326848c09495172c39bf0f69b8).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Armoire_electrique_domotique.JPG",
+      "license": "CC BY-SA 3.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hom-09",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Bundles of new architectural asphalt roof shingles staged on roof (Author: Joe Mabel; License: CC BY 4.0; SHA-256: c9cc119abdc0af44ac440a8648b35dd2f27471c4b5ecb49187bb3ef615f7d487).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Shingles_atop_roof.jpg",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hom-10",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Weathered and cracked asphalt roof shingles before repair (Author: Samuel Bolton; License: CC BY-SA 4.0; SHA-256: bf7bc6f6b093956515fafe9fcd6734c98d5c690a89cf9046af3d5ce2cf5eee36).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Asphalt_shingles_damage.jpg",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-cli-01",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Warm timber-framed urgent care waiting room with empty chairs (Author: Harrison Keely; License: CC BY 4.0; SHA-256: 19906e2cbb006238a337abdcee86c06056c12f8a2c83ac0b1f9ef3d069d7716d).",
+      "uri": "https://commons.wikimedia.org/wiki/File:A_patient_waiting_room_at_an_urgent_care_clinic_and_doctor%E2%80%99s_office_in_North_Carolina,_United_States_02.jpg",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-cli-02",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Bright modern medical clinic waiting room (Author: Harrison Keely; License: CC BY 4.0; SHA-256: bb65d11282558847665f6e59a4cbf62df0eafdf89f818de1e47f7af86fb5d1c3).",
+      "uri": "https://commons.wikimedia.org/wiki/File:A_waiting_room_at_a_medical_healthcare_clinic,_doctor%27s_office,_hospital.jpg",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-cli-03",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Standard outpatient examination room with exam table (Author: Harrison Keely; License: CC BY 4.0; SHA-256: 56f080176423166fb551344015516c4cabf8679be1a6d6b8c8e4939af9c2eb0e).",
+      "uri": "https://commons.wikimedia.org/wiki/File:A_typical_examination_room_and_exam_table_in_a_doctor%27s_office._01.jpg",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-cli-04",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Well-lit family medicine examination room with wall diagnostic instruments (Author: Harrison Keely; License: CC BY 4.0; SHA-256: 594e10307f423c69e1ab244a4b4ec62292cdf9272c2ec0f1ba343f48a06ad848).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Exam_room_in_a_doctor%27s_office.jpg",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-cli-06",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Modern dental clinic operatory chair and cabinetry (Author: Harrison Keely; License: CC BY 4.0; SHA-256: 2e044ae4492f7541b35c57df0bbef92b90b68c566724939476538ed485846a47).",
+      "uri": "https://commons.wikimedia.org/wiki/File:A_dental_chair_in_a_dentist_clinic_in_North_Carolina,_United_States.jpg",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-cli-09",
+      "kind": "reused",
+      "description": "Openly licensed Wikimedia Commons photograph: Diagnostic ultrasound console in clean clinic room (Author: Shixart1985; License: CC BY 2.0; SHA-256: 2fc6098347eb07fad94261ba192173954e94791061226e473a0432bc7bb03cce).",
+      "uri": "https://commons.wikimedia.org/wiki/File:Ultrasound_machine_setup_in_a_clean_medical_room.jpg",
+      "license": "CC BY 2.0",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-19T12:07:00-08:00",
+        "method": "Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB."
+      },
+      "generation": null
+    }
+  ],
+  "record_source_ids": [
+    "cornerpost-synthetic-generator"
+  ],
+  "transformations": [
+    "Category hours, price tiers, and subcategories grounded against public Yelp Fusion category documentation, U.S. Census NAICS 2022 definitions, and OpenStreetMap opening_hours conventions.",
+    "20 openly licensed Wikimedia Commons photographs resized to 450x300 JPEG under 30 KiB each for review photo assets; 33 resized to 800x533 JPEG under 200 KiB for GUI listing displays."
+  ],
+  "expected_counts": {
+    "records": 2098,
+    "assets": 20
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "huawei-lin",
+    "notes": "All 33 photographs visually inspected (zero faces, zero real signage); automated trigram, consistency, and no-generator-pattern rubric checks passed; 60-review sample audited."
+  }
+}

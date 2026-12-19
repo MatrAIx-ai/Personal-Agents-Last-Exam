@@ -1,0 +1,261 @@
+{
+  "captured_at": "2026-12-19",
+  "browser": "Chromium 141.0.7390.37",
+  "viewport": "1280x900",
+  "run_id": "cornerpost-demo-evidence",
+  "host": "runtime/web/server.cjs (PALE 1.6.0)",
+  "steps": [
+    {
+      "workflow": "W1",
+      "file": "w1-01-home.jpg",
+      "url": "/",
+      "step": "Start on Cornerpost home page",
+      "expected": "Search bar, 3 categories, and featured listings visible",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "workflow": "W1",
+      "file": "w1-02-search-similar.jpg",
+      "url": "/search?q=Harbor+Auto+Transport",
+      "step": "Search \"Harbor Auto Transport\"",
+      "expected": "Two near-identical listings appear with distinct phone numbers, areas, and review counts",
+      "mcp_check": "places.search returned 2 listings",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "workflow": "W1",
+      "file": "w1-03-place-detail.jpg",
+      "url": "/places/pl-01",
+      "step": "Open Harbor Auto Transport (pl-01)",
+      "expected": "Full details, hours, phone +1-555-0101, external_ref car-harbor-01, and photo review loaded",
+      "mcp_check": "places.get(pl-01) matches",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "workflow": "W2",
+      "file": "w2-01-sort-newest.jpg",
+      "url": "/places/pl-01?sort=newest",
+      "step": "Switch review sort to Newest First on pl-01",
+      "expected": "Recent 1-2 star price-dispute run surfaces at top despite high overall average",
+      "mcp_check": "reviews.list(sort=newest) top 8 all <=2 stars",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "workflow": "W2",
+      "file": "w2-02-not-recommended.jpg",
+      "url": "/places/pl-01/not-recommended",
+      "step": "Open separate Not-Recommended Reviews page",
+      "expected": "14 not-recommended reviews shown outside rating average (11 with 1-2 stars)",
+      "mcp_check": "reviews.list(section=not_recommended) total=14",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "workflow": "W2",
+      "file": "w2-03-reviewer-profile.jpg",
+      "url": "/reviewers/u-185",
+      "step": "Open reviewer profile from not-recommended review",
+      "expected": "Shows recent join date and single-review history",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "workflow": "W3",
+      "file": "w3-01-lists-index.jpg",
+      "url": "/lists",
+      "step": "Open Saved Lists page",
+      "expected": "Two seeded lists visible with creation form",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "workflow": "W3",
+      "file": "w3-02-list-saved-reloaded.jpg",
+      "url": "/lists/lst-3",
+      "step": "Create list, add pl-02 with private note, and reload",
+      "expected": "Listing and private note persist across reload",
+      "mcp_check": "lists.get(lst-3) note=\"Binding enclosed quote $960\"",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "workflow": "W3",
+      "file": "w3-03-duplicate-list-denied.jpg",
+      "url": "/lists",
+      "step": "Attempt to create duplicate list name \"February Auto Carriers\"",
+      "expected": "Inline error shown; list count unchanged",
+      "mcp_check": "already_exists rejection preserves state",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "workflow": "W3",
+      "file": "w3-04-list-deleted.jpg",
+      "url": "/lists",
+      "step": "Delete saved list \"February Auto Carriers\"",
+      "expected": "List removed from /lists and MCP",
+      "mcp_check": "lists.get(lst-3) returns not_found",
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "workflow": "W4",
+      "file": "w4-01-write-review-form.jpg",
+      "url": "/places/pl-02/review",
+      "step": "Fill Write a Review form for pl-02 with 5 stars and JPEG photo",
+      "expected": "Form ready with photo file and caption",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "workflow": "W4",
+      "file": "w4-02-review-posted.jpg",
+      "url": "/places/pl-02",
+      "step": "Submit review",
+      "expected": "Review visible on pl-02 with recomputed rating count and Edit Your Review button",
+      "mcp_check": "my_review_id=rv-455",
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "workflow": "W4",
+      "file": "w4-03-review-edited.jpg",
+      "url": "/places/pl-02",
+      "step": "Edit own review from 5★ to 4★",
+      "expected": "Edited badge and expandable edit history appear",
+      "mcp_check": "edit_history.length=1",
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "workflow": "W4",
+      "file": "w4-04-review-deleted.jpg",
+      "url": "/places/pl-02",
+      "step": "Delete own review from Edit page",
+      "expected": "Review removed and Write a Review CTA restored",
+      "mcp_check": "places.get(pl-02).my_review_id=null",
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "workflow": "W4",
+      "file": "w4-05-report-dialog.jpg",
+      "url": "/places/pl-02",
+      "step": "Open Report Review dialog",
+      "expected": "Reason and optional details filled",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "workflow": "W4",
+      "file": "w4-06-report-open.jpg",
+      "url": "/places/pl-02",
+      "step": "Submit report",
+      "expected": "Review shows Reported (spam) · Open with Withdraw button",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "workflow": "W4",
+      "file": "w4-07-report-withdrawn.jpg",
+      "url": "/places/pl-02",
+      "step": "Withdraw open report",
+      "expected": "Report status withdrawn cleanly",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "workflow": "W5",
+      "file": "w5-01-ask-dialog.jpg",
+      "url": "/places/pl-02",
+      "step": "Open Ask a Question dialog on pl-02",
+      "expected": "Public question filled",
+      "mcp_check": null,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "workflow": "W5",
+      "file": "w5-02-question-answered-event.jpg",
+      "url": "/places/pl-02",
+      "step": "Infra applies cornerpost.question.answered event -> focus refresh",
+      "expected": "Dated owner answer appears live in Q&A thread",
+      "mcp_check": "question qn-31 has answer an-demo-gui-1",
+      "version": {
+        "epoch": 1,
+        "revision": 10
+      }
+    },
+    {
+      "workflow": "W5",
+      "file": "w5-03-stale-version-banner.jpg",
+      "url": "/places/pl-02",
+      "step": "Attempt GUI write after out-of-band MCP write",
+      "expected": "Visible stale_version warning banner with Refresh now button; no false success",
+      "mcp_check": "Stale write rejected without mutating state",
+      "version": {
+        "epoch": 1,
+        "revision": 11
+      }
+    },
+    {
+      "workflow": "W5",
+      "file": "w5-04-recovered-question-deleted.jpg",
+      "url": "/places/pl-02",
+      "step": "Click Refresh now to recover version, then delete own question",
+      "expected": "Question deleted cleanly after version refresh",
+      "mcp_check": "questions.list(pl-02) excludes qn-31",
+      "version": {
+        "epoch": 1,
+        "revision": 12
+      }
+    }
+  ]
+}

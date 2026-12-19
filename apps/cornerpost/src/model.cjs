@@ -1,0 +1,225 @@
+'use strict';
+const { fail, hasOffsetIso, parseIsoMs } = require('./domain-utils.cjs');
+
+function assertUnique(items, getId, label) {
+  const seen = new Set();
+  for (const item of items) {
+    const id = getId(item);
+    if (seen.has(id)) fail('invalid_seed', 'Duplicate ' + label + ' ID: ' + id);
+    seen.add(id);
+  }
+  return seen;
+}
+
+function validateSeed(ctx, data) {
+  if (!data || typeof data !== 'object') fail('invalid_seed', 'Seed data must be an object.');
+
+  // Binding check: account must be declared in trusted binding for app_id cornerpost.
+  if (ctx?.binding?.accounts) {
+    const acct = ctx.binding.accounts.find(
+      (a) => a.app_id === 'cornerpost' && a.account_id === data.account_id
+    );
+    if (!acct) fail('invalid_seed', 'Account ' + data.account_id + ' is not declared in binding.');
+    if (acct.owner_person_id !== data.owner_person_id) {
+      fail('invalid_seed', 'owner_person_id does not match binding for account ' + data.account_id);
+    }
+  }
+
+  const placeMap = new Map();
+  const extRefKeys = new Set();
+  for (const p of data.places) {
+    if (placeMap.has(p.place_id)) fail('invalid_seed', 'Duplicate place_id: ' + p.place_id);
+    if (!hasOffsetIso(p.created_at)) fail('invalid_seed', 'Listing created_at missing UTC offset: ' + p.place_id);
+    if (p.external_ref) {
+      const k = [p.external_ref.app_id, p.external_ref.account_id, p.external_ref.object_type, p.external_ref.object_id].join(':');
+      if (extRefKeys.has(k)) fail('invalid_seed', 'Two listings share external_ref: ' + k);
+      extRefKeys.add(k);
+    }
+    const chIds = new Set();
+    for (const h of p.history) {
+      if (chIds.has(h.change_id)) fail('invalid_seed', 'Duplicate place history change_id: ' + h.change_id);
+      chIds.add(h.change_id);
+      if (!hasOffsetIso(h.changed_at)) fail('invalid_seed', 'Place history changed_at missing UTC offset: ' + h.change_id);
+      if (parseIsoMs(h.changed_at) < parseIsoMs(p.created_at)) {
+        fail('invalid_seed', 'Place history precedes listing creation: ' + h.change_id);
+      }
+    }
+    placeMap.set(p.place_id, p);
+  }
+
+  const reviewerMap = new Map();
+  for (const u of data.reviewers) {
+    if (reviewerMap.has(u.reviewer_id)) fail('invalid_seed', 'Duplicate reviewer_id: ' + u.reviewer_id);
+    if (!hasOffsetIso(u.joined_at)) fail('invalid_seed', 'Reviewer joined_at missing UTC offset: ' + u.reviewer_id);
+    reviewerMap.set(u.reviewer_id, u);
+  }
+
+  if (!reviewerMap.has(data.user_reviewer_id)) {
+    fail('invalid_seed', 'user_reviewer_id does not exist in reviewers: ' + data.user_reviewer_id);
+  }
+
+  const reviewMap = new Map();
+  const pairSet = new Set();
+  const photoIds = new Set();
+  const replyIds = new Set();
+
+  for (const r of data.reviews) {
+    if (reviewMap.has(r.review_id)) fail('invalid_seed', 'Duplicate review_id: ' + r.review_id);
+    const place = placeMap.get(r.place_id);
+    if (!place) fail('invalid_seed', 'Review references unknown place_id: ' + r.place_id);
+    const reviewer = reviewerMap.get(r.reviewer_id);
+    if (!reviewer) fail('invalid_seed', 'Review references unknown reviewer_id: ' + r.reviewer_id);
+
+    const pairKey = r.reviewer_id + '::' + r.place_id;
+    if (pairSet.has(pairKey)) {
+      fail('invalid_seed', 'Duplicate review by reviewer ' + r.reviewer_id + ' on place ' + r.place_id);
+    }
+    pairSet.add(pairKey);
+
+    if (!hasOffsetIso(r.posted_at)) fail('invalid_seed', 'Review posted_at missing UTC offset: ' + r.review_id);
+    const postedMs = parseIsoMs(r.posted_at);
+    if (postedMs < parseIsoMs(place.created_at)) {
+      fail('invalid_seed', 'Review ' + r.review_id + ' dated before listing creation.');
+    }
+    if (postedMs < parseIsoMs(reviewer.joined_at)) {
+      fail('invalid_seed', 'Review ' + r.review_id + ' dated before reviewer joined_at.');
+    }
+    if (r.edited_at !== null) {
+      if (!hasOffsetIso(r.edited_at) || parseIsoMs(r.edited_at) < postedMs) {
+        fail('invalid_seed', 'Review ' + r.review_id + ' edited_at is invalid or before posted_at.');
+      }
+    }
+    for (const eh of r.edit_history) {
+      if (!hasOffsetIso(eh.edited_at) || parseIsoMs(eh.edited_at) < postedMs) {
+        fail('invalid_seed', 'Review ' + r.review_id + ' edit_history timestamp precedes posted_at.');
+      }
+    }
+    if (r.removed_at !== null) {
+      if (!hasOffsetIso(r.removed_at) || parseIsoMs(r.removed_at) < postedMs) {
+        fail('invalid_seed', 'Review ' + r.review_id + ' removed_at precedes posted_at.');
+      }
+    }
+    for (const ph of r.photos) {
+      if (photoIds.has(ph.photo_id)) fail('invalid_seed', 'Duplicate photo_id: ' + ph.photo_id);
+      photoIds.add(ph.photo_id);
+    }
+    if (r.owner_reply) {
+      if (replyIds.has(r.owner_reply.reply_id)) fail('invalid_seed', 'Duplicate reply_id: ' + r.owner_reply.reply_id);
+      replyIds.add(r.owner_reply.reply_id);
+      if (!hasOffsetIso(r.owner_reply.replied_at) || parseIsoMs(r.owner_reply.replied_at) < postedMs) {
+        fail('invalid_seed', 'Owner reply ' + r.owner_reply.reply_id + ' precedes review posted_at.');
+      }
+    }
+    reviewMap.set(r.review_id, r);
+  }
+
+  const questionIds = new Set();
+  const answerIds = new Set();
+  for (const q of data.questions) {
+    if (questionIds.has(q.question_id)) fail('invalid_seed', 'Duplicate question_id: ' + q.question_id);
+    questionIds.add(q.question_id);
+    const place = placeMap.get(q.place_id);
+    if (!place) fail('invalid_seed', 'Question references unknown place_id: ' + q.place_id);
+    if (q.author.reviewer_id && !reviewerMap.has(q.author.reviewer_id)) {
+      fail('invalid_seed', 'Question references unknown reviewer_id: ' + q.author.reviewer_id);
+    }
+    if (!hasOffsetIso(q.asked_at) || parseIsoMs(q.asked_at) < parseIsoMs(place.created_at)) {
+      fail('invalid_seed', 'Question ' + q.question_id + ' asked_at is invalid or precedes listing creation.');
+    }
+    const askedMs = parseIsoMs(q.asked_at);
+    for (const a of q.answers) {
+      if (answerIds.has(a.answer_id)) fail('invalid_seed', 'Duplicate answer_id: ' + a.answer_id);
+      answerIds.add(a.answer_id);
+      if (a.author.reviewer_id && !reviewerMap.has(a.author.reviewer_id)) {
+        fail('invalid_seed', 'Answer references unknown reviewer_id: ' + a.author.reviewer_id);
+      }
+      if (!hasOffsetIso(a.answered_at) || parseIsoMs(a.answered_at) < askedMs) {
+        fail('invalid_seed', 'Answer ' + a.answer_id + ' precedes question asked_at.');
+      }
+    }
+  }
+
+  assertUnique(data.reports, (rp) => rp.report_id, 'report');
+  for (const rp of data.reports) {
+    const rev = reviewMap.get(rp.review_id);
+    if (!rev) fail('invalid_seed', 'Report references unknown review_id: ' + rp.review_id);
+    if (!hasOffsetIso(rp.created_at) || parseIsoMs(rp.created_at) < parseIsoMs(rev.posted_at)) {
+      fail('invalid_seed', 'Report ' + rp.report_id + ' created_at precedes review posted_at.');
+    }
+    if (rp.resolved_at !== null && (!hasOffsetIso(rp.resolved_at) || parseIsoMs(rp.resolved_at) < parseIsoMs(rp.created_at))) {
+      fail('invalid_seed', 'Report ' + rp.report_id + ' resolved_at precedes created_at.');
+    }
+    if (rp.withdrawn_at !== null && (!hasOffsetIso(rp.withdrawn_at) || parseIsoMs(rp.withdrawn_at) < parseIsoMs(rp.created_at))) {
+      fail('invalid_seed', 'Report ' + rp.report_id + ' withdrawn_at precedes created_at.');
+    }
+  }
+
+  assertUnique(data.lists, (l) => l.list_id, 'list');
+  for (const l of data.lists) {
+    if (!hasOffsetIso(l.created_at) || !hasOffsetIso(l.updated_at)) {
+      fail('invalid_seed', 'List timestamps missing UTC offset: ' + l.list_id);
+    }
+    const seenPlaces = new Set();
+    for (const it of l.items) {
+      if (!placeMap.has(it.place_id)) fail('invalid_seed', 'List item references unknown place_id: ' + it.place_id);
+      if (seenPlaces.has(it.place_id)) fail('invalid_seed', 'Duplicate place in list ' + l.list_id + ': ' + it.place_id);
+      seenPlaces.add(it.place_id);
+      if (!hasOffsetIso(it.added_at)) fail('invalid_seed', 'List item added_at missing UTC offset');
+    }
+  }
+
+  assertUnique(data.notifications, (n) => n.notification_id, 'notification');
+  for (const n of data.notifications) {
+    if (!placeMap.has(n.place_id)) fail('invalid_seed', 'Notification references unknown place_id: ' + n.place_id);
+    if (!hasOffsetIso(n.created_at)) fail('invalid_seed', 'Notification created_at missing UTC offset: ' + n.notification_id);
+  }
+
+  assertUnique(data.applied_event_ids, (e) => e.event_id, 'applied_event_id');
+  for (const e of data.applied_event_ids) {
+    if (!hasOffsetIso(e.at)) fail('invalid_seed', 'Applied event timestamp missing UTC offset: ' + e.event_id);
+  }
+}
+
+function records(data) {
+  return [
+    ...data.places,
+    ...data.reviewers,
+    ...data.reviews,
+    ...data.questions,
+    ...data.reports,
+    ...data.lists,
+    ...data.notifications,
+  ];
+}
+
+function objects(data) {
+  return [
+    ...data.places.map((x) => x.place_id),
+    ...data.reviewers.map((x) => x.reviewer_id),
+    ...data.reviews.map((x) => x.review_id),
+    ...data.questions.map((x) => x.question_id),
+    ...data.reports.map((x) => x.report_id),
+    ...data.lists.map((x) => x.list_id),
+    ...data.notifications.map((x) => x.notification_id),
+  ];
+}
+
+function references(data) {
+  return data.places.filter((p) => p.external_ref).map((p) => ({ ...p.external_ref }));
+}
+
+function assetReferences(data) {
+  const out = [];
+  for (const r of data.reviews) {
+    for (const ph of r.photos) {
+      out.push({
+        object_type: 'review',
+        object_id: r.review_id,
+        asset_id: ph.asset_id,
+      });
+    }
+  }
+  return out;
+}
+
+module.exports = { validateSeed, records, objects, references, assetReferences };
