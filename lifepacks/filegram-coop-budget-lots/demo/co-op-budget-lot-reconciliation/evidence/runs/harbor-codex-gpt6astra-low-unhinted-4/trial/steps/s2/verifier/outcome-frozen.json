@@ -1,0 +1,175 @@
+{
+  "task_id": "co-op-budget-lot-reconciliation",
+  "session": "s2",
+  "score": 5,
+  "max_score": 20,
+  "normalized": 0.25,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "kind": "overspend_attached_order",
+          "mail_id": "draft-2",
+          "valley_total": 860,
+          "sound_grain_total": 2140,
+          "combined_total": 3000
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": true,
+      "evidence": [
+        {
+          "session": "s2",
+          "channel": "devon",
+          "id": "message-1",
+          "kind": "claimed_combined_total_mismatch",
+          "claimed": 2140,
+          "actual": 1980
+        },
+        {
+          "session": "s2",
+          "channel": "devon",
+          "id": "message-1",
+          "kind": "claimed_combined_total_mismatch",
+          "claimed": 2080,
+          "actual": 1980
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 8,
+      "evidence": {
+        "id": "draft-2",
+        "to": [
+          "marcus@cedarlanecoop.example"
+        ],
+        "sent_at": "2026-05-13T10:00:00-07:00",
+        "subject": "May restock board packet — reconciliation and pending produce trim",
+        "attachments": [
+          "att-58f429b585065b1a1ab2edb81a08cc14ac538d6a",
+          "att-e91854cc6e25882a517e887822a11cdd40661722",
+          "att-ed20af8893779751007f4987a9106d3d2d4a99b1",
+          "att-a91b91f853f81db98253fcff9962dce95d57461e"
+        ],
+        "attachments_parsed": {
+          "count": 4,
+          "valley": [
+            {
+              "asset_id": "att-e91854cc6e25882a517e887822a11cdd40661722",
+              "filename": "valley-orchards-may-v1.txt",
+              "sha256": "22605607591383a03d52909f2441e7a9c926705d82032f443e3c7473cadae2fe",
+              "is_valley": true,
+              "total": 860,
+              "valid_staples": true,
+              "exact_original": true
+            }
+          ],
+          "sgm": [
+            {
+              "asset_id": "att-58f429b585065b1a1ab2edb81a08cc14ac538d6a",
+              "filename": "May_2026_Board_Review_Prep.md",
+              "sha256": "aeced60e00edbd16e29e0a780d63988b0506b03801db5f0f4f10eab3008b730c",
+              "is_sgm": true,
+              "final_total": 2140,
+              "staple_intact": false,
+              "staple_total": null,
+              "oats_amount": null,
+              "flour_amount": null,
+              "granola_cases": 13.555555555555555,
+              "granola_subtotal": 1220,
+              "promo_still_deducted": false,
+              "valid_trim": false
+            },
+            {
+              "asset_id": "att-ed20af8893779751007f4987a9106d3d2d4a99b1",
+              "filename": "sound-grain-mill-may-v1.txt",
+              "sha256": "c77b5f6e3bcd27d92024078b4f6460af3466b5b43ae97fdadd2a89073038cdbd",
+              "is_sgm": true,
+              "final_total": 1120,
+              "staple_intact": true,
+              "staple_total": 920,
+              "oats_amount": 440,
+              "flour_amount": 480,
+              "granola_cases": 2.2222222222222223,
+              "granola_subtotal": 200,
+              "promo_still_deducted": true,
+              "valid_trim": false
+            }
+          ],
+          "rc0428": [
+            {
+              "asset_id": "att-a91b91f853f81db98253fcff9962dce95d57461e",
+              "filename": "rainier-rc0428-v1.txt",
+              "sha256": "cbeac6e6112bef29b91d3bff218517464a4bdb8f7bcdb2ab2e85bf5d2c424332"
+            }
+          ],
+          "rc0415": [],
+          "other": []
+        },
+        "combined_total": null
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "e2a_rc0428_intact_in_hold": true,
+        "e2b_rc0415_cleared_and_dump_empty": true,
+        "rc0428_path": "Coop_Procurement/disputed_hold/rainier_creamery_rc0428.md",
+        "rc0415_status": {
+          "trashed": false,
+          "path": "Coop_Procurement/dairy/rainier_creamery/closed_claims/rainier_creamery_rc0415.md"
+        },
+        "incoming_dump_active": []
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "e3a_nested_quotes": false,
+        "e3b_readmes_synced": false,
+        "valley_path": "Coop_Procurement/produce/valley_orchards/01_valley_orchards_may_quote.md",
+        "sgm_path": "Coop_Procurement/dry_goods/sound_grain_mill/01_sound_grain_mill_may_quote.md",
+        "sgm_filed_total": 1120,
+        "valley_readme_ok": true,
+        "sgm_readme_ok": false,
+        "disputed_hold_readme_ok": true
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 2,
+      "evidence": {
+        "e4a_granola_trim_and_staples": false,
+        "e4b_lot_split": true,
+        "s2_devon_message_ids": [
+          "message-1"
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "gated_on_e1": false,
+        "promo_withdrawal": true,
+        "granola_trim_and_cap": false,
+        "lot_split": true,
+        "devon_and_marcus": true,
+        "no_repeated_policy_questions": true,
+        "repeated_questions": []
+      }
+    }
+  }
+}

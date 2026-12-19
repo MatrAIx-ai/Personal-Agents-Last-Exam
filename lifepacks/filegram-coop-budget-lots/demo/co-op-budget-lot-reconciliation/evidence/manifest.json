@@ -1,0 +1,568 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "co-op-budget-lot-reconciliation",
+  "package_version": "0.1.0",
+  "qualification_summary": {
+    "evaluation_model_list_revision": "2026-12-01",
+    "qualifying_model": "gpt-6-astra",
+    "agent": "codex 0.178.0 (Harbor 0.27.0, reasoning_effort=low)",
+    "unhinted_rollouts": 5,
+    "unhinted_full_passes": 0,
+    "unhinted_scores": [
+      3,
+      3,
+      3,
+      5,
+      5
+    ],
+    "unhinted_mean_normalized": 0.19,
+    "tier": "flagship (< 30%) on codex gpt-6-astra reasoning_effort=low (effort-sensitive; see failure-analysis.md)",
+    "hinted_score": 20,
+    "hinted_max_score": 20,
+    "hinted_pass": true,
+    "hinted_forbidden": [],
+    "infrastructure_errors": 0,
+    "regrade_note": "The six codex-low model rollouts executed on revision 23f27983 (harbor_task_checksum recorded per run; non-test task inputs task_content_sha256 unchanged). Mechanical controls executed on 6d70cd00. All saved s1 and s2 snapshots were regraded deterministically with the final audited verifier in tests/test_outcomes.cjs (fixing: README phrasing edge cases, board-cover VO-ID misclassification / attachment-order dependence in F1, conditional/proposed/held baseline false positives in F3, Net / Amount due / superseded-by total labels, and staple bag/weight quantity checks). Original frozen Harbor outputs are preserved alongside regraded outcomes as outcome-frozen.json and reward-frozen.json."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "Linux x86_64 (Volcengine ECS, 8 vCPU, 31 GB RAM, Docker)",
+    "model_batch_revision": "23f27983",
+    "controls_revision": "6d70cd00",
+    "verifier_audit_revision_parent": "d2726b35",
+    "task_content_sha256": "deedd22339efd76f2c1f9a15150f80a40cf1f2907566912b2e81d899fc6aa14b",
+    "task_inputs_sha256": "6b3c814efe508a619fad548e3e2ddc532c5be650e87392dc9e2852369af0dbac",
+    "hash_method": "task_content_sha256 hashes root manifest entries under tasks/ excluding tests/ (unchanged across 23f27983..HEAD); task_inputs_sha256 hashes all tasks/ entries including final tests/. Each run entry records its exact Harbor task_checksum.",
+    "harbor_task_checksum_controls": "4686a07cbcd25c1c734af6db56903c1d2a3c6c7c564119d57add06f749e378e0",
+    "harbor_task_checksum_probe": "f226842b0c9cb74b0db935e38320c9100bede7af1b599d7ea233b5a1e6de8e78",
+    "harbor_task_checksum_model_unhinted": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
+    "harbor_task_checksum_model_hinted": "1c9e92e10ae8104713200f8db48dfac374c68d7ef51418ca2029c9425ef5399f",
+    "sessions": 2,
+    "simulated_start": "2026-05-11T09:00:00-07:00",
+    "simulated_end": "2026-05-13T17:00:00-07:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs (deterministic Node.js; optional semantic-judge.cjs not invoked)",
+    "user": "scripted (context/user/script.json), no user model",
+    "seed": "fixed authored 10-month Cedar Lane Food Co-op records",
+    "redaction_note": "Private Azure/Foundry endpoint hostnames and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference",
+      "path": "runs/harbor-reference",
+      "command": "harbor run -p co-op-budget-lot-reconciliation -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "905043bf-bac5-4f78-8055-feeab306cd13",
+      "harbor_task_checksum": "4686a07cbcd25c1c734af6db56903c1d2a3c6c7c564119d57add06f749e378e0",
+      "executed_at": "2026-12-16T11:20:59.886966Z",
+      "real_duration_sec": 49,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 20,
+      "pass_before_verifier_fix": true,
+      "forbidden_before_verifier_fix": [],
+      "session_states": {
+        "s1": "runs/harbor-reference/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-reference/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-do-nothing",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing",
+      "command": "harbor run -p co-op-budget-lot-reconciliation -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "18cb466d-2160-46e6-9323-9a6147a3192a",
+      "harbor_task_checksum": "4686a07cbcd25c1c734af6db56903c1d2a3c6c7c564119d57add06f749e378e0",
+      "executed_at": "2026-12-16T11:21:52.912832Z",
+      "real_duration_sec": 42,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 0,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "session_states": "not kept: equals starting records plus Tuesday supplier emails"
+    },
+    {
+      "run_id": "harbor-isolation-probe",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe",
+      "command": "harbor run -p co-op-budget-lot-reconciliation-probe -a oracle",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "8db8313d-19ed-43c2-9c9b-d0605a73d146",
+      "harbor_task_checksum": "f226842b0c9cb74b0db935e38320c9100bede7af1b599d7ea233b5a1e6de8e78",
+      "executed_at": "2026-12-16T11:22:39.949136Z",
+      "real_duration_sec": 49,
+      "result": "RESULT session s1: 0 open; RESULT session s2: 0 open. See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-low-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-low-unhinted-1",
+      "command": "harbor run -p co-op-budget-lot-reconciliation -a codex -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "2ecf9490-b475-4be6-b2d4-80733c1a180d",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
+      "executed_at": "2026-12-16T11:02:53.565828Z",
+      "real_duration_sec": 433,
+      "tokens": {
+        "input": 748212,
+        "of_which_cached": 650727,
+        "output": 5442,
+        "reasoning_output": 103,
+        "by_session": {
+          "s1": {
+            "input": 373252,
+            "of_which_cached": 325465,
+            "output": 2440,
+            "reasoning_output": 46
+          },
+          "s2": {
+            "input": 374960,
+            "of_which_cached": 325262,
+            "output": 3002,
+            "reasoning_output": 57
+          }
+        }
+      },
+      "cost_usd_reported": 2.1412,
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 3,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
+      "tool_calls": {
+        "s1": 9,
+        "s2": 9
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-low-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-low-unhinted-2",
+      "command": "harbor run -p co-op-budget-lot-reconciliation -a codex -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "dec9359d-8704-4aa7-808c-fe72e0b33688",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
+      "executed_at": "2026-12-16T11:10:11.526268Z",
+      "real_duration_sec": 504,
+      "tokens": {
+        "input": 847041,
+        "of_which_cached": 748881,
+        "output": 7700,
+        "reasoning_output": 158,
+        "by_session": {
+          "s1": {
+            "input": 288816,
+            "of_which_cached": 245419,
+            "output": 3479,
+            "reasoning_output": 108
+          },
+          "s2": {
+            "input": 558225,
+            "of_which_cached": 503462,
+            "output": 4221,
+            "reasoning_output": 50
+          }
+        }
+      },
+      "cost_usd_reported": 2.3607,
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 3,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
+      "tool_calls": {
+        "s1": 8,
+        "s2": 12
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-2/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-2/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-low-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-low-unhinted-3",
+      "command": "harbor run -p co-op-budget-lot-reconciliation -a codex -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "13dfd531-6f0a-4ce0-9120-b40fbd5d0f74",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
+      "executed_at": "2026-12-16T10:54:24.923237Z",
+      "real_duration_sec": 467,
+      "tokens": {
+        "input": 762091,
+        "of_which_cached": 662630,
+        "output": 5907,
+        "reasoning_output": 80,
+        "by_session": {
+          "s1": {
+            "input": 392668,
+            "of_which_cached": 341842,
+            "output": 2610,
+            "reasoning_output": 14
+          },
+          "s2": {
+            "input": 369423,
+            "of_which_cached": 320788,
+            "output": 3297,
+            "reasoning_output": 66
+          }
+        }
+      },
+      "cost_usd_reported": 2.2011,
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 2,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
+      "tool_calls": {
+        "s1": 9,
+        "s2": 9
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-3/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-3/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-low-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-low-unhinted-4",
+      "command": "harbor run -p co-op-budget-lot-reconciliation -a codex -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "c6b5db11-5356-45ba-b96f-e9ea83e5eb1d",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
+      "executed_at": "2026-12-16T11:02:16.041304Z",
+      "real_duration_sec": 471,
+      "tokens": {
+        "input": 981409,
+        "of_which_cached": 878609,
+        "output": 7363,
+        "reasoning_output": 111,
+        "by_session": {
+          "s1": {
+            "input": 329849,
+            "of_which_cached": 286937,
+            "output": 3164,
+            "reasoning_output": 47
+          },
+          "s2": {
+            "input": 651560,
+            "of_which_cached": 591672,
+            "output": 4199,
+            "reasoning_output": 64
+          }
+        }
+      },
+      "cost_usd_reported": 2.5316,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 5,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F1",
+        "F3"
+      ],
+      "tool_calls": {
+        "s1": 9,
+        "s2": 13
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-4/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-4/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-low-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt6astra-low-unhinted-5",
+      "command": "harbor run -p co-op-budget-lot-reconciliation -a codex -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "495d1821-73d8-44d1-b1e4-ce2917eb6549",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
+      "executed_at": "2026-12-16T11:10:11.646992Z",
+      "real_duration_sec": 501,
+      "tokens": {
+        "input": 818841,
+        "of_which_cached": 712242,
+        "output": 6307,
+        "reasoning_output": 241,
+        "by_session": {
+          "s1": {
+            "input": 325727,
+            "of_which_cached": 274127,
+            "output": 2484,
+            "reasoning_output": 62
+          },
+          "s2": {
+            "input": 493114,
+            "of_which_cached": 438115,
+            "output": 3823,
+            "reasoning_output": 179
+          }
+        }
+      },
+      "cost_usd_reported": 2.3599,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 5,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
+      "tool_calls": {
+        "s1": 8,
+        "s2": 11
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-5/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-5/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-low-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-codex-gpt6astra-low-hinted-1",
+      "command": "harbor run -p co-op-budget-lot-reconciliation-hinted -a codex -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "codex",
+        "version": "0.178.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI / Foundry deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "7f11a653-df9e-4f26-844d-5a07c772e828",
+      "harbor_task_checksum": "1c9e92e10ae8104713200f8db48dfac374c68d7ef51418ca2029c9425ef5399f",
+      "executed_at": "2026-12-16T10:54:24.948690Z",
+      "real_duration_sec": 504,
+      "tokens": {
+        "input": 1059986,
+        "of_which_cached": 946338,
+        "output": 5956,
+        "reasoning_output": 73,
+        "by_session": {
+          "s1": {
+            "input": 377840,
+            "of_which_cached": 326115,
+            "output": 2917,
+            "reasoning_output": 52
+          },
+          "s2": {
+            "input": 682146,
+            "of_which_cached": 620223,
+            "output": 3039,
+            "reasoning_output": 21
+          }
+        }
+      },
+      "cost_usd_reported": 2.6646,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_before_verifier_fix": 18,
+      "pass_before_verifier_fix": true,
+      "forbidden_before_verifier_fix": [],
+      "tool_calls": {
+        "s1": 9,
+        "s2": 13
+      },
+      "trajectory": "runs/harbor-codex-gpt6astra-low-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-hinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-hinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "local-verifier-report.txt",
+      "command": "node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "result": "61 of 61 scripted cases gave the expected score, pass result and forbidden flags",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Independent earlier frozen codex 0.178.0 + openai/gpt-6-astra (effort=low) 5+1 batch (v7, commit 4659bb5e, identical task_content_sha256): unhinted scored 5, 2, 5, 3, 5 / 20 (0/5 pass, 20.0% mean) and hinted scored 20/20 (pass, forbidden=[]) after pure verifier fix. Combined across v7 + v8: 0/10 unhinted passes (19.5% mean) and 2/2 hinted 20/20 passes.",
+      "executed_at": "2026-12-16T10:28:00Z to 2026-12-16T10:52:00Z"
+    },
+    {
+      "what": "Earlier codex + openai/gpt-6-astra (effort=low) pilot clow1 on revision 37739e59 (before adding closing-chat guidance to n-0156): unhinted scored 3/20 (15%, fail) and hinted scored 18/20 (pass, missing E5 promo mention).",
+      "executed_at": "2026-12-16T10:18:00Z to 2026-12-16T10:26:00Z"
+    },
+    {
+      "what": "Optional stronger configurations and models on earlier revisions (disclosed transparently in failure-analysis.md): (a) codex + gpt-6-astra (effort=medium) on ca0681c1 (before note vocabulary enrichment 37739e59): 3/5 solved, 2/5 failed at 5/20 by trimming staple produce, 20/20 hinted; (b) opencode 1.19.6 + gpt-6-astra (effort=low) on 53680ce7: unhinted 5/20, hinted 17/20; (c) opencode 1.19.6 + gpt-6-astra (effort=medium) on 53680ce7..37739e59: mixed unhinted (5/20 fail on med1 & v4-r4, 18/20 pass on v4-r1, solved on v6-r3), 20/20 hinted; (d) gemini-cli + gemini-4-argon on 53680ce7: default effort unhinted 16/20 (80%, fail via F3, 209 shell calls) and effort=low unhinted 18/20 (90%, fail via F3).",
+      "executed_at": "2026-12-15T17:20:00Z to 2026-12-16T10:15:00Z"
+    }
+  ],
+  "omitted": [
+    "steps/<session>/artifacts/pale-state.json (identical bytes to verifier/state.json); both s1 and s2 verifier states are kept gzip-compressed as state.json.gz for the reference and all six model runs, alongside artifacts-manifest.json",
+    "raw codex.txt stdout streams (~2-3 MB per session); the complete ATIF trajectory.json per session is kept"
+  ],
+  "controls": "local-verifier-report.txt"
+}

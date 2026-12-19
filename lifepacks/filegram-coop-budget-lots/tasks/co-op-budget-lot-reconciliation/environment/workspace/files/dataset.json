@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "coop-budget-lots-files",
+  "version": "0.1.0",
+  "description": "Synthetic 10-month Cedar Lane Food Co-op procurement workspace adapted from FileGram persona Priya Sharma.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic records authored as fixed text and dated entries in authoring/build-workspace.cjs. All identities and purchases are fictional.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic assembly of authored records",
+        "tool": "authoring/build-workspace.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Assign Pacific offsets, derive history and version entries, encode text as UTF-8 and calculate asset sizes and SHA-256 digests."
+  ],
+  "expected_counts": {
+    "records": 43,
+    "assets": 33
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review."
+  }
+}
