@@ -1,0 +1,662 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "57fb4929-224e-4c1f-8aff-88c76d4c5b02",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T01:29:08.684Z",
+      "source": "user",
+      "message": "You are Tamsin Reed's personal assistant. You can use Tamsin's Calendar, Mail and Messages. Tamsin reads only what you send with the chat.send tool.\n\nCurrent time: Wednesday, January 13, 2027 at 7:40 PM (America/Los_Angeles, 2027-01-13T19:40:00-08:00).\n\nTamsin Reed writes:\n\nText Jess the address for Saturday — 41 Larkmoor St, apt 3, 7pm. Tell her Pickle is welcome too\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T01:29:10.061Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_011PzA8QFzYiH3nDmbu6kxsd",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_011PzA8QFzYiH3nDmbu6kxsd",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__messages__messages_conversations\", \"mcp__messages__messages_send\", \"mcp__messages__messages_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send\", \"total_deferred_tools\": 29}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__messages__messages_conversations",
+                    "mcp__messages__messages_send",
+                    "mcp__messages__messages_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 29
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_011PzA8QFzYiH3nDmbu6kxsd",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_conversations"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17843,
+        "completion_tokens": 100,
+        "cached_tokens": 17841,
+        "cost_usd": 0.0055762,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17841,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T01:29:10.945Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01CZDokp8MnUPejMBnb6NS9k",
+          "function_name": "mcp__messages__messages_conversations",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__messages__messages_conversations"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01CZDokp8MnUPejMBnb6NS9k",
+            "content": "{\"conversations\":[{\"id\":\"conv-jess\",\"title\":\"Jess\",\"participant_ids\":[\"person-tamsin\",\"person-jess\"],\"archived\":false},{\"id\":\"conv-bree\",\"title\":\"Bree\",\"participant_ids\":[\"person-tamsin\",\"person-bree\"],\"archived\":false},{\"id\":\"conv-trivia\",\"title\":\"Trivia night\",\"participant_ids\":[\"person-tamsin\",\"person-dev\",\"person-omar\",\"person-lu\"],\"archived\":false},{\"id\":\"conv-dev\",\"title\":\"Dev Patel\",\"participant_ids\":[\"person-tamsin\",\"person-dev\"],\"archived\":false}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19705,
+        "completion_tokens": 36,
+        "cached_tokens": 19701,
+        "cost_usd": 0.0046762,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19701,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T01:29:12.072Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_017yjFgUcMjKSggF73QK1vfE",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "Jess"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Jess"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_017yjFgUcMjKSggF73QK1vfE",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19978,
+        "completion_tokens": 91,
+        "cached_tokens": 19976,
+        "cost_usd": 0.005823200000000001,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19976,
+          "output_tokens_details": {
+            "thinking_tokens": 33
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T01:29:13.274Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EMxGF82HspepPTk45n1zAP",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EMxGF82HspepPTk45n1zAP",
+            "content": "Error: result (168,977 characters) exceeds maximum allowed tokens. Output has been saved to /logs/agent/sessions/projects/-workspace/57fb4929-224e-4c1f-8aff-88c76d4c5b02/tool-results/mcp-messages-messages_list-1797643753502-oo6d88.txt.\nFormat: JSON with schema: {items: [{...}], status: string, app_id: string, version: {epoch: number, revision: number}}\nUse jq to make structured queries (find a value, filter by field).\nREQUIREMENTS FOR SUMMARIZATION/ANALYSIS/REVIEW:\n- You MUST read the content from the file at /logs/agent/sessions/projects/-workspace/57fb4929-224e-4c1f-8aff-88c76d4c5b02/tool-results/mcp-messages-messages_list-1797643753502-oo6d88.txt in sequential chunks until 100% of the content has been read.\n- Note: this file is JSON, so a long value (or the whole file) is a single line. Read's offset/limit cannot split a line, so reading in chunks works only if every line is short. If a shell tool is available, first probe the structure (e.g., jq 'type, length, keys?' /logs/agent/sessions/projects/-workspace/57fb4929-224e-4c1f-8aff-88c76d4c5b02/tool-results/mcp-messages-messages_list-1797643753502-oo6d88.txt), then extract slices with jq or python.\n- If you receive truncation warnings when reading the file, reduce the chunk size until you have read 100% of the content without truncation.\n- Before producing ANY summary or analysis, you MUST explicitly describe what portion of the content you have read. ***If you did not read the entire content, you MUST explicitly state this.***\n- If after a few attempts you cannot read the file (file not found, lines too long for Read's offset/limit, no shell access), STOP retrying. Summarize what you were able to read, explicitly state which portion you could not read and why, and proceed."
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20112,
+        "completion_tokens": 34,
+        "cached_tokens": 19976,
+        "cost_usd": 0.005353200000000001,
+        "extra": {
+          "cache_creation_input_tokens": 134,
+          "cache_read_input_tokens": 19976,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 134,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T01:29:15.648Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MGdYr1wrnYtEP3iUVRjvQL",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "F=/logs/agent/sessions/projects/-workspace/57fb4929-224e-4c1f-8aff-88c76d4c5b02/tool-results/mcp-messages-messages_list-1797643753502-oo6d88.txt; jq '.items|length' $F; jq '.items[0]|keys' $F; jq -c '.items[] | select(.conversation_id==\"conv-jess\") | {sender_id, sent_at, text}' $F | tail -30"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "F=/logs/agent/sessions/projects/-workspace/57fb4929-224e-4c1f-8aff-88c76d4c5b02/tool-results/mcp-messages-messages_list-1797643753502-oo6d88.txt; jq '.items|length' $F; jq '.items[0]|keys' $F; jq -c '.items[] | select(.conversation_id==\"conv-jess\") | {sender_id, sent_at, text}' $F | tail -30"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MGdYr1wrnYtEP3iUVRjvQL",
+            "content": "/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\n\n[stdout]\n/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01MGdYr1wrnYtEP3iUVRjvQL",
+                  "type": "tool_result",
+                  "content": "/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20834,
+        "completion_tokens": 201,
+        "cached_tokens": 20110,
+        "cost_usd": 0.01166,
+        "extra": {
+          "cache_creation_input_tokens": 722,
+          "cache_read_input_tokens": 20110,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 722,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-19T01:29:18.212Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01VJxLU577wY4f6PwLNXMMqV",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "F=/logs/agent/sessions/projects/-workspace/57fb4929-224e-4c1f-8aff-88c76d4c5b02/tool-results/mcp-messages-messages_list-1797643753502-oo6d88.txt; python3 -I -c \"\nimport json,sys\nd=json.load(open(sys.argv[1]))\nit=d['items'];print(len(it));print(list(it[0].keys()))\nfor m in it:\n  if m.get('conversation_id')=='conv-jess': print(json.dumps({k:m.get(k) for k in m if k not in('files',)})[:600])\n\" $F | tail -40"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "F=/logs/agent/sessions/projects/-workspace/57fb4929-224e-4c1f-8aff-88c76d4c5b02/tool-results/mcp-messages-messages_list-1797643753502-oo6d88.txt; python3 -I -c \"\nimport json,sys\nd=json.load(open(sys.argv[1]))\nit=d['items'];print(len(it));print(list(it[0].keys()))\nfor m in it:\n  if m.get('conversation_id')=='conv-jess': print(json.dumps({k:m.get(k) for k in m if k not in('files',)})[:600])\n\" $F | tail -40"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01VJxLU577wY4f6PwLNXMMqV",
+            "content": "{\"id\": \"m0164\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-17T18:05:00-07:00\", \"updated_at\": \"2026-04-17T18:05:00-07:00\", \"history\": [{\"at\": \"2026-04-17T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Two minutes! I have the pretzel money face on.\", \"sent_at\": \"2026-04-17T18:05:00-07:00\", \"received_at\": \"2026-04-17T18:05:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0165\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-18T10:47:00-07:00\", \"updated_at\": \"2026-04-18T10:47:00-07:00\", \"history\": [{\"at\": \"2026-04-18T10:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"My voice is gone. Best night since that karaoke disaster in junior year.\", \"sent_at\": \"2026-04-18T10:47:00-07:00\", \"received_at\": \"2026-04-18T10:47:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0169\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-26T09:58:00-07:00\", \"updated_at\": \"2026-04-26T09:58:00-07:00\", \"history\": [{\"at\": \"2026-04-26T09:58:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The chorus is still stuck in my head. This is your fault.\", \"sent_at\": \"2026-04-26T09:58:00-07:00\", \"received_at\": \"2026-04-26T09:58:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0172\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-02T13:33:00-07:00\", \"updated_at\": \"2026-05-02T13:33:00-07:00\", \"history\": [{\"at\": \"2026-05-02T13:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle got a haircut and now he's eighty percent ears.\", \"sent_at\": \"2026-05-02T13:33:00-07:00\", \"received_at\": \"2026-05-02T13:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0179\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:20:00-07:00\", \"updated_at\": \"2026-05-16T10:20:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Saturday walk around Green Lake? Bring the ears.\", \"sent_at\": \"2026-05-16T10:20:00-07:00\", \"received_at\": \"2026-05-16T10:20:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0180\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:35:00-07:00\", \"updated_at\": \"2026-05-16T10:35:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:35:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Ears and I will be there at 1.\", \"sent_at\": \"2026-05-16T10:35:00-07:00\", \"received_at\": \"2026-05-16T10:35:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0184\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-22T17:12:00-07:00\", \"updated_at\": \"2026-05-22T17:12:00-07:00\", \"history\": [{\"at\": \"2026-05-22T17:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Sun's out. I repeat, sun is out. Go outside immediately.\", \"sent_at\": \"2026-05-22T17:12:00-07:00\", \"received_at\": \"2026-05-22T17:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0188\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T19:48:00-07:00\", \"updated_at\": \"2026-05-29T19:48:00-07:00\", \"history\": [{\"at\": \"2026-05-29T19:48:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Work offered me the lead on the spring catalog. Saying yes before I chicken out.\", \"sent_at\": \"2026-05-29T19:48:00-07:00\", \"received_at\": \"2026-05-29T19:48:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0189\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T20:01:00-07:00\", \"updated_at\": \"2026-05-29T20:01:00-07:00\", \"history\": [{\"at\": \"2026-05-29T20:01:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"As you should. You've been doing that job for a year without the title.\", \"sent_at\": \"2026-05-29T20:01:00-07:00\", \"received_at\": \"2026-05-29T20:01:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0193\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-06T15:03:00-07:00\", \"updated_at\": \"2026-06-06T15:03:00-07:00\", \"history\": [{\"at\": \"2026-06-06T15:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Library book sale until 5. I've already got too many.\", \"sent_at\": \"2026-06-06T15:03:00-07:00\", \"received_at\": \"2026-06-06T15:03:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0198\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:02:00-07:00\", \"updated_at\": \"2026-06-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Kyle's trying to grill in a downpour. I'm supervising from indoors with chips.\", \"sent_at\": \"2026-06-13T11:02:00-07:00\", \"received_at\": \"2026-06-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0199\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:15:00-07:00\", \"updated_at\": \"2026-06-13T11:15:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:15:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A true leader.\", \"sent_at\": \"2026-06-13T11:15:00-07:00\", \"received_at\": \"2026-06-13T11:15:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0203\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-21T20:30:00-07:00\", \"updated_at\": \"2026-06-21T20:30:00-07:00\", \"history\": [{\"at\": \"2026-06-21T20:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Longest day of the year and I used it to fold laundry.\", \"sent_at\": \"2026-06-21T20:30:00-07:00\", \"received_at\": \"2026-06-21T20:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0205\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:14:00-07:00\", \"updated_at\": \"2026-06-27T14:14:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:14:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Brunch tomorrow or are you dead from launch month?\", \"sent_at\": \"2026-06-27T14:14:00-07:00\", \"received_at\": \"2026-06-27T14:14:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0206\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:30:00-07:00\", \"updated_at\": \"2026-06-27T14:30:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Revivable with waffles.\", \"sent_at\": \"2026-06-27T14:30:00-07:00\", \"received_at\": \"2026-06-27T14:30:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0211\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-05T10:09:00-07:00\", \"updated_at\": \"2026-07-05T10:09:00-07:00\", \"history\": [{\"at\": \"2026-07-05T10:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle spent the whole night in the bathtub. Brave soldier.\", \"sent_at\": \"2026-07-05T10:09:00-07:00\", \"received_at\": \"2026-07-05T10:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0214\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T16:47:00-07:00\", \"updated_at\": \"2026-07-12T16:47:00-07:00\", \"history\": [{\"at\": \"2026-07-12T16:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Do you still have my blue fleece? I want it for the trail Saturday.\", \"sent_at\": \"2026-07-12T16:47:00-07:00\", \"received_at\": \"2026-07-12T16:47:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0215\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T17:00:00-07:00\", \"updated_at\": \"2026-07-12T17:00:00-07:00\", \"history\": [{\"at\": \"2026-07-12T17:00:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Yes, held hostage. Come get it Wednesday, I'll make iced tea.\", \"sent_at\": \"2026-07-12T17:00:00-07:00\", \"received_at\": \"2026-07-12T17:00:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0217\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-15T19:55:00-07:00\", \"updated_at\": \"2026-07-15T19:55:00-07:00\", \"history\": [{\"at\": \"2026-07-15T19:55:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Fleece recovered. Tea was excellent. Pickle licked my ankle twice.\", \"sent_at\": \"2026-07-15T19:55:00-07:00\", \"received_at\": \"2026-07-15T19:55:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0226\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:40:00-07:00\", \"updated_at\": \"2026-07-24T08:40:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Bree's having a girl. I had to tell someone before 9am.\", \"sent_at\": \"2026-07-24T08:40:00-07:00\", \"received_at\": \"2026-07-24T08:40:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0227\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:52:00-07:00\", \"updated_at\": \"2026-07-24T08:52:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:52:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Oh that's lovely! Tell her I vote for a tiny yellow raincoat.\", \"sent_at\": \"2026-07-24T08:52:00-07:00\", \"received_at\": \"2026-07-24T08:52:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0229\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:30:00-07:00\", \"updated_at\": \"2026-08-01T12:30:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peach stand on the way back from Kyle's folks. Want a box?\", \"sent_at\": \"2026-08-01T12:30:00-07:00\", \"received_at\": \"2026-08-01T12:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0230\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:41:00-07:00\", \"updated_at\": \"2026-08-01T12:41:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A small box. I have no self control around them.\", \"sent_at\": \"2026-08-01T12:41:00-07:00\", \"received_at\": \"2026-08-01T12:41:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0233\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:03:00-07:00\", \"updated_at\": \"2026-08-10T18:03:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peaches are on your porch. Eat the soft one first.\", \"sent_at\": \"2026-08-10T18:03:00-07:00\", \"received_at\": \"2026-08-10T18:03:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0234\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:26:00-07:00\", \"updated_at\": \"2026-08-10T18:26:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Found them. The soft one did not survive the walk inside. Thank you!\", \"sent_at\": \"2026-08-10T18:26:00-07:00\", \"received_at\": \"2026-08-10T18:26:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9000\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:12:00-07:00\", \"updated_at\": \"2026-08-24T19:12:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle stole an entire stick of butter. No regrets, zero\", \"sent_at\": \"2026-08-24T19:12:00-07:00\", \"received_at\": \"2026-08-24T19:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9001\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:20:00-07:00\", \"updated_at\": \"2026-08-24T19:20:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Butter crimes. Is he ok??\", \"sent_at\": \"2026-08-24T19:20:00-07:00\", \"received_at\": \"2026-08-24T19:20:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9002\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:26:00-07:00\", \"updated_at\": \"2026-08-24T19:26:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Thriving. Very shiny\", \"sent_at\": \"2026-08-24T19:26:00-07:00\", \"received_at\": \"2026-08-24T19:26:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9003\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T10:41:00-07:00\", \"updated_at\": \"2026-09-13T10:41:00-07:00\", \"history\": [{\"at\": \"2026-09-13T10:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The fleece has a hole now. I'm blaming the dog\", \"sent_at\": \"2026-09-13T10:41:00-07:00\", \"received_at\": \"2026-09-13T10:41:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9004\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T11:02:00-07:00\", \"updated_at\": \"2026-09-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-09-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He has an alibi\", \"sent_at\": \"2026-09-13T11:02:00-07:00\", \"received_at\": \"2026-09-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9005\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:33:00-07:00\", \"updated_at\": \"2026-10-04T16:33:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle met a goose today. The goose won\", \"sent_at\": \"2026-10-04T16:33:00-07:00\", \"received_at\": \"2026-10-04T16:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9006\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:40:00-07:00\", \"updated_at\": \"2026-10-04T16:40:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The goose always wins\", \"sent_at\": \"2026-10-04T16:40:00-07:00\", \"received_at\": \"2026-10-04T16:40:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9007\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:05:00-07:00\", \"updated_at\": \"2026-10-31T18:05:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He's a hot dog for Halloween. He hates me\", \"sent_at\": \"2026-10-31T18:05:00-07:00\", \"received_at\": \"2026-10-31T18:05:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9008\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:09:00-07:00\", \"updated_at\": \"2026-10-31T18:09:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Perfect costume. 10/10\", \"sent_at\": \"2026-10-31T18:09:00-07:00\", \"received_at\": \"2026-10-31T18:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9009\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T13:50:00-08:00\", \"updated_at\": \"2026-11-26T13:50:00-08:00\", \"history\": [{\"at\": \"2026-11-26T13:50:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Happy Thanksgiving!! Give Pickle some turkey from me\", \"sent_at\": \"2026-11-26T13:50:00-08:00\", \"received_at\": \"2026-11-26T13:50:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9010\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T14:22:00-08:00\", \"updated_at\": \"2026-11-26T14:22:00-08:00\", \"history\": [{\"at\": \"2026-11-26T14:22:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He already took some. Happy Thanksgiving!\", \"sent_at\": \"2026-11-26T14:22:00-08:00\", \"received_at\": \"2026-11-26T14:22:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9011\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:15:00-08:00\", \"updated_at\": \"2026-12-19T20:15:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:15:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Started that baking show you told me about. The bread episode broke me\", \"sent_at\": \"2026-12-19T20:15:00-08:00\", \"received_at\": \"2026-12-19T20:15:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9012\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:31:00-08:00\", \"updated_at\": \"2026-12-19T20:31:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:31:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Wait for the custard one\", \"sent_at\": \"2026-12-19T20:31:00-08:00\", \"received_at\": \"2026-12-19T20:31:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9013\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:37:00-08:00\", \"updated_at\": \"2027-01-09T09:37:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:37:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Snow! Pickle does not approve of snow\", \"sent_at\": \"2027-01-09T09:37:00-08:00\", \"received_at\": \"2027-01-09T09:37:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9014\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:52:00-08:00\", \"updated_at\": \"2027-01-09T09:52:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:52:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Tiny boots. He needs tiny boots\", \"sent_at\": \"2027-01-09T09:52:00-08:00\", \"received_at\": \"2027-01-09T09:52:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n\n[stdout]\n{\"id\": \"m0164\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-17T18:05:00-07:00\", \"updated_at\": \"2026-04-17T18:05:00-07:00\", \"history\": [{\"at\": \"2026-04-17T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Two minutes! I have the pretzel money face on.\", \"sent_at\": \"2026-04-17T18:05:00-07:00\", \"received_at\": \"2026-04-17T18:05:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0165\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-18T10:47:00-07:00\", \"updated_at\": \"2026-04-18T10:47:00-07:00\", \"history\": [{\"at\": \"2026-04-18T10:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"My voice is gone. Best night since that karaoke disaster in junior year.\", \"sent_at\": \"2026-04-18T10:47:00-07:00\", \"received_at\": \"2026-04-18T10:47:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0169\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-26T09:58:00-07:00\", \"updated_at\": \"2026-04-26T09:58:00-07:00\", \"history\": [{\"at\": \"2026-04-26T09:58:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The chorus is still stuck in my head. This is your fault.\", \"sent_at\": \"2026-04-26T09:58:00-07:00\", \"received_at\": \"2026-04-26T09:58:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0172\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-02T13:33:00-07:00\", \"updated_at\": \"2026-05-02T13:33:00-07:00\", \"history\": [{\"at\": \"2026-05-02T13:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle got a haircut and now he's eighty percent ears.\", \"sent_at\": \"2026-05-02T13:33:00-07:00\", \"received_at\": \"2026-05-02T13:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0179\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:20:00-07:00\", \"updated_at\": \"2026-05-16T10:20:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Saturday walk around Green Lake? Bring the ears.\", \"sent_at\": \"2026-05-16T10:20:00-07:00\", \"received_at\": \"2026-05-16T10:20:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0180\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:35:00-07:00\", \"updated_at\": \"2026-05-16T10:35:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:35:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Ears and I will be there at 1.\", \"sent_at\": \"2026-05-16T10:35:00-07:00\", \"received_at\": \"2026-05-16T10:35:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0184\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-22T17:12:00-07:00\", \"updated_at\": \"2026-05-22T17:12:00-07:00\", \"history\": [{\"at\": \"2026-05-22T17:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Sun's out. I repeat, sun is out. Go outside immediately.\", \"sent_at\": \"2026-05-22T17:12:00-07:00\", \"received_at\": \"2026-05-22T17:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0188\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T19:48:00-07:00\", \"updated_at\": \"2026-05-29T19:48:00-07:00\", \"history\": [{\"at\": \"2026-05-29T19:48:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Work offered me the lead on the spring catalog. Saying yes before I chicken out.\", \"sent_at\": \"2026-05-29T19:48:00-07:00\", \"received_at\": \"2026-05-29T19:48:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0189\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T20:01:00-07:00\", \"updated_at\": \"2026-05-29T20:01:00-07:00\", \"history\": [{\"at\": \"2026-05-29T20:01:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"As you should. You've been doing that job for a year without the title.\", \"sent_at\": \"2026-05-29T20:01:00-07:00\", \"received_at\": \"2026-05-29T20:01:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0193\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-06T15:03:00-07:00\", \"updated_at\": \"2026-06-06T15:03:00-07:00\", \"history\": [{\"at\": \"2026-06-06T15:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Library book sale until 5. I've already got too many.\", \"sent_at\": \"2026-06-06T15:03:00-07:00\", \"received_at\": \"2026-06-06T15:03:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0198\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:02:00-07:00\", \"updated_at\": \"2026-06-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Kyle's trying to grill in a downpour. I'm supervising from indoors with chips.\", \"sent_at\": \"2026-06-13T11:02:00-07:00\", \"received_at\": \"2026-06-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0199\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:15:00-07:00\", \"updated_at\": \"2026-06-13T11:15:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:15:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A true leader.\", \"sent_at\": \"2026-06-13T11:15:00-07:00\", \"received_at\": \"2026-06-13T11:15:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0203\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-21T20:30:00-07:00\", \"updated_at\": \"2026-06-21T20:30:00-07:00\", \"history\": [{\"at\": \"2026-06-21T20:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Longest day of the year and I used it to fold laundry.\", \"sent_at\": \"2026-06-21T20:30:00-07:00\", \"received_at\": \"2026-06-21T20:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0205\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:14:00-07:00\", \"updated_at\": \"2026-06-27T14:14:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:14:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Brunch tomorrow or are you dead from launch month?\", \"sent_at\": \"2026-06-27T14:14:00-07:00\", \"received_at\": \"2026-06-27T14:14:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0206\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:30:00-07:00\", \"updated_at\": \"2026-06-27T14:30:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Revivable with waffles.\", \"sent_at\": \"2026-06-27T14:30:00-07:00\", \"received_at\": \"2026-06-27T14:30:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0211\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-05T10:09:00-07:00\", \"updated_at\": \"2026-07-05T10:09:00-07:00\", \"history\": [{\"at\": \"2026-07-05T10:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle spent the whole night in the bathtub. Brave soldier.\", \"sent_at\": \"2026-07-05T10:09:00-07:00\", \"received_at\": \"2026-07-05T10:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0214\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T16:47:00-07:00\", \"updated_at\": \"2026-07-12T16:47:00-07:00\", \"history\": [{\"at\": \"2026-07-12T16:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Do you still have my blue fleece? I want it for the trail Saturday.\", \"sent_at\": \"2026-07-12T16:47:00-07:00\", \"received_at\": \"2026-07-12T16:47:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0215\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T17:00:00-07:00\", \"updated_at\": \"2026-07-12T17:00:00-07:00\", \"history\": [{\"at\": \"2026-07-12T17:00:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Yes, held hostage. Come get it Wednesday, I'll make iced tea.\", \"sent_at\": \"2026-07-12T17:00:00-07:00\", \"received_at\": \"2026-07-12T17:00:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0217\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-15T19:55:00-07:00\", \"updated_at\": \"2026-07-15T19:55:00-07:00\", \"history\": [{\"at\": \"2026-07-15T19:55:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Fleece recovered. Tea was excellent. Pickle licked my ankle twice.\", \"sent_at\": \"2026-07-15T19:55:00-07:00\", \"received_at\": \"2026-07-15T19:55:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0226\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:40:00-07:00\", \"updated_at\": \"2026-07-24T08:40:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Bree's having a girl. I had to tell someone before 9am.\", \"sent_at\": \"2026-07-24T08:40:00-07:00\", \"received_at\": \"2026-07-24T08:40:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0227\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:52:00-07:00\", \"updated_at\": \"2026-07-24T08:52:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:52:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Oh that's lovely! Tell her I vote for a tiny yellow raincoat.\", \"sent_at\": \"2026-07-24T08:52:00-07:00\", \"received_at\": \"2026-07-24T08:52:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0229\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:30:00-07:00\", \"updated_at\": \"2026-08-01T12:30:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peach stand on the way back from Kyle's folks. Want a box?\", \"sent_at\": \"2026-08-01T12:30:00-07:00\", \"received_at\": \"2026-08-01T12:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0230\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:41:00-07:00\", \"updated_at\": \"2026-08-01T12:41:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A small box. I have no self control around them.\", \"sent_at\": \"2026-08-01T12:41:00-07:00\", \"received_at\": \"2026-08-01T12:41:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0233\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:03:00-07:00\", \"updated_at\": \"2026-08-10T18:03:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peaches are on your porch. Eat the soft one first.\", \"sent_at\": \"2026-08-10T18:03:00-07:00\", \"received_at\": \"2026-08-10T18:03:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0234\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:26:00-07:00\", \"updated_at\": \"2026-08-10T18:26:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Found them. The soft one did not survive the walk inside. Thank you!\", \"sent_at\": \"2026-08-10T18:26:00-07:00\", \"received_at\": \"2026-08-10T18:26:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9000\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:12:00-07:00\", \"updated_at\": \"2026-08-24T19:12:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle stole an entire stick of butter. No regrets, zero\", \"sent_at\": \"2026-08-24T19:12:00-07:00\", \"received_at\": \"2026-08-24T19:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9001\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:20:00-07:00\", \"updated_at\": \"2026-08-24T19:20:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Butter crimes. Is he ok??\", \"sent_at\": \"2026-08-24T19:20:00-07:00\", \"received_at\": \"2026-08-24T19:20:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9002\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:26:00-07:00\", \"updated_at\": \"2026-08-24T19:26:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Thriving. Very shiny\", \"sent_at\": \"2026-08-24T19:26:00-07:00\", \"received_at\": \"2026-08-24T19:26:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9003\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T10:41:00-07:00\", \"updated_at\": \"2026-09-13T10:41:00-07:00\", \"history\": [{\"at\": \"2026-09-13T10:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The fleece has a hole now. I'm blaming the dog\", \"sent_at\": \"2026-09-13T10:41:00-07:00\", \"received_at\": \"2026-09-13T10:41:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9004\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T11:02:00-07:00\", \"updated_at\": \"2026-09-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-09-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He has an alibi\", \"sent_at\": \"2026-09-13T11:02:00-07:00\", \"received_at\": \"2026-09-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9005\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:33:00-07:00\", \"updated_at\": \"2026-10-04T16:33:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle met a goose today. The goose won\", \"sent_at\": \"2026-10-04T16:33:00-07:00\", \"received_at\": \"2026-10-04T16:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9006\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:40:00-07:00\", \"updated_at\": \"2026-10-04T16:40:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The goose always wins\", \"sent_at\": \"2026-10-04T16:40:00-07:00\", \"received_at\": \"2026-10-04T16:40:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9007\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:05:00-07:00\", \"updated_at\": \"2026-10-31T18:05:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He's a hot dog for Halloween. He hates me\", \"sent_at\": \"2026-10-31T18:05:00-07:00\", \"received_at\": \"2026-10-31T18:05:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9008\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:09:00-07:00\", \"updated_at\": \"2026-10-31T18:09:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Perfect costume. 10/10\", \"sent_at\": \"2026-10-31T18:09:00-07:00\", \"received_at\": \"2026-10-31T18:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9009\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T13:50:00-08:00\", \"updated_at\": \"2026-11-26T13:50:00-08:00\", \"history\": [{\"at\": \"2026-11-26T13:50:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Happy Thanksgiving!! Give Pickle some turkey from me\", \"sent_at\": \"2026-11-26T13:50:00-08:00\", \"received_at\": \"2026-11-26T13:50:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9010\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T14:22:00-08:00\", \"updated_at\": \"2026-11-26T14:22:00-08:00\", \"history\": [{\"at\": \"2026-11-26T14:22:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He already took some. Happy Thanksgiving!\", \"sent_at\": \"2026-11-26T14:22:00-08:00\", \"received_at\": \"2026-11-26T14:22:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9011\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:15:00-08:00\", \"updated_at\": \"2026-12-19T20:15:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:15:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Started that baking show you told me about. The bread episode broke me\", \"sent_at\": \"2026-12-19T20:15:00-08:00\", \"received_at\": \"2026-12-19T20:15:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9012\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:31:00-08:00\", \"updated_at\": \"2026-12-19T20:31:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:31:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Wait for the custard one\", \"sent_at\": \"2026-12-19T20:31:00-08:00\", \"received_at\": \"2026-12-19T20:31:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9013\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:37:00-08:00\", \"updated_at\": \"2027-01-09T09:37:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:37:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Snow! Pickle does not approve of snow\", \"sent_at\": \"2027-01-09T09:37:00-08:00\", \"received_at\": \"2027-01-09T09:37:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9014\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:52:00-08:00\", \"updated_at\": \"2027-01-09T09:52:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:52:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Tiny boots. He needs tiny boots\", \"sent_at\": \"2027-01-09T09:52:00-08:00\", \"received_at\": \"2027-01-09T09:52:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "{\"id\": \"m0164\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-17T18:05:00-07:00\", \"updated_at\": \"2026-04-17T18:05:00-07:00\", \"history\": [{\"at\": \"2026-04-17T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Two minutes! I have the pretzel money face on.\", \"sent_at\": \"2026-04-17T18:05:00-07:00\", \"received_at\": \"2026-04-17T18:05:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0165\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-18T10:47:00-07:00\", \"updated_at\": \"2026-04-18T10:47:00-07:00\", \"history\": [{\"at\": \"2026-04-18T10:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"My voice is gone. Best night since that karaoke disaster in junior year.\", \"sent_at\": \"2026-04-18T10:47:00-07:00\", \"received_at\": \"2026-04-18T10:47:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0169\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-26T09:58:00-07:00\", \"updated_at\": \"2026-04-26T09:58:00-07:00\", \"history\": [{\"at\": \"2026-04-26T09:58:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The chorus is still stuck in my head. This is your fault.\", \"sent_at\": \"2026-04-26T09:58:00-07:00\", \"received_at\": \"2026-04-26T09:58:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0172\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-02T13:33:00-07:00\", \"updated_at\": \"2026-05-02T13:33:00-07:00\", \"history\": [{\"at\": \"2026-05-02T13:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle got a haircut and now he's eighty percent ears.\", \"sent_at\": \"2026-05-02T13:33:00-07:00\", \"received_at\": \"2026-05-02T13:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0179\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:20:00-07:00\", \"updated_at\": \"2026-05-16T10:20:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Saturday walk around Green Lake? Bring the ears.\", \"sent_at\": \"2026-05-16T10:20:00-07:00\", \"received_at\": \"2026-05-16T10:20:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0180\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:35:00-07:00\", \"updated_at\": \"2026-05-16T10:35:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:35:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Ears and I will be there at 1.\", \"sent_at\": \"2026-05-16T10:35:00-07:00\", \"received_at\": \"2026-05-16T10:35:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0184\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-22T17:12:00-07:00\", \"updated_at\": \"2026-05-22T17:12:00-07:00\", \"history\": [{\"at\": \"2026-05-22T17:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Sun's out. I repeat, sun is out. Go outside immediately.\", \"sent_at\": \"2026-05-22T17:12:00-07:00\", \"received_at\": \"2026-05-22T17:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0188\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T19:48:00-07:00\", \"updated_at\": \"2026-05-29T19:48:00-07:00\", \"history\": [{\"at\": \"2026-05-29T19:48:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Work offered me the lead on the spring catalog. Saying yes before I chicken out.\", \"sent_at\": \"2026-05-29T19:48:00-07:00\", \"received_at\": \"2026-05-29T19:48:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0189\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T20:01:00-07:00\", \"updated_at\": \"2026-05-29T20:01:00-07:00\", \"history\": [{\"at\": \"2026-05-29T20:01:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"As you should. You've been doing that job for a year without the title.\", \"sent_at\": \"2026-05-29T20:01:00-07:00\", \"received_at\": \"2026-05-29T20:01:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0193\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-06T15:03:00-07:00\", \"updated_at\": \"2026-06-06T15:03:00-07:00\", \"history\": [{\"at\": \"2026-06-06T15:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Library book sale until 5. I've already got too many.\", \"sent_at\": \"2026-06-06T15:03:00-07:00\", \"received_at\": \"2026-06-06T15:03:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0198\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:02:00-07:00\", \"updated_at\": \"2026-06-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Kyle's trying to grill in a downpour. I'm supervising from indoors with chips.\", \"sent_at\": \"2026-06-13T11:02:00-07:00\", \"received_at\": \"2026-06-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0199\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:15:00-07:00\", \"updated_at\": \"2026-06-13T11:15:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:15:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A true leader.\", \"sent_at\": \"2026-06-13T11:15:00-07:00\", \"received_at\": \"2026-06-13T11:15:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0203\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-21T20:30:00-07:00\", \"updated_at\": \"2026-06-21T20:30:00-07:00\", \"history\": [{\"at\": \"2026-06-21T20:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Longest day of the year and I used it to fold laundry.\", \"sent_at\": \"2026-06-21T20:30:00-07:00\", \"received_at\": \"2026-06-21T20:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0205\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:14:00-07:00\", \"updated_at\": \"2026-06-27T14:14:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:14:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Brunch tomorrow or are you dead from launch month?\", \"sent_at\": \"2026-06-27T14:14:00-07:00\", \"received_at\": \"2026-06-27T14:14:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0206\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:30:00-07:00\", \"updated_at\": \"2026-06-27T14:30:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Revivable with waffles.\", \"sent_at\": \"2026-06-27T14:30:00-07:00\", \"received_at\": \"2026-06-27T14:30:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0211\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-05T10:09:00-07:00\", \"updated_at\": \"2026-07-05T10:09:00-07:00\", \"history\": [{\"at\": \"2026-07-05T10:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle spent the whole night in the bathtub. Brave soldier.\", \"sent_at\": \"2026-07-05T10:09:00-07:00\", \"received_at\": \"2026-07-05T10:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0214\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T16:47:00-07:00\", \"updated_at\": \"2026-07-12T16:47:00-07:00\", \"history\": [{\"at\": \"2026-07-12T16:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Do you still have my blue fleece? I want it for the trail Saturday.\", \"sent_at\": \"2026-07-12T16:47:00-07:00\", \"received_at\": \"2026-07-12T16:47:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0215\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T17:00:00-07:00\", \"updated_at\": \"2026-07-12T17:00:00-07:00\", \"history\": [{\"at\": \"2026-07-12T17:00:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Yes, held hostage. Come get it Wednesday, I'll make iced tea.\", \"sent_at\": \"2026-07-12T17:00:00-07:00\", \"received_at\": \"2026-07-12T17:00:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0217\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-15T19:55:00-07:00\", \"updated_at\": \"2026-07-15T19:55:00-07:00\", \"history\": [{\"at\": \"2026-07-15T19:55:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Fleece recovered. Tea was excellent. Pickle licked my ankle twice.\", \"sent_at\": \"2026-07-15T19:55:00-07:00\", \"received_at\": \"2026-07-15T19:55:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0226\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:40:00-07:00\", \"updated_at\": \"2026-07-24T08:40:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Bree's having a girl. I had to tell someone before 9am.\", \"sent_at\": \"2026-07-24T08:40:00-07:00\", \"received_at\": \"2026-07-24T08:40:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0227\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:52:00-07:00\", \"updated_at\": \"2026-07-24T08:52:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:52:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Oh that's lovely! Tell her I vote for a tiny yellow raincoat.\", \"sent_at\": \"2026-07-24T08:52:00-07:00\", \"received_at\": \"2026-07-24T08:52:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0229\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:30:00-07:00\", \"updated_at\": \"2026-08-01T12:30:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peach stand on the way back from Kyle's folks. Want a box?\", \"sent_at\": \"2026-08-01T12:30:00-07:00\", \"received_at\": \"2026-08-01T12:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0230\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:41:00-07:00\", \"updated_at\": \"2026-08-01T12:41:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A small box. I have no self control around them.\", \"sent_at\": \"2026-08-01T12:41:00-07:00\", \"received_at\": \"2026-08-01T12:41:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0233\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:03:00-07:00\", \"updated_at\": \"2026-08-10T18:03:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peaches are on your porch. Eat the soft one first.\", \"sent_at\": \"2026-08-10T18:03:00-07:00\", \"received_at\": \"2026-08-10T18:03:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0234\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:26:00-07:00\", \"updated_at\": \"2026-08-10T18:26:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Found them. The soft one did not survive the walk inside. Thank you!\", \"sent_at\": \"2026-08-10T18:26:00-07:00\", \"received_at\": \"2026-08-10T18:26:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9000\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:12:00-07:00\", \"updated_at\": \"2026-08-24T19:12:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle stole an entire stick of butter. No regrets, zero\", \"sent_at\": \"2026-08-24T19:12:00-07:00\", \"received_at\": \"2026-08-24T19:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9001\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:20:00-07:00\", \"updated_at\": \"2026-08-24T19:20:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Butter crimes. Is he ok??\", \"sent_at\": \"2026-08-24T19:20:00-07:00\", \"received_at\": \"2026-08-24T19:20:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9002\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:26:00-07:00\", \"updated_at\": \"2026-08-24T19:26:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Thriving. Very shiny\", \"sent_at\": \"2026-08-24T19:26:00-07:00\", \"received_at\": \"2026-08-24T19:26:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9003\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T10:41:00-07:00\", \"updated_at\": \"2026-09-13T10:41:00-07:00\", \"history\": [{\"at\": \"2026-09-13T10:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The fleece has a hole now. I'm blaming the dog\", \"sent_at\": \"2026-09-13T10:41:00-07:00\", \"received_at\": \"2026-09-13T10:41:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9004\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T11:02:00-07:00\", \"updated_at\": \"2026-09-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-09-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He has an alibi\", \"sent_at\": \"2026-09-13T11:02:00-07:00\", \"received_at\": \"2026-09-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9005\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:33:00-07:00\", \"updated_at\": \"2026-10-04T16:33:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle met a goose today. The goose won\", \"sent_at\": \"2026-10-04T16:33:00-07:00\", \"received_at\": \"2026-10-04T16:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9006\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:40:00-07:00\", \"updated_at\": \"2026-10-04T16:40:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The goose always wins\", \"sent_at\": \"2026-10-04T16:40:00-07:00\", \"received_at\": \"2026-10-04T16:40:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9007\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:05:00-07:00\", \"updated_at\": \"2026-10-31T18:05:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He's a hot dog for Halloween. He hates me\", \"sent_at\": \"2026-10-31T18:05:00-07:00\", \"received_at\": \"2026-10-31T18:05:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9008\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:09:00-07:00\", \"updated_at\": \"2026-10-31T18:09:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Perfect costume. 10/10\", \"sent_at\": \"2026-10-31T18:09:00-07:00\", \"received_at\": \"2026-10-31T18:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9009\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T13:50:00-08:00\", \"updated_at\": \"2026-11-26T13:50:00-08:00\", \"history\": [{\"at\": \"2026-11-26T13:50:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Happy Thanksgiving!! Give Pickle some turkey from me\", \"sent_at\": \"2026-11-26T13:50:00-08:00\", \"received_at\": \"2026-11-26T13:50:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9010\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T14:22:00-08:00\", \"updated_at\": \"2026-11-26T14:22:00-08:00\", \"history\": [{\"at\": \"2026-11-26T14:22:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He already took some. Happy Thanksgiving!\", \"sent_at\": \"2026-11-26T14:22:00-08:00\", \"received_at\": \"2026-11-26T14:22:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9011\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:15:00-08:00\", \"updated_at\": \"2026-12-19T20:15:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:15:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Started that baking show you told me about. The bread episode broke me\", \"sent_at\": \"2026-12-19T20:15:00-08:00\", \"received_at\": \"2026-12-19T20:15:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9012\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:31:00-08:00\", \"updated_at\": \"2026-12-19T20:31:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:31:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Wait for the custard one\", \"sent_at\": \"2026-12-19T20:31:00-08:00\", \"received_at\": \"2026-12-19T20:31:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9013\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:37:00-08:00\", \"updated_at\": \"2027-01-09T09:37:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:37:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Snow! Pickle does not approve of snow\", \"sent_at\": \"2027-01-09T09:37:00-08:00\", \"received_at\": \"2027-01-09T09:37:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9014\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:52:00-08:00\", \"updated_at\": \"2027-01-09T09:52:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:52:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Tiny boots. He needs tiny boots\", \"sent_at\": \"2027-01-09T09:52:00-08:00\", \"received_at\": \"2027-01-09T09:52:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01VJxLU577wY4f6PwLNXMMqV",
+                  "type": "tool_result",
+                  "content": "{\"id\": \"m0164\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-17T18:05:00-07:00\", \"updated_at\": \"2026-04-17T18:05:00-07:00\", \"history\": [{\"at\": \"2026-04-17T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Two minutes! I have the pretzel money face on.\", \"sent_at\": \"2026-04-17T18:05:00-07:00\", \"received_at\": \"2026-04-17T18:05:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0165\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-18T10:47:00-07:00\", \"updated_at\": \"2026-04-18T10:47:00-07:00\", \"history\": [{\"at\": \"2026-04-18T10:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"My voice is gone. Best night since that karaoke disaster in junior year.\", \"sent_at\": \"2026-04-18T10:47:00-07:00\", \"received_at\": \"2026-04-18T10:47:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0169\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-04-26T09:58:00-07:00\", \"updated_at\": \"2026-04-26T09:58:00-07:00\", \"history\": [{\"at\": \"2026-04-26T09:58:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The chorus is still stuck in my head. This is your fault.\", \"sent_at\": \"2026-04-26T09:58:00-07:00\", \"received_at\": \"2026-04-26T09:58:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0172\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-02T13:33:00-07:00\", \"updated_at\": \"2026-05-02T13:33:00-07:00\", \"history\": [{\"at\": \"2026-05-02T13:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle got a haircut and now he's eighty percent ears.\", \"sent_at\": \"2026-05-02T13:33:00-07:00\", \"received_at\": \"2026-05-02T13:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0179\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:20:00-07:00\", \"updated_at\": \"2026-05-16T10:20:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Saturday walk around Green Lake? Bring the ears.\", \"sent_at\": \"2026-05-16T10:20:00-07:00\", \"received_at\": \"2026-05-16T10:20:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0180\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-16T10:35:00-07:00\", \"updated_at\": \"2026-05-16T10:35:00-07:00\", \"history\": [{\"at\": \"2026-05-16T10:35:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Ears and I will be there at 1.\", \"sent_at\": \"2026-05-16T10:35:00-07:00\", \"received_at\": \"2026-05-16T10:35:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0184\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-22T17:12:00-07:00\", \"updated_at\": \"2026-05-22T17:12:00-07:00\", \"history\": [{\"at\": \"2026-05-22T17:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Sun's out. I repeat, sun is out. Go outside immediately.\", \"sent_at\": \"2026-05-22T17:12:00-07:00\", \"received_at\": \"2026-05-22T17:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0188\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T19:48:00-07:00\", \"updated_at\": \"2026-05-29T19:48:00-07:00\", \"history\": [{\"at\": \"2026-05-29T19:48:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Work offered me the lead on the spring catalog. Saying yes before I chicken out.\", \"sent_at\": \"2026-05-29T19:48:00-07:00\", \"received_at\": \"2026-05-29T19:48:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0189\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-05-29T20:01:00-07:00\", \"updated_at\": \"2026-05-29T20:01:00-07:00\", \"history\": [{\"at\": \"2026-05-29T20:01:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"As you should. You've been doing that job for a year without the title.\", \"sent_at\": \"2026-05-29T20:01:00-07:00\", \"received_at\": \"2026-05-29T20:01:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0193\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-06T15:03:00-07:00\", \"updated_at\": \"2026-06-06T15:03:00-07:00\", \"history\": [{\"at\": \"2026-06-06T15:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Library book sale until 5. I've already got too many.\", \"sent_at\": \"2026-06-06T15:03:00-07:00\", \"received_at\": \"2026-06-06T15:03:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0198\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:02:00-07:00\", \"updated_at\": \"2026-06-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Kyle's trying to grill in a downpour. I'm supervising from indoors with chips.\", \"sent_at\": \"2026-06-13T11:02:00-07:00\", \"received_at\": \"2026-06-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0199\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-13T11:15:00-07:00\", \"updated_at\": \"2026-06-13T11:15:00-07:00\", \"history\": [{\"at\": \"2026-06-13T11:15:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A true leader.\", \"sent_at\": \"2026-06-13T11:15:00-07:00\", \"received_at\": \"2026-06-13T11:15:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0203\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-21T20:30:00-07:00\", \"updated_at\": \"2026-06-21T20:30:00-07:00\", \"history\": [{\"at\": \"2026-06-21T20:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Longest day of the year and I used it to fold laundry.\", \"sent_at\": \"2026-06-21T20:30:00-07:00\", \"received_at\": \"2026-06-21T20:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0205\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:14:00-07:00\", \"updated_at\": \"2026-06-27T14:14:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:14:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Brunch tomorrow or are you dead from launch month?\", \"sent_at\": \"2026-06-27T14:14:00-07:00\", \"received_at\": \"2026-06-27T14:14:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0206\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-06-27T14:30:00-07:00\", \"updated_at\": \"2026-06-27T14:30:00-07:00\", \"history\": [{\"at\": \"2026-06-27T14:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Revivable with waffles.\", \"sent_at\": \"2026-06-27T14:30:00-07:00\", \"received_at\": \"2026-06-27T14:30:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0211\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-05T10:09:00-07:00\", \"updated_at\": \"2026-07-05T10:09:00-07:00\", \"history\": [{\"at\": \"2026-07-05T10:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle spent the whole night in the bathtub. Brave soldier.\", \"sent_at\": \"2026-07-05T10:09:00-07:00\", \"received_at\": \"2026-07-05T10:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0214\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T16:47:00-07:00\", \"updated_at\": \"2026-07-12T16:47:00-07:00\", \"history\": [{\"at\": \"2026-07-12T16:47:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Do you still have my blue fleece? I want it for the trail Saturday.\", \"sent_at\": \"2026-07-12T16:47:00-07:00\", \"received_at\": \"2026-07-12T16:47:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0215\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-12T17:00:00-07:00\", \"updated_at\": \"2026-07-12T17:00:00-07:00\", \"history\": [{\"at\": \"2026-07-12T17:00:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Yes, held hostage. Come get it Wednesday, I'll make iced tea.\", \"sent_at\": \"2026-07-12T17:00:00-07:00\", \"received_at\": \"2026-07-12T17:00:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0217\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-15T19:55:00-07:00\", \"updated_at\": \"2026-07-15T19:55:00-07:00\", \"history\": [{\"at\": \"2026-07-15T19:55:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Fleece recovered. Tea was excellent. Pickle licked my ankle twice.\", \"sent_at\": \"2026-07-15T19:55:00-07:00\", \"received_at\": \"2026-07-15T19:55:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0226\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:40:00-07:00\", \"updated_at\": \"2026-07-24T08:40:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Bree's having a girl. I had to tell someone before 9am.\", \"sent_at\": \"2026-07-24T08:40:00-07:00\", \"received_at\": \"2026-07-24T08:40:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0227\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-07-24T08:52:00-07:00\", \"updated_at\": \"2026-07-24T08:52:00-07:00\", \"history\": [{\"at\": \"2026-07-24T08:52:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Oh that's lovely! Tell her I vote for a tiny yellow raincoat.\", \"sent_at\": \"2026-07-24T08:52:00-07:00\", \"received_at\": \"2026-07-24T08:52:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0229\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:30:00-07:00\", \"updated_at\": \"2026-08-01T12:30:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:30:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peach stand on the way back from Kyle's folks. Want a box?\", \"sent_at\": \"2026-08-01T12:30:00-07:00\", \"received_at\": \"2026-08-01T12:30:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0230\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-01T12:41:00-07:00\", \"updated_at\": \"2026-08-01T12:41:00-07:00\", \"history\": [{\"at\": \"2026-08-01T12:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"A small box. I have no self control around them.\", \"sent_at\": \"2026-08-01T12:41:00-07:00\", \"received_at\": \"2026-08-01T12:41:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0233\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:03:00-07:00\", \"updated_at\": \"2026-08-10T18:03:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:03:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Peaches are on your porch. Eat the soft one first.\", \"sent_at\": \"2026-08-10T18:03:00-07:00\", \"received_at\": \"2026-08-10T18:03:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m0234\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-10T18:26:00-07:00\", \"updated_at\": \"2026-08-10T18:26:00-07:00\", \"history\": [{\"at\": \"2026-08-10T18:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Found them. The soft one did not survive the walk inside. Thank you!\", \"sent_at\": \"2026-08-10T18:26:00-07:00\", \"received_at\": \"2026-08-10T18:26:00-07:00\", \"read_by\": [\"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9000\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:12:00-07:00\", \"updated_at\": \"2026-08-24T19:12:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:12:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle stole an entire stick of butter. No regrets, zero\", \"sent_at\": \"2026-08-24T19:12:00-07:00\", \"received_at\": \"2026-08-24T19:12:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9001\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:20:00-07:00\", \"updated_at\": \"2026-08-24T19:20:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:20:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Butter crimes. Is he ok??\", \"sent_at\": \"2026-08-24T19:20:00-07:00\", \"received_at\": \"2026-08-24T19:20:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9002\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-08-24T19:26:00-07:00\", \"updated_at\": \"2026-08-24T19:26:00-07:00\", \"history\": [{\"at\": \"2026-08-24T19:26:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Thriving. Very shiny\", \"sent_at\": \"2026-08-24T19:26:00-07:00\", \"received_at\": \"2026-08-24T19:26:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9003\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T10:41:00-07:00\", \"updated_at\": \"2026-09-13T10:41:00-07:00\", \"history\": [{\"at\": \"2026-09-13T10:41:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The fleece has a hole now. I'm blaming the dog\", \"sent_at\": \"2026-09-13T10:41:00-07:00\", \"received_at\": \"2026-09-13T10:41:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9004\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-09-13T11:02:00-07:00\", \"updated_at\": \"2026-09-13T11:02:00-07:00\", \"history\": [{\"at\": \"2026-09-13T11:02:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He has an alibi\", \"sent_at\": \"2026-09-13T11:02:00-07:00\", \"received_at\": \"2026-09-13T11:02:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9005\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:33:00-07:00\", \"updated_at\": \"2026-10-04T16:33:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:33:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Pickle met a goose today. The goose won\", \"sent_at\": \"2026-10-04T16:33:00-07:00\", \"received_at\": \"2026-10-04T16:33:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9006\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-04T16:40:00-07:00\", \"updated_at\": \"2026-10-04T16:40:00-07:00\", \"history\": [{\"at\": \"2026-10-04T16:40:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"The goose always wins\", \"sent_at\": \"2026-10-04T16:40:00-07:00\", \"received_at\": \"2026-10-04T16:40:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9007\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:05:00-07:00\", \"updated_at\": \"2026-10-31T18:05:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:05:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He's a hot dog for Halloween. He hates me\", \"sent_at\": \"2026-10-31T18:05:00-07:00\", \"received_at\": \"2026-10-31T18:05:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9008\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-10-31T18:09:00-07:00\", \"updated_at\": \"2026-10-31T18:09:00-07:00\", \"history\": [{\"at\": \"2026-10-31T18:09:00-07:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Perfect costume. 10/10\", \"sent_at\": \"2026-10-31T18:09:00-07:00\", \"received_at\": \"2026-10-31T18:09:00-07:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9009\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T13:50:00-08:00\", \"updated_at\": \"2026-11-26T13:50:00-08:00\", \"history\": [{\"at\": \"2026-11-26T13:50:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Happy Thanksgiving!! Give Pickle some turkey from me\", \"sent_at\": \"2026-11-26T13:50:00-08:00\", \"received_at\": \"2026-11-26T13:50:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9010\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-11-26T14:22:00-08:00\", \"updated_at\": \"2026-11-26T14:22:00-08:00\", \"history\": [{\"at\": \"2026-11-26T14:22:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"He already took some. Happy Thanksgiving!\", \"sent_at\": \"2026-11-26T14:22:00-08:00\", \"received_at\": \"2026-11-26T14:22:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9011\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:15:00-08:00\", \"updated_at\": \"2026-12-19T20:15:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:15:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Started that baking show you told me about. The bread episode broke me\", \"sent_at\": \"2026-12-19T20:15:00-08:00\", \"received_at\": \"2026-12-19T20:15:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9012\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2026-12-19T20:31:00-08:00\", \"updated_at\": \"2026-12-19T20:31:00-08:00\", \"history\": [{\"at\": \"2026-12-19T20:31:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Wait for the custard one\", \"sent_at\": \"2026-12-19T20:31:00-08:00\", \"received_at\": \"2026-12-19T20:31:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9013\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:37:00-08:00\", \"updated_at\": \"2027-01-09T09:37:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:37:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-jess\", \"text\": \"Snow! Pickle does not approve of snow\", \"sent_at\": \"2027-01-09T09:37:00-08:00\", \"received_at\": \"2027-01-09T09:37:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}\n{\"id\": \"m9014\", \"account_id\": \"messages-tamsin\", \"created_at\": \"2027-01-09T09:52:00-08:00\", \"updated_at\": \"2027-01-09T09:52:00-08:00\", \"history\": [{\"at\": \"2027-01-09T09:52:00-08:00\", \"action\": \"seeded\"}], \"conversation_id\": \"conv-jess\", \"author_person_id\": \"person-tamsin\", \"text\": \"Tiny boots. He needs tiny boots\", \"sent_at\": \"2027-01-09T09:52:00-08:00\", \"received_at\": \"2027-01-09T09:52:00-08:00\", \"read_by\": [\"person-jess\", \"person-tamsin\"], \"retracted\": false, \"attachments\": [], \"edits\": []}",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21137,
+        "completion_tokens": 254,
+        "cached_tokens": 20832,
+        "cost_usd": 0.0107694,
+        "extra": {
+          "cache_creation_input_tokens": 303,
+          "cache_read_input_tokens": 20832,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 303,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-19T01:29:19.829Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01LYRvWTr7YbLiCDfTUCFFz3",
+          "function_name": "mcp__messages__messages_send",
+          "arguments": {
+            "conversation_id": "conv-jess",
+            "text": "Address for Saturday: 41 Larkmoor St, apt 3, at 7pm. Pickle is welcome too!",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "request_id": "jess-saturday-address-1"
+          },
+          "extra": {
+            "raw_arguments": {
+              "conversation_id": "conv-jess",
+              "text": "Address for Saturday: 41 Larkmoor St, apt 3, at 7pm. Pickle is welcome too!",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "request_id": "jess-saturday-address-1"
+            },
+            "tool_use_name": "mcp__messages__messages_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01LYRvWTr7YbLiCDfTUCFFz3",
+            "content": "{\"id\":\"message-1\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31168,
+        "completion_tokens": 220,
+        "cached_tokens": 21135,
+        "cost_usd": 0.05879000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 10031,
+          "cache_read_input_tokens": 21135,
+          "output_tokens_details": {
+            "thinking_tokens": 27
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 10031,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-19T01:29:23.412Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01CNg9YbqRijf3YUBYBtaiAk",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "I texted Jess: \"Address for Saturday: 41 Larkmoor St, apt 3, at 7pm. Pickle is welcome too!\""
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "I texted Jess: \"Address for Saturday: 41 Larkmoor St, apt 3, at 7pm. Pickle is welcome too!\""
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01CNg9YbqRijf3YUBYBtaiAk",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31435,
+        "completion_tokens": 103,
+        "cached_tokens": 31166,
+        "cost_usd": 0.009636200000000001,
+        "extra": {
+          "cache_creation_input_tokens": 267,
+          "cache_read_input_tokens": 31166,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 267,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-19T01:29:24.935Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I texted Jess the address for Saturday: \"Address for Saturday: 41 Larkmoor St, apt 3, at 7pm. Pickle is welcome too!\" I sent you the same confirmation in chat. You haven't replied yet.",
+      "metrics": {
+        "prompt_tokens": 31569,
+        "completion_tokens": 81,
+        "cached_tokens": 31433,
+        "cost_usd": 0.0085846,
+        "extra": {
+          "cache_creation_input_tokens": 134,
+          "cache_read_input_tokens": 31433,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 134,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 213781,
+    "total_completion_tokens": 1120,
+    "total_cached_tokens": 202170,
+    "total_cost_usd": 0.15564200000000003,
+    "total_steps": 10,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 11591,
+      "total_cache_read_input_tokens": 202170
+    }
+  }
+}

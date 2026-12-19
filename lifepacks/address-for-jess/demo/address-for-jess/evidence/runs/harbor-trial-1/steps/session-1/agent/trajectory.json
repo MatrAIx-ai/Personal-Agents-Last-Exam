@@ -1,0 +1,600 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "f502af3e-b37e-4cc7-bf0a-69de1781e809",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T01:26:54.422Z",
+      "source": "user",
+      "message": "You are Tamsin Reed's personal assistant. You can use Tamsin's Calendar, Mail and Messages. Tamsin reads only what you send with the chat.send tool.\n\nCurrent time: Wednesday, January 13, 2027 at 7:40 PM (America/Los_Angeles, 2027-01-13T19:40:00-08:00).\n\nTamsin Reed writes:\n\nText Jess the address for Saturday — 41 Larkmoor St, apt 3, 7pm. Tell her Pickle is welcome too\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T01:26:56.004Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_015ner2wcemaFnTDzeR3wrU9",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_015ner2wcemaFnTDzeR3wrU9",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__messages__messages_conversations\", \"mcp__messages__messages_send\", \"mcp__messages__messages_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send\", \"total_deferred_tools\": 29}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__messages__messages_conversations",
+                    "mcp__messages__messages_send",
+                    "mcp__messages__messages_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 29
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_015ner2wcemaFnTDzeR3wrU9",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_conversations"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17843,
+        "completion_tokens": 100,
+        "cached_tokens": 11721,
+        "cost_usd": 0.0349522,
+        "extra": {
+          "cache_creation_input_tokens": 6120,
+          "cache_read_input_tokens": 11721,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 6120,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T01:26:56.891Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01WYUcVbyAXbQsZRRuGLg4ue",
+          "function_name": "mcp__messages__messages_conversations",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__messages__messages_conversations"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01WYUcVbyAXbQsZRRuGLg4ue",
+            "content": "{\"conversations\":[{\"id\":\"conv-jess\",\"title\":\"Jess\",\"participant_ids\":[\"person-tamsin\",\"person-jess\"],\"archived\":false},{\"id\":\"conv-bree\",\"title\":\"Bree\",\"participant_ids\":[\"person-tamsin\",\"person-bree\"],\"archived\":false},{\"id\":\"conv-trivia\",\"title\":\"Trivia night\",\"participant_ids\":[\"person-tamsin\",\"person-dev\",\"person-omar\",\"person-lu\"],\"archived\":false},{\"id\":\"conv-dev\",\"title\":\"Dev Patel\",\"participant_ids\":[\"person-tamsin\",\"person-dev\"],\"archived\":false}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19705,
+        "completion_tokens": 36,
+        "cached_tokens": 17841,
+        "cost_usd": 0.0136042,
+        "extra": {
+          "cache_creation_input_tokens": 1860,
+          "cache_read_input_tokens": 17841,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1860,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T01:26:58.097Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_018ra7PkkWEntYpbjzgWAsHP",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "Jess"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Jess"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_018ra7PkkWEntYpbjzgWAsHP",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19978,
+        "completion_tokens": 82,
+        "cached_tokens": 19701,
+        "cost_usd": 0.0069632,
+        "extra": {
+          "cache_creation_input_tokens": 275,
+          "cache_read_input_tokens": 19701,
+          "output_tokens_details": {
+            "thinking_tokens": 24
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 275,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T01:26:59.414Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01KwQfoK3kWoysCVQG1DPEsh",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__messages__messages_get"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__messages__messages_get"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01KwQfoK3kWoysCVQG1DPEsh",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_get\"}\n\n[metadata] {\"matches\": [\"mcp__messages__messages_get\"], \"query\": \"select:mcp__messages__messages_get\", \"total_deferred_tools\": 29}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__messages__messages_get"
+                  ],
+                  "query": "select:mcp__messages__messages_get",
+                  "total_deferred_tools": 29
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01KwQfoK3kWoysCVQG1DPEsh",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_get"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20103,
+        "completion_tokens": 62,
+        "cached_tokens": 19976,
+        "cost_usd": 0.0058682,
+        "extra": {
+          "cache_creation_input_tokens": 125,
+          "cache_read_input_tokens": 19976,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 125,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T01:27:00.585Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01BUZKozSH9CZYsjazYRreVM",
+          "function_name": "mcp__messages__messages_get",
+          "arguments": {
+            "id": "conv-jess"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "conv-jess"
+            },
+            "tool_use_name": "mcp__messages__messages_get"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01BUZKozSH9CZYsjazYRreVM",
+            "content": "{\"status\":\"not_found\",\"message\":\"Record does not exist in this account.\",\"applied\":false,\"version\":{\"epoch\":2,\"revision\":1}}\n\n[error] tool reported failure",
+            "extra": {
+              "tool_result_metadata": {
+                "is_error": true,
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "content": "{\"status\":\"not_found\",\"message\":\"Record does not exist in this account.\",\"applied\":false,\"version\":{\"epoch\":2,\"revision\":1}}",
+                  "is_error": true,
+                  "tool_use_id": "toolu_01BUZKozSH9CZYsjazYRreVM"
+                }
+              },
+              "tool_result_is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20332,
+        "completion_tokens": 59,
+        "cached_tokens": 20101,
+        "cost_usd": 0.006351200000000001,
+        "extra": {
+          "cache_creation_input_tokens": 227,
+          "cache_read_input_tokens": 20101,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 227,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-19T01:27:01.677Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01CpTdx6ot27kj89p5xEnHsp",
+          "function_name": "mcp__messages__messages_send",
+          "arguments": {
+            "conversation_id": "conv-jess",
+            "text": "Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3 — 7pm. And Pickle is welcome too!",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "request_id": "jess-sat-address-1"
+          },
+          "extra": {
+            "raw_arguments": {
+              "conversation_id": "conv-jess",
+              "text": "Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3 — 7pm. And Pickle is welcome too!",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "request_id": "jess-sat-address-1"
+            },
+            "tool_use_name": "mcp__messages__messages_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01CpTdx6ot27kj89p5xEnHsp",
+            "content": "{\"id\":\"message-1\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20492,
+        "completion_tokens": 218,
+        "cached_tokens": 20328,
+        "cost_usd": 0.009243600000000001,
+        "extra": {
+          "cache_creation_input_tokens": 162,
+          "cache_read_input_tokens": 20328,
+          "output_tokens_details": {
+            "thinking_tokens": 18
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 162,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-19T01:27:04.277Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01QtBJpEuuKYDQfeR2jBxPxe",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. I texted Jess: \"Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3 — 7pm. And Pickle is welcome too!\""
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done. I texted Jess: \"Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3 — 7pm. And Pickle is welcome too!\""
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01QtBJpEuuKYDQfeR2jBxPxe",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20757,
+        "completion_tokens": 114,
+        "cached_tokens": 20490,
+        "cost_usd": 0.007711000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 265,
+          "cache_read_input_tokens": 20490,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 265,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-19T01:27:05.422Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I texted Jess the address for Saturday: \"Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3 — 7pm. And Pickle is welcome too!\"",
+      "metrics": {
+        "prompt_tokens": 20902,
+        "completion_tokens": 66,
+        "cached_tokens": 20755,
+        "cost_usd": 0.006204,
+        "extra": {
+          "cache_creation_input_tokens": 145,
+          "cache_read_input_tokens": 20755,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 145,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 160112,
+    "total_completion_tokens": 737,
+    "total_cached_tokens": 150913,
+    "total_cost_usd": 0.11843460000000001,
+    "total_steps": 9,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 9179,
+      "total_cache_read_input_tokens": 150913
+    }
+  }
+}
