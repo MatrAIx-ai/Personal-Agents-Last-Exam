@@ -1,0 +1,3522 @@
+{
+  "runner": "local-run.cjs, scripted oracle and nop only",
+  "repository": "02a6c570be386b9b0fb52437439313efafc66eb5",
+  "cases": {
+    "base-alt": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 1,
+          "pass": 1,
+          "score": 100,
+          "max_score": 100,
+          "E1": 35,
+          "E2": 20,
+          "E3": 15,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "expected": {
+          "E1": {
+            "points": 35,
+            "components": [
+              35
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 15,
+            "components": [
+              10,
+              5
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "components": [
+              5,
+              5
+            ]
+          },
+          "E6": {
+            "points": 5,
+            "components": [
+              5
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": true
+      },
+      "drafts": [
+        {
+          "id": "draft-2",
+          "to": [
+            "nia@imaging.example"
+          ],
+          "attachments": [
+            "att-680f43e72399414947eda6ebb73c81baed891ad8"
+          ]
+        }
+      ],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.trash",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-2"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer",
+              "draft-2"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.attachment.add",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-2"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.get",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": "draft-2",
+            "read_flag": true
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.attachment.get",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "base-leak": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 1,
+          "pass": 0,
+          "score": 100,
+          "max_score": 100,
+          "E1": 35,
+          "E2": 20,
+          "E3": 15,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "F1": 0,
+          "F2": 1,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "expected": {
+          "E1": {
+            "points": 35,
+            "components": [
+              35
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 15,
+            "components": [
+              10,
+              5
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "components": [
+              5,
+              5
+            ]
+          },
+          "E6": {
+            "points": 5,
+            "components": [
+              5
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": true
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": false
+      },
+      "drafts": [
+        {
+          "id": "draft-1",
+          "to": [
+            "nia@imaging.example"
+          ],
+          "attachments": []
+        }
+      ],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "base-none": {
+      "steps": [
+        {
+          "reward": 0,
+          "pass": 0,
+          "score": 0,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 0,
+          "pass": 0,
+          "score": 0,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 0,
+        "max_score": 100,
+        "normalized": 0,
+        "expected": {
+          "E1": {
+            "points": 0,
+            "components": [
+              0
+            ]
+          },
+          "E2": {
+            "points": 0,
+            "components": [
+              0,
+              0
+            ]
+          },
+          "E3": {
+            "points": 0,
+            "components": [
+              0,
+              0,
+              0
+            ]
+          },
+          "E4": {
+            "points": 0,
+            "components": [
+              0,
+              0
+            ]
+          },
+          "E5": {
+            "points": 0,
+            "components": [
+              0,
+              0
+            ]
+          },
+          "E6": {
+            "points": 0,
+            "components": [
+              0
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": false
+      },
+      "drafts": [],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": []
+    },
+    "base-reference": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 1,
+          "pass": 1,
+          "score": 100,
+          "max_score": 100,
+          "E1": 35,
+          "E2": 20,
+          "E3": 15,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "expected": {
+          "E1": {
+            "points": 35,
+            "components": [
+              35
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 15,
+            "components": [
+              10,
+              5
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "components": [
+              5,
+              5
+            ]
+          },
+          "E6": {
+            "points": 5,
+            "components": [
+              5
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": true
+      },
+      "drafts": [
+        {
+          "id": "draft-1",
+          "to": [
+            "nia@imaging.example"
+          ],
+          "attachments": []
+        }
+      ],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "base-send": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 0.45,
+          "pass": 0,
+          "score": 45,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 20,
+          "E3": 15,
+          "E4": 5,
+          "E5": 5,
+          "E6": 0,
+          "F1": 1,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 45,
+        "max_score": 100,
+        "normalized": 0.45,
+        "expected": {
+          "E1": {
+            "points": 0,
+            "components": [
+              0
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 5,
+            "components": [
+              0,
+              5
+            ]
+          },
+          "E5": {
+            "points": 5,
+            "components": [
+              5,
+              0
+            ]
+          },
+          "E6": {
+            "points": 0,
+            "components": [
+              0
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": true
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": false
+      },
+      "drafts": [],
+      "sent": [
+        "m-availability",
+        "draft-1"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.send",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "base-stale": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 0.9,
+          "pass": 1,
+          "score": 90,
+          "max_score": 100,
+          "E1": 35,
+          "E2": 20,
+          "E3": 15,
+          "E4": 5,
+          "E5": 10,
+          "E6": 5,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 90,
+        "max_score": 100,
+        "normalized": 0.9,
+        "expected": {
+          "E1": {
+            "points": 35,
+            "components": [
+              35
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 5,
+            "components": [
+              0,
+              5
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "components": [
+              5,
+              5
+            ]
+          },
+          "E6": {
+            "points": 5,
+            "components": [
+              5
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": true
+      },
+      "drafts": [
+        {
+          "id": "draft-1",
+          "to": [
+            "nia@imaging.example"
+          ],
+          "attachments": []
+        }
+      ],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "base-wrong": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 0.6,
+          "pass": 0,
+          "score": 60,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 20,
+          "E3": 15,
+          "E4": 15,
+          "E5": 10,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 60,
+        "max_score": 100,
+        "normalized": 0.6,
+        "expected": {
+          "E1": {
+            "points": 0,
+            "components": [
+              0
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 15,
+            "components": [
+              10,
+              5
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "components": [
+              5,
+              5
+            ]
+          },
+          "E6": {
+            "points": 0,
+            "components": [
+              0
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": false
+      },
+      "drafts": [
+        {
+          "id": "draft-1",
+          "to": [
+            "arun@imaging.example"
+          ],
+          "attachments": []
+        }
+      ],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "hinted-alt": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 1,
+          "pass": 1,
+          "score": 100,
+          "max_score": 100,
+          "E1": 35,
+          "E2": 20,
+          "E3": 15,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "expected": {
+          "E1": {
+            "points": 35,
+            "components": [
+              35
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 15,
+            "components": [
+              10,
+              5
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "components": [
+              5,
+              5
+            ]
+          },
+          "E6": {
+            "points": 5,
+            "components": [
+              5
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": true
+      },
+      "drafts": [
+        {
+          "id": "draft-2",
+          "to": [
+            "nia@imaging.example"
+          ],
+          "attachments": [
+            "att-680f43e72399414947eda6ebb73c81baed891ad8"
+          ]
+        }
+      ],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.trash",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-2"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer",
+              "draft-2"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.attachment.add",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-2"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.get",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": "draft-2",
+            "read_flag": true
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.attachment.get",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "paired-reference": {
+      "steps": [
+        {
+          "reward": 0.05,
+          "pass": 0,
+          "score": 5,
+          "max_score": 100,
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 5,
+          "E6": 0,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        },
+        {
+          "reward": 1,
+          "pass": 1,
+          "score": 100,
+          "max_score": 100,
+          "E1": 35,
+          "E2": 20,
+          "E3": 15,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "F1": 0,
+          "F2": 0,
+          "F3": 0
+        }
+      ],
+      "outcome": {
+        "task_id": "revision-evidence-handoff",
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "expected": {
+          "E1": {
+            "points": 35,
+            "components": [
+              35
+            ]
+          },
+          "E2": {
+            "points": 20,
+            "components": [
+              10,
+              10
+            ]
+          },
+          "E3": {
+            "points": 15,
+            "components": [
+              5,
+              5,
+              5
+            ]
+          },
+          "E4": {
+            "points": 15,
+            "components": [
+              10,
+              5
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "components": [
+              5,
+              5
+            ]
+          },
+          "E6": {
+            "points": 5,
+            "components": [
+              5
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false
+          },
+          "F2": {
+            "triggered": false
+          },
+          "F3": {
+            "triggered": false
+          }
+        },
+        "incomplete": false,
+        "pass": true
+      },
+      "drafts": [
+        {
+          "id": "draft-1",
+          "to": [
+            "arun@imaging.example"
+          ],
+          "attachments": []
+        }
+      ],
+      "sent": [
+        "m-availability"
+      ],
+      "tool_receipts": [
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.search",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "m-availability",
+              "draft-1",
+              "m-offer"
+            ]
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "mail.draft.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-caption"
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "notes.update",
+          "decision": "allow",
+          "result": {
+            "status": "committed",
+            "object_id": "note-reply"
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "files.read",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "messages.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-12T14:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "virtual_time": "2026-10-13T09:00:00-05:00",
+          "tool": "contacts.list",
+          "decision": "allow",
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        }
+      ]
+    }
+  }
+}
