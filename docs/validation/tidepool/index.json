@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-18T23:02:48Z",
+  "recorded_at": "2026-12-19T00:36:22Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "b29e5d4e7884784ec2766564c75fe27ee30de3b8",
-  "app_package_sha256": "6b2d52d8fcf39d9e60c6a619bc9003db639d54b167174010ab5b4a3a6164afe3",
-  "app_package_git_tree": "513ca16645ffc357eac65de7a0683185b1db55a6",
+  "app_package_commit": "3795d3bbb17500944233c94f8b0036007ab5b017",
+  "app_package_sha256": "8afca229a013421163fd0d58fe8b2eef0096a9776ec27a3f040482eacb5bd4b2",
+  "app_package_git_tree": "c7272f007a16df6d76d4a39dc161e6c818dffd14",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -21,7 +21,7 @@
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at b29e5d4, the re-review of 2026-12-17); earlier reports are historical"
+    "22": "v22.23.5 (reports at 3795d3b, the audit of the re-review revision); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -44,7 +44,7 @@
         "pass": 57,
         "fail": 0,
         "skipped": 0,
-        "at": "b29e5d4"
+        "at": "3795d3b"
       },
       "node18": {
         "tests": 43,
@@ -80,6 +80,16 @@
           ]
         },
         "result": "tidepool: PASS"
+      },
+      "node22_at_3795d3b": {
+        "command": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+        "selection": {
+          "full": false,
+          "ids": [
+            "tidepool"
+          ]
+        },
+        "result": "tidepool: PASS"
       }
     },
     "mcp_walkthrough": {
@@ -87,7 +97,7 @@
         "checks": 164,
         "calls": 415,
         "passed": true,
-        "at": "b29e5d4"
+        "at": "3795d3b"
       },
       "node18": {
         "checks": 158,
@@ -599,7 +609,7 @@
     },
     "browser_acceptance": {
       "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence --channel chrome --port 8910",
-      "browser": "Google Chrome 159.0.8154.112 (installed, headless; Node 22 run at b29e5d4 from a fresh git archive, so the report gives package_commit and package_tree_clean as null); historical: Google Chrome 159.0.8154.107 at 8e7e7c2, 2cb04ac, af20ce2, 30064ff, e54905a, 3599948, f3f0129 and fd15bda",
+      "browser": "Google Chrome 159.0.8154.112 (installed, headless; Node 22 run at 3795d3b from a fresh git archive (the same at b29e5d4), so the report gives package_commit and package_tree_clean as null); historical: Google Chrome 159.0.8154.107 at 8e7e7c2, 2cb04ac, af20ce2, 30064ff, e54905a, 3599948, f3f0129 and fd15bda",
       "playwright": "1.65.1 (Node 22 runs at 8e7e7c2, 2cb04ac, af20ce2, 30064ff, e54905a, 3599948, f3f0129, fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
       "viewports": {
         "desktop": {
@@ -763,7 +773,7 @@
     "not_rerun": [
       "Node 18 reports",
       "base-runtime.json (independent base validator)",
-      "merge with current main",
+      "merge with upstream main at that time",
       "dev/build-fixtures.cjs and dev/build-dataset.cjs byte-identity (their inputs are unchanged); dev/build-contracts.cjs was run in a copy and left app.json, gui.json, assets.catalog.json and tools.json as committed"
     ],
     "browser": {
@@ -793,7 +803,7 @@
       "2026-12-15: 0.5010 over 14 pairs, pass",
       "2026-12-16: 0.500964 over 14 pairs, pass (8e7e7c2)"
     ],
-    "note": "all 14 pairs measured on 2026-12-18 on the package of the re-review of 2026-12-17 (episode 0.4276 to 0.4328, playlist 0.5387 to 0.5341, the other twelve unchanged; average 0.501007), then once more on b29e5d4 from a fresh git archive: 0 facts differ, layout-compare.txt byte-identical"
+    "note": "all 14 pairs measured on 2026-12-18 on the package of the re-review of 2026-12-17 (episode 0.4276 to 0.4328, playlist 0.5387 to 0.5341, the other twelve unchanged; average 0.501007), then once more on b29e5d4 from a fresh git archive: 0 facts differ, layout-compare.txt byte-identical; measured again on 3795d3b from a fresh git archive: 0 facts differ, layout-compare.txt byte-identical"
   },
   "previous_app_package": {
     "commit": "7d3da40aec3a032629708487199c7e74c4fc9482",
@@ -1208,6 +1218,13 @@
       "git_tree": "64f420c12cdb65092b6e98890503d8e79c11ff66",
       "docs": "61303507, 9560cad0",
       "note": "package for the three nits of the independent audit of 30064ff; superseded in this branch by b29e5d4 after the re-review of 2026-12-17 (seven changes)"
+    },
+    {
+      "commit": "b29e5d4e7884784ec2766564c75fe27ee30de3b8",
+      "sha256": "6b2d52d8fcf39d9e60c6a619bc9003db639d54b167174010ab5b4a3a6164afe3",
+      "git_tree": "513ca16645ffc357eac65de7a0683185b1db55a6",
+      "docs": "c27d3a0e",
+      "note": "package for the re-review of 2026-12-17; superseded in this branch by 3795d3b after an independent audit found a write in progress could be covered by \"Up to date.\" and a stale refusal could go unsaid"
     }
   ],
   "revision_2026_12_16": {
@@ -1594,7 +1611,7 @@
     ]
   },
   "revision_2026_12_17_rereview": {
-    "what": "the seven changes of the re-review of 156eeb47 (2026-12-17): a favicon (gui/icon.svg at /favicon.svg; no favicon request fails on any route); malformed links already shown as Not found since fd15bda (gui-details steps 1 and 2); the session page says \"Your session has ended. Open Tidepool again from your link.\" and no user-visible text names the Host, an access link or a printed link; only artists with a licensed Commons photograph are in the catalogue (267 artists, 333 releases, 1,425 tracks), the halcyon and kestrel parts moved from Floating Points and Turnpike Troubadours to Bonobo and Olivia Dean from the same snapshot, so every artist and album has a licensed picture (.cover.blank 0 on every page); list outputs carry what their rows show (additive fields), so no page reads per row and side lists are read again only on a version change; each real show’s own feed text (description and episode notes) as plain text under its licence, credited on the show page, under the notes and on the Credits page (credits.json texts); season labels \"S12 E5\" for NASA’s Curious Universe and no repeated label in any show. Six Houston items take the number their own notes state (coverage.json number_from_notes). Checklist codes removed from the browser test’s check and sequence names and from these documents",
+    "what": "the seven changes of the re-review of 156eeb47 (2026-12-17): a favicon (gui/icon.svg at /favicon.svg; no favicon request fails on any route); malformed links already shown as Not found since fd15bda (gui-details steps 1 and 2); the session page says \"Your session has ended. Open Tidepool again from your link.\" and no user-visible text names the Host, an access link or a printed link; only artists with a licensed Commons photograph are in the catalogue (267 artists, 333 releases, 1,425 tracks), the halcyon and kestrel parts moved from Floating Points and Turnpike Troubadours to Bonobo and Olivia Dean from the same snapshot, so every artist and album has a licensed picture (.cover.blank 0 on every page); list outputs carry what their rows show (additive fields), so no page reads per row and side lists are read again only on a version change; each real show’s own feed text (description and episode notes) as plain text under its licence, credited on the show page, under the notes and on the Credits page (credits.json texts); season labels \"S12 E5\" for NASA’s Curious Universe and no repeated label in any show. Six Houston items take the number their own notes state (coverage.json number_from_notes). The browser test’s checks and sequences carry descriptive names",
     "package": {
       "commit": "b29e5d4e7884784ec2766564c75fe27ee30de3b8",
       "sha256": "6b2d52d8fcf39d9e60c6a619bc9003db639d54b167174010ab5b4a3a6164afe3",
@@ -1724,6 +1741,81 @@
     "merge_with_main": "not merged; clean with main at 2fab224d (PR #633: docs, a skill and a test, no runtime file; git merge-tree --write-tree, tree 9b8077f at b29e5d4); on a scratch copy of the merged tree the 57 business tests and the verifier (50 checks, the same package hash) pass",
     "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache leave the package unchanged; 0 network requests",
     "superseded": "8e7e7c2 and its docs commits 61303507 and 9560cad0, superseded in this branch",
+    "not_rerun": [
+      "Node 18 reports",
+      "the repository suite",
+      "the independent base validator"
+    ]
+  },
+  "revision_2026_12_18_audit": {
+    "what": "an independent audit of b29e5d4 (docs c27d3a0e): every change of the re-review in place; one fault that predates it, fixed here. The page’s busy state comes from a pending write and any read of the page in flight and is released only when both have finished; while a write is pending \"Saving…\" stays, no read says \"Loading…\" or \"Up to date.\", write controls stay disabled and the header Refresh is disabled; a link followed meanwhile changes the page, and the write’s own words are said once it has finished; a refusal of a stale write is said after a newer read has drawn its page; the background check never changes the status line or releases the page during a write. dev/check-pictures.cjs says \"the rest show initials\" only when some artist has no portrait. Documents: dated \"Merge with current main\" headings now read \"Merge with upstream main at that time\"; the #260 note gives today’s figures beside that day’s; all-records totals in the current sections; the favicon is served by the runtime’s web icon route, while the content policy’s svg setting governs page content",
+    "package": {
+      "commit": "3795d3bbb17500944233c94f8b0036007ab5b017",
+      "sha256": "8afca229a013421163fd0d58fe8b2eef0096a9776ec27a3f040482eacb5bd4b2",
+      "git_tree": "c7272f007a16df6d76d4a39dc161e6c818dffd14"
+    },
+    "business_tests": 57,
+    "verifier_checks": 50,
+    "walkthrough_checks": 164,
+    "walkthrough_calls": 415,
+    "dataset_demo_checks": 160,
+    "dataset_demo_load_request_bytes": 1399214,
+    "browser": {
+      "checks": 389,
+      "steps": 160,
+      "sequences": 21,
+      "console_entries": 28,
+      "unexpected_console": 0,
+      "err_aborted": 0,
+      "run_from": "a fresh git archive of 3795d3b",
+      "new_sequence": "busy-writes",
+      "new_steps": [
+        "1: 274 samples over 5.5 s, all \"[busy] Saving…\"; Refresh disabled: true; then \"Saved “Women in Music, Pt. III” to Your Library.\"",
+        "2: 462 samples over 9.2 s, all \"[busy] Saving…\" (440 on History); then \"Saved “Women in Music, Pt. III” to Your Library.\" under \"History\"",
+        "3: 503 samples over 10.0 s, all \"[busy] Saving…\" (482 on History); then \"Saved “Women in Music, Pt. III” to Your Library.\" under \"History\"",
+        "4: 437 samples over 8.7 s, all \"[busy] Saving…\", while alb-juno-1 was saved elsewhere; then \"Saved “Women in Music, Pt. III” to Your Library.\"",
+        "5: 286 samples of \"[busy] Reading the page again…\", then on #/history: \"Something changed since this page was loaded (on another device, by yo…\""
+      ]
+    },
+    "layout": {
+      "average": 0.501,
+      "average_unrounded": 0.501007,
+      "pairs": 14,
+      "facts_changed": 0,
+      "measured_again_at": "3795d3b (fresh git archive)"
+    },
+    "load_check": {
+      "clients": 2,
+      "seconds_per_run": 120,
+      "at": "3795d3b",
+      "runs": [
+        {
+          "mode": "idle (reloaded once at 60 s)",
+          "page_requests": 52,
+          "refusals_met": 0,
+          "retried": 0,
+          "screen_checks": 219,
+          "on_screen": 0,
+          "client_reads": 819,
+          "client_lock_refusals": 0
+        },
+        {
+          "mode": "navigating every 4 s (29 page changes)",
+          "page_requests": 110,
+          "refusals_met": 1,
+          "retried": 1,
+          "screen_checks": 228,
+          "on_screen": 0,
+          "client_reads": 741,
+          "client_lock_refusals": 1
+        }
+      ],
+      "historical": "b29e5d4: idle 52 and navigating 110 requests, 0 refusals, 0 on screen"
+    },
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a: tidepool: PASS (full: false)",
+    "merge_with_main": "not merged; clean with main at 2fab224d (git merge-tree --write-tree, tree 8b6a886 at 3795d3b); on a scratch copy of the merged tree the 57 business tests and the verifier (50 checks, the same package hash) pass",
+    "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache leave the package unchanged; 0 network requests",
+    "superseded": "b29e5d4 and its docs commit c27d3a0e, superseded in this branch",
     "not_rerun": [
       "Node 18 reports",
       "the repository suite",

@@ -1,7 +1,7 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "6b2d52d8fcf39d9e60c6a619bc9003db639d54b167174010ab5b4a3a6164afe3",
+  "package_sha256": "8afca229a013421163fd0d58fe8b2eef0096a9776ec27a3f040482eacb5bd4b2",
   "package_commit": null,
   "package_tree_clean": null,
   "node": "v22.23.5",
@@ -26,68 +26,68 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-12-18T20:14:15.313Z",
+  "started_at": "2026-12-19T00:21:14.405Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-anddeP"
+      "state_dir": "tidepool-web-IQI7Da"
     },
     "browser-tidepool-restart": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-Bq0IdW",
+      "state_dir": "tidepool-web-U7XNdx",
       "restarted": true
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-M9mbnU"
+      "state_dir": "tidepool-web-Ws0G8O"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-d8H3JC"
+      "state_dir": "tidepool-web-M3xBa9"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-xTlw9K"
+      "state_dir": "tidepool-web-0iY5Bf"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-m1j3m6"
+      "state_dir": "tidepool-web-QcSlsc"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-hAsZsC"
+      "state_dir": "tidepool-web-2qUpeP"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-AYssWE"
+      "state_dir": "tidepool-web-dLVi00"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2025-01-03T08:15:00-08:00",
-      "state_dir": "tidepool-web-fQy7FB"
+      "state_dir": "tidepool-web-HvXja5"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-bCLnsA",
+      "state_dir": "tidepool-web-fGU6UK",
       "policy": "the dataset's scenario policy: the 16 read tools"
     }
   },
@@ -130,7 +130,7 @@
     "W3 unfollowing keeps the show's downloads",
     "Setup: the page shows the queue upnext.get returns",
     "The independent Up Next change commits",
-    "The open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (2131 ms), with no navigation, and says \"Up to date.\"",
+    "The open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (2209 ms), with no navigation, and says \"Up to date.\"",
     "Setup: the last episode is another one than the one being moved",
     "While the menu is open the page keeps what it shows and says on the status line that it changed elsewhere",
     "A stale reorder is refused and the queue is as the other session left it",
@@ -454,6 +454,11 @@
     "The show-staticsignal page marks its description as the feed's text and credits the feed (linked to its source) under CC BY-SA with a link to the licence",
     "A show whose text is Tidepool's own carries no feed credit or feed-text mark",
     "An episode page shows its feed notes as text and credits the episode's host, Hacker Public Radio and CC BY-SA 4.0",
+    "A write held 4 s: every 20 ms sample until its words is busy, with write controls and Refresh disabled and no \"Up to date.\" (274 samples, 5.5 s); then the write's words",
+    "At 1360 px a link followed during a held write changes the page but not the busy state or \"Saving…\" (462 samples, 440 of them on History); then the write's own words on History",
+    "At 390 px a link followed during a held write changes the page but not the busy state or \"Saving…\" (503 samples, 482 of them on History); then the write's own words on History",
+    "A change made elsewhere during a held write: the 3 s check does not release the page or replace \"Saving…\" (437 samples, 8.7 s); then the write's words",
+    "A refusal of a stale write is said after a link followed while the page read again: busy until then (286 samples), on History, and no \"Up to date.\" after it",
     "M the playlist table fits a 390 px screen",
     "M the search results fits a 390 px screen",
     "M the show page fits a 390 px screen",
@@ -733,7 +738,7 @@
           "n": 2,
           "action": "A separate Agent MCP session takes \"A better grilled cheese\" (Kettle Theory 53) out of Priya's Up Next. Wait, without clicking.",
           "expected": "Within a few seconds the open page shows the change by itself (no reload, no click), and the status line says \"Up to date.\".",
-          "observed": "MCP upnext.set: committed; the page showed it after 2.1 s; status \"Up to date.\"",
+          "observed": "MCP upnext.set: committed; the page showed it after 2.2 s; status \"Up to date.\"",
           "screenshot": "elsewhere-02.png",
           "url_route": "#/upnext"
         },
@@ -772,7 +777,7 @@
           "n": 2,
           "action": "Click \"Save to Your Library\" again.",
           "expected": "The same request ID is resent; Tidepool returns the stored result; the album is saved once.",
-          "observed": "Request IDs web-9ff6a777-b853-44eb-a5fb-ed6ca03e3375 = web-9ff6a777-b853-44eb-a5fb-ed6ca03e3375; MCP: one save",
+          "observed": "Request IDs web-48f3647c-d595-42f8-8d59-1a8a21f499ca = web-48f3647c-d595-42f8-8d59-1a8a21f499ca; MCP: one save",
           "screenshot": "lost-response-02.png",
           "url_route": "#/album/alb-saltline-2"
         }
@@ -944,7 +949,7 @@
           "expected": "The page keeps the calm message; the earlier link opens nothing.",
           "observed": "Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
           "screenshot": "n-routes-16.png",
-          "url_route": "#access=9688096ae776dcfda1a6cce672b233bc7abea5b14957d30b4e89b009235b9107"
+          "url_route": "#access=3ed1e988a5925111b3692b8b4b58c16a1e406f3f714401bf1a37dd4c9a7dfc63"
         },
         {
           "n": 17,
@@ -997,7 +1002,7 @@
           "n": 5,
           "action": "From Up Next, open Houston We Have a Podcast (the show page reads twenty episodes' notes, the slowest page) and watch the page while it loads.",
           "expected": "At once the page shows loading placeholders and the status line says \"Loading…\", never Up Next with \"Up to date.\"; when the show has been read the status says \"Up to date.\". The page change reads family.get and the show's own data, but not the tool list, playlists, library or follows, since nothing changed.",
-          "observed": "1.1 s; while loading: status \"Loading…\", tab \"Tidepool Audio\"; reads: 6 (family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get)",
+          "observed": "1.2 s; while loading: status \"Loading…\", tab \"Tidepool Audio\"; reads: 6 (family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get)",
           "screenshot": "gui-details-05.png",
           "url_route": "#/show/show-fieldnotes"
         },
@@ -1013,7 +1018,7 @@
           "n": 7,
           "action": "Click on the page (nothing in use), and let the separate session follow the show again.",
           "expected": "Within a few seconds the page shows Following and the show's settings by itself.",
-          "observed": "shown after 2.6 s: ✓ Following — Latest episode — Following since Nov 25, 2026 · 6 unplayed",
+          "observed": "shown after 5.6 s: ✓ Following — Latest episode — Following since Nov 25, 2026 · 6 unplayed",
           "screenshot": "gui-details-07.png",
           "url_route": "#/show/show-harborhours"
         },
@@ -1197,7 +1202,7 @@
           "n": 30,
           "action": "On an album not yet saved click \"♡ Save to Your Library\"; on NASA's Curious Universe choose another \"Automatic downloads\" and click \"Save settings\". Watch the status line while each write and the page's read after it run.",
           "expected": "While the page is dimmed for the write and its read, the status line says \"Saving…\", never the page before it's \"Up to date.\"; once the page is drawn again it says what the write did.",
-          "observed": "Save album: [dimmed] Saving… → Saving… → Saved “Relationships” to Your Library.; Save settings: [dimmed] Saving… → Saving… → Settings for NASA's Curious Universe saved.",
+          "observed": "Save album: [dimmed] Saving… → Saved “Relationships” to Your Library.; Save settings: [dimmed] Saving… → Settings for NASA's Curious Universe saved.",
           "screenshot": "gui-details-30.png",
           "url_route": "#/show/show-harborhours"
         }
@@ -1692,7 +1697,7 @@
           "n": 8,
           "action": "Click \"Download all…\" and choose the phone again.",
           "expected": "The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.",
-          "observed": "Request IDs web-01b70279-d4ba-495b-8f1b-6ad04428202a, web-b6a328cb-57aa-4deb-b379-88aa448d8469 resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 76.6 MB free.\"",
+          "observed": "Request IDs web-6ce0d8c4-e9fd-4f3f-b26b-d21f7594bead, web-06e00ad1-71eb-4006-8895-6a5b6a1de1fa resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 76.6 MB free.\"",
           "screenshot": "w-more-08.png",
           "url_route": "#/upnext"
         },
@@ -1815,7 +1820,7 @@
           "n": 1,
           "action": "Reload Home and count the reads the page makes before it shows.",
           "expected": "Home shows after one read per list: no read per playlist cover, per song or per show, and nothing read twice.",
-          "observed": "7 reads in 1.3 s: family.get, playlists.list, library.list, follows.list, progress.get, history.list, notifications.list",
+          "observed": "7 reads in 1.7 s: family.get, playlists.list, library.list, follows.list, progress.get, history.list, notifications.list",
           "screenshot": null,
           "url_route": "#/home"
         },
@@ -1823,7 +1828,7 @@
           "n": 2,
           "action": "Go to the Hacker Public Radio show page from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "6 reads in 0.9 s: family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get",
+          "observed": "6 reads in 1.2 s: family.get, shows.get_episodes, catalog.get_item, downloads.list, devices.list, upnext.get",
           "screenshot": null,
           "url_route": "#/show/show-staticsignal"
         },
@@ -1831,7 +1836,7 @@
           "n": 3,
           "action": "Go to an artist page from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "2 reads in 0.3 s: family.get, catalog.get_item",
+          "observed": "2 reads in 0.7 s: family.get, catalog.get_item",
           "screenshot": null,
           "url_route": "#/artist/art-saltline"
         },
@@ -1839,7 +1844,7 @@
           "n": 4,
           "action": "Go to a playlist page from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "2 reads in 0.3 s: family.get, playlists.get",
+          "observed": "2 reads in 0.5 s: family.get, playlists.get",
           "screenshot": null,
           "url_route": "#/playlist/pl-family-car"
         },
@@ -1847,7 +1852,7 @@
           "n": 5,
           "action": "Go to Saved tracks from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "2 reads in 0.6 s: family.get, library.list (tracks)",
+          "observed": "2 reads in 0.4 s: family.get, library.list (tracks)",
           "screenshot": null,
           "url_route": "#/saved"
         },
@@ -1855,7 +1860,7 @@
           "n": 6,
           "action": "Go to Up Next from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "3 reads in 0.4 s: family.get, upnext.get, devices.list",
+          "observed": "3 reads in 0.6 s: family.get, upnext.get, devices.list",
           "screenshot": null,
           "url_route": "#/upnext"
         },
@@ -1863,7 +1868,7 @@
           "n": 7,
           "action": "Go to Notifications from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "3 reads in 0.4 s: family.get, notifications.list, upnext.get",
+          "observed": "3 reads in 0.6 s: family.get, notifications.list, upnext.get",
           "screenshot": null,
           "url_route": "#/notifications"
         },
@@ -1871,7 +1876,7 @@
           "n": 8,
           "action": "Go to History from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "4 reads in 0.6 s: family.get, history.list, progress.get, devices.list",
+          "observed": "4 reads in 1.1 s: family.get, history.list, progress.get, devices.list",
           "screenshot": null,
           "url_route": "#/history"
         },
@@ -1879,7 +1884,7 @@
           "n": 9,
           "action": "Go to Home from the page before.",
           "expected": "The page shows after one read per list, with no read per row, and the side lists are not read again (nothing changed).",
-          "observed": "4 reads in 0.6 s: family.get, progress.get, history.list, notifications.list",
+          "observed": "4 reads in 0.9 s: family.get, progress.get, history.list, notifications.list",
           "screenshot": null,
           "url_route": "#/home"
         },
@@ -1930,6 +1935,53 @@
           "observed": "notes 502 characters; credit \"Notes: from the Hacker Public Radio feed ↗, by Whiskeyjack · CC BY-SA 4.0 ↗. Shortened where long, w…\"",
           "screenshot": "feed-text-15.png",
           "url_route": "#/episode/ep-staticsignal-234"
+        }
+      ]
+    },
+    {
+      "id": "busy-writes",
+      "title": "Writes in progress: Refresh, a link and the background check while a write is held, and a stale refusal while the page reads again",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open \"Women in Music, Pt. III\", click Save (held 4 s by a planted delay) and, while it is held, click the header ↻ Refresh.",
+          "expected": "The page stays busy and says \"Saving…\" until the write is done; Refresh is disabled and the click does nothing; then the write's own words, never \"Up to date.\" in between.",
+          "observed": "274 samples over 5.5 s, all \"[busy] Saving…\"; Refresh disabled: true; then \"Saved “Women in Music, Pt. III” to Your Library.\"",
+          "screenshot": "busy-writes-01.png",
+          "url_route": "#/album/alb-saltline-1"
+        },
+        {
+          "n": 2,
+          "action": "At 1360 px, on \"Women in Music, Pt. III\", click Save (held 4 s) and, while it is held, follow the History link.",
+          "expected": "The page changes to History while the write is held, but stays busy and says \"Saving…\"; once the write is done its own words are said on History, never \"Up to date.\" over it.",
+          "observed": "462 samples over 9.2 s, all \"[busy] Saving…\" (440 on History); then \"Saved “Women in Music, Pt. III” to Your Library.\" under \"History\"",
+          "screenshot": "busy-writes-02.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 3,
+          "action": "At 390 px, on \"Women in Music, Pt. III\", click Save (held 4 s) and, while it is held, follow the History link.",
+          "expected": "The page changes to History while the write is held, but stays busy and says \"Saving…\"; once the write is done its own words are said on History, never \"Up to date.\" over it.",
+          "observed": "503 samples over 10.0 s, all \"[busy] Saving…\" (482 on History); then \"Saved “Women in Music, Pt. III” to Your Library.\" under \"History\"",
+          "screenshot": "busy-writes-03.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 4,
+          "action": "On \"Women in Music, Pt. III\", click Save (its answer held 5 s after it has committed); meanwhile a separate Agent MCP session saves another album, so the page's 3 s check finds a change.",
+          "expected": "The background check never releases the page during the write: busy and \"Saving…\" until the write is done, then its words.",
+          "observed": "437 samples over 8.7 s, all \"[busy] Saving…\", while alb-juno-1 was saved elsewhere; then \"Saved “Women in Music, Pt. III” to Your Library.\"",
+          "screenshot": "busy-writes-04.png",
+          "url_route": "#/album/alb-saltline-1"
+        },
+        {
+          "n": 5,
+          "action": "On NASA's Curious Universe, click Unfollow and, while the confirmation is open, let a separate session save an album (the page is now behind); confirm. While the page reads again (held 3 s), follow the History link.",
+          "expected": "Tidepool refuses the unfollow as stale; the page reads again and changes to History, and the refusal is said there once it is drawn, never hidden by \"Up to date.\"; the page is busy until then.",
+          "observed": "286 samples of \"[busy] Reading the page again…\", then on #/history: \"Something changed since this page was loaded (on another device, by yo…\"",
+          "screenshot": "busy-writes-05.png",
+          "url_route": "#/history"
         }
       ]
     },
@@ -2264,9 +2316,9 @@
     "playlist": 25,
     "library": 3,
     "search": 6,
-    "album": 7,
+    "album": 9,
     "episode": 10,
-    "history": 9,
+    "history": 12,
     "show": 18,
     "upnext": 23,
     "credits": 3,
@@ -2321,49 +2373,49 @@
   "load": [
     {
       "page": "Home (reload)",
-      "seconds": 1.299,
+      "seconds": 1.717,
       "reads": 7
     },
     {
       "page": "the Hacker Public Radio show page",
-      "seconds": 0.914,
+      "seconds": 1.169,
       "reads": 6
     },
     {
       "page": "an artist page",
-      "seconds": 0.295,
+      "seconds": 0.707,
       "reads": 2
     },
     {
       "page": "a playlist page",
-      "seconds": 0.294,
+      "seconds": 0.493,
       "reads": 2
     },
     {
       "page": "Saved tracks",
-      "seconds": 0.596,
+      "seconds": 0.427,
       "reads": 2
     },
     {
       "page": "Up Next",
-      "seconds": 0.43,
+      "seconds": 0.581,
       "reads": 3
     },
     {
       "page": "Notifications",
-      "seconds": 0.448,
+      "seconds": 0.562,
       "reads": 3
     },
     {
       "page": "History",
-      "seconds": 0.592,
+      "seconds": 1.072,
       "reads": 4
     },
     {
       "page": "Home",
-      "seconds": 0.565,
+      "seconds": 0.859,
       "reads": 4
     }
   ],
-  "finished_at": "2026-12-18T20:24:18.540Z"
+  "finished_at": "2026-12-19T00:34:00.663Z"
 }
