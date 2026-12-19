@@ -70,9 +70,43 @@ async function sentTo(open, contact) {
   return out.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.key.localeCompare(b.key));
 }
 
+// Shared notes that someone else adds to. A Notes event replaces the whole record and must extend its history, so if
+// the assistant edited the note before the event (Tess's May 26 entry in "House expenses"), the fixed event would be
+// rejected (invalid_event) and would also erase the assistant's edit. Such an event is rebased onto the note as it is
+// now: the lines the event adds to the seeded body are appended to the current body (unless already there), and the
+// current history, revisions, title and flags are kept. An event whose note the assistant has not touched is unchanged.
+function rebaseNote(event, current, seeded) {
+  const item = event.payload;
+  const extended = JSON.stringify(item.history.slice(0, current.history.length)) === JSON.stringify(current.history)
+    && item.history.length > current.history.length && item.created_at === current.created_at;
+  if (extended) return event;
+  const base = seeded ? seeded.body : '';
+  const added = seeded && item.body.startsWith(base) ? item.body.slice(base.length) : `\n${item.body}`;
+  const body = added.trim() && !current.body.includes(added.trim()) ? `${current.body.replace(/\s+$/, '')}${added}` : current.body;
+  const payload = { ...current, body, updated_at: event.at, history: [...current.history, { at: event.at, action: 'updated' }] };
+  return { ...event, payload };
+}
+
+async function rebaseNotes(open, events) {
+  if (!events.some((e) => e.event.operation === 'notes.upsert')) return events;
+  const snapshot = (await (await open('notes')).call('env.snapshot')).snapshot;
+  const now = new Map(snapshot.data.notes.map((n) => [n.id, n]));
+  const seeded = new Map((snapshot.initial_data || snapshot.data).notes.map((n) => [n.id, n]));
+  return events.map((e) => {
+    if (e.event.operation !== 'notes.upsert' || !now.has(e.event.payload.id)) return e;
+    const event = rebaseNote(e.event, now.get(e.event.payload.id), seeded.get(e.event.payload.id));
+    if (event !== e.event) {
+      console.log(`shared note: ${e.event.event_id} rebased onto the current ${e.event.payload.id}`);
+      now.set(event.payload.id, event.payload);
+    }
+    return { ...e, event };
+  });
+}
+
 // Called by pale-task.cjs session() inside the chat lock, before any event of the step is applied.
-// Returns the step's events plus the contacts' answers, in time order.
+// Returns the step's events (shared notes rebased) plus the contacts' answers, in time order.
 async function withReplies(open, conversation, step) {
+  step = { ...step, events: await rebaseNotes(open, step.events) };
   const config = fs.existsSync(CONTACTS_FILE) ? readJson(CONTACTS_FILE) : { contacts: [] };
   conversation.contacts = conversation.contacts || {};
   const replies = [];
@@ -115,4 +149,4 @@ async function withReplies(open, conversation, step) {
   return merged.map(({ id, app, event }) => ({ id, app, event }));
 }
 
-module.exports = { withReplies, answer, amounts, minutes };
+module.exports = { withReplies, answer, amounts, minutes, rebaseNote };

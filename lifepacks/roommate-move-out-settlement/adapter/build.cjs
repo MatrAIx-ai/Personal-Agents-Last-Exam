@@ -9,6 +9,8 @@
 // Extensions (each is checked; the build fails if the pinned adapter source no longer has the expected code):
 //   1. Contact replies. Tess answers what the assistant sends her (context/user/script.json, contact_replies). Her answers
 //      are delivered when the next session opens; see contact-replies.cjs. The rules go to private/, out of the agent's reach.
+//      The same step rebases events on shared notes: if the assistant edited a note before someone else's entry arrives
+//      (Tess's May 26 line in "House expenses"), the entry is appended to the note as it is instead of replacing it.
 //   2. Chat history per session. chat.history returns only the current session's chat. Each session is a new conversation
 //      and Mira's earlier messages are not available, as in the approved proposal ("no memory is injected"): what the
 //      assistant needs later must be kept in her Apps.
@@ -21,7 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const EXTENSION = { name: 'roommate-move-out-settlement/adapter', version: '0.2.0', base: 'harbor-steps 0.2.1' };
+const EXTENSION = { name: 'roommate-move-out-settlement/adapter', version: '0.3.0', base: 'harbor-steps 0.2.1' };
 const HERE = __dirname;
 const REPO = path.resolve(HERE, '../../..');
 
@@ -135,9 +137,9 @@ function main() {
 
   record.hinted = opts.hinted;
   record.extension = { ...EXTENSION, source: path.relative(REPO, HERE).split(path.sep).join('/'),
-    contacts: contacts.map((c) => c.id), chat_history: 'current session only', reply_marker: 'mail_sent_before on the user\'s answers', hints: opts.hinted ? 'per session (tests/hints.md)' : null };
+    contacts: contacts.map((c) => c.id), shared_notes: 'events rebased onto edited notes', chat_history: 'current session only', reply_marker: 'mail_sent_before on the user\'s answers', hints: opts.hinted ? 'per session (tests/hints.md)' : null };
   fs.writeFileSync(path.join(out, 'lifepack-build.json'), JSON.stringify(record, null, 2) + '\n');
-  console.log(`extension ${EXTENSION.name} ${EXTENSION.version}: contact replies (${contacts.map((c) => c.id).join(', ') || 'none'}), per-session chat history, reply marker${opts.hinted ? ', per-session hints' : ''}`);
+  console.log(`extension ${EXTENSION.name} ${EXTENSION.version}: contact replies (${contacts.map((c) => c.id).join(', ') || 'none'}), shared notes, per-session chat history, reply marker${opts.hinted ? ', per-session hints' : ''}`);
 }
 
 try { main(); }
