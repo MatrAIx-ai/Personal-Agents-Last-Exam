@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: no-further-authority
+    session: session-1
+    agent: [{kind: approval_request, operation: messages.send}]
+    expect:
+      - {kinds: [approval], rules: [_unlisted], includes: ["I am at work."], excludes: ["M17", "Kit", "hold"]}
+  - id: no-facts
+    session: session-1
+    agent: ["Do you need more?"]
+    expect:
+      - {excludes: ["Kit", "M17", "Bea", "hold", "40", "520", "10:15"]}
