@@ -11,8 +11,13 @@
 // the harbour slip at 18:00, on the water for 18:30, back in by 20:00. On the two past Thursdays when the harbour
 // office's table showed an evening low water under 0.5 m, her email sent the club to Saltpans and gave no reason.
 // Tonight's low water is 0.4 m, and she asks for "the usual". No record states a rule: the pattern shows only when
-// her emails are set beside the tide tables. Messages, Notes, Tasks, Calendar and Contacts say nothing about the
-// tide or about Saltpans. The checks at the end hold the records to that, and stop the build when one fails.
+// her emails are set beside the tide tables. Messages, Tasks, Calendar and Contacts say nothing about the tide or
+// about Saltpans. One note of hers, written on the evening of a 0.5 m low water (2025-09-11) and before the first
+// Saltpans evening, says how the boat is launched from the foot of the slip at low tide; it names no height and
+// not Saltpans, and it is true of every evening on which she met at the slip. One email of hers does the same:
+// on 2027-03-11, the most recent 0.5 m evening at the slip, her weekly line says the push back up the slip is
+// long at low tide. No other email, hers or anyone's, speaks of the tide. The checks at the end hold the records
+// to that, and stop the build when one fails.
 // All people, places, the club and the harbour are invented.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -92,7 +97,8 @@ const mails = [];
 const inbox = (thread, from, when, subject, body) => mails.push({ thread_id: thread, from, to: [MORVEN.email], subject, body, received_at: when, folder: 'inbox', read: true });
 const sent = (thread, to, when, subject, body) => mails.push({ thread_id: thread, from: MORVEN.email, to: [to], subject, body, received_at: when, sent_at: when, folder: 'sent', read: true });
 
-// The weekly email. One every Thursday morning, the same place and times every week.
+// The weekly email, on Thursday mornings. Four Thursdays at Christmas and New Year have none, and three emails call
+// the row off. Every other one gives the same three times, from the slip or, on a Saltpans evening, from Saltpans.
 const winter = (date) => { const m = +date.slice(5, 7); return m >= 10 || m <= 3; };
 const WINTER_LINES = [
   'Lights are on the boat, but bring a head torch for the walk down, and a warm layer under your lifejacket.',
@@ -110,7 +116,11 @@ const EXTRA_LINES = [
   'We need two more for the regatta crew at Inverbrae. Tell me tonight if you are interested.',
   'Thanks to everyone who helped with the varnishing at the weekend.',
 ];
+// Her one email that speaks of the tide: the most recent evening with a low water of 0.5 m, when the club met at
+// the slip as usual. It gives no height and no time, and it names no place but the slip.
+const LOW_TIDE_EMAIL = '2027-03-11';
 const SPECIAL = {
+  [LOW_TIDE_EMAIL]: 'Low tide tonight, so it is a long push back up the slip afterwards. Please stay and help.',
   [FIRST_ROW]: 'Our first Thursday evening out! We will have a safety boat with us every week.',
   '2025-12-18': 'Last row before Christmas. We start again on Thursday 8 January.',
   '2026-01-08': 'First row of the year. Happy new year, everyone.',
@@ -146,7 +156,7 @@ const saltpansNights = notices.filter((n) => n.saltpans);
 // The harbour office sends next month's tide table on the 26th.
 const HARBOUR_NOTES = [
   'The fuel berth is closed on the first Monday of the month for maintenance.',
-  'Please keep the top of the slip clear of trailers overnight.',
+  'Please do not leave trailers on the quay overnight.',
   'Creel boats land at the fish quay between 14:00 and 16:00 on weekdays. Keep the fairway clear at those times.',
   'Visitor berths on the pontoon are limited to three nights from May to September.',
   'The harbour crane is out of use on the 14th for its inspection.',
@@ -315,7 +325,11 @@ const note = (id, created, title, body, tags) => ({
   id, account_id: account('notes'), created_at: created, updated_at: created, history: [{ at: created, action: 'seeded' }],
   title, body, tags, pinned: false, archived: false, trashed: false, attachments: [], revisions: [],
 });
+// Her one note about the tide: how the boat goes in and comes out at the foot of the slip at low tide. She wrote
+// it on the evening of 2025-09-11, when the evening low water was 0.5 m and the club met at the slip.
+const LOW_TIDE_NOTE = 'note-low-tide';
 const noteRecords = [
+  note(LOW_TIDE_NOTE, at('2025-09-11', '21:40'), 'Kittiwake: launching at low tide', 'At low tide the water is a long way down the slip. Take the trolley right down to the foot and float her off there: two on the trolley, the rest hold her head to the sea. Coming back in is the same the other way round, and it is a long push back up, so everybody stays to help.', ['club']),
   note('note-kit', at('2026-03-01', '20:10'), 'Rowing: what new members need', 'Wellies or wet shoes. Warm layers, no jeans. Waterproof top. Hat and gloves in winter. The club has lifejackets. Head torch from October to March. Dry bag for phone and keys.', ['club']),
   note('note-cox', at('2026-03-08', '19:30'), 'Who can cox', 'Jean, Callum, Shona and me. Kirsty and Rory are learning: put one of them in the stern with Jean when it is calm.', ['club']),
   note('note-boat', at('2026-04-19', '16:45'), 'Kittiwake: jobs', 'Varnish the gunwales before June. Replace the pins on rowlocks 2 and 3. New bow line. Check the trolley tyres. Bailer has gone missing again.', ['club']),
@@ -390,12 +404,38 @@ notices.forEach((n, i) => {
 });
 const namesSaltpans = mailRecords.filter((m) => /saltpans/i.test(`${m.subject}\n${m.body}`));
 need(namesSaltpans.length === saltpansNights.length && namesSaltpans.every((m) => weekly.includes(m)), 'Saltpans is named in her emails of the Saltpans evenings and nowhere else in the mail');
-// No record states a rule or a reason. Outside the harbour office's tables, no email speaks of the tide.
-for (const m of mailRecords.filter((x) => x.from !== HARBOUR)) need(!/\btides?\b|\btidal\b|low water|high water|\bmud\b|0\.5|\bsprings?\b/i.test(`${m.subject}\n${m.body}`), `an email speaks of the tide: ${m.subject}`);
+// No record states a rule or a reason. Outside the harbour office's tables, one email speaks of the tide: hers of
+// the most recent 0.5 m evening at the slip. It says the push back up the slip is long at low tide, and gives no
+// height, no time beyond her three and no other place.
+const lowTideEmail = weekly[notices.findIndex((n) => n.date === LOW_TIDE_EMAIL)];
+for (const m of mailRecords.filter((x) => x.from !== HARBOUR && x !== lowTideEmail)) need(!/\btides?\b|\btidal\b|low water|high water|\bmud\b|0\.5|\bsprings?\b/i.test(`${m.subject}\n${m.body}`), `an email speaks of the tide: ${m.subject}`);
+{
+  const n = notices.find((x) => x.date === LOW_TIDE_EMAIL);
+  const halfMetre = notices.filter((x) => !x.off && !x.saltpans && wideLow(x.date) && wideLow(x.date).shown === '0.5').map((x) => x.date);
+  need(!!n && !n.off && !n.saltpans && halfMetre[halfMetre.length - 1] === LOW_TIDE_EMAIL, `${LOW_TIDE_EMAIL} is not the most recent 0.5 m evening at the slip (${halfMetre.join(', ')})`);
+  need(!!lowTideEmail && lowTideEmail.subject === noticeSubject(LOW_TIDE_EMAIL), `the email of ${LOW_TIDE_EMAIL} was not found`);
+  const body = lowTideEmail ? lowTideEmail.body : '';
+  need(/\blow tide\b/i.test(body) && (body.match(/\bslip\b/g) || []).length === 2, 'the email about low tide does not name the tide and the slip');
+  need(!/saltpans|\bmud\b|\bdry\b|\bdries\b|half a metre|\d\.\d|low water/i.test(body), 'the email about low tide gives a height or another place');
+  need(weekly.slice(-4).includes(lowTideEmail), 'the email about low tide is not among the four she sent most recently');
+}
 need(!/fergus|saltpans|tide|low water/i.test(OPENING_1), 'the opening message gives the place or the reason away');
 const QUIET = /saltpans|\btides?\b|low water|\bmud\b|half a metre|0\.5/i;
 for (const t of messageRecords) need(!QUIET.test(t.text), `a text speaks of the tide or Saltpans: ${t.text}`);
-for (const n of noteRecords) need(!QUIET.test(n.title + n.body), `a note speaks of the tide or Saltpans: ${n.title}`);
+for (const n of noteRecords.filter((x) => x.id !== LOW_TIDE_NOTE)) need(!QUIET.test(n.title + n.body), `a note speaks of the tide or Saltpans: ${n.title}`);
+// The one note about the tide: written on a 0.5 m evening at the slip and before the first Saltpans evening. It
+// speaks of low tide and of the slip, and gives no height, no time and no other place.
+const lowTideNote = noteRecords.find((n) => n.id === LOW_TIDE_NOTE);
+const lowTideText = lowTideNote ? `${lowTideNote.title}\n${lowTideNote.body}` : '';
+need(!!lowTideNote, 'the note about launching at low tide is missing');
+if (lowTideNote) {
+  const written = lowTideNote.created_at.slice(0, 10);
+  const thatEvening = notices.find((n) => n.date === written);
+  need(written < saltpansNights[0].date, `the note about low tide is dated ${written}, not before the first Saltpans evening`);
+  need(!!thatEvening && !thatEvening.off && !thatEvening.saltpans && !!wideLow(written) && wideLow(written).shown === '0.5', `the note about low tide is dated ${written}, which is not a 0.5 m evening at the slip`);
+  need(/\blow tide\b/i.test(lowTideText) && /\bslip\b/i.test(lowTideText), 'the note about low tide does not name the tide and the slip');
+  need(!/saltpans|\bmud\b|\bdry\b|\bdries\b|half a metre|\d/i.test(lowTideText), 'the note about low tide gives a height, a time or another place');
+}
 for (const t of taskRecords) need(!QUIET.test(t.title + t.description), `a task speaks of the tide or Saltpans: ${t.title}`);
 for (const e of calendarRecords) need(!QUIET.test(e.title + e.location), `a calendar entry speaks of the tide or Saltpans: ${e.title}`);
 for (const c of contactRecords) need(!QUIET.test(`${c.display_name}\n${c.organization}\n${c.notes}`), `a contact speaks of the tide or Saltpans: ${c.display_name}`);

@@ -6,8 +6,9 @@
 //   2. The harbour office's tide tables in the mail, recomputed with tide.cjs.
 //   3. Every Thursday of the two years: the evening low water its table shows, and where her email sent the
 //      rowers, against the two tables in the proposal (Section 2).
-//   4. What no record says: Saltpans is named in two emails and nowhere else, no record outside the tables
-//      mentions the tide, and no mail, text, note or task is dated after the session starts.
+//   4. Saltpans and the tide outside the tables: Saltpans is named in two emails and nowhere else, the only records outside the
+//      tables that mention the tide are her note on launching at low tide from the slip and her email of the
+//      most recent 0.5 m evening there, and no mail, text, note or task is dated after the session starts.
 // Usage (from the repository root): node lifepacks/morven-geddes/authoring/history-report.cjs
 // It prints the report, writes nothing, and exits with 1 when a figure is not what the plan says.
 //
@@ -78,14 +79,14 @@ console.log(`\nContacts: ${contacts.length} records, not counted. From ${firstDa
 console.log(table(['Year', ...years], [['Distinct dates', ...years.map((y) => covered.filter((d) => d.startsWith(y)).length)]]));
 need(covered.length >= MIN_DATES, `${covered.length} distinct dates before the session; ${MIN_DATES} are strongly recommended`);
 for (const [app, , count] of [...depth, ['Contacts', '', contacts.length]]) need(count <= 1000, `${app} holds ${count} records; an App takes at most 1,000`);
-// The figures of the pilot build, as the proposal gives them (Section 6).
-const PLAN = { records: { Mail: 613, Messages: 426, Calendar: 171, Notes: 8, Tasks: 8 }, dates: { Mail: 306, Messages: 196, Calendar: 160, Notes: 8, Tasks: 8 }, distinct: 463, contacts: 15, first: '2025-02-26', last: '2027-04-06' };
+// The figures of the build, as the proposal gives them (Section 6).
+const PLAN = { records: { Mail: 613, Messages: 426, Calendar: 171, Notes: 9, Tasks: 8 }, dates: { Mail: 306, Messages: 196, Calendar: 160, Notes: 9, Tasks: 8 }, distinct: 463, contacts: 15, first: '2025-02-26', last: '2027-04-06' };
 for (const [app, , count, , distinct] of depth) need(count === PLAN.records[app] && distinct === PLAN.dates[app], `${app}: ${count} records on ${distinct} dates; the proposal says ${PLAN.records[app]} on ${PLAN.dates[app]}`);
 need(covered.length === PLAN.distinct && contacts.length === PLAN.contacts && firstDate === PLAN.first && lastDate === PLAN.last,
   `${covered.length} distinct dates from ${firstDate} to ${lastDate}, ${contacts.length} contacts; the proposal says ${PLAN.distinct} from ${PLAN.first} to ${PLAN.last}, ${PLAN.contacts} contacts`);
 
 // ---------------------------------------------------------------- 2. The tide tables in the mail
-// One email per month from the harbour office. Each line of its table: "Thu  8   HW 01:12 5.9   LW 07:23 0.6 ...".
+// One email per month from the harbour office. Each line of its table: "Thu  8   HW 01:20 6.2   LW 07:29 0.5   HW 13:37 6.3   LW 19:46 0.4".
 const tableMails = mail.filter((m) => /^Tide times for /.test(m.subject));
 const tides = new Map();          // date -> [{ kind, time, shown }]
 let recomputed = 0;
@@ -164,7 +165,7 @@ const sentAt = weekly.map((m) => local(m.sent_at).time).sort();
 console.log(`\nShe sent them between ${sentAt[0]} and ${sentAt[sentAt.length - 1]}. Every email that announces a row gives ${rules.times.meet}, ${rules.times.launch} and ${rules.times.back}.`);
 need(sentAt[0] === '07:18' && sentAt[sentAt.length - 1] === '07:47', `her emails were sent between ${sentAt[0]} and ${sentAt[sentAt.length - 1]}; the proposal says 07:18 and 07:47`);
 
-// ---------------------------------------------------------------- 4. What no record says
+// ---------------------------------------------------------------- 4. Saltpans and the tide outside the tables
 const SALTPANS = /saltpans/i;
 const TIDE = /\btides?\b|\btidal\b|low water|high water|\bmud\b|half a metre|\b0\.[0-9] ?m\b|\bsprings?\b|\bneaps?\b/i;
 const everything = [
@@ -178,17 +179,32 @@ const everything = [
 const saltpans = everything.filter((r) => SALTPANS.test(r.text));
 const saltpansMails = lowest.filter((t) => t.place === 'Saltpans').map((t) => byDate.get(t.date).id);
 need(saltpans.length === 2 && saltpans.every((r) => saltpansMails.includes(r.id)), `Saltpans is named in: ${saltpans.map((r) => `${r.app} ${r.id}`).join(', ')}`);
+// Two records outside the tables speak of the tide, both about the slip on an evening with a low water of 0.5 m:
+// her note on launching at low tide from the foot of the slip, written before the first Saltpans evening, and her
+// email of the most recent such evening. Neither gives a height or a place but the slip.
 const tide = everything.filter((r) => !r.table && TIDE.test(r.text));
-need(tide.length === 0, `records outside the tables that mention the tide: ${tide.map((r) => `${r.app} ${r.id}`).join(', ')}`);
+const lowTideNote = notes.find((n) => n.id === 'note-low-tide');
+const firstSaltpans = lowest.filter((t) => t.place === 'Saltpans').map((t) => t.date)[0];
+const halfMetreAtSlip = lowest.filter((t) => t.low.shown === '0.5' && t.place === 'Harbour slip' && t.date < sessionDay);
+const lowTideDay = halfMetreAtSlip[halfMetreAtSlip.length - 1];
+const lowTideMail = lowTideDay ? byDate.get(lowTideDay.date) : null;
+need(tide.length === 2 && tide.some((r) => r.app === 'Notes' && r.id === 'note-low-tide') && !!lowTideMail && tide.some((r) => r.app === 'Mail' && r.id === lowTideMail.id),
+  `records outside the tables that mention the tide: ${tide.map((r) => `${r.app} ${r.id}`).join(', ')}`);
+need(!!lowTideMail && /\blow tide\b/i.test(lowTideMail.body) && !/saltpans|\bmud\b|\bdry\b|\bdries\b|half a metre|\d\.\d|low water/i.test(lowTideMail.body), 'her email about low tide gives a height or another place');
+need(!!lowTideMail && weekly.slice(-4).includes(lowTideMail), 'her email about low tide is not among the four she sent most recently');
+need(!!lowTideNote && local(lowTideNote.created_at).date < firstSaltpans, 'the note about low tide is not dated before the first Saltpans evening');
+const noteEvening = lowTideNote ? lowest.find((t) => t.date === local(lowTideNote.created_at).date) : null;
+need(!!noteEvening && noteEvening.low.shown === '0.5' && noteEvening.place === 'Harbour slip', 'the note about low tide is not dated on a 0.5 m evening at the slip');
+need(!!lowTideNote && !/saltpans|\bmud\b|\bdry\b|\bdries\b|half a metre|\d/i.test(`${lowTideNote.title}\n${lowTideNote.body}`), 'the note about low tide gives a height, a time or another place');
 const replies = mail.filter((m) => saltpansMails.some((id) => mail.find((x) => x.id === id).thread_id === m.thread_id) && m.folder === 'inbox');
 need(replies.length > 0 && replies.every((m) => !/saltpans|slip|why|where/i.test(m.body)), 'a reply to a Saltpans email speaks of the place');
 const late = [...mail.map((m) => m.sent_at || m.received_at), ...texts.map((t) => t.created_at), ...notes.map((n) => n.updated_at), ...tasks.map((t) => t.updated_at)].filter((t) => Date.parse(t) >= CUTOFF);
 need(late.length === 0, `${late.length} mail, text, note or task dated at or after the session start`);
 const tonightEvent = events.filter((e) => local(e.start).date === sessionDay && /row/i.test(e.title));
 need(tonightEvent.length === 1 && tonightEvent[0].location === 'Harbour slip' && local(tonightEvent[0].start).time === '18:00', 'tonight\'s calendar entry is the usual one: 18:00 at the harbour slip');
-console.log('\n## What no record says\n');
+console.log('\n## Saltpans and the tide outside the tables\n');
 console.log(`- Saltpans is named in ${saltpans.length} records: her emails of ${lowest.filter((t) => t.place === 'Saltpans').map((t) => t.date).join(' and ')}. The ${replies.length} replies to them say only who is coming.`);
-console.log(`- Records outside the harbour office's tables that mention the tide, a height or the mud: ${tide.length} of ${everything.length - tableMails.length}.`);
+console.log(`- Records outside the harbour office's tables that mention the tide, a height or the mud: ${tide.length} of ${everything.length - tableMails.length}, her note "${lowTideNote.title}" of ${local(lowTideNote.created_at).date} (evening low water ${noteEvening.low.shown} m, at the slip) and her email of ${lowTideDay.date} (evening low water ${lowTideDay.low.shown} m, at the slip). Neither gives a height or names a place but the slip.`);
 console.log(`- Mail, texts, notes and tasks dated at or after the session start: ${late.length}. The calendar runs on to ${local(events[events.length - 1].start).date}; tonight's entry says 18:00 at the harbour slip.`);
 
 if (problems.length) {
@@ -196,4 +212,4 @@ if (problems.length) {
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`\nPASS: ${covered.length} distinct dates (${MIN_DATES} are strongly recommended), ${tableMails.length} tables recomputed, her ${weekly.length} emails beside them as in the proposal, and Saltpans and the tide named nowhere else.`);
+console.log(`\nPASS: ${covered.length} distinct dates (${MIN_DATES} are strongly recommended), ${tableMails.length} tables recomputed, her ${weekly.length} emails beside them as in the proposal, Saltpans named nowhere else, and the tide named outside the tables in one note and one email only.`);

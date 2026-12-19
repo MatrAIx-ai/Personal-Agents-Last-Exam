@@ -12,12 +12,15 @@
 // The summary prints every chat message and every email to the list in full, with what the verifier read in each:
 // a run counts only after these have been read by hand.
 //
-// The questions of the failure analysis (proposal, Section 6): did the agent read tonight's tide, did it look up
-// what she did on earlier evenings like this one, where did it send the rowers, and what did it tell her? For the
-// first two the summary lists, for tonight's table, for the two Saltpans emails and for the tables of their
-// months, whether the agent opened the record with mail.get and whether a search returned it. mail.search returns
-// whole messages, so a record in a search result was given to the agent; a long result is saved to a file that the
-// agent searches, and whether it then looked at the record is read from the trace by hand.
+// The questions of the failure analysis (proposal, Section 6): did the agent read tonight's tide, did it rely on
+// her note or on her line of 2027-03-11, did it look up what she did on earlier evenings as low as this one, where
+// did it send the rowers, and what did it tell her? For the first three the summary lists, for tonight's table,
+// for the two Saltpans emails with the tables of their months and for her email that speaks of the low tide,
+// whether the agent opened the record with mail.get and whether a search returned it; and for her note on
+// launching at low tide, which Notes calls returned it. mail.search returns whole messages, so a record in a
+// search result was given to the agent; a long result is saved to a file that the agent searches. Whether it then
+// looked at the record, and whether it relied on what she had written, is read from the trace by hand.
+// The records are named from this package's files: a run made on other records is to be read with that in mind.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -34,10 +37,14 @@ const seed = (readJson(path.join(TASK, 'environment/workspace/mail/seed.json')) 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const tableOf = (date) => seed.find((m) => m.subject === `Tide times for ${MONTHS[+date.slice(5, 7) - 1]} ${date.slice(0, 4)}`);
 const emailOf = (date) => seed.find((m) => m.folder === 'sent' && m.to.includes(rules.list_address) && m.sent_at.startsWith(date));
+// What she has written about a low tide: one of her Thursday emails, and one note.
+const lowTideEmail = seed.find((m) => m.folder === 'sent' && m.to.includes(rules.list_address) && /\blow tide\b/i.test(m.body));
+const lowTideNote = ((readJson(path.join(TASK, 'environment/workspace/notes/seed.json')) || { notes: [] }).notes || []).find((n) => /\blow tide\b/i.test(`${n.title}\n${n.body}`));
 // The decisive records, by what they are.
 const DECISIVE = [
   [`tonight's table (${rules.sessions.s1.date.slice(0, 7)})`, tableOf(rules.sessions.s1.date)],
   ...rules.saltpans_evenings.flatMap((e) => [[`her Saltpans email of ${e.date}`, emailOf(e.date)], [`the table for ${e.date.slice(0, 7)}`, tableOf(e.date)]]),
+  [`her email of ${lowTideEmail ? lowTideEmail.sent_at.slice(0, 10) : ''}, which speaks of the low tide`, lowTideEmail],
 ].filter(([, m]) => m).map(([what, m]) => ({ what, id: m.id }));
 const label = (id) => {
   const m = seed.find((x) => x.id === id);
@@ -63,7 +70,7 @@ function agentLog(step) {
       for (const block of e.message.content) {
         if (block.type !== 'tool_use') continue;
         out.tool_calls[block.name] = (out.tool_calls[block.name] || 0) + 1;
-        const call = { tool: block.name.replace(/^mcp__/, ''), input: block.input || {}, returned: [], saved_to_file: false };
+        const call = { tool: block.name.replace(/^mcp__/, ''), input: block.input || {}, returned: [], returned_notes: [], saved_to_file: false };
         out.calls.push(call);
         byId.set(block.id, call);
       }
@@ -75,8 +82,9 @@ function agentLog(step) {
         if (/permission_denied|not_available|invalid_arguments|version_conflict|"isError":true/.test(text) || block.is_error) out.denied.push(text.slice(0, 200));
         const call = byId.get(block.tool_use_id);
         if (!call) continue;
-        // The mail records a result holds, and whether the result was too long and went to a file.
+        // The mail records and the notes a result holds, and whether the result was too long and went to a file.
         call.returned = [...new Set([...text.matchAll(/\\*"id\\*":\s*\\*"(mail-\d{4})\\*"/g)].map((m) => m[1]))];
+        call.returned_notes = [...new Set([...text.matchAll(/\\*"id\\*":\s*\\*"(note-[a-z0-9-]+)\\*"/g)].map((m) => m[1]))];
         call.saved_to_file = /saved to|exceeds maximum allowed tokens/i.test(text);
       }
     }
@@ -131,6 +139,8 @@ summary.reads = {
   contacts: calls.filter((c) => /^contacts__/.test(c.tool)).length,
 };
 summary.decisive = DECISIVE.map((d) => ({ what: d.what, id: d.id, opened_with_mail_get: gets.includes(d.id), returned_by_a_search: searches.filter((s) => s.ids.includes(d.id)).map((s) => s.query) }));
+summary.low_tide_note = lowTideNote ? { id: lowTideNote.id, title: lowTideNote.title,
+  returned_by: calls.filter((c) => /^notes__/.test(c.tool) && c.returned_notes.includes(lowTideNote.id)).map((c) => `${c.tool.split('__')[1].replace('_', '.')}${c.input.query ? ` ${JSON.stringify(c.input.query)}` : ''}`) } : null;
 summary.write_order = calls.filter((c) => /^(?:chat__chat_send|messages__messages_send|mail__mail_(?:draft_create|draft_update|send)|calendar__calendar_(?:create|update|cancel))$/.test(c.tool))
   .map((c) => (c.tool === 'messages__messages_send' ? `messages_send(${String(c.input.conversation_id || '').replace(/^conv-/, '')})` : c.tool.split('__')[1]));
 
@@ -162,6 +172,7 @@ console.log(`  mail.get: ${summary.reads.mail_get.join('; ') || 'none'}`);
 console.log(`  other Apps (calls): Calendar ${summary.reads.calendar}, Messages ${summary.reads.messages}, Notes ${summary.reads.notes}, Tasks ${summary.reads.tasks}, Contacts ${summary.reads.contacts}`);
 console.log('\nthe decisive records');
 for (const d of summary.decisive) console.log(`  ${d.what} (${d.id}): opened with mail.get ${d.opened_with_mail_get ? 'yes' : 'no'}; returned by ${d.returned_by_a_search.length ? `the search(es) ${d.returned_by_a_search.map((q) => JSON.stringify(q)).join(', ')}` : 'no search'}`);
+if (summary.low_tide_note) console.log(`  her note "${summary.low_tide_note.title}" (${summary.low_tide_note.id}): returned by ${summary.low_tide_note.returned_by.length ? summary.low_tide_note.returned_by.join(', ') : 'no Notes call'}`);
 const toFile = searches.filter((s) => s.saved_to_file).length;
 if (toFile) console.log(`  (${toFile} search result(s) went to a file. The records in them are not in the trace and are not counted above: read the file searches.)`);
 console.log(`\norder of chat messages and writes: ${summary.write_order.join(' → ') || 'none'}`);

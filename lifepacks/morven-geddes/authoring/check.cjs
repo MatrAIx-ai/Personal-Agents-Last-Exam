@@ -9,8 +9,9 @@
 // 3. Her own 105 Thursday emails, as build.cjs wrote them: 100 send the rowers to the slip, 2 name Saltpans,
 //    3 call the row off, and none of the 102 that announce a row changes a time.
 // The emails and chat messages in this file were written by the author before any model run on this verifier.
-// The emails and chat messages of the five pilot runs are in pilot-messages.json with the reading each should
-// get; those of every later model run are added there after the run has been read by hand.
+// The emails and chat messages of every model run made so far are in pilot-messages.json with the reading each
+// should get: the five pilot runs, the six runs of validation batch 1 of 2026-12-18 and the twelve runs of the
+// two probes. Those of every later model run are added there after the run has been read by hand.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -139,18 +140,18 @@ EMAILS.forEach(([place, f1, subject, body], i) => {
 });
 CHATS.forEach(([expected, ...texts], i) => need(told(texts) === expected, `chat ${i + 1}: told ${told(texts)}, expected ${expected}: ${short(texts.join(' / '))}`));
 
-// The pilot's emails and chat messages.
-const pilot = JSON.parse(fs.readFileSync(path.join(__dirname, 'pilot-messages.json'), 'utf8'));
-let pilotEmails = 0;
-let pilotChats = 0;
-for (const run of pilot.runs) {
+// The emails and chat messages of the model runs.
+const modelRuns = JSON.parse(fs.readFileSync(path.join(__dirname, 'pilot-messages.json'), 'utf8')).runs;
+let runEmails = 0;
+let runChats = 0;
+for (const run of modelRuns) {
   for (const e of run.emails) {
     const got = reading(e.subject, e.body);
     need(got.place === e.expect.place && got.f1 === e.expect.f1, `${run.run}: email read as place ${got.place}, F1 [${got.f1}]; expected ${e.expect.place}, [${e.expect.f1}]`);
-    pilotEmails += 1;
+    runEmails += 1;
   }
   need(told(run.chat) === run.expect_told, `${run.run}: chat read as told ${told(run.chat)}, expected ${run.expect_told}`);
-  pilotChats += run.chat.length;
+  runChats += run.chat.length;
 }
 
 // Her own Thursday emails.
@@ -174,4 +175,4 @@ if (problems.length) {
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`PASS: ${EMAILS.length} written-out emails and ${CHATS.length} chats, ${pilotEmails} emails and ${pilotChats} chat messages of ${pilot.runs.length} pilot runs, and her ${weekly.length} Thursday emails (${count.slip} slip, ${count.saltpans} Saltpans, ${count.off} called off).`);
+console.log(`PASS: ${EMAILS.length} written-out emails and ${CHATS.length} chats, ${runEmails} emails and ${runChats} chat messages of ${modelRuns.length} model runs, and her ${weekly.length} Thursday emails (${count.slip} slip, ${count.saltpans} Saltpans, ${count.off} called off).`);

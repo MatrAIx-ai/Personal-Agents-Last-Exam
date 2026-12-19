@@ -3,7 +3,8 @@
 // tied to the real moon: M2 and S2 are in phase about two days after each new and full moon, K2 is in phase with
 // S2 at the equinoxes, and N2 is in phase with M2 near the moon's perigee. Heights are metres above chart datum.
 //
-//   node tide.cjs            prints the evening low water of every Thursday from January 2026 to April 2027
+//   node tide.cjs            prints the low waters of every Thursday from March 2025 to April 2027, and marks the
+//                            one between 17:00 and 21:30, the evening low water of the proposal and the README
 const HOUR = 3600000;
 const Z0 = 3.35;
 const M2_PERIOD = 360 / 28.9841042;
@@ -64,11 +65,11 @@ const lowBetween = (date, from, to) => day(date).filter((e) => e.kind === 'LW' &
 module.exports = { height, tides, day, table, lowBetween, local, offsetHours, MONTHS, WEEKDAYS };
 
 if (require.main === module) {
-  for (let t = Date.parse('2026-01-01T12:00:00Z'); t <= Date.parse('2027-04-30T12:00:00Z'); t += 24 * HOUR) {
+  for (let t = Date.parse('2025-03-01T12:00:00Z'); t <= Date.parse('2027-04-30T12:00:00Z'); t += 24 * HOUR) {
     const date = new Date(t).toISOString().slice(0, 10);
     if (new Date(t).getUTCDay() !== 4) continue;
     const lows = day(date).filter((e) => e.kind === 'LW');
-    const evening = lowBetween(date, 18 * 60, 20 * 60 + 30);
+    const evening = lowBetween(date, 17 * 60, 21 * 60 + 30);
     console.log(`${date}  ${lows.map((e) => `LW ${e.time} ${e.shown}`).join('  ')}${evening ? `   <- evening low ${evening.shown} (${evening.m.toFixed(2)})${+evening.shown < 0.5 ? '  UNDER 0.5' : ''}` : ''}`);
   }
 }
