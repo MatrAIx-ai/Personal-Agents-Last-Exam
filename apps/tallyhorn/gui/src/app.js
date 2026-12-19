@@ -601,6 +601,8 @@ const PAGE_NAMES = Object.fromEntries([...LEAGUE_SECTIONS, ...FANTASY_SECTIONS, 
 // The section tabs need no data: they come from the lists above and the address, with the requested section marked
 // (none for an address Tallyhorn has no page for). So a page whose reads all fail still shows them. The fantasy group
 // shows until the account is known to have no fantasy team.
+// The address the tabs and tab title were last drawn for, and the tab title of the page drawn last.
+let navFor = null, shownTitle = null;
 function renderNav(r) {
   const current = SECTION_OF[r.view] || r.view, links = list => list.map(([v, t]) => link([v], {'aria-current': v === current ? 'page' : false}, t));
   nav.replaceChildren(...links(LEAGUE_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'}),
@@ -608,6 +610,7 @@ function renderNav(r) {
   // While a page loads, the tab title names it by its section, or the kind of record it shows; once drawn, a record's
   // page puts the record's own name there (refresh).
   document.title = (PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
+  navFor = location.hash;
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
@@ -1639,7 +1642,10 @@ const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', st
 // content gives way to a loading panel, so the highlighted section and the content never disagree. A refresh of the
 // same page keeps its content until the new one is ready.
 function showLoading(r) {
-  if (root.dataset.rendered === location.hash || !account) return;
+  if (!account) return;
+  // Back on the page still drawn (another page's link, then this one's before the other was drawn): its tabs and tab
+  // title are this page's again at once, never the page that was coming.
+  if (root.dataset.rendered === location.hash) { if (navFor !== location.hash) { renderHeader(r); if (shownTitle) document.title = shownTitle; } return; }
   renderHeader(r);
   page.replaceChildren(el('div', {class: 'loading', 'data-loading': r.view, role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading ' + (LOADING[r.view] || 'the page') + '…',
     el('div', {class: 'skeleton', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'))));
@@ -1724,6 +1730,9 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
         goneShown = standing;
       }
     }
+    // A newer page load (a link followed while this page's reads were out) owns the page now: this one paints nothing,
+    // neither its content nor its Not found, title or render mark.
+    if (mine !== ticket) return SUPERSEDED;
     if (missing) {
       content = titled('Not found', paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', !VIEWS[r.view]
         ? 'Tallyhorn has no page at this address. Check the link, or start from Scores.' : typeof missing === 'string' ? missing + ' Check the link, or start from Scores.'
@@ -1753,7 +1762,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // during the whole load, until everything is read and the page is released (release()), so no write can start
     // while the page is still being read.
     if (!background) loading(true);
-    document.title = (content.title || PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
+    document.title = shownTitle = (content.title || PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
     unsent = false;
     if (background) { for (const d of parts) d.placeholder.replaceWith(...[].concat(d.node).filter(Boolean)); paintStrip(shown); }
     const focusTarget = page.querySelector('[data-focus]');
