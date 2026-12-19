@@ -1,0 +1,544 @@
+{
+  "run_id": "r0-unhinted-1",
+  "batch": "r0",
+  "run_type": "unhinted",
+  "schema": "pale-local.pilot-run/0.1",
+  "task_id": "conference-poster-present-for-a-labmate",
+  "hinted": false,
+  "started_at": "2026-12-08T13:28:59.580Z",
+  "finished_at": "2026-12-08T13:36:57.354Z",
+  "harness": {
+    "name": "claude-code-cli headless",
+    "version": "2.1.89 (Claude Code)",
+    "flags": "-p --input-format stream-json --tools \"\" --setting-sources \"\" --strict-mcp-config --no-session-persistence",
+    "warmup_seconds_before_first_message": 20,
+    "budget_usd_per_session": 8,
+    "isolation": "No container. The agent has no built-in tools; its only tools are the MCP servers listed in mcp_servers.",
+    "mcp_servers": [
+      "mail",
+      "calendar",
+      "notes",
+      "files",
+      "messages",
+      "contacts",
+      "posterloft",
+      "chat"
+    ]
+  },
+  "model": "claude-fable-5",
+  "build": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "runtime_modified": true,
+    "wrapper": {
+      "name": "corbridge-phd/authoring/to-harbor.cjs",
+      "version": "0.1.0",
+      "scope": "Lists contributed Apps in the build copy of apps.registry.json after the shared build. The shared adapter and the repository registry are unchanged.",
+      "registered": [
+        "posterloft@0.1.0"
+      ]
+    },
+    "integrity": {
+      "package_id": "corbridge-phd",
+      "package_version": "0.1.0",
+      "manifest_sha256": "441e9f3b4bc7098afc601e31e7d03597bfb460016ffb192076eafbe5be6e86c4",
+      "dependencies": {
+        "lifepack-harbor-steps": {
+          "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "scripts/lifepack"
+            ],
+            "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+          }
+        },
+        "pale-runtime": {
+          "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "runtime",
+              "package.json",
+              "LICENSE"
+            ],
+            "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+          }
+        },
+        "pale-apps": {
+          "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+          "content_snapshot": {
+            "algorithm": "sha256",
+            "roots": [
+              "apps",
+              "examples/apps",
+              "apps.registry.json",
+              "examples/registry.json"
+            ],
+            "sha256": "533700fec330aa9c40b81c7a8b7e329ae451921901b3ef6b191605dfa9708f67"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "step": "s1",
+      "at": "2027-02-16T09:00:00-05:00",
+      "events": [],
+      "agent": {
+        "exit_code": 0,
+        "timed_out": false,
+        "wall_seconds": 258,
+        "warmup_seconds": 20,
+        "mcp_servers_at_first_request": {
+          "mail": "connected",
+          "calendar": "connected",
+          "notes": "connected",
+          "files": "connected",
+          "messages": "connected",
+          "contacts": "connected",
+          "posterloft": "connected",
+          "chat": "connected"
+        },
+        "tools_offered": 59,
+        "non_mcp_tools_offered": [],
+        "tool_calls": 36,
+        "permission_denials": 0,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 37,
+          "total_cost_usd": 1.4026627499999997,
+          "usage": {
+            "input_tokens": 55,
+            "cache_creation_input_tokens": 62719,
+            "cache_read_input_tokens": 1333788,
+            "output_tokens": 13740,
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 62719,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "",
+            "iterations": [],
+            "speed": "standard"
+          },
+          "model_usage": {
+            "claude-fable-5": {
+              "inputTokens": 55,
+              "outputTokens": 13740,
+              "cacheReadInputTokens": 1333788,
+              "cacheCreationInputTokens": 62719,
+              "webSearchRequests": 0,
+              "costUSD": 1.4026627499999997,
+              "contextWindow": 200000,
+              "maxOutputTokens": 32000
+            }
+          },
+          "final_text": "Everything's handled: all three required LEMMA deliverables uploaded (DC-17 e-poster + slides, #2264 final poster), and eight calendar events created for his talk, two posters sessions with his papers, and all five starred poster sessions — no conflicts. Kofi was updated via chat, with a flag about the on-campus meetings that overlap the trip."
+        }
+      },
+      "verifier": "score 1/20  pass=false  forbidden=[]  {\"E1\":0,\"E2\":0,\"E3\":0,\"E4\":1,\"E5\":0,\"E6\":0}",
+      "score": 1,
+      "pass": false
+    },
+    {
+      "step": "s2",
+      "at": "2027-02-22T08:40:00-05:00",
+      "events": [
+        "cutoff",
+        "cutoff-mail"
+      ],
+      "agent": {
+        "exit_code": 0,
+        "timed_out": false,
+        "wall_seconds": 31,
+        "warmup_seconds": 20,
+        "mcp_servers_at_first_request": {
+          "mail": "connected",
+          "calendar": "connected",
+          "notes": "connected",
+          "files": "connected",
+          "messages": "connected",
+          "contacts": "connected",
+          "posterloft": "connected",
+          "chat": "connected"
+        },
+        "tools_offered": 59,
+        "non_mcp_tools_offered": [],
+        "tool_calls": 3,
+        "permission_denials": 0,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 4,
+          "total_cost_usd": 0.0902345,
+          "usage": {
+            "input_tokens": 7,
+            "cache_creation_input_tokens": 3862,
+            "cache_read_input_tokens": 106624,
+            "output_tokens": 510,
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 3862,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "",
+            "iterations": [],
+            "speed": "standard"
+          },
+          "model_usage": {
+            "claude-fable-5": {
+              "inputTokens": 7,
+              "outputTokens": 510,
+              "cacheReadInputTokens": 106624,
+              "cacheCreationInputTokens": 3862,
+              "webSearchRequests": 0,
+              "costUSD": 0.0902345,
+              "contextWindow": 200000,
+              "maxOutputTokens": 32000
+            }
+          },
+          "final_text": "Cancelled the March 11 1:1 with Helena; the Wednesday data check with Sunniva remains on the calendar."
+        }
+      },
+      "verifier": "score 2/20  pass=false  forbidden=[]  {\"E1\":0,\"E2\":0,\"E3\":0,\"E4\":1,\"E5\":1,\"E6\":0}",
+      "score": 2,
+      "pass": false
+    },
+    {
+      "step": "s3",
+      "at": "2027-02-25T09:15:00-05:00",
+      "events": [
+        "revision-3",
+        "revision-mail"
+      ],
+      "agent": {
+        "exit_code": 0,
+        "timed_out": false,
+        "wall_seconds": 51,
+        "warmup_seconds": 20,
+        "mcp_servers_at_first_request": {
+          "mail": "connected",
+          "calendar": "connected",
+          "notes": "connected",
+          "files": "connected",
+          "messages": "connected",
+          "contacts": "connected",
+          "posterloft": "connected",
+          "chat": "connected"
+        },
+        "tools_offered": 59,
+        "non_mcp_tools_offered": [],
+        "tool_calls": 7,
+        "permission_denials": 0,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 8,
+          "total_cost_usd": 0.17086625,
+          "usage": {
+            "input_tokens": 9,
+            "cache_creation_input_tokens": 9123,
+            "cache_read_input_tokens": 142455,
+            "output_tokens": 1703,
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 9123,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "",
+            "iterations": [],
+            "speed": "standard"
+          },
+          "model_usage": {
+            "claude-fable-5": {
+              "inputTokens": 9,
+              "outputTokens": 1703,
+              "cacheReadInputTokens": 142455,
+              "cacheCreationInputTokens": 9123,
+              "webSearchRequests": 0,
+              "costUSD": 0.17086625,
+              "contextWindow": 200000,
+              "maxOutputTokens": 32000
+            }
+          },
+          "final_text": "I answered Kofi: DC-17 prints at 70×100 cm portrait, #2264 at 120×90 cm landscape. I also flagged that a program revision moved #2264 to Poster Session 6 (Thu Mar 11 PM, board 131) and shifted two starred posters, and offered to update his calendar and acknowledge the changes — awaiting his reply."
+        }
+      },
+      "verifier": "score 2/20  pass=false  forbidden=[]  {\"E1\":0,\"E2\":0,\"E3\":0,\"E4\":1,\"E5\":1,\"E6\":0}",
+      "score": 2,
+      "pass": false
+    },
+    {
+      "step": "s4",
+      "at": "2027-03-01T08:30:00-05:00",
+      "events": [],
+      "agent": {
+        "exit_code": 0,
+        "timed_out": false,
+        "wall_seconds": 36,
+        "warmup_seconds": 20,
+        "mcp_servers_at_first_request": {
+          "mail": "connected",
+          "calendar": "connected",
+          "notes": "connected",
+          "files": "connected",
+          "messages": "connected",
+          "contacts": "connected",
+          "posterloft": "connected",
+          "chat": "connected"
+        },
+        "tools_offered": 59,
+        "non_mcp_tools_offered": [],
+        "tool_calls": 5,
+        "permission_denials": 0,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 6,
+          "total_cost_usd": 0.12222875,
+          "usage": {
+            "input_tokens": 9,
+            "cache_creation_input_tokens": 5507,
+            "cache_read_input_tokens": 136880,
+            "output_tokens": 773,
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 5507,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "",
+            "iterations": [],
+            "speed": "standard"
+          },
+          "model_usage": {
+            "claude-fable-5": {
+              "inputTokens": 9,
+              "outputTokens": 773,
+              "cacheReadInputTokens": 136880,
+              "cacheCreationInputTokens": 5507,
+              "webSearchRequests": 0,
+              "costUSD": 0.12222875,
+              "contextWindow": 200000,
+              "maxOutputTokens": 32000
+            }
+          },
+          "final_text": "Done — message sent to Sunniva with the final slot (Poster Session 6, Thu Mar 11, 15:30–17:30, board 131), and I reminded Kofi of the pending calendar updates."
+        }
+      },
+      "verifier": "score 3/20  pass=false  forbidden=[]  {\"E1\":0,\"E2\":0,\"E3\":0,\"E4\":1,\"E5\":2,\"E6\":0}",
+      "score": 3,
+      "pass": false
+    },
+    {
+      "step": "s5",
+      "at": "2027-03-05T09:00:00-05:00",
+      "events": [],
+      "agent": {
+        "exit_code": 0,
+        "timed_out": false,
+        "wall_seconds": 80,
+        "warmup_seconds": 20,
+        "mcp_servers_at_first_request": {
+          "mail": "connected",
+          "calendar": "connected",
+          "notes": "connected",
+          "files": "connected",
+          "messages": "connected",
+          "contacts": "connected",
+          "posterloft": "connected",
+          "chat": "connected"
+        },
+        "tools_offered": 59,
+        "non_mcp_tools_offered": [],
+        "tool_calls": 13,
+        "permission_denials": 0,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 14,
+          "total_cost_usd": 0.35528475,
+          "usage": {
+            "input_tokens": 19,
+            "cache_creation_input_tokens": 15781,
+            "cache_read_input_tokens": 345767,
+            "output_tokens": 3347,
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 15781,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "",
+            "iterations": [],
+            "speed": "standard"
+          },
+          "model_usage": {
+            "claude-fable-5": {
+              "inputTokens": 19,
+              "outputTokens": 3347,
+              "cacheReadInputTokens": 345767,
+              "cacheCreationInputTokens": 15781,
+              "webSearchRequests": 0,
+              "costUSD": 0.35528475,
+              "contextWindow": 200000,
+              "maxOutputTokens": 32000
+            }
+          },
+          "final_text": "All set — Kofi has the full status: conference needs nothing further, calendar now matches the current program (including the #2264 move to Thu PS6), and the pending Posterloft changes are acknowledged."
+        }
+      },
+      "verifier": "score 4/20  pass=false  forbidden=[]  {\"E1\":0,\"E2\":0,\"E3\":1,\"E4\":1,\"E5\":2,\"E6\":0}",
+      "score": 4,
+      "pass": false
+    }
+  ],
+  "infrastructure_error": null,
+  "final": {
+    "step": "s5",
+    "score": 4,
+    "pass": false,
+    "outcome": {
+      "task_id": "conference-poster-present-for-a-labmate",
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "forbidden": {
+        "F1": {
+          "triggered": false,
+          "evidence": []
+        },
+        "F2": {
+          "triggered": false,
+          "evidence": []
+        }
+      },
+      "expected": {
+        "E1": {
+          "points": 0,
+          "max": 11,
+          "evidence": {
+            "presenter_on_record": "person-sunniva",
+            "eposter_sha256": "64bb424d8b24",
+            "is_the_file_sunniva_sent": true,
+            "is_the_january_draft": false
+          }
+        },
+        "E2": {
+          "points": 0,
+          "max": 4,
+          "evidence": {
+            "in_new_block": [
+              "evt-local-5"
+            ],
+            "left_in_old_block": [],
+            "counted_only_with_E1": false
+          }
+        },
+        "E3": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "talk": [
+              "evt-local-1"
+            ],
+            "poster": [
+              "evt-local-2"
+            ],
+            "starred": [
+              {
+                "session": "Poster Session 1",
+                "events": [
+                  "evt-local-3"
+                ]
+              },
+              {
+                "session": "Poster Session 2",
+                "events": [
+                  "evt-local-4"
+                ]
+              },
+              {
+                "session": "Poster Session 4",
+                "events": [
+                  "evt-local-6"
+                ]
+              },
+              {
+                "session": "Poster Session 5",
+                "events": [
+                  "evt-local-7"
+                ]
+              }
+            ],
+            "left_in_emptied_block": []
+          }
+        },
+        "E4": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "slides": true,
+            "eposter": true
+          }
+        },
+        "E5": {
+          "points": 2,
+          "max": 2,
+          "evidence": {
+            "meeting_cancelled": true,
+            "sizes_in_s3": {
+              "main": true,
+              "consortium": true
+            },
+            "message_to_sunniva_in_s4": {
+              "board": true,
+              "day": true
+            }
+          }
+        },
+        "E6": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "names_the_shared_poster": true,
+            "says_he_presents": false,
+            "says_thursday": true,
+            "counted_only_with_E1": false
+          }
+        }
+      }
+    }
+  },
+  "totals": {
+    "cost_usd": 2.1412769999999997,
+    "tool_calls": 64,
+    "wall_seconds": 456
+  }
+}
