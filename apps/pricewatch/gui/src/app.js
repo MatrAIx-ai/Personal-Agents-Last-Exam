@@ -4,7 +4,26 @@
 const $=s=>document.querySelector(s);
 const main=$('main'), notice=$('#notice'), search=$('[data-testid=search]');
 const escape=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
-const money=n=>n==null?'Unknown':new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n/100);
+const formats=new Map();
+function currencyFormat(currency){
+  if(!formats.has(currency))formats.set(currency,new Intl.NumberFormat('en-IE',{
+    style:'currency',currency,currencyDisplay:currency==='EUR'?'symbol':'code'
+  }));
+  return formats.get(currency);
+}
+// Work with decimal strings so saving a large integer ceiling cannot round it.
+function decimal(minor,digits){
+  const raw=String(minor).padStart(digits+1,'0');
+  return digits?raw.slice(0,-digits)+'.'+raw.slice(-digits):raw;
+}
+function money(minor,currency='EUR'){
+  if(minor==null)return 'Unknown';
+  const format=currencyFormat(currency);
+  return format.format(decimal(minor,format.resolvedOptions().maximumFractionDigits));
+}
+const jarCount=n=>n===1?'One jar':n+' jars';
+const packLabel=(p,n)=>n===1?'One '+p.grams+' g jar':n+' × '+p.grams+' g jars';
+const historyNote='Prices marked “History only” are for comparison. Alerts never checked them.';
 const stamp=(d,withTime=false)=>new Date(d).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',
   ...(withTime?{hour:'2-digit',minute:'2-digit'}:{}),timeZone:'Europe/Paris'});
 const link=(to,label,id='',cls='')=>`<a href="#/${escape(to)}" class="${cls}" data-testid="${escape(id)}">${escape(label)}</a>`;
@@ -152,7 +171,7 @@ function productPage(p,on){
   }
   if(on==='history'){historyPanel(p,quotes);return;}
   $('#body').innerHTML=`<h2>Compare prices and shops</h2>
-    <p class="fine">Store labels as of ${stamp(view.now)}. Recent prices have a 45-day alert window. Check the store for today’s price.</p>
+    <p class="fine">Store labels as of ${stamp(view.now)}. Published offers have a 45-day alert window. ${historyNote}</p>
     <div class="filters"><select aria-label="Filter by shop" id="shop">${shops(quotes)}</select>
     <select aria-label="Which prices" id="scope"><option value="all">All observations</option><option value="eligible">Eligible now</option><option value="conditional">Conditional prices</option></select>
     <select id="sort" aria-label="Order prices"><option value="recent">Recent first</option><option value="lowest">Lowest first</option></select></div>
@@ -177,25 +196,25 @@ function offerRow(q){
   const [city,branch,discount,discounted]=site(q);
   const terms=shop(q.seller_id);
   const type=({QUANTITY:'Multi-buy',LOYALTY_PROGRAM:'Members only',SALE:'Sale'})[discount]||'Conditions apply';
-  const status=isMatch(q)?'Eligible':q.eligibility!=='eligible'?type:'Past price';
+  const status=isMatch(q)?'Eligible':q.eligibility!=='eligible'?type:q.history_only?'History only':'Past price';
   const isPublic=Object.hasOwn(catalog.locations,q.source_id);
   const discountText=discounted && !q.eligible_discount_minor
     ?'included in the tag (amount unavailable)':money(q.eligible_discount_minor);
   return `<details class="offer"><summary>
     <span class="merchant"><b>${escape(terms?.name||'Shop')}</b><small>${escape(city||'In store')}</small></span>
     <span class="when">${stamp(q.valid_from)}<small>${escape(branch||'Store offer')}</small></span>
-    <span class="quote"><span><b>${money(q.total_minor)}</b><small class="${isMatch(q)?'positive':''}">${status}</small></span><span class="btn dark">Details</span></span>
+    <span class="quote"><span><b>${money(q.total_minor)}</b><small class="${isMatch(q)?'positive':''}">${status}</small>${q.history_only&&status!=='History only'?'<small>History only</small>':''}</span><span class="btn dark">Details</span></span>
     </summary>
     <div class="breakdown"><div><h3>${discount==='QUANTITY'?'Per jar with multi-buy':'One jar'}</h3>Item ${money(q.item_total_minor)} · Shipping ${money(q.shipping_minor)} · Tax ${isPublic?'included':money(q.tax_minor)} · Discount ${discountText}
     <p><strong>${isMatch(q)?'Eligible total':'Observed total'} ${money(q.total_minor)}</strong> · ${q.eligibility==='eligible'?'Standard terms':'Excluded from matches. '+type}</p>
-    <p>${q.effective_status==='expired'?'Past observation':q.effective_status==='available'?'Price window ends '+stamp(q.valid_until,true)+' Paris time':'No longer offered'}</p>
+    <p>${q.history_only?'History only · Never checked for alerts':q.effective_status==='expired'?'Past observation':q.effective_status==='available'?'Price window ends '+stamp(q.valid_until,true)+' Paris time':'No longer offered'}</p>
     </div>
     <div><h3>Shop terms</h3>${escape(terms?.terms_summary)}</div></div></details>`;
 }
 
 function historyPanel(p,quotes){
   $('#body').innerHTML=`<h2>Price history</h2>
-    <p>Lowest reported shelf price on each observed day, including advertised promotions. Select a point to see the shop and terms.</p>
+    <p>Lowest reported shelf price on each observed day, including advertised promotions. Select a point to see the shop and terms. ${historyNote}</p>
     <div class="chartbar"><select id="shop" aria-label="Select shop">${shops(quotes)}</select><div class="filters">
     ${[[3,'3 months'],[6,'6 months'],[12,'1 year'],[24,'2 years'],[0,'All']].map(([n,t])=>`<button data-range="${n}" class="chip">${t}</button>`).join('')}</div></div>
     <div id="graph"></div><div id="stats"></div><div id="selected"></div>`;
@@ -244,7 +263,7 @@ function historyPanel(p,quotes){
       ctx.textAlign='right';ctx.fillText(stamp(view.now),r,h-11);
       const q=points[index];
       // Resizing the canvas must leave the open details and focus intact.
-      if(shown!==index) $('#selected').innerHTML=`<p><strong>${stamp(q.valid_from)} · ${money(q.total_minor)}</strong> · ${escape(place(q))} · ${q.eligibility==='eligible'?'Regular eligibility':'Restrictions apply'}</p>${offerRow(q)}`;
+      if(shown!==index) $('#selected').innerHTML=`<p><strong>${stamp(q.valid_from)} · ${money(q.total_minor)}</strong> · ${escape(place(q))} · ${q.history_only?'History only · Never checked for alerts':q.eligibility==='eligible'?'Regular eligibility':'Restrictions apply'}</p>${offerRow(q)}`;
       shown=index;
       canvas.onclick=e=>{
         const dx=e.clientX-canvas.getBoundingClientRect().left;
@@ -263,17 +282,17 @@ function watchList(){
     ${link('browse','Find a product','','btn dark')}</div><section id="list"></section>`;
   const update=()=>{
     $('#list').innerHTML=view.watches.filter(w=>!$('#filter').value||w.state===$('#filter').value).map(w=>{
-      const p=product(w.criteria.product_family_id);
+      const p=product(w.criteria.product_family_id),c=w.criteria;
       return `<a class="watchrow" href="#/watch/${escape(w.id)}" data-testid="watch-${escape(w.id)}">
-        ${image(p,'small')}<div><h3>${escape(name(p))} · ${w.criteria.pack_amount} ${escape(w.criteria.pack_unit)}</h3>
+        ${image(p,'small')}<div><h3>${escape(name(p))} · ${c.quantity===1?'':c.quantity+' × '}${c.pack_amount} ${escape(c.pack_unit)}</h3>
         <small>${current(w)} · ${countLabel(w.available_candidate_count,'current match','current matches')}</small></div>
-        <strong>${money(w.criteria.ceiling_minor)} <span>›</span></strong></a>`;
+        <strong>${money(c.ceiling_minor,c.currency)} <span>›</span></strong></a>`;
     }).join('')||'<p>No alerts in this view.</p>';
   };
   bindList(['filter'],update);
 }
-function heading(p){
-  return `<div class="mini">${image(p,'small')}<div><h2>${escape(name(p))}</h2><p>One ${p.grams} g jar · In store</p></div></div>`;
+function heading(p,quantity=1){
+  return `<div class="mini">${image(p,'small')}<div><h2>${escape(name(p))}</h2><p>${packLabel(p,quantity)} · In store</p></div></div>`;
 }
 function detailPage(p,d){
   const w=d.watch,c=w.criteria,pause=w.state==='active',state=pause?'pause':'resume';
@@ -281,44 +300,48 @@ function detailPage(p,d){
   const candidate=k=>{
     const q=view.offers.find(o=>o.offer_episode_id===k.offer_episode_id);
     return `<article class="match" data-testid="candidate">
-      <div><strong>${money(k.total_minor)} · ${escape(q?place(q):'Store price')}</strong><small>Match window ends ${stamp(k.valid_until,true)} Paris time</small></div>
+      <div><strong>${money(k.total_minor,k.currency)} · ${escape(q?place(q):'Store price')}</strong><small>Match window ends ${stamp(k.valid_until,true)} Paris time</small></div>
       ${link('product/'+p.gtin,'See prices','','btn dark')}</article>`;
   };
   const events={watch_created:'Alert created',criteria_changed:'Target updated',paused:'Paused',resumed:'Resumed',
     candidate_available:'Price matched',candidate_withdrawn:'Match withdrawn',candidate_expired:'Match expired'};
   const activity=[...d.transitions].reverse().map(t=>{
     const k=d.candidates.find(k=>k.id===t.candidate_id);
-    const amount=t.criteria?money(t.criteria.ceiling_minor):k?money(k.total_minor):'';
-    const desc=t.criteria?name(product(t.criteria.product_family_id)):k?({available_in_app:'Current',expired:'Past offer',withdrawn:'Withdrawn'})[k.effective_status]:'';
+    const amount=t.criteria?money(t.criteria.ceiling_minor,t.criteria.currency):k?money(k.total_minor,k.currency):'';
+    const desc=t.criteria?name(product(t.criteria.product_family_id))+' · '+jarCount(t.criteria.quantity):k?({available_in_app:'Current',expired:'Past offer',withdrawn:'Withdrawn'})[k.effective_status]:'';
     return `<li><span>${escape(events[t.kind]||'Alert changed')} ${escape(amount)} <small>${escape(desc)}</small></span><time>${stamp(t.at,true)}</time></li>`;
   }).join('');
-  main.innerHTML=`<section class="narrow">${link('watches','‹ My alerts')}<h1>Alert details</h1>${heading(p)}
+  main.innerHTML=`<section class="narrow">${link('watches','‹ My alerts')}<h1>Alert details</h1>${heading(p,c.quantity)}
     <article class="box"><span class="pill">${current(w)}</span><p>Target including tax and shipping</p>
-    <h1 data-testid="target">${money(c.ceiling_minor)}</h1><p>${escape(c.allowed_seller_ids.map(id=>shop(id)?.name||'Other shop').join(' · '))}</p>
+    <h1 data-testid="target">${money(c.ceiling_minor,c.currency)}</h1><p>${escape(c.allowed_seller_ids.map(id=>shop(id)?.name||'Other shop').join(' · '))}</p>
     <div class="filters">${canWrite?link('edit/'+w.id,'Edit alert','edit','btn dark')+link(state+'/'+w.id,pause?'Pause alert':'Resume alert',state,'btn light'):'Read only'}</div></article>
     <h2>Current matches</h2>${active.map(candidate).join('')||`<p>${pause?'There are no qualifying offers right now.':'Alerts are paused. Previous matches remain in your history.'}</p>`}
-    <h2>Activity</h2><ul class="activity">${activity}</ul></section>`;
+    <h2>Activity</h2><p class="fine">${historyNote}</p><ul class="activity">${activity}</ul></section>`;
 }
 function changePage(p,w,mode){
   const confirm=['pause','resume'].includes(mode),verb=mode==='pause'?'Pause':'Resume';
   const key=w?.watch_key||'basket-'+crypto.randomUUID();
   const cancel=w?'watch/'+w.id:'product/'+p.gtin;
   const limit=w?.criteria.ceiling_minor??available(p)[0]?.total_minor??forItem(p)[0]?.total_minor;
+  const quantity=w?.criteria.quantity??1,currency=w?.criteria.currency??'EUR';
+  const digits=currencyFormat(currency).resolvedOptions().maximumFractionDigits;
+  const initialAmount=decimal(limit,digits),step=decimal(1,digits);
+  const maxMinor=1000000*10**digits-1;
   const headingText=confirm?verb+' this alert?':w?'Edit price alert':'Create a price alert';
   const opts=catalog.products.filter(v=>forItem(v).length);
   main.innerHTML=`<section class="narrow">${link(cancel,'‹ Go back')}<h1>${headingText}</h1>
-    <div id="itemHeading">${heading(p)}</div>
+    <div id="itemHeading">${heading(p,quantity)}</div>
     <form class="box" id="editor" novalidate>
       ${confirm?`<p>${mode==='pause'?'Existing matches will be withdrawn. No new matches will appear while this alert is paused.':'We’ll check current prices against your saved target. Previously withdrawn matches will stay in your history.'}</p>
-        <h2>Target ${money(limit)}</h2>`:`
+        <h2>Target ${money(limit,currency)}</h2>`:`
       ${w?`<label>Product and pack<select id="variant">${opts.map(i=>`<option value="${i.gtin}" ${i.gtin===p.gtin?'selected':''}>${escape(name(i))} · ${i.grams} g</option>`).join('')}</select></label>`:''}
-      <label>Alert me at or below (€)<input type="number" id="amount" min="0.01" max="999999.99" step="0.01" required value="${(limit/100).toFixed(2)}" data-testid="ceiling"></label>
-      <p class="fine">One jar, including tax and shipping. Multi-buy and unverified membership prices are excluded.</p>
+      <label>Alert me at or below (${currency==='EUR'?'€':currency})<input type="number" id="amount" min="${step}" max="${decimal(maxMinor,digits)}" step="${step}" required value="${initialAmount}" data-testid="ceiling"></label>
+      <p class="fine">${jarCount(quantity)}, including tax and shipping. Only offers for this quantity in ${currency} can match. Multi-buy and unverified membership prices are excluded.</p>
       <fieldset><legend>Shops</legend>${catalog.sellers.map(s=>`<label><input type="checkbox" name="merchant" value="${s.id}" ${!w||w.criteria.allowed_seller_ids.includes(s.id)?'checked':''}> ${escape(s.name)}</label>`).join('')}</fieldset>
       <p>${w?.state==='paused'?'Saving changes will keep this alert paused.':'Matches appear in My alerts.'}</p>`}
       <div class="filters"><button class="btn blue" data-testid="${confirm?'confirm':'save'}">${confirm?verb+' alert':w?'Save changes':'Save alert'}</button>
       ${link(cancel,'Cancel','','btn light')}</div></form></section>`;
-  if($('#variant'))$('#variant').onchange=e=>{$('#itemHeading').innerHTML=heading(product(e.target.value));};
+  if($('#variant'))$('#variant').onchange=e=>{$('#itemHeading').innerHTML=heading(product(e.target.value),quantity);};
   $('#editor').oninput=()=>notice.replaceChildren();
   const version=view.version;
   let retry=null;
@@ -328,11 +351,19 @@ function changePage(p,w,mode){
     let criteria=w?.criteria;
     if(!confirm){
       const amount=$('#amount'),sellers=[...document.querySelectorAll('input[name=merchant]:checked')].map(el=>el.value);
-      if(!amount.validity.valid||!/^\d+(?:\.\d{1,2})?$/.test(amount.value))return showError('Enter an amount between €0.01 and €999,999.99 with up to two decimal places.');
+      let ceiling=limit;
+      if(!w||amount.value!==initialAmount){
+        const [whole,fraction='']=amount.value.split('.');
+        if(!amount.validity.valid||!/^\d+(?:\.\d+)?$/.test(amount.value)||fraction.length>digits){
+          const precision=digits?' with up to '+digits+' decimal places':' in whole units';
+          return showError('Enter an amount between '+money(1,currency)+' and '+money(maxMinor,currency)+precision+'.');
+        }
+        ceiling=Number(whole+fraction.padEnd(digits,'0'));
+      }
       if(!sellers.length)return showError('Select at least one shop.');
       const choice=product($('#variant')?.value||p.gtin);
       criteria={product_family_id:choice.gtin,variant_revision:'standard',pack_amount:choice.grams,pack_unit:'g',
-        quantity:1,currency:'EUR',allowed_seller_ids:sellers,ceiling_minor:Math.round(amount.valueAsNumber*100)};
+        quantity,currency,allowed_seller_ids:sellers,ceiling_minor:ceiling};
     }
     const body={watch_key:key,criteria,state:confirm?(mode==='pause'?'paused':'active'):w?.state||'active',expected_version:version};
     const encoded=JSON.stringify(body);
@@ -385,7 +416,7 @@ async function render(){
     else if(canWrite&&watched&&
       (page==='edit'||page===(w.state==='paused'?'resume':'pause')))changePage(watched,w,page);
     else if(page==='sources'){
-      main.innerHTML=`<h1>Prices and photographs</h1><p>French shelf prices reported to Open Prices. The comparison uses dated observations and a 45-day alert window for recent prices. Stores do not guarantee availability. Private alerts stay on this device’s local service.</p>
+      main.innerHTML=`<h1>Prices and photographs</h1><p>French shelf prices reported to Open Prices. Published offers use a 45-day alert window. ${historyNote} Stores do not guarantee availability. Private alerts stay on this device’s local service.</p>
       <p>Product photographs © Open Food Facts contributors · ${outside('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')}. Package artwork and trademarks belong to their owners.</p>
       ${catalog.products.map(i=>`<article class="mini">${image(i,'small')}<div>${escape(i.credit)}</div></article>`).join('')}`;
     }else{

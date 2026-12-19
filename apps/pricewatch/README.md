@@ -6,6 +6,12 @@ PriceWatch 1.1.0 lets a shopper compare store prices, inspect dated shelf labels
 
 Approved scope: [Environment PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221), approved proposal commit `8003171b8bdd6fa11ba83d9c9da3b5fec85c54c5`. The [implementation clarification](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#pullrequestreview-6032607839) is resolved below. Task [#207](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/207) is a downstream consumer; its skin history, scenario, grading and model qualification are separate work.
 
+## Reading prices and editing alerts
+
+The 228 shelf prices include 196 comparison-only observations and 32 published offers. **History only** on a price row or selected chart point means that alerts never checked that observation. An ordinary past offer may have matched while it was available. With `include_inactive: true`, `pricewatch.offers.list` returns the same distinction in `history_only`. A value of `false` identifies a published offer. Its dates, terms and the saved rule still determine whether it matched.
+
+The comparison catalogue and new browser alerts use one jar in EUR. Alerts from other clients retain their requested quantity and currency when edited, paused or resumed. The target applies to the entire quantity. Currency codes use the browser's default minor-unit precision for that currency. No conversion or unit-price multiplication takes place.
+
 ## Open the store comparison
 
 The [December re-review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) adds the web view to the approved proposal. The visual reference is [PriceSpy UK](https://pricespy.co.uk/s/peanut-butter/). PriceWatch uses its own name, French groceries, euro amounts, Paris dates and prices observed in stores. It separates the history chart from the offer list. The reference site needs account access for private alert management. [The layout notes](evidence/layout/README.md) document the public pages and the access restriction.

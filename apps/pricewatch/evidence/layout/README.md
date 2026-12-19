@@ -4,7 +4,7 @@
 
 ## Measured public workflows
 
-The three expected pairs scored **0.87 / 1.00** on average, above the 0.50 pass mark. Each has a live reference and a screenshot from the running App. The table describes the largest structural differences in the [full output](layout-compare.txt).
+The three expected pairs scored **0.88 / 1.00** on average, above the 0.50 pass mark. Each has a live reference and a screenshot from the running App. The table describes the largest structural differences in the [full output](layout-compare.txt).
 
 | Pair | Layout score | What differs |
 | --- | ---: | --- |
@@ -18,7 +18,7 @@ Both the original and copied report pictures were checked against SHA-256 hashes
 
 The visual reference is PriceSpy UK. Public product discovery, price comparison and the price history tab use live pages from a new, signed-out Chrome context. The products and promotions in those captures belong to the reference site. PriceWatch presents its own French grocery observations in euros. The real shopping images in the application have separate attribution in [the asset catalog](../../contribution/assets.catalog.json).
 
-The December 12 reference captures used Chrome 158.0.8127.109. The December 17 candidate captures used Chrome 159.0.8154.107. Both used Playwright 1.56.0, a 1440 × 1000 CSS pixel viewport at device scale 1 and a 2,000 ms settle time on each side. The official script captures up to 2,400 vertical pixels. All three references were captured on 2026-12-12 in America/Chicago. Capture URLs, selected views and the corresponding PriceWatch routes are below. All three PriceWatch 1.1.0 pages were recaptured on 2026-12-15 with the public PALE Web Host from `ee1be4bf7f991443a531f49180a6b27f900ba746`, runtime 1.6.0, Core API 1.2.0, Node 23.9.0 and Python 3.13.2. All candidate routes use isolated run `pricewatch-layout`, `sandbox` profile, account `account-a` and the default evaluation seed at 2026-12-12 12:00 UTC. The signed-out reference captures are unchanged so the two measurements share the same comparison baseline. The App revision is identified in the [delivery evidence](../README.md).
+The December 12 reference captures used Chrome 158.0.8127.109. The December 19 candidate captures used Chrome 159.0.8154.107. Both used Playwright 1.56.0, a 1440 × 1000 CSS pixel viewport at device scale 1 and a 2,000 ms settle time on each side. The official script captures up to 2,400 vertical pixels. All three references were captured on 2026-12-12 in America/Chicago. Capture URLs, selected views and the corresponding PriceWatch routes are below. All three PriceWatch 1.1.0 pages were recaptured on 2026-12-19 with the public PALE Web Host from `ee1be4bf7f991443a531f49180a6b27f900ba746`, runtime 1.6.0, Core API 1.2.0, Node 23.9.0 and Python 3.13.2. All candidate routes use isolated run `pricewatch-layout`, `sandbox` profile, account `account-a` and the default evaluation seed at 2026-12-12 12:00 UTC. The signed-out reference captures are unchanged so the two measurements share the same comparison baseline. The App revision is identified in the [delivery evidence](../README.md).
 
 | Workflow | Live PriceSpy UK reference | PriceWatch |
 | --- | --- | --- |

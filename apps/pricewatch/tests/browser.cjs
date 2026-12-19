@@ -682,6 +682,138 @@ async function exercise(browser, prepared, profile) {
     check('The mobile detail view fits the viewport',await page.evaluate(()=>
       document.documentElement.scrollWidth<=window.innerWidth+1));
     await shot('18-mobile','Inspect the same watch on a phone-sized screen','Content fits the viewport');
+    // Compare archive badges against published episode IDs, independent of age.
+    // An expired offer could have matched, a comparison-only observation never did.
+    const seed=before.snapshot.data;
+    const published=new Set(seed.offers.map(o=>o.offer_episode_id));
+    for (const [gtin,day,amount] of [['3327272107259','24 Feb 2026','€3.50'],['3608580065340','14 Feb 2026','€3.67']]) {
+      const priceRoute='product/'+gtin;
+      await page.goto(host.url+'/#/'+priceRoute);
+      await ready(priceRoute,'history');
+      while(await page.locator('#more').count()) await page.locator('#more').click();
+      const tags=seed.observations.filter(o=>o.gtin===gtin);
+      const dates=tags.map(o=>new Date(o.date+'T12:00:00Z').toLocaleDateString('en-GB',{
+        day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Paris'}));
+      const expected=tags.map((o,i)=>[dates[i],o.price_minor,!published.has('op-'+o.id)]).sort();
+      const actual=await page.locator('#offers summary').evaluateAll(rows=>rows.map(r=>[
+        r.querySelector('.when').firstChild.textContent,
+        Number(r.querySelector('.quote b').textContent.replace(/\D/g,'')),
+        r.innerText.includes('History only')]));
+      assert.deepEqual(actual.sort(),expected);
+      check('Only unpublished prices carry archive labels for '+gtin, true);
+      const row=page.locator('#offers details').filter({hasText:day}).first();
+      await row.locator('summary').click();
+      check('The '+day+' offer explains why it did not match',
+        (await row.innerText()).includes(amount) && (await row.innerText()).includes('Never checked for alerts'));
+      await click('history','history/'+gtin,'prices');
+      await page.locator('[data-range="0"]').click();
+      await ready('history/'+gtin+'?range=0','prices');
+      // Use the chart's keyboard controls to inspect the same price in the history view.
+      await page.locator('#graph canvas').evaluate((canvas,date)=>{
+        const label=()=>document.querySelector('#selected strong').textContent;
+        while(!label().includes(date)){
+          const prior=label();
+          canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));
+          if(prior===label())throw Error('Observation missing from chart');
+        }
+      },day);
+      const point=await page.locator('#selected').innerText();
+      check('The chart identifies the '+day+' price as comparison only',point.includes(amount) &&
+        point.includes('History only') && point.includes('Never checked for alerts'));
+      if(gtin==='3327272107259'){
+        await page.locator('#selected summary').click();
+        await shot('18a-archive','Inspect the €3.50 shelf price on 24 February',
+          'The chart and row both say that alerts never checked this price');
+      }
+    }
+    // An MCP watch can specify a different quantity or currency from the store
+    // catalogue. A form round trip must leave the entire business record unchanged.
+    const watchCases=[
+      [2,'EUR',900,'9.00','€9.00'],
+      [1,'USD',500,'5.00','USD5.00'],
+      [2,'JPY',750,'750','JPY750'],
+      [3,'KWD',1250,'1.250','KWD1.250']
+    ];
+    const compact=text=>text.replace(/\s/g,'');
+    const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
+    const external=[];
+    for(const [quantity,currency,ceiling_minor] of watchCases){
+      const rule={...criteria,quantity,currency,ceiling_minor,allowed_seller_ids:['carrefour']};
+      const created=await agent.call('pricewatch.watch.upsert',{watch_key:'external-'+currency,
+        state:'active',criteria:rule,expected_version:(await snapshot()).version,request_id:'create-'+currency});
+      assert.equal(created.status,'committed');
+      external.push(created.watch_id);
+    }
+    await page.goto(host.url+'/#/watches');
+    await ready('watches','watch-'+external[0]);
+    check('The mobile watch list fits mixed currencies and quantities',await fits());
+    check('Every mobile target and currency fits on one line',
+      await page.locator('.watchrow strong').evaluateAll(labels=>labels.every(label=>{
+        const amount=document.createRange();
+        amount.selectNodeContents(label.firstChild);
+        return amount.getClientRects().length===1;
+      })));
+    await shot('18b-watch-list','Compare saved alerts from the other client',
+      'Two 400 g jars stay distinct from a one-jar USD alert');
+    for(const [i,[quantity,currency,ceiling_minor,value,formatted]] of watchCases.entries()){
+      const watch_id=external[i],path='watch/'+watch_id;
+      const read=()=>agent.call('pricewatch.watch.get',{watch_id,limit:100});
+      const original=await read();
+      const row=await by('watch-'+watch_id).innerText();
+      const pack=quantity===1?'One 400 g jar':quantity+' × 400 g jars';
+      check(currency+' list uses the correct pack count and currency',compact(row).includes(formatted) &&
+        (quantity===1||row.includes(quantity+' × 400 g')));
+      await click('watch-'+watch_id,path,'edit');
+      check(currency+' alert and activity show the original terms',
+        (await page.locator('.mini p').innerText()).includes(pack) &&
+        compact(await by('target').innerText())===formatted &&
+        compact(await page.locator('.activity').innerText()).includes(formatted) && await fits());
+      await click('edit','edit/'+watch_id,'ceiling');
+      check(currency+' form preserves quantity and currency precision',
+        await by('ceiling').inputValue()===value &&
+        (await page.locator('#itemHeading p').innerText()).includes(pack) &&
+        (await page.locator('#editor').innerText()).includes(currency) && await fits());
+      if(currency==='USD')await shot('18c-dollar-edit','Open the dollar alert for editing',
+        'The form identifies USD and displays the original amount');
+      const result=await submit('save','committed');
+      await ready(path,'target');
+      const saved=await read();
+      assert.deepEqual(saved.watch,original.watch);
+      assert.deepEqual(saved.transitions,original.transitions);
+      assert.deepEqual(saved.candidates,original.candidates);
+      check(currency+' no-edit save keeps revision, activity and candidates',result.changed===false &&
+        saved.watch.watch_revision===1 && saved.watch.criteria.ceiling_minor===ceiling_minor &&
+        saved.watch.available_candidate_count===0 && saved.candidates.length===0);
+      report.receipts.push({profile,action:'unchanged alert read-back',watch_id,quantity:saved.watch.criteria.quantity,
+        currency:saved.watch.criteria.currency,ceiling_minor:saved.watch.criteria.ceiling_minor,
+        watch_revision:saved.watch.watch_revision,history_entries:saved.transitions.length,matches:saved.candidates.length});
+      if(currency==='EUR')await shot('18d-two-jars','Save the two-jar alert without changing it',
+        'The €9.00 total remains for two jars with no single-jar match');
+      await click('pause','pause/'+watch_id,'confirm');
+      check(currency+' confirmation also preserves the saved terms',
+        compact(await page.locator('#editor h2').innerText()).includes(formatted) &&
+        (await page.locator('#itemHeading p').innerText()).includes(pack));
+      await page.getByText('Cancel',{exact:true}).click();
+      await ready(path,'edit');
+      if(currency==='KWD'){
+        await click('edit','edit/'+watch_id,'ceiling');
+        await by('ceiling').fill('1.257');
+        await submit('save','committed');
+        await ready(path,'target');
+        const edited=await read();
+        assert.deepEqual(edited.watch.criteria,{...original.watch.criteria,ceiling_minor:1257});
+        check('A three-decimal edit changes only the intended price',edited.watch.watch_revision===2);
+      }
+      await click('watches','watches','watch-'+watch_id);
+    }
+    // A genuine two-jar quote must still be able to match.
+    const pair={...event,event_id:'pair-offer',payload:{...event.payload,quantity:2,
+      offer_episode_id:'pair-quote',item_total_minor:850}};
+    const releasePair=await infra.call('env.apply_event',{event:pair,expected_version:(await snapshot()).version});
+    assert.equal(releasePair.status,'committed');
+    await click('watch-'+external[0],'watch/'+external[0],'candidate');
+    check('Only the two-jar quote matches the two-jar EUR alert',
+      await page.getByTestId('candidate').count()===1 && (await by('candidate').innerText()).includes('€8.50'));
     const reset=await infra.call('env.reset',{expected_version:(await snapshot()).version,profile});
     assert.equal(reset.status,'ready');
     const restored=await snapshot();

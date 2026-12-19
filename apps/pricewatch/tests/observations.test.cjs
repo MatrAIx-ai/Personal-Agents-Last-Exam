@@ -60,6 +60,41 @@ test('expired tag projections never become live and family filtering also applie
   assert.deepEqual(f.data,d);
 });
 
+test('history-only tags stay distinguishable from published offers even after expiry', () => {
+  const f=fixture(),seed=f.data;
+  const published=new Set(seed.offers.map(o=>o.offer_episode_id));
+  const tags=readAll(f,{include_inactive:true});
+  assert.equal(tags.filter(o=>o.history_only).length,196);
+  for(const o of tags)assert.equal(o.history_only,!published.has(o.offer_episode_id));
+  assert.ok(tags.some(o=>!o.history_only&&o.effective_status==='expired'));
+  assert.ok(readAll(f,{}).every(o=>o.history_only===false));
+  f.advanceTime('2027-02-01T12:00:00.000Z');
+  assert.deepEqual(readAll(f,{include_inactive:true}).map(o=>o.history_only),tags.map(o=>o.history_only));
+  assert.deepEqual(f.data,seed);
+});
+
+test('all 19 archived prices below active targets are history only and never become candidates', () => {
+  const f=fixture();
+  const tags=readAll(f,{include_inactive:true});
+  const expected={
+    'pw-watch-1':[69393,80216,99847,110742,120733,232178,256639,269899,271762,300765,307616,312150,324061],
+    'pw-watch-6':[121656,217910,219224,223632,241215,345635]
+  };
+  for(const [watch_id,ids] of Object.entries(expected)){
+    const {transitions,candidates}=f.call('pricewatch.watch.get',{watch_id,limit:100});
+    const found=tags.filter(o=>{
+      if(!o.history_only || o.eligibility!=='eligible') return false;
+      const rules=transitions.filter(t=>!t.candidate_id && t.at<=o.valid_from);
+      const c=rules.filter(t=>t.criteria).at(-1)?.criteria;
+      return rules.at(-1)?.state==='active' && c?.product_family_id===o.product_family_id &&
+        c.allowed_seller_ids.includes(o.seller_id) && o.total_minor<=c.ceiling_minor;
+    });
+    assert.deepEqual(found.map(o=>o.source_id).sort(),ids.map(i=>'op-'+i).sort());
+    assert.ok(candidates.length>0);
+    for(const k of candidates)assert.equal(tags.find(o=>o.offer_episode_id===k.offer_episode_id).history_only,false);
+  }
+});
+
 test('a publication cannot overwrite a source-only episode', () => {
   const f = fixture(), d = f.data;
   const row = d.observations.find(r=>!d.offers.some(o=>o.offer_episode_id===id(r)));

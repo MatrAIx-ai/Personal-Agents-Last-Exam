@@ -70,7 +70,7 @@ function effectiveCandidate(data, candidate, now) {
 }
 const candidateView = (data,c,now) => ({...copy(c),effective_status:effectiveCandidate(data,c,now)});
 const watchView = (data,w,now) => ({...copy(w),available_candidate_count:data.candidates.filter(c=>c.watch_id===w.id && effectiveCandidate(data,c,now)==='available_in_app').length});
-const offerView = (data,o,now) => ({...copy(o),stored_state:offerState(data,o.offer_episode_id).state,effective_status:offerStatus(data,o,now),total_minor:payable(o),missing_fields:missing(o)});
+const offerView = (data,o,now) => ({...copy(o),history_only:false,stored_state:offerState(data,o.offer_episode_id).state,effective_status:offerStatus(data,o,now),total_minor:payable(o),missing_fields:missing(o)});
 function nextId(data,kind) {
   let id;
   do {

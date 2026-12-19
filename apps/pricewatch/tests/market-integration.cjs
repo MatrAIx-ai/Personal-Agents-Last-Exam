@@ -21,10 +21,15 @@ async function main(){
     offset=r.next_offset;
   }
   assert.equal(map.size,market.quotes.length);
+  const published=new Set(fixture.offers.map(o=>o.offer_episode_id));
+  const historyOnly=[...map.values()].filter(o=>o.history_only).length;
+  assert.equal(historyOnly,196);
+  assert.equal(published.size,32);
   const perMonth=new Map();
   for(const q of market.quotes){
    const o=map.get('op-'+q.id);
    assert(o);
+   assert.equal(o.history_only,!published.has(o.offer_episode_id));
    assert(o.total_minor===q.price_minor && o.currency==='EUR' && o.seller_id===q.seller_id && o.product_family_id===q.gtin);
    assert(o.product_url===q.source_url && o.valid_from.startsWith(q.date));
    assert(o.quantity===1 && o.pack_amount===market.products.find(p=>p.gtin===q.gtin).grams);
@@ -52,7 +57,7 @@ async function main(){
   const resources=await c.request('resources/list',{});
   const read=await i.call('env.snapshot',{});
   assert.equal(read.snapshot.data.observations.length,228);
-  const result={node:process.version,qualified_live_target:w.watch_id,readback_count:map.size,distinct_months:perMonth.size,resource_access_count:resources.result?.resources?.length,photos:photos.length,reviewed_at:new Date().toISOString()};
+  const result={node:process.version,qualified_live_target:w.watch_id,readback_count:map.size,history_only:historyOnly,published:published.size,distinct_months:perMonth.size,resource_access_count:resources.result?.resources?.length,photos:photos.length,reviewed_at:new Date().toISOString()};
   if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(result,null,2)+'\n');console.log(result);
  } finally {await c.close();await i.close();prepared.cleanup();}
 }

@@ -42,7 +42,7 @@ function archived(data,now,filter){
   return data.observations.filter(row=>!published.has(id(row)) && (!filter||filter===row.gtin) &&
       Date.parse(start(row))+86400000<=c.instant(now)).map(row=>{
     const q=quote(data,row);
-    return {...q,stored_state:'active',effective_status:'expired',total_minor:c.payable(q),missing_fields:[]};
+    return {...q,history_only:true,stored_state:'active',effective_status:'expired',total_minor:c.payable(q),missing_fields:[]};
   });
 }
 module.exports={id,start,quote,validate,archived};
