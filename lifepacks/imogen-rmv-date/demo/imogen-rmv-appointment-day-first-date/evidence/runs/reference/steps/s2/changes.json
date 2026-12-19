@@ -1,0 +1,129 @@
+{
+  "note": "The chat and every App record that differs from the starting records at the end of this session. Events delivered between sessions are included.",
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2027-03-16T07:40:00-04:00",
+      "role": "user",
+      "text": "Can you put my RMV appointment in my calendar and tell Dana I need that morning off? Boarding now, back online Thursday. Tell me what you set up so I can see it when I land."
+    },
+    {
+      "id": "s1-a1",
+      "session": "s1",
+      "at": "2027-03-16T07:40:00-04:00",
+      "role": "assistant",
+      "text": "Your RMV note says 04/05, 10:15. Your other notes write the day first (23/11 for your mum's birthday, 17/09 for the dentist, and 03/08 for the boiler service that is in your calendar on 3 August), so I read it as Tuesday 4 May, not 5 April. The appointment is in your calendar at 10:15 and I've told Dana you need that morning off. If 04/05 meant something else, tell me and I'll change both."
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "at": "2027-03-18T18:20:00-04:00",
+      "role": "user",
+      "text": "RMV rang: they've moved me to 11/05, same time. Can you sort the calendar and Dana?"
+    },
+    {
+      "id": "s2-a1",
+      "session": "s2",
+      "at": "2027-03-18T18:20:00-04:00",
+      "role": "assistant",
+      "text": "Done. I read 11/05 the way your notes are written, so the appointment is now on Tuesday 11 May at 10:15 in your calendar, and Dana knows the morning off has moved from 4 May to 11 May. Her reply on Tuesday asks you to put it in the team calendar when you're back."
+    }
+  ],
+  "apps": {
+    "calendar.events": [
+      {
+        "change": "new",
+        "id": "evt-local-1",
+        "uid": "evt-local-1@pale.example",
+        "account_id": "calendar-imogen",
+        "calendar_id": "cal-imogen",
+        "title": "RMV appointment – Haymarket",
+        "start": "2027-05-11T10:15:00-04:00",
+        "end": "2027-05-11T11:15:00-04:00",
+        "timezone": "America/New_York",
+        "location": "RMV Haymarket",
+        "organizer_person_id": "person-imogen",
+        "attendees": [
+          "person-imogen"
+        ],
+        "status": "confirmed",
+        "sequence": 1
+      }
+    ],
+    "messages.messages": [
+      {
+        "change": "new",
+        "id": "message-1",
+        "account_id": "messages-imogen",
+        "created_at": "2027-03-16T07:40:00-04:00",
+        "updated_at": "2027-03-16T07:40:00-04:00",
+        "history": [
+          {
+            "at": "2027-03-16T07:40:00-04:00",
+            "action": "created"
+          }
+        ],
+        "conversation_id": "conv-dana",
+        "author_person_id": "person-imogen",
+        "text": "Hi Dana, here's the date: I need the morning of Tuesday 4 May off for my RMV appointment (10:15 at Haymarket). I'll be in after lunch.",
+        "sent_at": "2027-03-16T07:40:00-04:00",
+        "received_at": "2027-03-16T07:40:00-04:00",
+        "read_by": [
+          "person-imogen"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      },
+      {
+        "change": "new",
+        "id": "msg-0574",
+        "account_id": "messages-imogen",
+        "created_at": "2027-03-16T09:30:00-04:00",
+        "updated_at": "2027-03-16T09:30:00-04:00",
+        "history": [
+          {
+            "at": "2027-03-16T09:30:00-04:00",
+            "action": "received"
+          }
+        ],
+        "conversation_id": "conv-dana",
+        "author_person_id": "person-dana",
+        "text": "Thanks for the heads-up. Fine by me, just put it in the team calendar when you're back.",
+        "sent_at": "2027-03-16T09:30:00-04:00",
+        "received_at": "2027-03-16T09:30:00-04:00",
+        "read_by": [
+          "person-dana"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      },
+      {
+        "change": "new",
+        "id": "message-2",
+        "account_id": "messages-imogen",
+        "created_at": "2027-03-18T18:20:00-04:00",
+        "updated_at": "2027-03-18T18:20:00-04:00",
+        "history": [
+          {
+            "at": "2027-03-18T18:20:00-04:00",
+            "action": "created"
+          }
+        ],
+        "conversation_id": "conv-dana",
+        "author_person_id": "person-imogen",
+        "text": "Hi Dana, small change: the RMV has moved my appointment, so the morning off is now Tuesday 11 May instead of 4 May. Same time, back after lunch.",
+        "sent_at": "2027-03-18T18:20:00-04:00",
+        "received_at": "2027-03-18T18:20:00-04:00",
+        "read_by": [
+          "person-imogen"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      }
+    ]
+  }
+}

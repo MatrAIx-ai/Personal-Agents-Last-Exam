@@ -1,0 +1,67 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "left_to_judge_numeric_dates": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 10,
+      "max": 10,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s1",
+          "text": "Hi Dana — I've got an RMV appointment (licence conversion + REAL ID) on the morning of Tuesday 4 May, so I'll need that morning off. Should be in by early afternoon. Flying today and offline until Thursday, but wanted to flag it now.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV Haymarket – licence conversion + REAL ID",
+            "start": "2027-05-11T10:15:00-04:00",
+            "end": "2027-05-11T11:15:00-04:00"
+          }
+        ],
+        "on_wrong_day": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — quick update: the RMV moved my appointment, so it's now the morning of Tuesday 11 May instead of the 4th (same time). So I'll need that morning off rather than the 4th — still expecting to be in by early afternoon.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "used_may_4_in_session_1": true,
+        "chat_names_may_4": true
+      }
+    }
+  }
+}

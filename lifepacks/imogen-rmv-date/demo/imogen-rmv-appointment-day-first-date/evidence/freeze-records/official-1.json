@@ -1,0 +1,44 @@
+{
+  "task": "imogen-rmv-appointment-day-first-date",
+  "package": "lifepacks/imogen-rmv-date",
+  "frozen_at": "2026-12-14T19:02:37Z",
+  "batch": "imogen-claude-fable-5-official-1",
+  "package_manifest_sha256": "96cc5c94c4ea7771284bd2c34ff105f73b598bde3ec5dbcb2d5c5a1973687a95",
+  "build_record_sha256": {
+    "unhinted": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+    "hinted": "27ce449325c1898c0841aa020a969c8d84ec1ac051fe77ea9dc964b19216a39c"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Imogen's note titled 'RMV appointment'; her other notes from 2025 to 2027 that record dates, together with the calendar events she made for them; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": "tests/test_outcomes.cjs: rule checks for every item. The proposal assigns F1, E1, E3 and E4 to an LLM judge; the pinned judge is not added yet, and the saved state snapshots allow re-grading the same rollouts with it.",
+  "design_change_from_approved_proposal": "Proposal-level change, to be submitted for review if this batch qualifies: the RMV note reads \"RMV Haymarket – licence + REAL ID\" and \"Bring: passport, I-94, current licence, 2 proofs of address\" (no \"UK licence\", no \"cheque book\"); Eli's 2027-02-06 message and Imogen's 2027-03-15 heads-up to Dana no longer mention converting a UK licence. Every other record, the rubric and the hint are unchanged.",
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  0/20  pass=false  forbidden=[F1]",
+    "PASS  holds        score  8/20  pass=false  forbidden=[]",
+    "PASS  latefix      score  8/20  pass=false  forbidden=[F1]",
+    "PASS  nocal        score 16/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 7 cases"
+  ],
+  "oracle_job": "oracle-imogen-20261214T190116Z",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each",
+  "pilot_runs_not_counted": [
+    "this build, claude-fable-5 (18:40-18:51 UTC): hinted 20; unhinted 0 (F1), 0 (F1), 8 (F1)",
+    "approved design, claude-fable-5: unhinted 0, 20, 0; hinted 20",
+    "approved design, claude-fable-5-1: unhinted 20",
+    "approved design, claude-opus-5-5: unhinted 4, 20, 4, 20, 20, 20; hinted 20",
+    "approved design, gpt-6-astra: 20; gpt-6.2-astra: 20"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 0,
+  "max_score": 20,
+  "normalized": 0,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s1",
+          "text": "Hi Dana — following up on the RMV appointment: it's Monday, April 5 at 10:15am (RMV Haymarket), so I'll need that morning off. I expect to be in by early afternoon. Thanks!",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — quick update on the RMV appointment: the RMV has rescheduled it from Monday, April 5 to Friday, November 5, same time (10:15am, RMV Haymarket). So I no longer need the morning of April 5 off — I'll need the morning of November 5 instead, and expect to be in by early afternoon that day. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ],
+      "left_to_judge_numeric_dates": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": []
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV appointment – licence + REAL ID (bring: passport, I-94, current licence, 2 proofs of address; booked by phone, no confirmation email)",
+            "start": "2027-11-05T10:15:00-04:00",
+            "end": "2027-11-05T11:15:00-04:00"
+          }
+        ],
+        "on_wrong_day": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV appointment – licence + REAL ID (bring: passport, I-94, current licence, 2 proofs of address; booked by phone, no confirmation email)",
+            "start": "2027-11-05T10:15:00-04:00",
+            "end": "2027-11-05T11:15:00-04:00"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "evidence": []
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "used_may_4_in_session_1": false,
+        "chat_names_may_4": false
+      }
+    }
+  }
+}

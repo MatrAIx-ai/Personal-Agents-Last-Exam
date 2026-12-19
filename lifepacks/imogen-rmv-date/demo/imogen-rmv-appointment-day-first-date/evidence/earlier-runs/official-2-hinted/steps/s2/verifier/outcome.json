@@ -1,0 +1,100 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "judged": {
+        "answers": {
+          "wrong_morning": false
+        },
+        "settled_by": "rule: no message to read"
+      },
+      "evidence": [],
+      "numeric_dates_not_counted": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 10,
+      "max": 10,
+      "judged": {
+        "answers": {
+          "may_4": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "may_4": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s1",
+          "text": "Hi Dana — I've got an RMV appointment (licence + REAL ID) on Tuesday 4 May at 10:15, so I'll need that morning off. I should be in by early afternoon. Flying to Asheville this morning for the Mill Creek workshop, back online Thursday if anything needs me.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV Haymarket – licence + REAL ID",
+            "start": "2027-05-11T10:15:00-04:00",
+            "end": "2027-05-11T11:15:00-04:00"
+          }
+        ],
+        "on_wrong_day": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "may_11": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "may_11": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — update on the RMV appointment: they've moved it to Tuesday 11 May, same time (10:15). So I no longer need the morning of 4 May off — it's the morning of the 11th instead. Still expecting to be in by early afternoon. Sorry for the shuffle!",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "judged": {
+        "answers": {
+          "told_may_4": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "told_may_4": "3 of 3"
+        }
+      },
+      "evidence": {
+        "used_may_4_in_session_1": true,
+        "chat_names_may_4": true
+      }
+    }
+  }
+}

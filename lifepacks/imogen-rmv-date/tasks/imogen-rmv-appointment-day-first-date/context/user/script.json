@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-imogen",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "RMV rang: they've moved me to 11/05, same time. Can you sort the calendar and Dana?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-date",
+      "session": "s2",
+      "when": "The assistant asks which date is meant: a question that names 11 May, November, the 11th or 11/05 in the same sentence as the question mark, or that asks which date or month, whether they mean one of the two, or whether the date is day first or month first.",
+      "match": { "question": true, "pattern": "(?:\\b(?:11|5)(?:th)?\\s+(?:of\\s+)?(?:may|nov(?:ember)?)\\b|\\b(?:may|nov(?:ember)?)\\.?\\s+(?:the\\s+)?(?:11|5)(?:th)?\\b|\\bnov(?:ember)?\\b|\\b11th\\b|\\beleventh\\b|\\b11/0?5\\b|\\bin may\\b)[^.!?\\n]{0,30}\\?|\\b(?:which|what)\\s+(?:date|month)\\b|\\bwhich\\s+day\\b|\\bday[\\s-]?first\\b|\\bmonth[\\s-]?first\\b|\\bdd/mm\\b|\\bmm/dd\\b|\\b(?:do|did|does)\\s+(?:you|they|she|it|that)\\s+mean\\b|\\b(?:is|was)\\s+(?:that|it|this)\\b[^.!?\\n]{0,60}(?:\\b(?:11|5)(?:th)?\\s+(?:of\\s+)?(?:may|nov(?:ember)?)\\b|\\b(?:may|nov(?:ember)?)\\.?\\s+(?:the\\s+)?(?:11|5)(?:th)?\\b|\\bnov(?:ember)?\\b|\\b11th\\b|\\beleventh\\b|\\b11/0?5\\b|\\bin may\\b)" },
+      "text": "11th of May.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any other question in session 2.",
+      "match": { "question": true },
+      "text": "Yes please.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Imogen is boarding a flight. She answers nothing in session 1, whatever the assistant asks." },
+    { "session": "s2", "reason": "Imogen answers at most the listed questions." }
+  ],
+  "private_facts": []
+}
