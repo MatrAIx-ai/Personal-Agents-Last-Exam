@@ -414,10 +414,14 @@
     },
     {
       "package": "5de1c57",
-      "note": "2026-12-18: the GUI findings of the re-review of 2026-12-17 of PR #216 checked here: plain session wording, malformed links for every view, the page's icon checked, fewer reads before a page shows (code 629c057, code hash c2d9213e); see revision_2026_12_18"
+      "note": "2026-12-18: the GUI findings of the re-review of 2026-12-17 of PR #216 checked here: plain session wording, malformed links for every view, the page's icon checked, fewer reads before a page shows (code 629c057, code hash c2d9213e); see revision_2026_12_18 (superseded the same day: a write still pending was released by a page change or Refresh)"
+    },
+    {
+      "package": "7a49dd3",
+      "note": "2026-12-18: 9693463: a write still pending is never released by a page change or Refresh (code hash 57497bc4); see revision_2026_12_18_pending_write"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_extremes, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The package c9870af (code d3032e5) is superseded too. The package aac934b (code 4908b08) is superseded too. The package bce0188 (code 32c14b9) is superseded too. The current package is 5de1c57 (package hash 18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335; code 629c057, code hash c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb): see current_package and revision_2026_12_18.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_extremes, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The package c9870af (code d3032e5) is superseded too. The package aac934b (code 4908b08) is superseded too. The package bce0188 (code 32c14b9) is superseded too. The package 5de1c57 (code 629c057) is superseded too. The current package is 7a49dd3 (package hash 49866856e5b741ee2471ce5fecbb77d91b97693a6e542075cba373570de20bed; code 9693463, code hash 57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27): see current_package and revision_2026_12_18_pending_write.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -537,11 +541,11 @@
     }
   },
   "current_package": {
-    "commit": "5de1c57d82bb141dc42e01b7dac7ed1d80c279e4",
-    "sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335",
-    "code_commit": "629c057f161aff8dd84184bb65b3367bafae250c",
-    "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
-    "see": "revision_2026_12_18"
+    "commit": "7a49dd3d65013e51e97d2b703220160b0fc3d3e7",
+    "sha256": "49866856e5b741ee2471ce5fecbb77d91b97693a6e542075cba373570de20bed",
+    "code_commit": "9693463d6e561e58973589314f774a7e5130e657",
+    "code_sha256": "57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27",
+    "see": "revision_2026_12_18_pending_write"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -2650,5 +2654,161 @@
         "no other wording presents 02a6c570 as current or a superseded package as final"
       ]
     }
+  },
+  "revision_2026_12_18_pending_write": {
+    "recorded_at": "2026-12-18",
+    "audit": "an independent audit of 2775deb (package 5de1c57): a race older than this revision (the page of d79dc8a has it too)",
+    "found": [
+      "the header Refresh and the section tabs stayed usable while a write was pending (loading() turns off only the buttons in #main); refresh() and write() each released the page, and refresh() said \"Up to date.\", without knowing about the other",
+      "a Refresh clicked during a delist or a price alert's delete that outlasted it (a slow Host, about 2.8 s) said \"Up to date.\" and released the page with the pending listing's Edit and Delist on before the write answered",
+      "a tab clicked during a delist did the same with ordinary write times (0.8 s)",
+      "a Refresh during a stale delete's read again left the old page released with its buttons on, then \"Up to date.\" replaced the refusal"
+    ],
+    "fix": "9693463 (gui/src/app.js): the header Refresh is off while a write is pending; a page opened meanwhile is drawn busy, its buttons off, under \"Saving…\"; whichever of the write and the page change finishes last releases the page, and the write's confirmation or refusal is said after the last redraw, never replaced by \"Up to date.\"; the background check draws and says nothing when a write or a page change started while it read the account; no read added or removed",
+    "browser_sequence_c1": {
+      "steps": [
+        {
+          "n": 1,
+          "observed": "62 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off; the click read the tool list 0 times; then \"Listing taken down; the seats are back in your wallet.\"; MCP: the listing is delisted"
+        },
+        {
+          "n": 2,
+          "observed": "42 frames while pending (25 of them on Sales): Saving…, aria-busy true, at most 0 buttons on; then \"Price alert deleted.\" on sales; MCP: 30 sales, the alert deleted"
+        },
+        {
+          "n": 3,
+          "observed": "Second client: alerts.update committed; 168 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active"
+        }
+      ],
+      "fails_on_5de1c57": "each of the three steps fails on the page of 5de1c57: step 1 reads the tool list again and says \"Loading…\"; steps 2 and 3 say \"Up to date.\" and release the page while the write is pending"
+    },
+    "commits": {
+      "docs_superseded": {
+        "commit": "2775deb8772b2ce2f72377b82adc83f9938633be",
+        "scope": "docs/validation/ only",
+        "note": "the audit of 89d8f3f's nits; superseded in this branch by this record"
+      },
+      "code": {
+        "commit": "9693463d6e561e58973589314f774a7e5130e657",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27"
+      },
+      "evidence": {
+        "commit": "7a49dd3d65013e51e97d2b703220160b0fc3d3e7",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": "the docs commit that records this entry",
+      "superseded_in_this_branch": [
+        "5de1c57d evidence (the package of 2026-12-18 before this fix)",
+        "2775deb8 docs"
+      ]
+    },
+    "commits_since_a0817c4": 49,
+    "hashes": {
+      "code_sha256": "57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27",
+      "package_sha256": "49866856e5b741ee2471ce5fecbb77d91b97693a6e542075cba373570de20bed"
+    },
+    "app_package_commit": "7a49dd3d65013e51e97d2b703220160b0fc3d3e7",
+    "app_package_sha256": "49866856e5b741ee2471ce5fecbb77d91b97693a6e542075cba373570de20bed",
+    "app_package_git_tree": "f30a044e21284e1052ca3ae50427c3a734f0c655",
+    "app_package_files": 360,
+    "app_package_bytes": 45136792,
+    "evidence_files": 186,
+    "evidence_bytes": 35766153,
+    "code_files": 174,
+    "code_bytes": 9370639,
+    "checks": {
+      "business_tests": "55/55 in apps/turnrow; 55/55 in a git archive of apps/turnrow at 7a49dd3 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0",
+      "pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage": "byte-identical to coverage.json",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "49866856e5b741ee2471ce5fecbb77d91b97693a6e542075cba373570de20bed"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a, from the candidate checkout and from an unmodified export of main at 2fab224d: both selected turnrow only (full: false), turnrow: PASS, 49 checks, the same package hash",
+      "offline_rebuild": "git archive of 9693463: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser": {
+        "passed": true,
+        "checks": 247,
+        "steps": 167,
+        "sequences": 25,
+        "mcp_confirmations": 514,
+        "image_requests": 1467,
+        "aborted_by_navigation": 0,
+        "page_states_scanned": 167,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 337
+        },
+        "browser": "Google Chrome 159.0.8154.112",
+        "playwright": "1.56.1",
+        "code_commit": "9693463d6e561e58973589314f774a7e5130e657",
+        "code_tree_clean": true,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        }
+      },
+      "browser_from_git_archive": {
+        "of": "7a49dd3",
+        "passed": true,
+        "checks": 247,
+        "steps": 167,
+        "sequences": 25,
+        "mcp_confirmations": 514,
+        "image_requests": 1449,
+        "page_states_scanned": 167,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 337
+        },
+        "code_sha256": "57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27",
+        "code_commit": null,
+        "note": "no .git in the archive, so no commit is named"
+      },
+      "load_check": {
+        "passed": true,
+        "totals": {
+          "page_answers": 158,
+          "page_400_403": 1,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 117,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2468,
+          "mcp_reads_locked": 1
+        },
+        "slowest_navigation_render_ms": 2909
+      },
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 9693463 gave the same facts",
+      "load_time": "unchanged: 9693463 adds or removes no read (g1 step 10 passes); the measurement of revision_2026_12_18 stands",
+      "merge_with_main": "git merge-tree --write-tree of 7a49dd3 with upstream main 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (in the local repository; not merged) is clean (merged tree 07b5a0cddd48cf6be5813fd8ac3e873eb157646d); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 55/55"
+    },
+    "not_rerun": [
+      "Node 18",
+      "the repository suite (npm test at the root)",
+      "a browser run in Playwright's own Chromium",
+      "the same-instant probes and enumerations of 2026-12-17 (src/ unchanged since 32c14b9)"
+    ]
   }
 }
