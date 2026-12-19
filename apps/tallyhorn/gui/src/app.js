@@ -91,6 +91,7 @@ button,.btn{font:inherit;font-size:14px;border:1px solid var(--th-line);backgrou
 button.primary,.btn.primary{background:var(--th-brand);border-color:var(--th-brand);color:#fff}
 button.danger{background:#fff;border-color:#e9b8b3;color:var(--th-bad)}
 button:disabled{opacity:.5;cursor:default}
+input:disabled,select:disabled,textarea:disabled{opacity:.55;cursor:default}
 select,input[type=text],input[type=search],input[type=date],input[type=number]{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--th-line);border-radius:6px;background:#fff;max-width:100%}
 .field{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--th-muted)}
 .form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
@@ -624,12 +625,20 @@ function fail(error, box) {
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on;
+  lockFields(page);
+}
+// While a write is pending, the page's fields (the choices a write would send: an alert's kind and team, a drop, the
+// players of an offer, the favourites) and its other buttons (Search, Try again) are locked too, so no choice can be made that the write's redraw would discard.
+// A field locked here is marked, so the release unlocks only those, and a field the page shows read-only stays so.
+function lockFields(within) {
+  if (busy) { for (const f of within.querySelectorAll('input, select, textarea, button:not([data-write])')) if (!f.disabled) { f.disabled = true; f.dataset.writeLock = ''; } }
+  else for (const f of within.querySelectorAll('[data-write-lock]')) { f.disabled = false; delete f.dataset.writeLock; }
 }
 // A write and a page load can overlap (a link or Back during a write; a newer load over a write's own re-read). The page
 // stays busy, with its write controls disabled, until both are done: whichever finishes last releases it, through
 // release(), never the other. `busy` is true while a write is pending; `loadingTicket` names the page load still
 // running (0 when none). The 3-second check never starts while either is running (checkForChanges).
-let loadingTicket = 0;
+let loadingTicket = 0, writes = 0;
 // A control a redraw gives the focus to (an alert's Edit button after its panel closes) is still disabled while the page
 // is busy, and a disabled control cannot take the focus: it gets the focus when the page is released, unless the focus
 // has gone elsewhere meanwhile.
@@ -665,11 +674,17 @@ function refocus(was) {
   target.focus({preventScroll: true});   // the page stays where it is (a write may have scrolled to its result)
 }
 async function write(tool, args, {done, then, box} = {}) {
-  // No write starts while another is pending or while the page is being read: its controls are disabled then.
-  if (busy || loadingTicket) return null;
+  // No write starts while another is pending or while the page is being read: its controls are disabled then. Should
+  // one be asked for all the same, the page says so, and nothing is sent.
+  if (busy || loadingTicket) {
+    const line = busy ? 'Still saving the previous change. Nothing else was sent; try again when it is done.' : 'This page is still loading. Nothing was sent; try again when it is ready.';
+    if (box && box.isConnected) { box.textContent = line; box.dataset.code = 'not_sent'; }
+    else if (!busy) { status.textContent = line; status.dataset.error = 'true'; status.dataset.code = 'not_sent'; }
+    return null;
+  }
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), was = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; loading(true); refreshButton.disabled = true; owed = null;
+  busy = true; writes++; loading(true); refreshButton.disabled = true; owed = null;
   say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
@@ -695,6 +710,9 @@ async function write(tool, args, {done, then, box} = {}) {
     return result;
   } catch (thrown) {
     const error = thrown && thrown.code ? thrown : Object.assign(Error(MESSAGES.unexpected), {code: 'unexpected', detail: String(thrown && thrown.message || thrown)});
+    // The session ended while the write was pending: the page gives way to the calm view at once, still busy, and only
+    // then is released.
+    if (ENDS_PAGE.includes(error.code)) { pending.delete(signature); endPage(error); return null; }
     if (['connection_lost', 'timed_out'].includes(error.code)) fail(Object.assign(Error(MESSAGES[error.code === 'timed_out' ? 'write_timed_out' : error.code]), {code: error.code}), box);
     else {
       pending.delete(signature);
@@ -1663,11 +1681,12 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
   if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
   loading(true);
   showLoading(r);
-  // The status line never says "Up to date." while the page is being read: it says what is loading.
-  // A redirect after a write (Save closes a panel onto the list) keeps the write's status only until the new page starts
-  // loading: then it says what is loading, and the write's own sentence follows once the page is drawn.
+  // The status line never says "Up to date." while the page is being read: it says what is loading. While a write is
+  // pending, its "Saving…" (or its refusal being read) stays instead, and a load never says "Loading…" over it: a
+  // redirect after a write (Save closes a panel onto the list) shows the loading panel under "Saving…", and the write's
+  // own sentence follows once the page is drawn.
   const opening = !!account && root.dataset.rendered !== location.hash;
-  if (!background && (!keepStatus || opening)) say(!opening && root.dataset.rendered === location.hash ? 'Checking for changes…' : 'Loading ' + (LOADING[r.view] || 'the page') + '…');
+  if (!background && !busy && (!keepStatus || opening)) say(!opening && root.dataset.rendered === location.hash ? 'Checking for changes…' : 'Loading ' + (LOADING[r.view] || 'the page') + '…');
   try {
     // The run's policy decides which tools the page may use; it does not change while the page is open.
     if (!tools.size) tools = new Set((await retrying(() => request('/api/tools'), true)).tools.map(t => t.name));
@@ -1757,7 +1776,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
         if (!d.placeholder.isConnected) continue;
         const nodes = [].concat(node).filter(Boolean);
         // Write controls in the part stay disabled until the whole page is ready, like the page's own (loading()).
-        for (const n of nodes) for (const b of n.querySelectorAll ? n.querySelectorAll('[data-write]') : []) b.disabled = true;
+        for (const n of nodes) if (n.querySelectorAll) { for (const b of n.querySelectorAll('[data-write]')) b.disabled = true; lockFields(n); }
         d.placeholder.replaceWith(...nodes);
       }
     }
@@ -1765,9 +1784,9 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // pending (a link followed during it), the page is not up to date yet: the status line says the write is being saved,
     // and the write's own words follow.
     if (owed && !background) { const words = owed; owed = null; words(); }
+    else if (busy) { /* the write's own words come next */ }
     else if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.'); status.dataset.code = 'part_missing'; }
     else if (goneShown && !keepStatus) { say(MESSAGES.gone); status.dataset.code = 'gone'; }
-    else if (busy && !keepStatus) say('Saving…');
     else if (!keepStatus) say('Up to date.');
     failedChecks = 0;
     return {redrawn: true};
@@ -1782,12 +1801,13 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // valid" belongs to forms, and a page's read has no fields.
     const shownError = error.code === 'invalid_arguments' ? Object.assign(Error(MESSAGES.read_refused), {code: error.code, detail: error.detail}) : error;
     fail(shownError);
-    owed = null;   // the failure is what the status line says now
     // On a page that has not rendered this route yet (a navigation, a reload or a direct visit), the failure takes the
     // page's place with Try again, and the tab title says so; a refresh of a page already shown keeps its content and
     // says so on the status line. When Tallyhorn was only busy, the panel says so calmly rather than that the page could
     // not be loaded; once the session has ended, it offers Reload page instead.
     if (ENDS_PAGE.includes(error.code) || page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(shownError)); document.title = failedTitle(shownError); }
+    // A write overtaken by this load still says its words (its refusal above all), after the failure is shown.
+    if (owed && !ENDS_PAGE.includes(error.code)) { const words = owed; owed = null; words(); }
     return {redrawn: false, error: shownError};
   } finally { if (mine === ticket) { loadingTicket = 0; release(); } }
 }
@@ -1812,8 +1832,12 @@ async function checkForChanges() {
   // redraw; when the version has moved, the status line says so instead of claiming the page is current.
   const hold = () => { const a = document.activeElement; return unsent || dialog.open || (!!a && page.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
   checking = true;
+  // An answer that comes back after a write started, or after the page was read again, is older than what the page
+  // shows: it is dropped, so the page's version and account never move backwards.
+  const sentAt = {writes, version: versionKey(pageVersion)};
   try {
     const r = await send(T.account, {});
+    if (busy || loadingTicket || writes !== sentAt.writes || versionKey(pageVersion) !== sentAt.version) return;
     const moved = versionKey(r.version) !== versionKey(pageVersion);
     if (moved && hold()) {
       if (!status.dataset.error || status.dataset.code === 'check_failed') { say(MESSAGES.changed_elsewhere); status.dataset.code = 'changed_elsewhere'; }
