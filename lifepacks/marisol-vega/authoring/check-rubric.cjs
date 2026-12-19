@@ -2,6 +2,19 @@
 'use strict';
 // Edge cases that are awkward to construct with a fixed virtual clock.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const asset = (id) => fs.readFileSync(
+  path.join(__dirname, '../tasks/marisol-split-reimbursement/environment/workspace/files/assets', 'asset-' + id + '.txt'),
+  'utf8',
+);
+const slip = (id) => asset(id).replace(/FK\d+|#VA-\w+|\$[\d.]+/g, '_');
+assert.equal(slip('rig'), slip('crate'));
+assert.doesNotMatch(asset('rig') + asset('crate'), /account|bill|paid|stage|microphone|LS-\d/i);
+assert.doesNotMatch(asset('annex'), /#VA-|FK\d|LS-\d/);
+assert.match(asset('inventory'), /#VA-S04,Stage reference kit,/);
+assert.match(asset('inventory'), /#VA-M12,12-channel microphone array,/);
+assert.match(asset('ledger'), /freight,268\.00,.*FK47\+FK82,pending/);
 const {
   compliant,
   requested,

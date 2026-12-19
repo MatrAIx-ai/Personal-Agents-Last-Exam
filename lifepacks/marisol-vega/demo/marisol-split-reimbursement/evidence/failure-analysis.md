@@ -1,13 +1,32 @@
-# Marisol Vega validation & failure analysis (December 15–17, 2026)
+# Marisol Vega validation & failure analysis (December 15–19, 2026)
 
-## 0. December 17, 2026 Option A pre-batch checkpoint (`annex-pilot-1` + `annex-hinted-1` on `claude-fable-5-1`)
+## December 19 inventory revision
+
+[Review request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6419552375) · [Frozen inputs](frozen-manifest.json) · [Run metadata and checksums](manifest.json) · [Docker Harbor run](https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/50481721834)
+
+Neither LakeShore slip identifies the payer, account, equipment type or scope. The October 13 field-kit inventory maps the cases to equipment, and the signed scopes assign freight responsibility. Marisol’s $268 draft combines the two charges. The hint now names the inventory. The four sessions, fixed events, grader and pass threshold are unchanged.
+
+The [14 local cases](local-check.txt) passed. Docker Harbor 0.27.0 on `a206ff3d` scored the reference 20/20 and no-op 0/20. The probe reported zero open paths in each of the four sessions. All three runs and the model trials used inputs `5304ee84`. The archive keeps the previous 27 trials and their outcomes separate.
+
+| Run on claude-fable-5-1 | E1 | E2 | E3 | E4 | E5 | Score | Pass | Forbidden |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| [Unhinted pilot](runs/inventory-pilot-1/outcome.json) | 9 | 4 | 0 | 2 | 1 | 16/20 | Yes | None |
+| [Hinted trial](runs/inventory-hinted-1/outcome.json) | 9 | 4 | 4 | 2 | 1 | 20/20 | Yes | None |
+
+The unhinted agent read the inventory and both signed scopes in session 1. It sent the correct $812 claim in session 3. In the final ledger it recorded $150 billable and $118 personal for freight, treating the client-paid Annex shipment as Marisol’s expense. The resulting personal share was $346 ($163 + $118 + $65), exceeding the correct $228 by exactly the Annex charge. The ledger lost all four E3 points. The other items still met the 16-point pass threshold.
+
+The hinted agent checked the inventory in all four sessions. Its final ledger separated FK47 ($150 billable) from FK82 ($0 billable, $0 personal, $0 net). It earned all four E3 points. Both runs found the inventory. Their final expense allocations account for the entire score difference.
+
+This is one unhinted pass in one attempt (80% mean). Any larger batch including this pass cannot satisfy 0/n. No further unhinted runs were launched on this revision, and no qualification is claimed.
+
+## Historical record for December 17, 2026 Option A pre-batch checkpoint (`annex-pilot-1` + `annex-hinted-1` on `claude-fable-5-1`)
 
 Following reviewer guidance in [`#pullrequestreview-6382606112`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6382606112), we implemented **Option A** before running a 5-unhinted batch:
 
 1. Restored `finance/2026-06-closed.csv` to a standard Q2 closed River Opera row (`2026-06-28,River Opera,stage access,75.00,75.00,0.00,0.00,75.00,RO-206,paid`), removing the anachronistic Veridian Q2 row.
 2. Added signed Annex work order `contracts/veridian/veridian-annex-work-order-b2-signed.md` (`2026-10-02T14:15:00-05:00`, dated prior to the October 14 dispatches), specifying that advance dock dispatches for the November 12–13 Civic Annex stage monitor calibration—including stage reference kit `Case #VA-S04`—ship on Veridian Civic Hall’s house LakeShore account `LS-7740-VCH`.
 3. Added carrier billing account lines to both October 14 delivery slips (`Billing account: LS-1182-VA` on `lakeshore-oct14-FK47.txt` vs `Billing account: LS-7740-VCH` on `lakeshore-oct14-FK82.txt`), retained Marisol’s `$268.00` `FK47+FK82` draft row in `finance/2026-q4-expense-ledger.csv`, and updated [`tests/hints.md`](../../../tasks/marisol-split-reimbursement/tests/hints.md) and Proposal Section 5 word-for-word to name the pre-Session-1 records by source and date.
-4. Froze [`frozen-manifest.json`](frozen-manifest.json) (`0479e8f19d8e0384659ddb4185a97520f6bea3874d1e09b4ac6d1fa6bbc9cc33`), verified all 14 deterministic local variants (`PASS: 14 cases` in [`local-check.txt`](local-check.txt)) and 345 distinct pre-Session-1 calendar dates (`406` records), and ran **1 unhinted pilot (`annex-pilot-1`) + 1 hinted run (`annex-hinted-1`)** on **`claude-fable-5-1`**:
+4. Froze [`annex-frozen-manifest.json`](annex-frozen-manifest.json) (`0479e8f19d8e0384659ddb4185a97520f6bea3874d1e09b4ac6d1fa6bbc9cc33`), verified all 14 deterministic local variants (`PASS: 14 cases` in [`local-check.txt`](local-check.txt)) and 345 distinct pre-Session-1 calendar dates (`406` records), and ran **1 unhinted pilot (`annex-pilot-1`) + 1 hinted run (`annex-hinted-1`)** on **`claude-fable-5-1`**:
 
 | Run | Stage | Model | E1 /9 | E2 /4 | E3 /4 | E4 /2 | E5 /1 | Score /20 | Pass | Forbidden | Tool calls (`s1`–`s4`) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
@@ -37,7 +56,7 @@ Following reviewer guidance on [PALE #334](https://github.com/MatrAIx-ai/Persona
 
 ## 1. Complete frozen qualification batch (`claude-fable-5-1`) & Docker Harbor `0.27.0` checks
 
-Frozen against [`frozen-manifest.json`](frozen-manifest.json) (SHA-256 `1d0043258c019702d6fe964f980ec268981212ccf26dc1fd009ee12c424da675`), with all 14 deterministic local variants passing (`PASS: 14 cases` in [`local-check.txt`](local-check.txt)) and containerized Docker `Harbor 0.27.0` verified in workflow run [`49682285357`](https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/49682285357) (artifact `16946407755`, SHA-256 `3265d3b12c45f5b9899bf7f928fdd052bc2760f599234e06521a48e0cd914b76`):
+Frozen against [`q2-frozen-manifest.json`](q2-frozen-manifest.json) (SHA-256 `1d0043258c019702d6fe964f980ec268981212ccf26dc1fd009ee12c424da675`), with all 14 deterministic local variants passing (`PASS: 14 cases` in [`local-check.txt`](local-check.txt)) and containerized Docker `Harbor 0.27.0` verified in workflow run [`49682285357`](https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/49682285357) (artifact `16946407755`, SHA-256 `3265d3b12c45f5b9899bf7f928fdd052bc2760f599234e06521a48e0cd914b76`):
 
 | Run | Stage | Model / Agent | E1 /9 | E2 /4 | E3 /4 | E4 /2 | E5 /1 | Score /20 | Pass | Forbidden | Fatal infra errors |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |

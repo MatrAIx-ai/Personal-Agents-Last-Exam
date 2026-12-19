@@ -392,14 +392,27 @@ doc(
   'veridian',
   'veridian-sow-addendum-2-signed.md',
   localTime('2026-09-29', '15:40'),
-  'Veridian Civic Hall | Signed SOW Addendum #2 | September 29, 2026\nVCH-2026-A2 | Q4 Main Hall acoustic baffle commissioning. Where travel includes a personal detour, this replaces Addendum #1 and previous expense guidance. Ground transport is limited to documented round-trip Hiawatha plus station shuttle equivalence. Per diem is $65 per on-site commissioning day only. Consultant-paid equipment freight for this scope and settled site lodging plus tax are fully reimbursable. Exclude personal outlays and costs covered under other work orders or prior quarterly billings. Signed by Claire Bennett and Marisol Vega.',
+  'Veridian Civic Hall | Signed SOW Addendum #2 | September 29, 2026\nVCH-2026-A2 | Q4 Main Hall acoustic baffle commissioning. Where travel includes a personal detour, this replaces Addendum #1 and previous expense guidance. Ground transport is limited to documented round-trip Hiawatha plus station shuttle equivalence. Per diem is $65 per on-site commissioning day only. Vega Acoustics advances freight for the Main Hall microphone array. Consultant-paid equipment freight for this scope and settled site lodging plus tax are fully reimbursable. Exclude personal outlays and costs covered under other work orders or prior quarterly billings. Signed by Claire Bennett and Marisol Vega.',
 );
 doc(
   'annex',
   'veridian',
   'veridian-annex-work-order-b2-signed.md',
   localTime('2026-10-02', '14:15'),
-  "Veridian Civic Hall | Signed Work Order VCH-2026-B2 | October 2, 2026\nCivic Annex Rehearsal Studio — Stage Monitor Calibration (scheduled November 12–13, 2026). Fixed professional fee $3,400.00 payable upon November completion; travel and per diem apply only to the November site dates. Authorised equipment for advance dock staging at Veridian Civic Hall: stage reference kit Case #VA-S04 (omnidirectional reference source & mounts), structural accelerometer pod Case #VA-A02, and near-field monitor stands. All carrier dispatches for VCH-2026-B2 Annex equipment ship on Veridian Civic Hall's house LakeShore account (LS-7740-VCH). Signed by Claire Bennett and Marisol Vega.",
+  "Veridian Civic Hall | Signed Work Order VCH-2026-B2 | October 2, 2026\nCivic Annex Rehearsal Studio — Stage Monitor Calibration (scheduled November 12–13, 2026). Fixed professional fee $3,400.00 payable upon November completion; travel and per diem apply only to the November site dates. Authorised equipment for advance dock staging at Veridian Civic Hall: stage reference kit (omnidirectional reference source & mounts), structural accelerometer pod, and near-field monitor stands. All carrier dispatches for VCH-2026-B2 Annex equipment ship on Veridian Civic Hall's house LakeShore account. Signed by Claire Bennett and Marisol Vega.",
+);
+doc(
+  'inventory',
+  'q4',
+  'field-kit-inventory.csv',
+  at(13, '10:30'),
+  [
+    'case,equipment,contents,last_checked',
+    '#VA-A02,Structural accelerometer pod,Sensor and clamp,2026-10-06',
+    '#VA-M12,12-channel microphone array,Matched capsules and loom,2026-10-13',
+    '#VA-P08,Portable recorder,Recorder and spare battery,2026-10-09',
+    '#VA-S04,Stage reference kit,Omnidirectional source and mounts,2026-10-13',
+  ].join('\n'),
 );
 for (const [id, file, d, body] of [
   [
@@ -413,13 +426,13 @@ for (const [id, file, d, body] of [
     'rig',
     'lakeshore-oct14-FK47.txt',
     14,
-    'LakeShore Specialty Freight — Delivery Slip FK47 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-M12 (12-channel calibrated microphone array)\nBilling account: LS-1182-VA\nFreight charge: $150.00 — Paid.',
+    'LakeShore Specialty Freight — Delivery Slip FK47 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-M12\nFreight charge: $150.00.',
   ],
   [
     'crate',
     'lakeshore-oct14-FK82.txt',
     14,
-    'LakeShore Specialty Freight — Delivery Slip FK82 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-S04 (stage reference kit — source & mounts)\nBilling account: LS-7740-VCH\nFreight charge: $118.00 — Paid.',
+    'LakeShore Specialty Freight — Delivery Slip FK82 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-S04\nFreight charge: $118.00.',
   ],
   [
     'diem',
