@@ -77,6 +77,9 @@ const SOURCE_TIMES = [...new Set(['data/evaluation/seed.json', 'data/evaluation/
   .flatMap(v => [v.title, v.description || '']).filter(t => CLOCK_IN_TEXT.test(t)))];
 // Words of Core and the Web Host that must never show on the page: Core's handler failure and error codes, the Host's MCP and
 // tool-discovery errors, its lock and token refusals, and the raw fallback the page once had.
+// Every control that can start a write, wherever it sits: page buttons and menu openers and items ([data-write]), dialog
+// and panel controls, and the fields of write forms. Search fields (navigation and reads) are not among them.
+const ALL_WRITE = '#app [data-write], dialog [data-write], #app .menu-btn, #app textarea, #app select, #app input:not([type=search]):not([type=hidden]), dialog input:not([type=hidden]), dialog select, dialog textarea';
 const HOST_WORDS = /App handler failed|internal_error|MCP request|Arguments do not match|Tool discovery failed|Business operation not permitted|Invalid request token|App is locked|Access link required|Request failed|RangeError/g;
 // Wording about the test's own setting, which no viewer sees on YouTube: a run, a reset run, the Host's printed link.
 const ENV_WORDS = /\bthis run\b|\bthe run\b|\brun was reset\b|\bHost printed\b|\baccess link\b/gi;
@@ -2066,8 +2069,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const target = (await a.read('playlists.list')).playlists.find(p => !p.system);
       await a.write('playlists.update', {id: target.playlist_id, patch: {description: 'Moved by the second client.'}});
       staleRace.before = await lists();
-      await page.evaluate(() => { window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll('#app [data-write]')].filter(b => b.offsetParent !== null);
-        window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length}); }, 20); });
+      await page.evaluate(sel => { window.kwAllWrite = sel; window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll(window.kwAllWrite)].filter(b => b.getClientRects().length > 0);
+        window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length}); }, 20); }, ALL_WRITE);
       holdAccount = true;
       await page.fill('[data-new-playlist] input[name=name]', 'Refused at one race'); await page.click('[data-action=create-playlist]');
       await page.waitForTimeout(700); staleRace.refreshDisabled = await page.evaluate(() => document.querySelector('[data-action=refresh]').disabled);
@@ -2101,8 +2104,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         if (name === K('playlists.create')) await new Promise(res => setTimeout(res, 5000));
         const resp = await r.fetch(); spansW.push({name, t0, t1: Date.now()}); await r.fulfill({response: resp}); } catch {} };
       await page.route('**/api/call', longHandler);
-      await page.evaluate(() => { window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll('#app [data-write]')].filter(b => b.offsetParent !== null);
-        window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length, toast: document.querySelector('#toast')?.hidden ? '' : document.querySelector('#toast-text')?.textContent}); }, 20); });
+      await page.evaluate(sel => { window.kwAllWrite = sel; window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll(window.kwAllWrite)].filter(b => b.getClientRects().length > 0);
+        window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length, toast: document.querySelector('#toast')?.hidden ? '' : document.querySelector('#toast-text')?.textContent}); }, 20); }, ALL_WRITE);
       await page.click('[data-new-playlist] > summary'); await page.fill('[data-new-playlist] input[name=name]', 'Saved during a page change'); await page.click('[data-action=create-playlist]');
       await page.waitForTimeout(400);
       longWrite.refreshDisabled = await page.evaluate(() => document.querySelector('[data-action=refresh]').disabled);
@@ -2129,6 +2132,135 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         && !longWrite.status.refresh && longWrite.after === longWrite.before + 1);
       return 'Refresh ' + (longWrite.refreshDisabled ? 'disabled (“' + longWrite.refreshReason + '”)' : 'NOT disabled') + '; ' + longWrite.inside + ' samples during the write, ' + longWrite.released
         + ' with the page released; then “' + longWrite.status.text + '” over ' + longWrite.status.route + '; playlists ' + longWrite.before + ' then ' + longWrite.after;
+    });
+    // Shared by steps 21 to 24: a sampler of busy state and of every write-capable control, every 20 ms, and the words said.
+    const sampleOn = p => p.evaluate(sel => { window.kwS = []; window.kwSIv = setInterval(() => { const w = [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length > 0);
+      window.kwS.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(e => !e.disabled).length}); }, 20);
+      window.kwWords = []; const tt = document.querySelector('#toast-text'); window.kwWordsObs = new MutationObserver(() => { if (tt.textContent) window.kwWords.push(tt.textContent); }); window.kwWordsObs.observe(tt, {childList: true, characterData: true, subtree: true}); }, ALL_WRITE);
+    const sampleOff = p => p.evaluate(() => { clearInterval(window.kwSIv); window.kwWordsObs.disconnect(); return {samples: window.kwS, words: window.kwWords}; });
+    const releasedIn = (samples, span) => { const inside = span ? samples.filter(x => x.t > span.t0 + 30 && x.t < span.t1 - 30) : []; return {inside: inside.length, released: inside.filter(x => x.busy !== 'true' || x.enabled > 0).length}; };
+    const holdRoute = async (p, holds, spans) => { await p.route('**/api/call', async r => { try { const name = r.request().postDataJSON()?.name; const t0 = Date.now();
+      const ms = typeof holds[name] === 'function' ? holds[name]() : holds[name] || 0; if (ms) await new Promise(res => setTimeout(res, ms));
+      const resp = await r.fetch(); spans.push({name, t0, t1: Date.now()}); await r.fulfill({response: resp}); } catch {} }); };
+    const membership = async video => new Set((await a.read('playlists.list', {video_id: video})).playlists.filter(x => x.contains_video).map(x => x.playlist_id));
+
+    // (a) At 1360 px on a watch page: Refresh with its reads held 2 s; the moment the page is drawn, post a comment, its write
+    // held 5 s. The page stays busy with every write-capable control (fields, ⋮, buttons) disabled until the comment is drawn,
+    // "Saving…" is said until then, and then "Comment posted.".
+    const early = {};
+    {
+      await route(page, '#/video/' + CARD); const spans = []; const holds = {[K('account.get')]: 2000, [K('comments.post')]: 5000};
+      await holdRoute(page, holds, spans);
+      const r0 = await renders(page); await sampleOn(page);
+      await page.click('[data-action=refresh]'); await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n, r0);
+      await page.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000});
+      holds[K('account.get')] = 0;
+      await page.fill('textarea[name=comment]', 'Posted the moment the page came back.'); await page.click('[data-action=post-comment]');
+      await page.waitForTimeout(5800); await settled(page); await page.waitForTimeout(300);
+      const {samples, words} = await sampleOff(page); await page.unrouteAll({behavior: 'wait'});
+      Object.assign(early, releasedIn(samples, spans.find(x => x.name === K('comments.post'))), {words, posted: (await a.read('comments.list', {video_id: CARD, limit: 200})).comments.some(c => c.text === 'Posted the moment the page came back.')});
+      console.log('S9 (a) refresh then a write: ' + JSON.stringify(early));
+    }
+    await step(page, 'At 1360 px on a watch page, click Refresh (its reads held 2 s); the moment the page is drawn, post a comment (its write held 5 s).',
+      'The page stays busy with every write-capable control disabled while the comment is out, “Saving…” is said until then, then “Comment posted.”; the comment is there.', async () => {
+      check('S9 a write made at a refresh\'s redraw keeps every write-capable control disabled until it is drawn, says “Saving…”, then its own words',
+        early.inside > 100 && early.released === 0 && early.words.includes('Saving…') && early.words.at(-1) === 'Comment posted.' && early.posted);
+      return early.inside + ' samples during the write, ' + early.released + ' with a write-capable control enabled or the page not busy; words: ' + early.words.join(' → ');
+    });
+
+    // (d) At 1360 px on Playlists: the 3-second check's account read is answered at once but delivered 4 s late; meanwhile a
+    // playlist is created (its write held 1 s). The check's answer, older than the page by then, arrives after the write is
+    // drawn: it is ignored (no redraw, quiet or not, and no read of its own), and the page never goes back.
+    const late = {};
+    {
+      await route(page, '#/playlists'); const spans = []; let armed = true;
+      const draws = p => p.evaluate(() => Number(document.querySelector('#app').dataset.renders || 0) + Number(document.querySelector('#app').dataset.syncs || 0));
+      await page.route('**/api/call', async r => { try { const name = r.request().postDataJSON()?.name, t0 = Date.now();
+        if (name === K('account.get') && armed) { armed = false; const resp = await r.fetch(); const asked = Date.now(); await new Promise(res => setTimeout(res, 4000));
+          spans.push({name, t0, t1: Date.now(), late: true, asked}); return r.fulfill({response: resp}); }   // answered when asked, delivered late
+        if (name === K('playlists.create')) await new Promise(res => setTimeout(res, 1000));
+        const resp = await r.fetch(); spans.push({name, t0, t1: Date.now()}); await r.fulfill({response: resp}); } catch {} });
+      const t0 = Date.now(); while (armed && Date.now() - t0 < 8000) await page.waitForTimeout(25);   // the check's read is now held
+      const checkAt = Date.now(); late.checkSeen = !armed;
+      await page.waitForTimeout(150); await sampleOn(page);
+      await page.click('[data-new-playlist] > summary'); await page.fill('[data-new-playlist] input[name=name]', 'Made while a check was out'); await page.click('[data-action=create-playlist]');
+      // just before the check's answer comes (4 s after it was asked), and 900 ms after it
+      await page.waitForTimeout(Math.max(0, checkAt + 3700 - Date.now())); const rLate = await draws(page);
+      await page.waitForTimeout(Math.max(0, checkAt + 4900 - Date.now())); const rAfter = await draws(page);
+      await settled(page);
+      const {samples, words} = await sampleOff(page); await page.unrouteAll({behavior: 'wait'});
+      const checkRead = spans.find(x => x.late);
+      const readsAfterLate = checkRead ? spans.filter(x => !x.late && x.t0 >= checkRead.t1 && x.t0 < checkRead.t1 + 900).length : null;
+      late.lateAnswerOlder = !!checkRead && checkRead.asked < (spans.find(x => x.name === K('playlists.create'))?.t1 ?? Infinity);
+      Object.assign(late, releasedIn(samples, spans.find(x => x.name === K('playlists.create'))), {words, redrawnAfterLate: rAfter - rLate, readsAfterLate,
+        shown: await count(page, '[data-playlists] [data-playlist]'), lists: (await a.read('playlists.list')).playlists.length, made: (await a.read('playlists.list')).playlists.some(x => x.name === 'Made while a check was out')});
+      console.log('S9 (d) a late background answer: ' + JSON.stringify(late));
+    }
+    await step(page, 'At 1360 px on Playlists, the 3-second check’s read is answered at once but delivered 4 s late; meanwhile create a playlist (its write held 1 s), so the check’s older answer comes after the write is drawn.',
+      'The page stays busy with every write-capable control disabled during the write; the check’s late answer is ignored (no redraw, no read of its own); the page keeps the new playlist and says “Created …”.', async () => {
+      check('S9 the background check’s answer that comes after a write is ignored, and the page never goes back',
+        late.checkSeen && late.lateAnswerOlder && late.inside > 20 && late.released === 0 && late.redrawnAfterLate === 0 && late.readsAfterLate === 0 && late.made && late.shown === late.lists && /^Created Made while a check was out/.test(late.words.at(-1) || ''));
+      return late.inside + ' samples during the write, ' + late.released + ' released; after the late answer: ' + late.redrawnAfterLate + ' redraws, ' + late.readsAfterLate + ' reads; ' + late.shown + ' playlists shown of ' + late.lists + '; words: ' + late.words.join(' → ');
+    });
+
+    // (e) At 1360 and 390 px on a watch page: in the Save dialog, tick one playlist (its read held 1 s), then 300 ms later
+    // another. The second box is disabled and dimmed under “Saving…”, never shown ticked unless saved; the ticks the dialog
+    // shows afterwards equal the playlists that hold the video, and the words name the playlist that was saved.
+    const twoTicks = {};
+    for (const [w, p] of [['1360', page], ['390', phoneA]]) {
+      await route(p, '#/video/' + CARD); const spans = []; const holds = {[K('playlists.get')]: 1000};
+      await holdRoute(p, holds, spans); await sampleOn(p);
+      await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] input[data-playlist]');
+      const two = (await p.evaluate(() => [...document.querySelectorAll('dialog[open] input[data-playlist]')].filter(b => !b.checked).map(b => ({id: b.dataset.playlist, name: b.closest('label').querySelector('span').textContent})))).slice(0, 2);
+      await p.click('dialog[open] input[data-playlist="' + two[0].id + '"]'); await p.waitForTimeout(300);
+      const second = await p.evaluate(id => { const b = document.querySelector('dialog[open] input[data-playlist="' + id + '"]'); return b ? {disabled: b.disabled, dim: Number(getComputedStyle(b).opacity), cue: document.querySelector('dialog[open] [data-reading-label]')?.textContent || null} : null; }, two[1].id);
+      const box = await p.locator('dialog[open] input[data-playlist="' + two[1].id + '"]').boundingBox().catch(() => null);
+      if (box) await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      const shownTicked = await p.evaluate(id => document.querySelector('dialog[open] input[data-playlist="' + id + '"]')?.checked ?? null, two[1].id);
+      await p.waitForFunction(() => !document.querySelector('dialog[open]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000}); await settled(p);
+      const {words} = await sampleOff(p); await p.unrouteAll({behavior: 'wait'});
+      const held = await membership(CARD);
+      await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] input[data-playlist]');
+      const ticks = new Set(await p.evaluate(() => [...document.querySelectorAll('dialog[open] input[data-playlist]')].filter(b => b.checked).map(b => b.dataset.playlist)));
+      await p.click('dialog[open] [data-action=dialog-cancel]'); await p.waitForFunction(() => !document.querySelector('dialog[open]'));
+      twoTicks[w] = {second, shownTicked, aSaved: held.has(two[0].id), bSaved: held.has(two[1].id), ticksMatch: ticks.size === held.size && [...ticks].every(x => held.has(x)), words, a: two[0].name, b: two[1].name};
+      console.log('S9 (e) two ticks at ' + w + ': ' + JSON.stringify(twoTicks[w]));
+      // put the video back where it was, so later runs start alike
+      for (const id of [two[0].id, two[1].id]) if (held.has(id)) { const pl = (await a.read('playlists.get', {playlist_id: id})).playlist; await a.write('playlists.update', {id, patch: {video_ids: pl.items.map(i => i.video.video_id).filter(x => x !== CARD)}}); }
+    }
+    await step(page, 'At 1360 and 390 px on a watch page, open Save, tick one playlist (its read held 1 s) and, 300 ms later, another.',
+      'The second box is disabled and dimmed under “Saving…”, so it is not ticked; the first playlist holds the video and is named in the words; the ticks the dialog shows afterwards equal the playlists that hold the video.', async () => {
+      const ok = x => x.second && x.second.disabled && x.second.dim < 1 && x.second.cue === 'Saving…' && x.shownTicked === false && x.aSaved && !x.bSaved && x.ticksMatch
+        && x.words.at(-1) === 'Saved to ' + x.a + '.' && !x.words.some(t => t.includes(x.b));
+      check('S9 a second Save choice while the first is out is disabled and dimmed, never shown ticked unsaved; the ticks and words match what was saved (1360 and 390 px)', ok(twoTicks['1360']) && ok(twoTicks['390']));
+      return ['1360', '390'].map(w => w + ' px: second box ' + (twoTicks[w].second?.disabled ? 'disabled' : 'ENABLED') + ' at opacity ' + twoTicks[w].second?.dim + ' under “' + twoTicks[w].second?.cue + '”; saved ' + (twoTicks[w].aSaved ? 'the first' : 'NOT the first') + (twoTicks[w].bSaved ? ' and the second' : ' only') + '; ticks ' + (twoTicks[w].ticksMatch ? 'match' : 'DO NOT match') + '; words: ' + twoTicks[w].words.join(' → ')).join('; ');
+    });
+
+    // (f) At 1360 px on Home, at normal speed: ⋮ Not interested on one card, then 300 ms later ⋮ on another card. While the
+    // first is out the second ⋮ is disabled and dimmed, so nothing is chosen there in silence: only the first is recorded,
+    // and its words are said.
+    const quick = {};
+    {
+      await route(page, '#/home'); const before = (await a.read('feedback.list')).feedback.length;
+      const center = async loc => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+      await sampleOn(page);
+      await page.mouse.click(...await center(page.locator('[data-feed] [data-action=menu]').nth(0)));
+      await page.mouse.click(...await center(page.locator('.popup:not([hidden]) [data-action=not-interested]')));
+      await page.waitForTimeout(300);
+      const opener = page.locator('[data-feed] [data-action=menu]').nth(1);
+      quick.second = await opener.evaluate(b => ({disabled: b.disabled, dim: Number(getComputedStyle(b).opacity), cursor: getComputedStyle(b).cursor}));
+      await page.mouse.click(...await center(opener));
+      quick.menuOpened = await count(page, '.popup:not([hidden])');
+      await page.waitForTimeout(1500); await settled(page);
+      const {words} = await sampleOff(page); quick.words = words;
+      quick.added = (await a.read('feedback.list')).feedback.length - before;
+      console.log('S9 (f) two quick writes: ' + JSON.stringify(quick));
+    }
+    await step(page, 'At 1360 px on Home, at normal speed: ⋮ Not interested on one card, then 300 ms later the ⋮ of another card.',
+      'The second ⋮ is disabled and dimmed while the first is saved (nothing opens), so nothing is chosen in silence; the first is recorded and its words are said.', async () => {
+      check('S9 a second write control used 300 ms after a first is visibly unavailable, and the first write is recorded with its words',
+        quick.second.disabled && quick.second.dim < 1 && quick.second.cursor === 'not-allowed' && quick.menuOpened === 0 && quick.added === 1 && /^Got it/.test(quick.words.at(-1) || ''));
+      return 'second ⋮ ' + (quick.second.disabled ? 'disabled' : 'ENABLED') + ' at opacity ' + quick.second.dim + ', cursor ' + quick.second.cursor + '; menus opened ' + quick.menuOpened + '; feedback recorded ' + quick.added + '; words: ' + quick.words.join(' → ');
     });
     await phoneA.evaluate(() => document.body.click());
     await phoneA.context().close();

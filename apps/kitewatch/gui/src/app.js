@@ -25,7 +25,7 @@ const root = document.querySelector('#app');
 let csrf = '', tools = new Set(), account = null;
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
 // elsewhere in the meantime (in another window, by the assistant, a new upload or time passing) is a conflict.
-let pageVersion = null, busy = false, staleAfterRedraw = null;
+let pageVersion = null, busy = false, staleAfterRedraw = null, writesStarted = 0;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
 const ui = {}; // per-page choices that are not records: the history page size, an open reply box, the range preview
 
@@ -108,6 +108,7 @@ h3{margin:0}
 .btn.brand{background:var(--kw-brand);color:#fff;border-color:var(--kw-brand)}
 .btn.danger{color:var(--kw-red);border-color:#e7b4b1}
 .btn:disabled{opacity:.5;cursor:default}
+[data-write]:disabled,[data-lock]:disabled,.popup button:disabled{opacity:.5;cursor:not-allowed}
 .inline-error{color:var(--kw-red);font-size:13px;margin:6px 0}
 .inline-error:empty{display:none}
 .banner{background:#e9f4f5;border:1px solid #bcdfe1;border-radius:10px;padding:10px 14px;margin:0 0 14px}
@@ -493,7 +494,7 @@ async function request(url, method = 'GET', value) {
   // link 403 at /session). Like an expired session, that is never asked again: the background check stops until the page
   // gets a new link, and the page says so calmly, never in the Host's words.
   if (r.status === 401 || (url === '/session' && r.status === 403)) {
-    sessionExpired = true;
+    sessionExpired = 'link_invalid';
     throw Object.assign(Error(MESSAGES.link_invalid), {code: 'link_invalid', detail: out.error});
   }
   const lockedOut = r.status === 403 && url === '/api/call' && out.error === 'Business operation not permitted' && tools.has(value?.name);
@@ -502,7 +503,7 @@ async function request(url, method = 'GET', value) {
   const refusal = r.status !== 403 || url !== '/api/call' ? null
     : out.error === 'Invalid request token' ? 'session_expired' : out.error === 'Business operation not permitted' ? 'not_available' : null;
   // An expired session stops the background check until the page is reloaded: every further check would be refused too.
-  if (refusal === 'session_expired') sessionExpired = true;
+  if (refusal === 'session_expired') sessionExpired = refusal;
   if (refusal) throw Object.assign(Error(MESSAGES[refusal]), {code: refusal, detail: out.error});
   if (!r.ok) throw Object.assign(Error(MESSAGES['http_' + r.status] || MESSAGES.unknown), {code: 'http_' + r.status, detail: out.error});
   return out;
@@ -538,7 +539,9 @@ const MESSAGES = {
   // Any answer Kitewatch has no words for (Core's internal_error, a Host error page): said calmly, never in their words.
   unknown: 'Kitewatch couldn’t answer just now.',
   // A read of a page already standing that Kitewatch refused: the page stays as it was.
-  kept: 'Kitewatch couldn’t read that, so the page shows what it read before.'
+  kept: 'Kitewatch couldn’t read that, so the page shows what it read before.',
+  // A write that could not start because another was still being saved.
+  still_saving: 'Still saving the previous change. Nothing else was sent; try again when it is done.'
 };
 // At most four calls at a time, so that reads made together (a watch page's video, transcript, comments and channel, or
 // the Supervision check's one supervision.check per video it found, at most five) do not queue more on the Host's one MCP
@@ -771,7 +774,7 @@ document.addEventListener('click', e => { if (guideDrawer() && !nav.contains(e.t
 // them (loading(false)).
 const paint = (...xs) => {
   page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
-  if (busy || refreshing) for (const b of page.querySelectorAll('[data-write]')) b.disabled = true;
+  if (busy || refreshing) for (const b of page.querySelectorAll('[data-write], [data-lock]')) b.disabled = true;
 };
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
@@ -804,13 +807,14 @@ function renderHeader(r) {
 }
 
 function showToast(text, code) {
-  clearTimeout(toastTimer); toastSeq++;
+  clearTimeout(toastTimer); toastSeq++; delete toast.dataset.saving;
   toastText.textContent = text;
   if (code) { toast.dataset.error = 'true'; toast.dataset.code = code; } else { delete toast.dataset.error; delete toast.dataset.code; }
   toastClose.hidden = !code; toast.hidden = false;
   if (!code) toastTimer = setTimeout(hideToast, TOAST_MS);
 }
-function hideToast() { clearTimeout(toastTimer); toast.hidden = true; }
+function hideToast() { clearTimeout(toastTimer); toast.hidden = true; delete toast.dataset.saving; }
+function showSaving() { showToast('Saving…', null); clearTimeout(toastTimer); toast.dataset.saving = 'true'; }
 function say(text) { showToast(text, null); }
 // The background check (the 3-second re-read of the account): #app[data-sync] is "ok" after a good re-read and "failed"
 // after one that failed with its retries. A failure spell shows one message, never over an error the person has not
@@ -833,7 +837,9 @@ function fail(error, box) {
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
-  for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+  // Write controls, and the page's search fields ([data-lock]): text typed in one while a change is saved would be lost when the
+  // page is drawn again, so they wait too.
+  for (const b of document.querySelectorAll('#app [data-write], #app [data-lock], dialog [data-write]')) b.disabled = on || b.hasAttribute('data-off');
 }
 // A read outside a page change (the Save dialog's playlists, the history range's preview, the Supervision check and the
 // search as the child, with its Show more): the part it will replace keeps what it shows, dimmed, with "Loading…" beside
@@ -867,16 +873,22 @@ const latest = () => { let n = 0; return {next: () => ++n, current: k => k === n
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 // `focus` names the control that gets the focus back once the page has rendered again (the button that opened the panel
 // or dialog the write came from), since the render replaces the old one.
+const stillSaving = () => Object.assign(Error(MESSAGES.still_saving), {code: 'still_saving'});
 async function write(tool, args, {done, then, box, focus} = {}) {
-  if (busy) return null;
+  // Every control that can start a write is disabled while one is out, so this is a backstop: a write that cannot start is
+  // said, never dropped in silence, and its caller gets null (not sent).
+  if (busy) { fail(stillSaving(), box); return null; }
+  writesStarted++;
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; loading(true);
   // Refresh waits for the change: it would read the page again before the change is saved.
   const refreshButton = root.querySelector('[data-action=refresh]');
-  let refocus = null;
+  let refocus = null, saved = null;   // saved: this change's own words, once Kitewatch has answered that it was made
   if (refreshButton) { refreshButton.disabled = true; refreshButton.title = 'Available once this change is saved'; }
   if (box) { box.textContent = ''; delete box.dataset.code; }
+  // "Saving…" stays until this write's own words replace it (a page change does not clear it).
+  showSaving();
   try {
     const payload = {...full, request_id: pending.get(signature)};
     let result;
@@ -885,14 +897,20 @@ async function write(tool, args, {done, then, box, focus} = {}) {
     try { result = await call(tool, payload); }
     catch (error) { if (error.code !== 'connection_lost') throw error; result = await call(tool, payload); }
     pending.delete(signature);
+    saved = typeof done === 'function' ? done(result) : done || 'Saved.';
     if (then) await then(result); else await refresh({keepStatus: true});
+    // The change was saved, but the session ended before the page could be read again: both are said, on the calm page.
+    if (sessionExpired) { sessionEndedPage(undefined, saved); return result; }
     refocus = focus;   // given back once the page is released (below): a disabled control cannot take the focus
-    say(typeof done === 'function' ? done(result) : done || 'Saved.');
+    say(saved);
     return result;
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Kitewatch cannot apply it twice.
     // A busy Host (Core's lock) is said as busy, never in its own words; the request ID is kept all the same.
     if (error.code === 'connection_lost') fail(Object.assign(Error(error.busy ? MESSAGES.busy : MESSAGES.connection_lost), {code: error.busy ? 'busy' : error.code}), box);
+    // The session ended while this was out: the calm page that says so is drawn before the page is released, so no write
+    // control comes back meanwhile.
+    else if (['session_expired', 'link_invalid'].includes(error.code)) { pending.delete(signature); sessionEndedPage(error, saved); }
     else if (error.code !== 'stale_version') { pending.delete(signature); fail(error, box); }
     else {
       // A conflict: the page first reads the current state again. Only once that read has redrawn the page does the message
@@ -903,9 +921,12 @@ async function write(tool, args, {done, then, box, focus} = {}) {
       // A newer read (Refresh, a page change) took over the page before this one drew it: the refusal is said once that
       // read has drawn the page, so the page never looks as if the change went through.
       else if (refreshing) staleAfterRedraw = error;
+      else if (sessionExpired) sessionEndedPage();
     }
     return null;
   } finally {
+    // "Saving…" left over (no words said yet) goes; a refusal said after a newer read's redraw keeps it until then.
+    if (toast.dataset.saving && !staleAfterRedraw) hideToast();
     // The page is released by whichever finishes last: this write, or a read that is still out (it releases it itself).
     busy = false; if (!refreshing) loading(false);
     if (refreshButton) { refreshButton.disabled = false; refreshButton.removeAttribute('title'); }
@@ -918,7 +939,8 @@ function confirmDialog({title, text, ok, okClass = 'danger'}) {
       el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
       el('div', {class: 'form-actions'},
         el('button', {type: 'submit', value: 'cancel', class: 'btn', 'data-action': 'dialog-cancel'}, 'Cancel'),
-        el('button', {type: 'submit', value: 'ok', class: 'btn ' + okClass, 'data-action': 'dialog-ok'}, ok))));
+        // A write control: disabled, as every other one, while a change is still being saved.
+        el('button', {type: 'submit', value: 'ok', class: 'btn ' + okClass, 'data-action': 'dialog-ok', 'data-write': '', ...(busy ? {disabled: ''} : {})}, ok))));
     dialog.onclose = () => resolve(dialog.returnValue === 'ok');
     dialog.returnValue = '';
     dialog.showModal();
@@ -1001,7 +1023,8 @@ function placePopup(wrap, box) {
 // an item, a click elsewhere or opening another menu (without moving the focus).
 function popupMenu(labelText, items) {
   const box = el('div', {class: 'popup', hidden: ''}, ...items.map(([text, attrs, onclick]) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick: () => { closeMenus(); onclick(); }}, text)));
-  const btn = el('button', {type: 'button', class: 'menu-btn', 'aria-label': labelText, 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-action': 'menu', onclick: e => {
+  // The ⋮ opens a menu of writes, so it is a write control too: unavailable while a write is out.
+  const btn = el('button', {type: 'button', class: 'menu-btn', 'aria-label': labelText, 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-action': 'menu', 'data-write': '', onclick: e => {
     e.stopPropagation();
     const open = box.hidden;
     closeMenus();
@@ -1216,11 +1239,25 @@ async function saveDialog(v) {
   let playlists;
   try { ({playlists} = await readInPlace(page.querySelector('[data-action=save]')?.parentElement, () => call(T.playlists, {video_id: v.video_id}))); }
   catch (error) { fail(error); return; }
-  const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', placeholder: 'Playlist name'}), privacy = select('privacy', Object.entries(PRIVACY), 'private');
-  const toggle = async (p, on) => {
+  const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', placeholder: 'Playlist name', 'data-write': ''}), privacy = select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''});
+  // A tick locks every choice of the dialog (its boxes, Create and its fields) with "Saving…" until the change is sent, so
+  // a second tick cannot be made meanwhile; a box is never shown ticked unless that change was sent.
+  const lock = on => {
+    for (const c of dialog.querySelectorAll('[data-write]')) c.disabled = on;
+    const list = dialog.querySelector('.save-list');
+    list.querySelector(':scope > [data-reading-label]')?.remove();
+    if (on) { list.dataset.reading = ''; list.prepend(el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, 'Saving…')); } else delete list.dataset.reading;
+  };
+  // The page stays busy from the tick until the change is sent (its read counts among the reads out, readInPlace), and on
+  // into the write, with no moment between them released.
+  const toggle = async (p, on, cb) => {
+    lock(true); readsOut++; root.setAttribute('aria-busy', 'true');
     let playlist;
-    try { ({playlist} = await readInPlace(dialog.querySelector('.save-list'), () => call(T.playlist, {playlist_id: p.playlist_id}))); }
-    catch (error) { fail(error, box); return; }
+    try { ({playlist} = await call(T.playlist, {playlist_id: p.playlist_id})); }
+    catch (error) { cb.checked = !on; lock(false); fail(error, box); return; }
+    finally { if (--readsOut === 0 && !refreshing && !busy && !playlist) root.setAttribute('aria-busy', 'false'); }
+    // Another change still being saved: nothing is sent, the box goes back, and the dialog stays open and says so.
+    if (busy) { cb.checked = !on; lock(false); fail(stillSaving(), box); return; }
     const ids = playlist.items.map(i => i.video.video_id), next = on ? [...ids, v.video_id] : ids.filter(id => id !== v.video_id);
     dialog.close();
     await write(T.updatePlaylist, {id: p.playlist_id, patch: {video_ids: next}}, {done: (on ? 'Saved to ' : 'Removed from ') + p.name + '.', focus: '[data-action=save]'});
@@ -1230,7 +1267,7 @@ async function saveDialog(v) {
     el('div', {class: 'save-list'}, ...playlists.map(p => {
       const cb = el('input', {type: 'checkbox', 'data-write': '', 'data-playlist': p.playlist_id});
       cb.checked = !!p.contains_video;
-      cb.onchange = () => toggle(p, cb.checked);
+      cb.onchange = () => toggle(p, cb.checked, cb);
       return el('label', {}, cb, el('span', {}, p.name), el('small', {class: 'muted'}, PRIVACY[p.privacy]));
     })),
     el('details', {}, el('summary', {'aria-expanded': 'false'}, '+ Create new playlist'),
@@ -1238,10 +1275,13 @@ async function saveDialog(v) {
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
         if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
         if (tooLong(box, name)) return;
+        if (busy) { fail(stillSaving(), box); return; }
         dialog.close();
         write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {done: 'Created ' + name.value.trim() + ' with this video.', focus: '[data-action=save]'});
       }))),
     box, el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', class: 'btn', 'data-action': 'dialog-cancel'}, 'Close'))));
+  // Opened while a change is still being saved: its choices wait, disabled, until that change is drawn.
+  if (busy) for (const c of dialog.querySelectorAll('[data-write]')) c.disabled = true;
   dialog.showModal();
 }
 // A moment of the video. There is no playback: a jump moves the position shown in the player bar, the current chapter
@@ -1296,7 +1336,7 @@ async function transcriptPanel(v, at) {
   // rest of the watch page stands.
   const t = q.length > QUERY_MAX ? {error: Object.assign(Error(MESSAGES.query_too_long), {code: 'query_too_long'})}
     : await part(call(T.transcript, q ? {video_id: v.video_id, query: q} : {video_id: v.video_id}), error => ({error}));
-  const input = el('input', {type: 'search', name: 'transcript-query', maxlength: String(QUERY_MAX), placeholder: 'Search transcript', 'aria-label': 'Search transcript', value: q.slice(0, QUERY_MAX)});
+  const input = el('input', {type: 'search', name: 'transcript-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search transcript', 'aria-label': 'Search transcript', value: q.slice(0, QUERY_MAX)});
   if (t.error) return section(el('div', {class: 'tbody'}, el('form', {class: 'tsearch', onsubmit: e => { e.preventDefault(); input.blur(); restate(watchPath(v, {tab: 'transcript', q: input.value.trim()})); }}, input,
     el('button', {type: 'submit', class: 'icon', 'data-action': 'search-transcript', 'aria-label': 'Find in the transcript'}, '⌕')), el('div', {'data-transcript-error': t.error.code || 'error'}, partError(t.error, 'read the transcript'))));
   const items = [];
@@ -1333,7 +1373,7 @@ async function commentsSection(v) {
     }}, 'Delete'));
     let replyForm = null;
     if (open) {
-      const text = el('textarea', {name: 'reply', placeholder: 'Add a reply…', 'aria-label': 'Reply to ' + c.author.name, maxlength: '10000'});
+      const text = el('textarea', {name: 'reply', placeholder: 'Add a reply…', 'aria-label': 'Reply to ' + c.author.name, maxlength: '10000', 'data-write': ''});
       replyForm = el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
         if (text.value.length > 10000) { rbox.textContent = MESSAGES.invalid_text; return; }
         write(T.post, {video_id: v.video_id, text: text.value, parent_id: c.comment_id}, {box: rbox, then: async () => { ui.replyTo = null; await refresh({keepStatus: true}); }, done: 'Reply posted.'}); }},
@@ -1347,7 +1387,7 @@ async function commentsSection(v) {
         el('p', {}, c.text), el('div', {class: 'acts'}, ...acts), rbox, replyForm,
         replies.length ? el('div', {class: 'replies'}, ...replies.map(x => one(x))) : null));
   };
-  const text = el('textarea', {name: 'comment', placeholder: 'Add a comment…', 'aria-label': 'Add a comment', maxlength: '10000'});
+  const text = el('textarea', {name: 'comment', placeholder: 'Add a comment…', 'aria-label': 'Add a comment', maxlength: '10000', 'data-write': ''});
   return el('section', {class: 'comments', 'data-comments': String(total)},
     el('h3', {}, plural(total, 'Comment')),
     writable() && v.status === 'available' ? el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
@@ -1494,7 +1534,7 @@ async function showHistory(r) {
   // The pickers take whole days from 1 January 2000 to today in the account zone. A day outside them (typed, or set any
   // other way) gets Kitewatch's own words before any read: Preview submits no form, so the browser's own check never runs.
   const today = zdate(new Date(clockNow).toISOString()), dayOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= FIRST_DAY && d <= today;
-  const from = el('input', {type: 'date', name: 'from', min: FIRST_DAY, max: today}), to = el('input', {type: 'date', name: 'to', min: FIRST_DAY, max: today});
+  const from = el('input', {type: 'date', name: 'from', min: FIRST_DAY, max: today, 'data-write': ''}), to = el('input', {type: 'date', name: 'to', min: FIRST_DAY, max: today, 'data-write': ''});
   if (ui.range) { from.value = ui.range.from; to.value = ui.range.to; }
   const preview = el('div', {'data-range-preview': ''}), rangeBox = errorBox();
   // Whole days in the account zone: from the start of the first day to the start of the day after the last.
@@ -1554,7 +1594,7 @@ async function showPlaylists() {
   const ordered = [...playlists].sort((a, b) => (b.system === 'watch_later') - (a.system === 'watch_later'));
   // Each card shows its first video's picture, as YouTube's playlist cards do; playlists.list gives it (cover_video).
   const covers = new Map(ordered.map(p => [p.playlist_id, p.cover_video]));
-  const box = errorBox(), name = el('input', {name: 'name', maxlength: '150'}), desc = el('input', {name: 'description', maxlength: '5000'}), privacy = select('privacy', Object.entries(PRIVACY), 'private');
+  const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', 'data-write': ''}), desc = el('input', {name: 'description', maxlength: '5000', 'data-write': ''}), privacy = select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''});
   paint(el('h2', {class: 'title'}, 'Playlists'), readOnlyNote(),
     el('div', {class: 'grid', 'data-playlists': ''}, ...ordered.map(p => el('article', {class: 'card', 'data-playlist': p.playlist_id, 'data-system': p.system || null},
       link(['playlist', p.playlist_id], {class: 'thumb', 'aria-label': p.name, tabindex: '-1'}, covers.get(p.playlist_id) ? videoPic(covers.get(p.playlist_id)) : img(null, p.name, 320, 180),
@@ -1576,8 +1616,8 @@ async function showPlaylist(r) {
   const move = (i, d) => { const next = [...ids]; [next[i], next[i + d]] = [next[i + d], next[i]]; reorder(next); };
   let edit = null;
   if (w && !wl) {
-    const name = el('input', {name: 'name', maxlength: '150', value: p.name}), desc = el('input', {name: 'description', maxlength: '5000', value: p.description}),
-      privacy = select('privacy', Object.entries(PRIVACY), p.privacy);
+    const name = el('input', {name: 'name', maxlength: '150', value: p.name, 'data-write': ''}), desc = el('input', {name: 'description', maxlength: '5000', value: p.description, 'data-write': ''}),
+      privacy = select('privacy', Object.entries(PRIVACY), p.privacy, {'data-write': ''});
     edit = el('details', {class: 'panel', 'data-edit-playlist': ''}, el('summary', {'aria-expanded': 'false'}, 'Edit details'), field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'},
         button('Delete playlist', {class: 'btn danger', 'data-action': 'delete-playlist'}, async () => {
@@ -1640,7 +1680,7 @@ async function showSupervision(r) {
   const chanName = id => {const c = channels.find(x => x.channel_id === id); return c ? chanLabel(c) : 'A channel';};
   const others = ids => channels.filter(c => !ids.includes(c.channel_id)).map(c => [c.channel_id, chanLabel(c)]);
   const adder = (text, ids, key, done) => {
-    const pick = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others(ids)], '', {'aria-label': text});
+    const pick = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others(ids)], '', {'aria-label': text, 'data-write': ''});
     return el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => {
       if (pick.value) update({[key]: [...ids, pick.value]}, done(chanName(pick.value)));
       else { box.textContent = 'Choose a channel in the menu first.'; box.dataset.code = 'choose_channel'; }
@@ -1651,7 +1691,7 @@ async function showSupervision(r) {
     w ? el('button', {type: 'button', 'data-write': '', 'data-action': 'un-' + key, 'aria-label': verb + ' ' + c.name, onclick: () => update({[key]: ids.filter(x => x !== c.channel_id)}, done(c.name))}, verb) : null)),
   list.length ? null : el('span', {class: 'muted'}, 'None.'));
   // The visibility check and search as the child.
-  const checkInput = el('input', {type: 'search', name: 'check-query', maxlength: String(QUERY_MAX), placeholder: 'Find a video to check', 'aria-label': 'Find a video to check', value: ui.checkQuery || ''});
+  const checkInput = el('input', {type: 'search', name: 'check-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Find a video to check', 'aria-label': 'Find a video to check', value: ui.checkQuery || ''});
   const checkOut = el('div', {class: 'check-out', 'data-check': ''});
   const checks = latest();
   const runCheck = async () => {
@@ -1674,7 +1714,7 @@ async function showSupervision(r) {
       c.visible ? null : el('span', {class: 'muted'}, ' — ' + (REASON[c.reason] || label(c.reason)))))
       : [el('p', {class: 'muted'}, 'No video matches “' + query + '”.')]));
   };
-  const asChild = el('input', {type: 'search', name: 'as-child', maxlength: String(QUERY_MAX), placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''});
+  const asChild = el('input', {type: 'search', name: 'as-child', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''});
   const childOut = el('div', {'data-child-search': ''});
   const childSearches = latest();
   const runChildSearch = async () => {
@@ -1762,6 +1802,14 @@ const loadFailed = (error, retry) => el('div', {class: 'empty', 'data-load-error
     : error.code === 'link_invalid' ? null
     : retry && (RETRYABLE.includes(error.code) || !error.code || /^http_5/.test(error.code)) ? el('button', {type: 'button', class: 'btn primary', 'data-action': 'retry', onclick: retry}, 'Retry')
     : link(['home'], {class: 'btn primary', 'data-action': 'go-home'}, 'Go to Home'));
+// The session ended (or the access link is no longer valid) while a write was out: the calm page that says so, drawn
+// before the page is released, so no write control comes back meanwhile. A change saved before that is said first.
+function sessionEndedPage(error = Object.assign(Error(MESSAGES[sessionExpired] || MESSAGES.link_invalid), {code: sessionExpired || 'link_invalid'}), saved = null) {
+  sessionExpired = error.code; root.dataset.sync = 'stopped';
+  showToast((saved ? saved + ' ' : '') + error.message, error.code);
+  lastRecord = null; document.title = 'This page couldn’t load - Kitewatch';
+  paint(loadFailed(error, () => refresh({fresh: true})));
+}
 const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: 'status', 'aria-label': 'Loading'},
   ...Array.from({length: 8}, () => el('div', {class: 'sk-card'}, el('i', {class: 'sk-thumb'}), el('i', {class: 'sk-line'}), el('i', {class: 'sk-line short'}))));
 // What a page change does not read again: the tools this run allows (/api/tools), read when the page opens, on Refresh and
@@ -1829,8 +1877,9 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
   } catch (error) {
     if (mine !== ticket) return false;
     // The page could not be read again, so it says that, in its own words; a stale refusal waiting for the redraw would
-    // claim the page shows the current state, so it is not said.
+    // claim the page shows the current state, so it is not said ("Saving…" left for it goes, unless a write is still out).
     staleAfterRedraw = null;
+    if (toast.dataset.saving && !busy) hideToast();
     if (error.code === 'not_available') toolsKnown = false;   // read the tools again before the next try
     if (standing) {
       // The page stays as drawn: its address and the version its writes send go back to those it was drawn with, so a
@@ -1866,8 +1915,9 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
 // (the assistant, an event, the clock), it re-renders in place. It waits while a write, a dialog, a menu, an open form
 // or a focused field is in use, so it never fights the person's own action or wipes what they are typing.
 const POLL_MS = 3000;
-let polling = false, sessionExpired = false;
+let polling = false, sessionExpired = false;   // false, or how the session ended: 'session_expired' or 'link_invalid'
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+const olderVersion = (a, b) => !!a && !!b && (a.epoch < b.epoch || (a.epoch === b.epoch && a.revision < b.revision));
 function idle() {
   const a = document.activeElement;
   return !busy && !refreshing && !document.hidden && !dialog.open && bellPanel.hidden && !page.querySelector('.popup:not([hidden]), details[open]')
@@ -1877,7 +1927,11 @@ async function poll() {
   if (sessionExpired || polling || !pageVersion || !idle()) return;
   polling = true;
   try {
+    const writes = writesStarted;
     const {version} = await call(T.account);
+    // An answer older than the page's version, or overtaken by a write that started after it was asked, is ignored: the
+    // page's version never moves backwards.
+    if (writesStarted !== writes || olderVersion(version, pageVersion)) return;
     if (!sameVersion(version, pageVersion) && idle()) await refresh({keepStatus: true, quiet: true});
     else syncState(true);
   } catch (error) {
