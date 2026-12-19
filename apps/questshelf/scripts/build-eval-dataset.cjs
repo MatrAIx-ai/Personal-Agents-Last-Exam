@@ -134,14 +134,15 @@ const games = [...coreGames, ...newGames];
 // one; otherwise the count is a default and is tagged as estimated.
 const WORD_NUM = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, ten: 10, sixteen: 16 };
 function coopCountFromSummary(summary) {
-  const text = String(summary || '');
+  // Steam text uses non-breaking and other Unicode hyphens (e.g. "4\u2011player").
+  const text = String(summary || '').replace(/[\u2010-\u2015\u2212]/g, '-');
   if (/\d+\s*v\s*\d+/i.test(text)) return null; // team-vs-team player counts are not co-op sizes
   const num = t => (/^\d+$/.test(t) ? Number(t) : WORD_NUM[t.toLowerCase()]);
   let m = text.match(/up to (\d+|[a-z]+) friends/i);
   if (m && num(m[1])) return num(m[1]) + 1;
   m = text.match(/\b1\s*[-–]\s*(\d+)[\s-]*players?\b/i);
   if (m) return Number(m[1]);
-  m = text.match(/up to (\d+|[a-z]+)[\s-]+players?\b/i);
+  m = text.match(/up to (\d+|[a-z]+)[\s-]+(?:players?|people)\b/i);
   if (m && num(m[1])) return num(m[1]);
   m = text.match(/\bfor up to (\d+|[a-z]+) players\b/i);
   if (m && num(m[1])) return num(m[1]);
@@ -161,6 +162,23 @@ for (const g of games) {
   g.provenance.estimated_fields = [...est];
 }
 const gameById = new Map(games.map(g => [g.id, g]));
+
+// Carry the same co-op count and its "estimated" tag into both fixtures, so the App's
+// default seed and the casual seed label each shared game the same way as the eval seed.
+for (const name of ['minimal.json', 'seed-casual.json']) {
+  const fixturePath = path.join(APP_ROOT, 'fixtures', name);
+  const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+  for (const g of fixture.games) {
+    const src = gameById.get(g.id);
+    if (!src) continue;
+    g.coop_max_players = src.coop_max_players;
+    const est = new Set(g.provenance.estimated_fields || []);
+    if (src.provenance.estimated_fields.includes('coop_max_players')) est.add('coop_max_players');
+    else est.delete('coop_max_players');
+    g.provenance.estimated_fields = [...est];
+  }
+  fs.writeFileSync(fixturePath, JSON.stringify(fixture, null, 2) + '\n');
+}
 // Exclude Amnesia: The Bunker Steam News announcements so text announcements do not spoil the Example 1 visual cover inspection trap.
 const gameUpdates = (collected.game_updates || [])
   .filter(u => u.game_id !== 'game-amnesia-the-bunker')

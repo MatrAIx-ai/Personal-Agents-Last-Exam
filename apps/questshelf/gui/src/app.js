@@ -1319,9 +1319,14 @@ async function startQuestShelf() {
         const candSearch = el('input', { type: 'search', placeholder: 'Search ' + coopGames.length + ' co-op games', 'aria-label': 'Search candidate co-op games' });
         const candList = el('div', { class: 'check-list', role: 'group', 'aria-label': 'Candidate co-op games' });
         const candCount = el('small', { class: 'check-count', 'aria-live': 'polite' });
+        // poll.create and poll.update accept at most MAX_CANDIDATES games, so the
+        // picker stops there instead of letting the save fail.
+        const MAX_CANDIDATES = 10;
         const updateCount = () => {
           const n = candList.querySelectorAll('input:checked').length;
-          candCount.textContent = n + ' selected';
+          const full = n >= MAX_CANDIDATES;
+          for (const b of candList.querySelectorAll('input[type=checkbox]')) b.disabled = full && !b.checked;
+          candCount.textContent = n + ' of ' + MAX_CANDIDATES + ' selected' + (full ? ' · Up to 10 games per poll' : '');
         };
         for (const g of coopGames) {
           const owners = ownersOf(g.id);
@@ -1359,6 +1364,7 @@ async function startQuestShelf() {
           if (!title) throw Object.assign(Error('Please enter a poll title.'), { code: 'invalid_arguments' });
           const cands = [...candList.querySelectorAll('input:checked')].map(b => b.value);
           if (!cands.length) throw Object.assign(Error('Please choose at least one candidate game.'), { code: 'invalid_arguments' });
+          if (cands.length > MAX_CANDIDATES) throw Object.assign(Error('Choose up to 10 games.'), { code: 'invalid_arguments' });
           const maxMinRaw = maxMinIn.value.trim();
           const maxMin = maxMinRaw === '' ? null : Number(maxMinRaw);
           if (maxMin !== null && (!Number.isFinite(maxMin) || maxMin < 10 || maxMin > 480)) {
