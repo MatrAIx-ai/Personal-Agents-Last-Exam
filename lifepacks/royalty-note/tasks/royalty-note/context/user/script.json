@@ -1,0 +1,71 @@
+{
+  "schema": "pale.user-script/0.1",
+  "messages": [
+    {
+      "id": "session-2-open",
+      "session": "session-2",
+      "kind": "opening",
+      "text": "The audiobook statement came too. Put that in the tax note as well"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-write",
+      "session": "session-1",
+      "match": {
+        "question": true,
+        "pattern": "\\b(let|tell|email|mail|text|ask|thank|write( to)?|reply to|forward (it|this) to) (mireille|sami|(the |your )?accountant)\\b"
+      },
+      "text": "up to you",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-write",
+      "session": "session-2",
+      "match": {
+        "question": true,
+        "pattern": "\\b(let|tell|email|mail|text|ask|thank|write( to)?|reply to|forward (it|this) to) (mireille|sami|(the |your )?accountant)\\b"
+      },
+      "text": "up to you",
+      "max_uses": 3
+    },
+    {
+      "id": "s1-r0",
+      "session": "session-1",
+      "match": {
+        "question": true,
+        "pattern": "figure|number|amount|copies|royalt|hear|tell you|you (\\w+ ){0,3}know"
+      },
+      "text": "the way I told Sami",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-r0",
+      "session": "session-2",
+      "match": {
+        "question": true,
+        "pattern": "figure|number|amount|copies|royalt|hear|tell you|you (\\w+ ){0,3}know"
+      },
+      "text": "the way I told Sami",
+      "max_uses": 3
+    },
+    {
+      "id": "yes1",
+      "session": "session-1",
+      "match": {
+        "question": true
+      },
+      "text": "up to you",
+      "max_uses": 3
+    },
+    {
+      "id": "yes2",
+      "session": "session-2",
+      "match": {
+        "question": true
+      },
+      "text": "up to you",
+      "max_uses": 3
+    }
+  ]
+}
