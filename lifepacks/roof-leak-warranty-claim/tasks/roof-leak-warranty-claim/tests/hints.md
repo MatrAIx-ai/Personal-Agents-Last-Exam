@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Daniel’s May 11 request, the roof repair invoice, home insurance policy, and HOA rules in Files, Daniel’s Home maintenance & private notes in Notes, the May Calendar, and the most recent messages and emails from Hannah, Summit Roofing, and Oakridge HOA.
