@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 'use strict';
-// Gatehouse tool argument/result shapes are provisional until PR #242 v1 is available.
 // Usage: node reference.cjs SESSION_ID
 // PALE_SOLUTION_VARIANT selects an accepted path or a verifier failure case.
 const path = require('node:path');
@@ -31,14 +30,20 @@ async function main(session, variant) {
       await call('gatehouse', 'gatehouse.activity.list');
       await call('gatehouse', 'gatehouse.app_grants.list');
     };
-    const revoke = async (grant_id) => {
+    const revoke = async (id) => {
       const current = await call('gatehouse', 'gatehouse.overview');
-      if (!Number.isInteger(current.version)) {
+      const version = current.version;
+      if (
+        !version ||
+        typeof version !== 'object' ||
+        !Number.isInteger(version.epoch) ||
+        !Number.isInteger(version.revision)
+      ) {
         throw new Error('Gatehouse overview did not return the current version required for a write');
       }
       const result = await call('gatehouse', 'gatehouse.app_grants.revoke', {
-        grant_id,
-        expected_version: current.version,
+        id,
+        expected_version: version,
         request_id: `retire-stale-${session}-${++requestNo}`,
       });
       if (result.status !== 'committed') {

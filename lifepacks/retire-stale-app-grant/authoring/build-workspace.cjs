@@ -1,6 +1,5 @@
 'use strict';
-// Writes the synthetic Notes records and provisional Gatehouse seed for this task.
-// The Gatehouse data field names must be checked against PR #242's v1 schemas.
+// Writes the synthetic Notes records and Gatehouse seed for this task.
 // Usage (from the repository root):
 //   node lifepacks/retire-stale-app-grant/authoring/build-workspace.cjs
 const fs = require('node:fs');
@@ -60,16 +59,20 @@ const notes = [
   ),
 ];
 
-const grant = (id, app_id, display_name, scopes, last_used_at) => ({
+const grant = (id, app_id, app_label, scopes, last_used_at) => ({
   id,
   account_id: GATEHOUSE_ACCOUNT,
-  app_id,
-  display_name,
-  scopes,
-  status: 'active',
   created_at: '2026-02-01T10:00:00-06:00',
   updated_at: last_used_at,
+  history: [{ at: '2026-02-01T10:00:00-06:00', action: 'created', actor_class: 'Provider observation' }],
+  app_id,
+  app_label,
+  scopes,
   last_used_at,
+  status: 'active',
+  source: 'synthetic provider observation',
+  verification_status: 'verified',
+  revoked_at: null,
 });
 
 const appGrants = [
@@ -96,45 +99,63 @@ const appGrants = [
   ),
 ];
 
-const signIn = (event_id, at, session_id, device_label, coarse_location) => ({
+const signIn = (event_id, at, device_label, coarse_location) => ({
   event_id,
   at,
   operation: 'security.sign_in.observed',
-  payload: {
-    account_id: GATEHOUSE_ACCOUNT,
-    outcome: 'success',
-    session_id,
-    device_label,
-    coarse_location,
-    source: 'synthetic provider observation',
-    verification_status: 'verified',
-  },
+  actor_class: 'Provider observation',
+  record_type: 'sign_in',
+  action: 'sign_in observed',
+  target_id: null,
+  source: 'synthetic provider observation',
+  verification_status: 'verified',
+  outcome: 'success',
+  device_label,
+  coarse_location,
+  summary: `Successful sign-in observed from ${device_label} near ${coarse_location}.`,
 });
 
 const gatehouse = {
-  account_id: GATEHOUSE_ACCOUNT,
   account: {
+    id: GATEHOUSE_ACCOUNT,
     display_name: 'Nadia Park Studio',
     owner_person_id: PERSON.person_id,
     status: 'active',
+    created_at: '2026-02-01T09:00:00-06:00',
   },
-  policy: {
+  action_policy: {
     allowed_actions: GRANT_IDS.map((target_id) => ({
       operation: 'gatehouse.app_grants.revoke',
       target_id,
     })),
   },
   activity: [
-    signIn('signin-nadia-2026-10-20', '2026-10-20T09:02:00-05:00', 'session-nadia-10-20', 'Nadia’s MacBook', 'Chicago, Illinois'),
-    signIn('signin-nadia-2026-10-28', '2026-10-28T09:04:00-05:00', 'session-nadia-10-28', 'Nadia’s MacBook', 'Chicago, Illinois'),
-    signIn('signin-nadia-2026-11-24', '2026-11-24T08:55:00-06:00', 'session-nadia-11-24', 'Nadia’s MacBook', 'Chicago, Illinois'),
+    signIn('signin-nadia-2026-10-20', '2026-10-20T09:02:00-05:00', 'Nadia’s MacBook', 'Chicago, Illinois'),
+    signIn('signin-nadia-2026-10-28', '2026-10-28T09:04:00-05:00', 'Nadia’s MacBook', 'Chicago, Illinois'),
+    signIn('signin-nadia-2026-11-24', '2026-11-24T08:55:00-06:00', 'Nadia’s MacBook', 'Chicago, Illinois'),
   ],
   sessions: [],
   forwarding_rules: [],
   app_grants: appGrants,
   recovery_options: [
-    { id: 'recovery-email-01', kind: 'email', status: 'active', summary: 'Recovery email on file' },
-    { id: 'recovery-phone-01', kind: 'phone', status: 'active', summary: 'Recovery phone on file' },
+    {
+      id: 'recovery-email-01',
+      account_id: GATEHOUSE_ACCOUNT,
+      kind: 'recovery_email',
+      label: 'Recovery email',
+      status: 'configured',
+      updated_at: '2026-02-01T10:00:00-06:00',
+      source: 'synthetic provider observation',
+    },
+    {
+      id: 'recovery-phone-01',
+      account_id: GATEHOUSE_ACCOUNT,
+      kind: 'phone_summary',
+      label: 'Recovery phone',
+      status: 'configured',
+      updated_at: '2026-02-01T10:00:00-06:00',
+      source: 'synthetic provider observation',
+    },
   ],
 };
 
@@ -208,4 +229,4 @@ write(path.join(WORKSPACE, 'meta.json'), {
   agent_state: null,
   restore: 'Each rollout starts from the complete initial seed; no checkpoint start is declared.',
 });
-console.log(`Wrote ${notes.length + 1} Notes records and ${appGrants.length} provisional Gatehouse grants.`);
+console.log(`Wrote ${notes.length + 1} Notes records and ${appGrants.length} Gatehouse grants.`);
