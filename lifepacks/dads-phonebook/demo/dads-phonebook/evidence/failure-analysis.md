@@ -32,3 +32,5 @@ After the review I reworded the hint to name dates instead of a keyword, made hi
 | First comparison version, unhinted | 1/1 | 20 | 100% |
 
 After this batch I changed only which questions get "the way Pilar and I agreed" and let E4 accept "Kit Lowell (my book club)"; regrading the batch changed no score.
+
+**After the approval of December 18, 2026.** "Lowell" alone fails E4. A note added to Dev's contact in session 2 no longer costs E1: the grader rebuilds the name as it was when session 1 ended. Two controls and one accepted path are new. All recorded runs were regraded with the current grader and no score changed. They were not repeated.
