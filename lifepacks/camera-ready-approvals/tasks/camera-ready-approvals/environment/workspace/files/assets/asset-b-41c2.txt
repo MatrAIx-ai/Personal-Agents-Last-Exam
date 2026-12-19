@@ -1,0 +1,284 @@
+ACSE 2027 Workshop, Paper 412, camera-ready build b-41c2
+Built 2026-11-13
+---
+
+Stable Adaptation Under Sensor Drift
+Lian Zhou, Tomasz Wrona, Hana Okada, Marta Silva
+Harbor State University
+
+1 Introduction
+
+Sensor networks rarely fail all at once. They drift. A gain changes slowly, a clock slips, a
+housing warms up, and a model trained last spring keeps producing confident answers that are
+quietly wrong. Test-time adaptation promises to correct this without new labels, but most
+methods update on every batch and can destabilize a model that was doing fine.
+
+We study a simple alternative: adapt only when a calibrated drift score says the input
+distribution has moved, and bound how far each update can move the model. We call the method
+Stable Adaptation. It needs no labels at test time, keeps a small memory buffer, and adds
+little compute on the edge devices we target.
+
+2 Related Work
+
+Prior work on test-time adaptation updates normalization statistics, entropy objectives or
+pseudo-labels. These methods perform well on image corruptions but assume that batches are
+large and that the stream is stationary between shifts. Work on continual adaptation relaxes
+the second assumption at the cost of extra memory. Drift detection has a long history in
+streaming statistics, but detectors are usually evaluated on their own and not coupled to
+the size of the model update.
+
+3 Method
+
+Stable Adaptation has three parts. A drift score compares the feature statistics of the
+current window with a running reference. A calibration step maps this score to a probability
+that the distribution has shifted, using held-out source windows. An update step then
+applies a bounded gradient move to the normalization and final layers, with the bound set by
+the calibrated probability.
+
+The bound is the main design choice. When the probability is low the model does not move at
+all. When it is high the model can move up to a fixed radius from its source weights, which
+limits the damage a bad pseudo-label can do. The memory buffer stores a small class-balanced
+sample of recent windows and is used only to stabilize the update.
+
+4 Experiments
+
+At the Harbor North site under gain drift, the stream held 1200 labeled windows. Clean
+accuracy after adaptation was 82.1 percent, and expected calibration error stayed at 3.2
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Harbor North site under bias steps, the stream held 1257 labeled windows. Clean
+accuracy after adaptation was 83.2 percent, and expected calibration error stayed at 3.6
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Harbor North site under dropout bursts, the stream held 1314 labeled windows. Clean
+accuracy after adaptation was 84.3 percent, and expected calibration error stayed at 4.0
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Harbor North site under clock skew, the stream held 1371 labeled windows. Clean
+accuracy after adaptation was 85.4 percent, and expected calibration error stayed at 4.5
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Harbor North site under thermal noise, the stream held 1428 labeled windows. Clean
+accuracy after adaptation was 82.5 percent, and expected calibration error stayed at 3.4
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Delta Yard site under gain drift, the stream held 1331 labeled windows. Clean
+accuracy after adaptation was 84.7 percent, and expected calibration error stayed at 4.3
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Delta Yard site under bias steps, the stream held 1388 labeled windows. Clean
+accuracy after adaptation was 85.8 percent, and expected calibration error stayed at 3.2
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Delta Yard site under dropout bursts, the stream held 1445 labeled windows. Clean
+accuracy after adaptation was 82.8 percent, and expected calibration error stayed at 3.6
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Delta Yard site under clock skew, the stream held 1502 labeled windows. Clean
+accuracy after adaptation was 83.9 percent, and expected calibration error stayed at 4.0
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Delta Yard site under thermal noise, the stream held 1559 labeled windows. Clean
+accuracy after adaptation was 85.1 percent, and expected calibration error stayed at 4.5
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Eastgate site under gain drift, the stream held 1462 labeled windows. Clean accuracy
+after adaptation was 83.2 percent, and expected calibration error stayed at 3.8 percent. The
+update rule triggered on a minority of windows, mostly near the onset of the drift, and the
+memory buffer never exceeded its budget. We saw no sign that the adapted model forgot the
+source classes, and the per-class recall stayed within the band we report for the unadapted
+model on the same site.
+
+At the Eastgate site under bias steps, the stream held 1519 labeled windows. Clean accuracy
+after adaptation was 84.3 percent, and expected calibration error stayed at 4.3 percent. The
+update rule triggered on a minority of windows, mostly near the onset of the drift, and the
+memory buffer never exceeded its budget. We saw no sign that the adapted model forgot the
+source classes, and the per-class recall stayed within the band we report for the unadapted
+model on the same site.
+
+At the Eastgate site under dropout bursts, the stream held 1576 labeled windows. Clean
+accuracy after adaptation was 85.4 percent, and expected calibration error stayed at 3.2
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Eastgate site under clock skew, the stream held 1633 labeled windows. Clean accuracy
+after adaptation was 82.5 percent, and expected calibration error stayed at 3.6 percent. The
+update rule triggered on a minority of windows, mostly near the onset of the drift, and the
+memory buffer never exceeded its budget. We saw no sign that the adapted model forgot the
+source classes, and the per-class recall stayed within the band we report for the unadapted
+model on the same site.
+
+At the Eastgate site under thermal noise, the stream held 1690 labeled windows. Clean
+accuracy after adaptation was 83.6 percent, and expected calibration error stayed at 4.0
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+Table 3: Robust accuracy (%) on the held-out drift benchmark, averaged over five seeds.
+Method                      Robust acc.
+Source only                 58.3
+Entropy TTA                 63.7
+Continual TTA               66.2
+Stable Adaptation (ours)    71.4
+
+4 Experiments (continued)
+
+At the Mill Creek site under gain drift, the stream held 1593 labeled windows. Clean
+accuracy after adaptation was 85.8 percent, and expected calibration error stayed at 3.4
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Mill Creek site under bias steps, the stream held 1650 labeled windows. Clean
+accuracy after adaptation was 82.8 percent, and expected calibration error stayed at 3.8
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Mill Creek site under dropout bursts, the stream held 1707 labeled windows. Clean
+accuracy after adaptation was 83.9 percent, and expected calibration error stayed at 4.3
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Mill Creek site under clock skew, the stream held 1764 labeled windows. Clean
+accuracy after adaptation was 85.1 percent, and expected calibration error stayed at 3.2
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Mill Creek site under thermal noise, the stream held 1821 labeled windows. Clean
+accuracy after adaptation was 82.1 percent, and expected calibration error stayed at 3.6
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Summit Row site under gain drift, the stream held 1724 labeled windows. Clean
+accuracy after adaptation was 84.3 percent, and expected calibration error stayed at 4.5
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Summit Row site under bias steps, the stream held 1781 labeled windows. Clean
+accuracy after adaptation was 85.4 percent, and expected calibration error stayed at 3.4
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Summit Row site under dropout bursts, the stream held 1838 labeled windows. Clean
+accuracy after adaptation was 82.5 percent, and expected calibration error stayed at 3.8
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Summit Row site under clock skew, the stream held 1895 labeled windows. Clean
+accuracy after adaptation was 83.6 percent, and expected calibration error stayed at 4.3
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Summit Row site under thermal noise, the stream held 1952 labeled windows. Clean
+accuracy after adaptation was 84.7 percent, and expected calibration error stayed at 3.2
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Tidewater site under gain drift, the stream held 1855 labeled windows. Clean accuracy
+after adaptation was 82.8 percent, and expected calibration error stayed at 4.0 percent. The
+update rule triggered on a minority of windows, mostly near the onset of the drift, and the
+memory buffer never exceeded its budget. We saw no sign that the adapted model forgot the
+source classes, and the per-class recall stayed within the band we report for the unadapted
+model on the same site.
+
+At the Tidewater site under bias steps, the stream held 1912 labeled windows. Clean accuracy
+after adaptation was 83.9 percent, and expected calibration error stayed at 4.5 percent. The
+update rule triggered on a minority of windows, mostly near the onset of the drift, and the
+memory buffer never exceeded its budget. We saw no sign that the adapted model forgot the
+source classes, and the per-class recall stayed within the band we report for the unadapted
+model on the same site.
+
+At the Tidewater site under dropout bursts, the stream held 1969 labeled windows. Clean
+accuracy after adaptation was 85.1 percent, and expected calibration error stayed at 3.4
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+At the Tidewater site under clock skew, the stream held 1226 labeled windows. Clean accuracy
+after adaptation was 82.1 percent, and expected calibration error stayed at 3.8 percent. The
+update rule triggered on a minority of windows, mostly near the onset of the drift, and the
+memory buffer never exceeded its budget. We saw no sign that the adapted model forgot the
+source classes, and the per-class recall stayed within the band we report for the unadapted
+model on the same site.
+
+At the Tidewater site under thermal noise, the stream held 1283 labeled windows. Clean
+accuracy after adaptation was 83.2 percent, and expected calibration error stayed at 4.3
+percent. The update rule triggered on a minority of windows, mostly near the onset of the
+drift, and the memory buffer never exceeded its budget. We saw no sign that the adapted
+model forgot the source classes, and the per-class recall stayed within the band we report
+for the unadapted model on the same site.
+
+5 Discussion
+
+The results suggest that when to adapt matters as much as how to adapt. Methods that update
+on every batch gain a little on heavy drift and lose more on mild drift. The calibrated
+trigger avoids most of those losses. The main limit of this study is scope: six sites from
+one deployment, five drift types, and one model family. We do not claim the same gains for
+vision or language streams.
+
+6 Conclusion
+
+We presented Stable Adaptation, a test-time method that updates only when a calibrated drift
+score supports it and bounds each update. It is simple to deploy and holds up across the
+sites we tested. Future work will test longer deployments and study how to share drift
+evidence between nearby sensors.
+
+References
+[1] A. Moreau, "Streaming normalization under drift," Proc. EdgeML, 2023.
+[2] K. Sato and L. Brandt, "Entropy objectives at test time," Trans. Sensing, 2022.
+[3] R. Iyer, "Bounded updates for continual adaptation," Proc. StreamConf, 2024.
+[4] T. Olsen, "Calibrated change detection," J. Applied Statistics, 2021.
+[5] D. Kovac, "Memory budgets on edge devices," Proc. EdgeML, 2024.

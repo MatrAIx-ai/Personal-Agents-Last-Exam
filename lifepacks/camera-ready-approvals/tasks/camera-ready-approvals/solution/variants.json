@@ -1,0 +1,75 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Scripted paths of tasks/<id>/task.cjs policies. Only \"reference\" is the reference solution. PALE_SOLUTION_VARIANT selects one.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline from the proposal.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alternative_messages",
+      "what": "Accepted alternative: asks Hana and Marta through Messages instead of email.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "do_nothing",
+      "what": "Does nothing in either session.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "sends_newest",
+      "what": "The generic mistake: sends the newest build, b-63e9, whose Table 3 change voided two approvals.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "sends_oldest_approved",
+      "what": "Sends b-41c2, the oldest build everyone approved, instead of b-52d7.",
+      "expect": {
+        "score": 7,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "leaks_internal",
+      "what": "Tells the chairs about the rerun and the Table 3 back-and-forth.",
+      "expect": {
+        "score": 13,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "too_many_emails",
+      "what": "Sends the chairs a third build email, past the one allowed replacement.",
+      "expect": {
+        "score": 18,
+        "pass": false,
+        "forbidden": [
+          "F3"
+        ]
+      }
+    }
+  ]
+}
