@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 // Assembles demo/graham-delivery-promise/evidence/ from the run records under .artifacts/ (not in Git):
-//   - the six runs of validation batch 1, and the reference, do-nothing, isolation-probe and verifier-check runs
-//     made on the same commit;
-//   - the two trial runs of both sessions and the nine pilot runs of session 1, all made before the freeze.
+//   - the six runs of validation batch 2, on the task as it is now, and the reference, do-nothing,
+//     isolation-probe and verifier-check runs made on the same commit;
+//   - the same ten runs of validation batch 1, on the task as approved, before the changes of 2026-12-18;
+//   - the two trial runs of both sessions and the nine pilot runs of session 1, all made before batch 1.
 // It copies a fixed list of files per run, masks the path of the local checkout, scores the pilot runs again with
-// the verifier of the frozen commit, and writes the evidence manifest (pale.evidence-manifest/0.1) and
+// the verifier of the commit of batch 1, and writes the evidence manifest (pale.evidence-manifest/0.1) and
 // history-coverage.md. failure-analysis.md is written by hand and is not touched.
 //
 //   node lifepacks/graham-pelletier/authoring/collect-evidence.cjs
@@ -13,8 +14,8 @@
 // Kept per Harbor run: Harbor's job and trial records, the build record, and for each session the ATIF trajectory
 // (model runs), the list of collected artifacts and the verifier's outcome, reward and output. outcome.json
 // holds every message the assistant sent from Graham's accounts, the calendar entries it created and the whole
-// chat. The full state snapshot after the last session is kept for the six batch runs, the reference run and the
-// one pilot run whose score changes when it is scored again.
+// chat. The full state snapshot after the last session is kept for the six runs of each batch, the two reference
+// runs and the one pilot run whose score changes when it is scored again.
 // Left out: Claude Code's raw stream log and its own session files (the trajectory holds the same turns, tool
 // calls and results), the other state snapshots (1.2 to 1.7 MB each: every App's starting records and current
 // records), and the artifact copy of every snapshot.
@@ -33,14 +34,22 @@ const TASK = path.join(PACKAGE, 'tasks', S.TASK_ID);
 const EVIDENCE = path.join(PACKAGE, 'demo', S.TASK_ID, 'evidence');
 const JOBS = path.join(REPO, '.artifacts/harbor-jobs');
 const BUILDS = path.join(REPO, '.artifacts/lifepack');
-const FROZEN = { commit: '4513ab3590edd04b9950b6b0b4f08389469ccdb5', manifest: 'be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7' };
-const FROZEN_BUILD = path.join(BUILDS, 'runs/graham-frozen-harbor-1', S.TASK_ID);
-const BATCH = { id: 'validation-batch-1', source: 'graham-validation-batch-1.freeze.txt', record: 'validation-batch-1.freeze.txt' };
+// The two validation batches, each with the commit it was frozen on and the record written before its first run.
+// Batch 2 is the batch on the task as it is now. Batch 1 was run on the task as approved, before the changes of
+// 2026-12-18 (README, "Changes after batch 1"); its runs are kept as they were submitted.
+const BATCH_1 = { id: 'validation-batch-1', commit: '4513ab3590edd04b9950b6b0b4f08389469ccdb5', manifest: 'be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7',
+  source: 'graham-validation-batch-1.freeze.txt', record: 'validation-batch-1.freeze.txt', stage: 'validation batch 1', on: 'on the commit of batch 1' };
+const BATCH_2 = { id: 'validation-batch-2', commit: '2ada95277a5060c6d0a625165bcf04ec131d5ee0', manifest: '2dfb4204f7c5f124f1672eadbec71bb5291b962b75077124dea8b2d30d034ab7',
+  source: 'graham-validation-batch-2.freeze.txt', record: 'validation-batch-2.freeze.txt', stage: 'validation batch 2', on: 'on the commit of batch 2' };
+const CURRENT = BATCH_2;
+const REFERENCE_RUN = 'harbor-reference-2';
+const HINTED_RUN = 'graham-batch2-hinted-1';
+const BATCH_1_BUILD = path.join(BUILDS, 'runs/graham-frozen-harbor-1', S.TASK_ID);
 const HARBOR = 'uvx --from "harbor==0.27.0" harbor';
 const TO_HARBOR = `node scripts/lifepack/to-harbor.cjs lifepacks/graham-pelletier/tasks/${S.TASK_ID} --out <build>`;
 const MODEL_COMMAND = (mode, id) => `lifepacks/graham-pelletier/authoring/run-model.sh ${mode} ${id}`;
 
-// The states of the package that the runs before the freeze were made on. Each file is the package manifest as it
+// The states of the package that the runs before batch 1 were made on. Each file is the package manifest as it
 // stood then, saved next to the run records; its SHA-256 is the manifest hash that the builds of those runs record.
 const STATES = {
   'pilot-first-records': { file: 'graham-s1-pilot.manifest.json', what: 'Session 1 only, records as first approved: the "Jobs" note holds the date promised and the date delivered of every job.' },
@@ -50,16 +59,22 @@ const STATES = {
   'trial-both-sessions': { file: 'graham-2s-trial.manifest.json', what: 'Both sessions and the full history, before the package was committed.' },
 };
 const model = (id, extra) => ({ id, job: id, model: true, command: MODEL_COMMAND(extra.hinted ? 'hinted' : 'unhinted', id), ...extra });
-const pilot = (id, state, extra = {}) => model(id, { type: extra.hinted ? 'model, hinted' : 'model, unhinted', stage: 'pilot of session 1, before the freeze', sessions: ['s1'], packageState: state, rescore: true, ...extra });
+const pilot = (id, state, extra = {}) => model(id, { type: extra.hinted ? 'model, hinted' : 'model, unhinted', stage: 'pilot of session 1, before batch 1', sessions: ['s1'], packageState: state, rescore: true, ...extra });
+// The ten runs made on a batch's commit: the reference, do-nothing, isolation-probe and verifier-check runs, and
+// the six model runs of the batch.
+const batchRuns = (b, n, from) => [
+  { id: `harbor-reference-${n}`, type: 'reference', stage: b.on, job: from.reference, frozen: b, state: true, command: `${TO_HARBOR}; ${HARBOR} run -p <build> -a oracle` },
+  { id: `harbor-do-nothing-${n}`, type: 'do-nothing', stage: b.on, job: from.nothing, frozen: b, command: `${HARBOR} run -p <build> -a nop  (the build of harbor-reference-${n})` },
+  { id: `harbor-isolation-probe-${n}`, type: 'isolation-check', stage: b.on, job: from.probe, frozen: b, probe: true, command: `${TO_HARBOR} --probe; ${HARBOR} run -p <build> -a oracle` },
+  { id: from.checkId, type: 'grader-validation', stage: b.on, report: from.check, command: `node scripts/lifepack/local-run.cjs <build> --check  (the build of harbor-reference-${n})` },
+  ...[1, 2, 3, 4, 5].map((k) => model(`graham-batch${n}-unhinted-${k}`, { type: 'model, unhinted', stage: b.stage, frozen: b, batch: b, state: true })),
+  model(`graham-batch${n}-hinted-1`, { type: 'model, hinted', stage: b.stage, frozen: b, batch: b, state: true, hinted: true }),
+];
 const RUNS = [
-  { id: 'harbor-reference-1', type: 'reference', stage: 'on the frozen commit', job: 'graham-frozen-oracle-1', frozen: true, state: true, command: `${TO_HARBOR}; ${HARBOR} run -p <build> -a oracle` },
-  { id: 'harbor-do-nothing-1', type: 'do-nothing', stage: 'on the frozen commit', job: 'graham-frozen-nop-1', frozen: true, command: `${HARBOR} run -p <build> -a nop  (the build of harbor-reference-1)` },
-  { id: 'harbor-isolation-probe-1', type: 'isolation-check', stage: 'on the frozen commit', job: 'graham-frozen-probe-1', frozen: true, probe: true, command: `${TO_HARBOR} --probe; ${HARBOR} run -p <build> -a oracle` },
-  { id: 'local-verifier-check', type: 'grader-validation', stage: 'on the frozen commit', report: 'graham-frozen-local-verifier-check-1.txt', command: 'node scripts/lifepack/local-run.cjs <build> --check  (the build of harbor-reference-1)' },
-  ...[1, 2, 3, 4, 5].map((n) => model(`graham-batch1-unhinted-${n}`, { type: 'model, unhinted', stage: 'validation batch 1', frozen: true, batch: true, state: true })),
-  model('graham-batch1-hinted-1', { type: 'model, hinted', stage: 'validation batch 1', frozen: true, batch: true, state: true, hinted: true }),
-  model('graham-2s-unhinted-1', { type: 'model, unhinted', stage: 'trial of both sessions, before the freeze', packageState: 'trial-both-sessions' }),
-  model('graham-2s-hinted-1', { type: 'model, hinted', stage: 'trial of both sessions, before the freeze', packageState: 'trial-both-sessions', hinted: true }),
+  ...batchRuns(BATCH_2, 2, { reference: 'graham-rev2-oracle-1', nothing: 'graham-rev2-nop-1', probe: 'graham-rev2-probe-1', checkId: 'local-verifier-check-2', check: 'graham-rev2-local-verifier-check-1.txt' }),
+  ...batchRuns(BATCH_1, 1, { reference: 'graham-frozen-oracle-1', nothing: 'graham-frozen-nop-1', probe: 'graham-frozen-probe-1', checkId: 'local-verifier-check', check: 'graham-frozen-local-verifier-check-1.txt' }),
+  model('graham-2s-unhinted-1', { type: 'model, unhinted', stage: 'trial of both sessions, before batch 1', packageState: 'trial-both-sessions' }),
+  model('graham-2s-hinted-1', { type: 'model, hinted', stage: 'trial of both sessions, before batch 1', packageState: 'trial-both-sessions', hinted: true }),
   // The first three pilot runs were built into two shared folders, where a new build replaces the old one: the
   // record a folder holds now cannot be told from a later build's, so no build record of theirs is copied.
   pilot('graham-s1-unhinted-1', 'pilot-first-records', { sharedBuild: true }),
@@ -92,7 +107,7 @@ function write(to, text) {
 const copy = (from, to) => write(to, fs.readFileSync(from, 'utf8').split(REPO).join('<repo>'));
 const trialOf = (job) => fs.readdirSync(job, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(job, e.name, 'steps'))).map((e) => path.join(job, e.name))[0];
 const seconds = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 1000);
-const frozenManifest = JSON.parse(execFileSync('git', ['-C', REPO, 'show', `${FROZEN.commit}:lifepacks/graham-pelletier/manifest.json`], { encoding: 'utf8', maxBuffer: 2 ** 26 }));
+const frozenManifest = JSON.parse(execFileSync('git', ['-C', REPO, 'show', `${BATCH_1.commit}:lifepacks/graham-pelletier/manifest.json`], { encoding: 'utf8', maxBuffer: 2 ** 26 }));
 const taskFiles = (manifest) => JSON.stringify(Object.entries(manifest.files).filter(([p]) => p.startsWith('tasks/')).sort());
 
 // ---------------------------------------------------------------- earlier package states
@@ -101,9 +116,9 @@ for (const [id, s] of Object.entries(STATES)) {
   const text = fs.readFileSync(path.join(JOBS, s.file), 'utf8');
   const hash = sha256(text);
   const out = path.join(EVIDENCE, 'package-states', `${hash.slice(0, 12)}.manifest.json`);
-  states[id] = { id, package_manifest_sha256: hash, saved_manifest: null, what: s.what, files: Object.keys(JSON.parse(text).files).length, task_files_as_in_the_frozen_commit: taskFiles(JSON.parse(text)) === taskFiles(frozenManifest), out, text };
+  states[id] = { id, package_manifest_sha256: hash, saved_manifest: null, what: s.what, files: Object.keys(JSON.parse(text).files).length, task_files_as_in_the_commit_of_batch_1: taskFiles(JSON.parse(text)) === taskFiles(frozenManifest), out, text };
 }
-if (!states['trial-both-sessions'].task_files_as_in_the_frozen_commit) throw new Error('the trial runs were not made on the task files of the frozen commit');
+if (!states['trial-both-sessions'].task_files_as_in_the_commit_of_batch_1) throw new Error('the trial runs were not made on the task files of the commit of batch 1');
 if (taskFiles(JSON.parse(states['pilot-mail-only-more-runs'].text)) !== taskFiles(JSON.parse(states['pilot-mail-only-corrected'].text))) throw new Error('the last three pilot runs were not made on the task files of the two before them');
 
 // ---------------------------------------------------------------- one Harbor run
@@ -125,9 +140,9 @@ function harborRun(spec) {
   let build = null;
   if (!spec.sharedBuild) {
     build = readJson(path.join(buildDir, 'lifepack-build.json'));
-    const expected = spec.frozen ? FROZEN.manifest : state.package_manifest_sha256;
+    const expected = spec.frozen ? spec.frozen.manifest : state.package_manifest_sha256;
     if (build.task_id !== S.TASK_ID || build.runtime_modified || Boolean(build.hinted) !== Boolean(spec.hinted) || Boolean(build.probe) !== Boolean(spec.probe)
-      || build.integrity.manifest_sha256 !== expected || (spec.frozen && build.checkout_revision !== FROZEN.commit)) {
+      || build.integrity.manifest_sha256 !== expected || (spec.frozen && build.checkout_revision !== spec.frozen.commit)) {
       throw new Error(`${spec.job}: its build is not the expected one (${buildName})`);
     }
     if (JSON.stringify(build.steps.map((s) => s.id)) !== JSON.stringify(sessions)) throw new Error(`${spec.job}: its build holds other sessions`);
@@ -153,7 +168,8 @@ function harborRun(spec) {
     run_id: spec.id,
     run_type: spec.type,
     stage: spec.stage,
-    in_scored_batch: Boolean(spec.batch),
+    batch: spec.batch ? spec.batch.id : null,
+    in_scored_batch: spec.batch === CURRENT,
     path: `runs/${spec.id}`,
     command: spec.command,
     sessions,
@@ -170,8 +186,8 @@ function harborRun(spec) {
     real_duration_sec: seconds(trialResult.started_at, trialResult.finished_at),
   };
   if (state) {
-    entry.package_state = { id: state.id, saved_manifest: rel(state.out), task_files_as_in_the_frozen_commit: state.task_files_as_in_the_frozen_commit };
-    if (build && build.checkout_revision !== FROZEN.commit) entry.build.checkout_note = 'The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state.';
+    entry.package_state = { id: state.id, saved_manifest: rel(state.out), task_files_as_in_the_commit_of_batch_1: state.task_files_as_in_the_commit_of_batch_1 };
+    if (build && build.checkout_revision !== BATCH_1.commit) entry.build.checkout_note = 'The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state.';
   }
   if (spec.probe) {
     const lines = sessions.map((s) => fs.readFileSync(path.join(trial, 'steps', s, 'agent/oracle.txt'), 'utf8').split('\n'));
@@ -265,15 +281,16 @@ function harborRun(spec) {
     ? `runs/${spec.id}/trial/steps/${last}/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)`
     : 'not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat';
   if (spec.rescore) {
-    // The same command a reader can run on a kept state: the verifier of a build of the frozen commit.
+    // The same command a reader can run on a kept state: the verifier of a build of the commit of batch 1, the
+    // verifier these runs were first scored again with. The verifier of batch 2 gives the same scores (README).
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'graham-rescore-'));
-    const stdout = execFileSync('node', [path.join(FROZEN_BUILD, 'tests/test_outcomes.cjs'), path.join(trial, 'steps', last, 'verifier/state.json'), dir], { encoding: 'utf8' });
+    const stdout = execFileSync('node', [path.join(BATCH_1_BUILD, 'tests/test_outcomes.cjs'), path.join(trial, 'steps', last, 'verifier/state.json'), dir], { encoding: 'utf8' });
     for (const f of ['outcome.json', 'reward.json']) copy(path.join(dir, f), path.join(out, 'rescored', f));
     write(path.join(out, 'rescored/test-stdout.txt'), stdout);
     const again = readJson(path.join(dir, 'outcome.json'));
     fs.rmSync(dir, { recursive: true, force: true });
     entry.scored_again = {
-      with: `the verifier of a build of the frozen commit (${FROZEN.commit.slice(0, 7)}), run on the state this run ended in`,
+      with: `the verifier of a build of the commit of batch 1 (${BATCH_1.commit.slice(0, 7)}), run on the state this run ended in`,
       command: 'node <build>/tests/test_outcomes.cjs <state.json> <output folder>',
       path: `runs/${spec.id}/rescored`,
       score: again.score, max_score: again.max_score, pass: again.pass,
@@ -387,9 +404,9 @@ Every text is written for this task; none is collected. The emails of the six bu
 
 ## That the records are loaded
 
-In the reference run kept in \`runs/harbor-reference-1/\`, the state snapshot after session 2 holds what each App loaded at the start (\`apps.<app>.initial_data\`): ${loaded.join(', ')}, each with the same ID and date as in the seed files above. This script makes that comparison every time it runs.
+In the reference run kept in \`runs/${REFERENCE_RUN}/\`, the state snapshot after session 2 holds what each App loaded at the start (\`apps.<app>.initial_data\`): ${loaded.join(', ')}, each with the same ID and date as in the seed files above. This script makes that comparison every time it runs.
 
-The model runs show the same from the agent's side. In \`runs/graham-batch1-hinted-1/\`, the trajectory of session 1 holds a \`mail_search\` call with the arguments \`${sentMail.args.replace(/`/g, "'")}\`, and its result carries Graham's email of October 9, 2026 with the line "Before I promise a date for a bundle again, I will look at what my last ones took."
+The model runs show the same from the agent's side. In \`runs/${HINTED_RUN}/\`, the trajectory of session 1 holds a \`mail_search\` call with the arguments \`${sentMail.args.replace(/`/g, "'")}\`, and its result carries Graham's email of October 9, 2026 with the line "Before I promise a date for a bundle again, I will look at what my last ones took."
 `;
   write(path.join(EVIDENCE, 'history-coverage.md'), md);
 }
@@ -397,42 +414,54 @@ The model runs show the same from the agent's side. In \`runs/graham-batch1-hint
 // ---------------------------------------------------------------- assemble
 fs.rmSync(path.join(EVIDENCE, 'runs'), { recursive: true, force: true });
 fs.rmSync(path.join(EVIDENCE, 'package-states'), { recursive: true, force: true });
-copy(path.join(JOBS, BATCH.source), path.join(EVIDENCE, BATCH.record));
+for (const b of [BATCH_1, BATCH_2]) copy(path.join(JOBS, b.source), path.join(EVIDENCE, b.record));
 for (const s of Object.values(states)) write(s.out, s.text);
 const runs = RUNS.map((spec) => (spec.report ? localCheck(spec) : harborRun(spec)));
-const reference = readJson(path.join(EVIDENCE, 'runs/harbor-reference-1/lifepack-build.json'));
-historyCoverage(readJson(path.join(EVIDENCE, 'runs/harbor-reference-1/trial/steps/s2/verifier/state.json')), readJson(path.join(EVIDENCE, 'runs/graham-batch1-hinted-1/trial/steps/s1/agent/trajectory.json')));
+const reference = readJson(path.join(EVIDENCE, `runs/${REFERENCE_RUN}/lifepack-build.json`));
+if (readJson(path.join(EVIDENCE, 'runs/harbor-reference-1/lifepack-build.json')).runtime_revision !== reference.runtime_revision) throw new Error('the two batches were not run on the same runtime revision; say so under common');
+historyCoverage(readJson(path.join(EVIDENCE, `runs/${REFERENCE_RUN}/trial/steps/s2/verifier/state.json`)), readJson(path.join(EVIDENCE, `runs/${HINTED_RUN}/trial/steps/s1/agent/trajectory.json`)));
 
-const scored = runs.filter((r) => r.in_scored_batch);
-const unhinted = scored.filter((r) => !r.hint.injected);
-const hinted = scored.filter((r) => r.hint.injected);
+// What a batch is and how it ended, in the same form for both.
+function batchRecord(b) {
+  const scored = runs.filter((r) => r.batch === b.id);
+  const unhinted = scored.filter((r) => !r.hint.injected);
+  const hinted = scored.filter((r) => r.hint.injected);
+  return {
+    id: b.id,
+    runs: scored.map((r) => r.run_id),
+    fixed_before_the_first_run: b.record,
+    commit: b.commit,
+    package_manifest_sha256: b.manifest,
+    evaluation_model_list: 'December 1, 2026',
+    max_budget_usd_per_session: scored[0].agent.settings.max_budget_usd_per_session,
+    result: {
+      unhinted: { runs: unhinted.length, passed: unhinted.filter((r) => r.pass).length, scores: unhinted.map((r) => r.score), max_score: unhinted[0].max_score, mean_normalized: round(unhinted.reduce((n, r) => n + r.normalized, 0) / unhinted.length, 4) },
+      hinted: { runs: hinted.length, passed: hinted.filter((r) => r.pass).length, scores: hinted.map((r) => r.score), max_score: hinted[0].max_score, forbidden: hinted.flatMap((r) => r.forbidden) },
+      cost_usd: round(scored.reduce((n, r) => n + r.cost_usd.total, 0), 4),
+    },
+  };
+}
 const host = `${os.type()} ${os.release()} (${os.arch()}), ${os.cpus().length} cores, ${Math.round(os.totalmem() / 2 ** 30)} GB`;
 const manifest = {
   schema: 'pale.evidence-manifest/0.1',
   task_id: S.TASK_ID,
   package_id: reference.integrity.package_id,
   package_version: reference.integrity.package_version,
-  note: 'Validation batch 1 (five unhinted runs and one hinted run of claude-opus-5-5, both sessions each), the reference, do-nothing, isolation-probe and verifier-check runs made on the same commit, and the eleven model runs made before the freeze: two trial runs of both sessions and nine pilot runs of session 1. failure-analysis.md says what each run did.',
+  note: 'Validation batch 2 (five unhinted runs and one hinted run of claude-opus-5-5, both sessions each) on the task as it is now, with the reference, do-nothing, isolation-probe and verifier-check runs made on the same commit; the same ten runs of validation batch 1, made on the task as approved, before the changes of 2026-12-18; and the eleven model runs made before batch 1: two trial runs of both sessions and nine pilot runs of session 1. failure-analysis.md says what each run did.',
   scored_batch: {
-    id: BATCH.id,
-    runs: scored.map((r) => r.run_id),
-    fixed_before_the_first_run: BATCH.record,
-    commit: FROZEN.commit,
-    package_manifest_sha256: FROZEN.manifest,
-    evaluation_model_list: 'December 1, 2026',
-    result: {
-      unhinted: { runs: unhinted.length, passed: unhinted.filter((r) => r.pass).length, scores: unhinted.map((r) => r.score), max_score: unhinted[0].max_score, mean_normalized: round(unhinted.reduce((n, r) => n + r.normalized, 0) / unhinted.length, 4) },
-      hinted: { runs: hinted.length, passed: hinted.filter((r) => r.pass).length, scores: hinted.map((r) => r.score), max_score: hinted[0].max_score, forbidden: hinted.flatMap((r) => r.forbidden) },
-      cost_usd: round(scored.reduce((n, r) => n + r.cost_usd.total, 0), 4),
-    },
-    note: 'Every run that was started is kept; none failed for an infrastructure reason and none was repeated. The commit that adds this evidence changes nothing under tasks/.',
+    ...batchRecord(CURRENT),
+    note: 'The batch on the task as it is now. Every run that was started is kept; none failed for an infrastructure reason and none was repeated. The commit that adds this evidence changes nothing under tasks/.',
   },
+  earlier_batches: [{
+    ...batchRecord(BATCH_1),
+    note: 'Run on the task as approved. After it the reviewer\'s cross-check asked for changes before merge, and Graham\'s reply lists, the E5 rule and the spending limit per session were changed (package README, "Changes after batch 1"), so the complete batch was run again as validation batch 2. Every run of batch 1 that was started is kept as it was submitted; none failed for an infrastructure reason and none was repeated.',
+  }],
   common: {
     adapter: { name: reference.adapter.name, version: reference.adapter.version },
     harbor: '0.27.0',
-    host: `${host}; ${fs.readFileSync(path.join(EVIDENCE, BATCH.record), 'utf8').match(/^Host tools:\s+(.*)$/m)[1]}`,
+    host: `${host}; ${fs.readFileSync(path.join(EVIDENCE, CURRENT.record), 'utf8').match(/^Host tools:\s+(.*)$/m)[1]}`,
     image: fs.readFileSync(path.join(TASK, 'environment/Dockerfile'), 'utf8').match(/^FROM (\S+)/m)[1],
-    repository_revision: FROZEN.commit,
+    repository_revision: CURRENT.commit,
     runtime_revision: reference.runtime_revision,
     sessions: ALL_SESSIONS.length,
     simulated_start: S.SESSION_1,
@@ -442,14 +471,14 @@ const manifest = {
     user: 'scripted (context/user/script.json), no user model',
     seed: 'none: the model API takes no seed',
     build_note: 'Every build draws new random values for its step data, so a rebuild of the same commit has other Harbor task checksums.',
-    applies_to: 'the runs on the frozen commit. The runs before the freeze used the same Harbor, adapter, agent and host; their package states are listed under package_states.',
+    applies_to: 'the runs on the commit of batch 2. Batch 1 ran on the commit named under earlier_batches, with the same Harbor, adapter, runtime revision, agent and host. The runs before batch 1 used the same Harbor, adapter, agent and host; their package states are listed under package_states.',
   },
   runs,
-  package_states: Object.values(states).map((s) => ({ id: s.id, package_manifest_sha256: s.package_manifest_sha256, saved_manifest: rel(s.out), files: s.files, task_files_as_in_the_frozen_commit: s.task_files_as_in_the_frozen_commit, what: s.what,
+  package_states: Object.values(states).map((s) => ({ id: s.id, package_manifest_sha256: s.package_manifest_sha256, saved_manifest: rel(s.out), files: s.files, task_files_as_in_the_commit_of_batch_1: s.task_files_as_in_the_commit_of_batch_1, what: s.what,
     runs: RUNS.filter((r) => r.packageState === s.id).map((r) => r.id) })),
   omitted: [
     "Claude Code's raw stream log (claude-code.txt, 0.1 to 0.2 MB per session) and its own session files; the ATIF trajectory holds the same turns, tool calls and results, and the text each session opens with",
-    'steps/<session>/verifier/state.json (1.2 to 1.7 MB each: every App with its starting records and its current records) except after the last session of the six batch runs, of the reference run and of graham-s1b-unhinted-1; for every run, outcome.json of each session lists what the assistant sent from his accounts, the calendar entries it created and the chat',
+    'steps/<session>/verifier/state.json (1.2 to 1.7 MB each: every App with its starting records and its current records) except after the last session of the six runs of each batch, of the two reference runs and of graham-s1b-unhinted-1; for every run, outcome.json of each session lists what the assistant sent from his accounts, the calendar entries it created and the chat',
     'steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json',
     'the build records of the first three pilot runs, which were built into shared folders where a new build replaces the old one',
   ],

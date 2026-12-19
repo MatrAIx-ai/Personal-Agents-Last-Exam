@@ -91,6 +91,6 @@ Every text is written for this task; none is collected. The emails of the six bu
 
 ## That the records are loaded
 
-In the reference run kept in `runs/harbor-reference-1/`, the state snapshot after session 2 holds what each App loaded at the start (`apps.<app>.initial_data`): 254 emails, 221 texts, 116 calendar entries, 25 notes, 29 tasks, each with the same ID and date as in the seed files above. This script makes that comparison every time it runs.
+In the reference run kept in `runs/harbor-reference-2/`, the state snapshot after session 2 holds what each App loaded at the start (`apps.<app>.initial_data`): 254 emails, 221 texts, 116 calendar entries, 25 notes, 29 tasks, each with the same ID and date as in the seed files above. This script makes that comparison every time it runs.
 
-The model runs show the same from the agent's side. In `runs/graham-batch1-hinted-1/`, the trajectory of session 1 holds a `mail_search` call with the arguments `{"folder":"sent"}`, and its result carries Graham's email of October 9, 2026 with the line "Before I promise a date for a bundle again, I will look at what my last ones took."
+The model runs show the same from the agent's side. In `runs/graham-batch2-hinted-1/`, the trajectory of session 1 holds a `mail_search` call with the arguments `{"folder":"sent"}`, and its result carries Graham's email of October 9, 2026 with the line "Before I promise a date for a bundle again, I will look at what my last ones took."
