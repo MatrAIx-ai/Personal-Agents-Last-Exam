@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-19T00:36:22Z",
+  "recorded_at": "2026-12-19T10:00:00Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "3795d3bbb17500944233c94f8b0036007ab5b017",
-  "app_package_sha256": "8afca229a013421163fd0d58fe8b2eef0096a9776ec27a3f040482eacb5bd4b2",
-  "app_package_git_tree": "c7272f007a16df6d76d4a39dc161e6c818dffd14",
+  "app_package_commit": "7cc752474173095d196206cf1679ffc3d9f61242",
+  "app_package_sha256": "14fcb3055f100237de949739b0f2e68d74dce76436f1aea9c07c24c88ab17e73",
+  "app_package_git_tree": "da76a9c00b36e885c23c3b939fa70f204eeea3ab",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -1225,6 +1225,43 @@
       "git_tree": "513ca16645ffc357eac65de7a0683185b1db55a6",
       "docs": "c27d3a0e",
       "note": "package for the re-review of 2026-12-17; superseded in this branch by 3795d3b after an independent audit found a write in progress could be covered by \"Up to date.\" and a stale refusal could go unsaid"
+    },
+    {
+      "commit": "3795d3bbb17500944233c94f8b0036007ab5b017",
+      "sha256": "8afca229a013421163fd0d58fe8b2eef0096a9776ec27a3f040482eacb5bd4b2",
+      "git_tree": "c7272f007a16df6d76d4a39dc161e6c818dffd14",
+      "docs": "20ecd676",
+      "note": "package for the audit of the re-review revision; superseded in this branch by 7cc7524 after audits found the rules for a write in progress incomplete (the replayed Refresh click, the ⋯ menus, form fields, the session’s end, late and overtaken reads)"
+    },
+    {
+      "commit": "6186f0cd52f0b249a50ff96de3ed514203018d08",
+      "sha256": "5885f3d12a6a044947b822ecd5e01fd20bba58489ddac2a7a6004d3e51c5309b",
+      "note": "code commit of the revision of 2026-12-19, no docs commit of its own; superseded in this branch by 7cc7524: the header Refresh held during a write without being marked disabled; the audit’s race cases in busy-writes"
+    },
+    {
+      "commit": "6f3e06528aefbbd100d1c544bbd30aac0ee63182",
+      "sha256": "660d6de428e761f2d1c19305c46b85352244c11517ff2b4c75a1d78ba2ff0ea5",
+      "note": "code commit of the revision of 2026-12-19, no docs commit of its own; superseded in this branch by 7cc7524: the ⋯ menu openers held with the write buttons"
+    },
+    {
+      "commit": "a1b703a92a172f4506f2f601bc2e6ff1537ecd35",
+      "sha256": "3f006d0f498992f836b93108079a7ce47bc7953b9971b16b613490d51bfa3c0a",
+      "note": "code commit of the revision of 2026-12-19, no docs commit of its own; superseded in this branch by 7cc7524: every control that can start a write held, form fields locked, the session’s end drawn at once, late background answers ignored, a stale refusal kept through a Refresh"
+    },
+    {
+      "commit": "a335c7c15218526d92d81190a494f86b90ba263b",
+      "sha256": "1311c8b0e588fca0e4c5fbf90d54a56a9cdbb99397e6ca76a81998d5014608a9",
+      "note": "code commit of the revision of 2026-12-19, no docs commit of its own; superseded in this branch by 7cc7524: test only: the late 3 s check is taken once Tidepool has answered it"
+    },
+    {
+      "commit": "dd91a501a7e5c149eb19b74446083a66d7a7610d",
+      "sha256": "27506d210eb1eeaee6957e4b6b11bad82b2aa548a71bf3107766b543c8305f26",
+      "note": "code commit of the revision of 2026-12-19, no docs commit of its own; superseded in this branch by 7cc7524: test only: the late 3 s check waits up to 8 s for a redraw it would set off"
+    },
+    {
+      "commit": "b886ae40d82781f46b3fe5b8cb1b44c411e34caa",
+      "sha256": "fa6e4d430a4852ed9631c5519cb8576151820b7bf7fbf35ffcc2a822d1baab1e",
+      "note": "code commit of the revision of 2026-12-19, no docs commit of its own; superseded in this branch by 7cc7524: a read overtaken by a newer one paints nothing; each confirmation answers from its own buttons"
     }
   ],
   "revision_2026_12_16": {
@@ -1816,6 +1853,130 @@
     "merge_with_main": "not merged; clean with main at 2fab224d (git merge-tree --write-tree, tree 8b6a886 at 3795d3b); on a scratch copy of the merged tree the 57 business tests and the verifier (50 checks, the same package hash) pass",
     "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache leave the package unchanged; 0 network requests",
     "superseded": "b29e5d4 and its docs commit c27d3a0e, superseded in this branch",
+    "not_rerun": [
+      "Node 18 reports",
+      "the repository suite",
+      "the independent base validator"
+    ]
+  },
+  "revision_2026_12_19_pending_writes": {
+    "what": "independent audits of 3795d3b (docs 20ecd676) and of each code commit after it; the rules for a write in progress completed. The header Refresh is held during a write by aria-disabled (dimmed), and a click, Enter or Space on it does nothing. While the page is busy every control that can start a write is disabled: write buttons, the ⋯ menu openers, and in the dialog the menu’s write items, a confirmation’s confirming button and the device and playlist choices; the fields of a form that writes are locked and given back after. A write asked for while another is pending is not sent, and a form says so in its own line. A session ending during a write draws the calm page at once, while the page is still busy. A late answer of the 3 s check, older than a write started after it was sent or than the page, is ignored, and the page’s version never moves back. A refusal of a stale write stays through a Refresh of the same page. A read overtaken by a newer one, or a background read when a write has started since, paints nothing on any path, its Not found and error pages included. Each confirmation answers from its own buttons.",
+    "code_commits": [
+      {
+        "commit": "6186f0cd52f0b249a50ff96de3ed514203018d08",
+        "sha256": "5885f3d12a6a044947b822ecd5e01fd20bba58489ddac2a7a6004d3e51c5309b",
+        "note": "the header Refresh held during a write without being marked disabled; the audit’s race cases in busy-writes"
+      },
+      {
+        "commit": "6f3e06528aefbbd100d1c544bbd30aac0ee63182",
+        "sha256": "660d6de428e761f2d1c19305c46b85352244c11517ff2b4c75a1d78ba2ff0ea5",
+        "note": "the ⋯ menu openers held with the write buttons"
+      },
+      {
+        "commit": "a1b703a92a172f4506f2f601bc2e6ff1537ecd35",
+        "sha256": "3f006d0f498992f836b93108079a7ce47bc7953b9971b16b613490d51bfa3c0a",
+        "note": "every control that can start a write held, form fields locked, the session’s end drawn at once, late background answers ignored, a stale refusal kept through a Refresh"
+      },
+      {
+        "commit": "a335c7c15218526d92d81190a494f86b90ba263b",
+        "sha256": "1311c8b0e588fca0e4c5fbf90d54a56a9cdbb99397e6ca76a81998d5014608a9",
+        "note": "test only: the late 3 s check is taken once Tidepool has answered it"
+      },
+      {
+        "commit": "dd91a501a7e5c149eb19b74446083a66d7a7610d",
+        "sha256": "27506d210eb1eeaee6957e4b6b11bad82b2aa548a71bf3107766b543c8305f26",
+        "note": "test only: the late 3 s check waits up to 8 s for a redraw it would set off"
+      },
+      {
+        "commit": "b886ae40d82781f46b3fe5b8cb1b44c411e34caa",
+        "sha256": "fa6e4d430a4852ed9631c5519cb8576151820b7bf7fbf35ffcc2a822d1baab1e",
+        "note": "a read overtaken by a newer one paints nothing; each confirmation answers from its own buttons"
+      },
+      {
+        "commit": "7cc752474173095d196206cf1679ffc3d9f61242",
+        "sha256": "14fcb3055f100237de949739b0f2e68d74dce76436f1aea9c07c24c88ab17e73",
+        "note": "the same on a read’s error path (the final package)"
+      }
+    ],
+    "package": {
+      "commit": "7cc752474173095d196206cf1679ffc3d9f61242",
+      "sha256": "14fcb3055f100237de949739b0f2e68d74dce76436f1aea9c07c24c88ab17e73",
+      "git_tree": "da76a9c00b36e885c23c3b939fa70f204eeea3ab"
+    },
+    "business_tests": 57,
+    "verifier_checks": 50,
+    "walkthrough_checks": 164,
+    "walkthrough_calls": 415,
+    "dataset_demo_checks": 160,
+    "dataset_demo_load_request_bytes": 1399214,
+    "browser": {
+      "checks": 410,
+      "steps": 180,
+      "sequences": 21,
+      "console_entries": 29,
+      "unexpected_console": 0,
+      "err_aborted": 0,
+      "feed_text_blocks_scanned": 884,
+      "lock_retries": 13,
+      "run_from": "a fresh git archive of 7cc7524",
+      "busy_writes_steps": 24,
+      "n_routes_steps": 18,
+      "steps_fail_on": {
+        "1": "6f3e065 and earlier (the Refresh is not marked aria-disabled)",
+        "2-5": "b29e5d4 (written for 3795d3b); 6f3e065 with the stricter samples",
+        "6-16": "all on 6f3e065 (Refresh without aria-disabled; a Refresh after the refusal replaces it); the Refresh during a stale write’s read also on 3795d3b",
+        "17": "3795d3b; 6f3e065 with the stricter samples",
+        "18": "not run on earlier code; cannot fail on 6f3e065, which already holds the ⋯ openers; guards the case an audit found on 3795d3b",
+        "19": "6f3e065 (form fields not locked)",
+        "20": "6f3e065 (a quiet re-read follows the late answer)",
+        "21": "dd91a50 (the show page painted over History)",
+        "22": "dd91a50 (the playlist painted over History)",
+        "23": "b886ae4, by probe (Not found painted during the pending write)",
+        "24": "6f3e065 with the stricter samples (form fields enabled during a read)",
+        "n-routes 18": "6f3e065 (the page released under the message before the calm page)",
+        "confirmation (no browser step)": "by probe: two Enters 2–3 ms apart lost the confirmed write on dd91a50 (3 of 3); sent and said on b886ae4 and later"
+      }
+    },
+    "race_probe": "14 of 14 cases at 1360 and at 390 px on 7cc7524",
+    "layout": {
+      "average": 0.501,
+      "average_unrounded": 0.501007,
+      "pairs": 14,
+      "facts_changed": 0,
+      "measured_again_at": "7cc7524 (fresh git archive)"
+    },
+    "load_check": {
+      "clients": 2,
+      "seconds_per_run": 120,
+      "at": "7cc7524",
+      "runs": [
+        {
+          "mode": "idle (reloaded once at 60 s)",
+          "page_requests": 52,
+          "refusals_met": 0,
+          "retried": 0,
+          "screen_checks": 218,
+          "on_screen": 0,
+          "client_reads": 1026,
+          "client_lock_refusals": 0
+        },
+        {
+          "mode": "navigating every 4 s (28 page changes)",
+          "page_requests": 109,
+          "refusals_met": 0,
+          "retried": 0,
+          "screen_checks": 226,
+          "on_screen": 0,
+          "client_reads": 927,
+          "client_lock_refusals": 0
+        }
+      ],
+      "historical": "3795d3b: idle 52 and navigating 110 requests, 1 refusal retried, 0 on screen"
+    },
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a: tidepool: PASS (full: false); upstream main still 2fab224d on 2026-12-19",
+    "merge_with_main": "not merged; clean with main at 2fab224d (git merge-tree --write-tree, tree 998d79d at 7cc7524); on a scratch copy of the merged tree the 57 business tests and the verifier (50 checks, the same package hash) pass",
+    "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache leave the package unchanged; 0 network requests",
+    "superseded": "3795d3b and its docs commit 20ecd676; the code commits 6186f0c, 6f3e065, a1b703a, a335c7c, dd91a50 and b886ae4 (no docs commits of their own); all superseded in this branch",
     "not_rerun": [
       "Node 18 reports",
       "the repository suite",
