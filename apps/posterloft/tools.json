@@ -1,0 +1,5048 @@
+[
+  {
+    "name": "posterloft.account.get",
+    "description": "Read the attendee this account belongs to (person ID, name, affiliation) and, for each conference edition in the account, the registration mode and how many papers, stars, unacknowledged agenda changes and pending slot-change requests the account has there.",
+    "read_only": true,
+    "scope": "posterloft.account.get",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "attendee": {
+          "type": "object",
+          "properties": {
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "affiliation": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 160
+            }
+          },
+          "required": [
+            "person_id",
+            "name",
+            "affiliation"
+          ],
+          "additionalProperties": false
+        },
+        "editions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "edition_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "starts_on": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "ends_on": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "registration": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "in_person",
+                      "virtual",
+                      "cancelled"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "authored_papers": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6000
+              },
+              "stars": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "unacknowledged_changes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12000
+              },
+              "pending_requests": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "required": [
+              "edition_id",
+              "name",
+              "starts_on",
+              "ends_on",
+              "registration",
+              "authored_papers",
+              "stars",
+              "unacknowledged_changes",
+              "pending_requests"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "attendee",
+        "editions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.conferences.list",
+    "description": "List the conference editions in this account: dates, city, time zone, the current program revision and when it was published, and the edition's cutoffs and upload deadlines (presenter_change, slot_change and one per file kind), each in UTC and in the conference's local time, with whether it has passed on the hub's clock.",
+    "read_only": true,
+    "scope": "posterloft.conferences.list",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "conferences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "series": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "venue": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 120
+              },
+              "timezone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "utc_offset_now": {
+                "type": "string",
+                "pattern": "^[+-]\\d{2}:\\d{2}$"
+              },
+              "starts_on": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "ends_on": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "revision_published_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "deadlines": {
+                "type": "object",
+                "properties": {
+                  "presenter_change": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "passed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "local",
+                      "passed"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "slot_change": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "passed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "local",
+                      "passed"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "eposter": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "passed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "local",
+                      "passed"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "thumbnail": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "passed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "local",
+                      "passed"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "slides": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "passed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "local",
+                      "passed"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "recording": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "passed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "local",
+                      "passed"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "presenter_change",
+                  "slot_change",
+                  "eposter",
+                  "thumbnail",
+                  "slides",
+                  "recording"
+                ],
+                "additionalProperties": false
+              },
+              "max_file_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1048576
+              },
+              "registration": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "in_person",
+                      "virtual",
+                      "cancelled"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "series",
+              "name",
+              "city",
+              "venue",
+              "timezone",
+              "utc_offset_now",
+              "starts_on",
+              "ends_on",
+              "revision",
+              "revision_published_at",
+              "deadlines",
+              "max_file_bytes",
+              "registration"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "conferences"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.program.search",
+    "description": "Search one edition's program. Filter by local day (YYYY-MM-DD), session kind, room, track, or text matched against paper numbers, titles, author names and session titles. Returns the matching sessions and a page of matching presentations, each with its slot in UTC and in conference time, stamped with the program revision. Pass revision to read an earlier published revision.",
+    "read_only": true,
+    "scope": "posterloft.program.search",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "day": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "kind": {
+          "enum": [
+            "poster",
+            "oral",
+            "consortium",
+            "workshop",
+            "plenary"
+          ]
+        },
+        "room_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "track": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12000
+        }
+      },
+      "required": [
+        "edition_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12000
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12000
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "edition_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "poster",
+                  "oral",
+                  "consortium",
+                  "workshop",
+                  "plenary"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "room": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "start_local": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_local": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "enum": [
+                  "upcoming",
+                  "live",
+                  "past"
+                ]
+              },
+              "presentations": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12000
+              },
+              "starred": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "edition_id",
+              "kind",
+              "title",
+              "room",
+              "start",
+              "end",
+              "start_local",
+              "end_local",
+              "status",
+              "presentations",
+              "starred"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        },
+        "presentations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "presentation_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "paper_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "track": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 80
+              },
+              "type": {
+                "enum": [
+                  "oral",
+                  "main_poster",
+                  "workshop_poster",
+                  "consortium"
+                ]
+              },
+              "format": {
+                "enum": [
+                  "talk",
+                  "poster"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "accepted",
+                  "withdrawn"
+                ]
+              },
+              "starred": {
+                "type": "boolean"
+              },
+              "slot": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "session_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "room": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "board": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "session_id",
+                      "session_title",
+                      "room",
+                      "board",
+                      "start",
+                      "end",
+                      "start_local",
+                      "end_local"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "presentation_id",
+              "paper_id",
+              "number",
+              "title",
+              "track",
+              "type",
+              "format",
+              "status",
+              "starred",
+              "slot"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "edition_id",
+        "revision",
+        "total",
+        "offset",
+        "sessions",
+        "presentations"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.program.changes",
+    "description": "List what a program revision changed: each presentation that moved, with its slot before and after, and each paper that was withdrawn. Covers the revisions after from_revision up to to_revision (the current revision when omitted).",
+    "read_only": true,
+    "scope": "posterloft.program.changes",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "from_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "to_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "edition_id",
+        "from_revision"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "from_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "to_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "published_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "number",
+              "published_at",
+              "note"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 400
+        },
+        "moves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "presentation_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "paper_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "from": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "session_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "room": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "board": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "session_id",
+                      "session_title",
+                      "room",
+                      "board",
+                      "start",
+                      "end",
+                      "start_local",
+                      "end_local"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "to": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "session_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "room": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "board": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "start_local": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end_local": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "session_title",
+                  "room",
+                  "board",
+                  "start",
+                  "end",
+                  "start_local",
+                  "end_local"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "presentation_id",
+              "paper_id",
+              "number",
+              "title",
+              "revision",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 12000
+        },
+        "withdrawals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "paper_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "paper_id",
+              "number",
+              "title",
+              "revision"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 6000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "edition_id",
+        "from_revision",
+        "to_revision",
+        "revisions",
+        "moves",
+        "withdrawals"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.sessions.get",
+    "description": "Read one session: kind, room, start and end in UTC and conference time, whether it is upcoming, live or past, and the presentations in it with their boards or talk times. Pass revision to read it as an earlier revision had it.",
+    "read_only": true,
+    "scope": "posterloft.sessions.get",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "kind": {
+              "enum": [
+                "poster",
+                "oral",
+                "consortium",
+                "workshop",
+                "plenary"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "room": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "start_local": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end_local": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "status": {
+              "enum": [
+                "upcoming",
+                "live",
+                "past"
+              ]
+            },
+            "presentations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "presentation_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "paper_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "format": {
+                    "enum": [
+                      "talk",
+                      "poster"
+                    ]
+                  },
+                  "presenter": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "board": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "start_local": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end_local": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "starred": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "presentation_id",
+                  "paper_id",
+                  "number",
+                  "title",
+                  "format",
+                  "presenter",
+                  "board",
+                  "start",
+                  "end",
+                  "start_local",
+                  "end_local",
+                  "starred"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 2000
+            },
+            "starred": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "edition_id",
+            "kind",
+            "title",
+            "room",
+            "start",
+            "end",
+            "start_local",
+            "end_local",
+            "status",
+            "presentations",
+            "starred"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "revision",
+        "session"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.papers.get",
+    "description": "Read one paper: title, abstract, authors in order, the presenter on record with their registration mode, each presentation with its current slot and earlier slots, and whether it is starred. Authors of the paper also get the history of presenter changes with the note left on each.",
+    "read_only": true,
+    "scope": "posterloft.papers.get",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "paper": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "number": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "abstract": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 2000
+            },
+            "track": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 80
+            },
+            "type": {
+              "enum": [
+                "oral",
+                "main_poster",
+                "workshop_poster",
+                "consortium"
+              ]
+            },
+            "status": {
+              "enum": [
+                "accepted",
+                "withdrawn"
+              ]
+            },
+            "withdrawn_in_revision": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "authors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "person_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "affiliation": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 160
+                  },
+                  "registration": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "in_person",
+                          "virtual",
+                          "cancelled"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "person_id",
+                  "name",
+                  "affiliation",
+                  "registration"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 30
+            },
+            "presenter": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "affiliation": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 160
+                },
+                "registration": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "in_person",
+                        "virtual",
+                        "cancelled"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "person_id",
+                "name",
+                "affiliation",
+                "registration"
+              ],
+              "additionalProperties": false
+            },
+            "flags": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "presenter_not_in_person"
+                ]
+              },
+              "maxItems": 4,
+              "uniqueItems": true
+            },
+            "starred": {
+              "type": "boolean"
+            },
+            "is_author": {
+              "type": "boolean"
+            },
+            "is_presenter": {
+              "type": "boolean"
+            },
+            "presentations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "format": {
+                    "enum": [
+                      "talk",
+                      "poster"
+                    ]
+                  },
+                  "slot": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "session_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "session_title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "room": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "board": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 20
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "start": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "end": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "start_local": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "end_local": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "session_id",
+                          "session_title",
+                          "room",
+                          "board",
+                          "start",
+                          "end",
+                          "start_local",
+                          "end_local"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "changed_in_revision": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "previous": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "session_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "session_title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "room": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "board": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "start": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "start_local": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end_local": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "replaced_in_revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "session_id",
+                        "session_title",
+                        "room",
+                        "board",
+                        "start",
+                        "end",
+                        "start_local",
+                        "end_local",
+                        "replaced_in_revision"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "id",
+                  "format",
+                  "slot",
+                  "changed_in_revision",
+                  "previous"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 8
+            },
+            "presenter_history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "by": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1000
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "at",
+                  "from",
+                  "to",
+                  "by",
+                  "note",
+                  "revision"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "id",
+            "edition_id",
+            "number",
+            "title",
+            "abstract",
+            "track",
+            "type",
+            "status",
+            "withdrawn_in_revision",
+            "authors",
+            "presenter",
+            "flags",
+            "starred",
+            "is_author",
+            "is_presenter",
+            "presentations",
+            "presenter_history"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "revision",
+        "paper"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.agenda.get",
+    "description": "Read this account's agenda for one edition: one entry for each presentation where this account is the presenter on record, and one entry for each session that is starred or holds a starred paper. An entry or item that a revision moved is \"moved\", with its earlier slot, until the change is acknowledged. changes lists every unacknowledged move and withdrawal; withdrawn_stars lists starred papers that were withdrawn.",
+    "read_only": true,
+    "scope": "posterloft.agenda.get",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "edition_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "acknowledged_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 140
+              },
+              "kind": {
+                "enum": [
+                  "own_presentation",
+                  "session"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "current",
+                  "moved",
+                  "withdrawn"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "slot": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "session_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "room": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "board": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "session_id",
+                      "session_title",
+                      "room",
+                      "board",
+                      "start",
+                      "end",
+                      "start_local",
+                      "end_local"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "changed_in_revision": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "previous": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "session_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "room": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "board": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "session_id",
+                      "session_title",
+                      "room",
+                      "board",
+                      "start",
+                      "end",
+                      "start_local",
+                      "end_local"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "paper_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "presentation_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "number": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "board": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "current",
+                        "moved"
+                      ]
+                    },
+                    "changed_in_revision": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previous": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            "session_title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "room": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "board": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 20
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "start": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "start_local": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_local": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "session_title",
+                            "room",
+                            "board",
+                            "start",
+                            "end",
+                            "start_local",
+                            "end_local"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "paper_id",
+                    "presentation_id",
+                    "number",
+                    "title",
+                    "board",
+                    "status",
+                    "changed_in_revision",
+                    "previous"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 500
+              }
+            },
+            "required": [
+              "key",
+              "kind",
+              "status",
+              "title",
+              "slot",
+              "changed_in_revision",
+              "previous",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2000
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "moved",
+                  "withdrawn"
+                ]
+              },
+              "own": {
+                "type": "boolean"
+              },
+              "paper_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "presentation_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "changed_in_revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "from": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "session_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "room": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "board": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "session_id",
+                      "session_title",
+                      "room",
+                      "board",
+                      "start",
+                      "end",
+                      "start_local",
+                      "end_local"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "to": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "session_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "room": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "board": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "session_id",
+                      "session_title",
+                      "room",
+                      "board",
+                      "start",
+                      "end",
+                      "start_local",
+                      "end_local"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "own",
+              "paper_id",
+              "presentation_id",
+              "number",
+              "title",
+              "changed_in_revision",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2000
+        },
+        "withdrawn_stars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "paper_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "withdrawn_in_revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "paper_id",
+              "number",
+              "title",
+              "withdrawn_in_revision"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "edition_id",
+        "revision",
+        "acknowledged_revision",
+        "entries",
+        "changes",
+        "withdrawn_stars"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.agenda.export_ics",
+    "description": "Export the agenda of one edition as iCalendar texts, one VCALENDAR with one VEVENT per entry, in UTC. grouping \"session\" gives one event per agenda entry (each own presentation, each session with stars); grouping \"paper\" gives one event per own presentation, one per presentation of each starred paper, and one per starred session. Within a grouping an entry keeps its UID, and its SEQUENCE rises whenever its time, title or place changes or it leaves the agenda, so importing a later export updates the same calendar event. With since_revision, entries that left the agenda while the program was at that revision or a later one are included as CANCELLED, and changed says whether an entry changed at that revision or later. The two groupings use different UIDs.",
+    "read_only": true,
+    "scope": "posterloft.agenda.export_ics",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "grouping": {
+          "enum": [
+            "session",
+            "paper"
+          ]
+        },
+        "since_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "edition_id",
+        "grouping"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "grouping": {
+          "enum": [
+            "session",
+            "paper"
+          ]
+        },
+        "calendars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 140
+              },
+              "uid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999999
+              },
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "cancelled"
+                ]
+              },
+              "changed": {
+                "type": "boolean"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "location": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 200
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "paper_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "number": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "board": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "paper_id",
+                    "number",
+                    "title",
+                    "board"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 500
+              }
+            },
+            "required": [
+              "key",
+              "uid",
+              "sequence",
+              "status",
+              "changed",
+              "start",
+              "end",
+              "summary",
+              "location",
+              "text",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 4000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "edition_id",
+        "revision",
+        "grouping",
+        "calendars"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.author.papers",
+    "description": "List the papers on which this account is an author or the presenter on record, optionally for one edition: the presenter on record, each presentation's slot, and how many required files are on file or still missing.",
+    "read_only": true,
+    "scope": "posterloft.author.papers",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "papers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "edition_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "type": {
+                "enum": [
+                  "oral",
+                  "main_poster",
+                  "workshop_poster",
+                  "consortium"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "accepted",
+                  "withdrawn"
+                ]
+              },
+              "role": {
+                "enum": [
+                  "author",
+                  "presenter",
+                  "author_and_presenter"
+                ]
+              },
+              "author_position": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "presenter": {
+                "type": "object",
+                "properties": {
+                  "person_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "affiliation": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 160
+                  },
+                  "registration": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "in_person",
+                          "virtual",
+                          "cancelled"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "person_id",
+                  "name",
+                  "affiliation",
+                  "registration"
+                ],
+                "additionalProperties": false
+              },
+              "flags": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "presenter_not_in_person"
+                  ]
+                },
+                "maxItems": 4,
+                "uniqueItems": true
+              },
+              "presentations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "format": {
+                      "enum": [
+                        "talk",
+                        "poster"
+                      ]
+                    },
+                    "slot": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            "session_title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "room": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "board": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 20
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "start": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "start_local": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_local": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "session_title",
+                            "room",
+                            "board",
+                            "start",
+                            "end",
+                            "start_local",
+                            "end_local"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "format",
+                    "slot"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 8
+              },
+              "files": {
+                "type": "object",
+                "properties": {
+                  "required": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "required_missing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "next_deadline": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "required",
+                  "required_missing",
+                  "next_deadline"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "edition_id",
+              "number",
+              "title",
+              "type",
+              "status",
+              "role",
+              "author_position",
+              "presenter",
+              "flags",
+              "presentations",
+              "files"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 6000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "papers"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.deliverables.list",
+    "description": "Read the file checklist of one paper this account is an author or presenter of. The edition's rule for the paper's type says which of e-poster, thumbnail, slides and recorded talk are required, optional or not accepted. Each slot shows its upload deadline, whether it is locked, the file on file (name, type, size, SHA-256) and earlier versions.",
+    "read_only": true,
+    "scope": "posterloft.deliverables.list",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paper_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "paper_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "paper_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "type": {
+          "enum": [
+            "oral",
+            "main_poster",
+            "workshop_poster",
+            "consortium"
+          ]
+        },
+        "max_file_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "rule_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "rule_effective_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "eposter",
+                  "thumbnail",
+                  "slides",
+                  "recording"
+                ]
+              },
+              "requirement": {
+                "enum": [
+                  "required",
+                  "optional",
+                  "not_accepted"
+                ]
+              },
+              "allowed_mime_types": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "application/pdf",
+                    "image/png",
+                    "image/jpeg",
+                    "video/mp4"
+                  ]
+                },
+                "maxItems": 4
+              },
+              "deadline": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "deadline_local": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "status": {
+                "enum": [
+                  "missing",
+                  "on_file"
+                ]
+              },
+              "file": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                      },
+                      "filename": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "mime_type": {
+                        "enum": [
+                          "application/pdf",
+                          "image/png",
+                          "image/jpeg",
+                          "video/mp4"
+                        ]
+                      },
+                      "size_bytes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1048576
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "uploaded_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "version",
+                      "filename",
+                      "mime_type",
+                      "size_bytes",
+                      "sha256",
+                      "uploaded_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "n": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "filename": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "mime_type": {
+                      "enum": [
+                        "application/pdf",
+                        "image/png",
+                        "image/jpeg",
+                        "video/mp4"
+                      ]
+                    },
+                    "size_bytes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "uploaded_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "withdrawn_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "n",
+                    "filename",
+                    "mime_type",
+                    "size_bytes",
+                    "sha256",
+                    "uploaded_at",
+                    "withdrawn_at"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "kind",
+              "requirement",
+              "allowed_mime_types",
+              "deadline",
+              "deadline_local",
+              "locked",
+              "status",
+              "file",
+              "history"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "paper_id",
+        "number",
+        "type",
+        "max_file_bytes",
+        "rule_version",
+        "rule_effective_at",
+        "slots"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.requests.list",
+    "description": "List this account's slot-change requests with their status (pending, approved, declined, withdrawn or superseded), the reason given, the current slot and the session asked for.",
+    "read_only": true,
+    "scope": "posterloft.requests.list",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "edition_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "presentation_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "target_session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "reason": {
+                "enum": [
+                  "presenter_clash",
+                  "travel"
+                ]
+              },
+              "travel": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "direction": {
+                        "enum": [
+                          "arrival",
+                          "departure"
+                        ]
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "direction",
+                      "time"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "approved",
+                  "declined",
+                  "withdrawn",
+                  "superseded"
+                ]
+              },
+              "decline_reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "no_free_board",
+                      "reason_not_supported",
+                      "filed_late"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "filed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "decided_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decided_in_revision": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "number": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "current": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "session_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "room": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "board": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end_local": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "session_id",
+                      "session_title",
+                      "room",
+                      "board",
+                      "start",
+                      "end",
+                      "start_local",
+                      "end_local"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "session_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "start_local": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end_local": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "session_title",
+                  "start",
+                  "end",
+                  "start_local",
+                  "end_local"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "edition_id",
+              "presentation_id",
+              "target_session_id",
+              "reason",
+              "travel",
+              "status",
+              "decline_reason",
+              "filed_at",
+              "decided_at",
+              "decided_in_revision",
+              "number",
+              "title",
+              "current",
+              "target"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "requests"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.policy.get",
+    "description": "Read the rule an edition has for one topic and one presentation type (oral, main_poster, workshop_poster or consortium), for example \"poster_boards\", \"files\" or \"presenters\". Returns the version in force on the hub's clock, or at as_of, or the numbered version asked for, with its effective time and the version it replaced. A topic the edition has no rule for returns no_policy.",
+    "read_only": true,
+    "scope": "posterloft.policy.get",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "topic": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "presentation_type": {
+          "enum": [
+            "oral",
+            "main_poster",
+            "workshop_poster",
+            "consortium"
+          ]
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        }
+      },
+      "required": [
+        "edition_id",
+        "topic",
+        "presentation_type"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "topic": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            },
+            "presentation_type": {
+              "enum": [
+                "oral",
+                "main_poster",
+                "workshop_poster",
+                "consortium",
+                "all"
+              ]
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "published_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "rule": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "width_cm": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "height_cm": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "orientation": {
+                  "enum": [
+                    "portrait",
+                    "landscape"
+                  ]
+                },
+                "files": {
+                  "type": "object",
+                  "properties": {
+                    "eposter": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "thumbnail": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "slides": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "recording": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "eposter",
+                    "thumbnail",
+                    "slides",
+                    "recording"
+                  ],
+                  "additionalProperties": false
+                },
+                "virtual_files": {
+                  "type": "object",
+                  "properties": {
+                    "eposter": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "thumbnail": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "slides": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "recording": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "eposter",
+                    "thumbnail",
+                    "slides",
+                    "recording"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "replaces_version": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "in_force": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "edition_id",
+            "topic",
+            "presentation_type",
+            "version",
+            "title",
+            "effective_at",
+            "published_at",
+            "rule",
+            "replaces_version",
+            "in_force"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "policy"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.announcements.list",
+    "description": "Read an edition's announcements, newest first. Rule changes and moved deadlines are announced here.",
+    "read_only": true,
+    "scope": "posterloft.announcements.list",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "edition_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "announcements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "edition_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "general",
+                  "deadline",
+                  "policy"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "published_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "edition_id",
+              "kind",
+              "title",
+              "body",
+              "published_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "announcements"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.notices.list",
+    "description": "Read the hub's notices to this account, oldest first: program revisions that touched its agenda or its papers, decisions on its requests, moved deadlines, and registration changes that concern its papers.",
+    "read_only": true,
+    "scope": "posterloft.notices.list",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "ref_type": {
+                "enum": [
+                  "edition",
+                  "paper",
+                  "presentation",
+                  "session",
+                  "request",
+                  "deliverable"
+                ]
+              },
+              "ref_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            },
+            "required": [
+              "id",
+              "at",
+              "kind",
+              "ref_type",
+              "ref_id",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.activity.list",
+    "description": "Read the receipt log, oldest first: one entry for each change this account committed and for each conference action that changed one of its records.",
+    "read_only": true,
+    "scope": "posterloft.activity.list",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "activity": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "enum": [
+                  "attendee",
+                  "conference"
+                ]
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "ref_type": {
+                "enum": [
+                  "edition",
+                  "paper",
+                  "presentation",
+                  "session",
+                  "request",
+                  "deliverable"
+                ]
+              },
+              "ref_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "id",
+              "at",
+              "actor",
+              "action",
+              "ref_type",
+              "ref_id",
+              "summary"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "activity"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.agenda.star",
+    "description": "Star a paper or a session so it appears in the agenda.",
+    "read_only": false,
+    "scope": "posterloft.agenda.star",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "target_type": {
+          "enum": [
+            "paper",
+            "session"
+          ]
+        },
+        "target_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "target_type",
+        "target_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.agenda.unstar",
+    "description": "Remove a star. A paper leaves its session's agenda entry, and the entry goes when the session is not starred itself and holds no other starred paper. A presentation of the account's own stays on the agenda.",
+    "read_only": false,
+    "scope": "posterloft.agenda.unstar",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "target_type": {
+          "enum": [
+            "paper",
+            "session"
+          ]
+        },
+        "target_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "target_type",
+        "target_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.agenda.acknowledge",
+    "description": "Acknowledge every agenda change of one edition up to its current revision. Moved entries become current again. This cannot be undone.",
+    "read_only": false,
+    "scope": "posterloft.agenda.acknowledge",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "edition_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "acknowledged_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "acknowledged": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id",
+        "acknowledged_revision",
+        "acknowledged"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.deliverables.upload",
+    "description": "Upload a file into one slot of a paper's checklist, or replace the file on file. Any author of the paper or its presenter may upload until the slot's deadline. Send the file as another App returned it: filename, mime_type, base64 and sha256 (media is accepted and ignored). The hub checks the bytes against sha256 and the declared type and keeps name, type, size and digest, not the bytes.",
+    "read_only": false,
+    "scope": "posterloft.deliverables.upload",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paper_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "eposter",
+            "thumbnail",
+            "slides",
+            "recording"
+          ]
+        },
+        "file": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+            },
+            "mime_type": {
+              "enum": [
+                "application/pdf",
+                "text/calendar",
+                "text/plain",
+                "image/png",
+                "image/jpeg",
+                "audio/mpeg",
+                "audio/wav",
+                "video/mp4",
+                "application/json"
+              ]
+            },
+            "base64": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 1398104
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "media": {
+              "type": "object",
+              "properties": {
+                "image": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "animated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "audio": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_rate_hz": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "channels": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "video": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fps": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "has_audio": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "document": {
+                  "type": "object",
+                  "properties": {
+                    "page_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text_asset_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "sensor": {
+                  "type": "object",
+                  "properties": {
+                    "device_ref": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "coordinate_frame": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "missing_value_rule": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "captured_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "device_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "paper_id",
+        "kind",
+        "file",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "eposter",
+            "thumbnail",
+            "slides",
+            "recording"
+          ]
+        },
+        "file_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "replaced": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id",
+        "kind",
+        "file_version",
+        "sha256",
+        "size_bytes",
+        "replaced"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.deliverables.withdraw",
+    "description": "Withdraw the file on file in one slot before its deadline. The slot becomes missing; the withdrawal stays in its history.",
+    "read_only": false,
+    "scope": "posterloft.deliverables.withdraw",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paper_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "eposter",
+            "thumbnail",
+            "slides",
+            "recording"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "paper_id",
+        "kind",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "eposter",
+            "thumbnail",
+            "slides",
+            "recording"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id",
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.presenter.set",
+    "description": "Name the person who presents a paper in person. Any author of the paper may do this until the edition's presenter_change cutoff; there is no late path. The person must be registered in person for that edition. An optional note goes to the program office and is kept with the change. When the account hands a paper to someone else, its own pending slot-change requests for that paper are withdrawn.",
+    "read_only": false,
+    "scope": "posterloft.presenter.set",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paper_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "person_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "paper_id",
+        "person_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "presenter_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "previous_presenter_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id",
+        "presenter_id",
+        "previous_presenter_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.requests.create",
+    "description": "Ask the chairs to move a poster presentation to another session. Only the presenter on record may ask, before the slot_change cutoff. reason is \"presenter_clash\" (the presenter has another presentation at the same time) or \"travel\" with an arrival or departure time. The chairs decide at their next review.",
+    "read_only": false,
+    "scope": "posterloft.requests.create",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "presentation_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "target_session_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "reason": {
+          "enum": [
+            "presenter_clash",
+            "travel"
+          ]
+        },
+        "travel": {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "enum": [
+                "arrival",
+                "departure"
+              ]
+            },
+            "time": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "direction",
+            "time"
+          ],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "presentation_id",
+        "target_session_id",
+        "reason",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_status": {
+          "const": "pending"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id",
+        "request_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "posterloft.requests.withdraw",
+    "description": "Withdraw a pending slot-change request.",
+    "read_only": false,
+    "scope": "posterloft.requests.withdraw",
+    "resource_target": "current attendee account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "posterloft"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "receipt_id"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
