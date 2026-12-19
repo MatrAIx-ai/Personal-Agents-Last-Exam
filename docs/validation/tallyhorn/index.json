@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-19T01:00:44.399Z",
+ "recorded_at": "2026-12-19T06:44:08.333Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,7 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-18, after the audit of that day), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-18, after the audits of that day: a write and a page load that overlap), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -1128,6 +1128,64 @@
     "the Node 18 runs"
    ],
    "evidence_fix_commit": "8334c31f9d81099b74727b0550d303af8b658988"
+  },
+  {
+   "date": "2026-12-18",
+   "follows": "the entry before (code a4b70a7, evidence a96783e and 8334c31); after independent audits of the page's handling of a write and a page load that overlap",
+   "superseded_in_this_branch": {
+    "a96783e88be02f8d64dab9bc3d3d2fd564a1f62e": "evidence for a4b70a7",
+    "8334c31f9d81099b74727b0550d303af8b658988": "evidence README row for a4b70a7",
+    "719c18e3934405ec2a9c5dc261c92abb04edb5cb": "documents",
+    "616ca0c076c59bcd333286c2c5d90302cb15d72b": "documents"
+   },
+   "code_commits": [
+    "34a3e6e8a7152b5078eb2f2a688312c5b311bada",
+    "d6ebd027746a23c1a65ff0534191a1b8508be1f6",
+    "a6f92141ba49081cdde61e4b14378afd21b07b69"
+   ],
+   "code_commit": "a6f92141ba49081cdde61e4b14378afd21b07b69",
+   "code_sha256": "3bb47449ab0e688cf8418c08e44dbbcdb516c5a12307260d3a59b93ef2c0ccb8",
+   "evidence_commit": "17f7d254f9622e39ebcbb2ffe3af9e65ed4288fe",
+   "package": "17f7d254f9622e39ebcbb2ffe3af9e65ed4288fe",
+   "package_sha256": "938b31ba9d5b21cabbcb1ebccd5d0213214b3fd2f14a51debc03ac8aba1ec493",
+   "package_git_tree": "4d3d4e4cd0160cf2256ff694a35368fdb1663a8e",
+   "package_bytes": 28724462,
+   "package_files": 322,
+   "evidence_bytes": 17146546,
+   "evidence_files": 188,
+   "upstream_main": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+   "note": "while a write is pending: 'Saving…' stays until its own words (no 'Loading…' or 'Up to date.' over it); aria-busy stays true and whichever of the write and the load finishes last releases the page; every write button, the page's fields and other buttons and the header's Refresh are disabled and dimmed; a refusal or result left to a newer load is said after that page is drawn (even if its load fails), and the write ends only then; a write that cannot start says so; a late background-check answer is dropped; a session ended during a write goes straight to the calm view; the Picture credits page has its own loading words",
+   "browser_steps": {
+    "G3 25": "refresh then a write at the early redraw: fails on a4b70a7",
+    "G3 26": "held write, then Refresh and a tab: fails on a4b70a7",
+    "G3 27": "stale write, then Refresh and a tab during its re-read: fails on a4b70a7 and on d6ebd02",
+    "G3 28": "background check's late answer during a held write, at 390 px: fails on a4b70a7 on the controls; the late answer itself cannot fail there (one call at a time; the check skipped while busy)",
+    "G3 29": "held panel Save tried again, MCP read-back: fails on a4b70a7",
+    "G3 30": "second row clicked 500 ms into a write: cannot fail on a4b70a7 (write buttons were already disabled during a write)",
+    "G3 7": "redirect after a save keeps 'Saving…': fails on a4b70a7"
+   },
+   "checks": {
+    "npm_test": "111/111 (business 55, clock-rule 46, dataset 10) on Node v22.23.5: in the tree, from the package alone at the code commit a6f9214, and in a scratch copy of the merge with main 2fab224d",
+    "generated_files": "byte-identical rebuild in a git archive of the evidence commit 17f7d25",
+    "importers": "dev/import-balldontlie.cjs and dev/import-real-names.cjs from the local raw dump of 2026-12-12: data/real/ and dev/dataset/real-player-names.json byte-identical; dev/import-venues.cjs (network) not run",
+    "public_verifier": "passed, 52 checks, 0 not passed (the business and event-example stages passed), on Node v22.23.5, package SHA-256 938b31ba… (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks; the report holds the trace of its 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 103 checks, one load request of 1,802,565 bytes; beside the browser test from a fresh archive: 3 of 3 passed (dataset-demo.node22.json, dataset-demo-under-load.node22.json)",
+    "coverage": "regenerated byte-identical (coverage.json)",
+    "realism": "node apps/tallyhorn/tests/realism.cjs: no problems on either account",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 220 checks over 167 steps in 29 sequences, in installed Google Chrome 159.0.8154.112 (Playwright 1.65.1) on Node v22.23.5, on the code commit a6f9214 (code_sha256 3bb47449…, tree clean outside evidence/); no unexpected console entry; 81 failures provoked, 77 planted; 228 page states scanned, no hit (apps/tallyhorn/evidence/report.json)",
+    "browser_fresh_archive": "passed, 220 checks over 167 steps in 29 sequences from a git archive of the evidence commit 17f7d25, the same code_sha256, no unexpected console entry, 228 page states scanned, no hit",
+    "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back; 140 page answers, 14 busy answers (10 lock 403 (discovered tool), 4 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 771 MCP reads answered, 18 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
+    "layout": "desktop 0.79 over 13 pairs, phone 0.57 over 3, both pass; the 16 routes re-measured on 298b505 gave every fact unchanged; this set changes only what the page does while a write is pending or a page is loading, which no measured page at rest shows",
+    "main_merge": "git ls-remote: upstream main 2fab224d, unchanged; git merge-tree --write-tree with the evidence commit 17f7d25 is clean (merge tree 831da97); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base; in a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 111/111",
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ]
   }
  ],
  "current_interface": {
