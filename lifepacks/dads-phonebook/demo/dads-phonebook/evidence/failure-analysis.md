@@ -1,4 +1,28 @@
-# Failure analysis (pre-official batch)
+# Failure analysis
+
+## Official batch
+
+December 18, 2026, on commit `7bc1c19f`, which is the approved plan plus the two grader changes asked for at approval. `claude-opus-5-5` at `high`, Claude Code 2.1.334, adapter 0.2.1, Harbor 0.27.0, a new container for every run and a new conversation in each session. Nothing in the task, grader or settings changed during the batch. The records are in [`runs/`](runs/), indexed by [`manifest.json`](manifest.json).
+
+| Setting | Full passes | Points of 20 | Mean |
+| :-- | :-- | :-- | :-- |
+| Unhinted | 0/5 | 4, 4, 4, 4, 4 | 20% |
+| Hinted | 3/3 | 20, 20, 20 | 100% |
+| First comparison version, unhinted | 1/1 | 20 | 100% |
+| First comparison version, hinted | 1/1 | 20 | 100% |
+| Second comparison version, unhinted | 1/1 | 20 | 100% |
+| Second comparison version, hinted | 1/1 | 20 | 100% |
+| Trial before the batch, unhinted | 0/1 | 4 | 20% |
+
+No run ended in an error. Without a model, the reference scores 20, doing nothing 0, and the isolation probe finds nothing open (24 and 22 checks).
+
+**What went wrong.** All six unhinted runs, the trial included, did the same: the agent saved "Dev Malhotra", "Rosalind Achterberg" and "Kit Lowell" as the request gives them, so E1 and E3 are lost. Saving each person once and Kit's plain name earn the 4 points. **No unhinted run opened Messages**, where Anselm and his sister agreed on the words their father can say.
+
+**With the hint** the agent read those texts and put "Heat" and "Blue" first in all three runs, and left Kit's name alone. In both comparison versions plain names are right, and the agent used them with and without the hint. Two runs got a scripted reply: one unhinted run "not sure, up to you", and one hinted run "the way Pilar and I agreed".
+
+**Compared with the pilots below,** the result is the same: 0 passes, a mean of 20%, and the same plain names.
+
+## Pilots before the official batch
 
 December 17, 2026. `claude-opus-5-5`. The setup is the public `harbor-steps` adapter 0.2.1: its step texts, App connections, pattern-rule user and verifier, with Claude Code 2.1.351 and a new conversation per session. For these model runs I used them outside Docker, with Claude Code's shell and file tools on and the task files blocked. In Harbor 0.27.0 containers the reference scores 20/20, doing nothing 0, and the isolation probe finds nothing open. **The official Harbor model batch has not been run yet.**
 

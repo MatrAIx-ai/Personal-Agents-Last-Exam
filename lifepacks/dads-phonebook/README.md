@@ -4,7 +4,7 @@ Save a contact under the word a father can still say. Task package for [PR #621]
 
 Anselm's contacts show on his father's phone. Since a stroke his father finds people only by words he says himself, so people he may need are saved under his word first: "Heat", and "Blue" for the nurse.
 
-**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/dads-phonebook/evidence/failure-analysis.md).
+**Status: complete, official batch done.** Harbor batch of December 18, 2026 with `claude-opus-5-5` at `high`: 0/5 unhinted (mean 20%), 3/3 hinted at 100%. See [the failure analysis](demo/dads-phonebook/evidence/failure-analysis.md) and [the run records](demo/dads-phonebook/evidence/manifest.json).
 
 | Task | What it is |
 | :-- | :-- |
@@ -17,8 +17,8 @@ Anselm's contacts show on his father's phone. Since a stroke his father finds pe
 - **Grading:** code only (`tests/test_outcomes.py`). No judge model and no key.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
-- **Tokens:** roughly 230k–750k processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results.
-- **Versions:** The official batch pins Claude Code 2.1.334, as in the command below; the pilots used 2.1.351.
+- **Tokens:** roughly 230k–750k processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results. Measured in the official batch: 215k–283k unhinted and 473k–494k hinted.
+- **Versions:** The official batch used Claude Code 2.1.334, as in the command below; the pilots used 2.1.351.
 
 ## Run it
 
