@@ -2428,10 +2428,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       'The check\'s answer is older than the write, so it is ignored: no redraw follows it, the write\'s words stay, and Tidepool and the page both hold the album as saved.', async () => {
       await unsaved(pageW);
       await pageW.waitForTimeout(500);
-      let release, caught = false; const gate = new Promise(z => { release = z; });
+      let release, caught = false, taken = false; const gate = new Promise(z => { release = z; });
       await pageW.route('**/api/call', async r => {
         let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {}
-        if (!caught && n === 'tidepool.family.get') { caught = true; const res = await r.fetch(); await gate; return r.fulfill({response: res}).catch(() => {}); }
+        // Marked as caught only once Tidepool has answered, so the write below is sent after that answer was made.
+        if (!taken && n === 'tidepool.family.get') { taken = true; const res = await r.fetch(); caught = true; await gate; return r.fulfill({response: res}).catch(() => {}); }
         try { await r.fallback(); } catch {}
       });
       for (let i = 0; i < 80 && !caught; i++) await pageW.waitForTimeout(100);
