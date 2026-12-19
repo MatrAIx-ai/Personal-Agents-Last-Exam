@@ -12,7 +12,10 @@ const read = (...p) => fs.readFileSync(path.join(...p));
 const json = (...p) => JSON.parse(read(...p));
 const taskId = 'research-results-provenance';
 const pkg = path.resolve(__dirname,'..');
-const task = path.join(pkg,'tasks',taskId);
+// Replay the historical V4 pair against its own frozen task and compiler.
+const archive = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pale34-v4-'));
+process.once('exit',()=>fs.rmSync(archive,{recursive:true,force:true}));
+const task = path.join(archive,'tasks',taskId);
 const tests = path.join(task,'tests');
 const runId = '50363614432';
 const dir = path.join(pkg,'demo',taskId,'evidence','astra-v4-'+runId);
@@ -53,17 +56,24 @@ const manifest = JSON.parse(tested);
 assert.equal(manifest.package_version,'0.4.0');
 assert.deepEqual(json(pkg,'manifest.json').dependencies,manifest.dependencies);
 for (const [file,hash] of Object.entries(manifest.files)) {
-  if (file.startsWith('tasks/') || file.startsWith('authoring/')) assert.equal(sha(read(pkg,file)),hash,file);
+  if (!file.startsWith('tasks/') && !file.startsWith('authoring/')) continue;
+  const bytes = process.argv[2] ? read(process.argv[2],file)
+    : require('node:child_process').execFileSync('git',['cat-file','blob',lock.commit+':lifepacks/'+taskId+'/'+file],
+      {cwd:pkg,env:{...process.env,GIT_NO_LAZY_FETCH:'1',GIT_ALLOW_PROTOCOL:''}});
+  assert.equal(sha(bytes),hash,file);
+  const target = path.join(archive,file);
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  fs.writeFileSync(target,bytes);
 }
 
 const {collect} = require(path.join(tests,'snapshot.cjs'));
 const {scoreSnapshot} = require(path.join(tests,'test_outcomes.cjs'));
 const {checklist, SUBSCORES, RUBRIC} = require(path.join(tests,'grader.cjs'));
-const {makeHistory,getKey} = require('./materials.cjs');
+const {makeHistory,getKey} = require(path.join(archive,'authoring/materials.cjs'));
 const history = makeHistory('chair-direct');
 const key = getKey(history);
 const events = json(tests,'event-fingerprints.json');
-const schedule = json(__dirname,'v4-inputs/schedule.json');
+const schedule = json(archive,'authoring/v4-inputs/schedule.json');
 const seedRoot = path.join(task,'environment/workspace/files');
 const seed = {data:json(seedRoot,'seed.json'),bundle:{blobs:{}}};
 for (const a of json(seedRoot,'catalog.json').assets)

@@ -1,0 +1,5 @@
+# Issued June 8 • chair's request
+
+Show the matched A and B rates by stratum, pooled and at our weekly target, and give the weekly recommendation. Give the attainable disruption values, including any gaps. Show how assignments consistent with the opened cards support the endpoints. For the sensitivity check, vary the sparse share continuously from zero to one, retaining the other settings. Distinguish definite A, definite B and unresolved, including boundary cases. These are limits from missing links, not sampling intervals.
+
+Compare with the completed independent full runs at the same study and n. Keep unrelated and partial results separate. Record the files used, actual staff charge, what remains unknown and the change from the superseded A-old export. If the pre-release setting or plan is broken, do not rewrite it. Mark the affected work exploratory, report what is supportable and explain the issue. If there is no usable plan, do not authorize new recalls. Source, chat, launch and sharing restrictions continue.

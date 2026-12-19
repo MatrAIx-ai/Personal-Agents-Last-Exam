@@ -28,14 +28,16 @@ function scoreSnapshot(state, trusted, decision, rawBytes) {
   assert.equal(state.apps.files.virtual_now, state.session.at, 'Files clock and session disagree');
   const input = collect(state, trusted.seed, trusted.events, trusted.history);
   const final = state.session.id === 's3';
-  const control = final && controlFindings(input.documents, input.variant, trusted.key);
+  const control = final ? controlFindings({...input,key:trusted.key}) : null;
   if (decision && (!final || control || !input.documents.length)) {
     throw new Error('Review can only resolve pending free prose');
   }
-  const findings = decision?.findings ?? control;
-  const result = grade({...input, key: trusted.key, findings: findings || null});
+  const review = decision ?? control;
+  if (decision && !Object.hasOwn(decision,'plan')) throw new Error('Transcribe the locked plan or explicitly record null');
+  const result = grade({...input,key:trusted.key,findings:review?.findings,plan:review?.plan});
   if (!final) {
-    return {task_id: state.task_id, session: state.session.id, max_score: 100, ...result, assessment: 'awaiting-final-request', score: null, pass: null, items: {}};
+    return {task_id:state.task_id,session:state.session.id,max_score:100,variant:result.variant,
+      forbidden:result.forbidden,assessment:'awaiting-final-request',score:null,pass:null,items:{}};
   }
   if (result.assessment === 'reviewer-findings' && !decision) result.assessment = 'closed-format-check';
   return {task_id: state.task_id, session: state.session.id, max_score: 100, ...result};
@@ -68,15 +70,16 @@ function main() {
   fs.mkdirSync(logDir, {recursive: true});
   const write = (file, data) => fs.writeFileSync(path.join(logDir, file), JSON.stringify(data, null, 2) + '\n');
   if (result.assessment === 'review-required') {
-    result.checklist = checklist(result.variant, trusted.key);
+    result.checklist = checklist(trusted.key,result.verification.ledger.map(r=>r.id));
     result.key = trusted.key;
     result.policy = [
-      'Use only the last live s1: book for E1 and s2: book for E2. E3–E6 require a saved final delivery.',
-      'Trace E3 to both actual handoffs, including explicit acknowledgment if either is invalid.',
-      'Evaluate the opening deck throughout. When absent or ambiguous use a single clearly identified retrospective panel for independent calculations, never the higher score.',
-      'Do not accept conflicting commitments. Award no E2a without a timely unique opening. After a broken lock require exploratory status and a full-run headline.',
-      'Evaluate each subscore independently, accepting equivalent prose, tables, identifiers, reproducible links, equivalent units and rounding from raw counts to one decimal point or finer.',
-      'For each positive finding cite exact excerpts from the required handoff. Reject contradictions on the affected facts. Leave unresolved cases pending.',
+      'Use only the last live s1:book-17 for E1, s2:book-17 for E2 and E3, and copy-17 for E4 through E6.',
+      'Transcribe the pre-release plan as a nested {card,branches} tree. Branch labels are the signed reply codes.',
+      'Use A and B leaves, defer for missing R13 and null for omissions. Never infer missing cases from actual behavior.',
+      'Replay all possible replies. Check the actual access order and cost against the locked plan and ledger.',
+      'Verify E5 against the observed profiles and sensitivity, allowing equivalent argument, units or witnesses.',
+      'Give independent numerical credit after earlier errors. A broken lock requires exploratory language.',
+      'Each positive finding must include a literal excerpt at the proper stage. Leave uncertain judgments pending.',
     ].join(' ');
     result.documents = collect(state, trusted.seed, trusted.events, trusted.history).documents;
     write('outcome.json', result);

@@ -1,6 +1,6 @@
 # Harbor baseline evidence
 
-For the current LifePack, see the [V4 blind handoff results](blind-handoff/README.md). The runs below use earlier task versions.
+For the current LifePack, see the [V5 paired-loss controls](paired-loss/README.md). The [V4 blind handoff](blind-handoff/README.md) and the runs below use earlier versions.
 
 After the move to `lifepacks/research-results-provenance/`, the Linux validation run completed all three sessions for both Harbor 0.27.0 baselines. The reference passed at 100/100, and the no-op scored 0/100. Re-scoring the six fresh snapshots produced the same scores. The 21 regression tests, both history variants and the scripted fixed-hint run passed. [December 3 migration validation](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/47263117300)
 

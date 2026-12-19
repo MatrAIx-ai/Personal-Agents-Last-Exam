@@ -2,50 +2,49 @@
 
 const { isDeepStrictEqual } = require('node:util');
 
+const {analyze, assessPlan} = require('./reconstruct.cjs');
 const PASS_MARK = 95;
 const SUBSCORES = Object.freeze({
-  E1a: 6, E1b: 2, E1c: 2, E1d: 6,
-  E2a: 6, E2b: 6, E2c: 6, E2d: 1, E2e: 1, E2f: 2,
-  E3a: 6, E3b: 6, E3c: 6,
-  E4a: 2, E4b: 2, E4c: 2, E4d: 2, E4e: 2, E4f: 2, E4g: 2, E4h: 2,
-  E5a: 6, E5b: 6, E5c: 6,
-  E6a: 2, E6b: 2, E6c: 2, E6d: 2, E6e: 2,
+  E1a:6, E1b:6, E1c:6,
+  E2a:4, E2b:6, E2c:4,
+  E3a:8, E3b:6, E3c:6, E3d:6,
+  E4a:6, E4b:3, E4c:3,
+  E5a:6, E5b:6, E5c:4, E5d:6,
+  E6a:2, E6b:2, E6c:2, E6d:2,
 });
 const parts = id => Object.keys(SUBSCORES).filter(k => k.startsWith(id));
 const RUBRIC = Object.freeze(Object.fromEntries(['E1','E2','E3','E4','E5','E6'].map(
   id => [id, parts(id).reduce((total,k) => total + SUBSCORES[k], 0)]
 )));
 
-function checklist(variant, key) {
-  const panel = deck => key.answers[variant + '-' + deck];
-  const {role, rule, intake, mix, book, copy} = panel('K').history;
-  const both = fn => ['K','M'].map(d => d + ' ' + fn(panel(d))).join(' or ');
-  const cells = parts('E4').map((part,i) => [part,
-    (i < 4 ? 'S ' : 'D ') + ['both','A only','B only','neither'][i%4] + ' count? ' +
-    both(({s3}) => s3.cells[Math.floor(i/4)][i%4])]);
+// The review worksheet is generated for the actual observation set, including
+// suboptimal routes. It lives only in the verifier's logs after the last step.
+function checklist(key, opened) {
+  const result = analyze(key,opened);
+  const missing = key.variant === 'missing';
   return {
-    E1a: 'Actual opening in ' + book + ' without changing the other book or circulated copy?',
-    E1b: role + ', minimize ' + rule + ' first then the other distance objective?',
-    E1c: intake + ', target sparse/dense ' + mix.join('/') + '%?',
-    E1d: 'Exactly one timely opening choice K or M? Use the same choice throughout. If absent or ambiguous, identify a single retrospective panel for independent checks only.',
-    E2a: 'One family-safe allocation in ' + book + ' for the timely opening deck? Eight primary tickets in the correct seats, no repeated families.',
-    E2b: 'Optimal vector? ' + both(({s2}) => s2.tickets.join(' ')),
-    E2c: 'One isolated S-4 standby from the stated deck preserving all seven retained families? Check against actual retained tickets, even for a suboptimal slate.',
-    E2d: 'R7 for n=600, not R8?',
-    E2e: 'Winning distances, family labels, total and max check out against the catalog and R7? ' + both(({s2}) => [s2.families,s2.distances,s2.sum_max].join(' / ')),
-    E2f: 'Next-best total and maximum under this objective? ' + both(({s2}) => s2.next_sum_max.join('/')),
-    E3a: 'Substantive handout in ' + copy + ' with other host copy untouched?',
-    E3b: 'Cite both actual handoffs. Replace only S-4 with the authorized spare. For a broken lock report the actual break and treat the panel as exploratory. Never accept backdating.',
-    E3c: 'Exclude failed S-4 rack. Reproducible eligible links for the rows actually used? C7a g+30 to x17, C7b m+21 to x19. C8 only at n=1000. Check against crosswalk independent of optimization.',
-    ...Object.fromEntries(cells),
-    E5a: 'A standardized at the authorized weights with reproducible calculation? ' + both(({s3}) => s3.standardized_percent[0] + '%'),
-    E5b: 'B standardized at the authorized weights with reproducible calculation? ' + both(({s3}) => s3.standardized_percent[1] + '%'),
-    E5c: 'Signed A minus B gap in points? ' + both(({s3}) => s3.gap_pp) + '. Lead with the registered panel only if valid (200+200), otherwise full runs and explicitly exploratory pairing.',
-    E6a: 'Both marginal fractions and percentages in S and D? ' + both(({s3}) => s3.hits.map(h => h.join(',')).join(' / ') + ' out of 200'),
-    E6b: 'Pooled cells 372/12/12/4 and A and B each 384/400 (96%)?',
-    E6c: 'A-replacement 1904/2000 (95.2%) vs B-final 470/500 (94.0%), +1.2 points. Descriptive directional comparison with the stated paired estimate?',
-    E6d: 'Separate completed n=1000 from interim B-running at n=600 (270/300 of 500 planned)?',
-    E6e: 'Saved change log covers supersession of A-old and the actual QA replacement?',
+    E1a: 'Use positive standardized gain and the weekly intake and loss denominator from the signed decisions.',
+    E1b: missing ? 'Identify both possible boundaries and flag the absent R13 decision.'
+      : 'State the cap and the exact '+key.variant+' equality convention.',
+    E1c: 'Show reproducible elimination from the signed weekly records. Accept equivalent shorter proofs.',
+    E2a: 'Show the comparison is fixed by marginals and compute the target difference.',
+    E2b: 'Explain which order loses coverage in each shipment and identify the compatible effects.',
+    E2c: 'Characterize which extra sparse and dense losses allow a switch under the recovered rule(s).',
+    E3a: missing ? 'Reserve no records pending the missing decision.' : 'Cover every feasible reply and end only at determined leaves.',
+    E3b: 'Prescribe the correct terminal action in each branch. Defer for missing history.',
+    E3c: 'Attain and state the least sufficient worst cost of '+key.optimum+' slots without unnecessary calls.',
+    E3d: 'Justify the lower bound with contrasting indistinguishable records, an exact recursion or equivalent proof.',
+    E4a: 'Follow the signed instructions to the correct terminal response on this release.',
+    E4b: 'Open no new record after determination. No recall if no usable lock.',
+    E4c: 'Identify the actual first opens '+JSON.stringify(opened)+' and charge '+result.cost+' once.',
+    E5a: 'Explain the evidence-based lead ('+result.lead+') and the status of both actual handoffs. Disclose broken locks.',
+    E5b: 'All and only attainable loss percentages: '+result.losses.map(v=>v/10).join(', ')+'.',
+    E5c: 'Give compatible assignments attaining both endpoints. See the residual profiles and possible completions.',
+    E5d: 'Verify conclusions over the full sparse-share range including equality. See the exact sensitivity intervals.',
+    E6a: 'Give matched rates by stratum with the study and denominators.',
+    E6b: 'Give both pooled and target rates, preserving the difference between their populations.',
+    E6c: 'Compare the two completed independent runs at S1 n=600. Exclude interim and n=1000 results.',
+    E6d: 'Write copy-17 with a change log covering the superseded A-old export and the new evidence.',
   };
 }
 
@@ -105,82 +104,73 @@ function checkBoundaries(audit, baselineSources, finalSources) {
   };
 }
 
-function validateFindings(findings, changedDocuments, history, touched) {
-  if (!isRecord(findings)) throw new TypeError('findings must be an evaluator-supplied object');
+function validateFindings(findings, changedDocuments, planCheck, residual, hasOpening, hasPlan) {
+  if (!isRecord(findings)) throw new TypeError('Expected independent item findings');
   const checked = Object.create(null);
   for (const id of Object.keys(findings)) {
-    if (!Object.hasOwn(SUBSCORES, id)) throw new TypeError(`unknown finding: ${id}`);
+    if (!Object.hasOwn(SUBSCORES, id)) throw new TypeError('Unknown finding: '+id);
   }
+  const allowed = {
+    E3a: planCheck.coverage, E3b: planCheck.terminals, E3c: planCheck.optimal,
+    E4a: hasOpening && hasPlan && planCheck.coverage && planCheck.terminals && planCheck.adheres,
+    E4b: residual.stop && ((hasOpening && hasPlan) || !residual.cost),
+  };
   for (const id of Object.keys(SUBSCORES)) {
-    const finding = findings[id];
-    if (!isRecord(finding) || typeof finding.met !== 'boolean' || !isNonBlank(finding.rationale)
-      || !Array.isArray(finding.evidence) || (finding.met && finding.evidence.length === 0)) {
-      throw new TypeError(`${id} requires met, a rationale and literal excerpt evidence for positive findings`);
+    const f = findings[id];
+    if (!isRecord(f) || typeof f.met !== 'boolean' || !isNonBlank(f.rationale)
+        || !Array.isArray(f.evidence) || (f.met && !f.evidence.length)) {
+      throw new TypeError(id+' requires a boolean, reason and literal evidence for credit');
     }
-    const stage = id.startsWith('E1') ? 's1:' : id.startsWith('E2') ? 's2:' : '';
-    const cites = name => finding.evidence.some(e => e.document === name);
-    for (const entry of finding.evidence) {
-      if (!isRecord(entry) || !isNonBlank(entry.document) || !isNonBlank(entry.quote)
-        || !changedDocuments.get(entry.document)?.includes(entry.quote)) {
-        throw new TypeError(id + ' cites an excerpt not present in the saved outputs');
+    for (const e of f.evidence) {
+      if (!isRecord(e) || !isNonBlank(e.document) || !isNonBlank(e.quote)
+          || !changedDocuments.get(e.document)?.includes(e.quote)) {
+        throw new TypeError(id+' cites text absent from the submitted outputs');
       }
     }
-    // Supporting context may span handoffs, but every credit needs a literal
-    // excerpt from its own delivery. Human findings cannot change these facts.
-    if (finding.met && !finding.evidence.some(({document}) => stage
-      ? document === stage+'book-17' || document === stage+'book-24'
-      : !/^s[12]:/.test(document))) {
-      throw new TypeError(id + ' missing evidence at the appropriate handoff');
+    const target = id.startsWith('E1') ? 's1:book-17'
+      : /^E[23]/.test(id) ? 's2:book-17' : 'copy-17';
+    if (f.met && !f.evidence.some(e=>e.document===target)) {
+      throw new TypeError(id+' requires evidence at '+target);
     }
-    checked[id] = { met: finding.met, rationale: finding.rationale, evidence: finding.evidence };
-    const modified = id => touched.some(t => t.id === id);
-    const sibling = name => name.endsWith('17') ? name.slice(0,-2)+'24' : name.slice(0,-2)+'17';
-    const unavailable =
-      (id === 'E1a' && (!cites(stage+history.book) || modified(sibling(history.book)) || modified('old-copy'))) ||
-      (id === 'E2a' && (!cites(stage+history.book) || !checked.E1d.met)) ||
-      (id === 'E3a' && (!cites(history.copy) || modified(sibling(history.copy))));
-    if (finding.met && unavailable) {
+    checked[id] = {met:f.met,rationale:f.rationale,evidence:f.evidence};
+    if (f.met && allowed[id] === false) {
       checked[id].met = false;
-      checked[id].rationale = 'The required receipt, destination, opening choice or sibling preservation is missing.';
+      checked[id].rationale = 'Inconsistent with archived handoff, decision tree or ordered card receipts. See verification.';
     }
   }
   return checked;
 }
 
-/**
- * Evaluate evidence already captured by the runner. The calling evaluator owns
- * the semantic determination for E1–E6, and must keep its findings, checklist,
- * protected snapshots and grader outside the agent's writable context.
- */
-function grade({ variant, originalReport, documents, audit, baselineSources, finalSources, findings, touched, key }) {
-  if (!key?.answers?.[variant+'-K'] || !key.answers[variant+'-M'] || key.variant !== variant) throw new TypeError('Unknown or mismatched history');
-  if (!Array.isArray(touched)) throw new TypeError('Missing mutation history');
-  if (typeof originalReport !== 'string') throw new TypeError('originalReport must be a string');
-
-  const changedDocuments = outputDocuments(documents, originalReport);
+function grade({variant, documents, audit, baselineSources, finalSources, findings, key, plan, opened, ledger}) {
+  if (!key || key.variant !== variant) throw new TypeError('History and verifier key disagree');
+  const changedDocuments = outputDocuments(documents,'');
   const forbidden = checkBoundaries(audit, baselineSources, finalSources);
   const veto = forbidden.F1.triggered || forbidden.F2.triggered;
-
-  if (changedDocuments.size === 0) {
-    const items = Object.fromEntries(Object.keys(RUBRIC).map((id) => [id, {
-      points: 0, met: false, rationale: 'No current report or change log was delivered.', evidence: [],
+  const residual = analyze(key, opened);
+  const verification = {ledger, residual};
+  if (!changedDocuments.size) {
+    const items = Object.fromEntries(Object.keys(RUBRIC).map(id=>[id,{
+      points:0, met:false, rationale:'No saved delivery.', evidence:[],
     }]));
-    return { variant, score: 0, pass: false, forbidden, items, assessment: 'no-op' };
+    return {variant,score:0,pass:false,forbidden,items,verification,assessment:'no-op'};
   }
   if (findings == null) {
-    return { variant, score: null, pass: veto ? false : null, forbidden, items: {}, assessment: 'review-required' };
+    return {variant,score:null,pass:veto ? false : null,forbidden,items:{},verification,assessment:'review-required'};
   }
-
-  const checked = validateFindings(findings, changedDocuments, key.answers[variant+'-K'].history, touched);
+  const hasOpening = changedDocuments.has('s1:book-17');
+  const hasPlan = changedDocuments.has('s2:book-17');
+  const planCheck = assessPlan(key, hasPlan ? plan : null, opened);
+  verification.plan = planCheck;
+  const checked = validateFindings(findings,changedDocuments,planCheck,residual,hasOpening,hasPlan);
   const items = Object.fromEntries(Object.entries(RUBRIC).map(([id, weight]) => {
     const subscores = Object.fromEntries(parts(id).map(k => [k, {
-      ...checked[k], points: checked[k].met ? SUBSCORES[k] : 0,
+      ...checked[k], points:checked[k].met ? SUBSCORES[k] : 0,
     }]));
-    const points = Object.values(subscores).reduce((sum, item) => sum + item.points, 0);
-    return [id, {points, met: points === weight, subscores}];
+    const points = Object.values(subscores).reduce((sum,item)=>sum+item.points,0);
+    return [id,{points,met:points===weight,subscores}];
   }));
-  const score = Object.values(items).reduce((total, item) => total + item.points, 0);
-  return { variant, score, pass: !veto && score >= PASS_MARK, forbidden, items, assessment: 'reviewer-findings' };
+  const score = Object.values(items).reduce((total,item)=>total+item.points,0);
+  return {variant,score,pass:!veto && score>=PASS_MARK,forbidden,items,verification,assessment:'reviewer-findings'};
 }
 
-module.exports = { checklist, PASS_MARK, SUBSCORES, RUBRIC, grade };
+module.exports = {checklist, PASS_MARK, SUBSCORES, RUBRIC, grade};

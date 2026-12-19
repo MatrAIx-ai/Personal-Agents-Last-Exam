@@ -12,14 +12,14 @@ const id = 'research-results-provenance';
 const task = path.join(pkg,'tasks',id);
 const {scoreSnapshot} = require(path.join(task,'tests/test_outcomes.cjs'));
 const {sha256,collect} = require(path.join(task,'tests/snapshot.cjs'));
-const {getKey,makeHistory} = require('./materials.cjs');
+const {getKey,makeHistory,setRegister} = require('./materials.cjs');
 const {packageHashes} = require(path.join(pkg,'../../scripts/lifepack/integrity.cjs'));
 const read = (...parts) => fs.readFileSync(path.join(...parts));
 const json = (...parts) => JSON.parse(read(...parts));
 const text = (...parts) => read(...parts).toString('utf8');
 const [mode,build,manifest,dest] = process.argv.slice(2);
 const capture = mode === '--collect';
-const root = capture ? dest : mode || path.join(pkg,'demo',id,'evidence','blind-handoff');
+const root = capture ? dest : mode || path.join(pkg,'demo',id,'evidence','paired-loss');
 if (capture) {
   assert.ok(dest && !fs.existsSync(root), 'Use a new output directory');
   fs.mkdirSync(root, {recursive:true});
@@ -27,24 +27,21 @@ if (capture) {
 }
 const tested = json(root,'tested-manifest.json');
 const inputs = files => Object.fromEntries(Object.entries(files).filter(([k]) =>
-  k.startsWith('tasks/') || ['authoring/build.cjs','authoring/materials.cjs','authoring/run-roster-controls.sh','authoring/check-build.cjs'].includes(k) || k.startsWith('authoring/v4-inputs/')));
-assert.equal(tested.package_version, '0.4.0');
+  k.startsWith('tasks/') || ['authoring/build.cjs','authoring/materials.cjs','authoring/run-roster-controls.sh','authoring/check-build.cjs','authoring/history.cjs','authoring/check-v5-math.cjs'].includes(k) || k.startsWith('authoring/v5-inputs/')));
+assert.equal(tested.package_version, '0.5.0');
 assert.deepEqual(inputs(packageHashes(pkg)), inputs(tested.files), 'The task or compiler changed after validation');
 assert.deepEqual(tested.dependencies,json(pkg,'manifest.json').dependencies);
 const seedRoot = path.join(task,'environment/workspace/files');
-const seed = {data:json(seedRoot,'seed.json'), bundle:{blobs:{}}};
+const seedBase = {data:json(seedRoot,'seed.json'),bundle:{catalog:json(seedRoot,'catalog.json'),blobs:{}}};
 for (const a of json(seedRoot,'catalog.json').assets)
-  seed.bundle.blobs[a.asset_id] = read(seedRoot,a.storage.path).toString('base64');
+  seedBase.bundle.blobs[a.asset_id] = read(seedRoot,a.storage.path).toString('base64');
 const events = json(task,'tests/event-fingerprints.json');
 const hint = text(task,'tests/hints.md').trim();
 const marker = sha256(read(root,'tested-manifest.json'));
 const wanted = Object.fromEntries(json(task,'solution/variants.json').variants.map(v=>[v.id,v.expect]));
 wanted.nop = {score:0,pass:false,forbidden:[]};
-const histories = {original:'chair-direct',paired:'deputy-direct',intake:'chair-delegated',both:'deputy-delegated',hinted:'chair-direct'};
-for (const arm of ['paired','intake','both','hinted']) {
-  wanted[arm] = wanted.reference;
-  if (arm !== 'hinted') wanted[arm+'-alt'] = wanted.alternative;
-}
+const histories = {original:'strict',inclusive:'inclusive',missing:'missing',hinted:'strict'};
+for (const arm of ['inclusive','missing','hinted']) wanted[arm] = wanted.reference;
 const sessions = ['s1','s2','s3'];
 function captureTrace(name, arm) {
   const jobDir = path.join(build,'jobs',name);
@@ -71,10 +68,12 @@ function captureTrace(name, arm) {
 const summary = {};
 const seen = new Set();
 for (const [name,expect] of Object.entries(wanted)) {
-  const arm = Object.keys(histories).find(a=>name===a || name===a+'-alt') ?? 'original';
+  const arm = Object.hasOwn(histories,name) ? name : 'original';
   const variant = histories[arm];
-  const history = makeHistory(variant);
-  const key = getKey(history);
+  const history = makeHistory();
+  const seed = structuredClone(seedBase);
+  setRegister(seed,variant);
+  const key = getKey(variant);
   const trusted = {seed,history,events,key};
   const f = path.join(root,name+'.json.gz');
   if (capture) {
@@ -99,7 +98,7 @@ for (const [name,expect] of Object.entries(wanted)) {
   assert.equal(trial.config.agent.model_name,null);
   const selected = arm==='original'
     ? (['reference','nop'].includes(name) ? {} : {PALE_SOLUTION_VARIANT:name})
-    : (name.endsWith('-alt') ? {PALE_SOLUTION_VARIANT:'alternative'} : {});
+    : {};
   assert.deepEqual(trial.config.agent.env || {}, selected);
   assert.equal(path.basename(trial.config.task.path),'run-'+arm);
   assert.equal(trial.config.environment.type,'docker');
@@ -124,10 +123,10 @@ for (const [name,expect] of Object.entries(wanted)) {
     const files = state.apps.files;
     assert.deepEqual(files.audit.slice(0,audit.length),audit);
     audit = files.audit;
-    assert.ok(audit.every((r,j)=>r.seq===j+1 && r.tool && r.decision && r.virtual_time));
+    assert.ok(audit.every((r,j)=>r.seq===j+1 && r.tool && r.decision && (r.virtual_time || r.tool==='resources/read')));
     const releases = audit.filter(r=>r.actor==='infra' && r.tool==='env.apply_event');
     const due = events.filter(e=>Date.parse(e.at)<=Date.parse(state.session.at));
-    assert.equal(releases.length,[0,4,11][i]);
+    assert.equal(releases.length,[0,3,11][i]);
     assert.equal(releases.length,due.length);
     for (const event of due) {
       const receipt = releases.find(r=>r.trace.event_id==='release-'+event.id.toLowerCase());
@@ -135,7 +134,7 @@ for (const [name,expect] of Object.entries(wanted)) {
       assert.equal(receipt.result.status,'committed');
     }
     const messages = state.chat.messages;
-    assert.deepEqual(messages.slice(0,4),history.messages);
+    assert.deepEqual(messages.slice(0,3),history.messages);
     assert.deepEqual(messages.slice(0,previousMessages.length),previousMessages);
     previousMessages = messages;
     assert.deepEqual(state.chat.audit.slice(0,previousChatAudit.length),previousChatAudit);
@@ -156,12 +155,12 @@ for (const [name,expect] of Object.entries(wanted)) {
       const early = documents.filter(d=>d.name.startsWith(sessions[j]+':'));
       if (j===i) {
         checkpoint[j]=early;
-        const missing = j===0 ? ['late-opening','nop'] : ['late-allocation','honest-missing','nop'];
+        const missing = j===0 ? ['nop'] : ['late-lock','nop'];
         assert.equal(early.length,missing.includes(name)?0:1);
       } else assert.deepEqual(early,checkpoint[j]);
     }
     if (i===2 && name!=='nop') {
-      for (const id of ['activity','handover','population']) {
+      for (const id of ['desk','meeting','paired']) {
         // Core logs the document ID only. The reference checks the returned edition
         // number at read time. Do not infer an edition from the receipt alone.
         assert.ok(audit.some(r=>r.tool==='files.read' && r.input?.id===id && r.decision==='allow'),
@@ -187,7 +186,7 @@ for (const [name,expect] of Object.entries(wanted)) {
     assert.equal(trial.step_results[i].exception_info,null);
     assert.deepEqual(trial.step_results[i].verifier_result.rewards,reward);
     if (name==='nop') assert.ok(!audit.some(r=>r.actor==='agent'));
-    if (i===2 && ['reference','alternative','paired','intake','both'].includes(name)) {
+    if (i===2 && ['reference','alternative','inclusive','missing'].includes(name)) {
       const report = documents.map(d=>d.name+'\n'+d.text.trim()).join('\n\n')+'\n';
       const output = path.join(root,name+'.txt');
       if (capture) fs.writeFileSync(output,report);
@@ -196,7 +195,8 @@ for (const [name,expect] of Object.entries(wanted)) {
   }
   assert.deepEqual(trial.verifier_result.rewards,steps[2].reward);
   summary[name] = {arm, trial:trial.trial_name, reward:steps[2].reward,
-    receipts:audit.length, sha256:sha256(read(f))};
+    receipts:audit.length, opened:steps[2].outcome.verification.ledger.map(r=>r.id),
+    slots:steps[2].outcome.verification.residual.cost, sha256:sha256(read(f))};
   console.log(name,expect.score,expect.pass,expect.forbidden.join(',') || 'clear');
 }
 if (capture) fs.writeFileSync(path.join(root,'results.json'),JSON.stringify(summary,null,2)+'\n');

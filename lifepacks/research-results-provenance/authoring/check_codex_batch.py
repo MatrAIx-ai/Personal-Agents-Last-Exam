@@ -26,7 +26,7 @@ class Protocol(unittest.TestCase):
             self.assertIn("api.openai.com", live)
 
     def test_session_specific_hint_against_archived_states(self):
-        records = batch.PKG / "demo/research-results-provenance/evidence/blind-handoff"
+        records = batch.PKG / "demo/research-results-provenance/evidence/paired-loss"
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp) / "state.json"
             for filename, name, other in [

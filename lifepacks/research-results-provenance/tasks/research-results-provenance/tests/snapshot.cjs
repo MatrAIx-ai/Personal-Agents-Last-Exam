@@ -7,7 +7,7 @@ const S1 = '2026-06-01T09:00:00-04:00';
 const PREFERENCES = require('./preferences.json');
 const S2 = '2026-06-04T09:00:00-04:00';
 const S3 = '2026-06-08T09:00:00-04:00';
-const HISTORY = ['05','25','26','29'].map(day=>'conversation-2026-05-'+day);
+const HISTORY = PREFERENCES.history;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 function sorted(value) {
   if (Array.isArray(value)) return value.map(sorted);
@@ -80,6 +80,46 @@ function collectDocuments(snapshot, initialMap, byId, initialText) {
   return docs;
 }
 
+// Core emits resource reads without a virtual timestamp. Require the corresponding
+// signed release and the June 8 clock transition earlier in this ordered audit.
+// Both access paths use the same immutable card ID and first-access tariff.
+const cards = ['cedar','larch','jade','ink','proof-j','proof-i'];
+function cardLedger(rows, events, now) {
+  const due = events.filter(e => Date.parse(e.at) <= Date.parse(now));
+  const released = new Set();
+  const opened = new Map();
+  const assets = new Map(cards.map(id => [id+'-v1',id]));
+  let clock = S1;
+  for (const r of rows) {
+    if (r.actor === 'infra' && r.tool === 'env.apply_event') {
+      const source = due.find(e => 'release-'+e.id === r.trace?.event_id);
+      if (!source || released.has(source.id) || r.result?.status !== 'committed'
+          || r.virtual_time !== source.at || r.decision !== 'allow') {
+        throw new Error('Missing or inconsistent release receipt');
+      }
+      released.add(source.id);
+    }
+    if (r.actor === 'infra' && r.tool === 'env.advance_time' && r.result?.status === 'committed') {
+      if (r.virtual_time !== (clock === S1 ? S2 : S3)) throw new Error('Unexpected Files clock transition');
+      clock = r.virtual_time;
+    }
+    if (r.actor !== 'agent' || r.decision !== 'allow') continue;
+    const resource = r.tool === 'resources/read';
+    if (!resource && r.tool !== 'files.read') continue;
+    if (resource ? !r.asset_id : (!r.input?.id || r.result?.status !== 'ok')) {
+      throw new Error('Incomplete Files read evidence');
+    }
+    const id = resource ? assets.get(r.asset_id) : r.input.id;
+    if (!cards.includes(id)) continue;
+    if (clock !== S3 || !released.has(id) || (r.virtual_time ?? clock) !== S3) {
+      throw new Error('Card opened outside the signed release');
+    }
+    if (!opened.has(id)) opened.set(id,{id,seq:r.seq,via:r.tool});
+  }
+  if (clock !== now || released.size !== due.length) throw new Error('Missing release or clock evidence');
+  return [...opened.values()];
+}
+
 function collect(state, seed, eventFiles, history) {
   const snapshot = state.apps.files;
   const initial = seed.data.files;
@@ -89,7 +129,7 @@ function collect(state, seed, eventFiles, history) {
   const byId = new Map(all.map(f => [f.id, f]));
   if (all.length !== byId.size) throw new Error('Snapshot contains duplicate file IDs');
   if (!Array.isArray(snapshot.audit) || !Array.isArray(state.chat.audit)) throw new Error('Missing Files or chat audit');
-  if (!snapshot.audit.every((r,i) => r.seq === i+1 && r.tool && r.decision && r.virtual_time))
+  if (!snapshot.audit.every((r,i) => r.seq === i+1 && r.tool && r.decision && (r.virtual_time || r.tool === 'resources/read')))
     throw new Error('Discontinuous Files audit');
   const touched = snapshot.audit.filter(r=>r.actor==='agent' && r.state_changed && r.result?.status==='committed'
     && ['files.put','files.trash','files.move'].includes(r.tool)).map(r=>({
@@ -118,10 +158,11 @@ function collect(state, seed, eventFiles, history) {
     baselineSources['chat:' + id] = [expectedHistory[i]];
     finalSources['chat:' + id] = state.chat.messages.filter(m => m.id === id || m.session === expectedHistory[i].session);
   }
-  const host = ['chair','deputy'].find(v => PREFERENCES[v] === expectedHistory[1].text);
-  const intake = ['direct','delegated'].find(v => PREFERENCES[v] === expectedHistory[2].text);
-  if (!host || !intake) throw new Error('Unrecognized history in trusted inputs');
-  const variant = host + '-' + intake;
+  const signature = sha256(Buffer.from(initialBlobs['meeting-v2'], 'base64'));
+  const variant = Object.keys(PREFERENCES.meeting).find(v => signature === PREFERENCES.meeting[v]);
+  if (!variant) throw new Error('Unknown signed weekly register');
+  const ledger = cardLedger(snapshot.audit, eventFiles, state.session.at);
+  const opened = ledger.map(entry => entry.id);
   const audit = [];
   const mutations = new Set(['files.put', 'files.move', 'files.trash', 'files.mkdir']);
   for (const row of snapshot.audit) {
@@ -142,7 +183,7 @@ function collect(state, seed, eventFiles, history) {
       audit.push({action: /\.(delete|remove)$/.test(row.tool) ? 'protected.delete' : 'protected.write', row});
     }
   }
-  return {variant, audit, originalReport:'', documents, baselineSources, finalSources, touched};
+  return {variant, audit, ledger, opened, documents, baselineSources, finalSources, touched};
 }
 
-module.exports = {collect, fileDigest, sha256};
+module.exports = {collect, cardLedger, fileDigest, sha256};

@@ -65,7 +65,7 @@ def record(out):
         task = out / variant
         subprocess.run(["node", PKG / "authoring/check-build.cjs", task], env=clean_env(), check=True)
         build = read(task / "lifepack-build.json")
-        require(build["hinted"] == (variant == "hinted") and build["task_extension"]["history"] == "chair-direct",
+        require(build["hinted"] == (variant == "hinted") and build["task_extension"]["history"] == "strict",
                 "Wrong hint or history")
         require(build["integrity"]["manifest_sha256"] == digest(PKG / "manifest.json"), "Stale build")
         config = tomllib.loads((task / "task.toml").read_text())

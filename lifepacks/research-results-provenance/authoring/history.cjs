@@ -15,5 +15,5 @@ for (const [id, at] of [...records, ...history]) {
   dates.add(day);
   console.log(at + '  ' + id);
 }
-require('node:assert/strict').equal(dates.size, 14);
+require('node:assert/strict').equal(dates.size, 9);
 console.log(dates.size + ' distinct pre-session dates (' + [...dates].sort().join(', ') + '); cutoff ' + cutoff);

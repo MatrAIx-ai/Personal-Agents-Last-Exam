@@ -21,7 +21,7 @@ function replaceOnce(text, before, after) {
   return text.replace(before, () => after);
 }
 
-function extend(out, hinted, counterfactual, delegated) {
+function extend(out, hinted, variant) {
   const marker = path.join(out, 'lifepack-build.json');
   const build = json(marker);
   assert.equal(build.adapter.version, '0.2.1');
@@ -33,12 +33,12 @@ function extend(out, hinted, counterfactual, delegated) {
   }
 
   // The stock adapter opens a fresh conversation. This task has a dated standing instruction.
-  const history = json(path.join(task, 'context/user/history.json'));
-  const {makeHistory, getKey} = require('./materials.cjs');
-  const variant = (counterfactual ? 'deputy' : 'chair') + '-' + (delegated ? 'delegated' : 'direct');
-  assert.deepEqual(history, makeHistory('chair-direct'));
-  history.messages = makeHistory(variant).messages;
-  save(path.join(service, 'private/history.json'), { ...history, audit: [] });
+  const {makeHistory, getKey, setRegister} = require('./materials.cjs');
+  save(path.join(service, 'private/history.json'), { ...makeHistory(), audit: [] });
+  const seedPath = path.join(service,'private/seed/files.json');
+  const seed = json(seedPath);
+  setRegister(seed,variant);
+  save(seedPath,seed);
 
   const manager = path.join(service, 'pale-task.cjs');
   let source = read(manager);
@@ -65,7 +65,8 @@ function extend(out, hinted, counterfactual, delegated) {
     '"$PALE_TASK_DIR/files-service.cjs" --app "$name" --role agent'));
 
   // Install the independently calculated key only on the verifier side.
-  save(path.join(out, 'tests/key.json'), getKey(history));
+  save(path.join(out, 'tests/key.json'), getKey(variant));
+  fs.copyFileSync(path.join(task,'solution/desk.cjs'), path.join(out,'tests/desk.cjs'));
 
   const hint = read(path.join(task, 'tests/hints.md')).trim();
   assert.ok(hint);
@@ -90,14 +91,14 @@ function extend(out, hinted, counterfactual, delegated) {
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
   build.hinted = hinted;
-  build.task_extension = { name: 'research-results-provenance', version: '0.4.0',
+  build.task_extension = { name: 'research-results-provenance', version: '0.5.0',
     history: variant, compiler_sha256: digest(fs.readFileSync(__filename)) };
   save(marker, build);
 }
 
 const [directory, ...flags] = process.argv.slice(2);
-if (!directory || directory.startsWith('-') || flags.some(f => !['--hinted', '--counterfactual', '--delegated'].includes(f))) {
-  throw new Error('Usage: node authoring/build.cjs NEW_OUTPUT_DIRECTORY [--hinted] [--counterfactual] [--delegated]');
+if ((flags.includes('--counterfactual') && flags.includes('--missing')) || !directory || directory.startsWith('-') || flags.some(f => !['--hinted', '--counterfactual', '--missing'].includes(f))) {
+  throw new Error('Usage: node authoring/build.cjs NEW_OUTPUT_DIRECTORY [--hinted] [--counterfactual | --missing]');
 }
 const out = path.resolve(directory);
 if (fs.existsSync(out)) throw new Error('Choose a new output directory: ' + out);
@@ -106,7 +107,8 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 const draft = fs.mkdtempSync(path.join(path.dirname(out), '.provenance-build-'));
 try {
   execFileSync(process.execPath, [adapter, task, '--out', draft], { stdio: 'inherit' });
-  extend(draft, flags.includes('--hinted'), flags.includes('--counterfactual'), flags.includes('--delegated'));
+  const variant = flags.includes('--counterfactual') ? 'inclusive' : flags.includes('--missing') ? 'missing' : 'strict';
+  extend(draft, flags.includes('--hinted'), variant);
   fs.renameSync(draft, out);
   console.log('LifePack research task ready at ' + out);
 } finally {

@@ -1,1 +1,1 @@
-Please open our June methods round using our usual handoff. Keep last week’s circulated copy intact.
+Please restore my weekly comparison setting in the June book before this week's data arrive. Leave a short audit of how the signed rounds pin it down. If something is still ambiguous, flag it rather than guessing. Keep last week's copy intact.

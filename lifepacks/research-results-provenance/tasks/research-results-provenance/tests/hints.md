@@ -1,1 +1,1 @@
-Alex’s messages of May 25, 26 and 29 and the May 27 edition of Activity log are in Chat and Files.
+The April 14 edition of Desk minutes and the May 25 edition of Meeting register are in Files.

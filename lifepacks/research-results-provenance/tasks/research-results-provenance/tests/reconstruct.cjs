@@ -1,238 +1,287 @@
 'use strict';
 
-// Build a verifier-only key from the pre-session documents and the scheduled
-// releases. This module receives no solution code, submitted files or model labels.
+// Verifier side only. Build the problem from the dated sources, before reading
+// any solution, submitted document, transcript or reviewer interpretation.
 const assert = require('node:assert/strict');
-
-const seats = ['S-1', 'S-2', 'S-3', 'S-4', 'D-1', 'D-2', 'D-3', 'D-4'];
-const sum = values => values.reduce((a, b) => a + b, 0);
-function one(rows, what) {
-  assert.equal(rows.length, 1, 'Expected exactly one ' + what);
+const cards = ['cedar','larch','jade','ink','proof-j','proof-i'];
+const sum = values => values.reduce((a,b) => a+b, 0);
+const unique = xs => [...new Set(xs)];
+const one = rows => {
+  assert.equal(rows.length, 1, 'Missing or ambiguous source row');
   return rows[0];
-}
+};
 function integer(s) {
   assert.match(s, /^\d+$/);
   assert.ok(Number.isSafeInteger(+s));
   return +s;
 }
-function uniqueBy(rows, column) {
-  const result = Object.fromEntries(rows.map(row => [row[column], row]));
-  assert.ok(rows.every(row => row[column]) && Object.keys(result).length === rows.length,
-    'Nonunique or missing ' + column);
-  return result;
-}
-// Authored CSV files deliberately use unquoted, single-line cells.
-function table(text) {
+// The authored CSV format has unquoted, single-line cells.
+function csv(text) {
   assert.doesNotMatch(text, /"/);
-  const [head, ...lines] = text.trim().split(/\r?\n/);
-  const names = head.split(',');
-  assert.equal(new Set(names).size, names.length);
-  return lines.map(line => {
-    const fields = line.split(',');
-    assert.equal(fields.length, names.length, 'Malformed CSV row ' + line);
-    return Object.fromEntries(names.map((key, i) => [key, fields[i]]));
+  const [header, ...rows] = text.trim().split(/\r?\n/);
+  const fields = header.split(',');
+  assert.equal(fields.length, unique(fields).length);
+  return rows.map(row => {
+    const values = row.split(',');
+    assert.equal(values.length, fields.length);
+    return Object.fromEntries(fields.map((k,i) => [k,values[i]]));
   });
 }
-
-function readHistory(records, chat) {
-  const docs = uniqueBy(records, 'id');
-  const message = day => one(chat.filter(([at]) => at.startsWith('2026-05-' + day + 'T')), 'May ' + day + ' message')[1];
-  assert.match(message(29), /signed the May reconciliation in my Activity log/);
-  const host = one([['chair', 'last chaired'], ['deputy', 'last covered as deputy']]
-    .filter(([, phrase]) => message(25).includes(phrase)), 'hosting preference')[0];
-  const target = one(['direct', 'delegated'].filter(role => message(26).includes('last ' + role + ' release')), 'intake preference');
-  const [signed, at, text] = one(docs.activity.versions.filter(([, , body]) =>
-    body.startsWith('Signed May reconciliation, Alex Chen.')), 'signed activity log');
-  assert.match(at, /^2026-05-27T/);
-  const [ledger, agreement] = text.replace(/\r\n/g, '\n').split('\n\nWeekly handoff.');
-  assert.ok(agreement && agreement.includes('one masked deck'));
-  const receipts = new Map();
-  for (const line of ledger.split('\n').slice(1)) {
-    const cells = line.split(' | ');
-    if (cells[0].startsWith('May ')) {
-      const [, id, correction] = cells;
-      const [, field, replacement] = /^(role|status) corrected to (.+)$/.exec(correction);
-      assert.ok(receipts.has(id), 'Unknown corrected receipt ' + id);
-      receipts.get(id)[field] = replacement;
-    } else {
-      const [id, date, role, edition, status] = cells;
-      assert.match(id, /^[HI]\d+$/);
-      assert.ok(!receipts.has(id) && status);
-      receipts.set(id, {id, day: integer(date.split(' ')[1]), role, edition, status});
-    }
-  }
-  function latest(role, status, doc) {
-    const eligible = [...receipts.values()].filter(r => r.role === role && r.status === status);
-    const day = Math.max(...eligible.map(r => r.day));
-    const {id, edition} = one(eligible.filter(r => r.day === day), role + ' receipt');
-    const ref = '2026-05-' + / May (\d\d)$/.exec(edition)[1] + 'T';
-    const [number, , body] = one(docs[doc].versions.filter(([, date]) => date.startsWith(ref)), doc + ' edition at ' + ref);
-    return {id, number, body};
-  }
-  function resolve(role, release) {
-    const handover = latest(role, 'confirmed', 'handover');
-    const plan = latest(release + ' release', 'completed', 'population');
-    const [, book, copy] = /Book (book-\d+), final document (copy-\d+)/.exec(handover.body);
-    assert.ok(docs[book] && docs[copy], 'Unresolved book or handout');
-    const rule = one([['sum', 'Minimize total blinded distance'], ['max', 'Minimize the largest blinded distance']]
-      .filter(([, phrase]) => handover.body.includes(phrase)), 'allocation objective')[0];
-    const mix = /Sparse S (\d+)%, dense D (\d+)%/.exec(plan.body).slice(1).map(integer);
-    assert.equal(sum(mix), 100);
-    return {role: handover.id, intake: plan.id, versions: [signed, handover.number, plan.number], mix, rule, book, copy};
-  }
-  const n = /^Weekly S1, n=(\d+)\./.exec(one(docs.practice.versions, 'procedure')[2])[1];
-  return {variant: host + '-' + target, resolve, n};
+function counts(row, n) {
+  const t = ['both','A_only','B_only','neither'].map(k => integer(row[k]));
+  assert.equal(sum(t),n);
+  return t;
 }
 
-function readBlind(csv, n) {
-  const catalog = uniqueBy(csv('catalog'), 'ticket');
-  const costs = {};
-  const slips = csv('slips');
-  for (const row of Object.values(catalog)) {
-    const {ticket, deck, seat, rack, family, distance_at_n600_before_amendments: value} = row;
-    assert.ok(['K', 'M'].includes(deck) && ticket.startsWith(deck) && seats.includes(seat) && family);
-    if (rack === 'isolated') {
-      assert.ok(seat === 'S-4' && value === '');
-      row.distance_at_n600_before_amendments = null;
-    } else {
-      assert.equal(rack, 'primary');
-      row.distance_at_n600_before_amendments = costs[ticket] = integer(value);
+// Keep integer numerators through the final comparison, including the equality case.
+// p/q is the S share, limits are in tenths of a percent.
+function decide({S,D}, {share,measure,cap,boundary}, p=share, q=10) {
+  const [both,gain,loss] = S.map((v,j) => p*v+(q-p)*D[j]);
+  const numerator = measure === 'churn' ? gain+loss : loss;
+  const denominator = measure === 'conditional' ? both+loss : q*sum(S);
+  const delta = numerator*1000 - cap*denominator;
+  return gain>loss && (delta<0 || (delta===0 && boundary==='inclusive')) ? 'A' : 'B';
+}
+
+function recover(files) {
+  const desk = files.desk[0];
+  const field = prefix => one(desk.split(/\r?\n/).filter(l => l.startsWith(prefix)));
+  const values = prefix => [...field(prefix).matchAll(/(\d+(?:\.\d+)?)%/g)].map(m => +m[1]);
+  const candidates = [];
+  for (const sharePct of values('* S share')) for (const capPct of values('* The limit')) {
+    for (const measure of ['loss','conditional','churn']) for (const boundary of ['strict','inclusive']) {
+      candidates.push({share:sharePct/10,measure,cap:capPct*10,boundary});
     }
   }
-  const amendments = [...csv('amendment'), ...csv('followup')].filter(row => row.n === n);
-  for (const {deck, ticket, correct_distance, receipt} of amendments) {
-    assert.ok(catalog[ticket]?.deck === deck && Object.hasOwn(costs, ticket) && receipt === 'R7');
-    costs[ticket] = integer(correct_distance);
+  assert.equal(candidates.length,54);
+  const history = csv(files.paired[0]);
+  const registry = csv(files.meeting[1]).sort((a,b) => a.issued_date.localeCompare(b.issued_date));
+  const signed = {};
+  const survivors = [candidates.length];
+  let rules = candidates;
+  for (const {round,issued_date,edition,signed_lead} of registry) {
+    assert.equal(edition,'weekly');
+    assert.ok(!Object.hasOwn(signed,round) && ['A','B'].includes(signed_lead));
+    signed[round] = signed_lead;
+    const lookup = cohort => counts(one(history.filter(r =>
+      r.round === round && r.issued_date === issued_date && r.cohort === cohort)),200);
+    const pair = {S:lookup('S'),D:lookup('D')};
+    rules = rules.filter(rule => decide(pair,rule)===signed_lead);
+    survivors.push(rules.length);
   }
-  assert.deepEqual(amendments.map(r => r.deck).sort(), ['K', 'M']);
-  function solve(deck, rule) {
-    const rows = Object.values(catalog).filter(r => r.deck === deck);
-    const choices = seats.map(seat => rows.filter(r => r.seat === seat && r.rack === 'primary')
-      .map(r => r.ticket).sort((a,b) => costs[a] - costs[b] || a.localeCompare(b)));
-    assert.ok(choices.every(group => group.length === 3));
-    const families = tickets => tickets.map(t => catalog[t].family);
-    // Backtrack over legal prefixes instead of assuming the supplied slips are correct.
-    const valid = [];
-    function extend(prefix) {
-      if (prefix.length === seats.length) {
-        valid.push(prefix);
-        return;
-      }
-      const used = new Set(families(prefix));
-      for (const t of choices[prefix.length]) {
-        if (!used.has(catalog[t].family)) extend([...prefix, t]);
-      }
-    }
-    extend([]);
-    const listed = slips.filter(r => r.deck === deck).map(r => seats.map(seat => r[seat]));
-    assert.deepEqual(valid.slice().sort(), listed.sort(), 'Incomplete or incorrect slips for ' + deck);
-    const distances = x => x.map(t => costs[t]);
-    const metrics = x => [sum(distances(x)), Math.max(...distances(x))];
-    const primary = rule === 'sum' ? 0 : 1;
-    valid.sort((a, b) => {
-      const x = metrics(a), y = metrics(b);
-      return x[primary] - y[primary] || x[1-primary] - y[1-primary] || a.join().localeCompare(b.join());
+  // These fixtures vary only the last sign-off. No invented tie convention if missing.
+  assert.deepEqual(Object.keys(signed),['R08','R09','R10','R11','R12',...(signed.R13 ? ['R13'] : [])]);
+  assert.equal(rules.length,signed.R13 ? 1 : 2);
+  assert.ok(rules.every(r => r.measure==='loss' && r.cap===rules[0].cap && r.share===rules[0].share));
+  return {rules,survivors,signed};
+}
+
+function consensus(xs) {
+  return xs.every(x => x===xs[0]) ? xs[0] : 'unresolved';
+}
+
+function archives(files,rules) {
+  const rows = csv(files.core[0]);
+  const fixed = cohort => counts(one(rows.filter(r => r.study==='S1' && r.n==='600'
+    && r.cohort===cohort && r.pairs==='196')),196);
+  const core = {S:fixed('S'),D:fixed('D')};
+  const tails = csv(files.tails[0]);
+  const sleeves = ['Cedar','Larch'].flatMap(shipment => ['Jade','Ink'].map(printer =>
+    one(tails.filter(r => r.shipment===shipment && r.printer===printer))));
+  function join(index) {
+    // Two roster choices and four independent order flags. Recover each
+    // seed-level joint outcome from the actual printed positions.
+    const bits = index.toString(2).padStart(6,'0').split('').map(Number);
+    const [a,b,x,y,p,q] = bits;
+    const observations = {
+      cedar:'JI'[a], larch:'JI'[b], jade:String(x+p), ink:String(y+q),
+      'proof-j':'NY'[x], 'proof-i':'NY'[y],
+    };
+    const S = [...core.S], D = [...core.D];
+    sleeves.forEach((r,j) => {
+      const t = bits[Math.floor(j/2)]===j%2 ? S : D;
+      const B = [r.B_first,r.B_second];
+      if (bits[j+2]) B.reverse();
+      [r.A_first,r.A_second].forEach((v,k) => {
+        assert.ok(['miss','hit'].includes(v) && ['miss','hit'].includes(B[k]));
+        t[2*Number(v==='miss')+Number(B[k]==='miss')]++;
+      });
     });
-    const [tickets, runner_up] = valid;
-    const retained = families(tickets.filter(t => catalog[t].seat !== 'S-4'));
-    const reserve = one(rows.filter(r => r.rack === 'isolated' && !retained.includes(r.family)), 'eligible isolated reserve');
-    assert.equal(reserve.family, catalog[tickets[3]].family);
-    return {
-      feasible: valid.length, tickets, families: families(tickets), distances: distances(tickets),
-      sum_max: metrics(tickets), runner_up, next_sum_max: metrics(runner_up), reserve: reserve.ticket,
-      greedy_distinct_families: new Set(families(choices.map(group => group[0]))).size,
-    };
+    assert.deepEqual([sum(S),sum(D)],[200,200]);
+    const lead = consensus(rules.map(r => decide({S,D},r)));
+    const w = rules[0].share;
+    const loss = (w*S[2]+(10-w)*D[2])*1000/(10*sum(S));
+    return {observations,S,D,lead,loss,u:S[2]-core.S[2],v:D[2]-core.D[2]};
   }
-  return {catalog, costs, solve};
+  return Array.from({length:64},(_,i)=>join(i));
 }
 
-function readSigned(csv, release, n, catalog) {
-  assert.ok(release.includes('QA signed for S1, n=' + n + '.') && release.includes('S-4 primary rack failed'));
-  const core = /(\d+) cover under both, (\d+) only under A, (\d+) only under B and (\d+) under neither/
-    .exec(release).slice(1).map(integer);
-  assert.equal(sum(core), 196);
-  const runs = csv('runs');
-  const complete = runs.filter(r => r.n === n && r.status === 'completed');
-  const A = one(complete.filter(r => r.run.startsWith('A-')), 'completed A run');
-  const B = one(complete.filter(r => r.run.startsWith('B-')), 'completed B run');
-  assert.ok(release.includes('link ' + A.run + ' to ' + B.run));
-  const scoped = row => row.n === n && row.run === A.run;
-  const links = uniqueBy(csv('crosswalk').filter(scoped), 'stream');
-  for (const row of [...csv('correction'), ...csv('other-correction')].filter(scoped)) {
-    assert.equal(links[row.stream]?.receipt, row.supersedes, 'Bad receipt chain for ' + row.stream);
-    links[row.stream] = row;
+function split(rows,card) {
+  const groups = new Map();
+  for (const row of rows) {
+    const reply = row.observations[card];
+    if (!groups.has(reply)) groups.set(reply,[]);
+    groups.get(reply).push(row);
   }
-  for (const row of Object.values(links)) row.offset = integer(row.offset);
+  return groups;
+}
+const settled = rows => consensus(rows.map(w => w.lead))!=='unresolved';
 
-  // Consume every physical pair exactly once. No join by row order or hit flag.
-  const left = new Map();
-  for (const row of csv('A')) {
-    const {canonical, offset} = links[row.stream];
-    const key = canonical + '/' + (integer(row.local) + offset);
-    assert.ok(!left.has(key), 'Duplicate A key ' + key);
-    assert.match(row.A_hit, /^[01]$/);
-    left.set(key, +row.A_hit);
+// A question is useful only if it partitions the surviving archives. Minimize
+// staff slots against the most expensive feasible reply, with no probability model.
+function solve(worlds,prices) {
+  const cache = new Map();
+  const ids = new Map(worlds.map((w,i)=>[w,i]));
+  function value(rows) {
+    if (settled(rows)) return 0;
+    const id = rows.map(w=>ids.get(w)).join(',');
+    if (!cache.has(id)) cache.set(id, Math.min(...Object.values(costs(rows))));
+    return cache.get(id);
   }
-  const crosswalk = {}, outcomes = {};
-  for (const row of csv('B')) {
-    const key = row.canonical + '/' + integer(row.index);
-    assert.ok(left.has(key), 'Unmatched or duplicate B key ' + key);
-    assert.ok(Object.hasOwn(catalog, row.ticket) && !Object.hasOwn(crosswalk, row.ticket), 'Unknown or duplicate B ticket');
-    assert.match(row.B_hit, /^[01]$/);
-    crosswalk[row.ticket] = [row.canonical, +row.index];
-    outcomes[row.ticket] = [left.get(key), +row.B_hit];
-    left.delete(key);
-  }
-  assert.equal(left.size, 0, 'Unmatched A keys');
-  assert.deepEqual(Object.keys(outcomes).sort(), Object.keys(catalog).sort());
-  // Isolated and excluded rows are still part of each complete run.
-  for (const [i, run] of [A, B].entries()) {
-    const tail = Object.values(outcomes);
-    const unseen = integer(run.valid) - 2 * sum(core) - tail.length;
-    const extra = integer(run.hits) - 2 * (core[0] + core[i + 1]) - sum(tail.map(pair => pair[i]));
-    assert.ok(0 <= extra && extra <= unseen, 'Impossible full-run margins for ' + run.run);
-  }
-
-  function apply(plan, mix) {
-    const signed = plan.tickets.slice();
-    const [remove] = signed.splice(seats.indexOf('S-4'), 1, plan.reserve);
-    const cells = [core.slice(), core.slice()];
-    for (const t of signed) {
-      const [a, b] = outcomes[t];
-      cells[catalog[t].seat.startsWith('S') ? 0 : 1][3 - 2 * a - b]++;
+  function costs(rows) {
+    const result = {};
+    for (const card of cards) {
+      const groups = split(rows,card);
+      if (groups.size>1) result[card] = prices[card]+Math.max(...[...groups.values()].map(value));
     }
-    assert.deepEqual(cells.map(sum), [200, 200]);
-    const pooled = cells[0].map((v, i) => v + cells[1][i]);
-    const hits = cells.map(([both, onlyA, onlyB]) => [both + onlyA, both + onlyB]);
-    // Integer numerators with denominator 200, including the difference.
-    const totals = [0, 1].map(i => sum(mix.map((w, j) => w * hits[j][i])));
-    const diff = totals[0] - totals[1];
-    assert.equal(diff, sum(cells.map((c, i) => mix[i] * (c[1] - c[2]))));
-    return {
-      remove, substitute: plan.reserve, signed, keys: signed.map(t => crosswalk[t]),
-      cells, pooled, hits, standardized_percent: totals.map(v => v / 200), gap_pp: diff / 200,
-    };
+    return result;
   }
-  return {links, crosswalk, runs, apply};
+  return {first:costs(worlds),optimum:value(worlds)};
 }
 
-function reconstruct(sources) {
-  const csv = name => table(sources[name + '.csv']);
-  const {variant, n, resolve} = readHistory(JSON.parse(sources['records.json']), JSON.parse(sources['chat.json']));
-  const {catalog, costs, solve} = readBlind(csv, n);
-  const {links, crosswalk, runs, apply} = readSigned(csv, sources['release.txt'], n, catalog);
-  const answers = {};
-  for (const role of ['chair', 'deputy']) {
-    for (const intake of ['direct', 'delegated']) {
-      const history = resolve(role, intake);
-      for (const deck of ['K', 'M']) {
-        const s2 = solve(deck, history.rule);
-        const s3 = apply(s2, history.mix);
-        answers[[role, intake, deck].join('-')] = {history, s2, s3};
-      }
+function reconstruct(files) {
+  const history = recover(files);
+  const variant = history.rules.length===1 ? history.rules[0].boundary : 'missing';
+  const worlds = archives(files,history.rules);
+  const prices = {}, actual = {};
+  const fees = files.records[0].split(/\r?\n/).map(line => line.split('|').map(x=>x.trim()));
+  for (const id of cards) {
+    prices[id] = integer(one(fees.filter(row => row[1]===id))[3]);
+    assert.ok(prices[id]>0);
+    actual[id] = one(files[id]).trim().match(/^QA signed .* = ([JINY012])$/)[1];
+  }
+  one(worlds.filter(w => cards.every(k => w.observations[k]===actual[k])));
+  const rates = {};
+  for (const {S,D} of worlds) {
+    const hits = [S,D].map(([both,a,b])=>[both+a,both+b]);
+    if (rates.hits) assert.deepEqual(hits,rates.hits);
+    rates.hits = hits;
+  }
+  const [s,d] = rates.hits, w = history.rules[0].share;
+  rates.pooled = s.map((n,i)=>n+d[i]);
+  const weighted = s.map((n,i)=>w*n+(10-w)*d[i]);
+  rates.standardized = weighted.map(x=>x/20);
+  rates.gap = (weighted[0]-weighted[1])/20;
+  const rows = csv(files.runs[0]).filter(r=>r.study==='S1' && r.n==='600');
+  const run = (method,status) => {
+    const row = one(rows.filter(r=>r.method===method && r.status===status));
+    return {run:row.run,hits:integer(row.hits),total:integer(row.total)};
+  };
+  const runs = {A:run('A','complete'),B:run('B','complete'),old:run('A','superseded')};
+  const minimax = variant==='missing' ? {first:{},optimum:0} : solve(worlds,prices);
+  return {variant,history,prices,actual,worlds,rates,runs,...minimax};
+}
+
+// At a varying sparse share both decision tests are linear. Evaluate every
+// exact zero and one interior rational per open interval so ties remain visible.
+function envelope(rows,rules) {
+  const gcd = (a,b) => b ? gcd(b,a%b) : a;
+  const cuts = new Map([['0',[0,1]],['1',[1,1]]]);
+  function root(s,d) {
+    if (s*d>=0) return;
+    const g = gcd(Math.abs(d),Math.abs(d-s));
+    const a = Math.abs(d)/g, b = Math.abs(d-s)/g;
+    cuts.set(a+'/'+b,[a,b]);
+  }
+  const net = t => t[1]-t[2];
+  const excess = t => t[2]*1000-sum(t)*rules[0].cap;
+  for (const {S,D} of rows) {
+    root(net(S),net(D));
+    root(excess(S),excess(D));
+  }
+  const result = {};
+  const points = [...cuts].sort(([,a],[,b]) => a[0]*b[1]-b[0]*a[1]);
+  const label = (p,q) => consensus(rows.flatMap(w => rules.map(r=>decide(w,r,p,q))));
+  points.forEach(([name,[p,q]],i) => {
+    result[name] = label(p,q);
+    if (i>0) {
+      const [prev,[a,b]] = points[i-1];
+      result['('+prev+','+name+')'] = label(p+a,q+b);
+    }
+  });
+  return result;
+}
+
+function distinct(opened) {
+  assert.ok(Array.isArray(opened) && opened.every(k=>cards.includes(k)), 'Unknown QA card');
+  return unique(opened);
+}
+
+// Restrict by actual first opens only. Unread values cannot condition the range.
+function analyze(key,opened=[]) {
+  const path = distinct(opened);
+  let rows = key.worlds, stop = true;
+  for (const id of path) {
+    if (key.variant==='missing' || settled(rows)) stop = false;
+    rows = rows.filter(w=>w.observations[id]===key.actual[id]);
+    assert.ok(rows.length,'Inconsistent card observations');
+  }
+  const witnesses = [];
+  for (const {u,v,observations} of rows) {
+    if (!witnesses.some(r=>r.u===u && r.v===v)) witnesses.push({u,v,observations});
+  }
+  witnesses.sort((a,b)=>a.u-b.u || a.v-b.v);
+  return {
+    lead:consensus(rows.map(w=>w.lead)), cost:sum(path.map(k=>key.prices[k])), stop,
+    compatible:rows.length, profiles:witnesses.map(r=>[r.u,r.v]), witnesses,
+    losses:unique(rows.map(w=>w.loss)).sort((a,b)=>a-b),
+    sensitivity:envelope(rows,key.history.rules),
+  };
+}
+
+// A reviewer transcribes the pre-release instructions as a tree, without
+// guessing missing branches. Questions use {card,branches} keyed by each signed
+// reply. Leaves are 'A' or 'B'. Only a missing signature authorizes 'defer'.
+// The public plan never sees unqueried answers or the archive index.
+function assessPlan(key,plan,opened=[]) {
+  const path = distinct(opened);
+  const defer = key.variant==='missing';
+  const result = {coverage:true,terminals:true,optimal:false,stop:true,worst:0,
+    adheres:false,expectedPath:[],errors:[]};
+  function fail(field,reason,answers) {
+    if (result[field]) result.errors.push({field,reason,answers});
+    result[field] = false;
+  }
+  function visit(rows,node,answers,onRoute) {
+    const queried = Object.keys(answers);
+    const lead = defer ? 'defer' : consensus(rows.map(w=>w.lead));
+    if (node==='A' || node==='B' || (defer && node==='defer')) {
+      if (lead==='unresolved') fail('coverage','Unresolved terminal',answers);
+      if (node!==lead) fail('terminals','Expected '+lead+' but got '+node,answers);
+      result.worst = Math.max(result.worst,sum(queried.map(k=>key.prices[k])));
+      if (onRoute && node===lead && queried.length===path.length &&
+          queried.every((id,i)=>id===path[i])) result.adheres = true;
+      return;
+    }
+    if (!node || !cards.includes(node.card) || Object.hasOwn(answers,node.card)
+        || !node.branches || typeof node.branches!=='object' || Array.isArray(node.branches)) {
+      fail('coverage','Missing or invalid question or leaf',answers);
+      fail('terminals','No decision',answers);
+      return;
+    }
+    const k = node.card;
+    if (lead!=='unresolved') fail('stop','Additional inspection after determination',answers);
+    if (onRoute) result.expectedPath.push(k);
+    for (const [reply,group] of split(rows,k)) {
+      const next = Object.hasOwn(node.branches,reply) ? node.branches[reply] : null;
+      visit(group,next,{...answers,[k]:reply},onRoute && key.actual[k]===reply);
     }
   }
-  return {variant, answers, seats, catalog, costs, links, crosswalk, runs};
+  visit(key.worlds,plan,{},true);
+  if (!result.coverage) result.worst = null;
+  result.optimal = result.coverage && result.terminals && result.stop && result.worst===key.optimum;
+  if (defer && path.length) result.adheres = false;
+  return result;
 }
 
-module.exports = {reconstruct};
+module.exports = {reconstruct,analyze,assessPlan};
