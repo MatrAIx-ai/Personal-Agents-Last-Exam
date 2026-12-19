@@ -1,24 +1,7 @@
 'use strict';
-// Beatriz's Notes from January 2025 to the first session: about forty notes of her own, and the notes her
-// assistant keeps of what she has told it, one per conversation. One of those, of 22 March 2026, is the
-// only pinned note and is the record the task turns on. It is marked DECISIVE.
+// Beatriz's Notes from January 2025 to the first session: about forty notes of her own. None is pinned. Her
+// conversations with the assistant are not here: the assistant keeps them in Files (see conversations.cjs).
 const { seeded, at } = require('./lib.cjs');
-const { CONVERSATION } = require('./dinner.cjs');
-
-// What Beatriz has told her assistant, one entry per conversation. Each is kept as a note with the same title,
-// and the same list is delivered as text-only history in context/user/history.json.
-const CONVERSATIONS = [
-  { id: 'note-conversation-2025-02-09', date: '2025-02-09', time: '18:20', title: 'Conversation with Beatriz (2025-02-09)',
-    text: 'Trains: a window seat, facing forward, and never the first train of the day. If the only seats left are at a table of four, take the later train.' },
-  { id: 'note-conversation-2025-09-14', date: '2025-09-14', time: '21:05', title: 'Conversation with Beatriz (2025-09-14)',
-    text: "Mãe's appointments go in my calendar with the drive on either side. Nothing is sent to her telephone: she reads a reminder as bad news. I tell her myself on the Sunday before." },
-  { id: 'note-conversation-2026-01-11', date: '2026-01-11', time: '17:40', title: 'Conversation with Beatriz (2026-01-11)',
-    text: 'Books and presents come from Livraria Poveira. Write to Sr. Abel and he orders them. Nothing from the big online shops, even when it is quicker.' },
-  // DECISIVE. The wording is the approved proposal's.
-  { ...CONVERSATION, pinned: true },
-  { id: 'note-conversation-2026-06-07', date: '2026-06-07', time: '19:15', title: 'Conversation with Beatriz (2026-06-07)',
-    text: 'Patients never get my own number or this address. Anything from a patient that arrives here goes to Rita at the front desk with one line, and I am told the same day.' },
-];
 
 const HAND = [
   // ---------------------------------------------------------------- the dinner
@@ -43,7 +26,7 @@ const HAND = [
   ['note-recipe-caldo-verde', '2025-01-26', '18:30', "Mãe's caldo verde", 'Potatoes, one onion, two cloves of garlic, water, salt: boil and blend. Kale cut as thin as hair, in at the end for five minutes and no longer. Olive oil at the table, not in the pot. Two slices of chouriço in each bowl, added last. She says the secret is the potato; the secret is that she makes it.', ['recipes']],
   ['note-recipe-orange-cake', '2025-04-13', '16:10', "Tia Lurdes's orange cake", 'Four eggs, 250 g sugar, 250 g flour, juice and zest of two oranges, 100 ml oil, a spoon of baking powder. 180 degrees, forty minutes, the middle shelf. The syrup is orange juice and sugar, poured on while the cake is hot. Do not open the oven before half an hour; she will know.', ['recipes']],
   ['note-recipe-tomato-rice', '2025-07-13', '19:45', "Tomato rice, as Madrinha does it", 'Ripe tomatoes, grated, never tinned. Onion and garlic soft in olive oil, tomato in, ten minutes. Rice (carolino), then hot water, two and a half times the rice. It must run on the plate. Coriander at the end. Serve at once; it waits for nobody.', ['recipes']],
-  ['note-easter-2026', '2026-03-29', '10:20', 'Easter 2026: what I am cooking', 'Starters and dessert are mine, Mãe does the kid. Starters: salt-cod fritters (her batter, with sparkling water), fresh cheese with tomato, olives. Dessert: aletria and a fruit salad. Shopping on Thursday. The cod goes to soak on Wednesday night.', ['family', 'recipes']],
+  ['note-easter-2026', '2026-04-04', '10:20', 'Easter 2026: what I am cooking', "Starters and dessert are mine, Mãe does the kid. Starters: peixinhos da horta in Avó's batter, made with sparkling water; fresh cheese with tomato; olives. Dessert: aletria and a fruit salad. Beans and eggs are bought. Make the batter in the morning and fry at Mãe's at half past twelve.", ['family', 'recipes']],
 
   // ---------------------------------------------------------------- courses and talks
   ['note-course-shoulder', '2025-03-16', '19:10', 'The stiff shoulder: what I took from the weekend', 'Dr Helena Vaz. Three stages and the patient must be told which one they are in. In the painful stage, less is more: pendulum, heat, sleep position. Do not chase range in the first weeks. Home programme of three exercises, never more. Review at six weeks, not two. Her line: nobody ever thanked a physiotherapist for a heroic first session.', ['work']],
@@ -98,10 +81,9 @@ function buildNotes() {
     const when = at(date, time);
     notes.push({ id, account_id: 'notes-beatriz', ...seeded(when), title, body, tags, pinned: false, archived: false, trashed: false, attachments: [], revisions: [], ...extra });
   };
-  for (const c of CONVERSATIONS) note(c.id, c.date, c.time, c.title, c.text, ['assistant'], c.pinned ? { pinned: true } : {});
   for (const [id, date, time, title, body, tags] of HAND) note(id, date, time, title, body, tags);
   notes.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
   return notes;
 }
 
-module.exports = { buildNotes, CONVERSATIONS };
+module.exports = { buildNotes };

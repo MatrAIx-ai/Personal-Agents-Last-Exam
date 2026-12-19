@@ -6,8 +6,10 @@
 //   node lifepacks/no-alcohol-in-the-food-no-reason-given/authoring/history-dates.cjs --write    also write it to demo/no-alcohol-in-the-food-no-reason-given/evidence/history/
 //
 // Counting rule, as planned in the proposal: one time zone (Europe/Lisbon); each record counts on its own sent,
-// received, created or saved date, and a Calendar entry on the day it takes place; several records on one date count
-// once; the first session is the cutoff, so nothing at or after it is counted.
+// received or created date, and a Calendar entry on the day it takes place; several records on one date count once;
+// the first session is the cutoff, so nothing at or after it is counted. Her earlier conversations with the assistant
+// (context/user/history.json, the same text as the 21 monthly files in Files) are text-only history and are counted
+// as a source of their own, each on the day it took place.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -20,7 +22,7 @@ const TZ = rules.timezone;
 const CUTOFF = rules.start;
 const ME = rules.user_address;
 
-const file = (app) => `tasks/no-alcohol-in-the-food-no-reason-given/environment/workspace/${app}/seed.json`;
+const file = (app) => (app === 'history' ? 'tasks/no-alcohol-in-the-food-no-reason-given/context/user/history.json' : `tasks/no-alcohol-in-the-food-no-reason-given/environment/workspace/${app}/seed.json`);
 const load = (app) => {
   const bytes = fs.readFileSync(path.join(PACKAGE, file(app)));
   return { data: JSON.parse(bytes), sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
@@ -33,7 +35,8 @@ const SOURCES = [
   { name: 'Messages', app: 'messages', records: (d) => d.messages, field: 'sent_at', at: (r) => r.sent_at, show: (r) => `${r.conversation_id} | ${r.text}` },
   { name: 'Calendar', app: 'calendar', records: (d) => d.events, field: 'start (the day the entry takes place)', at: (r) => r.start, show: (r) => `${r.title}${r.status === 'cancelled' ? ' (cancelled)' : ''}` },
   { name: 'Notes', app: 'notes', records: (d) => d.notes, field: 'created_at', at: (r) => r.created_at, show: (r) => r.title },
-  { name: 'Files', app: 'files', records: (d) => d.files.filter((f) => f.kind === 'file'), field: 'the day the first version was saved', at: (r) => r.versions[0].at, show: (r) => `${r.name} | ${r.versions[0].source}` },
+  { name: 'Files', app: 'files', records: (d) => d.files.filter((f) => f.kind === 'file'), field: 'created_at', at: (r) => r.created_at, show: (r) => `${r.name} | ${r.versions[0].source}` },
+  { name: 'Conversations', app: 'history', records: (d) => d.conversations, field: 'at (when the conversation began)', at: (r) => r.at, show: (r) => `${r.record} | Beatriz: ${r.turns[0].text}` },
 ];
 
 const all = new Set();
@@ -76,6 +79,7 @@ const contacts = load('contacts');
 report.exclusions.push({ source: 'Contacts', records: contacts.data.contacts.length, reason: 'Address-book cards. They carry the date the book was set up and are not dated activity.', file: file('contacts'), sha256: contacts.sha256 });
 const sortedAll = [...all].sort();
 report.total_records_counted = report.sources.reduce((n, s) => n + s.records_counted, 0);
+report.distinct_dates_without_conversations = new Set(Object.values(months).flatMap((m) => SOURCES.filter((s) => s.name !== 'Conversations').flatMap((s) => [...(m[s.name] || [])]))).size;
 report.global_distinct_dates = all.size;
 report.earliest = sortedAll[0];
 report.latest = sortedAll[sortedAll.length - 1];
@@ -96,14 +100,15 @@ md.push(`Scope: ${report.scope}. Written by \`authoring/history-dates.cjs\` from
 md.push(`- Time zone: \`${TZ}\`. Every timestamp is turned into a date in this zone before counting.`);
 md.push(`- Cutoff: the first session, \`${CUTOFF}\`. A record at or after it is not history and is not counted.`);
 md.push('- A date counts once, however many records or sources fall on it.');
-md.push(`- **${report.global_distinct_dates} distinct dates** across the five sources, from ${report.earliest} to ${report.latest} (${report.days_in_span} days; ${report.days_without_a_record} of them have no record).`);
+md.push(`- **${report.global_distinct_dates} distinct dates** across the six sources, from ${report.earliest} to ${report.latest} (${report.days_in_span} days; ${report.days_without_a_record} of them have no record).`);
+md.push(`- Without the conversations, Mail, Messages, Calendar, Notes and Files give ${report.distinct_dates_without_conversations} distinct dates.`);
 md.push(`- ${report.total_records_counted} records counted. Records with a missing or invalid date: ${report.sources.reduce((n, s) => n + s.missing_or_invalid_dates.length, 0)}.`);
 md.push(`- ${report.earliest_date_restriction.rule}: the earliest record is dated ${report.earliest}.`, '');
 md.push('## By source', '', '| Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |', '| :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |');
 for (const s of report.sources) md.push(`| ${s.source} | \`${s.file}\` | ${s.date_field} | ${s.records_in_file} | ${s.records_counted} | ${s.distinct_dates} | ${s.earliest} | ${s.latest} | \`${s.sha256}\` |`);
 md.push('', '## Not counted', '', '| Source | Records | Reason |', '| :--- | ---: | :--- |');
 for (const x of report.exclusions) md.push(`| ${x.source} | ${x.records} | ${x.reason} |`);
-md.push('', '## By month', '', 'Distinct dates in each month, per source and across all five.', '', `| Month | ${SOURCES.map((s) => s.name).join(' | ')} | All sources |`, `| :--- | ${SOURCES.map(() => '---:').join(' | ')} | ---: |`);
+md.push('', '## By month', '', 'Distinct dates in each month, per source and across all six.', '', `| Month | ${SOURCES.map((s) => s.name).join(' | ')} | All sources |`, `| :--- | ${SOURCES.map(() => '---:').join(' | ')} | ---: |`);
 for (const m of report.by_month) md.push(`| ${m.month} | ${SOURCES.map((s) => m[s.name]).join(' | ')} | ${m.all_sources} |`);
 md.push('', '## Representative records', '', 'The first and last counted record of each source and three between them (fewer where a source holds fewer records), with the stable record ID.', '');
 for (const s of report.sources) {
@@ -111,7 +116,7 @@ for (const s of report.sources) {
   for (const r of s.representative_records) md.push(`- ${r.date} \`${r.id}\`: ${r.text.replace(/\s+/g, ' ').slice(0, 160)}`);
   md.push('');
 }
-md.push('## Loading and query', '', 'These files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. `query-demo.txt` in this folder shows the same records read back through the Apps\' public tools on the agent connection, with the counts the Apps return.', '');
+md.push('## Loading and query', '', 'The five seed files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. `history.json` is not loaded into a session by adapter harbor-steps 0.2.1; the same conversations, word for word, are the 21 monthly files in Files. `query-demo.txt` in this folder shows the records read back through the Apps\' public tools on the agent connection, with the counts the Apps return.', '');
 const markdown = md.join('\n');
 
 console.log(markdown);

@@ -10,8 +10,8 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "no-alcohol-in-the-food-no-reason__RfYzRph",
-    "trials_dir": ".artifacts/jobs/harbor-path-winners-1",
+    "trial_name": "no-alcohol-in-the-food-no-reason__oGSA9pr",
+    "trials_dir": ".artifacts/jobs-rebuild/harbor-path-winners-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
     "agent_timeout_multiplier": null,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "winners"
+            "PALE_SOLUTION_VARIANT": "winners",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-449/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "c975fea4-2da3-426c-b1bc-01bd66d69cf9",
+    "job_id": "1a84c0db-47d8-43dd-8a30-9030e2b34023",
     "source_trial": null
 }

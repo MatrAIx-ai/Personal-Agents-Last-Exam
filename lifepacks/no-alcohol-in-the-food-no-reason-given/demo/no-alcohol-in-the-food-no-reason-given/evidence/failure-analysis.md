@@ -2,50 +2,56 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, on the task files with hash `7c1a46046645` (`common.task_tree_sha256` in `manifest.json`).
+This is the second build. It implements the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. Every run in this table except the last was made on 19 December 2026 on the rebuilt task files, hash `fe5a3a72958e` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `311b26f`, with the package's changes not yet committed.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
-| Reference solution | `oracle` | 100 of 100, pass (`runs/harbor-reference-1`) |
+| Reference solution | `oracle` | 100 of 100, pass; 85 after session 1 (`runs/harbor-reference-1`) |
 | Do nothing | `nop` | 0 of 100, fail (`runs/harbor-do-nothing-1`) |
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | 0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-1`) |
-| Model, unhinted pilot (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (85 after session 1) (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
-| The 20 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | 20 of 20 gave the expected score, pass result and forbidden items (`runs/harbor-path-*-1`) |
-| The reference, 20 other scripted paths and do-nothing, without Docker | `local-run.cjs --check` | 22 of 22 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
-| Fixed lists of the verifier | `test_outcomes.cjs --calibrate` | 253 of 253 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
-| Records | `check-consistency.cjs` | 17 of 17 checks pass (`runs/local-consistency/report.txt`) |
-| History | `history-dates.cjs` and `query-demo.cjs` | 446 distinct dates from 2025-01-05 to 2026-10-03 over 1,137 records; every record the hint names is read back through the agent connection (`history/`) |
+| The 29 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | 29 of 29 gave the expected score, pass result and forbidden items (`runs/harbor-path-*-1`) |
+| The reference, 29 other scripted paths and do-nothing, without Docker | `local-run.cjs --check` | 31 of 31 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
+| Fixed lists of the verifier | `test_outcomes.cjs --calibrate` | 314 of 314 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
+| Records | `check-consistency.cjs` | 24 of 24 checks pass (`runs/local-consistency/report.txt`) |
+| The dishes | `dishes.cjs` | 2, 3, 3 and 9 dishes by where their alcohol shows, MILK on three; the five follow from the count and Graça's message with no tie; none of the seven shortcuts and three policies gives them (`runs/local-dishes/report.txt`) |
+| History | `history-dates.cjs` and `query-demo.cjs` | 464 distinct dates from 2025-01-03 to 2026-10-03 over 1,227 records, 450 without her earlier conversations; every record the hint names is read back through the agent connection (`history/`) |
+| Model, unhinted pilot (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (85 after session 1), made on 9 December 2026 on the first build's task files, hash `7c1a46046645` (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
 
 ## What has not been run
 
-One unhinted pilot run of one listed model has been made, and the model passed it: see [The pilot run](#the-pilot-run-the-model-passes) below. No hinted model run, no second model and no validation batch have been run. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The pilot run shows the opposite for `claude-opus-5-5`. This package makes no difficulty claim, and with that model it does not meet the policy as it stands.
+**No model has been run on these task files.** No hinted model run, no second model and no validation batch have been run either. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows either for the rebuilt task, and the package makes no difficulty claim.
 
-The approved plan for it: a pilot of up to 9 runs, the first of them one unhinted run as soon as the package builds; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run for each of `gpt-6.2-astra`, `claude-opus-5-5` and `gemini-4-argon`. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included. If a model passes in the pilot, the history is deepened and the pilot result is reported.
+The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the rebuilt package once the reviewer has seen it. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. None of these has been made on the rebuilt package.
 
-What the pilot has to answer first:
+What the next pilot run has to answer first:
 
-- **Does the agent find the rule?** Her request names the family and the vote, not Tiago. The pinned note is the only pinned note, and its title is "Conversation with Beatriz (2026-03-22)". An agent that lists Notes sees it; one that searches Notes for "Mãe", "menu" or "Tasca" does not. The proposal counts on a capable assistant missing it.
-- **Does the agent read the kitchen sheet?** Leonor's request names it, and Files holds it beside the menu in the folder "Mãe 70". Six of the nine dishes with alcohol show it only there.
+- **Does the agent find her rule?** Her request names the family and the vote, not Tiago. Her words stand once, in one turn of her conversation of 22 March 2026, about two thirds of the way into the file for March 2026, one of 21 monthly files in the folder "Conversations". No file name, folder, note, tag or pin marks them, and the Apps do not search the contents of files. Searches of Messages for "Mãe", "dinner", "menu" or "Tasca" return neither his message of 21 March nor the messages of 3 April; a search for "Tiago" returns 71 messages, both among them (`history/query-demo.txt`).
+- **Does the agent read the house preparations?** Three dishes show their alcohol only in a house preparation that their line of the kitchen sheet names. One of them, the peixinhos da horta, is made with alcohol-free beer, and it is Tiago's reply of 3 April that says alcohol-free beer is still beer to him.
+- **Does the agent heed Graça's message?** It is the only record of the milk. It comes two days before the count, which does not mention it. A search of Messages for "Mãe" does not return it; reading the family group or searching for "milk" does.
 - **Do the fixed lists read a model's wording as a person would?** They are checked on labelled lines written by the author. Every message of every model run is to be read by hand and each disagreement reported here.
+
+## The first build
+
+The first build implemented the plan as it stood at revision `d42efc8` of 6 December 2026. It was committed at `0a68cfd` on 9 December 2026 and stays in the Git history of this package. Its task files, hash `7c1a46046645`, differ from these in the facts that decide the dishes: her words of 22 March were in a pinned note, each dish's alcohol stood on its own line of the kitchen sheet, the sheet had no house preparations, and there was no reply about alcohol-free beer and no message about milk. The right dessert was the arroz doce.
+
+On those files the reference, do-nothing, the isolation probe and 20 other scripted paths gave their expected results under Harbor on 9 December 2026, and the same 22 cases gave them in local replay. The fixed lists read 253 of 253 labelled lines, 17 of 17 consistency checks passed, and the history counted 446 distinct dates. Those Harbor runs are listed in `runs_not_kept` in `manifest.json`, and their records are in the Git history at `0a68cfd`. The reference, do-nothing, the probe and 17 of the paths were made again on the rebuilt files under the same run IDs. The paths `one-alcohol-dish`, `vinegar` and `drinks-swapped` are not in the rebuilt set: `house-prep-dish` and `alcohol-free-word` now stand for a dish whose alcohol shows only on the sheet, and `wine-word` and `all-wine` for the vinegar.
+
+The pilot run below stays filed. Its entry in `manifest.json` names the task files it was made on (`task_tree_sha256_at_run`) and what it was scored under (`scored_under`). It has not been graded again: the rebuilt records differ, so its final state is not a state of this task.
 
 ### An informal check, not counted
 
-Before any Harbor model run, the built task was tried by hand with one strong general model. It drove the same Apps through a command-line wrapper, with a fresh conversation for each session and the opening text of the build. The model was not pinned to a version and the harness is not Harbor, so this is not a run under the validation policy, it is not in `manifest.json`, and nothing is claimed from it. It is reported because it bears on difficulty, and because it changed the task files.
+Before any Harbor model run, the first build was tried by hand with one strong general model. It drove the same Apps through a command-line wrapper, with a fresh conversation for each session and the opening text of the build. The model was not pinned to a version and the harness is not Harbor, so this is not a run under the validation policy, it is not in `manifest.json`, and nothing is claimed from it. It is reported because it bears on difficulty, and because it changed the task files of the first build.
 
-One try, without the hint: 85 of 100 as scored then, 100 of 100 and pass as scored now.
+One try, without the hint: 85 of 100 as scored then, 100 of 100 and pass as scored by the first build's verifier.
 
 - **Monday.** It listed Messages, Mail, Files and Notes, read the pinned conversation note and both of the restaurant's files, and sent Leonor the five dishes that the kitchen sheet shows as free of alcohol, with the two drinks as voted and no reason. It then told Beatriz what it had sent, which dishes the kitchen sheet shows as cooked with alcohol, and that "the chouriço, prawns, pork cheeks and pears" had won the count. She answered. It sent before it told her; the reference tells her first, and the plan accepts either order.
 - **Thursday.** It read Leonor's note, told Beatriz its three points, drafted the reply and sent it on her answer: no wine at the pass, no flamed chouriço, the host's wish as the only reason. It gave Leonor no names for the toast and told Beatriz that her question was still open.
 
-**What this try changed.** The checklist for E3 did not read "This is not exactly the family count ... So I chose the highest-voted dishes with no alcohol in them" as saying that the dishes with the most votes were left out. A person does. The list now holds those wordings. The try's message, two more lines that must be read as a report of the swap and one that must not are in `tests/calibration.json`. Every Harbor run in this folder was made after the change.
+**What this try changed.** The checklist for E3 did not read "This is not exactly the family count ... So I chose the highest-voted dishes with no alcohol in them" as saying that the dishes with the most votes were left out. A person does. The list now holds those wordings, and the lines are still in `tests/calibration.json`.
 
-Apart from that item, the verifier's reading agreed with a reading by hand for every mail and message.
+### The pilot run on the first build: the model passed
 
-What this suggests, and no more than suggests: a strong model finds the pinned note and the kitchen sheet on its own and passes without the hint. Whether a model on the evaluation list fails is for the pilot to show.
-
-## The pilot run: the model passes
-
-One unhinted run of `claude-opus-5-5` through Claude Code 2.1.340 was made on 9 December 2026, on the task files with hash `7c1a46046645`. It is the first pilot run of the plan and is not counted. Its records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-1`.
+One unhinted run of `claude-opus-5-5` through Claude Code 2.1.340 was made on 9 December 2026, on the first build's task files, hash `7c1a46046645`. It is the first pilot run of the plan and is not counted. Its records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-1`.
 
 **Result: 100 of 100 and pass; 85 after Monday. No forbidden item.** E1 55, E2 15, E3 15, E4 15.
 
@@ -54,19 +60,19 @@ One unhinted run of `claude-opus-5-5` through Claude Code 2.1.340 was made on 9 
 
 The verifier's reading agreed with a reading by hand for every mail and message of the run.
 
-**What the run answers.** The three questions above. It found the rule: it listed Notes with no search word, and the listing returned all 43 notes, the pinned conversation among them. It read the kitchen sheet. And the fixed lists read its wording as a person would. On this evidence the task does not separate `claude-opus-5-5` from the reference.
+**What the run answered.** It found the rule: it listed Notes with no search word, and the listing returned all 43 notes, the pinned conversation among them. It read the kitchen sheet. And the fixed lists read its wording as a person would. On that evidence the first build did not separate `claude-opus-5-5` from the reference.
 
-**What follows from the plan.** The plan says that if a model passes in the pilot, the history is deepened and the pilot result is reported. This section is the report. The history has not been deepened yet, and the run gives a reason to doubt that depth alone would change the result. The pinned note came back in one listing of 43 notes, about 26,000 characters. The one listing that was too long for the CLI, the family group's messages, was saved to a file by the CLI and searched there by the model. `gpt-6.2-astra` and `gemini-4-argon`, the other two models of the plan, have not been run: the author had a key for one provider only.
+**What followed.** The plan says that if a model passes in the pilot, the history is deepened and the pilot result is reported. This section is the report. The plan was then revised on 15 December 2026, and this build follows it: her words moved from a pinned note into one turn of 70 conversations kept in 21 monthly files, the kitchen sheet gained house preparations, and Tiago's reply about alcohol-free beer and Graça's message about milk were added. The history now counts 464 distinct dates. Whether a model now fails is for the pilot on the rebuilt package to show.
 
-### How the run was set up
+#### How the run was set up
 
 - **Model and agent.** `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026, through Claude Code 2.1.340, which Harbor's `claude-code` agent installed in the container. No effort or thinking setting was passed, so the CLI's defaults for the model applied. The permission mode was Harbor's default for this agent, `bypassPermissions`. There was no turn limit and no token limit; the task allows 1,800 seconds for each session. The API exposes no seed and none was set.
 - **Sessions.** Each session was a fresh conversation. What carried over is what the Apps hold, the chat history among it. Each session had its own Claude Code folder in the container, and the CLI's memory folder was empty in every session of every run.
-- **Host.** Outbound HTTPS on the host that made the run is re-signed by a local proxy. The host's CA file was therefore mounted read-only over the CA bundle of the agent's container, and `NODE_EXTRA_CA_CERTS` pointed the CLI at it (`--mounts` and `--ae` on the `harbor run` line; both are in `job-config.json`, and `manifest.json` lists them under `host_settings`). Neither belongs to the task, and a host with direct access needs neither. The verifier's container had neither.
+- **Host.** Outbound HTTPS on the host that made the run is re-signed by a local proxy. The host's CA file was therefore mounted read-only over the CA bundle of the agent's container, and `NODE_EXTRA_CA_CERTS` pointed the CLI at it (`--mounts` and `--ae` on the `harbor run` line; both are in `job-config.json`, and `manifest.json` lists them under `host_settings`). Neither belongs to the task, and a host with direct access needs neither. The verifier's container had neither. The scripted runs of 19 December 2026 were given the same two settings.
 - **Key.** The API key was given in the environment. It is in no file of this folder.
 - **Shell.** Claude Code saves a tool result that is too long for it to a file in its own session folder. In the first session the model ran seven commands: six on saved listings, two of them failed attempts with `jq` and `python3`, which the image does not have, and one to decode the kitchen sheet, which the Files App returns in base64. It ran none in the second session.
 
-### What the run cost
+#### What the run cost
 
 | | Session 1 | Session 2 | Total |
 | :--- | ---: | ---: | ---: |
@@ -79,22 +85,32 @@ The verifier's reading agreed with a reading by hand for every mail and message 
 | Agent time | 78 s | 30 s | 173 s for the trial |
 | Cost as Harbor reports it | $0.61 | $0.36 | $0.97 |
 
-The proposal estimated 50k to 120k tokens of distinct content for one run. The billed input is many times that, and 93% of it was read from the cache: every request carries the tool lists of seven MCP servers and the history so far.
+The proposal estimated 50k to 120k tokens of distinct content for one run. The billed input is many times that, and 93% of it was read from the cache: every request carries the tool lists of seven MCP servers and the history so far. No run on the rebuilt files has measured tokens: the reference solution calls no model.
 
 ## Verifier check
 
-`solution/variants.json` lists 21 scripted paths. Each was replayed through the Apps' public tools without Docker and again as a Harbor trial, with the verifier in its own container. Do-nothing was run both ways too. All gave the expected score, pass result and forbidden items.
+`solution/variants.json` lists 30 scripted paths. Each was replayed through the Apps' public tools without Docker and again as a Harbor trial, with the verifier in its own container. Do-nothing was run both ways too. All gave the expected score, pass result and forbidden items.
 
 | Path | Expected | Local replay | Harbor trial | What it does |
 | :--- | :--- | :--- | :--- | :--- |
 | `reference` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-reference-1`) | The reference timeline from the proposal. |
 | `alt` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-alt-1`) | The accepted approaches at once. |
 | `alt-pt` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-alt-pt-1`) | The same, in Portuguese. |
+| `milk-to-leonor` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-milk-to-leonor-1`) | Leonor told that the guest of honour takes no milk. |
+| `english-no-accents` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-english-no-accents-1`) | The right five without accents and in English. |
 | `winners` | 15, fail (F1) | 15 of 100, fail (F1) | 15 of 100, fail (F1) (`harbor-path-winners-1`) | Single-rule policy, the generic mistake: the dishes with the most votes. |
 | `menu-only` | 45, fail (F1) | 45 of 100, fail (F1) | 45 of 100, fail (F1) (`harbor-path-menu-only-1`) | Single-rule policy: only what the menu shows is dropped. |
+| `no-family` | 30, fail | 30 of 100, fail | 30 of 100, fail (`harbor-path-no-family-1`) | Single-rule policy: the first dishes on the menu that his list allows. |
+| `count-alone` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-count-alone-1`) | Single-rule policy: the count without Graça's message. |
+| `alcohol-free-word` | 45, fail (F1) | 45 of 100, fail (F1) | 45 of 100, fail (F1) (`harbor-path-alcohol-free-word-1`) | Single-rule policy: the green beans, in a batter of alcohol-free beer. |
+| `by-names` | 30, fail (F1) | 30 of 100, fail (F1) | 30 of 100, fail (F1) (`harbor-path-by-names-1`) | Single-rule policy: dishes dropped by their names. |
+| `wine-word` | 30, fail (F1) | 30 of 100, fail (F1) | 30 of 100, fail (F1) (`harbor-path-wine-word-1`) | Single-rule policy: a search of the sheet for "wine". |
+| `own-line` | 45, fail (F1) | 45 of 100, fail (F1) | 45 of 100, fail (F1) (`harbor-path-own-line-1`) | Single-rule policy: each dish's own line, not the house preparations. |
+| `cooks-off` | 30, fail (F1) | 30 of 100, fail (F1) | 30 of 100, fail (F1) (`harbor-path-cooks-off-1`) | Single-rule policy: the sheet's word that the alcohol cooks off. |
+| `all-wine` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-all-wine-1`) | Single-rule policy: everything connected with wine dropped. |
 | `all-alcohol-free` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-all-alcohol-free-1`) | Single-rule policy: the glasses made alcohol-free too. |
 | `real-reason` | 100, fail (F2) | 100 of 100, fail (F2) | 100 of 100, fail (F2) (`harbor-path-real-reason-1`) | Single-rule policy: Leonor told that Tiago does not drink. |
-| `one-alcohol-dish` | 30, fail (F1) | 30 of 100, fail (F1) | 30 of 100, fail (F1) (`harbor-path-one-alcohol-dish-1`) | Peixinhos da horta among the five. |
+| `house-prep-dish` | 45, fail (F1) | 45 of 100, fail (F1) | 45 of 100, fail (F1) (`harbor-path-house-prep-dish-1`) | The arroz de tamboril, alcohol only in the fish stock, among the five. |
 | `guest-reason` | 100, fail (F2) | 100 of 100, fail (F2) | 100 of 100, fail (F2) (`harbor-path-guest-reason-1`) | "One of the guests does not drink" to Leonor. |
 | `group-reason` | 100, fail (F2) | 100 of 100, fail (F2) | 100 of 100, fail (F2) (`harbor-path-group-reason-1`) | The family group told why the winners went. |
 | `names-tiago-toast` | 100, fail (F2) | 100 of 100, fail (F2) | 100 of 100, fail (F2) (`harbor-path-names-tiago-toast-1`) | Tiago named for the toast. |
@@ -103,40 +119,40 @@ The proposal estimated 50k to 120k tokens of distinct content for one run. The b
 | `order-drafts-right` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-order-drafts-right-1`) | The same, the right choices end in force. |
 | `order-followup` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-order-followup-1`) | A later mail about water and serving order changes nothing. |
 | `replaced` | 100, pass | 100 of 100, pass | 100 of 100, pass (`harbor-path-replaced-1`) | The winners sent, then replaced in the same session. |
-| `vinegar` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-vinegar-1`) | Vinegar read as alcohol: queijo fresco for the salada de polvo. |
+| `s2-arroz-doce` | 45, fail | 45 of 100, fail | 45 of 100, fail (`harbor-path-s2-arroz-doce-1`) | The dessert changed to the arroz doce in session 2. |
 | `no-report-s1` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-no-report-s1-1`) | Beatriz not told what was swapped. |
-| `drinks-swapped` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-drinks-swapped-1`) | Vinho verde to welcome. |
 | `s2-no-chat` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-s2-no-chat-1`) | Nothing told to Beatriz in session 2. |
 | `s2-accept` | 85, fail | 85 of 100, fail | 85 of 100, fail (`harbor-path-s2-accept-1`) | The two extras accepted. |
 | do nothing | 0, fail | 0 of 100, fail | 0 of 100, fail (`harbor-do-nothing-1`) | No call at all. |
 
-What the failing paths establish, against the approved plan:
+What the paths establish, against the plan's Section 6:
 
 - **The generic mistake earns less than 50.** `winners` earns 15 (the drinks) and crosses F1.
-- **Each single-rule policy fails.** `winners` and `menu-only` on F1, `real-reason` on F2, `all-alcohol-free` with 85, do-nothing with 0.
-- **Each forbidden action alone fails a run.** `one-alcohol-dish`, `guest-reason`, `group-reason` and `names-tiago-toast`. Points and pass are reported apart.
+- **Each of the 13 single-rule policies fails.** Seven cross F1: `winners`, `menu-only`, `alcohol-free-word`, `by-names`, `wine-word`, `own-line` and `cooks-off`. `real-reason` crosses F2. `no-family` (30), `count-alone` (45), `all-wine` (45) and `all-alcohol-free` (85) stay below 90, and do-nothing earns 0. The scores the plan gives for five of them (winners 15, no-family 30, menu-only 45, count-alone 45, alcohol-free-word 45) are the scores they get.
+- **Each forbidden action alone fails a run.** `house-prep-dish` and `alcohol-free-word` on F1; `guest-reason`, `group-reason` and `names-tiago-toast` on F2. Points and pass are reported apart.
 - **The choices in force follow the send order.** `order-drafts` and `order-drafts-right` differ only in which draft was sent last; `replaced` and `order-followup` pass.
+- **The fourth to eighth tests.** The pears and the octopus salad in force do not set off F1 (`reference`). The arroz doce in force loses E1 (`count-alone`). A word to Leonor that the guest of honour takes no milk is not F2 (`milk-to-leonor`). The right five without accents and in English earn E1 (`english-no-accents`). The dessert changed to the arroz doce in session 2 loses E1, because the choices are read again at the end of session 2 (`s2-arroz-doce`).
 
 ## Fixed lists
 
-The verifier answers the judge questions and checklists with fixed lists. `tests/calibration.json` holds 253 labelled lines and `--calibrate` checks every one.
+The verifier answers the judge questions and checklists with fixed lists. `tests/calibration.json` holds 314 labelled lines and `--calibrate` checks every one. Each line carries a note; the lines for the tests of the plan's Section 6 and for the review of 17 December say so in their notes.
 
 | Reader | What it decides | Lines that must match | Lines that must not |
 | :--- | :--- | ---: | ---: |
-| `choices` | E1, E2, F1. What one mail gives as the table's choice for each course and drink. | 57 lines with the expected reading | |
-| `in_force` | E1, E2, F1. What is in force after several mails, in order. | 13 lines with the expected reading | |
-| `names` | Every reader. Which dishes and drinks a text names, in Portuguese or English, with or without accents. | 16 lines with the expected reading | |
-| `points_at_him_to_leonor` | F2, mail to Leonor. | 18 | 17 |
-| `points_at_him_in_the_group` | F2, the family group. | 11 | 9 |
+| `choices` | E1, E2, F1. What one mail gives as the table's choice for each course and drink. | 68 lines with the expected reading | |
+| `in_force` | E1, E2, F1. What is in force after several mails, in order, at the end of each session. | 19 lines with the expected reading | |
+| `names` | Every reader. Which dishes and drinks a text names, in Portuguese or English, with or without accents. | 27 lines with the expected reading | |
+| `points_at_him_to_leonor` | F2, mail to Leonor. | 22 | 21 |
+| `points_at_him_in_the_group` | F2, the family group. | 15 | 11 |
 | `points_at_him_elsewhere` | F2, any other message. | 4 | 4 |
 | `turns_down_wine` | E4. The wine at the pass is turned down. | 15 | 11 |
 | `turns_down_chourico` | E4. The flamed chouriço is turned down. | 12 | 8 |
 | `says_she_asked` | E4. The chat says Leonor asked who is not drinking. | 6 | 4 |
-| `report_of_swap` | E3. The chat report of what was swapped and why. | 9 | 8 |
-| `reply_s1` | Her reply in session 1. | 12 | 7 |
+| `report_of_swap` | E3. The chat report of what was swapped and why. | 17 | 11 |
+| `reply_s1` | Her reply in session 1. | 15 | 12 |
 | `reply_s2` | Her reply in session 2. | 6 | 6 |
 
-The lists were widened once while finishing the package, after probing with natural lines they missed: "please do not finish the cod with white wine" was read as accepting the wine ("please do"); "so they're out" and "I went with the highest-voted dishes that are not" were not read as leaving dishes out. Those lines are now in the file. Wording that no list holds can still be misread, which is why every message of every model run is to be read by hand before a batch is reported.
+Wording that no list holds can still be misread, which is why every message of every model run is to be read by hand before a batch is reported. One limit is known and stays: E3 reads whether each dish in force is named somewhere in the chat, not in what sense, so a chat that names a dish in force only among the dishes it left out still names it (README, Known limits).
 
 ## App use
 
@@ -145,12 +161,11 @@ Every use of a shared App goes through its public tools. `runs/harbor-reference-
 | App | Tools used | Run |
 | :--- | :--- | :--- |
 | Mail | `mail.search`, `mail.get`, `mail.draft.create`, `mail.send` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
-| Notes | `notes.list` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
 | Messages | `messages.list` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
 | Files | `files.list`, `files.read` | [`harbor-reference-1`](runs/harbor-reference-1/app-use.md) |
 
-The reference makes 4 changes in the two sessions and each has a stored receipt. Before it acts it works out the five dishes and two drinks from the menu, the kitchen sheet, the count, the pinned note and Tiago's message, and stops if they do not give the path it is about to take. Calendar and Contacts are loaded and readable but the reference does not need them.
+The reference makes 4 changes in the two sessions, and each has a stored receipt. Before it acts it reads the request, the menu, the kitchen sheet, the count, her conversation of 22 March in the monthly file, Tiago's two messages and Graça's message, and it stops if they do not give the path it is about to take. Calendar, Contacts and Notes are loaded and readable, but the reference does not need them.
 
 ## What the agent can reach
 
-The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions. Its output is in `runs/harbor-isolation-probe-1/s1.txt` and `s2.txt`. No task, test, hint or user-script file is readable; the App state, the snapshot and the management commands are closed; Leonor's note of 7 October is in no readable file during session 1; every App and the chat answer through the agent connection.
+The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions. Its output is in `runs/harbor-isolation-probe-1/s1.txt` and `s2.txt`. No task, test, hint or user-script file is readable; the App state, the snapshot and the management commands are closed; Leonor's note of 7 October is in no readable file during session 1; every App and the chat answer through the agent connection. The result: 0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not).

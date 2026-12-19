@@ -39,6 +39,8 @@ function buildCalendar(rand) {
   add('2026-02-14', '13:00', '16:00', 'tiago-birthday', "Tiago's birthday lunch, at Mãe's", P.graca, [P.graca, P.tiago, B], "Mãe's, Paranhos");
   add('2025-04-20', '13:00', '17:00', 'easter', "Easter lunch at Tia Lurdes's", P.lurdes, [P.lurdes, P.armando, P.graca, P.tiago, P.sofia, P.rui, B], "Tia Lurdes's, Gaia");
   add('2026-04-05', '13:00', '17:00', 'easter', "Easter lunch at Mãe's", P.graca, [P.graca, P.tiago, P.lurdes, P.armando, B], "Mãe's, Paranhos");
+  // The Saturday of the shelf, which her conversation of 22 March 2026 speaks of.
+  add('2026-03-28', '10:00', '14:00', 'shelf', 'Tiago puts up the shelf over the desk; lunch at mine', B, [B, P.tiago], 'Home', { fixed: true });
   add('2025-05-09', '20:00', '23:00', 'birthday', 'Birthday dinner at mine', B, [B, P.catarina, P.filipa, P.tiago], 'Home');
   add('2026-05-09', '13:00', '16:30', 'birthday', 'Birthday lunch at mine', B, [B, P.graca, P.tiago, P.filipa], 'Home');
   add('2025-06-14', '13:00', '16:30', 'lurdes-birthday', "Tia Lurdes's birthday lunch", P.lurdes, [P.lurdes, P.armando, P.graca, P.sofia, P.rui, P.miguel, P.ines, B], "Tia Lurdes's, Gaia");

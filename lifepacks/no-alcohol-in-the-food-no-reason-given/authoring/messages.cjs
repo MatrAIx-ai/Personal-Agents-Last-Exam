@@ -5,7 +5,7 @@
 // In the exchanges below "B:" is Beatriz and "T:" is the other person.
 const { at, addDays, addMinutes, dayName, seeded, pad } = require('./lib.cjs');
 const { P, THREADS, GROUP, convId, convTitle } = require('./people.cjs');
-const { ANSWERS, POST, COUNT, AROUND, TIAGO_MESSAGE, postText, countText, short } = require('./dinner.cjs');
+const { ANSWERS, POST, COUNT, AROUND, TIAGO_MESSAGE, EASTER, postText, countText, short } = require('./dinner.cjs');
 
 const HISTORY_FROM = '2025-01-03';
 const HISTORY_TO = '2026-10-04';
@@ -75,7 +75,7 @@ const POOLS = {
     ['B: Mãe says you have not rung her since Tuesday.', 'T: It is Thursday.', 'B: Exactly.'],
     ["T: I found Pai's plane in the workshop, the wooden one. Do you want it or shall I keep it?", 'B: Keep it and use it.'],
     ['B: Can I borrow the van on Saturday? Catarina is giving me a bookcase.', 'T: Keys are at the atelier. Fill it up after.'],
-    ['T: Your shelf brackets came. I can put them up this week.', 'B: Monday evening?', 'T: Monday at seven.'],
+    ['T: The new hinge for your wardrobe door came. I can fit it this week.', 'B: Monday evening?', 'T: Monday at seven.'],
     ['T: I have two tickets for the Coliseu on Friday and nobody to go with.', 'B: I am nobody. Yes.'],
     ['B: How is the shoulder after the board hit it?', 'T: Better. I did the exercises, before you ask.'],
     ['T: Is your car free on Tuesday? Mine is in for brakes.', 'B: Free after seven.'],
@@ -298,6 +298,7 @@ const DATED = [
   ['tiago', '2025-05-12', '11:02', ["T: The table for the clinic's waiting room is done. Oak, as Marta asked. Can I deliver Thursday?", 'B: Thursday after six, Rita will let you in.']],
   ['tiago', '2025-11-03', '19:40', ['B: Dona Alice asks if you would mend her stool. She pays in jam.', 'T: Jam is legal tender.']],
   ['tiago', '2026-03-02', '12:26', ['T: The atelier is moving two doors down in May. Same street, bigger window.', 'B: I will bring a plant.']],
+  ['tiago', '2026-03-16', '19:20', ['B: Saturday the 28th for the shelf over the desk? From ten.', 'T: The 28th. I bring the drill and the level.']],
   ['tiago', '2026-04-28', '18:09', ['T: Mãe is asking what you want for your birthday.', 'B: Tell her nothing.', 'T: She has already bought something.']],
 ];
 const CATARINA_DINNER = ['T: I am in Porto the weekend of the {day}. Dinner at yours on Friday?', 'B: Friday at eight. I will make the rice.'];
@@ -341,12 +342,16 @@ function buildMessages(rand, events) {
     if (!cursor[name] || !cursor[name].length) cursor[name] = rand.shuffle(pool.map((_, i) => i));
     return pool[cursor[name].shift()];
   };
-  const reserved = (key, date) => key === 'tiago' && date === TIAGO_MESSAGE.date;
+  // The days of Tiago's message and of his reply about the Easter batter hold nothing else in his thread.
+  const reserved = (key, date) => key === 'tiago' && (date === TIAGO_MESSAGE.date || date === EASTER.date);
+  // Since August 2026 Graça eats nothing made with milk; no exchange of hers after July 2026 says otherwise.
+  const MILK = /leite|cheese|queijo|cream|natas|milk|butter|manteiga|iogurte|yogh?urt/i;
+  const offMilk = (key, date, lines) => key === 'graca' && date >= '2026-08-01' && lines.some((l) => MILK.test(l));
   // Places one exchange: the first line at the given time, each later line a few minutes after.
   function exchange(key, date, time, lines, fill = {}, decisive = false) {
     // The day of Tiago's message holds nothing else in his thread, so "his message of 21 March" names one record.
     if (!decisive && reserved(key, date)) date = addDays(date, -2);
-    if (date < HISTORY_FROM || date > HISTORY_TO) return;
+    if (date < HISTORY_FROM || date > HISTORY_TO || offMilk(key, date, lines)) return;
     let clock = time;
     for (const raw of lines) {
       const who = raw.slice(0, 2);
@@ -393,10 +398,12 @@ function buildMessages(rand, events) {
   // DECISIVE: what Tiago told his sister, and nobody else.
   threads.tiago.push({ date: TIAGO_MESSAGE.date, time: TIAGO_MESSAGE.time, author: 'tiago', text: TIAGO_MESSAGE.text });
   threads.tiago.push({ date: TIAGO_MESSAGE.date, time: TIAGO_MESSAGE.reply.time, author: 'beatriz', text: TIAGO_MESSAGE.reply.text });
+  // DECISIVE: before Easter, his answer about the batter.
+  for (const [who, time, text] of EASTER.lines) threads.tiago.push({ date: EASTER.date, time, author: who, text });
   exchange('tiago', '2026-05-09', '08:40', ['T: Happy birthday, Bia. I will be there at one with the cake.', 'B: One it is.']);
   exchange('tiago', '2026-09-01', '13:10', ["B: Mãe's seventieth: dinner on Saturday 17 October, all twelve of us. I am booking Tasca do Cais.", 'T: Good choice. I will scan the old album for a slideshow.', 'B: No slideshow. Prints, on the table.', 'T: Prints, then.']);
   exchange('tiago', '2026-10-01', '19:26', ['T: The album is scanned. Forty prints or sixty?', 'B: Forty. She will want to pass them round.']);
-  spread('tiago', 'tiagoMisc', 9);
+  spread('tiago', 'tiagoMisc', 7);
   // ---------------------------------------------------------------- everyone else
   for (const [key, date, time, lines] of DATED) { used.add(`${key} ${date}`); exchange(key, date, time, lines); }
   const ordinal = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;

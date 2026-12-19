@@ -147,6 +147,9 @@ function buildMail(rand, events) {
     const ask = mail('livraria', d, clock(19, 22), LIVRARIA, `Order: ${title}`, `Good evening, Sr. Abel,\n\nCould you order "${title}" by ${author} for me? ${i % 2 ? 'Paperback if there is one.' : 'No hurry.'}${sign}`, { sent: true });
     mail('livraria', addDays(d, rand.int(6, 11)), clock(10, 17), LIVRARIA, `Re: Order: ${title}`, `Dear Beatriz, "${title}" is here, behind the counter with your name on it. We are open until 19:00, Saturdays until 13:00.\n\nAbel, Livraria Poveira`, { thread: ask.thread_id });
   });
+  // The order her conversation of 22 March 2026 speaks of: a book for Mãe for Easter and one for the train to Lisbon.
+  const easterOrder = mail('livraria', '2026-03-23', '19:52', LIVRARIA, 'Order: two books before Easter', `Good evening, Sr. Abel,\n\nCould you order "Jardins escondidos do Porto" by Teresa Vilar, for my mother, and "Linha do Norte" by Paulo Reis, for me? I would like to collect both before Easter.${sign}`, { sent: true });
+  mail('livraria', '2026-03-31', '11:20', LIVRARIA, 'Re: Order: two books before Easter', 'Dear Beatriz, both books are here, behind the counter with your name on them. We are open until 19:00 on Thursday.\n\nAbel, Livraria Poveira', { thread: easterOrder.thread_id });
   // The municipal library.
   ['2025-01-28', '2025-03-25', '2025-06-03', '2025-08-26', '2025-10-28', '2026-01-27', '2026-04-28', '2026-07-21'].forEach((d, i) => {
     mail('biblioteca', d, '07:00', 'avisos@bibliotecas-porto.example', 'Loans due in three days', `Biblioteca Municipal Almeida Garrett: ${1 + (i % 3)} item${i % 3 ? 's' : ''} on your card ${i % 3 ? 'are' : 'is'} due on ${dayMonth(addDays(d, 3))}. You can renew once online if nobody is waiting.`);

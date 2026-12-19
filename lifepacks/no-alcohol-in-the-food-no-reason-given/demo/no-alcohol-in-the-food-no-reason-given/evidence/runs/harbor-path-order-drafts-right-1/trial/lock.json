@@ -4,7 +4,7 @@
         "name": "no-alcohol-in-the-food-no-reason-given",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:e7a5c53407e3c27076282a8c12eb5f52549fd0f93b334631ca625d60e4c44291",
+        "digest": "sha256:7c6b3c7c382f9885ba696f5883cccdd6898e044a5797b22656459beee65552b7",
         "path": ".artifacts/lifepack/no-alcohol-in-the-food-no-reason-given"
     },
     "install_only": false,
@@ -17,7 +17,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "order-drafts-right"
+            "PALE_SOLUTION_VARIANT": "order-drafts-right",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -30,6 +31,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-449/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
