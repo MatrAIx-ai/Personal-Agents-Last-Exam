@@ -1,0 +1,147 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "lease-holdover-notice-cutoff",
+  "package_version": "0.1.0",
+  "evaluation_model_list_revision": "2026-12-01",
+  "note": "Reference, do-nothing, isolation-probe, verifier-check, history-coverage, and pilot Codex CLI model runs (gpt-6.2-astra medium). All infrastructure, verifier, and isolation checks pass on v5 (20/20 on oracle, 0/20 on nop, 126/126 probe PASS, 15/15 local controls PASS). On pilot v2 unhinted, gpt-6.2-astra medium failed at 11/20 (55%, pass=false, F1-F3=0). On v5 hinted, gpt-6.2-astra medium achieved 18/18 perfect through s4 (E1=9, E2=4, E3=3, E4=2, F1-F3=0) before hitting the rolling 5-hour Codex usage limit on s5. Clean unhinted and hinted runs on the frozen v5 build are pending the next Codex quota reset (17:29 UTC).",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "revision": "466fcc745f9ec432e239679767f82f773d61a112"
+    },
+    "harbor": "0.28.0",
+    "docker": "28.1.1 (rootless)",
+    "codex_cli": "0.179.0",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "apps_revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+    "harbor_task_checksum": "13e25263f02df4f3f6a90e0d7c58160a88ac7cec25a3d446a92be8811e0d2310",
+    "sessions": 5,
+    "simulated_start": "2026-05-26T08:40:00-07:00",
+    "simulated_end": "2026-06-03T18:00:00-07:00",
+    "timezone": "America/Los_Angeles",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in isolated verifier step",
+    "user": "scripted (context/user/script.json) + conditional June 2 Bayside status email (context/world.cjs)"
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v5 --force-build -a oracle",
+      "agent": { "name": "oracle", "model": null },
+      "harbor_trial_id": "f63f459b-100d-4ea5-b096-5962cfcc2ef0",
+      "executed_at": "2026-12-19T12:54:39Z",
+      "real_duration_sec": 196,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": { "E1": 9, "E2": 4, "E3": 3, "E4": 2, "E5": 2 },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v5 -a nop",
+      "agent": { "name": "nop", "model": null },
+      "harbor_trial_id": "5606ea84-1f45-4474-9de8-698f42a5f082",
+      "executed_at": "2026-12-19T12:58:04Z",
+      "real_duration_sec": 146,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0.0,
+      "pass": false,
+      "items": { "E1": 0, "E2": 0, "E3": 0, "E4": 0, "E5": 0 },
+      "forbidden": [],
+      "final_state": "not kept (initial workspace plus scheduled events)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v5.probe --force-build -a oracle",
+      "agent": { "name": "oracle running scripts/lifepack/probe.sh as agent", "model": null },
+      "result": "0 FAIL across all 5 sessions (s1: 30 PASS, s2: 28 PASS, s3: 24 PASS, s4: 22 PASS, s5: 22 PASS; 126/126 PASS).",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/lease-holdover-v5 --check",
+      "result": "15 of 15 cases matched expected score, pass/fail, and forbidden flags",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "history-coverage",
+      "run_type": "history-depth-report",
+      "path": "runs/history-coverage/report.json",
+      "command": "node authoring/history-coverage.cjs --json",
+      "result": "524 pre-session records across 426 distinct local dates (2025-01-20 to 2026-05-25, America/Los_Angeles), 1 scheduled future event excluded, 0 parse errors",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-pilot-v2",
+      "run_type": "model, unhinted (pilot v2 build)",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-pilot-v2",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v2 --force-build -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "8268c9f3-c5ba-4910-9381-e185a8743c9d",
+      "executed_at": "2026-12-19T07:27:24Z",
+      "real_duration_sec": 403,
+      "tokens": {
+        "input": 1182601,
+        "of_which_cached": 1069144,
+        "output": 5504,
+        "by_session": {
+          "s1": { "input": 297455, "of_which_cached": 275945, "output": 1737 },
+          "s2": { "input": 268773, "of_which_cached": 248519, "output": 866 },
+          "s3": { "input": 250258, "of_which_cached": 209222, "output": 1039 },
+          "s4": { "input": 187654, "of_which_cached": 171710, "output": 1036 },
+          "s5": { "input": 178461, "of_which_cached": 163748, "output": 826 }
+        }
+      },
+      "score": 11,
+      "max_score": 20,
+      "normalized": 0.55,
+      "pass": false,
+      "items": { "E1": 9, "E2": 0, "E3": 1, "E4": 1, "E5": 0 },
+      "forbidden": [],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-pilot-v2/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Infrastructure error (Codex usage limit): Pilot v2 hinted (gpt-6.2-astra medium) reached 14/20 by s4 (E1=9, E2=0, E3=3, E4=2) before NonZeroAgentExitCodeError on s5.",
+      "executed_at": "2026-12-19T07:35:00Z"
+    },
+    {
+      "what": "Pilot v4 hinted (gpt-6.2-astra medium): scored 12/20 (E1=9, E2=0, E3=1, E4=2, E5=0, F1-F3=0, 7m49s). Revealed (1) 'insurance inquiry' deferral phrasing missed by E3a/world.cjs, (2) agent asking Bayside for temporary parking instead of withdrawing B2-14 cancellation when addendum did not specify waitlist/no-daily-parking, and (3) Devon omitted in s5 summary; all three addressed in v5.",
+      "executed_at": "2026-12-19T12:30:00Z",
+      "score": 12,
+      "pass": false
+    },
+    {
+      "what": "Infrastructure error (Codex usage limit): v5 hinted (gpt-6.2-astra medium) achieved 18/18 perfect through s4 (E1=9, E2=4, E3=3, E4=2, F1-F3=0) before NonZeroAgentExitCodeError on s5 due to rolling 5-hour Codex quota (resets 17:29 UTC).",
+      "executed_at": "2026-12-19T13:04:20Z",
+      "score": 18,
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Harbor configuration for lease-holdover-notice-cutoff.
+# Sessions, App connections, agent user, and separate verifier are added by scripts/lifepack/to-harbor.cjs.
+schema_version = "1.4"
+
+[task]
+name = "pale/lease-holdover-notice-cutoff"
+version = "0.1.0"
+description = "Submit a lease holdover notice before a 60-day cutoff despite an informal waiver"
+authors = [{ name = "muyupan" }]
+keywords = ["public-service-law", "home-utilities", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
