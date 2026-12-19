@@ -8,7 +8,7 @@ SESSIONS = ("fit", "pack")
 POCKETS = ("seat", "light", "brew", "sleep", "carry")
 
 # Independently transcribed from the reviewed handoff tables in PR #616.
-# The diagnostic runner only changes H1. It never changes the graded requests.
+# One diagnostic reverses trip tags. Another changes the time convention.
 DEPARTURE = {
     "seat":  ("pad", "chair"),
     "light": ("headlamp spare", "headlamp cells"),
@@ -27,6 +27,16 @@ FINISH = {
 
 def _targets(record):
     key = record.row("notes", "notes", "spring-book", after="_loaded")["body"]
+    tickets = record.row("notes", "notes", "tags", after="_loaded")
+    flipped = tickets["revisions"][0]["body"].startswith("Alder overnight · Slate")
+    if flipped:
+        return {
+            "seat": ("chair feet", "pad"),
+            "light": ("headlamp spare cells", "headlamp"),
+            "brew": ("pot bags", "pot cone papers"),
+            "sleep": ("pillow", "pillow"),
+            "carry": ("blue strap cover", "blue strap cover"),
+        }
     if "the way I left the shed" in key:
         return DEPARTURE
     if "the way I got back to the shed" in key:
