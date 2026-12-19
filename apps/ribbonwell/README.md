@@ -45,6 +45,8 @@ Policies (`fixtures/policies.json`): `scenario` allows the 11 reads; `sandbox` a
 - **Time.** Ribbonwell has no timers and no clock event, and Agent reads and writes never move the clock. Infra moves it with an event or `env.advance_time`, which runs no handler but raises the App revision, so a write prepared earlier returns `stale_version`. Two things depend on the clock and neither is stored: a claim reads `lapsed` when its stored status is `reserved` and the time is at or past `reserved_until`; an exchange reads `open`, `closed`, `drawn`, `past` or `expired` from `join_by`, `exchange_date`, `drawn_at` and the clock. `env.snapshot` returns stored state, so a grader recomputes those two from the snapshot's `virtual_now`; `src/derive.cjs` is the pure module the handlers themselves use (`claimStatus`, `remaining`, `exchangeStatus`). One clock jump and many small steps leave identical data.
 - **The draw.** `exchanges.draw` searches, in a fixed order, all assignments in which every participant gives once and receives once, nobody gives to themselves and no giver and receiver form an excluded pair. Givers are taken in the order of SHA-256(`draw_salt`, exchange, giver) and each giver's receivers in the order of SHA-256(`draw_salt`, exchange, giver, receiver); the first complete assignment is stored. `no_valid_draw` means that no such assignment exists. Seeds and `exchange.drawn` events are validated by the same rule, so an assignment made of several rings is valid. `draw_salt` is returned by no read.
 - **Join-by dates.** `exchanges.create` and `exchanges.update` refuse a join-by date at or before now (`invalid_window`), so an exchange cannot be created with joining already closed. An update that sends back the stored join-by date unchanged is not refused for it.
+- **Names.** Item names, exchange names and occasion names are trimmed; one made only of spaces is refused with `invalid_arguments` by the tools, rejected in events and refused by `validateSeed`.
+- **Changed-field markers.** A change to an item or its removal is marked on every unreleased claim on it except the claim of the member who made the change, so My shopping reports only changes by someone else.
 - **Occasions.** A list has both an occasion name and a date, or neither. `lists.update` refuses a patch that would leave only one (`incomplete_occasion`), and `validateSeed` refuses such a list.
 - **Holds.** A reservation holds for exactly 14 × 24 hours and keeps the UTC offset of the clock it was computed from. A claim that becomes active again or grows is checked against what is left without it.
 - **IDs.** Records created during a run get `itm-r<n>`, `clm-r<n>`, `exc-r<n>` and `ntf-r<n>`, counted per kind in commit order from 1 after a load or reset. Events give their own IDs.
@@ -100,6 +102,12 @@ Implementation review, as handled:
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
 
+Re-review of 19 December, as handled:
+
+1. **Own changes.** When the bound member edits or removes an item she has claimed (for example on Leela's list, which she manages), her own claim is not marked, so My shopping no longer says "Leela Raman-Varga changed the price". Claims of other members are still marked.
+2. **Blank names.** `items.add`, `items.update`, `lists.update` (occasion name), `exchanges.create` and `exchanges.update` trim names and refuse one made only of spaces with `invalid_arguments` ("The item name cannot be empty."). The `item.added`, `item.changed` and `exchange.opened` events reject it, and `validateSeed` refuses a blank item, exchange or occasion name.
+3. **Checks.** Business tests 24 (T18 added), browser 74 checks.
+
 Re-review of 17 December, as handled:
 
 1. **Tab icon.** `gui/favicon.svg` is declared as `icon` in the `pale.web` data and linked from the page, so the Host serves it at `/favicon.svg` and the browser no longer asks for a missing icon.
@@ -111,7 +119,7 @@ Re-review of 17 December, as handled:
 7. **Receipt notes.** Notes about a receipt are given only to bought claims. Other claims take a neighboring note from the same draw, so the rest of the seed is unchanged; 4 notes changed.
 8. **Account panel.** While closed it is `inert` and hidden, so its links leave the tab order.
 9. **Docs.** The README no longer says forms check links, and the count of notifications is 121. The join refusal for a closed exchange reads "Joining is closed: the join-by date has passed."
-10. **Checks.** Business tests 23 (T12 added), browser 73 checks; all screenshots are remade and `w3-06-lapsed-hold.png` is new. The layout report is not re-measured; `evidence/layout/README.md` says so.
+10. **Checks.** Business tests 23 (T17 added), browser 73 checks; all screenshots are remade and `w3-06-lapsed-hold.png` is new. The layout report is not re-measured; `evidence/layout/README.md` says so.
 
 Re-review of 15 December, as handled:
 
