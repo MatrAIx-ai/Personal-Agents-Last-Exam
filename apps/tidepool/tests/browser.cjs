@@ -2119,7 +2119,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const sampleOn = pg => pg.evaluate(() => {
       const app = document.querySelector('#app'), s = document.querySelector('#status'); window.__w = []; clearInterval(window.__wp);
       window.__wp = setInterval(() => window.__w.push({t: Math.round(performance.now()), busy: app.getAttribute('aria-busy'), status: s.textContent.trim(), code: s.dataset.code || '',
-        w: [...document.querySelectorAll('#page [data-write]')].some(x => !x.disabled && !x.hasAttribute('data-off')), rf: !!document.querySelector('[data-action=refresh]')?.hasAttribute('data-held'), hash: location.hash}), 20);
+        w: [...document.querySelectorAll('#page [data-write], #page [data-track-menu], #page [data-episode-menu], #page [data-row-menu]')].some(x => !x.disabled && !x.hasAttribute('data-off')), rf: !!document.querySelector('[data-action=refresh]')?.hasAttribute('data-held'), hash: location.hash}), 20);
     });
     const sampleOff = pg => pg.evaluate(() => { clearInterval(window.__wp); return window.__w; });
     // Holds the first call whose tool matches for ms milliseconds (after `after` has been seen, when given): its request,
@@ -2294,6 +2294,33 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         });
       }
     }
+    await step(pageW, 'On Family car songs, choose Move down on the first song (held 4 s) and, while it is held, try the ⋯ of the third song; once the first move is done, choose Move down on the third song.',
+      'While the first write runs every ⋯ opener is disabled with the write controls, so a second action can neither start nor be lost; afterwards the second Move down runs as its own write, and both songs have moved.', async () => {
+      const P = PAGES2[1];
+      await P.reset(); await route(pageW, P.hash);
+      const before = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist.tracks.map(t => t.track_id);
+      let sent = 0;
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (/playlists\.update_tracks/.test(n) && ++sent === 1) await new Promise(z => setTimeout(z, 4000)); try { await r.fallback(); } catch {} });
+      await sampleOn(pageW);
+      await P.open(pageW); await P.commit(pageW);
+      await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
+      await pageW.waitForTimeout(400);
+      const third = pageW.locator('table.tracks tbody tr:nth-child(3) [data-track-menu]');
+      const held = await third.isDisabled();
+      await third.evaluate(b => b.click());
+      const opened = await pageW.locator('dialog[open]').count();
+      await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
+      const first = await text(pageW, '#status');
+      await third.click(); await pageW.waitForSelector('dialog[open] [data-action=move-down]');
+      const n = await renders(pageW); await pageW.click('dialog[open] [data-action=move-down]'); await after(pageW, n);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const second = await text(pageW, '#status'), win = windowOf(rs, 'Saving…');
+      const now = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist.tracks.map(t => t.track_id);
+      check('During a held write every ⋯ opener is disabled (a click opens no menu), every 20 ms sample until its words is busy with no enabled write control or ⋯ (' + win.length + ' samples); afterwards a second Move down runs as its own write and both songs have moved (2 writes sent)',
+        held && opened === 0 && heldOk(win) && sent === 2 && /^Moved/.test(first) && /^Moved/.test(second) && now[1] === before[0] && now[3] === before[2]);
+      await a.write('tidepool.playlists.update_tracks', {id: PRIYA, playlist_id: 'pl-family-car', operations: [{op: 'move', track_id: before[0], position: 1}, {op: 'move', track_id: before[2], position: 3}]});
+      return '⋯ disabled during the write: ' + held + '; menus opened: ' + opened + '; ' + win.length + ' samples of "[busy] Saving…"; then "' + first + '", then "' + second + '"; writes sent: ' + sent;
+    });
     await step(pageW, 'On NASA\'s Curious Universe, click the header ↻ Refresh (the page\'s reads held 1.5 s) and, as soon as the page has redrawn, choose Unfollow and confirm.',
       'While the Refresh reads, the page is busy with every write control disabled; once it has redrawn nothing is still read, and the write then runs as any write: "Saving…", then its own words.', async () => {
       const P = PAGES2[0];

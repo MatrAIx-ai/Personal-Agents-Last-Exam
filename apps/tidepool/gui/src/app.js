@@ -830,10 +830,14 @@ function fail(error, box) {
 // a read then would only race the write, whose own read and words follow it.
 let reading = 0;
 const readWaiters = [];
+// The ⋯ menus offer writes (Move down, Play Next, Download…), so their openers are held with the write controls: a menu
+// opened during a write could only offer an action that would wait for it.
+const MENU_OPENERS = '[data-track-menu], [data-episode-menu], [data-row-menu]';
 function controls() {
   const on = busy || reading > 0;
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+  for (const b of root.querySelectorAll(MENU_OPENERS)) b.disabled = on;
   const again = root.querySelector('[data-action=refresh]');
   if (again) again.toggleAttribute('data-held', busy);
   if (!reading) while (readWaiters.length) readWaiters.shift()();
