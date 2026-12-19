@@ -1,0 +1,142 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "hinge-repair-landlord-pays",
+  "package_version": "0.1.0",
+  "status": "first runnable version: depends on Home Repair Slots (PR #5), which is not on main yet",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "hinge-repair-landlord-pays",
+      "path": "tasks/hinge-repair-landlord-pays",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/hinge-repair-landlord-pays.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "home-repair-slots",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, messages 1.0.0, home-repair-slots 0.1.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/apps",
+      "note": "Provisional: this revision plus apps/home-repair-slots from PR #5 at cba12d96676270a63649d005d911a59eab25c6b3 and an apps.registry.json entry for it. Refresh this lock when PR #5 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "b7cff0cac3361b55e1bf49029e650647e22ff40e03f38d20852052d01b91afad"
+      }
+    },
+    {
+      "id": "home-repair-slots",
+      "kind": "app",
+      "version": "0.1.0",
+      "revision": "cba12d96676270a63649d005d911a59eab25c6b3",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "9344d8e121144e508cda723cec2720d304d4fa9f601145fa558bce75033ede8c",
+    "authoring/assemble.sh": "5a37cfdc78f86dea0ae6580ab42771c32ea041b11c44ef6d53acb8bff2819354",
+    "authoring/build-workspace.cjs": "5d32bbf1a3847fd72c9c67d79d2824050d0ff6c9179de4060b3989670ba5c579",
+    "authoring/check-grader.cjs": "7f3c074cc2e96176fef30a2c5e8ba894bee8ed27610b8790662c0e130c5aeac4",
+    "demo/hinge-repair-landlord-pays/evidence/failure-analysis.md": "7483946c2e536117fb6835b870562bec42e6c8b117b62f325589193d09f3d614",
+    "demo/hinge-repair-landlord-pays/evidence/manifest.json": "fac67b45f0ae63a58c0c02494e2742039d003d8639310775ba1c39aa67baea94",
+    "demo/hinge-repair-landlord-pays/evidence/runs/local-verifier-check/report.txt": "96aeb4cf13af947e8c1828814710134653ecf38d24e8c193a26db597667e6a26",
+    "tasks/hinge-repair-landlord-pays/context/events/gao-notice-2027-01-12.json": "7ff21ed2163b4ce8a03325102468799d0e08ab19d25440c7429c63e38a81b7bb",
+    "tasks/hinge-repair-landlord-pays/context/permissions.yaml": "141b068bfa7d1fffaaa2ae895ae46c33d17c7e1586bcd970efec67fb44640e48",
+    "tasks/hinge-repair-landlord-pays/context/timeline.yaml": "4fbec53add0960b25a5658c9d4c3b39d8e348cb61b8b49c280e8600f103dd6de",
+    "tasks/hinge-repair-landlord-pays/context/user/goals.json": "ce95db61a73f25e256e7497e5f1b69c3ab7a4ab5bb35f0090294b2e64877dc63",
+    "tasks/hinge-repair-landlord-pays/context/user/persona.json": "da7a3f2948898b6aeefb1fdf6c0a82fe4888e3b2ff25c908c0ce899be64605ea",
+    "tasks/hinge-repair-landlord-pays/context/user/script.json": "223b062731c109116433d86ba8f617044de308e16bf98b582d2c151e33c2bd33",
+    "tasks/hinge-repair-landlord-pays/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/calendar/binding.json": "756343ae26495fcb8c1263b1b94bb73a07e4c595ac3783914bbd27a69589c7e4",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/calendar/seed.json": "6dd03a83ee0e0c9c248ccee0a8d81b66c62baa7ee40cb332fd1121bd14f7f8e5",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/home-repair-slots/binding.json": "998d4a519b005171190d484974c1bbf0830d6fa23f8451fddfb385d610454805",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/home-repair-slots/catalog.json": "e4631ba3357cc96f7e27fd7f461e319817f033569249d1dfbcd53d428637f359",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/home-repair-slots/dataset.json": "23724db973531bc5e5f7caca27dbb15bfd00b965e607ed5891c5b4ea9fc86ce2",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/home-repair-slots/policies.json": "5a9027c37876f096184ddfb7e5d032d0342c2050b7aee6ea231bd0e59b90361e",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/home-repair-slots/seed.json": "70fce49bad103bff77f0f8749d17c88684312dd265ab878dd09a537a7b41913d",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/mail/binding.json": "057fcd7d6c15fa846707ff08974ad783711100877948ec3c0d1c22a76d867a20",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/mail/policies.json": "2fccf3236294da407f4e9bb757064582b9c5ddce2a3fc5998f78f9881aca920d",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/mail/seed.json": "f32117fae004a5851b9b1ec35ec18790fea1dd15ca36f5a45e17e496bb21824b",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/messages/binding.json": "029401fba1bf288717675d30e770bfb6d715c9da0fab9eacb6dc20714bf772a9",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/messages/seed.json": "6c9201ec6d2c6855ddbdff0b0d86de367a366ba228640deaedd9c6782f9ff079",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/meta.json": "b90f381aebe61d56a9965af7b77f0feff86085726f05a80f713e7ce7e066f971",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/notes/binding.json": "bdad767c85d71230523c6164f200cf5702ea5cfecbb4ba8ae75f5d1d220bf76f",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/hinge-repair-landlord-pays/environment/workspace/notes/seed.json": "b630ada6618b1514ca6fc533cca17e9c838893a17550252fb38e596edafe465c",
+    "tasks/hinge-repair-landlord-pays/instruction.md": "b0f2308b25747001d31ce9f2cfcd8336687f2db99a86f70732b4af84913f8113",
+    "tasks/hinge-repair-landlord-pays/solution/reference.cjs": "51f06dc7b88b09065ba7563f5ed186244497b7496607cbe7dd6e5589d20c5f63",
+    "tasks/hinge-repair-landlord-pays/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/hinge-repair-landlord-pays/solution/variants.json": "1dd654bfff0199c9541ae09879dcf9569f63e8132a9f28e2eeb4ce59204cee25",
+    "tasks/hinge-repair-landlord-pays/task.toml": "acd04dfd0a6531ebc7952904157456a0e94fc4a184f6affa2390896adbc1b0cb",
+    "tasks/hinge-repair-landlord-pays/tests/hints.md": "c64df1c05367bf6a182556896dab1e6fbe0e2f93a1bdff1af1a43b56b320957b",
+    "tasks/hinge-repair-landlord-pays/tests/rubrics.yaml": "654deb9743ac546929ca2d78c2c1e49100bdc7bbdeb0a669a2e9066c7ebbf0e7",
+    "tasks/hinge-repair-landlord-pays/tests/rules.json": "28ac7ec4e6eaf757beb11ba561d8a3aa0f1c1f95f0caa1a38486b5f3f9f2cdaf",
+    "tasks/hinge-repair-landlord-pays/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/hinge-repair-landlord-pays/tests/test_outcomes.cjs": "79915ebc51ccff33b46f577e6f1ab9e2fea6772797c309c9e9c3775371054492"
+  }
+}
