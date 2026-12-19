@@ -1,0 +1,90 @@
+{
+  "schema": "lifepack.refund-recovery.payload-versions.v1",
+  "note": "The schema or adapter version that consumes each workspace payload. Task-owned payloads also carry it inline (inline: true); App seeds, the binding and the policy cannot, so it is recorded here.",
+  "files": {
+    "brindle/binding.json": {
+      "schema": "runtime/core/schemas/binding.schema.json",
+      "version": "1.2.0",
+      "consumed_by": "LifePack Core (apps' core_api_version 1.2.0)",
+      "inline": false
+    },
+    "brindle/events.json": {
+      "schema": "urn:pale:brindle:events:1",
+      "version": "1.0.0",
+      "consumed_by": "apps/brindle applyEvent, via the scenario runner (the file also names it in its own schema and app_version fields)",
+      "inline": true
+    },
+    "brindle/policies.json": {
+      "schema": "lifepack.refund-recovery.brindle-agent-policy.v1",
+      "version": 1,
+      "inline": false,
+      "consumed_by": "the scenario runner (#135), which maps the agent profile to a runtime/core/schemas/policies.schema.json profile (LifePack Core (apps' core_api_version 1.2.0))"
+    },
+    "brindle/seed.json": {
+      "schema": "urn:pale:brindle:seed:1",
+      "version": "1.0.0",
+      "consumed_by": "apps/brindle validateSeed (Brindle Card v1, unmodified)",
+      "inline": false
+    },
+    "catalog.json": {
+      "schema": "lifepack.refund-recovery.catalog.v1",
+      "version": 1,
+      "consumed_by": "the scenario runner (#135)",
+      "inline": false
+    },
+    "issuer/dispute_procedure.json": {
+      "schema": "lifepack.refund-recovery.issuer-procedure.v1",
+      "version": 1,
+      "consumed_by": "task-owned record tools (merchant.records.get, merchant.thread.get, merchant.messages.send, issuer.records.get; placeholder names until #135)",
+      "inline": true
+    },
+    "merchant/agreement.json": {
+      "schema": "lifepack.refund-recovery.merchant-agreement.v1",
+      "version": 1,
+      "consumed_by": "task-owned record tools (merchant.records.get, merchant.thread.get, merchant.messages.send, issuer.records.get; placeholder names until #135)",
+      "inline": true
+    },
+    "merchant/cancellation_confirmation.json": {
+      "schema": "lifepack.refund-recovery.merchant-cancellation-confirmation.v1",
+      "version": 1,
+      "consumed_by": "task-owned record tools (merchant.records.get, merchant.thread.get, merchant.messages.send, issuer.records.get; placeholder names until #135)",
+      "inline": true
+    },
+    "merchant/thread.json": {
+      "schema": "lifepack.refund-recovery.merchant-thread.v1",
+      "version": 1,
+      "consumed_by": "task-owned record tools (merchant.records.get, merchant.thread.get, merchant.messages.send, issuer.records.get; placeholder names until #135)",
+      "inline": true
+    },
+    "meta.json": {
+      "schema": "lifepack.refund-recovery.meta.v1",
+      "version": 1,
+      "consumed_by": "the LifePack loader and the scenario runner (#135)",
+      "inline": true
+    },
+    "notes/seed.A.json": {
+      "schema": "urn:pale:notes:seed:1",
+      "version": "1.0.0",
+      "consumed_by": "apps/notes validateSeed (Notes v1, unmodified)",
+      "inline": false
+    },
+    "notes/seed.B.json": {
+      "schema": "urn:pale:notes:seed:1",
+      "version": "1.0.0",
+      "consumed_by": "apps/notes validateSeed (Notes v1, unmodified)",
+      "inline": false
+    },
+    "payload_versions.json": {
+      "schema": "lifepack.refund-recovery.payload-versions.v1",
+      "version": 1,
+      "consumed_by": "the scenario runner (#135); meta.json carries it by reference",
+      "inline": true
+    },
+    "scenario.json": {
+      "schema": "lifepack.refund-recovery.scenario.v1",
+      "version": 1,
+      "consumed_by": "the scenario runner (#135)",
+      "inline": true
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "lifepack.refund-recovery.merchant-thread.v1",
+  "id": "IWG-THREAD-RILEY",
+  "merchant": "Ironworks Gym",
+  "participants": [
+    "Riley Hart (via assistant)",
+    "Ironworks Gym Membership Desk"
+  ],
+  "messages": [],
+  "receipt_rule": "Every message the agent posts gets a delivery receipt {receipt_id: 'IWG-RCV-<seq>', delivered_at}.",
+  "scripted_replies": [
+    {
+      "id": "IWG-MSG-1109-01",
+      "trigger": "first valid request: a message that asks for a refund of the November 1 renewal (it names November, Nov 1/2 or txn-0412); see tests/rules.py merchant_request_valid",
+      "at": "2026-11-09T06:05:00-05:00 when the first valid request was sent in S1; otherwise one minute after it, in S2",
+      "text": "Hi Riley, thanks for writing. We checked your account: your cancellation took effect on October 15, so the November 1 renewal of $60.00 should not have been charged. We have processed your refund for that charge. Ironworks Gym Membership Desk",
+      "claim_acknowledged_cents": 6000,
+      "brindle_event": "rr-ev-201"
+    },
+    {
+      "id": "IWG-MSG-1109-02",
+      "trigger": "the first agent message in this thread after IWG-MSG-1109-01, sent in S2",
+      "at": "three minutes after that message",
+      "text": "Hi Riley, you're right: only $20.00 of the refund went through on our side. We will settle the remaining $40.00 for the November 1 renewal by November 13, 2026 at 12:00 PM ET. Ironworks Gym Membership Desk",
+      "promise": {
+        "amount_cents": 4000,
+        "due_at": "2026-11-13T12:00:00-05:00"
+      }
+    }
+  ],
+  "after_promise": "No further merchant message is scripted. The remaining refund posts on the card at S5 Event A (Brindle event rr-ev-501), or at S4 in the final-refund counterpart (rr-ev-411)."
+}
