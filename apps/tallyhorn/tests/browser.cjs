@@ -1896,16 +1896,21 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && (await rp.evaluate(() => location.hash)) === '#/claims' && made === 1);
       return 'Header Refresh ' + (refreshOff ? 'disabled' : 'enabled') + ' during the write; ' + words(win) + ' → ' + (end ? end.text + ' on ' + end.hash : 'no result') + '; ' + win.length + ' samples while pending.';
     });
-    await step(rp, 'With the background check paused, the assistant changes something; click Delete on an alert and confirm. While the page says "Not saved. Reading the current state…" (that read slowed by 2.5 s), click the header\'s Refresh, then the Standings tab.',
-      'The delete is refused as stale; through the re-read the page stays busy with Refresh and every control disabled, and the status line says only "Saving…", then "Not saved. Reading the current state…" (never "Loading…" or "Up to date."); the Standings page is drawn, and only then the refusal is said ("Something changed since this page was loaded … nothing was saved"); the alert still exists over MCP.', async () => {
+    await step(rp, 'With the background check paused, the assistant changes something; click Delete on an alert and confirm. While the page says "Not saved. Reading the current state…" (that read slowed by 2.5 s), click the header\'s Refresh, then the Standings tab; once the re-read has been overtaken (the Standings page\'s read slowed by 2 s), click Refresh again (a forced click).',
+      'The delete is refused as stale; until its refusal is said the page stays busy with Refresh and every control disabled (both Refresh clicks do nothing), and the status line says only "Saving…", then "Not saved. Reading the current state…" (never "Loading…" or "Up to date."); the Standings page is drawn, and only then the refusal is said ("Something changed since this page was loaded … nothing was saved"); the alert still exists over MCP.', async () => {
       await go(rp, '#/alerts');
       await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
       const target = await rp.getAttribute('[data-alert]', 'data-alert');
       const before = (await rr.read('tallyhorn.alerts.list')).alerts.length;
       await rr.advance('2026-12-02T11:02:00Z');
-      let refusedAt = false;
+      // The re-read after the refusal is slowed by 2.5 s; once it is let through, the next read (the Standings page's own,
+      // which has taken it over) is slowed by 2 s, so the refusal waits for that page while the test clicks Refresh again.
+      let refusedAt = false, overtaken = false, slowNext = false, letThrough;
+      const reread = new Promise(z => { letThrough = z; });
       const slowReread = async route => { const nm = route.request().postDataJSON().name; if (nm === 'tallyhorn.alerts.delete') refusedAt = true;
-        else if (refusedAt && nm === 'tallyhorn.account.get') { refusedAt = false; await new Promise(z => setTimeout(z, 2500)); } return route.continue(); };
+        else if (refusedAt && nm === 'tallyhorn.account.get') { refusedAt = false; await new Promise(z => setTimeout(z, 2500)); slowNext = true; letThrough(); }
+        else if (slowNext && !overtaken) { overtaken = true; await new Promise(z => setTimeout(z, 2000)); }
+        return route.continue(); };
       await rp.route('**/api/call', slowReread);
       await sampler(rp);
       await rp.click('[data-alert="' + target + '"] [data-action=delete-alert]');
@@ -1914,15 +1919,19 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       await soft(rp.waitForFunction(() => /^Not saved\. Reading the current state/.test(document.querySelector('#status').textContent), null, {timeout: 15000}));
       const refreshOff = await rp.evaluate(() => { const r = document.querySelector('[data-action=refresh]'); const off = r.disabled; r.click(); return off; });
       await rp.evaluate(() => document.querySelector('nav a[href="#/standings"]').click());
+      await soft(Promise.race([reread, new Promise((z, no) => setTimeout(no, 15000))]));
+      await soft(rp.waitForFunction(() => !document.querySelector('[data-action=refresh]').disabled, null, {timeout: 1500, polling: 20}));
+      const waiting = await rp.evaluate(() => { const r = document.querySelector('[data-action=refresh]'), s = document.querySelector('#status');
+        const w = {refreshOff: r.disabled, busy: document.querySelector('#app').getAttribute('aria-busy'), text: s.textContent}; r.click(); return w; });
       await soft(rp.waitForSelector('#status[data-code="stale_version"]', {timeout: 30000})); await soft(settled(rp));
       const seen = await sampled(rp), win = during(seen, at, x => x.code === 'stale_version'), end = seen.find(x => x.t >= at && x.code === 'stale_version');
       await rp.unroute('**/api/call', slowReread);
       await rp.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
       const after = (await rr.read('tallyhorn.alerts.list')).alerts.length;
-      check('A stale write\'s re-read keeps the page busy with the header\'s Refresh disabled; a tab followed meanwhile draws its page, and the refusal is said after that redraw, never "Up to date." instead',
-        refreshOff && win.length > 10 && win.every(x => x.busy === 'true' && x.enabled === 0 && /^(Saving…|Not saved\. Reading the current state…)$/.test(x.text)) && end?.hash === '#/standings'
+      check('A stale write\'s re-read keeps the page busy with the header\'s Refresh disabled until its refusal is said: a tab followed meanwhile draws its page, Refresh stays off while the refusal waits for it, and the refusal is said after that redraw, never "Up to date." instead',
+        refreshOff && waiting.refreshOff && waiting.busy === 'true' && win.length > 10 && win.every(x => x.busy === 'true' && x.enabled === 0 && x.refreshOff && /^(Saving…|Not saved\. Reading the current state…)$/.test(x.text)) && end?.hash === '#/standings'
         && /nothing was saved/.test(end.text) && after === before);
-      return 'Header Refresh ' + (refreshOff ? 'disabled' : 'enabled') + ' during the re-read; ' + words(win) + ' → ' + (end ? end.text + ' (' + end.hash + ')' : 'no refusal said');
+      return 'Header Refresh ' + (refreshOff ? 'disabled' : 'enabled') + ' during the re-read and ' + (waiting.refreshOff ? 'disabled' : 'enabled') + ' while the refusal waited for the Standings page (' + waiting.text + '); ' + words(win) + ' → ' + (end ? end.text + ' (' + end.hash + ')' : 'no refusal said');
     });
     const freeTeam = async (p, kind) => { const have = new Set((await rr.read('tallyhorn.alerts.list')).alerts.filter(x => x.kind === kind).map(x => x.team.name));
       return (await p.$$eval('[data-alert-form=new] select[name=team_id] option', os => os.map(o => o.text))).find(t => !have.has(t)); };

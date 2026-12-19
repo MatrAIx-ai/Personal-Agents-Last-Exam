@@ -652,8 +652,10 @@ function release() {
 }
 // A write whose re-read was overtaken by a newer page load (a link or Back meanwhile) leaves its words to that load,
 // which says them once it has redrawn the page from its own later read, so they are true when they appear (when that
-// load has already finished, the write says them at once).
+// load has already finished, the write says them at once). The write is not over until they are said: the page stays
+// busy, with every write control and the header's Refresh off, and the load that says them ends the write.
 let owed = null;
+function sayOwed(say = true) { const words = owed; owed = null; if (say) words(); finishWrite(); }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 // One write: the version from the read that rendered the page, and a request ID that stays the same until the write is
 // answered. A lost response is sent again at once with the same request ID (up to twice), so Tallyhorn answers with
@@ -687,6 +689,7 @@ async function write(tool, args, {done, then, box} = {}) {
   busy = true; writes++; loading(true); refreshButton.disabled = true; owed = null;
   say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
+  let handedOff = false;   // the write's words (and its end) were left to a newer page load
   try {
     let result, resent = 0;
     for (;;) {
@@ -701,11 +704,11 @@ async function write(tool, args, {done, then, box} = {}) {
     const shown = then ? await then(result) : await refresh({keepStatus: true});
     const text = typeof done === 'function' ? done(result) : done || 'Saved.';
     const words = () => { say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text); status.dataset.resent = String(resent); };
-    if (shown && shown.superseded) { if (loadingTicket) owed = words; else words(); }
+    if (shown && shown.superseded) { if (loadingTicket) { owed = words; handedOff = true; } else words(); }
     else if (shown && shown.redrawn === false) {
       if (shown.error) fail(Object.assign(Error(text + ' Tallyhorn could not show it yet: ' + shown.error.message.replace(/ Try again\.$/, '') + ' Choose Refresh to see it.'), {code: shown.error.code, detail: shown.error.detail}));
     } else words();
-    finishWrite();
+    if (!handedOff) finishWrite();
     if (!shown?.superseded) refocus(was);
     return result;
   } catch (thrown) {
@@ -729,14 +732,14 @@ async function write(tool, args, {done, then, box} = {}) {
         // through the re-read, so the header's Refresh cannot start one meanwhile.
         const refusal = () => { if (goneShown) fail(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else fail(error, box && box.isConnected ? box : null); };
         const shown = await refresh({keepStatus: true});
-        if (shown.superseded) { if (loadingTicket) owed = refusal; else refusal(); }
+        if (shown.superseded) { if (loadingTicket) { owed = refusal; handedOff = true; } else refusal(); }
         else if (shown.redrawn) refusal();
-        finishWrite();
+        if (!handedOff) finishWrite();
         if (!shown.superseded) refocus(was);
       } else fail(error, box);
     }
     return null;
-  } finally { finishWrite(); }
+  } finally { if (!handedOff) finishWrite(); }
 }
 // The write is over: the header's Refresh is back, and the page is released unless a page load is still running (then
 // that load releases it when it is done).
@@ -1783,7 +1786,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // A write overtaken by this load says its own words now, after this redraw from a later read. While a write is still
     // pending (a link followed during it), the page is not up to date yet: the status line says the write is being saved,
     // and the write's own words follow.
-    if (owed && !background) { const words = owed; owed = null; words(); }
+    if (owed && !background) sayOwed();
     else if (busy) { /* the write's own words come next */ }
     else if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.'); status.dataset.code = 'part_missing'; }
     else if (goneShown && !keepStatus) { say(MESSAGES.gone); status.dataset.code = 'gone'; }
@@ -1806,8 +1809,9 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // says so on the status line. When Tallyhorn was only busy, the panel says so calmly rather than that the page could
     // not be loaded; once the session has ended, it offers Reload page instead.
     if (ENDS_PAGE.includes(error.code) || page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(shownError)); document.title = failedTitle(shownError); }
-    // A write overtaken by this load still says its words (its refusal above all), after the failure is shown.
-    if (owed && !ENDS_PAGE.includes(error.code)) { const words = owed; owed = null; words(); }
+    // A write overtaken by this load still says its words (its refusal above all), after the failure is shown, and ends
+    // there; once the session has ended, the calm view is all the page says.
+    if (owed) sayOwed(!ENDS_PAGE.includes(error.code));
     return {redrawn: false, error: shownError};
   } finally { if (mine === ticket) { loadingTicket = 0; release(); } }
 }
