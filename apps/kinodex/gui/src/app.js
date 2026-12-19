@@ -30,7 +30,7 @@ let csrf = '', tools = new Set(), account = null, accountVersion = null, people 
 // The version observed by the earliest read of the render that drew the current page (paint(), below). Writes send it
 // unchanged, so a change made elsewhere in the meantime (by the assistant, a catalog event or time passing) is reported
 // as a conflict. `latest` is the newest version any answer carried.
-let pageVersion = null, latest = null, busy = false;
+let pageVersion = null, latest = null, busy = false, writes = 0, drawTicket = 0, heldByWrite = [];
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost or busy response cannot repeat it
 // Per-page choices that are not records: filters, revealed spoilers, an unsaved reorder or list being edited.
@@ -855,6 +855,17 @@ function fail(error, box) {
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+  const again = document.querySelector('.kx-refresh'); if (again) again.disabled = busy;
+}
+// A write and a page render can overlap (a section tab clicked while a write runs). Whichever ends last gives the page back
+// (the write checks whether the latest render is still running; that render, when it ends, checks the write):
+// until then it stays busy, its write buttons stay off and the header Refresh stays off while the write runs, so a
+// render that ends first never says "Up to date." or lets go of the page under a pending write (round of 2026-12-18).
+function release() {
+  if (busy) return;
+  loading(false);
+  for (const b of heldByWrite) if (b.isConnected && !b.hasAttribute('data-off')) b.disabled = false;
+  heldByWrite = [];
 }
 // The tab title follows the page: "<item or page> · Kinodex".
 const setTitle = text => { document.title = text ? text + ' · Kinodex' : 'Kinodex'; };
@@ -976,16 +987,17 @@ function explain(error) {
 // gone (`exists`, a read of it): then the editor closes and the page says Not found.
 const GONE = 'This record is no longer in Kinodex: it was deleted elsewhere since this page was loaded, so nothing was changed.';
 const UNREAD = 'Something changed since this page was loaded, and Kinodex could not read the current state just now. Nothing was changed: Refresh, then try again.';
-const afterStale = (code, outcome) => Object.assign(Error(outcome === 'not-found' ? GONE : outcome === 'drawn' ? MESSAGES[code] : UNREAD), {code});
+const afterStale = (code, outcome) => Object.assign(Error(outcome === 'not-found' ? GONE : ['drawn', 'superseded'].includes(outcome) ? MESSAGES[code] : UNREAD), {code});
 async function write(tool, args, {done, then, box, version, stale, exists} = {}) {
   if (busy) return null;
   const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   // After the write, the focus goes back to the control that made it, or to the summary of the panel it was made in.
   const panel = document.activeElement?.closest?.('details');
-  busy = true; pendingFocus = focusKey(panel && page.contains(panel) ? panel.querySelector(':scope > summary') : document.activeElement) || opener?.key || null; loading(true);
+  busy = true; writes++; pendingFocus = focusKey(panel && page.contains(panel) ? panel.querySelector(':scope > summary') : document.activeElement) || opener?.key || null; loading(true);
   sayState('saving', 'Saving…');
   const locked = [...document.querySelectorAll('button[data-write]:not(:disabled)')]; for (const b of locked) b.disabled = true;
+  heldByWrite.push(...locked);
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
@@ -1008,7 +1020,7 @@ async function write(tool, args, {done, then, box, version, stale, exists} = {})
       fail(afterStale(error.code, await refresh({keepStatus: true})), box);
     } else fail(conflict ? Object.assign(Error(stale), {code: error.code}) : explain(error), box);
     return null;
-  } finally { busy = false; loading(false); for (const b of locked) if (b.isConnected) b.disabled = false; }
+  } finally { busy = false; writes++; if (drawTicket !== ticket) release(); }
 }
 // A confirmation that can be cancelled; resolves true only for the confirming button. A confirmation closed by a route
 // change answers nothing: its page is gone, so neither the action nor its "kept" message runs.
@@ -2310,17 +2322,19 @@ const notFoundPage = error => [el('h2', {class: 'title-l'}, 'Not found'),
 // "Loading…" is never left on the line, with or without it.
 async function refresh({keepStatus = false, quiet = false, full = false, local = false, keepFields = false} = {}) {
   const mine = ++ticket, r = route(), same = root.dataset.rendered === location.hash && !['access', 'busy', 'error'].includes(root.dataset.view);
+  const writesAtStart = writes, draws = !quiet && !local;
   let outcome = 'drawn';
   r.ticket = mine; r.version = null; r.missed = []; rendering = r;
   const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same && !local ? keepView({fields: quiet || keepFields}) : null;
   pendingFocus = null;
   if (!quiet && !local) {
     // A page change: a loading panel in place of the old page, and "Loading…" (also after a write, which then confirms).
-    if (!same) { page.replaceChildren(placeholder()); setTitle('Loading…'); sayState('loading', 'Loading…'); }
-    else if (!keepStatus) sayState('loading', 'Loading…');
+    // The write's own move to a page says "Loading…" (keepStatus); a tab or Back clicked during a write leaves "Saving…".
+    if (!same) { page.replaceChildren(placeholder()); setTitle('Loading…'); if (!busy || keepStatus) sayState('loading', 'Loading…'); }
+    else if (!keepStatus && !busy) sayState('loading', 'Loading…');
     loading(true);
   }
-  refreshing++;
+  refreshing++; if (draws) drawTicket = mine;
   try {
     if (full || !tools.size) tools = new Set((await patiently(() => request('/api/tools'))).tools.map(t => t.name));
     if (full || !account || (latest && !sameVersion(latest, accountVersion))) setAccount(await call(T.account));
@@ -2365,7 +2379,9 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     // A page drawn without a part it could not read says so, not "Up to date.". "Loading…" never outlives the render that
     // said it: with keepStatus the caller's own line stays, but a page change's "Loading…" gives way to the page's state
     // (the write that asked for it confirms next). A local redraw clears a "Loading…" left by a render it took over.
-    if ((!keepStatus && !local) || status.dataset.state === 'loading') { if (r.partial) sayState('message', r.partial, 'partial'); else current(); }
+    // A write pending or one that started or ended meanwhile owns the line ("Saving…", its confirmation or its refusal).
+    const lineIsMine = !busy && writes === writesAtStart;
+    if (lineIsMine && ((!keepStatus && !local) || status.dataset.state === 'loading')) { if (r.partial) sayState('message', r.partial, 'partial'); else current(); }
     root.dataset.renders = String(++renders);
     if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
     return outcome;
@@ -2382,7 +2398,11 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     }
     if (error.code === 'busy') busyView(r); else failedView(r, error);
     return 'replaced';
-  } finally { refreshing--; if (mine === ticket && !quiet && !local) loading(false); }
+  } finally {
+    refreshing--; if (drawTicket === mine) drawTicket = 0;
+    // Under a pending write the buttons this render drew stay off; otherwise the last to finish gives the page back.
+    if (mine === ticket) { if (busy) loading(true); else if (draws) release(); }
+  }
 }
 // The Host stayed busy past the retries: a calm page in place of this one, with Try again, never the Host's words. After a
 // write (the page it moves to) it does not say that nothing was changed: the write's own confirmation goes on the line.

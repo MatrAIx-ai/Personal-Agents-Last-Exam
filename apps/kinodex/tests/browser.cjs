@@ -2079,6 +2079,57 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       if (await g.locator('[data-action=hide-synopses]').count()) await click(g, '[data-action=hide-synopses]');
       return eps.length + ' episodes in season 6; no synopsis line for ' + none.length + ' of them (S6.E5, S6.E6); tools: synopsis null, withheld false';
     });
+    // A write and a page render that overlap (a later check of 2026-12-18): a section tab clicked while a write runs draws
+    // its page, but the page stays busy until the write ends too, and the line never says "Up to date." over a pending write.
+    await step(g, 'On the page of a title that is not on the watchlist, hold the watchlist write 4 s: click "+ Add to watchlist", then try the header Refresh and click the Notices tab while it runs. Then make the page stale (a separate Agent MCP session saves the watchlist) and, on another title that is not on it, click "+ Add to watchlist"; hold the page\'s reads 2 s and click the Diary tab while the refusal reads the current state.',
+      'While the write runs the line says "Saving…", the page stays busy with its write buttons off and the header Refresh is off; Notices is drawn meanwhile, but the page is given back only when the write ends, with its confirmation. The stale write\'s refusal stays on the line after Diary is drawn: never "Up to date.".', async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms));
+      let holdWrite = 0, holdReads = 0, holdChecks = false;
+      const handler = async r => {
+        const b = r.request().postDataJSON() || {}, bg = !!r.request().headers()['x-kinodex-check'];
+        if (bg && holdChecks) await wait(6000);
+        else if (b.name === 'kinodex.watchlist.save' && holdWrite) await wait(holdWrite);
+        else if (!bg && holdReads && b.name !== 'kinodex.watchlist.save') await wait(holdReads);
+        return r.continue().catch(() => {});
+      };
+      const onList = (await a.agent.call('kinodex.watchlist.get')).items.map(x => x.title_id);
+      const [FIRST, SECOND] = SEED.titles.filter(t => t.kind === 'film' && !onList.includes(t.title_id)).map(t => t.title_id);
+      await g.route('**/api/call', handler);
+      const watch = () => g.evaluate(() => { window.__overlap = []; window.__overlapTimer = setInterval(() => { const st = document.querySelector('#status'); window.__overlap.push({text: st.textContent, state: st.dataset.state || '',
+        busy: document.querySelector('#app').getAttribute('aria-busy'), refreshOff: !!document.querySelector('.kx-refresh')?.disabled, writesOn: [...document.querySelectorAll('#page button[data-write]')].filter(b => !b.disabled).length}); }, 20); });
+      const unwatch = () => g.evaluate(() => { clearInterval(window.__overlapTimer); return window.__overlap; });
+      try {
+        await route(g, '#/title/' + FIRST);
+        holdWrite = 4000; await watch();
+        await g.click('[data-action=watchlist]');
+        await wait(800); const refreshOff = await g.$eval('.kx-refresh', b => b.disabled);
+        await wait(400); await g.click('.kx-nav a:text-is("Notices")');
+        await g.waitForFunction(() => ['message', 'error'].includes(document.querySelector('#status').dataset.state), null, {timeout: 15000}); await settled(g);
+        const one = await unwatch(); holdWrite = 0;
+        const from = one.findIndex(x => x.state === 'saving'), to = one.findIndex((x, i) => i > from && x.state !== 'saving');
+        const during = one.slice(from, to);
+        const end = {text: await status(g), hash: await g.evaluate(() => location.hash), busy: await g.getAttribute('#app', 'aria-busy')};
+        check('G3 while a write runs and a tab is clicked, the line says "Saving…", the page stays busy, its write buttons and the header Refresh stay off, and "Up to date." never shows',
+          from >= 0 && to > from && during.length > 50 && refreshOff && during.every(x => x.state === 'saving' && x.busy === 'true' && x.refreshOff && x.writesOn === 0 && x.text !== 'Up to date.'));
+        check('G3 the page is given back once the write has ended, on the tab\'s page, with the write\'s confirmation', end.hash === '#/notices' && end.busy === 'false' && /watchlist/i.test(end.text) && end.text !== 'Up to date.');
+        // The stale case: the background check held, the watchlist saved elsewhere, the watchlist button clicked on the stale page.
+        await route(g, '#/title/' + SECOND);
+        holdChecks = true;
+        const wl = await a.agent.call('kinodex.watchlist.get');
+        const saved = await a.write('kinodex.watchlist.save', {title_ids: wl.items.map(x => x.title_id).reverse(), expected_watchlist_version: wl.watchlist_version});
+        holdReads = 2000; await watch();
+        await g.click('[data-action=watchlist]');
+        await wait(600); await g.click('.kx-nav a:text-is("Diary")');
+        await g.waitForFunction(() => ['error'].includes(document.querySelector('#status').dataset.state), null, {timeout: 15000});
+        await settled(g); await wait(300);
+        const two = await unwatch(); holdReads = 0;
+        const stale = {text: await status(g), code: await g.getAttribute('#status', 'data-code'), hash: await g.evaluate(() => location.hash)};
+        check('G3 a stale write\'s refusal stays on the line after a tab\'s page is drawn meanwhile: never "Up to date." and never "could not read"',
+          saved.status === 'committed' && ['stale_version', 'object_version_conflict'].includes(stale.code) && stale.hash === '#/diary' && /now shows the current state/.test(stale.text)
+          && !two.slice(two.findIndex(x => x.state === 'saving')).some(x => x.text === 'Up to date.'));
+        return 'Write held 4 s: ' + during.length + ' samples while it ran, each "Saving…", busy, buttons and Refresh off; then "' + end.text + '" on Notices. Stale write: "' + stale.text.slice(0, 60) + '…" on Diary';
+      } finally { holdChecks = false; await g.unroute('**/api/call', handler); }
+    });
 
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
