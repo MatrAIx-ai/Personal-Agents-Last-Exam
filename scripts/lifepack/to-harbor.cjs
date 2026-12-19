@@ -16,6 +16,7 @@
 // Supported in this version (adapter "harbor-steps" 0.2):
 //   - any number of sessions, each opened by a fixed user message
 //   - events that arrive before or between sessions, delivered with env.apply_event
+//   - file contents that arrive with an event (the event's optional assets file), passed to env.apply_event as the App's bundle
 //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
 // Not supported, and reported as an error instead of being skipped:
 //   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
@@ -26,7 +27,7 @@ const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.2.2', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -157,7 +158,30 @@ function plan(task) {
     const before = out[out.indexOf(target) - 1];
     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
-    target.events.push({ id: e.id, app: e.app, order: i, event });
+    // Optional: contents of records the event adds (for example a new file). Core accepts an asset only when the record
+    // that owns it exists, so these cannot be in the starting records. The file lists each asset and the App's dataset
+    // counts after the event; the session step appends them to the App's bundle.
+    let assets = null;
+    if (e.assets !== undefined) {
+      const assetsFile = confined(path.join(task.dir, 'context'), e.assets || '');
+      if (need(fs.existsSync(assetsFile), `${where}: assets file context/${e.assets} not found`)) {
+        const spec = JSON.parse(fs.readFileSync(assetsFile, 'utf8'));
+        const counts = spec.expected_counts || {};
+        need(spec.schema === 'pale.event-assets/0.1', `${where}: assets file schema must be pale.event-assets/0.1`);
+        need(Number.isInteger(counts.records) && Number.isInteger(counts.assets), `${where}: assets file needs expected_counts.records and expected_counts.assets after the event`);
+        need(Array.isArray(spec.assets) && spec.assets.length > 0, `${where}: assets file lists no assets`);
+        assets = { expected_counts: { records: counts.records, assets: counts.assets }, items: [] };
+        for (const a of spec.assets || []) {
+          const file = confined(path.join(task.dir, 'context'), a.file || '');
+          if (!need(isId(a.asset_id) && typeof a.object_id === 'string' && typeof a.object_type === 'string' && typeof a.mime_type === 'string', `${where}: each asset needs asset_id, object_id, object_type and mime_type`)) continue;
+          if (!need(fs.existsSync(file), `${where}: asset file context/${a.file} not found`)) continue;
+          const bytes = fs.readFileSync(file);
+          assets.items.push({ asset_id: a.asset_id, object_id: a.object_id, object_type: a.object_type, mime_type: a.mime_type, filename: path.basename(file),
+            bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), base64: bytes.toString('base64') });
+        }
+      }
+    }
+    target.events.push({ id: e.id, app: e.app, order: i, event, ...(assets ? { assets } : {}) });
   }
   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
 
@@ -246,7 +270,7 @@ function build(task, sessions, opts, integrity) {
     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event, assets }) => ({ id, app, event, ...(assets ? { assets } : {}) })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
     write(path.join(step, 'workdir/.pale-step.json'), stepData);
     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
