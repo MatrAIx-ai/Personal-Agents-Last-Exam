@@ -22,14 +22,19 @@ function deriveStateForRead(state, virtualNowIso) {
     }
   }
 
-  // 2. Derive purchase expiry without changing stored data
+  // 2. Derive purchase expiry without changing stored data, releasing reserved budget in the read projection
   for (const p of projected.purchases) {
     if (p.status === 'pending_approval' && p.expires_at) {
       const expTime = new Date(p.expires_at).getTime();
       if (virtualNow > expTime) {
         p.status = 'expired';
+        projected.budget.reserved = Math.max(0, projected.budget.reserved - p.cost_usd);
       }
     }
+  }
+
+  if (!Array.isArray(projected.history)) {
+    projected.history = [];
   }
 
   return projected;

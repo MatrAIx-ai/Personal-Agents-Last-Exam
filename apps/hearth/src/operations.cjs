@@ -10,6 +10,19 @@ function fail(code, message) {
   throw err;
 }
 
+function recordHistory(state, { at, actor, actor_type = 'agent', action, target_id, details }) {
+  if (!Array.isArray(state.history)) state.history = [];
+  state.history.push({
+    id: `hist_${state.history.length + 1}`,
+    at: at || new Date().toISOString(),
+    actor: actor || 'agent',
+    actor_type,
+    action,
+    target_id,
+    details,
+  });
+}
+
 function handleToolCall(ctx, state, toolName, params = {}) {
   const virtualNow = ctx && ctx.virtual_now;
 
@@ -26,6 +39,8 @@ function handleToolCall(ctx, state, toolName, params = {}) {
             rooms: projected.rooms,
             budget: projected.budget,
             purchases: projected.purchases,
+            residents: projected.residents,
+            history: projected.history,
           },
         };
 
@@ -37,9 +52,12 @@ function handleToolCall(ctx, state, toolName, params = {}) {
         const activeItems = projected.inventory.filter(
           (i) => i.room_id === params.room_id && i.status === 'active'
         );
+        const storedItems = projected.inventory.filter(
+          (i) => i.room_id === params.room_id && i.status === 'stored'
+        );
         return {
           data: state,
-          result: { room, active_items: activeItems },
+          result: { room, active_items: activeItems, stored_items: storedItems },
         };
       }
 
@@ -93,23 +111,33 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       if (!room) fail('room_not_found', `Room ${params.room_id} does not exist.`);
 
       const [x, y] = params.coordinates || [];
+      const [iw, id] = Array.isArray(item.dimensions_cm) ? item.dimensions_cm : [0, 0];
       if (
         !Array.isArray(params.coordinates) ||
         params.coordinates.length !== 2 ||
         x < 0 ||
         y < 0 ||
-        x >= room.dimensions_cm[0] ||
-        y >= room.dimensions_cm[1]
+        x + iw > room.dimensions_cm[0] ||
+        y + id > room.dimensions_cm[1]
       ) {
         fail(
           'coordinates_out_of_bounds',
-          `Coordinates [${x}, ${y}] are outside ${room.name} (${room.dimensions_cm[0]}x${room.dimensions_cm[1]} cm).`
+          `Coordinates [${x}, ${y}] with size ${iw}x${id} cm exceed ${room.name} (${room.dimensions_cm[0]}x${room.dimensions_cm[1]} cm).`
         );
       }
 
       item.room_id = params.room_id;
       item.coordinates = params.coordinates;
       item.status = 'active';
+
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'update_item_placement',
+        target_id: item.id,
+        details: `Moved ${item.name} to ${room.name} [${x}, ${y}] cm`,
+      });
 
       return {
         data: newState,
@@ -131,6 +159,15 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       item.status = 'stored';
       item.coordinates = null;
 
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'store_item',
+        target_id: item.id,
+        details: `Stored ${item.name} in ${room.name}`,
+      });
+
       return {
         data: newState,
         result: { item },
@@ -145,6 +182,15 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       item.status = 'disposed';
       item.disposal_reason = params.reason;
       item.disposed_at = virtualNow || new Date().toISOString();
+
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'dispose_item',
+        target_id: item.id,
+        details: `Disposed ${item.name}: ${params.reason}`,
+      });
 
       return {
         data: newState,
@@ -178,6 +224,15 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       newState.purchases.push(newPurchase);
       newState.budget.reserved += params.cost_usd;
 
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'request_purchase',
+        target_id: newPurchase.id,
+        details: `Requested ${params.item_name} ($${params.cost_usd}) for ${room.name}`,
+      });
+
       return {
         data: newState,
         result: { purchase: newPurchase },
@@ -194,6 +249,15 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       purchase.status = 'cancelled';
       newState.budget.reserved = Math.max(0, newState.budget.reserved - purchase.cost_usd);
 
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'cancel_purchase',
+        target_id: purchase.id,
+        details: `Cancelled purchase request for ${purchase.item_name}`,
+      });
+
       return {
         data: newState,
         result: { purchase },
@@ -204,6 +268,9 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       const appliance = newState.inventory.find((i) => i.id === params.appliance_id);
       if (!appliance || appliance.category !== 'appliance') {
         fail('appliance_not_found', `Appliance ${params.appliance_id} not found.`);
+      }
+      if (appliance.status === 'disposed') {
+        fail('item_already_disposed', `Appliance ${params.appliance_id} is disposed and cannot have new issues reported.`);
       }
 
       appliance.condition = params.severity === 'critical' ? 'broken' : 'degraded';
@@ -218,6 +285,14 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       };
 
       newState.maintenance_issues.push(newIssue);
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'report_maintenance_issue',
+        target_id: newIssue.id,
+        details: `Reported ${params.severity} issue on ${appliance.name}: ${params.description}`,
+      });
       return {
         data: newState,
         result: { issue: newIssue },
@@ -234,6 +309,15 @@ function handleToolCall(ctx, state, toolName, params = {}) {
       issue.status = 'scheduled';
       issue.scheduled_date = params.scheduled_date;
       issue.service_contact_id = params.service_contact_id;
+
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'schedule_maintenance',
+        target_id: issue.id,
+        details: `Scheduled repair for ${params.scheduled_date} with ${params.service_contact_id}`,
+      });
 
       return {
         data: newState,
@@ -258,6 +342,15 @@ function handleToolCall(ctx, state, toolName, params = {}) {
         appliance.condition = 'operational';
       }
 
+      recordHistory(newState, {
+        at: virtualNow,
+        actor: (ctx && ctx.role) || 'agent',
+        actor_type: 'agent',
+        action: 'resolve_maintenance_issue',
+        target_id: issue.id,
+        details: `Resolved issue ($${params.cost_usd}): ${params.resolution_notes}`,
+      });
+
       return {
         data: newState,
         result: { issue },
@@ -275,10 +368,16 @@ function handleEvent(ctx, state, event) {
 
   switch (event.operation) {
     case 'hearth.appliance_breakdown': {
-      const { item_id, fault_type, severity } = event.payload;
+      const { item_id, fault_type, severity, reported_by_person_id } = event.payload;
       const appliance = newState.inventory.find((i) => i.id === item_id);
-      if (!appliance) {
-        fail('invalid_event', `Appliance ${item_id} not found.`);
+      if (!appliance || appliance.status === 'disposed') {
+        fail('invalid_event', `Appliance ${item_id} not found or is disposed.`);
+      }
+      if (reported_by_person_id) {
+        const resident = (newState.residents || []).find((r) => r.person_id === reported_by_person_id);
+        if (!resident) {
+          fail('unauthorized_actor', `Reporter ${reported_by_person_id} is not a household resident.`);
+        }
       }
       appliance.condition = severity === 'critical' ? 'broken' : 'degraded';
 
@@ -288,24 +387,53 @@ function handleEvent(ctx, state, event) {
         description: `Breakdown reported: ${fault_type}`,
         severity: severity === 'critical' ? 'critical' : 'minor',
         status: 'reported',
+        reported_by_person_id: reported_by_person_id || undefined,
         created_at: event.at,
       };
       newState.maintenance_issues.push(issue);
+      recordHistory(newState, {
+        at: event.at,
+        actor: reported_by_person_id || 'resident',
+        actor_type: 'resident',
+        action: 'appliance_breakdown',
+        target_id: issue.id,
+        details: `${appliance.name} ${severity} breakdown (${fault_type})`,
+      });
       return newState;
     }
 
     case 'hearth.cancel_maintenance_issue': {
-      const { issue_id } = event.payload;
+      const { issue_id, reason, cancelled_by_person_id } = event.payload;
       const issue = newState.maintenance_issues.find((i) => i.id === issue_id);
       if (!issue || (issue.status !== 'reported' && issue.status !== 'scheduled')) {
         fail('invalid_event', `Issue ${issue_id} cannot be cancelled.`);
       }
+      if (cancelled_by_person_id) {
+        const resident = (newState.residents || []).find((r) => r.person_id === cancelled_by_person_id);
+        if (!resident) {
+          fail('unauthorized_actor', `Actor ${cancelled_by_person_id} is not a household resident.`);
+        }
+      }
       issue.status = 'cancelled';
+      if (cancelled_by_person_id) issue.cancelled_by_person_id = cancelled_by_person_id;
+      if (reason) issue.cancellation_reason = reason;
+      recordHistory(newState, {
+        at: event.at,
+        actor: cancelled_by_person_id || 'resident',
+        actor_type: 'resident',
+        action: 'cancel_maintenance_issue',
+        target_id: issue.id,
+        details: `Cancelled issue ${issue.id}: ${reason || 'no reason given'}`,
+      });
       return newState;
     }
 
     case 'hearth.purchase_approval': {
       const { purchase_id, decision, decided_by_person_id } = event.payload;
+      const resident = (newState.residents || []).find((r) => r.person_id === decided_by_person_id);
+      if (!resident) {
+        fail('unauthorized_actor', `Actor ${decided_by_person_id} is not a household resident.`);
+      }
       const purchase = newState.purchases.find((p) => p.id === purchase_id);
       if (!purchase || purchase.status !== 'pending_approval') {
         fail('invalid_event', `Purchase ${purchase_id} is not pending approval.`);
@@ -330,6 +458,14 @@ function handleEvent(ctx, state, event) {
         purchase.decided_by = decided_by_person_id;
         newState.budget.reserved = Math.max(0, newState.budget.reserved - purchase.cost_usd);
       }
+      recordHistory(newState, {
+        at: event.at,
+        actor: decided_by_person_id,
+        actor_type: 'resident',
+        action: `purchase_${decision}`,
+        target_id: purchase.id,
+        details: `${decision} purchase of ${purchase.item_name} ($${purchase.cost_usd})`,
+      });
       return newState;
     }
 

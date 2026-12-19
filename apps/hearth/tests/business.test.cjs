@@ -1,9 +1,14 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const seedFixture = require('../fixtures/seed.json');
+const bindingFixture = require('../fixtures/binding.json');
 const houseFixture = require('../fixtures/seeds/household_suburban_house.json');
+const houseBinding = require('../fixtures/seeds/household_suburban_house.binding.json');
 const flatFixture = require('../fixtures/seeds/household_shared_flat.json');
+const flatBinding = require('../fixtures/seeds/household_shared_flat.binding.json');
 const plugin = require('../plugin.cjs');
 const reviewerView = require('../gui/src/view.js');
 
@@ -191,7 +196,25 @@ test('Hearth Business Rules & Workflows', async (t) => {
     const beforeRead = JSON.stringify(state);
     const propertyRead = plugin.handleTool(ctx2, state, 'hearth.get_property', {});
     assert.equal(propertyRead.result.budget.spent, 425.0);
+    assert.equal(propertyRead.result.budget.reserved, 0);
+    assert.equal(propertyRead.result.purchases.find((p) => p.id === reqExp.result.purchase.id).status, 'expired');
     assert.equal(JSON.stringify(propertyRead.data), beforeRead);
+
+    // Non-resident purchase approval must be rejected
+    assert.throws(
+      () =>
+        plugin.applyEvent(ctx1, state, {
+          event_id: 'evt_bad_approver',
+          at: '2026-03-01T13:00:00Z',
+          operation: 'hearth.purchase_approval',
+          payload: {
+            purchase_id: reqExp.result.purchase.id,
+            decision: 'approved',
+            decided_by_person_id: 'person_stranger_99',
+          },
+        }),
+      (err) => err.code === 'unauthorized_actor'
+    );
 
     const reportRes = plugin.handleTool(ctx2, state, 'hearth.report_maintenance_issue', {
       appliance_id: 'item_refrigerator_01',
@@ -220,15 +243,39 @@ test('Hearth Business Rules & Workflows', async (t) => {
     );
   });
 
-  await t.test('Milestone 3: all 3 household seeds are valid, 30-60 items, dated >= 2025-01-01', () => {
+  await t.test('Milestone 3: all 3 household seeds load with bindings, assets, rooms, and 2025-2026 history', () => {
     const minTime = Date.parse('2025-01-01T00:00:00Z');
-    for (const seed of [seedFixture, houseFixture, flatFixture]) {
-      plugin.validateSeed({}, seed);
+    const pairs = [
+      { seed: seedFixture, binding: bindingFixture },
+      { seed: houseFixture, binding: houseBinding },
+      { seed: flatFixture, binding: flatBinding },
+    ];
+    for (const { seed, binding } of pairs) {
+      plugin.validateSeed({ binding }, seed);
       assert.ok(seed.inventory.length >= 30 && seed.inventory.length <= 60);
+      assert.ok(Array.isArray(seed.history) && seed.history.length >= 20);
       for (const item of seed.inventory) {
         assert.ok(Date.parse(item.created_at) >= minTime);
+        assert.ok(!/#\d+$/.test(item.name), `Expected realistic name, got ${item.name}`);
+      }
+      for (const room of seed.rooms) {
+        assert.ok(Array.isArray(room.doors));
+        assert.ok(Array.isArray(room.windows));
+        assert.ok(Array.isArray(room.clearances));
+      }
+      const assets = plugin.assetReferences(seed);
+      assert.ok(assets.length > 0);
+      for (const a of assets) {
+        assert.ok(fs.existsSync(path.join(__dirname, '..', 'fixtures', 'assets', a.asset_id)));
       }
     }
+
+    // get_room returns doors, windows, clearances, active_items, and stored_items
+    const storageRoom = plugin.handleTool({ virtual_now: '2026-11-18T09:00:00-08:00' }, seedFixture, 'hearth.get_room', {
+      room_id: 'room_basement_storage',
+    });
+    assert.ok(storageRoom.result.room.doors.length > 0);
+    assert.ok(storageRoom.result.stored_items.length > 0);
   });
 
   await t.test('Milestone 4: reviewer renderer escapes untrusted HTML', () => {

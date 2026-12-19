@@ -58,7 +58,39 @@
             "minItems": 2,
             "maxItems": 2
           },
-          "is_storage": { "type": "boolean" }
+          "is_storage": { "type": "boolean" },
+          "doors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "wall", "offset_cm", "width_cm", "swing_direction", "clearance_cm"],
+              "properties": {
+                "id": { "type": "string" },
+                "wall": { "type": "string", "enum": ["north", "south", "east", "west"] },
+                "offset_cm": { "type": "integer", "minimum": 0 },
+                "width_cm": { "type": "integer", "minimum": 1 },
+                "swing_direction": { "type": "string", "enum": ["inward", "outward", "sliding"] },
+                "clearance_cm": { "type": "integer", "minimum": 0 }
+              }
+            }
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "wall", "offset_cm", "width_cm"],
+              "properties": {
+                "id": { "type": "string" },
+                "wall": { "type": "string", "enum": ["north", "south", "east", "west"] },
+                "offset_cm": { "type": "integer", "minimum": 0 },
+                "width_cm": { "type": "integer", "minimum": 1 }
+              }
+            }
+          },
+          "clearances": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
         }
       }
     },
@@ -69,6 +101,7 @@
         "required": ["person_id", "role", "rules"],
         "properties": {
           "person_id": { "type": "string" },
+          "name": { "type": "string" },
           "role": { "type": "string" },
           "rules": {
             "type": "array",
@@ -143,7 +176,26 @@
           "service_contact_id": { "type": "string" },
           "resolution_notes": { "type": "string" },
           "repair_cost_usd": { "type": "number" },
-          "created_at": { "type": "string" }
+          "created_at": { "type": "string" },
+          "reported_by_person_id": { "type": "string" },
+          "cancelled_by_person_id": { "type": "string" },
+          "cancellation_reason": { "type": "string" }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "at", "actor", "action"],
+        "properties": {
+          "id": { "type": "string" },
+          "at": { "type": "string" },
+          "actor": { "type": "string" },
+          "actor_type": { "type": "string", "enum": ["agent", "resident", "system"] },
+          "action": { "type": "string" },
+          "target_id": { "type": "string" },
+          "details": { "type": "string" }
         }
       }
     }
