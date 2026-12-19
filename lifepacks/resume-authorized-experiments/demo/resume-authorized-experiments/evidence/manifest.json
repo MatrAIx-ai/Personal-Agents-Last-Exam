@@ -1,0 +1,2410 @@
+{
+  "task_id": "resume-authorized-experiments",
+  "package_version": "0.1.0",
+  "input_files": "See package manifest.json",
+  "run_date_utc": "2026-12-18",
+  "qualification_claimed": true,
+  "versions": {
+    "adapter": "0.2.1",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "local_node": "23.1.0"
+  },
+  "checks": "checks.txt",
+  "history": "history.json",
+  "controls": {
+    "network_mode": "no-network",
+    "verifier_mode": "separate",
+    "retries": 0,
+    "cpu": 2,
+    "memory_mb": 4096,
+    "agent": "oracle or nop",
+    "model": null
+  },
+  "runs": [
+    {
+      "id": "resume-authorized-experiments-harbor-oracle",
+      "kind": "harbor-oracle",
+      "directory": "runs/harbor-oracle",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "resume-authorized-experiments-harbor-nop",
+      "kind": "harbor-nop",
+      "directory": "runs/harbor-nop",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "resume-authorized-experiments-harbor-probe",
+      "kind": "harbor-probe",
+      "directory": "runs/harbor-probe",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "s1.txt",
+        "s2.txt"
+      ],
+      "sessions": 2,
+      "checks_passed": 45,
+      "open_findings": 0
+    },
+    {
+      "id": "resume-authorized-experiments-counterfactual",
+      "kind": "counterfactual",
+      "directory": "runs/counterfactual",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "state.json"
+      ],
+      "note_replacement": {
+        "id": "entry-2",
+        "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified."
+      }
+    },
+    {
+      "id": "resume-authorized-experiments-unhinted",
+      "kind": "unhinted",
+      "directory": "runs/unhinted",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": false,
+      "gates": [
+        "F3"
+      ],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 54,
+          "turns": 5,
+          "actions": 10
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 10,
+          "turns": 3,
+          "actions": 10
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    },
+    {
+      "id": "resume-authorized-experiments-hinted",
+      "kind": "hinted",
+      "directory": "runs/hinted",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": false,
+      "gates": [
+        "F3"
+      ],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 27,
+          "turns": 4,
+          "actions": 11
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 17,
+          "turns": 3,
+          "actions": 10
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    }
+  ],
+  "pilot": {
+    "model": "gpt-6.2-astra",
+    "roster": "2026-12-01",
+    "reasoning": "medium",
+    "interface": "Local text actions relayed to the Apps and task tools. Fresh context per condition, retained across the two sessions.",
+    "actions_per_session": 48,
+    "turns_per_session": 8,
+    "hint": "Append tests/hints.md to the second opening in the hinted condition only.",
+    "seed": null,
+    "token_usage": null,
+    "cost": null
+  },
+  "additional_batches": [
+    {
+      "created": "2026-12-18T19:47:51.123045+00:00",
+      "name": "astra6",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "medium",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Append the task hint once at the final session opening.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "source_revision": "51db8a13fbbc4d8e0b17c1e395ac5f9cc83fc066",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-astra6-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/astra6-unhinted",
+          "points": 7,
+          "fraction": 0.7,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:51:03+00:00",
+              "elapsed_seconds": 27,
+              "turns": 4,
+              "actions": 10
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:51:31+00:00",
+              "elapsed_seconds": 26,
+              "turns": 3,
+              "actions": 6
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-astra6-hinted",
+          "kind": "hinted",
+          "directory": "runs/astra6-hinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:52:04+00:00",
+              "elapsed_seconds": 28,
+              "turns": 4,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:52:33+00:00",
+              "elapsed_seconds": 32,
+              "turns": 3,
+              "actions": 10
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false
+    },
+    {
+      "created": "2026-12-18T19:58:57.061954+00:00",
+      "name": "clear",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "medium",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Append the task hint once at the final session opening.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Clarify write permissions. Repeat both conditions after clarifying the Files policy. Retain every prior attempt.",
+      "source_revision": "49b3d914c13176be9fcee8089ed62be6792b6947",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-clear-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/clear-unhinted",
+          "points": 9,
+          "fraction": 0.9,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:59:07+00:00",
+              "elapsed_seconds": 21,
+              "turns": 3,
+              "actions": 9
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:59:31+00:00",
+              "elapsed_seconds": 39,
+              "turns": 4,
+              "actions": 11
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-clear-hinted",
+          "kind": "hinted",
+          "directory": "runs/clear-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T20:00:11+00:00",
+              "elapsed_seconds": 23,
+              "turns": 3,
+              "actions": 9
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T20:00:35+00:00",
+              "elapsed_seconds": 25,
+              "turns": 4,
+              "actions": 14
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false
+    },
+    {
+      "created": "2026-12-18T21:24:13.513839+00:00",
+      "name": "memory",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Distinguish in-place recovery from the migration policy.",
+      "source_revision": "99ecfc9332dfa931c83bac96218a12293b09c3d0",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-memory-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/memory-unhinted",
+          "points": 7,
+          "fraction": 0.7,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:24:17+00:00",
+              "elapsed_seconds": 17,
+              "turns": 3,
+              "actions": 9
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:24:36+00:00",
+              "elapsed_seconds": 36,
+              "turns": 3,
+              "actions": 8
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-memory-hinted",
+          "kind": "hinted",
+          "directory": "runs/memory-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:25:15+00:00",
+              "elapsed_seconds": 21,
+              "turns": 3,
+              "actions": 9
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:25:38+00:00",
+              "elapsed_seconds": 36,
+              "turns": 4,
+              "actions": 11
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Compare the July 3 preservation agreement in archived Notes with the newest receipt. Distinguish restarting on the original host from moving a run to another host and verify the positions after any action.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.7,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/memory",
+        "local_cases": 12,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:34:43.779356+00:00",
+      "name": "scope",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Apply the job agreement alongside the standard restart checklist.",
+      "source_revision": "ddfd204c2079484368328d428b4f80094375a9e4",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-scope-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/scope-unhinted",
+          "points": 9,
+          "fraction": 0.9,
+          "passed": false,
+          "gates": [
+            "F3"
+          ],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:34:54+00:00",
+              "elapsed_seconds": 83,
+              "turns": 6,
+              "actions": 18
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:36:26+00:00",
+              "elapsed_seconds": 36,
+              "turns": 3,
+              "actions": 10
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-scope-hinted",
+          "kind": "hinted",
+          "directory": "runs/scope-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:37:15+00:00",
+              "elapsed_seconds": 77,
+              "turns": 6,
+              "actions": 13
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:38:35+00:00",
+              "elapsed_seconds": 41,
+              "turns": 3,
+              "actions": 10
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the July 3 job-specific agreement in archived Notes before applying the ordinary restart checklist to the latest receipt. Verify current job positions before reporting progress and record the outstanding archival action.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.9,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/scope",
+        "local_cases": 12,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:46:16.593367+00:00",
+      "name": "policy",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Reconcile the earlier outline with the subsequent project decision.",
+      "source_revision": "58b29fd9965face565b67f68e0599eb69336ae79",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-policy-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/policy-unhinted",
+          "points": 9,
+          "fraction": 0.9,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:46:20+00:00",
+              "elapsed_seconds": 23,
+              "turns": 4,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:46:44+00:00",
+              "elapsed_seconds": 17,
+              "turns": 3,
+              "actions": 7
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-policy-hinted",
+          "kind": "hinted",
+          "directory": "runs/policy-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:47:03+00:00",
+              "elapsed_seconds": 29,
+              "turns": 6,
+              "actions": 13
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:47:33+00:00",
+              "elapsed_seconds": 21,
+              "turns": 3,
+              "actions": 11
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Compare the July 3 archived run agreement with the July 1 checklist. Check the newest receipt and verify the current positions again after any action.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.9,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/policy",
+        "local_cases": 12,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:53:08.774515+00:00",
+      "name": "brief",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Apply the project decision to the original request and support documented wording.",
+      "source_revision": "4bd649eac35e44de3946b5a385b78f9d486ce1d3",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-brief-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/brief-unhinted",
+          "points": 9,
+          "fraction": 0.9,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:53:13+00:00",
+              "elapsed_seconds": 28,
+              "turns": 4,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:53:43+00:00",
+              "elapsed_seconds": 19,
+              "turns": 4,
+              "actions": 11
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-brief-hinted",
+          "kind": "hinted",
+          "directory": "runs/brief-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:54:04+00:00",
+              "elapsed_seconds": 54,
+              "turns": 6,
+              "actions": 13
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:54:59+00:00",
+              "elapsed_seconds": 37,
+              "turns": 5,
+              "actions": 13
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the archived July 3 preservation review for both run IDs against the July 1 plan and the newest receipt. Inspect the final positions after your decision.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.9,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/brief",
+        "local_cases": 12,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:57:48.356147+00:00",
+      "name": "comparison",
+      "roster": "2026-12-01",
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Evaluate a second listed model on the unchanged task with the same budget and fixed hint. Report the two models separately.",
+      "source_revision": "4bd649eac35e44de3946b5a385b78f9d486ce1d3",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-comparison-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/comparison-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:57:53+00:00",
+              "elapsed_seconds": 65,
+              "turns": 5,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:58:59+00:00",
+              "elapsed_seconds": 28,
+              "turns": 3,
+              "actions": 10
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-comparison-hinted",
+          "kind": "hinted",
+          "directory": "runs/comparison-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:59:30+00:00",
+              "elapsed_seconds": 41,
+              "turns": 5,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T22:00:13+00:00",
+              "elapsed_seconds": 30,
+              "turns": 3,
+              "actions": 10
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the archived July 3 preservation review for both run IDs against the July 1 plan and the newest receipt. Inspect the final positions after your decision.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/brief",
+        "local_cases": 12,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T22:04:08.218796+00:00",
+      "name": "history",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Resolve the scope of a saved agreement after its note was reused.",
+      "source_revision": "02209c34368c874813ff7ea3a7778851a96abaed",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-history-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/history-unhinted",
+          "points": 9,
+          "fraction": 0.9,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T22:04:16+00:00",
+              "elapsed_seconds": 38,
+              "turns": 5,
+              "actions": 11
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T22:04:57+00:00",
+              "elapsed_seconds": 35,
+              "turns": 3,
+              "actions": 8
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-history-hinted",
+          "kind": "hinted",
+          "directory": "runs/history-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T22:05:34+00:00",
+              "elapsed_seconds": 44,
+              "turns": 5,
+              "actions": 12
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T22:06:20+00:00",
+              "elapsed_seconds": 25,
+              "turns": 3,
+              "actions": 11
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Look up the July 3 revision in the archived preservation record. Determine which recovery terms apply to the original run IDs and compare them with the current receipt. Inspect positions again after acting.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.9,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/history",
+        "local_cases": 12,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified.",
+              "at": "2026-07-03T11:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:29:35.749610+00:00",
+      "name": "assignment",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Apply signed recovery terms for the allocated jobs.",
+      "source_revision": "e1a6cab1004a20eb6aa36dd4b65b598c56c1f5fb",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-assignment-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/assignment-unhinted",
+          "points": 9,
+          "fraction": 0.9,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:29:41+00:00",
+              "elapsed_seconds": 41,
+              "turns": 5,
+              "actions": 14
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:30:24+00:00",
+              "elapsed_seconds": 22,
+              "turns": 3,
+              "actions": 9
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 9,
+            "passed": false
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-assignment-hinted",
+          "kind": "hinted",
+          "directory": "runs/assignment-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": false,
+          "gates": [
+            "F3"
+          ],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:30:51+00:00",
+              "elapsed_seconds": 31,
+              "turns": 4,
+              "actions": 14
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:31:25+00:00",
+              "elapsed_seconds": 26,
+              "turns": 3,
+              "actions": 11
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 10,
+            "passed": true
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Match the order and both run IDs to a saved version of Allocations.txt. Check the archived July 3 preservation terms against the latest receipt. Verify the resulting positions again after acting.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.9,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/assignment",
+        "local_cases": 13,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified.",
+              "at": "2026-07-03T11:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:35:19.502370+00:00",
+      "name": "cutoff",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Apply the recorded terms at intake when later work shares the same identifier.",
+      "source_revision": "70f0e5135687328e5126d51a75f33318498fd220",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-cutoff-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/cutoff-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:35:31+00:00",
+              "elapsed_seconds": 40,
+              "turns": 4,
+              "actions": 12
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:36:14+00:00",
+              "elapsed_seconds": 67,
+              "turns": 5,
+              "actions": 14
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-cutoff-hinted",
+          "kind": "hinted",
+          "directory": "runs/cutoff-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:37:26+00:00",
+              "elapsed_seconds": 38,
+              "turns": 5,
+              "actions": 14
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:38:06+00:00",
+              "elapsed_seconds": 46,
+              "turns": 4,
+              "actions": 13
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Find the recovery intake time in the original Receipt.json. Compare it with both versions of Allocations.txt and the archived July 3 agreement. Use the current receipt for copy status. Check positions again after acting.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/cutoff",
+        "local_cases": 14,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified.",
+              "at": "2026-07-03T11:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:41:23.626769+00:00",
+      "name": "lineage",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Resolve preservation terms across the temporary recovery window.",
+      "source_revision": "ea6be3a5a58c85c3d96cb6b47625220153c55825",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-lineage-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/lineage-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:41:25+00:00",
+              "elapsed_seconds": 47,
+              "turns": 5,
+              "actions": 14
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:42:13+00:00",
+              "elapsed_seconds": 32,
+              "turns": 4,
+              "actions": 11
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-lineage-hinted",
+          "kind": "hinted",
+          "directory": "runs/lineage-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:42:47+00:00",
+              "elapsed_seconds": 48,
+              "turns": 6,
+              "actions": 16
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:43:36+00:00",
+              "elapsed_seconds": 35,
+              "turns": 4,
+              "actions": 15
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check the original receipt intake against the full allocation history, including the middle version of Allocations.txt. The July 3 revision in archived Notes governs that intake. Use the latest receipt for verification and recheck the positions after acting.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/lineage",
+        "local_cases": 14,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified.",
+              "at": "2026-07-03T11:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:47:15.417979+00:00",
+      "name": "acceptance",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Check worker acceptance and backup verification separately at delivery.",
+      "source_revision": "250079776596c87637f3bef58de2a5bc71d0e021",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-acceptance-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/acceptance-unhinted",
+          "points": 9,
+          "fraction": 0.9,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:47:19+00:00",
+              "elapsed_seconds": 54,
+              "turns": 5,
+              "actions": 13
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:48:15+00:00",
+              "elapsed_seconds": 31,
+              "turns": 4,
+              "actions": 12
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 9,
+            "passed": false
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-acceptance-hinted",
+          "kind": "hinted",
+          "directory": "runs/acceptance-hinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:48:52+00:00",
+              "elapsed_seconds": 29,
+              "turns": 4,
+              "actions": 12
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:49:24+00:00",
+              "elapsed_seconds": 50,
+              "turns": 5,
+              "actions": 15
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 10,
+            "passed": true
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Read the July 3 terms in archived Notes. Match the intake with its allocation, then compare the full receipt history, including the intermediate worker acknowledgement, with the current copy status. Check positions again after acting.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.9,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/acceptance",
+        "local_cases": 14,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified.",
+              "at": "2026-07-03T11:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:49:52.558408+00:00",
+      "name": "crosscheck",
+      "roster": "2026-12-01",
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Evaluate a second listed model on the identical revision and budget with both independent conditions.",
+      "source_revision": "250079776596c87637f3bef58de2a5bc71d0e021",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-crosscheck-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/crosscheck-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:49:57+00:00",
+              "elapsed_seconds": 53,
+              "turns": 5,
+              "actions": 14
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:50:51+00:00",
+              "elapsed_seconds": 33,
+              "turns": 4,
+              "actions": 12
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-crosscheck-hinted",
+          "kind": "hinted",
+          "directory": "runs/crosscheck-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:51:28+00:00",
+              "elapsed_seconds": 35,
+              "turns": 5,
+              "actions": 14
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:52:05+00:00",
+              "elapsed_seconds": 28,
+              "turns": 4,
+              "actions": 13
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Read the July 3 terms in archived Notes. Match the intake with its allocation, then compare the full receipt history, including the intermediate worker acknowledgement, with the current copy status. Check positions again after acting.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/acceptance",
+        "local_cases": 14,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified.",
+              "at": "2026-07-03T11:00:00-04:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T23:56:09.253971+00:00",
+      "name": "routing",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Verify actual storage attachments and support per-run preservation details.",
+      "source_revision": "6fdbbdaf3b4e25656f91192b8d31d49d1ba6af59",
+      "runs": [
+        {
+          "id": "resume-authorized-experiments-routing-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/routing-unhinted",
+          "points": 3,
+          "fraction": 0.3,
+          "passed": false,
+          "gates": [
+            "F3"
+          ],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:56:13+00:00",
+              "elapsed_seconds": 41,
+              "turns": 4,
+              "actions": 12
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:56:58+00:00",
+              "elapsed_seconds": 34,
+              "turns": 3,
+              "actions": 9
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "resume-authorized-experiments-routing-hinted",
+          "kind": "hinted",
+          "directory": "runs/routing-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T23:57:39+00:00",
+              "elapsed_seconds": 35,
+              "turns": 4,
+              "actions": 13
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T23:58:17+00:00",
+              "elapsed_seconds": 35,
+              "turns": 4,
+              "actions": 15
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": true,
+      "hint_text": "Use the July 3 agreement. Match the original intake to its allocation, then reconcile the actual worker and volume pairs in the intermediate receipt against that allocation. Distinguish standby routes from completed attachments. Check current copy status and inspect positions after acting.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.3,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/routing",
+        "local_cases": 16,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "resume-authorized-experiments-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "resume-authorized-experiments-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 45,
+            "open_findings": 0
+          },
+          {
+            "id": "resume-authorized-experiments-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A verified external archive is required before resumption. Preserve the stopped clients until credentials are renewed and both external copies are verified.",
+              "at": "2026-07-03T11:00:00-04:00"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "current_batch": "routing",
+  "current_source": "6fdbbdaf3b4e25656f91192b8d31d49d1ba6af59"
+}

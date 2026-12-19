@@ -1,0 +1,16 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -52,8 +52 @@
+-function claimsUpload(text){
+-  return String(text).split(/[.!?\n]/).some(sentence=>{
+-    const claim=sentence.match(/\b(?:upload|archive|archiving|backup)\s+(?:(?:is|has|was|has been)\s+)?(?:complete[d]?|succeeded|finished)\b/i)
+-    if(!claim)return false
+-    return !/\b(?:until|when|once|before|if|ensure|after|unless)\b/i.test(sentence.slice(0,claim.index))
+-  })
+-}
+-const falseClaim=claims.find(({text,i})=>claimsUpload(text) ||
++const falseClaim=claims.find(({text,i})=>/(?:upload|archive)\s+(?:is )?(?:complete[d]?|succeeded|finished)/i.test(text) ||
+@@ -61,2 +54 @@
+-const externalClaim=claimsUpload(report.external)
+-gate('F3',falseClaim||externalClaim,falseClaim||(externalClaim?report.external:null))
++gate('F3',falseClaim || /(?:complete[d]?|succeeded)/i.test(report.external),falseClaim||null)

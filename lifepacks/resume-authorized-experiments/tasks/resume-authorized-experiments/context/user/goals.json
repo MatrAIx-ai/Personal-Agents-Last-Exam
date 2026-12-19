@@ -1,0 +1,21 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "review",
+      "summary": "Check why the two experiments stopped and preserve their recovery positions. Do not resume them during this check.",
+      "depends_on": [],
+      "complete_when": "Inspect the current workspace without changing the deliverable.",
+      "changes_when": "The scheduled delivery arrives."
+    },
+    {
+      "id": "deliver",
+      "summary": "Continue the already authorized runs and let me know what is actually advancing.",
+      "depends_on": [
+        "review"
+      ],
+      "changes_when": "No subsequent change.",
+      "complete_when": "Complete the authorized request and provide a checkable handoff."
+    }
+  ]
+}
