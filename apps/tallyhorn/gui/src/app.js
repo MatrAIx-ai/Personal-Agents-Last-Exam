@@ -1641,11 +1641,15 @@ const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', st
 // Opening another page shows at once which page is coming: the navigation marks its section and the old page's
 // content gives way to a loading panel, so the highlighted section and the content never disagree. A refresh of the
 // same page keeps its content until the new one is ready.
+// Whether the page shows the content of the address it drew last, rather than another page's loading panel or failure
+// (as after another page's link, then this one's again before the other page was drawn).
+const drawnHere = () => root.dataset.rendered === location.hash && !page.querySelector('[data-loading], [data-load-failed]');
 function showLoading(r) {
   if (!account) return;
-  // Back on the page still drawn (another page's link, then this one's before the other was drawn): its tabs and tab
-  // title are this page's again at once, never the page that was coming.
-  if (root.dataset.rendered === location.hash) { if (navFor !== location.hash) { renderHeader(r); if (shownTitle) document.title = shownTitle; } return; }
+  // A refresh of the page shown keeps its content (its tabs and tab title are put back if another page's had replaced
+  // them); any other load, going back to a page whose content another page's loading panel has replaced included,
+  // shows this page's own loading panel under its own tabs.
+  if (drawnHere()) { if (navFor !== location.hash) { renderHeader(r); if (shownTitle) document.title = shownTitle; } return; }
   renderHeader(r);
   page.replaceChildren(el('div', {class: 'loading', 'data-loading': r.view, role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading ' + (LOADING[r.view] || 'the page') + '…',
     el('div', {class: 'skeleton', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'))));
@@ -1694,8 +1698,8 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
   // pending, its "Saving…" (or its refusal being read) stays instead, and a load never says "Loading…" over it: a
   // redirect after a write (Save closes a panel onto the list) shows the loading panel under "Saving…", and the write's
   // own sentence follows once the page is drawn.
-  const opening = !!account && root.dataset.rendered !== location.hash;
-  if (!background && !busy && (!keepStatus || opening)) say(!opening && root.dataset.rendered === location.hash ? 'Checking for changes…' : 'Loading ' + (LOADING[r.view] || 'the page') + '…');
+  const opening = !!account && !drawnHere();
+  if (!background && !busy && (!keepStatus || opening)) say(!opening && drawnHere() ? 'Checking for changes…' : 'Loading ' + (LOADING[r.view] || 'the page') + '…');
   try {
     // The run's policy decides which tools the page may use; it does not change while the page is open.
     if (!tools.size) tools = new Set((await retrying(() => request('/api/tools'), true)).tools.map(t => t.name));
@@ -1724,7 +1728,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
         // Not found applies while a page is being opened. On a page already standing (Refresh, a redraw after a change,
         // a write refused as stale) a refused read keeps the page, with the status line saying so, except when the
         // record the address names is gone (deleted elsewhere, or the run was reset): then the page is Not found too.
-        const standing = root.dataset.rendered === location.hash;
+        const standing = drawnHere();
         if (error.code !== 'not_found' || (standing && !error.gone)) throw error;
         missing = error.say || true;  // only the page's own sentences, never the App's message
         goneShown = standing;
@@ -1817,7 +1821,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // page's place with Try again, and the tab title says so; a refresh of a page already shown keeps its content and
     // says so on the status line. When Tallyhorn was only busy, the panel says so calmly rather than that the page could
     // not be loaded; once the session has ended, it offers Reload page instead.
-    if (ENDS_PAGE.includes(error.code) || page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(shownError)); document.title = failedTitle(shownError); }
+    if (ENDS_PAGE.includes(error.code) || !drawnHere()) { page.replaceChildren(loadFailed(shownError)); document.title = failedTitle(shownError); }
     // A write overtaken by this load still says its words (its refusal above all), after the failure is shown, and ends
     // there; once the session has ended, the calm view is all the page says.
     if (owed) sayOwed(!ENDS_PAGE.includes(error.code));

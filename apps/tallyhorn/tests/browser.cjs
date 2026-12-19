@@ -2039,7 +2039,8 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       const hold = async route => { if (!held && route.request().postDataJSON().name === olderRead) { held = true; heldStarted(); await new Promise(z => setTimeout(z, 4000)); } return route.continue(); };
       await p.route('**/api/call', hold);
       await p.evaluate(() => { const app = document.querySelector('#app'), seen = window.__navSeen = [];
-        window.__navTick = setInterval(() => seen.push({t: Date.now(), hash: location.hash, title: document.title, heading: document.querySelector('#app h2.title')?.textContent || '', renders: app.dataset.renders}), 20); });
+        window.__navTick = setInterval(() => seen.push({t: Date.now(), hash: location.hash, title: document.title, heading: document.querySelector('#app h2.title')?.textContent || '',
+          loading: document.querySelector('#app [data-loading]')?.dataset.loading || '', renders: app.dataset.renders}), 20); });
       await p.evaluate(h => { location.hash = h; }, older);
       await soft(Promise.race([started, new Promise((z, no) => setTimeout(no, 10000))]));
       await p.waitForTimeout(300);
@@ -2051,18 +2052,19 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       await p.unroute('**/api/call', hold);
       await p.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
       const afterClick = seen.filter(x => x.t >= at + 40);
-      const leaked = afterClick.filter(x => x.title === was.title || (was.heading && x.heading === was.heading) || x.hash !== newer);
+      const view = newer.slice(2).split('/')[0];   // a loading panel after the click is the newer page's, never another's
+      const leaked = afterClick.filter(x => x.title === was.title || (was.heading && x.heading === was.heading) || x.hash !== newer || (x.loading && x.loading !== view));
       return {was, held, samples: afterClick.length, leaked: leaked.length, first: leaked[0], end: {hash: await p.evaluate(() => location.hash), title: await p.title(), heading: await soft(text(p, 'h2.title'))}};
     };
     await step(rp, 'With the background check paused and something changed elsewhere, wait 6 s on Scores; open a game page whose read of the game is held 4 s, and 300 ms after that read is sent click Standings. Then at 390 px do the same with My Team (its lineup read held) and Scores, the page still drawn underneath.',
-      'The game page, overtaken by Standings, is never drawn: from the click on, the address stays #/standings and the heading and tab title never become the game\'s; Standings draws. At 390 px, back on Scores, the tabs and tab title are Scores\' at once, never My Team\'s.', async () => {
+      'The game page, overtaken by Standings, is never drawn: from the click on, the address stays #/standings, the heading and tab title never become the game\'s and any loading panel is Standings\'; Standings draws. At 390 px, back on Scores, the tabs, tab title and loading panel ("Loading scores…") are Scores\' at once, never My Team\'s.', async () => {
       await go(rp, '#/scores');
       const game = await rp.getAttribute('a[href^="#/game/"]', 'href');
       const one = await overtaken(rp, game, 'tallyhorn.games.get', '#/standings', 'nav a[href="#/standings"]', '2026-12-02T11:04:00Z');
       await rp.setViewportSize({width: 390, height: 844});
       const two = await overtaken(rp, '#/team', 'tallyhorn.fantasy.lineup.get', '#/scores', 'nav a[href="#/scores"]', '2026-12-02T11:05:00Z');
       await rp.setViewportSize({width: 1360, height: 900});
-      check('A page load overtaken by a newer one paints nothing: the newer page\'s address, heading and tab title never become the older page\'s, at 1360 px (a game page, then Standings) and at 390 px (My Team, then Scores)',
+      check('A page load overtaken by a newer one paints nothing: the newer page\'s address, heading, tab title and loading panel never become the older page\'s, at 1360 px (a game page, then Standings) and at 390 px (My Team, then back to Scores)',
         one.held && two.held && one.samples > 50 && two.samples > 50 && one.leaked === 0 && two.leaked === 0
         && one.end.hash === '#/standings' && one.end.title !== one.was.title && two.end.hash === '#/scores' && two.end.title !== two.was.title);
       const say = (x, name) => name + ': ' + x.samples + ' samples after the click, ' + x.leaked + ' showing "' + x.was.title + '"' + (x.first ? ' (first: ' + JSON.stringify(x.first) + ')' : '') + '; ended at ' + x.end.hash + ', "' + x.end.title + '"';
