@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "app_id": "gatereturn",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@JunbinLu2000 / PALE PR #247"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "gatereturn.item_received",
+    "gatereturn.desk_replied",
+    "gatereturn.claim_reviewed",
+    "gatereturn.return_progress"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "Business Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Ordinary terminal and cabin lost items; domestic shipping only, carrier steps supplied by Infra events"
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
