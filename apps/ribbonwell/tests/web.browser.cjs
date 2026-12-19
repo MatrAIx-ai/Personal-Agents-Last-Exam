@@ -279,6 +279,13 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.goto(host.url + '/#/exchanges/' + made.exchange_id); await h2('Raman family draw');
     check('At 390 px the exchange labels still clear their values and nothing overflows', await clear() && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('w4-07-exchange-narrow', 'W4: the drawn exchange at 390 px wide', true);
+    // Re-review of 19 December: her own change to an item she claimed is not reported back to her as the owner's.
+    await page.goto(host.url + '/#/lists/lst-leela-family'); await h2('Leela Raman-Varga’s list');
+    await itemCard('itm-leela-002').locator('[data-action="items.update"]').click(); await formOpen();
+    await page.fill('dialog [name=price]', '7.99'); await save();
+    await page.goto(host.url + '/#/claims'); await h2('Shopping list');
+    check('Her own price change on a list she manages does not show as the owner\'s change in My shopping', (await data()).items.find(i => i.item_id === 'itm-leela-002').price_cents === 799 &&
+      await claimCard('clm-priya-001').locator('[data-changed]').count() === 0);
     check('No JavaScript error was raised', errors.length === 0);
 
     // A read-only profile: the same page shows no write control.

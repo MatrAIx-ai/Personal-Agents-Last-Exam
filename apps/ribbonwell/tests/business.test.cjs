@@ -537,7 +537,7 @@ test('fixtures: generated history is consistent, dated from 2025 and matches the
   assert.equal(plugin.records(s).length, plugin.objects(s).length);
 });
 
-test('T12 lists.update keeps an occasion whole; receipt notes only on bought claims', () => {
+test('T17 lists.update keeps an occasion whole; receipt notes only on bought claims', () => {
   const f = start();
   refuses(f, () => f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: 'Birthday', occasion_date: null}}), 'incomplete_occasion');
   refuses(f, () => f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: null, occasion_date: '2026-12-24T18:00:00-05:00'}}), 'incomplete_occasion');
@@ -547,6 +547,30 @@ test('T12 lists.update keeps an occasion whole; receipt notes only on bought cla
   f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_name: 'Birthday', occasion_date: '2027-03-02T12:00:00-05:00'}});
   refuses(f, () => f.call('lists.update', {id: 'lst-priya-family', patch: {occasion_date: null}}), 'incomplete_occasion');
   for (const c of seed().claims) if (/receipt/i.test(c.note ?? '')) assert.equal(c.status, 'purchased', c.claim_id + ' has a receipt note');
+});
+
+test('T18 a change by the member who claimed the item is not reported to that member; blank names are refused', () => {
+  const f = start(), claim = id => f.data.claims.find(c => c.claim_id === id);
+  // Priya manages Leela's list and bought the Scratch Art Rubbing Stick on it; Anika bought the blocks.
+  f.call('items.update', {id: 'itm-leela-002', patch: {price_cents: 799}});
+  assert.deepEqual(claim('clm-priya-001').changed_fields, [], 'her own price change is not reported to her');
+  f.call('items.update', {id: 'itm-leela-003', patch: {price_cents: 2999}});
+  assert.deepEqual(claim('clm-anika-003').changed_fields, []);
+  assert.deepEqual(claim('clm-anika-007').changed_fields, ['price_cents'], 'a change by someone else is still reported');
+  f.call('items.remove', {id: 'itm-leela-002'});
+  assert.deepEqual(claim('clm-priya-001').changed_fields, [], 'nor is her own removal');
+  // A name made only of spaces is refused by every tool that takes one, and a real name is stored trimmed.
+  for (const [tool, args] of [['items.add', {id: 'lst-priya-family', item: {name: '   '}}], ['items.update', {id: 'itm-leela-001', patch: {name: '\t '}}],
+    ['lists.update', {id: 'lst-priya-family', patch: {occasion_name: '  ', occasion_date: '2027-01-16T00:00:00-05:00'}}],
+    ['exchanges.create', {id: 'grp-family', exchange: draw({name: '  '})}], ['exchanges.update', {id: f.call('exchanges.create', {id: 'grp-family', exchange: draw()}).id, patch: {name: ' '}}]])
+    assert.throws(() => f.call(tool, args), e => e.code === 'invalid_arguments' && /cannot be empty/.test(e.message), tool);
+  const id = f.call('items.add', {id: 'lst-priya-family', item: {name: '  Trail vest  '}}).id;
+  assert.equal(f.call('items.get', {id}).item.name, 'Trail vest');
+  // The seed check and the events refuse blank names too.
+  const ctx = {app_id: 'ribbonwell', binding: binding(), virtual_now: CLOCK};
+  for (const change of [s => { s.items[0].name = ' '; }, s => { s.exchanges[0].name = '  '; }, s => { const l = s.lists.find(l => l.occasion_name); l.occasion_name = '  '; }]) {
+    const s = seed(); change(s); assert.throws(() => plugin.validateSeed(ctx, s), e => e.code === 'invalid_seed' && /blank/.test(e.message)); }
+  rejects(f, ev('t18-1', '2026-11-23T11:00:00-05:00', 'item.added', {actor_member_id: 'mem-tomas', list_id: 'lst-tomas-family', item: {item_id: 'itm-t18', name: '  '}}));
 });
 
 test('fixtures: history covers every month of 2025 and 2026 to the clock, from the first spring on for claims and notifications', () => {
