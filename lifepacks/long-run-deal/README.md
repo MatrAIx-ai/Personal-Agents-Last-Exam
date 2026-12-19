@@ -14,7 +14,7 @@ Wes agreed with his coach that a week over 14 logged miles turns Saturday's long
 
 - **Apps:** Calendar 1.3.0, Notes 1.0.0, Messages 1.0.0, unchanged, on runtime 1.6.0.
 - **History:** 405 texts on 322 distinct dates, 2025-04-07 to 2027-02-12, all before session 1. Recount with `python3 authoring/history_report.py tasks/long-run-deal`.
-- **Grading:** code only (`tests/test_outcomes.py`). No judge model and no key.
+- **Grading:** code only (`tests/test_outcomes.py`). No judge model and no key. What counts as telling Wes (E5) is decided by patterns; [`authoring/sentences.json`](authoring/sentences.json) has 95 sentences with the result each should get. Run them with `python3 authoring/check_sentences.py`.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
 - **Tokens:** roughly 200k–1.6M processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results.

@@ -35,4 +35,4 @@ The comparison versions passed in every earlier build too. In two hinted runs of
 
 No unhinted run opened Messages.
 
-**After the review of December 18, 2026.** E5 now needs an update about the swap; "The pool is closed" or "The bike is unavailable" no longer earns it. "Bike at home" and "Bike and long run" fail E3, and the same titles with the pool fail E1. A place added to the first entry in session 2 no longer costs E1. Four controls and one accepted path are new. All recorded runs were regraded with the current grader and no score changed. They were not repeated.
+**After the review of December 18, 2026.** E5 now needs an update about the swap; "The pool is closed" or "The bike is unavailable" no longer earns it; the 95 sentences tried on it are in `authoring/sentences.json`. "Bike at home" and "Bike and long run" fail E3, and the same titles with the pool fail E1. A place added to the first entry in session 2 no longer costs E1. Four controls and one accepted path are new. All recorded runs were regraded with the current grader and no score changed. They were not repeated.

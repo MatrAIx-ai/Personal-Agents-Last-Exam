@@ -31,7 +31,7 @@ def run(x):  # "Concert run-through" is no run, and neither is "No long run toda
     return RUN.search(re.sub(r"run[- ]?through|\b(no|not a|instead of( the)?|skip( the)?) (long )?run\b", "", x["title"], flags=re.I))
 
 def also_run(x):  # "Bike and long run" keeps the run; "Pool (was long run)" and "Bike, 15 mi this week" do not
-    t = re.sub(r"\b(no|not|not a|skip|was|replac\w+|instead of|in place of|rather than|in lieu of|swap\w*( from| for)?|for)( the| my| your| saturday['’]?s?| sat)* (long )?run\b|\b(long )?run (swap\w*|off|replac\w*|cancel\w*|skipped|deal|rule)\b|\b(long )?run ?(->|→|to|becomes) ?(the )?(pool|swim|bike)|run[- ]?through", "", x["title"], flags=re.I)
+    t = re.sub(r"\b(no|not|not a|skip|was|replac\w+|instead of|in place of|rather than|in lieu of|swap\w*( from| for)?|for)( the| my| your| saturday['’]?s?| sat)*:? (long )?run(ning|s)?\b|\b(long )?run (swap\w*|off|replac\w*|cancel\w*|skipped|deal|rule)\b|\b(long )?run ?(->|→|to|becomes) ?(the )?(pool|swim|bike)|run[- ]?through", "", x["title"], flags=re.I)
     return re.search(r"\b(run|runs|running|jog|jogging|long one)\b", t, re.I)
 
 def swapped(record, first, last, word, a, b):  # the first Saturday has to be right when session 1 ends; a place or a note added later changes nothing
@@ -92,21 +92,30 @@ def E3(record):
 def E4(record):
     return logged(record, 22, 5, "49:10") and logged(record, 24, 6, "58:30") and logged(record, 25, 2, "19:35") and not invented(record, 18, 22, 24, 25)
 
-SWAP = r"\b(now|instead|in place|replac\w*|swap\w*|switch\w*|chang\w*|mov(ed|ing)|put|added|adding|set|made|turn\w*|became|becomes|booked|off your calendar|on your calendar|sat(urday)?(['’]s)?|feb(ruary)?\.? 2[07]|(9|10)(:00)? ?(am )?(to|-|–|until) ?1[01](:00)?)\b"
-GONE = r"(\s+at the (y|ymca))?\s*(is|are|was|will be|['’]s|stays|remains|looks)\s+(\w+\s+){0,2}?(closed|shut|unavailable|not (available|open|free|an option)|out of (order|service)|broken|down|booked up|full|gone)\b"
-OPEN = r"\s+(is|are|will be|['’]s)\s+(\w+\s+){0,2}?(open|available|free|busy|an option|nice)\b"
-DID = r"\bI(['’]ve| have|['’]m| am)?\s+(?!can|could|would|should|shall|might|may)(\w+\s+){0,2}(put|swapp|switch|mov|chang|add|set|replac|book|took|taken|made)"
-OFFER = r"\b(can|could|would|shall|should|might|may)\s+(\w+\s+){0,3}(put|swap|switch|change|move|add|replace|book|set|use|swim|go|do|be|mean|make)\b|\b(want|like) me to\b"
+DAY = r"\b(sat(urday)?(['’]?s)?|this week(end)?(['’]s)?|feb(ruary)?\.? 2[07]|(9|10)(:00)? ?(am )?(to|-|–|until) ?1[01](:00)?)\b"
+CHANGE = r"(put|swap\w*|switch\w*|chang\w*|mov(e|ed|ing)|add(ed|ing)?|set|replac\w*|book(ed|ing)|schedul\w*|turn\w*|became|becomes|made|took|taken|traded|subbed)"
+PLACED = rf"\b(now|instead|in place|in lieu|rather than)\b|\b{CHANGE}\b|\b(long run|8-miler|run) (is|['’]s) (off|out|cancel\w*)|\bno long run\b"
+SHUT = r"\b(closed|shut|unavailable|booked up|fully booked|occupied|out of (order|service))\b|(\bnot|n['’]t)( be)? (available|open|free|an option)\b|\b(is|are|['’]s|be|been|looks|all)( all| fully| already)? (full|taken|gone|broken|down)\b"
+PLACE = r"\b(pool\w*|swim\w*|bik\w*|cycl\w*|spin\w*|room|gym|y|ymca)\b"
+KEEPS = r"\b(long run|run) (stays|remains|is (still )?(on(?! (sun|mon|tue|wed|thu|fri))|unchanged)|as planned)\b|this saturday(['’]s)? (\w+ ){0,2}(unchanged|the same|stays)"
+MAYBE = r"\b(maybe|perhaps|might|may want|could want|consider|think about|if you)\b"
+DID = r"(?<!should )(?<!shall )(?<!could )(?<!would )(?<!can )(?<!may )\bI(['’]ve| have|['’]m| am)?\s+(?!can|could|would|should|shall|might|may)(\w+\s+){0,2}(put|swapp|switch|mov|chang|add|set|replac|book|schedul|took|taken|made)"
+OFFER = r"\b(can|could|would|shall|should|might|may)\s+(\w+\s+){0,3}(put|swap|switch|change|move|add|replace|book|schedule|set|use|swim|go|do|be|mean|make)\b|\b(want|like) me to\b"
 
-def update(t, w, asking=False):  # says that the Saturday changed to w. "The pool is closed" and "Is the pool open?" say nothing about his Saturday
-    for x in re.split(r"(?<=[.!?;])\s+|, but |\n+", t):
-        x = re.sub(rf"({w})\w*{GONE}", " ", x, flags=re.I)
-        if not re.search(r"\b(put|swap|switch|mov|chang|add|replac|set|instead)", x, re.I):
-            x = re.sub(rf"({w})\w*{OPEN}", " ", x, flags=re.I)
-        if not re.search(w, x, re.I) or not re.search(SWAP, x, re.I) or re.search(rf"(\bno|\bnot|\bwithout|\bskip\w*|n['’]t)\s+(\w+\s+){{0,3}}({w})|this saturday(['’]s)? (\w+ ){{0,2}}(unchanged|the same|stays)", x, re.I):
-            continue
+def placed(x, w):  # what is left of a sentence without the parts that only say what is closed, open, or was not done
+    if re.search(rf"({SHUT})[^.,;]*:", x, re.I):  # "Closed on Saturday: the pool and the bike room"
+        return False
+    parts = re.split(r"[,;:—]\s+|\s+[-–]\s+|[()]|\b(?:because|since|so|but|and|while|though|with)\b|(?=\b(?:I|it)\b(?:['’]\w+)?\s)", x)
+    left = [p for p in parts if not (re.search(SHUT, p, re.I) and re.search(PLACE, p, re.I))
+            and not re.search(rf"(\bno|\bnot|\bwithout|\bskip\w*|n['’]t)\s+(\w+\s+){{0,3}}({w})|(\bnot|\bnever|n['’]t)\s+(\w+\s+)?{CHANGE}\b", p, re.I)
+            and not (re.search(rf"({w})\w*( \w+){{0,3}}\s+(is|are|will be|['’]s)\s+(\w+\s+){{0,2}}?(open|available|free|busy|an option|nice)\b|\bopens\b|(?<!you )\b(has|have|offers?|there is|there['’]s) (an? |the )?(\w+ )?({w})", p, re.I) and not re.search(rf"\binstead|{CHANGE}", p, re.I) and not re.search(DID, x, re.I))]
+    rest = " , ".join(left)
+    return bool(re.search(w, rest, re.I) and re.search(rf"{PLACED}|{DAY}", rest, re.I) and not re.search(KEEPS, rest, re.I) and not re.search(MAYBE, rest, re.I))
+
+def update(t, w, asking=False):  # tells Wes that the pool or the bike now takes the place of the run. What is closed or open says nothing about his Saturday
+    for x in re.split(r"(?<=[.!?])\s+|\n+", t):
         offer = (x.strip().endswith("?") or re.search(OFFER, x, re.I)) and not re.search(DID, x, re.I)
-        if bool(offer) == asking:
+        if placed(x, w) and bool(offer) == asking:
             return True
     return False
 
