@@ -1,8 +1,8 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "code_sha256": "640fca9dd472022f851206ba481368028ed25ab0cf39ff24f1ad16971e0d2396",
-  "code_commit": "e8b7d498b4d0a4bc6865ce88c908979def1de4ba",
+  "code_sha256": "c4ce5c041e4a46b7972c57e105d954f6525adb11e1168c25cefaf0f9838e1074",
+  "code_commit": "84fec2a442218baab92e1e778422d20d5cee5ce3",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,43 +24,43 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-12-18T23:14:22.684Z",
+  "started_at": "2026-12-19T00:44:58.401Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-cVrlnr"
+      "state_dir": "kinodex-web-RCNMHx"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-6fzHao"
+      "state_dir": "kinodex-web-ZZkNkX"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-utiPh5"
+      "state_dir": "kinodex-web-clw1uP"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-ua3JDD"
+      "state_dir": "kinodex-web-g3A7d1"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-Pn6ZIk"
+      "state_dir": "kinodex-web-1Se94M"
     },
     "browser-kinodex-reset": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-s41KlC"
+      "state_dir": "kinodex-web-ECjMfG"
     }
   },
   "checks": [
@@ -515,6 +515,9 @@
     "G3 every face is a portrait or the silhouette (Kinodex's own drawing, an inline SVG), never initials; a silhouette carries the person's name",
     "G3 the person page of someone without a portrait shows the silhouette named for them",
     "G3 an episode with no published summary shows no synopsis line, and the tools return null for it, never withheld",
+    "G3 while a write runs and a tab is clicked, the line says \"Saving…\", the page stays busy, its write buttons and the header Refresh stay off, and \"Up to date.\" never shows",
+    "G3 the page is given back once the write has ended, on the tab's page, with the write's confirmation",
+    "G3 a stale write's refusal stays on the line after a tab's page is drawn meanwhile: never \"Up to date.\" and never \"could not read\"",
     "B busy answers on a read and on the tool list are asked again quietly; the pages load",
     "B a Host that stays busy gives a calm busy page with Try again, and Try again works",
     "B a write that met a busy Host is resent with the same request ID and applied once",
@@ -534,14 +537,14 @@
     "No picture or other file failed to load on any page of any run, to the end of the run",
     "Every request the browser cancelled (1) was one of the page's own reads, cancelled while the test itself reloaded or left the page",
     "Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1",
-    "Every request for the page's icon (521) is answered 200, and none asks for /favicon.ico",
-    "Across 177 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
+    "Every request for the page's icon (526) is answered 200, and none asks for /favicon.ico",
+    "Across 178 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
     "All 25 sentences of the GUI's message table use plain words: none names the system, a printed link or a run",
-    "Across 177 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
+    "Across 178 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
     "No unexpected console errors, CSP warnings or page errors",
-    "Across 177 pages: no Kinodex ID in visible text, fields, labels or tooltips",
-    "Across 177 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
-    "Across 177 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")"
+    "Across 178 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 178 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
+    "Across 178 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")"
   ],
   "sequences": [
     {
@@ -1395,7 +1398,7 @@
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-e1177a36-3b0b-4e1e-a883-c652f9957486 = web-e1177a36-3b0b-4e1e-a883-c652f9957486; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
+          "observed": "Request IDs web-0518a582-73cf-4660-a731-95cdbfda4d21 = web-0518a582-73cf-4660-a731-95cdbfda4d21; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
           "screenshot": "s2-02.jpg",
           "url_route": "#/title/tt-win-or-lose"
         }
@@ -1805,7 +1808,7 @@
           "n": 16,
           "action": "Hold titles.search for 1.5 s and press \"Apply\" on the Titles filters.",
           "expected": "The page stays, dimmed, with \"Loading…\" while it reads; then the filtered list and \"Up to date.\"",
-          "observed": "Opacity 0.573897 with \"Loading…\"",
+          "observed": "Opacity 0.573967 with \"Loading…\"",
           "screenshot": "g1-16.jpg",
           "url_route": "#/titles"
         },
@@ -1821,7 +1824,7 @@
           "n": 18,
           "action": "Start a new list \"Loading check\", add The Lord of the Rings: The Fellowship of the Ring, and click \"Create list\"; record the status line while it saves and moves.",
           "expected": "\"Saving…\", then \"Loading…\" while the list page loads, never \"Up to date.\" over the loading panel; then \"List “Loading check” created.\"",
-          "observed": "Saving… → Loading… → Up to date. → List “Loading check” created.",
+          "observed": "Saving… → Loading… → List “Loading check” created.",
           "screenshot": "g1-18.jpg",
           "url_route": "#/list/list-35"
         },
@@ -1829,7 +1832,7 @@
           "n": 19,
           "action": "With the new list open, a separate Agent MCP session deletes it. Wait, without clicking; then click Lists, press Back, and open the address again.",
           "expected": "Within 10 s the page says \"Not found\" by itself: the list is gone. Back to that address and opening it again both say Not found.",
-          "observed": "Deleted over MCP; the page showed Not found after 1.7 s; Back and opening it again: Not found",
+          "observed": "Deleted over MCP; the page showed Not found after 1.5 s; Back and opening it again: Not found",
           "screenshot": "g1-19.jpg",
           "url_route": "#/list/list-35"
         },
@@ -1979,7 +1982,7 @@
           "n": 5,
           "action": "At 390 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 2 → 2",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 1 → 1",
           "screenshot": "g2-05.jpg",
           "url_route": "#/list/list-82"
         },
@@ -2035,7 +2038,7 @@
           "n": 12,
           "action": "Hold every page read for 1.2 s; on Watchlist change \"Sort by\" to Title; on Reviews click \"Show 50 more\"; on Diary choose a \"With\" person.",
           "expected": "Each time the page stays, dimmed, with \"Loading…\" on the status line while it reads (a visible cue, not only aria-busy); then the new view and \"Up to date.\"",
-          "observed": "Watchlist \"Sort by\": opacity 0.574005, \"Loading…\"; Reviews \"Show more\": opacity 0.573849, \"Loading…\"; Diary \"With\": opacity 0.573897, \"Loading…\"",
+          "observed": "Watchlist \"Sort by\": opacity 0.574043, \"Loading…\"; Reviews \"Show more\": opacity 0.574016, \"Loading…\"; Diary \"With\": opacity 0.573892, \"Loading…\"",
           "screenshot": "g2-12.jpg",
           "url_route": "#/watchlist"
         },
@@ -2133,6 +2136,14 @@
           "observed": "6 episodes in season 6; no synopsis line for 2 of them (S6.E5, S6.E6); tools: synopsis null, withheld false",
           "screenshot": "g3-03.jpg",
           "url_route": "#/title/tt-only-murders-in-the-building/episodes/6"
+        },
+        {
+          "n": 4,
+          "action": "On the page of a title that is not on the watchlist, hold the watchlist write 4 s: click \"+ Add to watchlist\", then try the header Refresh and click the Notices tab while it runs. Then make the page stale (a separate Agent MCP session saves the watchlist) and, on another title that is not on it, click \"+ Add to watchlist\"; hold the page's reads 2 s and click the Diary tab while the refusal reads the current state.",
+          "expected": "While the write runs the line says \"Saving…\", the page stays busy with its write buttons off and the header Refresh is off; Notices is drawn meanwhile, but the page is given back only when the write ends, with its confirmation. The stale write's refusal stays on the line after Diary is drawn: never \"Up to date.\".",
+          "observed": "Write held 4 s: 249 samples while it ran, each \"Saving…\", busy, buttons and Refresh off; then \"Added to your watchlist.\" on Notices. Stale write: \"Something changed since this page was loaded (in another win…\" on Diary",
+          "screenshot": "g3-04.jpg",
+          "url_route": "#/diary"
         }
       ]
     },
@@ -2161,9 +2172,9 @@
           "n": 3,
           "action": "On a new list \"Busy check\" with The Lord of the Rings: The Fellowship of the Ring, let the Host answer the save \"busy\" once, then click \"Create list\" again.",
           "expected": "The first answer says Kinodex is busy and that trying again resends the same request; the second sends the same request ID; one list is created.",
-          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-898441b0-501f-49be-b21e-7ca5cc24293f = web-898441b0-501f-49be-b21e-7ca5cc24293f; 1 list",
+          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-9b1393b1-d561-4c13-bc2e-e7593cc51311 = web-9b1393b1-d561-4c13-bc2e-e7593cc51311; 1 list",
           "screenshot": "b1-03.jpg",
-          "url_route": "#/list/list-98"
+          "url_route": "#/list/list-100"
         },
         {
           "n": 4,
@@ -2626,7 +2637,7 @@
   "routes": {},
   "passed": true,
   "text_scan": {
-    "pages": 177,
+    "pages": 178,
     "ids": [],
     "utc": [],
     "unzoned": [],
@@ -3096,11 +3107,6 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-early",
-      "path": "/favicon.svg",
-      "status": 200
-    },
-    {
       "run": "browser-kinodex-read-only",
       "path": "/favicon.svg",
       "status": 200
@@ -5076,6 +5082,11 @@
       "status": 200
     },
     {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
       "run": "browser-kinodex-reset",
       "path": "/favicon.svg",
       "status": 200
@@ -5167,6 +5178,31 @@
     },
     {
       "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-restart",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -5241,5 +5277,5 @@
       "status": 200
     }
   ],
-  "finished_at": "2026-12-18T23:26:02.909Z"
+  "finished_at": "2026-12-19T00:57:11.857Z"
 }

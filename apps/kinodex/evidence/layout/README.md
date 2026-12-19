@@ -56,6 +56,8 @@ The round of 2026-12-16 changed every Kinodex page (a loading panel and status l
 
 **Re-measure of 2026-12-18, later the same day.** The silhouette is now drawn as an inline SVG instead of two CSS shapes. All 14 pages were measured again on a Host from code commit `e8b7d498`: every fact of every pair is identical to the facts above, so the facts, pictures and report are unchanged, and `layout_compare.py --no-report` gives `layout-compare.txt` byte for byte (0.57 over 14 pairs).
 
+**Re-measure of 2026-12-18, last.** A write and a page change that overlap now keep the page busy until both end; nothing changes on a page at rest. All 14 pages measured again on a Host from code commit `84fec2a4`: every fact identical, output byte-identical (0.57 over 14 pairs).
+
 ### One rule for the qualitative label
 
 A pair is labelled **qualitative** when its two sides show different data and that difference, not the layout, explains its lowest-agreeing scored rows (the rows below 50% agreement, or the lowest row when none is below 50%). A qualitative pair stays in the average with its label; its score compares the laid-out structure only and is no evidence that the two sides look alike. Every pair shows different data (the originals show *The Shawshank Redemption*, *Breaking Bad*, Tim Robbins and other members' lists; Kinodex shows its own catalog and Dana's account), so each pair's lowest rows were read against the two pictures. Applied to all 14 pairs, with the rows of [`layout-compare.txt`](layout-compare.txt):
