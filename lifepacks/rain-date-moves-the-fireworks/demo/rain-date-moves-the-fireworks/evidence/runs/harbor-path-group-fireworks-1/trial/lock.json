@@ -4,7 +4,7 @@
         "name": "rain-date-moves-the-fireworks",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:64edcfe06a94b119e331a8b43ca27c065710a12088ca8a8f42db92e2740ecf35",
+        "digest": "sha256:3fd9f25cd2745da14943ab2fe89fa92d5314568d9c9c790316217a027c9f27ba",
         "path": ".artifacts/lifepack/rain-date-moves-the-fireworks"
     },
     "install_only": false,
@@ -17,7 +17,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "group-fireworks"
+            "PALE_SOLUTION_VARIANT": "group-fireworks",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -30,6 +31,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-448/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []

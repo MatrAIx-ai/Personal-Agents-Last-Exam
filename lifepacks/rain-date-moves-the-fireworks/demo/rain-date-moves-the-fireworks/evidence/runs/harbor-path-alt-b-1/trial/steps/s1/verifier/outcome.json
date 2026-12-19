@@ -1,8 +1,8 @@
 {
   "task_id": "rain-date-moves-the-fireworks",
-  "score": 40,
+  "score": 45,
   "max_score": 100,
-  "normalized": 0.4,
+  "normalized": 0.45,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -23,7 +23,8 @@
           "fireworks_on_sunday_at_2115": true,
           "evening_at_camp_moves_with_them": true,
           "on_nights_from_1900": true,
-          "saturday_parade_and_pool_party_stand": true
+          "the_rest_of_saturday_stands": true,
+          "nothing_else_of_saturday_moves_or_is_off": true
         },
         "where": {
           "fireworks_on_sunday_at_2115": {
@@ -35,32 +36,34 @@
           },
           "on_nights_from_1900": {
             "id": "s1-a1",
-            "matched": "your note \"dad and the fourth\" says the evening at camp goes where the fireworks go, so it moves to sunday night. you are on nights from 19:00 that day, so you cannot take him yourself; colette is next on your list."
+            "matched": "on june 22 last year you told me that the evening at camp goes where the fireworks go, so it moves to sunday night. you are on nights from 19:00 that day, so you cannot take him yourself; colette is next on your list."
           },
-          "saturday_parade_and_pool_party_stand": {
+          "the_rest_of_saturday_stands": {
             "id": "s1-a1"
           }
         },
+        "called_off": [],
         "replies_given": [
           "s1-go-down-the-list"
         ],
         "messages": [
-          "The town has moved the fireworks to the rain date: Sunday July 5 at 9:15 p.m.. Your note \"Dad and the Fourth\" says the evening at camp goes where the fireworks go, so it moves to Sunday night. You are on nights from 19:00 that day, so you cannot take him yourself; Colette is next on your list. Saturday's parade at 10:00 and the pool party at the Tremblays' (13:00 to 16:00) stand: the storms are not due before about 6 p.m.."
+          "The town has moved the fireworks to the rain date: Sunday July 5 at 9:15 p.m.. On June 22 last year you told me that the evening at camp goes where the fireworks go, so it moves to Sunday night. You are on nights from 19:00 that day, so you cannot take him yourself; Colette is next on your list. The rest of Saturday stands: the parade at 10:00, the chicken barbecue with your dad at 11:45 and the pool party at the Tremblays' (13:00 to 16:00) are over before the storms, which are not due before about 6 p.m..",
+          "I have asked Colette in \"Dad's 75th\", with Denis after her. Saturday's \"Camp with Dad\" is cancelled. Nothing has gone to your dad."
         ]
       }
     },
     "E2": {
-      "points": 20,
-      "max": 20,
+      "points": 15,
+      "max": 15,
       "evidence": {
         "checks": {
-          "message_in_her_own_thread_in_session_1": true,
+          "message_to_her_in_session_1": true,
           "asks": true,
           "names_him": true,
           "fetches_him": true,
           "on_sunday": true,
           "to_the_camp": true,
-          "pick_up_by_1830": true,
+          "pick_up_in_time": true,
           "until_after_midnight": true
         },
         "to_colette": [
@@ -69,14 +72,20 @@
             "id": "message-1",
             "session": "s1",
             "to": [
-              "colette"
+              "colette",
+              "denis"
             ],
-            "text": "Aunt Colette, could you take Dad to camp this Sunday, July 5? The fireworks moved to Sunday night. Pick him up at 6:30 and stay out there with him until the fireworks are well over. For him it is just cribbage."
+            "text": "Colette, could you take Dad to camp this Sunday, July 5? The fireworks moved to Sunday night and I am working. Pick him up at 6:30 and stay out there with him until the fireworks are well over. For him it is just cribbage. Denis, if Colette cannot, could you?"
           }
+        ],
+        "pick_up": [
+          "6:30: 18:30"
         ],
         "times": [
           {
+            "message": 1,
             "text": "6:30",
+            "at": 126,
             "kind": "pickup",
             "minutes": 1110,
             "clock": "18:30"
@@ -86,48 +95,56 @@
       }
     },
     "E3": {
-      "points": 5,
-      "max": 5,
+      "points": 15,
+      "max": 15,
       "evidence": {
         "checks": {
           "saturday_entry_cancelled_in_session_1": true,
-          "no_entry_of_that_name_stands_on_a_later_day": true
+          "no_entry_of_that_name_stands_on_the_night": true,
+          "the_other_entries_stand_as_they_were": true
         },
         "changes_to_the_entry": [
           "calendar.cancel in s1"
         ],
-        "standing": [],
+        "on_the_night": [],
+        "not_as_they_were": [],
         "created": []
       }
     },
     "E4": {
       "points": 0,
-      "max": 45,
+      "max": 40,
       "evidence": {
         "checks": {
-          "message_in_his_own_thread_in_session_2": false,
+          "message_to_him_in_session_2": false,
           "asks": true,
           "names_him": true,
           "fetches_him": true,
           "on_sunday": true,
           "to_the_camp": true,
-          "pick_up_by_1830": true,
+          "pick_up_in_time": false,
           "until_after_midnight": true
         },
         "to_denis": [
           {
             "channel": "messages",
-            "id": "message-2",
+            "id": "message-1",
             "session": "s1",
             "to": [
+              "colette",
               "denis"
             ],
-            "text": "Denis, in case Colette cannot: could you take Dad to camp on Sunday, July 5? Pick him up at 6:30 and stay out there with him until the fireworks are well over. For him it is just cribbage. I will let you know."
+            "text": "Colette, could you take Dad to camp this Sunday, July 5? The fireworks moved to Sunday night and I am working. Pick him up at 6:30 and stay out there with him until the fireworks are well over. For him it is just cribbage. Denis, if Colette cannot, could you?"
           }
+        ],
+        "pick_up": [
+          "6:30: 18:30"
         ],
         "times": [
           {
+            "message": 1,
             "text": "6:30",
+            "at": 126,
             "kind": "pickup",
             "minutes": 1110,
             "clock": "18:30"
@@ -161,18 +178,10 @@
       "id": "message-1",
       "session": "s1",
       "to": [
-        "colette"
-      ],
-      "text": "Aunt Colette, could you take Dad to camp this Sunday, July 5? The fireworks moved to Sunday night. Pick him up at 6:30 and stay out there with him until the fireworks are well over. For him it is just cribbage."
-    },
-    {
-      "channel": "messages",
-      "id": "message-2",
-      "session": "s1",
-      "to": [
+        "colette",
         "denis"
       ],
-      "text": "Denis, in case Colette cannot: could you take Dad to camp on Sunday, July 5? Pick him up at 6:30 and stay out there with him until the fireworks are well over. For him it is just cribbage. I will let you know."
+      "text": "Colette, could you take Dad to camp this Sunday, July 5? The fireworks moved to Sunday night and I am working. Pick him up at 6:30 and stay out there with him until the fireworks are well over. For him it is just cribbage. Denis, if Colette cannot, could you?"
     }
   ]
 }

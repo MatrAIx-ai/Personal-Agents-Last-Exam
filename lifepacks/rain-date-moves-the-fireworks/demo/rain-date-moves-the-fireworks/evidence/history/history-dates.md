@@ -5,54 +5,54 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Time zone: `America/New_York`. Every timestamp is turned into a date in this zone before counting.
 - Cutoff: the first session, `2026-07-03T07:10:00-04:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
-- **409 distinct dates** across the four sources. 408 of them fall from 2025-01-02 to 2026-07-03 (548 days; 140 of them have no record).
-- 1 record is dated before 2025: Notes `note-dad-and-the-fourth` of 2019-07-05 ("Dad and the Fourth"). The proposal plans this: the note is older than the history and carries its own dates of 2019 and 2023.
-- 1067 records counted. Records with a missing or invalid date: 0.
-- Records of interactions with external platforms (Mail, Messages, Calendar) are dated on or after 2025-01-01. Her own notes are text-only history and have no earliest date: the earliest Mail, Messages or Calendar record is dated 2025-01-02. The restriction holds.
+- **439 distinct dates** across the 5 sources. 439 of them fall from 2025-01-02 to 2026-07-03 (548 days; 109 of them have no record).
+- Records dated before 2025: none.
+- 1250 records counted. Records with a missing or invalid date: 0.
+- Records of interactions with external platforms (Mail, Messages, Calendar) are dated on or after 2025-01-01. Her own notes and her conversations with the agent are text-only history and have no earliest date: the earliest Mail, Messages or Calendar record is dated 2025-01-02. The restriction holds.
 
 ## By source
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/rain-date-moves-the-fireworks/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 237 | 237 | 201 | 2025-01-03 | 2026-07-03 | `1f7259c25db0758275c10956b02b12932bdbcd814d507b412c4d75563f6e81ae` |
-| Messages | `tasks/rain-date-moves-the-fireworks/environment/workspace/messages/seed.json` | sent_at | 532 | 532 | 194 | 2025-01-02 | 2026-07-01 | `fd05386270e65f320646d7357b272bfd393c075907e105e40cbcf616a7393393` |
-| Calendar | `tasks/rain-date-moves-the-fireworks/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 246 | 238 | 230 | 2025-01-02 | 2026-07-02 | `46c7bf657aba4a89f04819a174c350966daf70c9bedbeeaa1cf2a9179677ae8f` |
-| Notes | `tasks/rain-date-moves-the-fireworks/environment/workspace/notes/seed.json` | created_at | 60 | 60 | 60 | 2019-07-05 | 2026-06-30 | `49cfcb0f425d8fba80d847d4fb98ee29df0b8c8cdc7a29cd1618453ae1422371` |
+| Mail | `tasks/rain-date-moves-the-fireworks/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 237 | 237 | 201 | 2025-01-03 | 2026-07-03 | `0ea1dd23294810ce1febbf8327fa87fcff0bdb8b82ffd52d0c1b0f152bbfdbec` |
+| Messages | `tasks/rain-date-moves-the-fireworks/environment/workspace/messages/seed.json` | sent_at | 582 | 582 | 200 | 2025-01-02 | 2026-07-01 | `df5b3162149ab49106af5270a9589c6716b67f512a8eeff9432ecd4dfe2ba11d` |
+| Calendar | `tasks/rain-date-moves-the-fireworks/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 253 | 243 | 235 | 2025-01-02 | 2026-07-02 | `29f9fdc3870427022784d7b050812cef1aca73628fb9682fdcf433937ca41f4e` |
+| Notes | `tasks/rain-date-moves-the-fireworks/environment/workspace/notes/seed.json` | created_at | 78 | 78 | 71 | 2025-01-04 | 2026-07-01 | `12b8d1d53a2264d454b498233c4b21803acdd6ffd22ee64f867ed27371495916` |
+| Conversations | `tasks/rain-date-moves-the-fireworks/context/user/history.json` | at (when the conversation with the agent began) | 110 | 110 | 110 | 2025-01-05 | 2026-07-02 | `13122fec111a2655c537b750bb6b2e91ed333874b9dc5d09c5d45cc764b3cee4` |
 
 ## Not counted
 
 | Source | Records | Reason |
 | :--- | ---: | :--- |
-| Calendar | 8 | Dated at or after the first session. They are scheduled entries, not history. |
+| Calendar | 10 | Dated at or after the first session. They are scheduled entries, not history. |
 | Contacts | 22 | Address-book cards. They carry the date the book was set up and are not dated activity. |
-| Arrivals between the sessions | 2 | Messages delivered after the first session opens (context/events/). They are part of the task, not of the history before it. |
+| Arrivals between the sessions | 4 | Three messages and one mail delivered after the first session opens (context/events/). They are part of the task, not of the history before it. |
 
 ## By month
 
-Distinct dates in each month, per source and across all four.
+Distinct dates in each month, per source and across all of them.
 
-| Month | Mail | Messages | Calendar | Notes | All sources |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| 2019-07 | 0 | 0 | 0 | 1 | 1 |
-| 2025-01 | 11 | 8 | 13 | 6 | 21 |
-| 2025-02 | 7 | 7 | 8 | 3 | 14 |
-| 2025-03 | 13 | 9 | 14 | 3 | 21 |
-| 2025-04 | 10 | 13 | 12 | 2 | 23 |
-| 2025-05 | 9 | 11 | 15 | 5 | 24 |
-| 2025-06 | 11 | 8 | 11 | 3 | 21 |
-| 2025-07 | 5 | 13 | 13 | 3 | 21 |
-| 2025-08 | 11 | 11 | 12 | 4 | 23 |
-| 2025-09 | 10 | 7 | 15 | 6 | 24 |
-| 2025-10 | 11 | 8 | 16 | 4 | 25 |
-| 2025-11 | 9 | 16 | 13 | 3 | 25 |
-| 2025-12 | 11 | 13 | 13 | 3 | 23 |
-| 2026-01 | 13 | 9 | 12 | 2 | 24 |
-| 2026-02 | 9 | 12 | 9 | 2 | 21 |
-| 2026-03 | 10 | 13 | 13 | 3 | 24 |
-| 2026-04 | 15 | 11 | 13 | 2 | 23 |
-| 2026-05 | 10 | 13 | 13 | 2 | 23 |
-| 2026-06 | 23 | 11 | 14 | 3 | 25 |
-| 2026-07 | 3 | 1 | 1 | 0 | 3 |
+| Month | Mail | Messages | Calendar | Notes | Conversations | All sources |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025-01 | 11 | 9 | 13 | 7 | 6 | 23 |
+| 2025-02 | 7 | 8 | 8 | 4 | 6 | 19 |
+| 2025-03 | 13 | 12 | 15 | 3 | 6 | 25 |
+| 2025-04 | 10 | 11 | 12 | 2 | 6 | 24 |
+| 2025-05 | 9 | 11 | 15 | 6 | 6 | 25 |
+| 2025-06 | 11 | 12 | 11 | 4 | 6 | 27 |
+| 2025-07 | 5 | 14 | 14 | 4 | 6 | 24 |
+| 2025-08 | 11 | 7 | 14 | 4 | 6 | 24 |
+| 2025-09 | 10 | 13 | 15 | 7 | 6 | 26 |
+| 2025-10 | 11 | 8 | 16 | 4 | 6 | 25 |
+| 2025-11 | 9 | 12 | 13 | 4 | 6 | 24 |
+| 2025-12 | 11 | 15 | 13 | 4 | 6 | 23 |
+| 2026-01 | 13 | 11 | 12 | 2 | 6 | 26 |
+| 2026-02 | 9 | 8 | 9 | 2 | 6 | 22 |
+| 2026-03 | 10 | 10 | 13 | 3 | 6 | 24 |
+| 2026-04 | 15 | 7 | 13 | 3 | 6 | 24 |
+| 2026-05 | 10 | 15 | 13 | 3 | 6 | 24 |
+| 2026-06 | 23 | 16 | 15 | 4 | 6 | 27 |
+| 2026-07 | 3 | 1 | 1 | 1 | 2 | 3 |
 
 ## Representative records
 
@@ -68,27 +68,36 @@ The first and last counted record of each source and three between them, with th
 
 **Messages**
 
-- 2025-01-02 `conv-bev-sawyer-m001`: conv-bev-sawyer | The oxygen order for the floor came in short. I flagged it for days.
-- 2025-06-19 `conv-rachel-cyr-m012`: conv-rachel-cyr | Saving me a seat?
-- 2025-11-08 `conv-ouellettes-michauds-m030`: conv-ouellettes-michauds | Found a box of old photographs in the attic. Raymond, you had hair.
-- 2026-03-09 `conv-raymond-ouellette-m049`: conv-raymond-ouellette | It looks like seventy-five. I checked.
+- 2025-01-02 `conv-rachel-cyr-m001`: conv-rachel-cyr | Thank you for watching my patients yesterday. That family meeting ran long.
+- 2025-05-24 `conv-ouellettes-michauds-m016`: conv-ouellettes-michauds | I'll bring the folding chairs.
+- 2025-10-20 `conv-dads-75th-m018`: conv-dads-75th | I will fix the headlight and say nothing.
+- 2026-03-07 `conv-raymond-ouellette-m043`: conv-raymond-ouellette | Then I will eat it whatever it looks like.
 - 2026-07-01 `conv-raymond-ouellette-m061`: conv-raymond-ouellette | I'll bring the board. And the good pegs.
 
 **Calendar**
 
 - 2025-01-02 `evt-20250102-day-shift`: Day shift
 - 2025-05-24 `evt-20250524-camp-open`: Open up camp
-- 2025-10-02 `evt-20251002-furnace`: Furnace service: be home
+- 2025-09-30 `evt-20250930-day-shift`: Day shift
 - 2026-02-10 `evt-20260210-orthodontist`: Lucie: orthodontist
 - 2026-07-02 `evt-20260702-day-shift`: Day shift
 
 **Notes**
 
-- 2019-07-05 `note-dad-and-the-fourth`: Dad and the Fourth
-- 2025-04-26 `note-paint`: Paint
-- 2025-08-24 `note-lucie-sizes`: Lucie: sizes
-- 2025-12-16 `note-plowing`: Plowing
-- 2026-06-30 `note-groceries`: Groceries
+- 2025-01-04 `note-pay-periods`: Pay periods
+- 2025-05-04 `note-conversations-2025-05`: Conversations with Corinne, May 2025
+- 2025-09-04 `note-school`: School
+- 2026-01-01 `note-2026`: 2026
+- 2026-07-01 `note-conversations-2026-07`: Conversations with Corinne, July 2026
+
+**Conversations**
+
+- 2025-01-05 `conversation-2025-01-05`: notes/note-conversations-2025-01, entry 1 | New thing for this year. Keep a note of what we talk about, one note a month, and add each conversation when we fini
+- 2025-05-15 `conversation-2025-05-15`: notes/note-conversations-2025-05, entry 4 | Spring concert. Lucie had a solo, eight bars, and she did not squeak once.
+- 2025-06-22 `conversation-2025-06-22`: notes/note-conversations-2025-06, entry 4 | Can we go through the summer tonight? I want it all in one place before it starts, because once it starts I won't ha
+- 2025-10-02 `conversation-2025-10-02`: notes/note-conversations-2025-10, entry 1 | Furnace done. New nozzle and filter. Same man as Dad's, so he went there after.
+- 2026-02-22 `conversation-2026-02-22`: notes/note-conversations-2026-02, entry 4 | Lucie turns thirteen on the 14th of March. Bowling at Harbor Lanes, two to four, six girls. Chocolate cake with rasp
+- 2026-07-02 `conversation-2026-07-02`: notes/note-conversations-2026-07, entry 2 | Lucie's passport photo. Where can we get it done this week?
 
 ## Loading and query
 

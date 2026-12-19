@@ -10,8 +10,8 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "rain-date-moves-the-fireworks__4QBvU2k",
-    "trials_dir": ".artifacts/jobs/harbor-reference-1",
+    "trial_name": "rain-date-moves-the-fireworks__dy5WoGo",
+    "trials_dir": ".artifacts/jobs-rebuild/harbor-reference-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
     "agent_timeout_multiplier": null,
@@ -36,6 +36,9 @@
         "load_trajectory": null,
         "extra_allowed_hosts": [],
         "kwargs": {},
+        "env": {
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
+        },
         "mcp_servers": []
     },
     "user_agent": null,
@@ -52,7 +55,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-448/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -66,6 +76,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "eca85008-b211-4678-9b73-4b921502ad13",
+    "job_id": "fa7fc8bd-1723-4be2-9e45-62062bcf11f1",
     "source_trial": null
 }

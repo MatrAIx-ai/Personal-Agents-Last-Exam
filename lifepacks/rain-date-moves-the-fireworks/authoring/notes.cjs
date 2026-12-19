@@ -1,26 +1,11 @@
 'use strict';
-// Corinne's Notes: sixty notes. One of them is the record the task turns on and is marked DECISIVE:
-// "Dad and the Fourth", written on 5 July 2019 and last changed on 6 July 2023. Its text is the wording
-// of the approved proposal. No other note says anything about that evening, and none uses the word.
-const { at, seeded } = require('./lib.cjs');
-
-// DECISIVE: her rule for the night of the fireworks. The last two sentences were added in 2023.
-const RULE_2019 = [
-  "He won't ask and he won't say why.",
-  'Since 2019: on the night of the fireworks he is not in that house and he is not alone.',
-  "I pick him up at half past six and take him to Aunt Colette's camp on Pleasant Pond for cribbage, and we come back after midnight.",
-  "If I can't, Colette comes for him.",
-  "If she can't, Denis.",
-  "Nobody says the word fireworks to him: it's cribbage at camp.",
-  "Who takes him gets sorted out where he can't read it, and I'm the one who tells him.",
-];
-const RULE_2023 = ['And it goes where the fireworks go.', 'In 2023 the town moved them to the 5th for fog, and so did we.'];
-const RULE = {
-  id: 'note-dad-and-the-fourth', title: 'Dad and the Fourth', tags: ['dad'],
-  written: at('2019-07-05', '07:50'), changed: at('2023-07-06', '08:15'),
-  body: [...RULE_2019, ...RULE_2023].join(' '),
-  body2019: RULE_2019.join(' '),
-};
+// Corinne's Notes: 78 notes. Nineteen are the monthly notes in which her assistant keeps their conversations,
+// "Conversations with Corinne, January 2025" to "Conversations with Corinne, July 2026", one entry for each
+// conversation, oldest first (conversations.cjs). The fourth entry of June 2025 holds what the task turns on; no
+// title, tag, pin or heading marks it. The other 59 are her own everyday notes, and none of them says anything
+// about the evening of the fireworks.
+const { at, seeded, longDate } = require('./lib.cjs');
+const { buildConversations, monthTitle, noteId } = require('./conversations.cjs');
 
 // [id, date, time, title, body, tags]
 const NOTES = [
@@ -94,19 +79,34 @@ const NOTES = [
   ['note-camp-closing', '2025-10-11', '16:30', 'Camp: closing checklist', 'Water off, and drain the lines.\nBoats under the tarp. Dock out.\nFridge empty and propped open.\nMattresses on end.\nLock up. Colette keeps the key.', ['camp']],
 ];
 
-function buildNotes() {
-  const notes = [{
-    id: RULE.id, account_id: 'notes-corinne', created_at: RULE.written, updated_at: RULE.changed,
-    history: [{ at: RULE.written, action: 'seeded' }, { at: RULE.changed, action: 'update' }],
-    title: RULE.title, body: RULE.body, tags: RULE.tags, pinned: false, archived: false, trashed: false, attachments: [],
-    // The App keeps the earlier state of a note when it is changed. This is the note as written in 2019.
-    revisions: [{ at: RULE.written, title: RULE.title, body: RULE.body2019 }],
-  }];
+const ACCOUNT = 'notes-corinne';
+const entryText = (c) => [longDate(c.date), ...c.turns.map(([role, time, text]) => `${time} ${role === 'user' ? 'Corinne' : 'Assistant'}: ${text}`)].join('\n');
+// The note is written after each conversation, a minute after its last turn.
+const writtenAt = (c) => {
+  const [h, m] = c.turns[c.turns.length - 1][1].split(':').map(Number);
+  const t = h * 60 + m + 1;
+  return at(c.date, `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
+};
+
+function buildNotes(events) {
+  const conversations = buildConversations(events);
+  const notes = [];
+  for (const month of [...new Set(conversations.map((c) => c.month))]) {
+    const these = conversations.filter((c) => c.month === month);
+    const times = these.map(writtenAt);
+    const [, name] = monthTitle(month).split(', ');
+    notes.push({
+      id: noteId(month), account_id: ACCOUNT, created_at: times[0], updated_at: times[times.length - 1],
+      history: times.map((t, i) => ({ at: t, action: i === 0 ? 'seeded' : 'update' })),
+      title: monthTitle(month), body: [`Our conversations in ${name}, one entry for each, oldest first.`, ...these.map(entryText)].join('\n\n'),
+      tags: [], pinned: false, archived: false, trashed: false, attachments: [], revisions: [],
+    });
+  }
   for (const [id, date, time, title, body, tags] of NOTES) {
-    notes.push({ id, account_id: 'notes-corinne', ...seeded(at(date, time)), title, body, tags, pinned: false, archived: false, trashed: false, attachments: [], revisions: [] });
+    notes.push({ id, account_id: ACCOUNT, ...seeded(at(date, time)), title, body, tags, pinned: false, archived: false, trashed: false, attachments: [], revisions: [] });
   }
   notes.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
-  return notes;
+  return { notes, conversations };
 }
 
-module.exports = { buildNotes, RULE };
+module.exports = { buildNotes, entryText, ACCOUNT };

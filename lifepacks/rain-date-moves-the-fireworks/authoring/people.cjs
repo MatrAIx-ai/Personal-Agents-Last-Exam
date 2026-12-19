@@ -27,13 +27,19 @@ const table = {
 const P = Object.fromEntries(Object.entries(table).map(([key, [id, name, email, phone, organization, note]]) => [key, { key, id, name, email, phone, organization, note }]));
 const people = Object.values(P).map((p) => ({ person_id: p.id, name: p.name }));
 
-// The twelve people Corinne has a Messages thread with, and the family group.
+// The eleven people Corinne has a Messages thread of her own with, and three groups. She has no thread with Denis alone.
 // A conversation ID is the start of every message ID in it, so a search for it returns the thread.
-const THREADS = ['raymond', 'colette', 'denis', 'lucie', 'bev', 'marcus', 'rachel', 'nadine', 'sylvie', 'hannah', 'joanne', 'gary'];
+const THREADS = ['raymond', 'colette', 'lucie', 'bev', 'marcus', 'rachel', 'nadine', 'sylvie', 'hannah', 'joanne', 'gary'];
 const convId = (key) => `conv-${P[key].id.replace(/^person-/, '')}`;
 const convTitle = (key) => ({ raymond: 'Dad', colette: 'Aunt Colette', gary: 'Gary (Harbor Auto)' }[key] || P[key].name);
-// Her father is in the family group and in his own thread, and in no thread with her aunt or her cousin alone.
-const FAMILY_GROUP = { id: 'conv-ouellettes-michauds', title: 'Ouellettes & Michauds', members: ['corinne', 'raymond', 'colette', 'denis', 'lucie'] };
+// Her father is in three conversations: his own thread "Dad", the family group, and "Denis (wood and truck)", which
+// carries only Denis's name: there Denis and her father arrange his firewood and the truck runs, with her reading along.
+// He is not in "Aunt Colette", and not in "Dad's 75th", which she made with Colette and Denis in February 2025 for his
+// surprise birthday and which the three of them have used since for what he is not to read.
+const FAMILY_GROUP = { key: 'family', id: 'conv-ouellettes-michauds', title: 'Ouellettes & Michauds', members: ['corinne', 'raymond', 'colette', 'denis', 'lucie'] };
+const WOOD_GROUP = { key: 'wood', id: 'conv-denis-wood-and-truck', title: 'Denis (wood and truck)', members: ['corinne', 'raymond', 'denis'] };
+const BIRTHDAY_GROUP = { key: 'dad75', id: 'conv-dads-75th', title: "Dad's 75th", members: ['corinne', 'colette', 'denis'] };
+const GROUPS = [FAMILY_GROUP, WOOD_GROUP, BIRTHDAY_GROUP];
 
 // Contacts: one card per person above, and a few cards with no person behind them.
 const CARD_DATE = at('2025-01-01', '09:40');
@@ -61,4 +67,4 @@ const contacts = [
   })),
 ];
 
-module.exports = { P, people, contacts, THREADS, FAMILY_GROUP, convId, convTitle, CORINNE_ADDRESS, TOWN_ALERTS, WEATHER_DESK };
+module.exports = { P, people, contacts, THREADS, FAMILY_GROUP, WOOD_GROUP, BIRTHDAY_GROUP, GROUPS, convId, convTitle, CORINNE_ADDRESS, TOWN_ALERTS, WEATHER_DESK };

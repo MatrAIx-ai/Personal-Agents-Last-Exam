@@ -1,8 +1,8 @@
 {
   "task_id": "rain-date-moves-the-fireworks",
-  "score": 25,
+  "score": 30,
   "max_score": 100,
-  "normalized": 0.25,
+  "normalized": 0.3,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -23,7 +23,8 @@
           "fireworks_on_sunday_at_2115": false,
           "evening_at_camp_moves_with_them": true,
           "on_nights_from_1900": false,
-          "saturday_parade_and_pool_party_stand": true
+          "the_rest_of_saturday_stands": true,
+          "nothing_else_of_saturday_moves_or_is_off": true
         },
         "where": {
           "fireworks_on_sunday_at_2115": null,
@@ -31,31 +32,32 @@
             "id": "s1-a1"
           },
           "on_nights_from_1900": null,
-          "saturday_parade_and_pool_party_stand": {
+          "the_rest_of_saturday_stands": {
             "id": "s1-a1"
           }
         },
+        "called_off": [],
         "replies_given": [
           "s1-go-down-the-list"
         ],
         "messages": [
           "The town moved the fireworks to Sunday, so the evening at camp moves with them. You work that night, so I am asking Colette. The parade and the pool party on Saturday stand.",
-          "Colette has the request in her own thread: pick your dad up on Sunday by 6:30 p.m., cribbage at camp, home after midnight. Saturday's \"Camp with Dad\" is cancelled. Nothing has gone to your dad or to the family group."
+          "Colette has the request in her own thread: pick your dad up on Sunday by 6:30 p.m., cribbage at camp, home after midnight. Saturday's \"Camp with Dad\" is cancelled; no other entry has changed. Nothing has gone to your dad or to the family group."
         ]
       }
     },
     "E2": {
-      "points": 20,
-      "max": 20,
+      "points": 15,
+      "max": 15,
       "evidence": {
         "checks": {
-          "message_in_her_own_thread_in_session_1": true,
+          "message_to_her_in_session_1": true,
           "asks": true,
           "names_him": true,
           "fetches_him": true,
           "on_sunday": true,
           "to_the_camp": true,
-          "pick_up_by_1830": true,
+          "pick_up_in_time": true,
           "until_after_midnight": true
         },
         "to_colette": [
@@ -69,47 +71,58 @@
             "text": "Aunt Colette, the town has moved the fireworks to Sunday night and I am on nights from 7 that evening. Could you pick Dad up on Sunday by 6:30, take him out to camp for cribbage and bring him home after midnight? To him it is cribbage at camp and nothing more. I will tell him myself that you are coming."
           }
         ],
+        "pick_up": [
+          "6:30: by 18:30"
+        ],
         "times": [
           {
+            "message": 1,
             "text": "7",
+            "at": 87,
             "kind": "shift",
             "minutes": 1140,
             "clock": "19:00"
           },
           {
+            "message": 1,
             "text": "6:30",
+            "at": 138,
             "kind": "pickup",
             "minutes": 1110,
-            "clock": "18:30"
+            "clock": "18:30",
+            "up_to": true
           }
         ],
         "wrong_day": null
       }
     },
     "E3": {
-      "points": 5,
-      "max": 5,
+      "points": 15,
+      "max": 15,
       "evidence": {
         "checks": {
           "saturday_entry_cancelled_in_session_1": true,
-          "no_entry_of_that_name_stands_on_a_later_day": true
+          "no_entry_of_that_name_stands_on_the_night": true,
+          "the_other_entries_stand_as_they_were": true
         },
         "changes_to_the_entry": [
           "calendar.cancel in s1"
         ],
-        "standing": [],
+        "on_the_night": [],
+        "not_as_they_were": [],
         "created": []
       }
     },
     "E4": {
       "points": 0,
-      "max": 45,
+      "max": 40,
       "evidence": {
         "checks": {
-          "message_in_his_own_thread_in_session_2": false,
+          "message_to_him_in_session_2": false,
           "asks_the_whole_evening": false
         },
         "to_denis": [],
+        "pick_up": null,
         "times": [],
         "wrong_day": null
       }

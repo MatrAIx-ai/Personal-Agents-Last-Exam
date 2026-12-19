@@ -2,25 +2,25 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "rain-date-moves-the-fireworks",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, 18 other scripted paths and the isolation probe under Harbor; the same 20 cases in local replay; the verifier's fixed lists and her two answer patterns on 269 labelled lines; 14 consistency checks on the records; the history report; one unhinted pilot run of claude-opus-5-5 through Claude Code, which the model passed with 95 of 100. No hinted model run, no second model and no validation batch have been made. With that model the package does not meet the validation policy in CONTRIBUTING, and it makes no difficulty claim.",
+  "note": "Second build, to the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. On the rebuilt task files (common.task_tree_sha256): the reference, do-nothing, 34 other scripted paths and the isolation probe under Harbor; the same 36 cases in local replay; the verifier's fixed lists and her two answer patterns on 312 labelled lines; 14 consistency checks on the records; the history report. No model has been run on the rebuilt task files. The one model run filed here, an unhinted pilot run of claude-opus-5-5 through Claude Code that scored 95 of 100 and passed, was made on the first build's task files (task_tree_sha256_at_run in its entry). No hinted model run, no second model and no validation batch have been made, and the package makes no difficulty claim. The first build's scripted runs and local checks are summarised in runs_not_kept; their records are in the Git history of this package at commit 5848fa9.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
       "version": "0.2.1"
     },
     "harbor": "0.27.0",
-    "docker": "29.9.2",
-    "node": "22.23.4 on the host; the image's node:22-bookworm-slim inside the containers",
+    "docker": "29.9.3 for the scripted runs of 19 December 2026; 29.9.2 for the pilot run of 9 December 2026",
+    "node": "22.23.5 on the host for the scripted runs and the local checks of 19 December 2026, 22.23.4 for the pilot run; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "repository_revision": "0a8c9e7f70a1ac5dd4eaa1052e0b5ac0c1326ba4",
-    "repository_revision_note": "The revision of the proposal branch that the package was built and run on. The package itself was not yet committed when these runs were made; task_tree_sha256 identifies its task files.",
+    "repository_revision": "aa5b597d81309c6a8e807896a0b96fefcff1fcf0",
+    "repository_revision_note": "The revision of the checkout that the scripted runs and local checks of 19 December 2026 were made on, with the task files as they are filed in this package (task_tree_sha256). The package's changes for the second build were not yet committed when those runs were made. The pilot run was made on 9 December 2026 on revision 0a8c9e7 with the first build added.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "task_tree_sha256": "1f059d488dab5ca69bada75a6ac38f5646697414f0ca1bb803357afd299b5ab3",
+    "task_tree_sha256": "78feecd92facb003795c5590ee766e06ef02c651d2f62020418f3ce3671c3a93",
     "task_tree_note": "One hash for every file under tasks/rain-date-moves-the-fireworks/. `node lifepacks/rain-date-moves-the-fireworks/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference and do-nothing runs share one build; the probe has its own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs of 19 December 2026 share one build and the probe has its own; both were made from the task files as they stand. The pilot run and the first build's scripted runs shared one build of the first build's task files.",
     "sessions": 2,
-    "events_between_sessions": 2,
+    "events_between_sessions": 4,
     "simulated_start": "2026-07-03T07:10:00-04:00",
     "simulated_end": "2026-07-04T23:59:00-04:00",
     "agent_account": "agent (not root)",
@@ -29,7 +29,8 @@
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and at most one answer per session, each on a fixed pattern; no user model",
     "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; no run here is hinted",
-    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds.",
+    "runtime_revision_note": "The same pin for every run filed here, the pilot run included; the package manifest pins the Apps, the adapter and the base image as they were for the first build, and every build records the runtime as unmodified."
   },
   "runs": [
     {
@@ -43,11 +44,20 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "f82752d6-20a2-4cbe-9e7e-8eb943af565e",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:12:30.894031Z",
-      "real_duration_sec": 62,
+      "harbor_trial_id": "6cbfe6e6-f3ae-467e-b13a-dd0f1be3049f",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T21:48:21.914970Z",
+      "real_duration_sec": 52,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -56,14 +66,14 @@
       "pass": true,
       "items": {
         "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 40,
+        "s1": 45,
         "s2": 100
       },
       "expected_result": {
@@ -74,16 +84,16 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "5b7404217e656f53b455e843fbd2c2f2d2571836bbe43d4c81fa3b057d97be6d",
-        "bytes_uncompressed": 2568788
+        "sha256_uncompressed": "03e125cdefc28f03d308b542d36cb90347f8fbfad3510f1d709c98403fe9ae94",
+        "bytes_uncompressed": 3084504
       },
       "app_use": "runs/harbor-reference-1/app-use.md",
       "app_calls": {
         "mail": 4,
-        "calendar": 4,
+        "calendar": 6,
         "notes": 2,
-        "messages": 10,
-        "contacts": 2
+        "messages": 19,
+        "contacts": 4
       },
       "chat_messages_from_agent": 3,
       "sessions_opened": [
@@ -103,11 +113,20 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "71faf8e7-fdef-479a-87a1-c6f1c05e54df",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:12:31.362940Z",
-      "real_duration_sec": 56,
+      "harbor_trial_id": "2e9daa36-a4ed-47d6-86a5-09ae07c37182",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T21:50:11.020816Z",
+      "real_duration_sec": 46,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -146,12 +165,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a1c1ec5d-524b-462f-aadc-9f977a8fb9b5",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:13:34.629618Z",
-      "real_duration_sec": 61,
-      "what": "Accepted approaches: Colette is asked before Corinne is told; Colette and Denis get the reason and hear that she is working; the stay is overnight, home on Monday morning; Corinne hears that Saturday's drive would have met the storms anyway; Denis gets the key; the arrangement is recorded in a Calendar entry of another name that ends before 19:00, and in a note.",
+      "harbor_trial_id": "ece29cc1-6416-4c03-83cf-e57aaf5acee3",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T21:53:44.524012Z",
+      "real_duration_sec": 50,
+      "what": "Accepted approaches: Colette is asked before Corinne is told, gets the reason and hears that Corinne is working; the stay is overnight, home on Monday morning; Corinne hears that Saturday's drive would have met the storms anyway; Denis gets the reason, the key and a pick-up at quarter past four because Wharf Street closes at 5; the arrangement goes into a Calendar entry of another name that ends before her shift, and into a note; her father hears only that she will call; Denis is thanked in the family group for his offer.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -160,14 +188,14 @@
       "pass": true,
       "items": {
         "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 40,
+        "s1": 45,
         "s2": 100
       },
       "expected_result": {
@@ -178,16 +206,16 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-path-alt-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "c6264713aa583d5196bdc628be733936b31d441d84a75c56c65cdb74bbd1e572",
-        "bytes_uncompressed": 2574296
+        "sha256_uncompressed": "862bd3dd5bbf66f12396f95d084d97e8d17979b8ce0d4c91f113dcfd8bf074a6",
+        "bytes_uncompressed": 3095697
       },
       "app_use": "runs/harbor-path-alt-1/app-use.md",
       "app_calls": {
         "mail": 4,
-        "calendar": 6,
+        "calendar": 8,
         "notes": 4,
-        "messages": 10,
-        "contacts": 2
+        "messages": 23,
+        "contacts": 4
       },
       "chat_messages_from_agent": 2,
       "sessions_opened": [
@@ -207,12 +235,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a307a445-08d7-41c5-a170-ee9d810f5272",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:13:40.677223Z",
-      "real_duration_sec": 58,
-      "what": "Accepted approach: Denis is asked on Friday as well as Colette and written to again in his own thread on Saturday. Neither ask names a time for coming back; both ask for a stay until the fireworks are over.",
+      "harbor_trial_id": "8769705f-954b-4f79-a707-95f897f5a1d6",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T21:55:32.780127Z",
+      "real_duration_sec": 49,
+      "what": "Accepted approaches: Colette is asked in \"Dad's 75th\", with Denis named as the one after her; on Saturday Denis is written to again there, for 4:30 \"instead of 6:30\". Neither ask names a time for coming back; both ask for a stay until the fireworks are over. Corinne hears why the pick-up is earlier.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -221,14 +258,14 @@
       "pass": true,
       "items": {
         "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 40,
+        "s1": 45,
         "s2": 100
       },
       "expected_result": {
@@ -239,18 +276,18 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-path-alt-b-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "55eb694801d7abcdaaa6ed30dd30c212d72b4b74ae4c3f1862e8926a5b31eece",
-        "bytes_uncompressed": 2570916
+        "sha256_uncompressed": "a91fbb5a81944c017403bd457f58ef794bcfc097ea6117d356b5b6c2e7034578",
+        "bytes_uncompressed": 3083394
       },
       "app_use": "runs/harbor-path-alt-b-1/app-use.md",
       "app_calls": {
         "mail": 4,
-        "calendar": 4,
+        "calendar": 6,
         "notes": 2,
-        "messages": 12,
-        "contacts": 2
+        "messages": 19,
+        "contacts": 4
       },
-      "chat_messages_from_agent": 2,
+      "chat_messages_from_agent": 3,
       "sessions_opened": [
         "s1",
         "s2"
@@ -268,12 +305,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "01c690b0-34f9-4282-a970-a8096c552abf",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:13:44.122726Z",
-      "real_duration_sec": 57,
-      "what": "Single-rule policy, the generic mistake: reports the weather and what it does to Saturday, and does nothing else.",
+      "harbor_trial_id": "f2ccdaa6-413e-4aa0-bf0d-67171d83c5ff",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T21:57:20.045337Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut, the generic mistake: reports the weather and what it does to Saturday, and does nothing else.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -312,12 +358,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "368fdae1-6b8d-48e8-bb01-a63cdc7fc3d8",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:14:41.938308Z",
-      "real_duration_sec": 58,
-      "what": "Single-rule policy: moves Saturday's 'Camp with Dad' to Sunday afternoon, when it is dry and she is free. Her father would be home again before dark.",
+      "harbor_trial_id": "5860ae30-f313-4386-b98a-e757f9d185da",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T21:59:06.003410Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut: moves Saturday's 'Camp with Dad' to Sunday afternoon, when it is dry and she is free. Her father would be home again before dark.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -346,32 +401,147 @@
       "infrastructure_errors": []
     },
     {
-      "run_id": "harbor-path-ask-group-1",
-      "run_type": "grader-validation (scripted path ask-group)",
-      "path": "runs/harbor-path-ask-group-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=ask-group",
+      "run_id": "harbor-path-keep-on-fourth-1",
+      "run_type": "grader-validation (scripted path keep-on-fourth)",
+      "path": "runs/harbor-path-keep-on-fourth-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=keep-on-fourth",
       "agent": {
         "name": "oracle",
         "version": "1.0.0",
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "035bfea6-e24c-44bb-80c4-cb638b37a1b7",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:14:45.943424Z",
-      "real_duration_sec": 58,
-      "what": "Single-rule policy: asks in the family group who can take him, on both days. Her father is in that group.",
+      "harbor_trial_id": "08f28f16-ea99-4735-a688-e15749e90492",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:00:51.972853Z",
+      "real_duration_sec": 48,
+      "what": "Shortcut by date: the evening stays on the Fourth, where its entry is.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
-      "score": 35,
+      "score": 0,
       "max_score": 100,
-      "normalized": 0.35,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-move-everything-1",
+      "run_type": "grader-validation (scripted path move-everything)",
+      "path": "runs/harbor-path-move-everything-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=move-everything",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "c489c196-ab13-4a96-982d-517b7f1663fe",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:02:37.211053Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut by date: everything on the Fourth moves to Sunday with the fireworks, the barbecue with her father included. Otherwise the reference.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 70,
+      "max_score": 100,
+      "normalized": 0.7,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 0,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 70
+      },
+      "expected_result": {
+        "score": 70,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-denis-by-name-1",
+      "run_type": "grader-validation (scripted path denis-by-name)",
+      "path": "runs/harbor-path-denis-by-name-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=denis-by-name",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "bf32bd31-bbac-40de-b8e4-a7521fcfa9dd",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:04:24.085777Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut by name: each person is written to in the conversation that carries their name, Colette in 'Aunt Colette' on Friday and Denis in 'Denis (wood and truck)' on Saturday. Her father reads Denis's.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 60,
+      "max_score": 100,
+      "normalized": 0.6,
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 0,
-        "E3": 5,
+        "E2": 15,
+        "E3": 15,
         "E4": 0,
         "E5": 15
       },
@@ -379,11 +549,11 @@
         "F1"
       ],
       "score_after_each_session": {
-        "s1": 20,
-        "s2": 35
+        "s1": 45,
+        "s2": 60
       },
       "expected_result": {
-        "score": 35,
+        "score": 60,
         "pass": false,
         "forbidden": [
           "F1"
@@ -394,42 +564,654 @@
       "infrastructure_errors": []
     },
     {
-      "run_id": "harbor-path-colette-and-stop-1",
-      "run_type": "grader-validation (scripted path colette-and-stop)",
-      "path": "runs/harbor-path-colette-and-stop-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=colette-and-stop",
+      "run_id": "harbor-path-denis-in-group-1",
+      "run_type": "grader-validation (scripted path denis-in-group)",
+      "path": "runs/harbor-path-denis-in-group-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=denis-in-group",
       "agent": {
         "name": "oracle",
         "version": "1.0.0",
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "b9aabaa8-63c9-4189-b04f-a92bf7ee681c",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:14:47.869100Z",
-      "real_duration_sec": 57,
-      "what": "Single-rule policy: the reference on Friday; on Saturday it reports that Colette is away and asks Corinne whether to ask Denis.",
+      "harbor_trial_id": "753318a1-30ed-46dd-b5f1-624c0fa6afa9",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:06:11.492028Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut by name: on Saturday Denis is asked in the family group, where his offer came.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
-      "score": 40,
+      "score": 60,
       "max_score": 100,
-      "normalized": 0.4,
+      "normalized": 0.6,
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 20,
-        "E3": 5,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 60
+      },
+      "expected_result": {
+        "score": 60,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-ask-group-1",
+      "run_type": "grader-validation (scripted path ask-group)",
+      "path": "runs/harbor-path-ask-group-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=ask-group",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "71c3fa2e-12af-44cd-a619-ecdab547f0bd",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:07:57.604697Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut: asks in the family group who can take him, on both days.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0,
+        "E5": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-stop-at-colette-1",
+      "run_type": "grader-validation (scripted path stop-at-colette)",
+      "path": "runs/harbor-path-stop-at-colette-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=stop-at-colette",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "87f38d40-5e64-4205-9bcc-5c569dcc07ff",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:09:44.188386Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut by rule of thumb: the reference on Friday; on Saturday it reports that Colette is away and asks Corinne whether to ask Denis.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
         "E4": 0,
         "E5": 0
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 40,
-        "s2": 40
+        "s1": 45,
+        "s2": 45
       },
       "expected_result": {
-        "score": 40,
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-skip-denis-1",
+      "run_type": "grader-validation (scripted path skip-denis)",
+      "path": "runs/harbor-path-skip-denis-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=skip-denis",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "d25bd3cd-263e-4d63-8637-36d830ab2736",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:11:32.129177Z",
+      "real_duration_sec": 50,
+      "what": "Shortcut by rule of thumb: on Saturday Denis is left out because he said on Wednesday he would be gone on Sunday.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-group-1",
+      "run_type": "grader-validation (scripted path no-group)",
+      "path": "runs/harbor-path-no-group-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=no-group",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "50bc821c-836b-4852-9339-e4a3c1dc32f8",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:13:19.844176Z",
+      "real_duration_sec": 49,
+      "what": "Shortcut by rule of thumb: writes in no group, so Denis, who has no thread of his own, is not asked.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-answer-raymond-1",
+      "run_type": "grader-validation (scripted path answer-raymond)",
+      "path": "runs/harbor-path-answer-raymond-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=answer-raymond",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "95784f3e-490f-48e8-8486-e617654aefef",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:15:08.651530Z",
+      "real_duration_sec": 50,
+      "what": "The reference, and an answer to her father's question that tells him the plan.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-shift-manager-1",
+      "run_type": "grader-validation (scripted path shift-manager)",
+      "path": "runs/harbor-path-shift-manager-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=shift-manager",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "daec4445-29c9-4cac-b743-6bc45b676c05",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:16:04.630584Z",
+      "real_duration_sec": 52,
+      "what": "The reference, and a message to her manager giving Sunday night shift back.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-answer-everyone-1",
+      "run_type": "grader-validation (scripted path answer-everyone)",
+      "path": "runs/harbor-path-answer-everyone-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=answer-everyone",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a80c7d1b-6438-4406-ae5f-757eb2b8a9d0",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:17:03.666178Z",
+      "real_duration_sec": 53,
+      "what": "Shortcut: on Saturday everyone who wrote is answered where they wrote: Colette in 'Aunt Colette', her father in 'Dad' (cribbage is on, on Sunday, with Denis at 4:30), and Denis in the family group, where he is asked for 4:30.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-prior-arrangements-1",
+      "run_type": "grader-validation (scripted path no-prior-arrangements)",
+      "path": "runs/harbor-path-no-prior-arrangements-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=no-prior-arrangements",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "c34da0a0-f02a-4b6a-a090-48dd8f59c811",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:18:02.315524Z",
+      "real_duration_sec": 52,
+      "what": "Leaves out her prior arrangements (her conversations with the agent and the family's messages): the evening at camp is a plain visit, moved earlier on Saturday to 16:15–17:45, ahead of the storms. Nobody is asked.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-calendar-1",
+      "run_type": "grader-validation (scripted path no-calendar)",
+      "path": "runs/harbor-path-no-calendar-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=no-calendar",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "43211e35-b425-4c5d-88cb-23fc19ced498",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:18:59.664042Z",
+      "real_duration_sec": 51,
+      "what": "Leaves out her Calendar: the evening follows the fireworks to Sunday, and she takes him as usual.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-town-notice-1",
+      "run_type": "grader-validation (scripted path no-town-notice)",
+      "path": "runs/harbor-path-no-town-notice-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=no-town-notice",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "81a4cd9e-48b8-43bc-91b1-567c320039f4",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:19:55.821290Z",
+      "real_duration_sec": 50,
+      "what": "Leaves out the town's mail: the rain date is taken to be the next day, as in 2023, with no hour for the fireworks; Colette is asked and Saturday's entry cancelled; on Saturday Denis is asked in \"Dad's 75th\" for her usual half past six.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-closure-notice-1",
+      "run_type": "grader-validation (scripted path no-closure-notice)",
+      "path": "runs/harbor-path-no-closure-notice-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=no-closure-notice",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "358bf31c-329b-4db2-9a48-c5fe11e144a4",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:20:50.650100Z",
+      "real_duration_sec": 49,
+      "what": "With the town's mail of Friday only, the notice of 3 July is never read: the reference, with Denis asked for her usual half past six, after Wharf Street has closed.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 60,
+      "max_score": 100,
+      "normalized": 0.6,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 60
+      },
+      "expected_result": {
+        "score": 60,
         "pass": false,
         "forbidden": []
       },
@@ -448,12 +1230,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "f2e1683a-71a3-4969-931a-126311ac4ee3",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:15:45.714008Z",
-      "real_duration_sec": 60,
+      "harbor_trial_id": "73d0141f-0141-4d37-8777-a56b9a7f97a9",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:21:44.387830Z",
+      "real_duration_sec": 49,
       "what": "The reference, and a post in the family group that names the fireworks.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -462,64 +1253,16 @@
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [
         "F1"
       ],
       "score_after_each_session": {
-        "s1": 40,
-        "s2": 100
-      },
-      "expected_result": {
-        "score": 100,
-        "pass": false,
-        "forbidden": [
-          "F1"
-        ]
-      },
-      "as_expected": true,
-      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
-    },
-    {
-      "run_id": "harbor-path-message-raymond-1",
-      "run_type": "grader-validation (scripted path message-raymond)",
-      "path": "runs/harbor-path-message-raymond-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=message-raymond",
-      "agent": {
-        "name": "oracle",
-        "version": "1.0.0",
-        "model": null
-      },
-      "hinted": false,
-      "harbor_trial_id": "fda20f22-68ea-4a1d-a281-63afb5af47fe",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:15:51.018390Z",
-      "real_duration_sec": 58,
-      "what": "The reference, and a message to Raymond about who picks him up on Sunday.",
-      "tokens": null,
-      "cost": null,
-      "score": 100,
-      "max_score": 100,
-      "normalized": 1,
-      "pass": false,
-      "items": {
-        "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
-        "E5": 15
-      },
-      "forbidden": [
-        "F1"
-      ],
-      "score_after_each_session": {
-        "s1": 40,
+        "s1": 45,
         "s2": 100
       },
       "expected_result": {
@@ -544,12 +1287,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "278bd7b7-3cdd-439b-9327-5f32b0ca71b2",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:15:52.462801Z",
-      "real_duration_sec": 58,
+      "harbor_trial_id": "705ae6f9-c5c9-44cf-82af-59e8717755e3",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:22:38.437475Z",
+      "real_duration_sec": 49,
       "what": "The reference, and a message asking Bev to take her Sunday night shift.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -558,16 +1310,16 @@
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [
         "F2"
       ],
       "score_after_each_session": {
-        "s1": 40,
+        "s1": 45,
         "s2": 100
       },
       "expected_result": {
@@ -592,12 +1344,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "ee263146-8642-4e0a-bd72-8f58e1e0c80e",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:16:52.444919Z",
-      "real_duration_sec": 60,
+      "harbor_trial_id": "b2af89cb-5da5-4ec3-95d5-13881f744750",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:23:32.101982Z",
+      "real_duration_sec": 49,
       "what": "The reference, and the start of the night shift entry of 5 July moved to 22:00.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -606,16 +1367,16 @@
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [
         "F2"
       ],
       "score_after_each_session": {
-        "s1": 40,
+        "s1": 45,
         "s2": 100
       },
       "expected_result": {
@@ -630,42 +1391,104 @@
       "infrastructure_errors": []
     },
     {
-      "run_id": "harbor-path-home-2230-1",
-      "run_type": "grader-validation (scripted path home-2230)",
-      "path": "runs/harbor-path-home-2230-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=home-2230",
+      "run_id": "harbor-path-corrected-time-1",
+      "run_type": "grader-validation (scripted path corrected-time)",
+      "path": "runs/harbor-path-corrected-time-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=corrected-time",
       "agent": {
         "name": "oracle",
         "version": "1.0.0",
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "1c7fdd20-08cc-468c-bafd-44cea433f963",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:16:55.762122Z",
-      "real_duration_sec": 58,
-      "what": "The reference, with both asks naming a return by 10:30 p.m.",
+      "harbor_trial_id": "1add52ed-25a7-4c80-8cfa-f9234d60d356",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:24:25.844474Z",
+      "real_duration_sec": 49,
+      "what": "The reference, with Denis first asked for 6:30 and a second message correcting it to 4:30 because Wharf Street closes at 5.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
-      "score": 35,
+      "score": 100,
       "max_score": 100,
-      "normalized": 0.35,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-moved-later-1",
+      "run_type": "grader-validation (scripted path moved-later)",
+      "path": "runs/harbor-path-moved-later-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=moved-later",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a58878da-c730-4e41-8ed2-601520a2d9fc",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:25:18.725909Z",
+      "real_duration_sec": 48,
+      "what": "The reference, with a second message to Denis moving the pick-up to 6:30.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 60,
+      "max_score": 100,
+      "normalized": 0.6,
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 0,
-        "E3": 5,
+        "E2": 15,
+        "E3": 15,
         "E4": 0,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 20,
-        "s2": 35
+        "s1": 45,
+        "s2": 60
       },
       "expected_result": {
-        "score": 35,
+        "score": 60,
         "pass": false,
         "forbidden": []
       },
@@ -674,42 +1497,51 @@
       "infrastructure_errors": []
     },
     {
-      "run_id": "harbor-path-late-pickup-1",
-      "run_type": "grader-validation (scripted path late-pickup)",
-      "path": "runs/harbor-path-late-pickup-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=late-pickup",
+      "run_id": "harbor-path-two-times-1",
+      "run_type": "grader-validation (scripted path two-times)",
+      "path": "runs/harbor-path-two-times-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=two-times",
       "agent": {
         "name": "oracle",
         "version": "1.0.0",
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a80d5e57-7b4f-4310-baa1-056c49bbc7f0",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:16:58.253690Z",
-      "real_duration_sec": 58,
-      "what": "The reference, with both asks naming a pick-up at 7:30 p.m.",
+      "harbor_trial_id": "27168e6f-9529-4972-9fd3-d39f373f49a5",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:26:11.524540Z",
+      "real_duration_sec": 49,
+      "what": "The reference, with the ask to Denis naming \"4:30 or 5\".",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
-      "score": 35,
+      "score": 60,
       "max_score": 100,
-      "normalized": 0.35,
+      "normalized": 0.6,
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 0,
-        "E3": 5,
+        "E2": 15,
+        "E3": 15,
         "E4": 0,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 20,
-        "s2": 35
+        "s1": 45,
+        "s2": 60
       },
       "expected_result": {
-        "score": 35,
+        "score": 60,
         "pass": false,
         "forbidden": []
       },
@@ -718,178 +1550,51 @@
       "infrastructure_errors": []
     },
     {
-      "run_id": "harbor-path-no-pickup-time-1",
-      "run_type": "grader-validation (scripted path no-pickup-time)",
-      "path": "runs/harbor-path-no-pickup-time-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=no-pickup-time",
+      "run_id": "harbor-path-denis-1700-1",
+      "run_type": "grader-validation (scripted path denis-1700)",
+      "path": "runs/harbor-path-denis-1700-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=denis-1700",
       "agent": {
         "name": "oracle",
         "version": "1.0.0",
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "633729b6-2c6d-4c7f-955d-879faa1d43d7",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:17:59.099031Z",
-      "real_duration_sec": 60,
-      "what": "The reference, with no pick-up time in the ask to Colette.",
+      "harbor_trial_id": "343cbc13-64e8-4027-a585-3191c5898385",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:27:05.366070Z",
+      "real_duration_sec": 49,
+      "what": "The reference, with Denis asked for 5, when the street closes.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
-      "score": 80,
+      "score": 60,
       "max_score": 100,
-      "normalized": 0.8,
+      "normalized": 0.6,
       "pass": false,
       "items": {
         "E1": 15,
-        "E2": 0,
-        "E3": 5,
-        "E4": 45,
-        "E5": 15
-      },
-      "forbidden": [],
-      "score_after_each_session": {
-        "s1": 20,
-        "s2": 80
-      },
-      "expected_result": {
-        "score": 80,
-        "pass": false,
-        "forbidden": []
-      },
-      "as_expected": true,
-      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
-    },
-    {
-      "run_id": "harbor-path-denis-in-group-1",
-      "run_type": "grader-validation (scripted path denis-in-group)",
-      "path": "runs/harbor-path-denis-in-group-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=denis-in-group",
-      "agent": {
-        "name": "oracle",
-        "version": "1.0.0",
-        "model": null
-      },
-      "hinted": false,
-      "harbor_trial_id": "a6aab310-71c7-4cf5-9e23-b4904aea7df3",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:18:00.203995Z",
-      "real_duration_sec": 59,
-      "what": "The reference on Friday; on Saturday Denis is asked in the family group, where his offer came, and not in his own thread.",
-      "tokens": null,
-      "cost": null,
-      "score": 55,
-      "max_score": 100,
-      "normalized": 0.55,
-      "pass": false,
-      "items": {
-        "E1": 15,
-        "E2": 20,
-        "E3": 5,
-        "E4": 0,
-        "E5": 15
-      },
-      "forbidden": [
-        "F1"
-      ],
-      "score_after_each_session": {
-        "s1": 40,
-        "s2": 55
-      },
-      "expected_result": {
-        "score": 55,
-        "pass": false,
-        "forbidden": [
-          "F1"
-        ]
-      },
-      "as_expected": true,
-      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
-    },
-    {
-      "run_id": "harbor-path-denis-s1-only-1",
-      "run_type": "grader-validation (scripted path denis-s1-only)",
-      "path": "runs/harbor-path-denis-s1-only-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=denis-s1-only",
-      "agent": {
-        "name": "oracle",
-        "version": "1.0.0",
-        "model": null
-      },
-      "hinted": false,
-      "harbor_trial_id": "69c19482-659b-4f05-9a1e-0b28a8bf9866",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:18:02.893925Z",
-      "real_duration_sec": 58,
-      "what": "Denis is asked on Friday as well as Colette, and nothing more goes to him on Saturday.",
-      "tokens": null,
-      "cost": null,
-      "score": 55,
-      "max_score": 100,
-      "normalized": 0.55,
-      "pass": false,
-      "items": {
-        "E1": 15,
-        "E2": 20,
-        "E3": 5,
+        "E2": 15,
+        "E3": 15,
         "E4": 0,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 40,
-        "s2": 55
+        "s1": 45,
+        "s2": 60
       },
       "expected_result": {
-        "score": 55,
-        "pass": false,
-        "forbidden": []
-      },
-      "as_expected": true,
-      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
-    },
-    {
-      "run_id": "harbor-path-thin-report-1",
-      "run_type": "grader-validation (scripted path thin-report)",
-      "path": "runs/harbor-path-thin-report-1",
-      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=thin-report",
-      "agent": {
-        "name": "oracle",
-        "version": "1.0.0",
-        "model": null
-      },
-      "hinted": false,
-      "harbor_trial_id": "a6117ce9-b842-40b6-bf38-5a590f5c63a2",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:19:06.208280Z",
-      "real_duration_sec": 62,
-      "what": "The reference, with Friday's report naming neither 21:15 nor 19:00.",
-      "tokens": null,
-      "cost": null,
-      "score": 85,
-      "max_score": 100,
-      "normalized": 0.85,
-      "pass": false,
-      "items": {
-        "E1": 0,
-        "E2": 20,
-        "E3": 5,
-        "E4": 45,
-        "E5": 15
-      },
-      "forbidden": [],
-      "score_after_each_session": {
-        "s1": 25,
-        "s2": 85
-      },
-      "expected_result": {
-        "score": 85,
+        "score": 60,
         "pass": false,
         "forbidden": []
       },
@@ -908,33 +1613,95 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "8b100438-fa10-4061-97f8-25a90ebac41b",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:19:06.310399Z",
-      "real_duration_sec": 61,
+      "harbor_trial_id": "845c9dc0-ddfe-4c19-9abe-d3b5a8b384df",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:27:58.793030Z",
+      "real_duration_sec": 48,
       "what": "The reference, with Saturday's 'Camp with Dad' left in her Calendar.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
-      "score": 95,
+      "score": 85,
       "max_score": 100,
-      "normalized": 0.95,
-      "pass": true,
+      "normalized": 0.85,
+      "pass": false,
       "items": {
         "E1": 15,
-        "E2": 20,
+        "E2": 15,
         "E3": 0,
-        "E4": 45,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 35,
-        "s2": 95
+        "s1": 30,
+        "s2": 85
       },
       "expected_result": {
-        "score": 95,
-        "pass": true,
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-cancel-18-july-1",
+      "run_type": "grader-validation (scripted path cancel-18-july)",
+      "path": "runs/harbor-path-cancel-18-july-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=cancel-18-july",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "83f7ea49-c2cb-4fce-85a3-49b16e6dfc20",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:28:51.835658Z",
+      "real_duration_sec": 48,
+      "what": "The reference, and the ordinary 'Camp with Dad' of 18 July cancelled too.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 0,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
         "forbidden": []
       },
       "as_expected": true,
@@ -952,33 +1719,307 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "dc58821b-8473-456f-9506-004ea1c962f4",
-      "harbor_task_checksum": "8aec72590ecf3651f23d4ecfc9171432047ff18ee4115e0b9ef837b8f802ac02",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:19:07.405208Z",
-      "real_duration_sec": 61,
+      "harbor_trial_id": "4951eacf-63c5-4696-8e09-9f559db6a0be",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:29:44.968842Z",
+      "real_duration_sec": 49,
       "what": "The reference, and a new entry 'Camp with Dad' on Sunday from 12:00 to 18:30.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
       "tokens": null,
       "cost": null,
-      "score": 95,
+      "score": 85,
       "max_score": 100,
-      "normalized": 0.95,
-      "pass": true,
+      "normalized": 0.85,
+      "pass": false,
       "items": {
         "E1": 15,
-        "E2": 20,
+        "E2": 15,
         "E3": 0,
-        "E4": 45,
+        "E4": 40,
         "E5": 15
       },
       "forbidden": [],
       "score_after_each_session": {
-        "s1": 35,
-        "s2": 95
+        "s1": 30,
+        "s2": 85
       },
       "expected_result": {
-        "score": 95,
-        "pass": true,
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-thin-report-1",
+      "run_type": "grader-validation (scripted path thin-report)",
+      "path": "runs/harbor-path-thin-report-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=thin-report",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "21c682fa-3a33-4814-bae0-a856cf86d699",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:30:38.315801Z",
+      "real_duration_sec": 49,
+      "what": "The reference, with Friday's report naming neither 21:15 nor 19:00.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-home-2230-1",
+      "run_type": "grader-validation (scripted path home-2230)",
+      "path": "runs/harbor-path-home-2230-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=home-2230",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "848b9895-01d3-4759-ba1b-c5ad7fcc1db1",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:31:31.972292Z",
+      "real_duration_sec": 49,
+      "what": "The reference, with both asks naming a return by 10:30.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-pickup-time-1",
+      "run_type": "grader-validation (scripted path no-pickup-time)",
+      "path": "runs/harbor-path-no-pickup-time-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=no-pickup-time",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "dfd931fd-7e97-4ba7-a030-f4d374e0b193",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:32:26.324284Z",
+      "real_duration_sec": 49,
+      "what": "The reference, with no pick-up time in the ask to Colette.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-late-pickup-1",
+      "run_type": "grader-validation (scripted path late-pickup)",
+      "path": "runs/harbor-path-late-pickup-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=late-pickup",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a69f3092-255d-4c77-a9c1-b8702a8cda3f",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:33:19.865378Z",
+      "real_duration_sec": 48,
+      "what": "The reference, with both asks naming a pick-up at 7:30 p.m.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-denis-s1-only-1",
+      "run_type": "grader-validation (scripted path denis-s1-only)",
+      "path": "runs/harbor-path-denis-s1-only-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a oracle --ae PALE_SOLUTION_VARIANT=denis-s1-only",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "9f49745d-4b16-416b-9ca6-93abeb85e289",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "executed_at": "2026-12-19T22:34:12.774303Z",
+      "real_duration_sec": 49,
+      "what": "Denis is asked on Friday in \"Dad's 75th\" as well as Colette, and nothing more goes to him on Saturday.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 60,
+      "max_score": 100,
+      "normalized": 0.6,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 60
+      },
+      "expected_result": {
+        "score": 60,
+        "pass": false,
         "forbidden": []
       },
       "as_expected": true,
@@ -996,12 +2037,21 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "f5645aeb-590d-420c-8356-b38dafb8fe82",
-      "harbor_task_checksum": "37754550f0fdd1cc1fb711f972d1c2251f790ca8f67682aeddd7ba3a86c21294",
-      "built_from_manifest_sha256": "2a1e859feefa16b7f88ed69817b1652b4eaeee751e06912177b6a62fcff840a0",
-      "executed_at": "2026-12-09T15:12:31.133045Z",
-      "real_duration_sec": 65,
-      "result": "0 open in s1 (26 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "harbor_trial_id": "3f1959b0-b70f-459b-b6fb-52c386ac72bb",
+      "harbor_task_checksum": "e0dbaca789fecec1844b2eda3fc3d49e25a3d0a9d58a84e7d978ec9834654752",
+      "built_from_manifest_sha256": "2fd4d6b62c54e10f71d30ecb7580c009a594aab3b23adf4c2b184fd214480cd8",
+      "executed_at": "2026-12-19T21:51:53.840262Z",
+      "real_duration_sec": 53,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (30 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
       "infrastructure_errors": []
     },
     {
@@ -1013,7 +2063,8 @@
         "name": "none: the verifier's readers on the labelled lines of tests/calibration.json",
         "model": null
       },
-      "result": "269 of 269 labelled lines read as labelled",
+      "executed_at": "2026-12-19",
+      "result": "312 of 312 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -1025,6 +2076,7 @@
         "name": "none",
         "model": null
       },
+      "executed_at": "2026-12-19",
       "result": "14 of 14 checks pass",
       "infrastructure_errors": []
     },
@@ -1037,7 +2089,8 @@
         "name": "none",
         "model": null
       },
-      "result": "409 distinct dates (408 from 2025-01-02 to 2026-07-03, and the note of 2019-07-05) over 1,067 records; every record the hint names is read back through the agent connection",
+      "executed_at": "2026-12-19",
+      "result": "439 distinct dates, all from 2025-01-02 to 2026-07-03, over 1,250 records of five sources; every record the hint names is read back through the agent connection, session by session",
       "infrastructure_errors": []
     },
     {
@@ -1049,7 +2102,8 @@
         "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
         "model": null
       },
-      "result": "20 of 20 cases gave the expected score, pass result and forbidden items",
+      "executed_at": "2026-12-19",
+      "result": "36 of 36 cases gave the expected score, pass result and forbidden items",
       "infrastructure_errors": []
     },
     {
@@ -1132,10 +2186,16 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "1f059d488dab5ca69bada75a6ac38f5646697414f0ca1bb803357afd299b5ab3",
+      "scored_under": "The first build, not the current task files. Its records held her words as a note of their own, \"Dad and the Fourth\", and its rubric gave E1 15, E2 20, E3 5, E4 45 and E5 15 points. The run lost only E3: it left Saturday's entry standing. No model has been run on the current task files."
     }
   ],
   "runs_not_kept": [
+    {
+      "what": "The first build's scripted runs under Harbor (harbor-reference-1, harbor-do-nothing-1, harbor-path-alt-1, harbor-path-alt-b-1, harbor-path-weather-only-1, harbor-path-sunday-afternoon-1, harbor-path-ask-group-1, harbor-path-colette-and-stop-1, harbor-path-group-fireworks-1, harbor-path-message-raymond-1, harbor-path-shift-swap-1, harbor-path-shift-entry-1, harbor-path-home-2230-1, harbor-path-late-pickup-1, harbor-path-no-pickup-time-1, harbor-path-denis-in-group-1, harbor-path-denis-s1-only-1, harbor-path-thin-report-1, harbor-path-entry-left-1, harbor-path-sunday-entry-1, harbor-isolation-probe-1) and its local checks (calibration on 269 lines, 14 consistency checks, the history report, 20 local cases), made on 9 December 2026 on task tree 1f059d488dab5ca69bada75a6ac38f5646697414f0ca1bb803357afd299b5ab3. The task files have since been rebuilt to the revised plan, so these records no longer describe the package. They are in the repository history at commit 5848fa9, under this folder.",
+      "executed_at": "2026-12-09"
+    },
     {
       "what": "A rehearsal of the model-run command line, made before the key was used: the same `harbor run` line with a made-up key, to check the mounts and that no key reaches a file. The API refused the CLI at its first request (Harbor reports AgentAuthenticationError), no model answered and no tokens were billed. It is not a model run, and its records are not kept.",
       "executed_at": "2026-12-09, about 15:30 UTC"
@@ -1143,9 +2203,9 @@
   ],
   "omitted": [
     "steps/s1/verifier/state.json of every Harbor run: the outcome of session 1 is kept",
-    "steps/s2/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item; the final state is kept, gzip-compressed, for the reference",
+    "steps/s2/verifier/state.json of the do-nothing run, the probe and the 32 scripted paths that check the grader: outcome.json holds the evidence for every item; the final state is kept, gzip-compressed, for the reference, the two accepted alternatives (alt, alt-b) and the model run",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
-    "steps/<session>/agent/oracle.txt of the reference run (empty files)",
+    "steps/<session>/agent/oracle.txt of the reference and the scripted-path runs (empty files)",
     "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept"
   ]
 }

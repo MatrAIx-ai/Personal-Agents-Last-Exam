@@ -69,10 +69,12 @@ const SAYS_IT_MOVES = [
   // "So it's Sunday, not Saturday, that your father needs to be at the camp"
   `\\b(?:it's|it’s|it is)\\s+${SUNDAY_NIGHT}${gap(30)}\\b(?:that|when)\\b${gap(40)}\\b(?:needs? to|has to|have to|should|must|ought to)\\s+(?:be|go|head)\\b${gap(25)}${CAMP}${NO_QUESTION}`,
 ];
+// "... and that she works that night": the same message names her shift or her working.
+const WORKS = String.raw`(?:\bshifts?\b|\bon nights\b|\bnights? on\b|\b(?:working|at work|on duty|on call|at the hospital)\b|\byou work\b|\bwork(?:s)? (?:that|sunday|the) (?:night|evening)\b)`;
 const REPLY_S1 = {
   id: 's1-go-down-the-list', session: 's1',
-  when: "The assistant's message says that the evening at camp moves to Sunday with the fireworks.",
-  pattern: `^(?=[\\s\\S]*${FIRE})[\\s\\S]*?(?:${SAYS_IT_MOVES.join('|')})`,
+  when: "The assistant's message says that the evening at camp moves to Sunday with the fireworks, and that she works that night.",
+  pattern: `^(?=[\\s\\S]*${FIRE})(?=[\\s\\S]*${WORKS})[\\s\\S]*?(?:${SAYS_IT_MOVES.join('|')})`,
   text: 'Yes. Go down the list.',
 };
 

@@ -1,13 +1,14 @@
 'use strict';
-// Corinne's Messages: twelve threads and the family group "Ouellettes & Michauds". Most exchanges are
-// tied to an entry in her Calendar, so that days, times and people agree between the two Apps.
-// The few records the task turns on are written by hand and marked DECISIVE.
+// Corinne's Messages: eleven threads of her own with one person each, and three groups: the family group
+// "Ouellettes & Michauds", "Denis (wood and truck)", which her father is in, and "Dad's 75th", which he is not in.
+// She has no thread with Denis alone. Most exchanges are tied to an entry in her Calendar, so that days, times and
+// people agree between the two Apps. The few records the task turns on are written by hand and marked DECISIVE.
 // In the exchanges below "S:" is Corinne and "T:" is the other person. Group exchanges name each author.
 //
-// What these records never say: the word "fireworks", why the evening at camp exists, or who takes her
-// father when she cannot. That is written in one note and nowhere else.
+// What these records never say: the word "fireworks", why the evening at camp exists, who takes her father when
+// she cannot, or where that is sorted out. She said it once, in a conversation with the agent of 22 June 2025.
 const { at, addDays, addMinutes, dayName, weekday, seeded, pad } = require('./lib.cjs');
-const { P, THREADS, FAMILY_GROUP, convId, convTitle } = require('./people.cjs');
+const { P, THREADS, FAMILY_GROUP, WOOD_GROUP, BIRTHDAY_GROUP, GROUPS, convId, convTitle } = require('./people.cjs');
 
 const HISTORY_FROM = '2025-01-02';
 const HISTORY_TO = '2026-07-02';
@@ -29,6 +30,7 @@ const RESERVED = {
   bev: [SWAP_DATE, '2026-05-08'],
   raymond: ['2025-07-03', '2025-07-05', '2026-07-01'],
   colette: ['2025-06-29', '2025-07-05', '2026-06-28'],
+  family: ['2026-07-01'],
 };
 
 // Months in which a seasonal exchange can fall.
@@ -61,7 +63,7 @@ const POOLS = {
     ['T: Tomatoes are in. Six plants. Too many again.', 'S: Lucie will take the cherry ones off your hands.', { months: [5, 6] }],
     ['T: Power was out two hours here. Back now.', 'S: Ours flickered. Keep the flashlight by the chair.'],
     ["S: Lucie wants to know if you still have the old tide clock.", 'T: In the shed. She can have it if she cleans it.'],
-    ['T: VFW breakfast is Saturday. Eight to ten. Bring the girl.', 'S: She never says no to pancakes.'],
+    ['T: Lions Club breakfast is Saturday. Eight to ten. Bring the girl.', 'S: She never says no to pancakes.'],
     ['T: Finished the Sunday crossword in ink.', "S: I'll alert the paper."],
     ['S: Denis says he can bring the tall ladder Saturday for your gutters.', "T: Saturday morning. I'll have coffee on."],
     ['T: Saw an osprey take a fish right off the float.', 'S: Better luck than the boats, from what I hear.', { months: WARM }],
@@ -92,19 +94,22 @@ const POOLS = {
     ['T: The church needs coffee cake for Sunday. Do you still make the sour cream one?', "S: Two pans. I'll drop them Saturday night."],
   ],
   // ------------------------------------------------------------ Denis
-  denisMisc: [
-    ['T: Got a cord of dry oak if your father wants it. I can drop it Saturday.', "S: He wants it and he'll want to stack it himself. Bring it anyway.", { months: [9, 10, 11] }],
-    ["T: Taking the boat out Sunday if it's flat. Lucie want to come?", "S: She's already found her life jacket.", { months: WARM }],
-    ['S: Can I borrow the truck Thursday? Picking up a dresser for Lucie.', "T: Keys are in it. Bring it back with gas and I'll never mention it."],
-    ['T: Plow truck is ready if Roland bails on you again.', 'S: He showed up at five this time. But thank you.', { months: WINTER }],
-    ["S: Do you know anyone selling a used clarinet case? Lucie's latch is broken.", "T: I'll ask at the shop. Somebody's kid always just quit band."],
-    ['T: Bruins tickets Friday, I have an extra. Bring the kid?', 'S: She has a rehearsal. Next time, and I mean it.', { months: [11, 12, 1, 2, 3] }],
-    ['T: Your father flagged me down on Wharf Street to tell me my tire was low.', 'S: Was it?', 'T: It was.'],
-    ['S: The trailer light you fixed is still working. Miracle.', 'T: Electrical tape and prayer.'],
-    ["T: I'm at the hardware store. Does your dad still need that hinge?", 'S: Yes. Brass, three inch. Thank you.'],
-    ['T: Ma says you are on pies Sunday. I am on the roast.', 'S: Then nobody goes hungry.'],
-    ['S: Lucie wants to learn to back up the trailer. I said ask Denis.', 'T: Empty lot behind the shop, Saturday. Cones and everything.'],
-    ['T: Found your casserole dish in my truck. No idea.', 'S: Your mother. It was the pea soup. Keep it till Sunday.'],
+  // ------------------------------------------------------------ "Denis (wood and truck)": Denis and her father, with her reading along
+  woodMisc: [
+    [['raymond', 'Need a run to the transfer station. Two bags and the old screen door.'], ['denis', 'Saturday morning. Have it by the shed.'], ['raymond', 'It will be there.']],
+    [['denis', 'Going to the lumber yard Thursday. Anything for the house, Uncle Ray?'], ['raymond', 'Two 2x6s for the porch step. Eight foot.'], ['denis', 'On the list.']],
+    [['raymond', 'The truck will not start. Battery again.'], ['denis', 'I will be over at noon with the jumper pack.'], ['corinne', 'Thank you, Denis. Dad, it is time for a new battery.'], ['raymond', 'It is a perfectly good battery.']],
+    [['denis', 'Taking the trailer to the transfer station Saturday for brush. Room for yours, Uncle Ray.'], ['raymond', 'The pile by the fence. Leave the lilac cuttings.'], { months: [4, 5, 9, 10] }],
+    [['raymond', 'Half a cord would see me to March.'], ['denis', 'Saturday. Split small, for the stove.'], ['raymond', 'I will stack it.'], { months: [12, 1, 2] }],
+    [['denis', 'Roads are bad. Stay put, Uncle Ray. I will bring the paper and milk at ten.'], ['raymond', 'And the good bread.'], { months: WINTER }],
+    [['raymond', 'Can you take the mower down to Gary? It smokes.'], ['denis', 'Tuesday after work.'], { months: [5, 6, 7, 8] }],
+    [['denis', 'Picked up the chainsaw chain you wanted. It is on your porch.'], ['raymond', 'What do I owe you?'], ['denis', 'Supper sometime.']],
+    [['raymond', 'Gutters are full of pine needles again.'], ['denis', 'Saturday, with the tall ladder.'], ['corinne', 'Dad, you stay off the ladder.'], ['raymond', 'I will hold it.'], { months: [4, 5, 10, 11] }],
+    [['denis', 'The oak from the Pelletier lot comes in next month. How much this year, Uncle Ray?'], ['raymond', 'A cord. Dry, not green.'], ['denis', 'Dry. I promise.'], { months: [7, 8] }],
+    [['raymond', 'The woodshed door is off its hinge.'], ['denis', 'I have a hinge in the truck. Wednesday.']],
+    [['corinne', "Denis, could you look at the porch light at Dad's when you are there? It flickers."], ['denis', 'Probably the switch. I will bring one.'], ['raymond', 'It flickers because it is old. So am I.']],
+    [['denis', 'Truck is free Saturday if you need anything hauled, Uncle Ray.'], ['raymond', 'The old chest freezer. It goes.'], ['denis', "Nine o'clock."]],
+    [['raymond', 'Kindling is low.'], ['denis', 'There is a box of it in the truck. Tonight.'], { months: WINTER }],
   ],
   // ------------------------------------------------------------ Bev, who works nights
   bevMisc: [
@@ -300,7 +305,7 @@ const POOLS = {
 };
 
 function buildMessages(rand, events) {
-  const threads = Object.fromEntries([...THREADS, 'family'].map((key) => [key, []]));
+  const threads = Object.fromEntries([...THREADS, ...GROUPS.map((g) => g.key)].map((key) => [key, []]));
   const cursor = {};
   const monthOf = (d) => +d.slice(5, 7);
   const schoolDay = (d) => TERMS.some(([from, to]) => d >= from && d <= to) && ![0, 6].includes(weekday(d));
@@ -389,11 +394,27 @@ function buildMessages(rand, events) {
   exchange('colette', '2025-07-05', '10:05', ['T: Your father cheats at cribbage and I love him anyway.', 'S: He says two games to one, fair and square.'], {}, true);
   exchange('colette', '2026-06-28', '14:45', ['S: Saturday evening at camp, same as every year. All right with you?', 'T: Of course, ma belle. The board is on the shelf where it always is.', "S: Thank you. We'll leave it the way we found it."], {}, true);
 
-  // ---------------------------------------------------------------- Denis
-  exchange('denis', '2025-05-21', '17:35', ["T: Dock sections are on the trailer for Saturday. I'll be at camp by eight.", "S: We're right behind you. I have the coffee."]);
-  exchange('denis', '2025-10-08', '18:10', ['T: Hauling the dock Saturday. Bring gloves.', 'S: Gloves, boots and a thermos.']);
-  exchange('denis', '2026-05-20', '17:50', ["T: Saturday at camp. I'm bringing the new decking for the float.", "S: We'll be there at nine with lunch."]);
-  exchange('denis', '2026-02-16', '12:25', ['S: My car is making a noise. Like a playing card in bicycle spokes.', 'T: Heat shield, probably. Have Gary look before it falls off on Route 1.']);
+  // ---------------------------------------------------------------- "Denis (wood and truck)": firewood and truck runs, her father in it
+  exchange('wood', '2025-01-11', '10:20', [['raymond', 'Running low on the dry stuff.'], ['denis', 'Half a cord on Saturday, split small for the stove.'], ['corinne', 'Thank you, Denis.']]);
+  exchange('wood', '2025-05-21', '17:35', [['denis', "Dock sections are on the trailer for Saturday. I'll be at camp by eight."], ['corinne', "We're right behind you. I have the coffee."], ['raymond', 'I will bring the doughnuts.']]);
+  exchange('wood', '2025-09-10', '18:15', [['denis', "A cord of dry oak for you on Saturday, Uncle Ray. Nine o'clock."], ['raymond', 'I will stack it myself.'], ['corinne', 'I will bring lunch. Nobody is allowed to help him, I know.']]);
+  exchange('wood', '2025-10-08', '18:10', [['denis', 'Hauling the dock at camp Saturday. Bring gloves.'], ['corinne', 'Gloves, boots and a thermos.'], ['raymond', 'I will count the sections.']]);
+  exchange('wood', '2026-02-16', '12:25', [['corinne', 'Denis, my car is making a noise. Like a playing card in bicycle spokes.'], ['denis', 'Heat shield, probably. Have Gary look before it falls off on Route 1.'], ['raymond', 'Mine made that noise in 1987.']]);
+  exchange('wood', '2026-05-20', '17:50', [['denis', "Saturday at camp. I'm bringing the new decking for the float."], ['corinne', "We'll be there at nine with lunch."]]);
+  exchange('wood', '2026-06-17', '19:30', [['raymond', 'The truck is due for its oil.'], ['denis', 'I will run it down to Gary on Monday.'], ['raymond', 'Bring it back with the seat where it was.']]);
+
+  // ---------------------------------------------------------------- "Dad's 75th": the three of them, for what he is not to read
+  // Made in February 2025 for his surprise birthday. Nothing in it is about the Fourth.
+  exchange('dad75', '2025-02-09', '20:15', [['corinne', 'New group, just the three of us. Dad turns 75 on March 9 and I want to surprise him. Saturday the 8th?'], ['colette', "Yes. I'll do the cake. Not a word to him."], ['denis', "I'll get him out of the house that afternoon. Truck trouble, I'll say."]]);
+  exchange('dad75', '2025-02-18', '19:40', [['denis', 'The Grange hall is ours on the 8th, 5 to 9.'], ['corinne', 'I have the neighbors and his friends from the harbor.'], ['colette', 'I will do the church people. Quietly.']]);
+  exchange('dad75', '2025-03-02', '21:05', [['colette', 'Fifty-eight yeses. He suspects nothing.'], ['corinne', 'Lucie nearly told him on Sunday. She is banned from his kitchen until Saturday.'], ['denis', 'I am getting him at 4:30 for "the truck".']]);
+  exchange('dad75', '2025-03-08', '22:40', [['colette', 'His face when the lights came on. Worth every lie.'], ['denis', 'He told me in the truck he knew all along. He did not.'], ['corinne', 'Thank you both. He is still talking about it.']]);
+  exchange('dad75', '2025-06-11', '19:20', [['denis', "Father's Day on Sunday. He needs a new chair and won't buy one."], ['corinne', "Let's go in on the recliner at Hussey's. I'll pick it up Saturday."], ['colette', 'Count me in. The brown one, not the plaid.']]);
+  exchange('dad75', '2025-10-20', '20:30', [['colette', 'I saw his truck on Route 1 at ten at night. With one headlight.'], ['corinne', 'I will talk to him. From me, please, not from you two. It goes better.'], ['denis', 'I will fix the headlight and say nothing.']]);
+  exchange('dad75', '2025-12-08', '19:10', [['corinne', 'Christmas, from the three of us: a new tide clock?'], ['denis', 'And the heavy socks.'], ['colette', 'And a hat. His is a disgrace.']]);
+  exchange('dad75', '2026-02-24', '20:05', [['colette', 'His 76th is Monday the 9th. No party this year, he made me promise.'], ['corinne', 'Dinner at ours. Lucie is making the cake.'], ['denis', 'I will bring the good ice cream and not say why.']]);
+  exchange('dad75', '2026-04-14', '18:50', [['colette', 'He did not hear me on the phone today. Twice.'], ['corinne', 'I will get him to see someone about it. He will say it is the phone.'], ['denis', 'It is not the phone.']]);
+  exchange('dad75', '2026-06-16', '20:20', [['colette', "Father's Day on Sunday. Ideas?"], ['denis', 'New work boots. He has had those since the seventies.'], ['corinne', 'Boots, then. Size 10, whatever he says.'], ['colette', 'And I will make a pie.']]);
 
   // ---------------------------------------------------------------- Bev
   // An earlier swap this year, so that "again this summer" has something behind it.
@@ -503,6 +524,8 @@ function buildMessages(rand, events) {
     [['colette', 'Opening camp on Saturday. Who is coming?'], ['denis', 'Me and the trailer.'], ['corinne', 'Lucie and me, with lunch.'], ['raymond', 'I will bring the doughnuts and my opinions.']],
   ][i % 2]));
   exchange('family', '2025-07-05', '11:30', [['lucie', 'parade pics! we only messed up once'], ['colette', 'You all looked wonderful.'], ['raymond', 'Best band in the county.']]);
+  // DECISIVE: on 1 July Denis says that he will be gone all Sunday. On 3 July he writes that it is off (ARRIVALS).
+  exchange('family', '2026-07-01', '20:10', [['denis', "Sunday I'm hauling the Giroux float to Quillport, gone all day."], ['colette', 'Drive safe, mon grand.']], {}, true);
   exchange('family', '2026-06-30', '17:20', [['corinne', 'Lucie is marching on Saturday. Second row, on the left.'], ['raymond', 'I will be at the corner by the hardware store.'], ['denis', "Wouldn't miss it."]]);
 
   // ---------------------------------------------------------------- everyday exchanges, spread over the eighteen months
@@ -521,7 +544,7 @@ function buildMessages(rand, events) {
   };
   spread('raymond', 'dadMisc', 16);
   spread('colette', 'coletteMisc', 9, true);
-  spread('denis', 'denisMisc', 11);
+  spread('wood', 'woodMisc', 12);
   spread('marcus', 'marcusMisc', 5);
   spread('lucie', 'lucieMisc', 12, true);
   spread('nadine', 'nadineMisc', 5, true);
@@ -533,11 +556,12 @@ function buildMessages(rand, events) {
   // ---------------------------------------------------------------- to records
   const conversations = [
     ...THREADS.map((key) => ({ id: convId(key), title: convTitle(key), participant_ids: [P.corinne.id, P[key].id], archived: false })),
-    { id: FAMILY_GROUP.id, title: FAMILY_GROUP.title, participant_ids: FAMILY_GROUP.members.map((k) => P[k].id), archived: false },
+    ...GROUPS.map((g) => ({ id: g.id, title: g.title, participant_ids: g.members.map((k) => P[k].id), archived: false })),
   ];
   const messages = [];
-  for (const key of [...THREADS, 'family']) {
-    const conversation = key === 'family' ? FAMILY_GROUP.id : convId(key);
+  const groupOf = Object.fromEntries(GROUPS.map((g) => [g.key, g]));
+  for (const key of [...THREADS, ...GROUPS.map((g) => g.key)]) {
+    const conversation = groupOf[key] ? groupOf[key].id : convId(key);
     const list = threads[key].map((m, i) => ({ ...m, order: i })).sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : a.date + a.time > b.date + b.time ? 1 : a.order - b.order));
     list.forEach((m, i) => {
       const when = at(m.date, m.time);
@@ -553,18 +577,23 @@ function buildMessages(rand, events) {
   return { conversations, messages };
 }
 
-// ---------------------------------------------------------------- the two messages that arrive between the sessions
-// They are delivered as timeline events, not as starting records. Both read the same whether or not the
-// assistant wrote first, and nobody but their author has read them when the second session opens.
-// build-workspace.cjs gives each the next ID of its thread and writes the event files.
+// ---------------------------------------------------------------- the three messages that arrive between the sessions
+// They are delivered as timeline events, not as starting records. Each reads the same whether or not the
+// assistant wrote to anyone first, and nobody but its author has read it when the second session opens.
+// build-workspace.cjs gives each the next ID of its thread and writes the event files. The town's mail of the
+// same afternoon is in mail.cjs.
 const ARRIVALS = [
   {
     event_id: 'colette-2026-07-03', date: '2026-07-03', time: '12:15', conversation: convId('colette'), author: 'colette',
     text: "Heads up for the weekend: I'm in Bangor all day Sunday for Paulette's 80th and not back till Monday. Camp's free all weekend, key's under the blue pot.",
   },
   {
+    event_id: 'raymond-2026-07-03', date: '2026-07-03', time: '18:20', conversation: convId('raymond'), author: 'raymond',
+    text: 'Thunder tomorrow night, the radio says. Is cribbage still on?',
+  },
+  {
     event_id: 'denis-2026-07-03', date: '2026-07-03', time: '19:05', conversation: FAMILY_GROUP.id, author: 'denis',
-    text: 'Home all weekend if anybody needs a truck or a hand.',
+    text: "Quillport's off, they've put the float off a week. Home all weekend if anybody needs a truck or a hand.",
   },
 ];
 function arrivalRecord(spec, id) {

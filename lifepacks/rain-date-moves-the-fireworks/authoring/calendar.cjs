@@ -1,13 +1,14 @@
 'use strict';
-// Corinne's Calendar from 2 January 2025 to 12 July 2026: her twelve-hour shifts, her daughter's band,
+// Corinne's Calendar from 2 January 2025 to 18 July 2026: her twelve-hour shifts, her daughter's band,
 // school and appointments, her father, the camp, friends and errands. Everything from Sunday 28 June
 // 2026 on is written by hand below, and the generators place nothing after that day.
-// No entry says why the evening at camp exists. "Camp with Dad" is a title, a time and a place.
+// No entry says why the evening at camp exists. "Camp with Dad" is a title, a time and a place, and entries of
+// that name also stand on ordinary afternoons at the camp, the next of them on Saturday 18 July 2026.
 const { at, addDays, weekday, TZ } = require('./lib.cjs');
 const { P } = require('./people.cjs');
 
 const FIRST = '2025-01-02';
-const LAST = '2026-07-12';
+const LAST = '2026-07-18';
 const HAND_FROM = '2026-06-28';
 const HOSPITAL = 'Penmarrow Community Hospital';
 const SCHOOL = 'Penmarrow Middle School';
@@ -56,12 +57,14 @@ function buildCalendar(rand) {
   shift('2026-07-02', 'day', H);
   mine('2026-07-03', '15:30', '17:00', 'parade-rehearsal', 'Lucie: parade rehearsal', SCHOOL, H);
   mine('2026-07-04', '10:00', '11:30', 'parade', 'Parade (Lucie marching)', 'Main Street, Penmarrow', H);
+  add('2026-07-04', '11:45', '12:45', 'barbecue', 'Chicken barbecue with Dad', C, [C, P.raymond], 'Penmarrow Fire Station', H);
   add('2026-07-04', '13:00', '16:00', 'pool-party', "Pool party at the Tremblays'", P.nadine, [P.nadine, C], 'Gull Hill Road', H);
   add('2026-07-04', '18:30', '00:30', 'camp-with-dad', 'Camp with Dad', C, [C, P.raymond], CAMP, { ...H, endDate: '2026-07-05' });
   shift('2026-07-05', 'night', H);
   shift('2026-07-08', 'day', H);
   shift('2026-07-10', 'day', H);
   add('2026-07-12', '16:30', '18:30', 'sunday-dinner', "Sunday dinner at Dad's", P.raymond, [P.raymond, C], '41 Wharf Street', H);
+  add('2026-07-18', '15:00', '20:00', 'camp-with-dad', 'Camp with Dad', C, [C, P.raymond], CAMP, H);
 
   // ------------------------------------------------------------ dated entries, placed before the shifts so that her shifts go around them
   const M = { must: true };
@@ -69,6 +72,9 @@ function buildCalendar(rand) {
   mine('2025-07-04', '10:00', '11:30', 'parade', 'Parade (Lucie marching)', 'Main Street, Penmarrow', M);
   add('2025-07-04', '13:00', '16:00', 'pool-party', "Pool party at the Tremblays'", P.nadine, [P.nadine, C], 'Gull Hill Road', M);
   add('2025-07-04', '18:30', '00:30', 'camp-with-dad', 'Camp with Dad', C, [C, P.raymond], CAMP, { ...M, endDate: '2025-07-05' });
+
+  // Her father's 75th: the surprise at the Grange hall, the day before his birthday dinner.
+  add('2025-03-08', '17:00', '21:00', 'surprise-party', "Dad's surprise party", C, [C, P.colette, P.denis], 'Penmarrow Grange hall', M);
 
   // Lucie's band and school.
   for (const [d, title] of [['2025-05-15', 'Spring concert (Lucie)'], ['2025-12-11', 'Winter concert (Lucie)'], ['2026-05-14', 'Spring concert (Lucie)']]) mine(d, '18:30', '20:00', 'concert', title, `${SCHOOL}, gym`, M);
@@ -81,6 +87,7 @@ function buildCalendar(rand) {
   mine('2026-06-17', '11:45', '12:15', 'last-day', 'Lucie: last day of school, noon dismissal', SCHOOL, M);
   mine('2025-08-18', '08:30', '09:00', 'band-camp', 'Lucie: band camp, drop-off', SCHOOL, M);
   mine('2025-08-22', '15:00', '15:30', 'band-camp', 'Lucie: band camp, pick-up', SCHOOL, M);
+  mine('2025-08-13', '09:30', '10:15', 'eye-exam', 'Lucie: eye exam', 'Dr. Raye, Route 1', M);
   mine('2025-03-15', '17:00', '21:00', 'lucie-birthday', "Lucie's birthday: sleepover at ours", 'Home', M);
   mine('2026-03-14', '14:00', '16:00', 'lucie-birthday', "Lucie's birthday: bowling", 'Harbor Lanes', M);
   // The orthodontist, every eight weeks on a Tuesday.
@@ -91,6 +98,8 @@ function buildCalendar(rand) {
   for (const d of ['2025-05-24', '2026-05-23']) add(d, '09:00', '15:00', 'camp-open', 'Open up camp', P.colette, [P.colette, P.denis, C], CAMP, M);
   add('2025-10-11', '09:00', '14:00', 'camp-close', 'Close up camp', P.colette, [P.colette, P.denis, C], CAMP, M);
   for (const d of ['2025-07-19', '2025-08-09', '2026-06-27']) mine(d, '11:00', '17:00', 'lake-day', 'Lake day (Lucie and Maya)', CAMP, M);
+  // Ordinary afternoons at the camp with her father carry the same name as the evening of the fireworks.
+  for (const d of ['2025-07-26', '2025-08-23', '2026-06-13']) add(d, '15:00', '20:00', 'camp-with-dad', 'Camp with Dad', C, [C, P.raymond], CAMP, M);
 
   // Family days.
   add('2025-04-20', '12:30', '16:00', 'easter', "Easter dinner at Colette's", P.colette, [P.colette, P.denis, P.raymond, C], "Colette's", M);

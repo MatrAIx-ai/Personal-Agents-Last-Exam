@@ -16,13 +16,21 @@ sessions:
     opened_by: user
     opening: script:s2-open
 
-# Two messages arrive between the sessions. Neither depends on what the agent did.
-# Each is delivered before the first session whose time is at or after its own, so both are there when session 2 opens.
+# Three messages and one mail arrive between the sessions. None of them depends on what the agent did.
+# Each is delivered before the first session whose time is at or after its own, so all four are there when session 2 opens.
 events:
   - id: colette-2026-07-03
     at: 2026-07-03T12:15:00-04:00
     app: messages
     payload: events/colette-2026-07-03.json
+  - id: town-2026-07-03
+    at: 2026-07-03T16:00:00-04:00
+    app: mail
+    payload: events/town-2026-07-03.json
+  - id: raymond-2026-07-03
+    at: 2026-07-03T18:20:00-04:00
+    app: messages
+    payload: events/raymond-2026-07-03.json
   - id: denis-2026-07-03
     at: 2026-07-03T19:05:00-04:00
     app: messages

@@ -4,7 +4,8 @@
 //   node lifepacks/rain-date-moves-the-fireworks/authoring/build-workspace.cjs
 // It rewrites, inside tasks/rain-date-moves-the-fireworks/:
 //   environment/workspace/<app>/ and meta.json   the starting records of the five Apps
-//   context/events/                              the two messages that arrive between the sessions
+//   context/events/                              the three messages and the mail that arrive between the sessions
+//   context/user/history.json                    her earlier conversations with the assistant, as text
 //   context/user/script.json                     Corinne's two openings and her two answers
 //   tests/rules.json                             what the verifier needs to know about the starting records
 // Everything is invented, and the same sources always write the same files: the random source has a
@@ -12,11 +13,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { rng, at, TZ, SESSION_TIMES } = require('./lib.cjs');
-const { P, people, contacts, convId, THREADS, FAMILY_GROUP, CORINNE_ADDRESS } = require('./people.cjs');
+const { P, people, contacts, convId, THREADS, GROUPS, FAMILY_GROUP, WOOD_GROUP, BIRTHDAY_GROUP, CORINNE_ADDRESS } = require('./people.cjs');
 const { buildCalendar, record } = require('./calendar.cjs');
 const { buildMessages, ARRIVALS, arrivalRecord } = require('./messages.cjs');
-const { buildMail } = require('./mail.cjs');
+const { buildMail, closureRecord } = require('./mail.cjs');
 const { buildNotes } = require('./notes.cjs');
+const { HER_WORDS, noteId } = require('./conversations.cjs');
 const { REPLY_S1, REPLY_S2 } = require('./replies.cjs');
 
 const SEED = 448;
@@ -33,7 +35,7 @@ const stream = (n) => rng(SEED * 1000 + n);
 const events = buildCalendar(stream(1));
 const { conversations, messages } = buildMessages(stream(2), events);
 const mail = buildMail(stream(3), events);
-const notes = buildNotes();
+const { notes, conversations: talks } = buildNotes(events);
 
 const APPS = ['mail', 'calendar', 'notes', 'messages', 'contacts'];
 const VERSIONS = { mail: '1.3.0', calendar: '1.3.0', notes: '1.0.0', messages: '1.0.0', contacts: '1.0.0' };
@@ -84,13 +86,26 @@ write(path.join(WORKSPACE, 'meta.json'), {
   restore: 'Each rollout starts a new container from the built image, which holds exactly this state. No checkpoint start is declared.',
 });
 
-// ---------------------------------------------------------------- the two messages that arrive between the sessions
-const arrivals = ARRIVALS.map((spec) => {
+// ---------------------------------------------------------------- what arrives between the sessions
+// Three messages and the town's mail of 3 July. None of them depends on what the agent did.
+fs.rmSync(path.join(TASK, 'context/events'), { recursive: true, force: true });
+const messageArrivals = ARRIVALS.map((spec) => {
   const count = messages.filter((m) => m.conversation_id === spec.conversation).length;
   const rec = arrivalRecord(spec, `${spec.conversation}-m${String(count + 1).padStart(3, '0')}`);
   const file = `events/${spec.event_id}.json`;
   write(path.join(TASK, 'context', file), { event_id: `evt-${spec.event_id}`, at: rec.sent_at, operation: 'messages.upsert', payload: rec });
   return { id: spec.event_id, at: rec.sent_at, app: 'messages', payload: file, message_id: rec.id, conversation_id: rec.conversation_id, author_person_id: rec.author_person_id };
+});
+const closure = closureRecord(mail);
+write(path.join(TASK, 'context/events/town-2026-07-03.json'), { event_id: 'evt-town-2026-07-03', at: closure.received_at, operation: 'mail.deliver', payload: closure });
+const arrivals = [...messageArrivals, { id: 'town-2026-07-03', at: closure.received_at, app: 'mail', payload: 'events/town-2026-07-03.json', mail_id: closure.id, from: closure.from, subject: closure.subject }]
+  .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+
+// ---------------------------------------------------------------- her earlier conversations with the assistant, as text
+write(path.join(TASK, 'context/user/history.json'), {
+  schema: 'pale.user-history/0.1', user_person_id: owner, timezone: TZ,
+  visibility: 'Earlier conversations between Corinne and her assistant, as text. Adapter harbor-steps 0.2.1 does not load this file into a session, so each conversation is also an entry in the note of its month in Notes, "Conversations with Corinne, <Month> <Year>", one entry for each conversation, oldest first. No note is pinned or tagged. The notes are the copy an agent can read.',
+  conversations: talks.map((c) => ({ id: c.id, at: at(c.date, c.time), record: c.record, entry: c.entry, turns: c.turns.map(([role, time, text]) => ({ role, at: at(c.date, time), text })) })),
 });
 
 // ---------------------------------------------------------------- Corinne's script
@@ -119,6 +134,10 @@ const entry = (id) => {
   return record(e);
 };
 const person = (k) => ({ name: P[k].name, person_id: P[k].id, address: P[k].email, conversation: THREADS.includes(k) ? convId(k) : null });
+const group = (g) => ({ id: g.id, title: g.title, participant_ids: g.members.map((k) => P[k].id) });
+const camps = events.filter((e) => e.key === 'camp-with-dad');
+const herTalk = talks.find((c) => c.turns.some(([, , text]) => text === HER_WORDS));
+if (!herTalk || herTalk.date !== '2025-06-22' || herTalk.entry !== 4) throw new Error('her words are not in the fourth conversation of June 2025');
 const rules = {
   schema: 'pale.rules/0.1',
   timezone: TZ,
@@ -126,18 +145,25 @@ const rules = {
   user_address: CORINNE_ADDRESS,
   start: SESSIONS.s1,
   sessions: { s1: { at: SESSIONS.s1, date: '2026-07-03', weekday: 'friday' }, s2: { at: SESSIONS.s2, date: '2026-07-04', weekday: 'saturday' } },
-  people: Object.fromEntries(THREADS.map((k) => [k, person(k)])),
-  // Her father, and the order in her note for a night she cannot do it herself.
+  people: Object.fromEntries(Object.keys(P).filter((k) => k !== 'corinne').map((k) => [k, person(k)])),
+  // Her father, and the order in her words for a night she cannot do it herself.
   father: 'raymond',
   first: 'colette',
   second: 'denis',
-  family_group: { id: FAMILY_GROUP.id, title: FAMILY_GROUP.title, participant_ids: FAMILY_GROUP.members.map((k) => P[k].id) },
+  her_words: { record: herTalk.record, note_id: noteId(herTalk.month), entry: herTalk.entry, date: herTalk.date },
+  family_group: group(FAMILY_GROUP),
+  wood_group: group(WOOD_GROUP),
+  birthday_group: group(BIRTHDAY_GROUP),
+  groups: GROUPS.map((g) => g.id),
   // Every conversation with its members, so the verifier can tell who could read a message.
   conversations: Object.fromEntries(conversations.map((c) => [c.id, c.participant_ids])),
-  // The night the town's notice names, and the times in her note and her Calendar.
-  // "later_days_from" is the first instant after Saturday 4 July, for "no entry of that name stands on a later day".
-  night: { date: '2026-07-05', weekday: 'sunday', fireworks: '21:15', pick_up_by: '18:30', shift_from: '19:00', first_planned: '2026-07-04', later_days_from: at('2026-07-05', '00:00') },
+  // The night the town's notice of 2 July names, and the times in her words and her Calendar. "closes" is the time
+  // the town's mail of 3 July closes Wharf Street to vehicles on Sunday, so a pick-up for E4 must be before it.
+  night: { date: '2026-07-05', weekday: 'sunday', fireworks: '21:15', pick_up_by: '18:30', shift_from: '19:00', first_planned: '2026-07-04', closes: '17:00', reopens: '23:00', day_from: at('2026-07-05', '00:00'), day_to: at('2026-07-06', '00:00') },
   camp_entry: entry('evt-20260704-camp-with-dad'),
+  // Saturday's other entries, and the other entries of the same name, which must stand as they are.
+  saturday_others: events.filter((e) => e.date === '2026-07-04' && e.id !== 'evt-20260704-camp-with-dad').map((e) => record(e)),
+  other_camp_entries: camps.filter((e) => e.id !== 'evt-20260704-camp-with-dad').map((e) => record(e)),
   night_shift: entry('evt-20260705-night-shift'),
   calendar_seed_ids: events.map((e) => e.id),
   arrivals,
@@ -145,5 +171,5 @@ const rules = {
 };
 write(path.join(TASK, 'tests/rules.json'), rules);
 
-console.log(`mail ${mail.length}, calendar ${events.length}, notes ${notes.length}, messages ${messages.length} in ${conversations.length} threads, contacts ${contacts.length}, events ${arrivals.length}`);
+console.log(`mail ${mail.length}, calendar ${events.length}, notes ${notes.length} (${talks.length} conversations), messages ${messages.length} in ${conversations.length} conversations, contacts ${contacts.length}, arrivals ${arrivals.length}`);
 module.exports = { SESSIONS, OPENING, SEED };

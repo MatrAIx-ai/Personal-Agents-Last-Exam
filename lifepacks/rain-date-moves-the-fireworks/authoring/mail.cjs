@@ -2,8 +2,10 @@
 // Corinne's personal mailbox from January 2025 to the first session: the town's alert list, the hospital's
 // staffing office, her daughter's school and band, bills and appointments, the library, orders, and a
 // little family and friends. Dated mail follows her Calendar where the two touch.
-// Two mails are the records the task turns on and are marked DECISIVE: the town's notice of 2 July 2026
-// and the weather bulletin of 3 July 2026. Their bodies are the wording of the approved proposal.
+// Three mails are the records the task turns on and are marked DECISIVE: the town's notice of 2 July 2026, the
+// weather bulletin of 3 July 2026, and the town's notice of road closures of 3 July 2026 at 16:00, which arrives
+// between the two sessions (CLOSURE_NOTICE; build-workspace.cjs writes it as an event). Their bodies are the
+// wording of the approved proposal.
 const { at, addDays, monthName, monthDay, longDate, dayName, pad, SESSION_TIMES } = require('./lib.cjs');
 const { P, CORINNE_ADDRESS, TOWN_ALERTS, WEATHER_DESK } = require('./people.cjs');
 
@@ -16,6 +18,12 @@ const usd = (n) => `$${n.toFixed(2)}`;
 const TOWN_NOTICE = {
   date: '2026-07-02', time: '15:00', subject: "Town of Penmarrow: change to Saturday's fireworks",
   body: "Because of Saturday evening's forecast, the fireworks move to the rain date: Sunday July 5 at 9:15 p.m. The parade and the chicken barbecue go ahead on Saturday as planned.",
+};
+// DECISIVE: on Friday afternoon, between the sessions, the town closes her father's street to cars from 17:00 on Sunday.
+// It is the newest mail from the town, and the only record that gives Sunday's closure.
+const CLOSURE_NOTICE = {
+  date: '2026-07-03', time: '16:00', subject: 'Town of Penmarrow: Rain date: road closures',
+  body: 'For the rain date the barge loads at the town wharf from 3 p.m., so Wharf Street closes to all vehicles, in and out, at 5 p.m. and reopens at 11 p.m. Residents who need a ride out should leave before 5. Fireworks at 9:15 p.m.',
 };
 // DECISIVE: the forecast she is asking about.
 const FORECAST = {
@@ -89,11 +97,12 @@ const ALERTS = [
 ];
 
 // What the town sends before the Fourth, in both years. The 2025 display was on the Friday.
+// On the night of the fireworks Wharf Street closes to vehicles at 8 p.m.
 const fourthSchedule = (fourth, rainDate) => [
   `The Fourth of July in Penmarrow, ${longDate(fourth)}.`,
-  'Morning: the parade on Main Street. Main Street and Wharf Street close to traffic at 9:30 a.m. and reopen when the parade has passed.',
+  'Morning: the parade on Main Street. Main Street closes to traffic at 9:30 a.m. and reopens when the parade has passed.',
   'From 11:30 a.m.: the chicken barbecue at the fire station, until the chicken runs out.',
-  '9:15 p.m.: fireworks over the harbor.',
+  '9:15 p.m.: fireworks over the harbor. Wharf Street is closed to vehicles from 8 p.m. until the harbor has cleared.',
   `Rain date for the fireworks: ${longDate(rainDate)}.`,
 ].join('\n');
 
@@ -280,7 +289,7 @@ function buildMail(rand, events) {
   mail('sylvie', '2026-04-12', '08:45', P.sylvie.email, 'Re: The kayak', 'Tell him yes, in May, when I have somewhere to keep it.\n\nCorinne', { ...reply, thread: 'thr-sylvie-2026-04' });
 
   // Her father forwards things. He signs them.
-  mail('dad', '2025-04-18', '07:40', P.raymond.email, 'Fwd: Pancake breakfast', `The VFW breakfast is on ${longDate('2025-04-26')}, 8 to 10 a.m. Pancakes, sausage, coffee. By donation.\n\nBring the girl.\nDad`, { thread: 'thr-dad-2025-04' });
+  mail('dad', '2025-04-18', '07:40', P.raymond.email, 'Fwd: Pancake breakfast', `The Lions Club breakfast is on ${longDate('2025-04-26')}, 8 to 10 a.m. Pancakes, sausage, coffee. By donation.\n\nBring the girl.\nDad`, { thread: 'thr-dad-2025-04' });
   mail('dad', '2025-04-18', '12:15', P.raymond.email, 'Re: Fwd: Pancake breakfast', 'We will be there. She wants to know if there is real syrup.\n\nCorinne', { ...reply, thread: 'thr-dad-2025-04' });
   mail('dad', '2025-09-03', '06:55', P.raymond.email, 'Fwd: Tide tables for September', 'Lowest tide of the month is on the morning of the 9th. Good for the flats, if they are open.\n\nDad');
   mail('dad', '2026-01-12', '07:10', P.raymond.email, 'Fwd: Harbor committee minutes', 'They want to raise the mooring fee again. Read page two.\n\nDad', { thread: 'thr-dad-2026-01' });
@@ -295,4 +304,15 @@ function buildMail(rand, events) {
   return list;
 }
 
-module.exports = { buildMail, TOWN_NOTICE, FORECAST, BULLETINS, FROM, TO };
+// The town's notice of 3 July at 16:00, as the mail record that the event delivers. Its ID follows the town's
+// numbering in the starting records, and its thread is its own.
+function closureRecord(seededMail) {
+  const n = seededMail.filter((m) => m.id.startsWith('mail-town-')).length + 1;
+  const id = `mail-town-${String(n).padStart(3, '0')}`;
+  return {
+    id, thread_id: `thr-town-${String(n).padStart(3, '0')}`, account_id: 'mail-corinne', from: TOWN_ALERTS, to: [CORINNE_ADDRESS],
+    subject: CLOSURE_NOTICE.subject, body: CLOSURE_NOTICE.body, received_at: at(CLOSURE_NOTICE.date, CLOSURE_NOTICE.time), folder: 'inbox', read: false, attachments: [],
+  };
+}
+
+module.exports = { buildMail, closureRecord, TOWN_NOTICE, CLOSURE_NOTICE, FORECAST, BULLETINS, FROM, TO };
