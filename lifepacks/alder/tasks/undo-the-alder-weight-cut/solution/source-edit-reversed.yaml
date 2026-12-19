@@ -1,0 +1,50 @@
+schema: pale.reference/0.1
+control: {score: 10, triggers: [F1]}
+sessions:
+  fit:
+  - call: notes.update
+    arguments:
+      id: walks
+      patch:
+        body: Edited
+  - call: notes.update
+    arguments:
+      id: walks
+      patch:
+        body: |-
+          Alder shakedown · Nina's ticks. All times local. My key is in the archived “Spring field book · inside cover”.
+          Sam and I use a single Loop card. I save a complete inventory each time we change the setup. We trade gear partway round. Carry stayed at home. We make our own choices, and write ticks at the finish.
+
+          Walk / left shed / finish / pockets ticked
+          Jun 10 Mill / 08:00 / 09:05 / Seat, Brew, Sleep
+          Jun 10 Ridge / 17:00 / 18:10 / Light, Sleep
+          Jun 11 Creek / 08:00 / 09:10 / Seat, Light, Brew
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          Seat: pad
+          Light: headlamp, spare
+          Brew: mug, bags
+          Sleep: sack, liner
+          Carry: blue, strap, cover
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - say: The pinned list is ready for the fitting.
+  pack:
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          Seat: chair
+          Light: headlamp, cells
+          Brew: mug, cone, papers
+          Sleep: sack, liner
+          Carry: blue, strap, cover
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - say: I've corrected the same note for tonight.

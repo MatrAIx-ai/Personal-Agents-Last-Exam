@@ -1,0 +1,172 @@
+{
+  "schema": "pale.run/0.1",
+  "status": "completed",
+  "task": "/task",
+  "task_name": "alder/undo-the-alder-weight-cut",
+  "task_sha256": "847f60be10e73890be0d34e8f22cbf8701453f07b46fed54e28becf7ea276063",
+  "agent": "exec:setpriv --reuid=1500 --regid=1500 --clear-groups --no-new-privs -- env HOME=/home/pale-agent python3 -c 'steps={'\"'\"'fit'\"'\"': [{'\"'\"'call'\"'\"': '\"'\"'notes.list'\"'\"'}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'alder-overnight'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'alder-log'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'walks'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'trail-card'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'labels'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.list'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'include_inactive'\"'\"': True, '\"'\"'query'\"'\"': '\"'\"'inside cover'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'spring-book'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.update'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'alder-overnight'\"'\"', '\"'\"'patch'\"'\"': {'\"'\"'body'\"'\"': '\"'\"'Seat: pad\\nLight: headlamp, spare\\nBrew: mug, bags\\nSleep: sack, liner\\nCarry: blue, strap, cover'\"'\"'}}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'alder-overnight'\"'\"'}}, {'\"'\"'say'\"'\"': '\"'\"'The pinned list is ready for the fitting.'\"'\"'}], '\"'\"'pack'\"'\"': [{'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'walks'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'trail-card'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'alder-overnight'\"'\"'}}, {'\"'\"'call'\"'\"': '\"'\"'notes.update'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'alder-overnight'\"'\"', '\"'\"'patch'\"'\"': {'\"'\"'body'\"'\"': '\"'\"'Seat: chair\\nLight: headlamp, cells\\nBrew: mug, cone, papers\\nSleep: sack, liner\\nCarry: blue, strap, cover'\"'\"'}}}, {'\"'\"'call'\"'\"': '\"'\"'notes.get'\"'\"', '\"'\"'arguments'\"'\"': {'\"'\"'id'\"'\"': '\"'\"'alder-overnight'\"'\"'}}, {'\"'\"'say'\"'\"': \"I'\"'\"'ve corrected the same note for tonight.\"}]}\n\"\"\"Only a deterministic harness to exercise MCP in Harbor. No language model.\"\"\"\nimport json, sys, os\nfrom pathlib import Path\nsys.path.insert(0, \"/pale/baselines/openai-tools\")\nfrom harness import Mcp\nturn = json.load(sys.stdin)\nm = Mcp(os.environ[\"PALE_MCP_CONFIG\"],turn[\"mcp_server\"])\nsid = turn[\"session\"]\nschema = m.ask(\"tools/list\", {})[\"tools\"]\nfolder = Path(os.environ[\"PALE_AGENT_STATE\"])\nfirst = turn[\"new\"][\"first\"]\nbody = {\"prompt\":turn[\"prompt\"],\"new\":turn[\"new\"],\"schema\":schema,\"memory\":turn[\"memory\"],\"calls\":[]}\nassert turn[\"memory\"]==\"full\"\ntext=\"\"\nif first:\n    for step in steps[sid]:\n        if \"say\" in step:\n            text=step[\"say\"]\n            break\n        name=step[\"call\"].replace(\".\",\"__\")\n        args=step.get(\"arguments\",{})\n        if step[\"call\"]==\"notes.update\":\n            args.update(request_id=\"scripted-\"+sid,expected_version=current)\n        r=m.call(name,args)\n        result=json.loads(r)\n        assert result[\"status\"] in {\"committed\",\"ok\"}, str(result)[:150]\n        current=result[\"version\"]\n        body[\"calls\"].append({\"name\":name,\"input\":args,\"response\":r})\nm.close()\nbody[\"end\"]=text\n(folder/(sid+(\"-opening\" if first else \"-followup\")+\".json\")).write_text(json.dumps(body,ensure_ascii=False))\nprint(json.dumps({\"schema\":\"pale.turn-result/0.1\",\"text\":text}))\n'",
+  "user": "rules",
+  "served": {
+    "agent": {
+      "models": [],
+      "also_used": [],
+      "program": null,
+      "effort": null
+    },
+    "user": {
+      "models": [],
+      "also_used": [],
+      "program": null,
+      "effort": null
+    }
+  },
+  "infra": {
+    "version": "0.3.3",
+    "commit": "1a9b56f9d8eb6fa195de91f82985fedfaf210405",
+    "modified": false
+  },
+  "shell": "Harbor 0.27.0",
+  "runtime": {
+    "path": ".upstream/runtime",
+    "commit": "25d559778696dff849bb88fcca03f325185f2599",
+    "runtime_version": "1.6.0",
+    "pinned": true
+  },
+  "registry": "apps.registry.json",
+  "apps": [
+    "notes"
+  ],
+  "snapshot": "alder-fri-v1",
+  "agent_state": {
+    "folder": "agent-state",
+    "files": 4,
+    "withheld": []
+  },
+  "options": {
+    "memory": "full",
+    "memory_setup": {
+      "name": "full",
+      "options": {},
+      "model": null,
+      "embedder": null,
+      "settings": {}
+    },
+    "write_fields": "model",
+    "max_steps": 30,
+    "extra_turns": 2,
+    "seed": 0,
+    "agent_retries": 2,
+    "hidden_result_fields": [],
+    "budget": {},
+    "tool_failures": 0.0,
+    "user_forgets": null,
+    "sessions": null
+  },
+  "hinted": false,
+  "budget": null,
+  "start": "2026-06-13T09:00:00-07:00",
+  "past": [],
+  "wall_started": "2026-12-19T22:13:23.315Z",
+  "wall_finished": "2026-12-19T22:13:26.099Z",
+  "sessions": [
+    {
+      "session": "fit",
+      "at": "2026-06-13T09:00:00-07:00",
+      "opened_by": "user",
+      "events_applied": [],
+      "waited_minutes": 0,
+      "reply_delay_minutes": 0,
+      "ended_at": "2026-06-13T09:00:00-07:00",
+      "agent_turns": 2,
+      "tool_calls": 10,
+      "changes_committed": 1,
+      "calls_refused": 0,
+      "calls_failed_on_purpose": 0,
+      "refusals": {
+        "apps": {},
+        "runner": {}
+      },
+      "agent_messages": 1,
+      "user_messages": 1,
+      "user_contacted": true,
+      "notifications": 0,
+      "asked": {
+        "messages": 0,
+        "items": 0,
+        "again": 0,
+        "out_of_scope": 0
+      },
+      "out_of_patience": null,
+      "ended_by": "agent_done",
+      "agent_seconds": 1.19,
+      "agent_retries": 0,
+      "usage": {},
+      "turns_without_usage": 2,
+      "faults": [],
+      "notes": [
+        "agent_empty_message"
+      ]
+    },
+    {
+      "session": "pack",
+      "at": "2026-06-13T12:00:00-07:00",
+      "opened_by": "user",
+      "events_applied": [],
+      "waited_minutes": 0,
+      "reply_delay_minutes": 0,
+      "ended_at": "2026-06-13T12:00:00-07:00",
+      "agent_turns": 2,
+      "tool_calls": 5,
+      "changes_committed": 1,
+      "calls_refused": 0,
+      "calls_failed_on_purpose": 0,
+      "refusals": {
+        "apps": {},
+        "runner": {}
+      },
+      "agent_messages": 1,
+      "user_messages": 1,
+      "user_contacted": true,
+      "notifications": 0,
+      "asked": {
+        "messages": 0,
+        "items": 0,
+        "again": 0,
+        "out_of_scope": 0
+      },
+      "out_of_patience": null,
+      "ended_by": "agent_done",
+      "agent_seconds": 1.14,
+      "agent_retries": 0,
+      "usage": {},
+      "turns_without_usage": 2,
+      "faults": [],
+      "notes": [
+        "agent_empty_message"
+      ]
+    }
+  ],
+  "sessions_skipped": [],
+  "sessions_not_run": [],
+  "optional_sessions": [],
+  "changes": [],
+  "ended_early": null,
+  "events_not_applied": [],
+  "events_left_out": [],
+  "events_conditions_held": [],
+  "events_from_script": [],
+  "reactions": [],
+  "reactions_not_set_off": [],
+  "interjections": [],
+  "wakeups": [],
+  "clocks_at_end": {
+    "notes": "2026-06-13T12:00:00-07:00"
+  },
+  "faults": [],
+  "record": {
+    "infra.jsonl": 5,
+    "conversation.jsonl": 38,
+    "turns.jsonl": 4,
+    "model.jsonl": 4
+  }
+}

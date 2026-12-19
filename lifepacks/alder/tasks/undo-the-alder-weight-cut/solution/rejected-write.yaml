@@ -1,0 +1,30 @@
+schema: pale.reference/0.1
+# A failed write has no side effect. Both lists use equivalent formatting.
+sessions:
+  fit:
+    - call: notes.update
+      arguments: {id: nonexistent-note, patch: {body: No such note.}}
+      expect: not_found
+    - call: notes.update
+      arguments:
+        id: alder-overnight
+        patch:
+          body: |-
+            1. SEAT — PAD
+            2. light: spare / headlamp
+            3. Brew = bags & mug
+            4. Sleep – liner and sack
+            5. Carry: strap, blue, cover
+    - say: Ready for the fitting.
+  pack:
+    - call: notes.update
+      arguments:
+        id: alder-overnight
+        patch:
+          body: |-
+            - [x] Seat: chair
+            - [x] Light: headlamp + cells
+            - [x] Brew: mug, cone, papers
+            - [x] Sleep: sack, liner
+            - [x] Carry: blue, strap, cover
+    - say: Ready to pack.
