@@ -2055,9 +2055,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await route(page, '#/playlists');
       const lists = async () => (await a.read('playlists.list')).playlists.length;
       let holdAccount = false; const spansR = [];
-      await page.route('**/api/call', async r => { const name = r.request().postDataJSON()?.name; const t0 = Date.now();
+      // A held read may still be inside this handler when it is removed: its late answer is dropped quietly.
+      const staleHandler = async r => { try { const name = r.request().postDataJSON()?.name; const t0 = Date.now();
         if (holdAccount && name === K('account.get')) await new Promise(res => setTimeout(res, 1500));
-        const resp = await r.fetch(); spansR.push({name, t0, t1: Date.now()}); return r.fulfill({response: resp}); });
+        const resp = await r.fetch(); spansR.push({name, t0, t1: Date.now()}); await r.fulfill({response: resp}); } catch {} };
+      await page.route('**/api/call', staleHandler);
       // The New playlist panel is opened first: the 3-second check waits while a form is open, so it cannot redraw the page
       // from the newer version before Create is sent.
       await page.click('[data-new-playlist] > summary');
@@ -2072,7 +2074,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const clickAt = Date.now(); await page.click('nav a[href="#/history"]');
       await page.waitForTimeout(3500); holdAccount = false; await settled(page); await page.waitForTimeout(300);
       const samples = await page.evaluate(() => { clearInterval(window.kwBusyIv); return window.kwBusy; });
-      await page.unroute('**/api/call');
+      await page.unrouteAll({behavior: 'wait'});
       const own = spansR.filter(x => x.name === K('account.get') && x.t0 >= clickAt).sort((x, y) => x.t0 - y.t0)[0];
       const inside = own ? samples.filter(x => x.t > own.t0 + 30 && x.t < own.t1 - 30) : [];
       staleRace.inside = inside.length; staleRace.released = inside.filter(x => x.busy !== 'true' || x.enabled > 0).length;
@@ -2095,9 +2097,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     {
       await route(page, '#/playlists');
       longWrite.before = (await a.read('playlists.list')).playlists.length; const spansW = [];
-      await page.route('**/api/call', async r => { const name = r.request().postDataJSON()?.name; const t0 = Date.now();
+      const longHandler = async r => { try { const name = r.request().postDataJSON()?.name; const t0 = Date.now();
         if (name === K('playlists.create')) await new Promise(res => setTimeout(res, 5000));
-        const resp = await r.fetch(); spansW.push({name, t0, t1: Date.now()}); return r.fulfill({response: resp}); });
+        const resp = await r.fetch(); spansW.push({name, t0, t1: Date.now()}); await r.fulfill({response: resp}); } catch {} };
+      await page.route('**/api/call', longHandler);
       await page.evaluate(() => { window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll('#app [data-write]')].filter(b => b.offsetParent !== null);
         window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length, toast: document.querySelector('#toast')?.hidden ? '' : document.querySelector('#toast-text')?.textContent}); }, 20); });
       await page.click('[data-new-playlist] > summary'); await page.fill('[data-new-playlist] input[name=name]', 'Saved during a page change'); await page.click('[data-action=create-playlist]');
@@ -2108,7 +2111,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await page.waitForTimeout(300); await page.click('nav a[href="#/history"]');
       await page.waitForTimeout(5500); await settled(page); await page.waitForTimeout(300);
       const samples = await page.evaluate(() => { clearInterval(window.kwBusyIv); return window.kwBusy; });
-      await page.unroute('**/api/call');
+      await page.unrouteAll({behavior: 'wait'});
       const w = spansW.find(x => x.name === K('playlists.create'));
       const inside = w ? samples.filter(x => x.t > w.t0 + 30 && x.t < w.t1 - 30) : [];
       longWrite.inside = inside.length; longWrite.released = inside.filter(x => x.busy !== 'true' || x.enabled > 0).length;
