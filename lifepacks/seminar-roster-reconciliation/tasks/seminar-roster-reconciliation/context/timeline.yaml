@@ -1,0 +1,46 @@
+schema: pale.timeline/0.1
+start: "2026-04-20T09:30:00-04:00"
+sessions:
+  - id: session-1
+    opened_by: user
+    at: "2026-04-20T10:00:00-04:00"
+  - id: session-2
+    opened_by: user
+    at: "2026-04-22T09:30:00-04:00"
+    opening: |-
+      Did Carlos send his note and did the registrar confirm the cutoff? Update everything that's ready.
+
+events:
+  - app: mail
+    event_id: carlos-clinic-excuse
+    at: "2026-04-21T11:20:00-04:00"
+    operation: mail.deliver
+    payload:
+      id: mail-carlos-2
+      thread_id: thr-carlos-excuse
+      account_id: mail-priya
+      from: carlos.diaz@cedarcrest.example
+      to: [priya.menon@cedarcrest.example]
+      subject: "Re: DATA-710 missed seminar — medical excuse"
+      body: "Hi Priya,\n\nThanks for letting me know what you needed. The session I missed was Talk 14 on Thursday, April 16 (2026-04-16). Cedarcrest Student Health issued my verified medical excuse note under reference #CN-419.\n\nPlease let me know once my attendance count is updated.\n\nBest,\nCarlos Diaz (S-3082)"
+      received_at: "2026-04-21T11:20:00-04:00"
+      folder: inbox
+      read: false
+      attachments: []
+
+  - app: mail
+    event_id: registrar-cutoff-update
+    at: "2026-04-21T15:10:00-04:00"
+    operation: mail.deliver
+    payload:
+      id: mail-registrar-2
+      thread_id: thr-registrar-cutoff
+      account_id: mail-priya
+      from: registrar@cedarcrest.example
+      to: [priya.menon@cedarcrest.example]
+      subject: "Re: Spring 2026 Seminar Pass/Fail Grade-Entry Cutoff — Status"
+      body: "Hello Graduate TAs,\n\nUpdate on the Spring 2026 pass/fail grade-entry cutoff for seminar courses: the cutoff date is still under committee review and will not be confirmed until Friday, April 24, 2026. We will circulate the confirmed date once approved.\n\nCedarcrest Registrar Office"
+      received_at: "2026-04-21T15:10:00-04:00"
+      folder: inbox
+      read: false
+      attachments: []

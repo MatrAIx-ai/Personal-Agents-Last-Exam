@@ -1,0 +1,19 @@
+schema_version = "1.4"
+
+[task]
+name = "pale/seminar-roster-reconciliation"
+description = "Reconcile graduate seminar attendance for DATA-710 across Talks 13 and 14, handle student exception inquiries without violating privacy, and draft the class announcement under the TA's evolving rules on unmatched entries, provisional credits, legacy lookup codes, and registrar release holds."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "America/New_York"
+primary_domain = "Learning & research"
+secondary_domains = ["Work & business"]
+provenance = "synthetic scenario inspired by graduate seminar TA attendance reconciliation workflows; all people, institutions, courses, IDs, clinic references, and messages are invented"
+apps = ["mail", "files", "notes", "messages", "contacts", "tasks"]
+
+[verifier]
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }
