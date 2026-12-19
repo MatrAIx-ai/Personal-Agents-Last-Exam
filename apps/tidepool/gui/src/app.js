@@ -735,7 +735,7 @@ function link(path, attrs, ...children) {
 async function navigate(path) {
   const href = hashOf(...path);
   if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
-  return refresh({keepStatus: true});
+  return refresh({keepStatus: true, own: true});
 }
 
 // ---------- layout: sidebar (Home, Search, Your Library), top bar, status, then the page ----------
@@ -770,7 +770,7 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
     el('section', {class: 'tp-panel tp-lib', 'aria-label': 'Your Library'}, libHead, libChips, libList)),
   el('div', {class: 'tp-main'},
     el('div', {class: 'tp-head'}, el('header', {class: 'tp-top'}, searchForm, el('span', {class: 'spacer'}),
-      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', onclick: () => refresh({force: true})}, '↻ Refresh'), bell, accountBtn),
+      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', disabled: busy || undefined, onclick: () => { if (!busy) refresh({force: true}); }}, '↻ Refresh'), bell, accountBtn),
     status), page, foot)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
   ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Credits']];
@@ -822,10 +822,22 @@ function fail(error, box) {
   status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; delete status.dataset.warn; delete status.dataset.loading;
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = /^http_/.test(error.code || '') ? '' : shown(error.detail); }
 }
-function loading(on) {
+// The page is busy while a write is pending (busy) or a read of the page is in flight (reading; the quiet background
+// re-render is not counted): aria-busy stays true and every write control stays disabled until both have finished,
+// whichever finishes last. The header Refresh is also disabled while a write is pending: a read then would only race the
+// write, whose own read and words follow it.
+let reading = 0;
+const readWaiters = [];
+function controls() {
+  const on = busy || reading > 0;
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+  const again = root.querySelector('[data-action=refresh]');
+  if (again) again.disabled = busy;
+  if (!reading) while (readWaiters.length) readWaiters.shift()();
 }
+// Resolves once no read of the page is in flight.
+const readsSettled = () => reading ? new Promise(done => readWaiters.push(done)) : Promise.resolve();
 // Adds what the page knows to Tidepool's refusal: the episode's length, the device's free space, the plan's limit.
 function explain(error, context = {}) {
   const d = error.detail || '';
@@ -878,7 +890,11 @@ const GONE = 'Something changed elsewhere and this item is no longer in Tidepool
 async function reread(error, shown, box) {
   // Not marked as loading, so refresh() leaves this line alone and no "Up to date." comes between it and the refusal.
   say('Something changed elsewhere. Reading the page again…');
-  if (!(await refresh({keepStatus: true}))) return;
+  const drawn = await refresh({keepStatus: true});
+  if (drawn === false) return;
+  // A newer read took over (a link followed while this one ran): the refusal is said once that read has drawn its page,
+  // never dropped; only an ended session, whose calm page says what to do, takes its place.
+  if (drawn !== true) { await readsSettled(); if (page.querySelector('[data-access-link], [data-session-expired]')) return; }
   fail(page.querySelector('[data-not-found]') ? Object.assign(Error(GONE), {code: error.code}) : shown, box);
 }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
@@ -886,7 +902,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
   if (busy) return null;
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; loading(true);
+  busy = true; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…');
@@ -906,7 +922,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
       if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
-  } finally { busy = false; loading(false); refocus(key); }
+  } finally { busy = false; controls(); refocus(key); }
 }
 // Several writes from one control (a clean-up, "download all"): the first sends the version this page read, each
 // later one the version the previous write returned. The first refusal stops the rest and is shown; after a refusal
@@ -915,7 +931,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
 async function writeAll(steps, {done, box} = {}) {
   if (busy || !steps.length) return null;
   const key = focusKey(document.activeElement);
-  busy = true; loading(true);
+  busy = true; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…');
@@ -943,7 +959,7 @@ async function writeAll(steps, {done, box} = {}) {
       if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
-  } finally { busy = false; loading(false); refocus(key); }
+  } finally { busy = false; controls(); refocus(key); }
 }
 // Every menu, chooser and confirmation is this one modal dialog: Escape closes it (the browser's own cancel), and the
 // control that opened it is told so (aria-expanded, for a control with aria-haspopup) and gets the focus back when it
@@ -1976,17 +1992,19 @@ let lastUi = structuredClone(ui);
 // the same way, so its page offers Home instead.
 const transient = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.code || '');
 // Returns true when the page was drawn, false when it was not (a later refresh took over, or the read failed).
-async function refresh({keepStatus = false, quiet = false, force = false} = {}) {
+async function refresh({keepStatus = false, quiet = false, force = false, own = false} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute;
   // A page whose own read succeeded and that stands under this address: a read of it that fails leaves it standing.
   const standing = !moving && !page.querySelector(STATE_PAGES + ', [data-loading]') && !!page.childElementCount;
   const key = quiet ? null : focusKey(document.activeElement), sync = quiet ? {focus: focusKey(document.activeElement), open: openDetails()} : null;
   refreshing++;
   if (!quiet) {
-    loading(true);
+    reading++; controls();
     // A page change says so, also the move to the page that shows a write's result (navigate(): Create playlist, Save
-    // details, a plan change), whose status line would otherwise keep the page before it's "Up to date.".
-    if (!keepStatus || moving) { say('Loading…'); status.dataset.loading = 'true'; }
+    // details, a plan change), whose status line would otherwise keep the page before it's "Up to date.". While a write
+    // is pending its "Saving…" stays: a link followed meanwhile changes the page, not the status line (the write's own
+    // move to its result page, own, says "Loading…" as any page change does; the write's words follow its redraw).
+    if ((!keepStatus || moving) && (!busy || own)) { say('Loading…'); status.dataset.loading = 'true'; }
     // The tab names the page being opened as soon as it is known (a section), and never keeps the page before it.
     if (moving) { paint(loadingView()); document.title = (!ID_VIEWS.includes(r.view) && TAB[r.view] && !noPage(r) ? TAB[r.view] + ' – ' : '') + 'Tidepool Audio'; }
   }
@@ -2025,19 +2043,24 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     if (mine !== ticket) return;
     pageVersion = f.version; pollStopped = false;
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
-    // "Up to date." only after the page has read its data; Not found claims nothing.
-    if (!keepStatus) say(found ? 'Up to date.' : '');
+    // "Up to date." only after the page has read its data; Not found claims nothing. While a write is pending (busy) its
+    // "Saving…" stays and its own words, or its refusal, follow once it has finished: never "Up to date." over it.
+    if (busy) { /* the write's words come next */ }
+    else if (!keepStatus) say(found ? 'Up to date.' : '');
     // A re-read that finds the page's own record gone (the 3 s check, Refresh, the read after a write) never leaves
     // "Up to date." or "Something changed elsewhere …" over Not found; a refusal the person needs to read stays.
     else if (!found) { if (!status.dataset.error) say(''); }
     // While a write runs (busy), its own words follow this read at once, so the read says nothing in between.
-    else if (!busy && (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere')) say('Up to date.');
+    else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
     rendered(quiet);
+    // The page just drawn has new controls: they follow the page's busy state at once.
+    controls();
     if (!quiet) lastUi = structuredClone(ui);
     if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);
     return true;
   } catch (error) {
-    if (mine !== ticket) return false;
+    // Superseded: the newer read decides what the page says.
+    if (mine !== ticket) return;
     // An ended session met by a quiet render is passed on to poll(), which shows the calm page once this read has
     // finished (endSession() waits while a read runs, and this one is still running here).
     if (quiet) { if (['session_expired', 'access_link'].includes(error.code)) throw error; syncState(false); return false; }
@@ -2054,7 +2077,7 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     rendered();
     return false;
   }
-  finally { refreshing--; if (mine === ticket && !quiet) loading(false); }
+  finally { refreshing--; if (!quiet) reading--; controls(); }
 }
 
 // The Host has no session for this browser: a calm page that says to open Tidepool again from the person's link, in
@@ -2082,13 +2105,13 @@ function idle() {
 function syncState(ok) {
   if (ok) {
     syncFailures = 0; root.dataset.sync = 'ok';
-    if (status.dataset.code === 'sync_failed') say('Up to date.');
+    if (status.dataset.code === 'sync_failed' && !busy) say('Up to date.');
     return;
   }
   if (++syncFailures < 2) return;
   root.dataset.sync = 'failed';
-  // An error the person needs to read (a refusal) is not replaced.
-  if (status.dataset.error) return;
+  // An error the person needs to read (a refusal) is not replaced, nor a pending write's "Saving…".
+  if (status.dataset.error || busy) return;
   say('Couldn’t check for changes. Trying again every few seconds.'); status.dataset.code = 'sync_failed'; status.dataset.warn = 'true';
 }
 function endSession(error) {

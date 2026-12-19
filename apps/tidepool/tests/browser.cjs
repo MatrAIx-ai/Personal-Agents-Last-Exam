@@ -2109,6 +2109,132 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'notes ' + seen.notes.length + ' characters; credit "' + seen.credit.slice(0, 100) + '…"';
     });
 
+    // ================= Writes in progress (run A) =================
+    // A write held by a planted delay: the page stays busy (aria-busy, write controls disabled) and says "Saving…" until the
+    // write has finished and its own words are said; the header Refresh is disabled meanwhile; a link followed meanwhile
+    // changes the page, not the status line or the busy state, and the write's words still come; the background check never
+    // releases the page during a write; and a write refused as stale is said even when a link is followed while the page
+    // reads again. The page is sampled every 20 ms.
+    sequence('busy-writes', 'Writes in progress: Refresh, a link and the background check while a write is held, and a stale refusal while the page reads again', null);
+    const sampleOn = pg => pg.evaluate(() => {
+      const app = document.querySelector('#app'), s = document.querySelector('#status'); window.__w = []; clearInterval(window.__wp);
+      window.__wp = setInterval(() => window.__w.push({t: Math.round(performance.now()), busy: app.getAttribute('aria-busy'), status: s.textContent.trim(), code: s.dataset.code || '',
+        w: [...document.querySelectorAll('#page [data-write]')].some(x => !x.disabled && !x.hasAttribute('data-off')), rf: !!document.querySelector('[data-action=refresh]')?.disabled, hash: location.hash}), 20);
+    });
+    const sampleOff = pg => pg.evaluate(() => { clearInterval(window.__wp); return window.__w; });
+    // Holds the first call whose tool matches for ms milliseconds (after `after` has been seen, when given): its request,
+    // or with answer: true its answer (the write has then reached Tidepool and committed; only the page waits).
+    const hold = async (pg, re, ms, after = null, {answer = false} = {}) => {
+      const h = {seen: !after, held: false};
+      await pg.route('**/api/call', async r => {
+        let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {}
+        if (after && after.test(n)) h.seen = true;
+        else if (h.seen && !h.held && re.test(n)) {
+          h.held = true;
+          if (answer) { const res = await r.fetch(); h.committed = true; await new Promise(z => setTimeout(z, ms)); return r.fulfill({response: res}); }
+          await new Promise(z => setTimeout(z, ms));
+        }
+        try { await r.fallback(); } catch {}
+      });
+      return h;
+    };
+    // The samples from the first that says `from` to the first that no longer does: the time the write (or its read) is held.
+    const windowOf = (rs, from) => { const i = rs.findIndex(x => x.status.startsWith(from)); const j = rs.findIndex((x, k) => k > i && !x.status.startsWith(from)); return i < 0 ? [] : rs.slice(i, j < 0 ? rs.length : j); };
+    const heldOk = win => win.length > 0 && win.every(x => x.busy === 'true' && !x.w && x.rf) && !win.some(x => /Up to date/.test(x.status));
+    const span = win => win.length ? (win.at(-1).t - win[0].t) / 1000 : 0;
+    // Each case saves the album from unsaved (removing a saved album asks first), and the album's saved state is put back
+    // afterwards over the Agent session.
+    const SAVE = '[data-action=save-album]', ALBUM = '#/album/alb-saltline-1', ALBUM_ID = 'alb-saltline-1', TITLE = 'Women in Music, Pt. III';
+    const albumWords = t => new RegExp('^Saved “' + TITLE.replace(/[.]/g, '\\.') + '”').test(t);
+    const isSaved = async () => (await a.agent.call('tidepool.library.list', {id: PRIYA})).items.some(x => x.item_id === ALBUM_ID);
+    const wasSaved = await isSaved();
+    const unsaved = async pg => { if (await isSaved()) await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: ALBUM_ID}); await route(pg, ALBUM); await pg.waitForSelector(SAVE); };
+    const pageW = await open(a);
+    await step(pageW, 'Open "' + TITLE + '", click Save (held 4 s by a planted delay) and, while it is held, click the header ↻ Refresh.',
+      'The page stays busy and says "Saving…" until the write is done; Refresh is disabled and the click does nothing; then the write\'s own words, never "Up to date." in between.', async () => {
+      await unsaved(pageW);
+      await hold(pageW, /library\.(save|unsave)/, 4000);
+      await sampleOn(pageW);
+      const n = await renders(pageW);
+      await pageW.click(SAVE);
+      await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
+      await pageW.waitForTimeout(600);
+      const disabled = await pageW.locator('[data-action=refresh]').isDisabled();
+      await pageW.evaluate(() => document.querySelector('[data-action=refresh]').click());
+      await after(pageW, n); await pageW.waitForTimeout(300);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status');
+      check('A write held 4 s: every 20 ms sample until its words is busy, with write controls and Refresh disabled and no "Up to date." (' + win.length + ' samples, ' + span(win).toFixed(1) + ' s); then the write\'s words',
+        disabled && heldOk(win) && span(win) >= 3 && albumWords(words) && rs.at(-1).busy === 'false');
+      return win.length + ' samples over ' + span(win).toFixed(1) + ' s, all "[busy] Saving…"; Refresh disabled: ' + disabled + '; then "' + words + '"';
+    });
+    for (const [pg, width] of [[pageW, 1360], [await open(a, PHONE), 390]]) {
+      await step(pg, 'At ' + width + ' px, on "' + TITLE + '", click Save (held 4 s) and, while it is held, follow the History link.',
+        'The page changes to History while the write is held, but stays busy and says "Saving…"; once the write is done its own words are said on History, never "Up to date." over it.', async () => {
+        await unsaved(pg);
+        await hold(pg, /library\.(save|unsave)/, 4000);
+        await sampleOn(pg);
+        await pg.click(SAVE);
+        await pg.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
+        await pg.waitForTimeout(400);
+        await pg.click('.tp-nav a[data-nav="history"]');
+        await pg.waitForFunction(() => location.hash === '#/history' && document.querySelector('#status').textContent.trim() !== 'Saving…' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+        await pg.waitForTimeout(300);
+        const rs = await sampleOff(pg); await pg.unroute('**/api/call');
+        const win = windowOf(rs, 'Saving…'), words = await text(pg, '#status'), h2 = await text(pg, '#page h2');
+        check('At ' + width + ' px a link followed during a held write changes the page but not the busy state or "Saving…" (' + win.length + ' samples, ' + win.filter(x => x.hash === '#/history').length + ' of them on History); then the write\'s own words on History',
+          heldOk(win) && win.some(x => x.hash === '#/history') && span(win) >= 3 && albumWords(words) && /History/.test(h2) && !rs.slice(rs.indexOf(win.at(-1))).some(x => /Up to date/.test(x.status)));
+        return win.length + ' samples over ' + span(win).toFixed(1) + ' s, all "[busy] Saving…" (' + win.filter(x => x.hash === '#/history').length + ' on History); then "' + words + '" under "' + h2 + '"';
+      });
+    }
+    await step(pageW, 'On "' + TITLE + '", click Save (its answer held 5 s after it has committed); meanwhile a separate Agent MCP session saves another album, so the page\'s 3 s check finds a change.',
+      'The background check never releases the page during the write: busy and "Saving…" until the write is done, then its words.', async () => {
+      await unsaved(pageW);
+      const lib = (await a.agent.call('tidepool.library.list', {id: PRIYA})).items.map(x => x.item_id);
+      const other = ['alb-juno-1', 'alb-copperleaf-1', 'alb-tamsin-1', 'alb-marrow-2', 'alb-gutterglow-1'].find(x => !lib.includes(x));
+      const held = await hold(pageW, /library\.(save|unsave)/, 5000, null, {answer: true});
+      await sampleOn(pageW);
+      const n = await renders(pageW);
+      await pageW.click(SAVE);
+      await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
+      // The page's write has committed (its answer is what is held); then the change elsewhere, which the 3 s check meets.
+      const t0 = Date.now(); while (!held.committed && Date.now() - t0 < 10000) await pageW.waitForTimeout(50);
+      const r = await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
+      await after(pageW, n); await pageW.waitForTimeout(300);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status');
+      check('A change made elsewhere during a held write: the 3 s check does not release the page or replace "Saving…" (' + win.length + ' samples, ' + span(win).toFixed(1) + ' s); then the write\'s words',
+        r.status === 'committed' && heldOk(win) && span(win) >= 4 && albumWords(words));
+      await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: other});
+      return win.length + ' samples over ' + span(win).toFixed(1) + ' s, all "[busy] Saving…", while ' + other + ' was saved elsewhere; then "' + words + '"';
+    });
+    await step(pageW, 'On NASA\'s Curious Universe, click Unfollow and, while the confirmation is open, let a separate session save an album (the page is now behind); confirm. While the page reads again (held 3 s), follow the History link.',
+      'Tidepool refuses the unfollow as stale; the page reads again and changes to History, and the refusal is said there once it is drawn, never hidden by "Up to date."; the page is busy until then.', async () => {
+      await route(pageW, '#/show/show-harborhours');
+      const lib = (await a.agent.call('tidepool.library.list', {id: PRIYA})).items.map(x => x.item_id);
+      const other = ['alb-juno-1', 'alb-copperleaf-1', 'alb-tamsin-1', 'alb-marrow-2', 'alb-gutterglow-1'].find(x => !lib.includes(x));
+      await pageW.click('[data-action=unfollow]'); await pageW.waitForSelector('dialog[open] [data-action=dialog-ok]');
+      await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
+      await hold(pageW, /family\.get/, 3000, /follows\.remove/);
+      await sampleOn(pageW);
+      await pageW.click('dialog[open] [data-action=dialog-ok]');
+      await pageW.waitForFunction(() => /Reading the page again/.test(document.querySelector('#status').textContent), null, {timeout: 15000});
+      await pageW.waitForTimeout(300);
+      await pageW.click('.tp-nav a[data-nav="history"]');
+      await pageW.waitForFunction(() => document.querySelector('#status').dataset.code === 'stale_version' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+      await pageW.waitForTimeout(400);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const win = windowOf(rs, 'Something changed elsewhere. Reading the page again'), words = await text(pageW, '#status');
+      const said = rs.findIndex(x => x.code === 'stale_version');
+      check('A refusal of a stale write is said after a link followed while the page read again: busy until then (' + win.length + ' samples), on History, and no "Up to date." after it',
+        win.length > 0 && win.every(x => x.busy === 'true' && !x.w) && said > 0 && rs[said].hash === '#/history' && /^Something changed since this page was loaded/.test(words)
+        && !rs.slice(rs.indexOf(win[0])).some(x => /Up to date/.test(x.status)) && (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-harborhours'));
+      await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: other});
+      // The album's saved state as it was before these steps.
+      if ((await isSaved()) !== wasSaved) await a.write(wasSaved ? 'tidepool.library.save' : 'tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: ALBUM_ID});
+      return win.length + ' samples of "[busy] Reading the page again…", then on ' + rs[said]?.hash + ': "' + words.slice(0, 70) + '…"';
+    });
+
     // ================= M: small screen (run A) =================
     sequence('small-screen', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
