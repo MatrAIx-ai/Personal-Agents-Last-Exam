@@ -28,9 +28,10 @@ test('data/ matches the dataset generator and the coverage report', () => {
   assert.ok(cov.markdown(r) === read('coverage.md'), 'data/coverage.md is stale');
 });
 
-test('the loaded dataset is majority real, covers every month of 2025 and 2026, and has no generator pattern', () => {
+test('the loaded dataset is majority real or mixed, covers every month of 2025 and 2026, and has no generator pattern', () => {
   const r = JSON.parse(read('coverage.json'));
   const dataset = JSON.parse(read('dataset.json'));
+  const seed = JSON.parse(read('seed.json'));
   assert.equal(r.months.length, 24);
   for (const m of r.months) assert.ok(m.trips_booked + m.segments_departing > 0 && m.distinct_dates > 0, m.month);
   assert.deepEqual(r.months_without_bookings_or_departures, []);
@@ -39,12 +40,29 @@ test('the loaded dataset is majority real, covers every month of 2025 and 2026, 
   assert.ok(r.earliest_date >= '2025-01-01');
   assert.ok(r.seed_bytes < 1024 * 1024, 'the seed stays under 1 MiB');
   for (const kind of ['loaded_flights', 'refunds', 'credits_issued', 'offers_issued', 'flight_updates', 'checkins']) assert.ok(r.totals[kind] > 0, kind);
-  // Real records are loaded directly into data/seed.json, making up the majority
-  // of all loaded records and > 90% of loaded flights.
-  assert.ok(r.real_share.loaded_all.percent > 60, 'majority of loaded records are real');
-  assert.ok(r.real_share.loaded_in_window.percent > 60, 'majority of in-window loaded records are real');
-  assert.ok(r.real_share.by_kind.loaded_flights.real_percent > 90, '> 90% of loaded flights are real');
+  // Real + mixed records are loaded directly into data/seed.json, making up the
+  // majority of all loaded records and > 90% of loaded flights.
+  assert.ok(r.real_share.loaded_all.percent > 60, 'majority of loaded records are real or mixed');
+  assert.ok(r.real_share.loaded_in_window.percent > 60, 'majority of in-window loaded records are real or mixed');
+  assert.ok(r.real_share.by_kind.loaded_flights.real_or_mixed_percent > 90, '> 90% of loaded flights are mixed (real schedule + filled-in fields)');
+  assert.equal(r.real_share.by_kind.loaded_flights.real, 0, 'flights with filled-in fields are labeled mixed, not real');
+  assert.equal(r.real_share.by_kind.loaded_flights.mixed, 1989, '1,400 BTS + 589 united.com flights are labeled mixed');
+  assert.equal(r.real_share.by_kind.flight_updates.real, 313, 'BTS delay/cancellation flight_state records are labeled real');
   assert.equal(r.real_share.months_with_real_records, 21, '20 BTS months (2025-01..2026-08) + 2026-12 united.com anchor');
+  // Every mixed partition names its observed fields, filled-in fields and reason.
+  assert.equal(r.mixed_fields.length, 2);
+  const btsMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime');
+  const uaMix = r.mixed_fields.find((m) => m.source_id === 'united-anchor');
+  assert.equal(btsMix.records, 1400);
+  assert.ok(['fares', 'seats', 'aircraft'].every((f) => btsMix.filled_fields.includes(f)));
+  assert.equal(uaMix.records, 589);
+  assert.equal(uaMix.fare_observation_breakdown.missing_observed_basic_fare, 290);
+  // BTS does not report aircraft models; no aircraft label claims carrier-reported BTS aircraft.
+  for (const a of seed.network.aircraft) {
+    assert.doesNotMatch(a.model, /carrier-reported/i, 'BTS aircraft label does not claim BTS reports aircraft type');
+  }
+  const regional = seed.network.aircraft.find((a) => a.model === 'Unspecified regional aircraft');
+  assert.ok(regional && regional.layout === 'AC-DF' && regional.rows === 18, 'regional BTS placeholder keeps regional cabin layout');
   // Sources: BTS on-time, united.com anchor, calibrated network, generated
   // account activity, and 15 GUI photographs.
   const kinds = Object.fromEntries(dataset.sources.map((s) => [s.source_id, s.kind]));
@@ -54,13 +72,14 @@ test('the loaded dataset is majority real, covers every month of 2025 and 2026, 
   assert.equal(dataset.sources.filter((s) => s.source_id.startsWith('photo-')).length, 15);
   const contract = path.join(ROOT, '../../runtime/contracts/validate.cjs');
   if (fs.existsSync(contract)) require(contract).validate('dataset', dataset);
-  // Labels: BTS real in 2025-01..2026-08, united.com anchor real in 2026-12 (+ 2027-01 after window).
+  // Labels: BTS real status updates + mixed flights in 2025-01..2026-08, united.com anchor mixed in 2026-12 (+ 2027-01 after window).
   const label = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
-  assert.ok(label('bts-ontime', 'real').in_window >= 1700);
-  assert.ok(label('united-anchor', 'real').in_window >= 400);
+  assert.equal(label('bts-ontime', 'real').in_window, 313);
+  assert.equal(label('bts-ontime', 'mixed').in_window, 1400);
+  assert.ok(label('united-anchor', 'mixed').in_window >= 400);
   for (const m of r.months) {
-    if (m.month <= '2026-08') assert.ok(m.by_label['bts-ontime/real'] >= 70, m.month);
-    if (m.month === '2026-12') assert.ok(m.by_label['united-anchor/real'] >= 400, m.month);
+    if (m.month <= '2026-08') assert.ok(m.by_label['bts-ontime/mixed'] >= 70, m.month);
+    if (m.month === '2026-12') assert.ok(m.by_label['united-anchor/mixed'] >= 400, m.month);
   }
   assert.deepEqual(r.generator_patterns.found, []);
   assert.ok(r.generator_patterns.fares.by_departure_time.pairs > 1000 && r.generator_patterns.fares.by_day.pairs > 1000);

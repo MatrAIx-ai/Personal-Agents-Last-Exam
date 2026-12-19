@@ -147,6 +147,13 @@ test('every notice type builds a message that matches its Mail wire schema', () 
   assert.deepEqual([...types].sort(), ['booking_on_hold', 'booking_ticketed', 'cancellation_confirmed', 'change_confirmed', 'credit_expiring', 'flight_canceled', 'flight_delayed', 'gate_changed', 'offer_expired', 'offer_issued', 'schedule_changed']);
   const built = messages(app.raw);
   assert.equal(built.length, app.notices().length);
+  for (const n of app.notices()) {
+    assert.doesNotMatch(n.text, /\b[A-Z0-9]{2}\d+-\d{4}-\d{2}-\d{2}\b/, n.type + ' must not expose raw listing IDs');
+    assert.doesNotMatch(n.text, /\(UTC[+-]\d{2}:\d{2}\)/, n.type + ' must name airport local time, not raw UTC offset');
+  }
+  for (const type of ['booking_ticketed', 'booking_on_hold', 'schedule_changed', 'flight_delayed', 'flight_canceled', 'offer_issued', 'offer_expired']) {
+    assert.match(latest(app, type).text, /\([A-Za-z ]+ time\)/, type + ' names local airport time');
+  }
   for (const { notification_id, message: m } of built) {
     const n = app.notices().find((x) => x.notification_id === notification_id);
     const valid = n.channel === 'channel.email.attachments' ? filesValid : textValid;

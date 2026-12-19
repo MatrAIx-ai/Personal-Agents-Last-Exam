@@ -43,7 +43,7 @@ const receiptFile = (receipt) => ({ kind: 'receipt', receipt_id: receipt.receipt
 function describeSegment(data, s, flight) {
   const o = catalog.airport(data, s.origin);
   const d = catalog.airport(data, s.destination);
-  return s.flight_number + ' ' + o.city + ' to ' + d.city + ' on ' + render.localText(require('./views.cjs').iso(flight.departure_ms, s.origin, data));
+  return s.flight_number + ' ' + o.city + ' to ' + d.city + ' on ' + render.localText(require('./views.cjs').iso(flight.departure_ms, s.origin, data), o.city + ' time');
 }
 
 function ticketed(data, trip, receipt, at, src) {
@@ -59,11 +59,12 @@ function ticketed(data, trip, receipt, at, src) {
 }
 
 function onHold(data, trip, at, src) {
+  const origin = trip.segments.length ? catalog.airport(data, trip.segments[0].origin) : null;
   return record(data, {
     type: 'booking_on_hold', at, trip, src,
     title: 'Your PaleAir booking ' + trip.record_locator + ' is on hold',
     text: 'Your bank is verifying the payment for booking ' + trip.record_locator + '. Your seats and fare are held but the booking is not ticketed, and nothing has been charged. If the bank has not approved it by ' +
-      render.localText(trip.hold.release_at) + ', the booking will be released.',
+      render.localText(trip.hold.release_at, origin ? origin.city + ' time' : null) + ', the booking will be released.',
   });
 }
 

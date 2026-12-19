@@ -41,6 +41,7 @@ const fill = (node, ...children) => {
   if (pendingFocus?.node === node || !lost) pendingFocus = null;
   node.replaceChildren(...children.flat().filter((c) => c != null && c !== false));
   if (key && !node.contains(document.activeElement)) restoreFocus(node, key);
+  if (node.querySelector('h1') && app()?.contains(node)) syncTitle();
 };
 
 // ---------- Host session and MCP bridge ----------
@@ -221,7 +222,7 @@ function live(refresh, everyMs = 4000) {
   const tick = async () => {
     if (busy || document.hidden || document.querySelector('dialog[open]')) return;
     busy = true;
-    try { await refresh(); } catch (e) { setStatus(e.message, true); } finally { busy = false; }
+    try { await refresh(); syncTitle(); } catch (e) { setStatus(e.message, true); } finally { busy = false; }
   };
   const onVis = () => { if (!document.hidden) tick(); };
   const timer = setInterval(tick, everyMs);
@@ -259,6 +260,7 @@ function setStatus(text, error = false) {
 }
 function showFatal(error) {
   app().replaceChildren(header(''), el('main', { class: 'page' }, el('h1', {}, 'Something went wrong'), el('p', { class: 'page-error', role: 'alert' }, error.message)));
+  syncTitle();
   if (!rendering) app().setAttribute('aria-busy', 'false');
 }
 
@@ -295,12 +297,16 @@ function frame(current, ...main) {
     app().append(el('main', {}, refreshError, ...main), statusLine, footer());
   } else app().replaceChildren(fresh, el('main', {}, refreshError, ...main), statusLine, footer());
 }
+function syncTitle() {
+  const h1 = app()?.querySelector('main h1');
+  document.title = h1 ? h1.textContent.trim() + ' | PaleAir' : 'PaleAir';
+}
 // After a page is drawn: the window title names it, and after a click on a
 // link the page starts at the top with focus on its heading (screen readers
 // announce the new page). Back and forward keep the browser's own behavior.
 function afterRender() {
   const h1 = app().querySelector('main h1');
-  document.title = h1 ? h1.textContent.trim() + ' | PaleAir' : 'PaleAir';
+  syncTitle();
   if (!navigated) return;
   navigated = false;
   if (!location.hash) window.scrollTo(0, 0);
@@ -557,7 +563,7 @@ async function fillDetails(box, o, travelers, roundTrip) {
     if (fl.aircraft) models.add(fl.aircraft);
   }
   const photos = [...models].map((m) => photoFigure(ref.photos?.aircraft.get(m), 'aircraft-photo', m + ': ' + (ref.photos?.aircraft.get(m)?.description || '')));
-  box.replaceChildren(el('table', {}, el('tbody', {}, rows)), photos.some(Boolean) ? el('div', { class: 'aircraft-photos' }, photos) : null);
+  fill(box, el('table', {}, el('tbody', {}, rows)), photos.some(Boolean) ? el('div', { class: 'aircraft-photos' }, photos) : null);
 }
 // The flight an option is, in words: flight numbers, stops and departure time.
 const optionWords = (o) => o.flights.map((f) => f.flight_number).join(' and ') + ', ' + optionStops(o) + ', departing ' + fmtTime(o.departs_at);
@@ -1031,7 +1037,7 @@ route(/^\/trips\/([^/]+)\/confirmation$/, async (id) => {
     let t;
     try { t = (await call('trips.get', { trip_id: tripLookup(tripId) })).trip; } catch (e) {
       if (!['not_found', 'invalid_arguments'].includes(e.code)) throw e;
-      box.replaceChildren(el('h1', {}, 'Trip not found'), el('p', { class: 'page-error', role: 'alert' }, e.message), el('p', {}, el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')));
+      fill(box, el('h1', {}, 'Trip not found'), el('p', { class: 'page-error', role: 'alert' }, e.message), el('p', {}, el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')));
       return;
     }
     const json = JSON.stringify(t);

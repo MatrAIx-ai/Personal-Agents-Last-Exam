@@ -54,6 +54,7 @@ test('page, controller, helper module, style and pictures are served same-origin
   assert.doesNotMatch(html, /\sstyle=|<style/i, 'no inline style');
   assert.doesNotMatch(html + APP_JS, /https?:\/\/(?!127\.0\.0\.1)/, 'no other origin is named');
   assert.doesNotMatch(APP_JS, /localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|insertAdjacentHTML|eval\(|new Function/, 'nothing kept in the browser, no HTML injection');
+  assert.doesNotMatch(APP_JS, /\.replaceChildren\([^;\n]*\?\s*[^:\n]+:\s*null\b/, 'never pass null directly to replaceChildren (use fill())');
 });
 
 // The route table of app.js, in registration order: [regex, placeholder?].

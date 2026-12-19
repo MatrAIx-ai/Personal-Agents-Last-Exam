@@ -22,12 +22,12 @@ function btsSource() {
   return {
     source_id: 'bts-ontime',
     kind: 'reused',
-    description: 'Real historical operated flights loaded directly into data/seed.json (schedule.flights and flight_state): ' +
-      bts.flights.length + ' real United Airlines (UA) and SkyWest Airlines (OO) nonstop flights across 2025-01 through 2026-08 (' +
+    description: 'Historical operated flights loaded directly into data/seed.json (schedule.flights and flight_state): ' +
+      bts.flights.length + ' United Airlines (UA) and SkyWest Airlines (OO) nonstop flights across 2025-01 through 2026-08 (' +
       btsDates[0] + ' to ' + btsDates[btsDates.length - 1] + ', 70 per month) on the 11 U.S. domestic routes matched by the anchor, including ' +
       delayed + ' real delays (>= 15 min) and ' + canceled + ' real cancellations from ' + bts.source.agency + ' ' + bts.source.dataset + '. ' +
       'Retrieved from ' + bts.source.mirror_url + ' (' + bts.source.file + ', SHA-256 ' + bts.source.file_sha256 + ', originally ' + bts.source.upstream_url + '). ' +
-      'Stored in data/anchor/bts-2025-2026.json. Flight dates, carriers, flight numbers, routes, scheduled times, durations and actual delay/cancellation outcomes are real BTS records; fares and seat counts (not published by BTS) are populated from the calibrated route fares for schema compatibility. BTS publishes with a 2-3 month lag, so 2026-09 through 2026-11 were not yet in the release.',
+      'Stored in data/anchor/bts-2025-2026.json. The ' + (delayed + canceled) + ' delay/cancellation flight_state records are labeled real (all stored fields come from BTS). The ' + bts.flights.length + ' schedule.flights records are labeled mixed: dates, carriers, flight numbers, routes, scheduled departure times and durations are observed BTS records, while fares, seat counts, aircraft placeholders ("Unspecified mainline aircraft" / "Unspecified regional aircraft") and runtime default gates (none published by BTS On-Time Performance) are filled in for schema and booking/status compatibility. BTS publishes with a 2-3 month lag, so 2026-09 through 2026-11 were not yet in the release.',
     uri: bts.source.mirror_url,
     license: bts.source.license,
     usage: 'permitted',
@@ -43,12 +43,12 @@ function anchorSource() {
   return {
     source_id: 'united-anchor',
     kind: 'collected',
-    description: 'Real observed flights loaded directly into data/seed.json (schedule.flights) and used to calibrate the PaleAir network: public united.com pages read on ' + anchor.source.collected_on + '. ' +
+    description: 'Observed flights loaded directly into data/seed.json (schedule.flights, labeled mixed) and used to calibrate the PaleAir network: public united.com pages read on ' + anchor.source.collected_on + '. ' +
       read.length + ' flight results pages on ' + anchor.routes.length + ' routes for departures from ' + dates[0] + ' to ' + dates[dates.length - 1] +
       ' (one adult, one way, prices with taxes and fees), giving ' + read.reduce((n, p) => n + p.nonstops.length, 0) +
       ' nonstop flight observations, and ' + anchor.terms.length + ' pages of published fees, time limits and rules. ' +
       'Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. ' +
-      'No page text, image, branding or account data is stored. No seat counts appeared on the pages read, and united.com publishes no past schedules or fares.',
+      'No page text, image, branding or account data is stored. Loaded flight records are labeled mixed because united.com flight results pages do not publish remaining seat counts (generated on all 589 flights) or gates (runtime default), and 290 of the 589 flights had no observed basic fare (113 showed no basic fare, 171 showed only the lowest economy fare on the results row, and 6 showed no fare, so missing brand fares are derived or populated from calibrated route fares); united.com publishes no past schedules or fares.',
     uri: 'https://www.united.com',
     license: 'Factual values only (times, prices, fees and limits); no united.com text, images or branding is stored or redistributed.',
     usage: 'permitted',
@@ -88,7 +88,11 @@ function calibratedSource() {
         fare_spread_percent: VARIATION.fare_spread_percent,
         seat_spread_percent: VARIATION.seat_spread_percent,
         seasonal_fare_percent_by_month_before: { before: SEASON.from, jan_to_dec: SEASON.percent_by_month },
-        labels: { real: 'bts-ontime and united-anchor flights and status updates loaded into data/seed.json', synthetic: 'generated PaleAir network flights and every person, booking and payment' },
+        labels: {
+          real: 'bts-ontime flight_state delay and cancellation updates loaded into data/seed.json (all fields observed)',
+          mixed: 'bts-ontime flights (filled-in fares, seats, aircraft placeholder, runtime gate) and united-anchor flights (filled-in seats, runtime gate, and unobserved fares on 290 flights)',
+          synthetic: 'generated PaleAir network flights and every person, booking and payment',
+        },
       },
     },
   };

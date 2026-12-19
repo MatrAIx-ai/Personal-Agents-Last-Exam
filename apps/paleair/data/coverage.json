@@ -2,8 +2,8 @@
   "dataset_id": "paleair-2025-2026",
   "dataset_version": "2.1.0",
   "seed_file": "data/seed.json",
-  "seed_sha256": "1b7b68fff041898358e9f6232bbc0467afecdfd9ba8e3a6e9a984f2171630d9a",
-  "seed_bytes": 979653,
+  "seed_sha256": "3518f5acbcad21c05266b767aedfac9bba29785dff4ad1b9728aa265b2fbd3c7",
+  "seed_bytes": 972191,
   "time_zone": "America/Denver",
   "window": {
     "from": "2025-01-01",
@@ -36,13 +36,20 @@
     {
       "source_id": "bts-ontime",
       "label": "real",
-      "in_window": 1713,
+      "in_window": 313,
+      "before": 0,
+      "after": 0
+    },
+    {
+      "source_id": "bts-ontime",
+      "label": "mixed",
+      "in_window": 1400,
       "before": 0,
       "after": 0
     },
     {
       "source_id": "united-anchor",
-      "label": "real",
+      "label": "mixed",
       "in_window": 414,
       "before": 0,
       "after": 175
@@ -62,84 +69,167 @@
       "after": 8
     }
   ],
+  "mixed_fields": [
+    {
+      "source_id": "bts-ontime",
+      "record_kind": "loaded_flights",
+      "records": 1400,
+      "observed_fields": [
+        "date",
+        "operating_carrier",
+        "operating_number",
+        "listings",
+        "origin",
+        "destination",
+        "departs",
+        "duration_minutes"
+      ],
+      "filled_fields": [
+        "fares",
+        "seats",
+        "aircraft",
+        "gate (runtime default)"
+      ],
+      "reason": "BTS Reporting Carrier On-Time Performance does not publish fares, seat counts, aircraft models or gate numbers; fares and seats are populated from calibrated route fares with seasonal/day variation, aircraft uses a placeholder (\"Unspecified mainline aircraft\" / \"Unspecified regional aircraft\"), and gate is derived at runtime if queried."
+    },
+    {
+      "source_id": "united-anchor",
+      "record_kind": "loaded_flights",
+      "records": 589,
+      "observed_fields": [
+        "date",
+        "operating_carrier",
+        "operating_number",
+        "listings",
+        "origin",
+        "destination",
+        "departs",
+        "duration_minutes",
+        "aircraft",
+        "fares (observed on 299 flights with all 3 brands, partial on 284 flights)"
+      ],
+      "filled_fields": [
+        "seats (all 589 flights)",
+        "fares (missing/derived brand fares on 290 flights without an observed basic fare)",
+        "gate (runtime default)"
+      ],
+      "fare_observation_breakdown": {
+        "total": 589,
+        "all_brand_fares_observed": 299,
+        "no_basic_fare_shown": 113,
+        "economy_lowest_only": 171,
+        "no_fare_shown": 6,
+        "missing_observed_basic_fare": 290
+      },
+      "reason": "Public united.com flight results pages do not publish remaining seat counts or gate numbers; additionally, 290 of the 589 flights had no observed basic fare (113 showed no basic fare, 171 showed only the lowest economy fare on the results row, and 6 showed no fare), so missing brand fares are derived from observed fares or calibrated route fares."
+    }
+  ],
   "real_share": {
     "loaded_all": {
-      "real": 2302,
+      "real": 313,
+      "mixed": 1989,
+      "real_or_mixed": 2302,
+      "synthetic": 608,
       "total": 2910,
       "percent": 79.1
     },
     "loaded_in_window": {
-      "real": 2127,
+      "real": 313,
+      "mixed": 1814,
+      "real_or_mixed": 2127,
+      "synthetic": 600,
       "total": 2727,
       "percent": 78
     },
     "months_with_real_records": 21,
     "by_kind": {
       "loaded_flights": {
-        "real": 1989,
+        "real": 0,
+        "mixed": 1989,
+        "real_or_mixed": 1989,
         "synthetic": 101,
         "total": 2090,
-        "real_percent": 95.2
+        "real_or_mixed_percent": 95.2
       },
       "flight_updates": {
         "real": 313,
+        "mixed": 0,
+        "real_or_mixed": 313,
         "synthetic": 15,
         "total": 328,
-        "real_percent": 95.4
+        "real_or_mixed_percent": 95.4
       },
       "trips_booked": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 54,
         "total": 54,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "segments_departing": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 105,
         "total": 105,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "tickets_issued": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 73,
         "total": 73,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "checkins": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 109,
         "total": 109,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "charges": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 71,
         "total": 71,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "refunds": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 2,
         "total": 2,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "receipts": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 71,
         "total": 71,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "credits_issued": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 1,
         "total": 1,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       },
       "offers_issued": {
         "real": 0,
+        "mixed": 0,
+        "real_or_mixed": 0,
         "synthetic": 6,
         "total": 6,
-        "real_percent": 0
+        "real_or_mixed_percent": 0
       }
     }
   },
@@ -187,12 +277,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 82,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 12,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 1,
         "generated/synthetic": 18
       },
-      "real_percent": 81.2,
+      "real_or_mixed_percent": 81.2,
       "distinct_dates": 31
     },
     {
@@ -209,12 +300,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 88,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 18,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 5,
         "generated/synthetic": 10
       },
-      "real_percent": 85.4,
+      "real_or_mixed_percent": 85.4,
       "distinct_dates": 25
     },
     {
@@ -231,12 +323,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 85,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 15,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 25
       },
-      "real_percent": 74.6,
+      "real_or_mixed_percent": 74.6,
       "distinct_dates": 30
     },
     {
@@ -253,12 +346,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 85,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 15,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 8
       },
-      "real_percent": 87.6,
+      "real_or_mixed_percent": 87.6,
       "distinct_dates": 29
     },
     {
@@ -275,12 +369,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 81,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 11,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 26
       },
-      "real_percent": 73,
+      "real_or_mixed_percent": 73,
       "distinct_dates": 28
     },
     {
@@ -297,12 +392,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 90,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 20,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 5,
         "generated/synthetic": 36
       },
-      "real_percent": 68.7,
+      "real_or_mixed_percent": 68.7,
       "distinct_dates": 28
     },
     {
@@ -319,12 +415,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 91,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 21,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 1,
         "generated/synthetic": 7
       },
-      "real_percent": 91.9,
+      "real_or_mixed_percent": 91.9,
       "distinct_dates": 27
     },
     {
@@ -341,12 +438,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 87,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 17,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 3,
         "generated/synthetic": 6
       },
-      "real_percent": 90.6,
+      "real_or_mixed_percent": 90.6,
       "distinct_dates": 28
     },
     {
@@ -363,12 +461,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 82,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 12,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 6,
         "generated/synthetic": 24
       },
-      "real_percent": 73.2,
+      "real_or_mixed_percent": 73.2,
       "distinct_dates": 26
     },
     {
@@ -385,12 +484,13 @@
       "credits_issued": 1,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 80,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 10,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 3,
         "generated/synthetic": 21
       },
-      "real_percent": 76.9,
+      "real_or_mixed_percent": 76.9,
       "distinct_dates": 30
     },
     {
@@ -407,12 +507,13 @@
       "credits_issued": 0,
       "offers_issued": 1,
       "by_label": {
-        "bts-ontime/real": 87,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 17,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 5,
         "generated/synthetic": 30
       },
-      "real_percent": 71.3,
+      "real_or_mixed_percent": 71.3,
       "distinct_dates": 28
     },
     {
@@ -429,12 +530,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 86,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 16,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 8
       },
-      "real_percent": 87.8,
+      "real_or_mixed_percent": 87.8,
       "distinct_dates": 29
     },
     {
@@ -451,12 +553,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 92,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 22,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 3,
         "generated/synthetic": 23
       },
-      "real_percent": 78,
+      "real_or_mixed_percent": 78,
       "distinct_dates": 29
     },
     {
@@ -473,12 +576,13 @@
       "credits_issued": 0,
       "offers_issued": 1,
       "by_label": {
-        "bts-ontime/real": 80,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 10,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 5,
         "generated/synthetic": 17
       },
-      "real_percent": 78.4,
+      "real_or_mixed_percent": 78.4,
       "distinct_dates": 26
     },
     {
@@ -495,12 +599,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 85,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 15,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 24
       },
-      "real_percent": 75.2,
+      "real_or_mixed_percent": 75.2,
       "distinct_dates": 27
     },
     {
@@ -517,12 +622,13 @@
       "credits_issued": 0,
       "offers_issued": 1,
       "by_label": {
-        "bts-ontime/real": 82,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 12,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 6,
         "generated/synthetic": 20
       },
-      "real_percent": 75.9,
+      "real_or_mixed_percent": 75.9,
       "distinct_dates": 29
     },
     {
@@ -539,12 +645,13 @@
       "credits_issued": 0,
       "offers_issued": 1,
       "by_label": {
-        "bts-ontime/real": 84,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 14,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 18
       },
-      "real_percent": 79.2,
+      "real_or_mixed_percent": 79.2,
       "distinct_dates": 27
     },
     {
@@ -561,12 +668,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 83,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 13,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 5,
         "generated/synthetic": 29
       },
-      "real_percent": 70.9,
+      "real_or_mixed_percent": 70.9,
       "distinct_dates": 28
     },
     {
@@ -583,12 +691,13 @@
       "credits_issued": 0,
       "offers_issued": 0,
       "by_label": {
-        "bts-ontime/real": 94,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 24,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 3,
         "generated/synthetic": 10
       },
-      "real_percent": 87.9,
+      "real_or_mixed_percent": 87.9,
       "distinct_dates": 26
     },
     {
@@ -605,12 +714,13 @@
       "credits_issued": 0,
       "offers_issued": 1,
       "by_label": {
-        "bts-ontime/real": 89,
-        "united-anchor/real": 0,
+        "bts-ontime/real": 19,
+        "bts-ontime/mixed": 70,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 8,
         "generated/synthetic": 45
       },
-      "real_percent": 62.7,
+      "real_or_mixed_percent": 62.7,
       "distinct_dates": 30
     },
     {
@@ -628,11 +738,12 @@
       "offers_issued": 0,
       "by_label": {
         "bts-ontime/real": 0,
-        "united-anchor/real": 0,
+        "bts-ontime/mixed": 0,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 18
       },
-      "real_percent": 0,
+      "real_or_mixed_percent": 0,
       "distinct_dates": 10
     },
     {
@@ -650,11 +761,12 @@
       "offers_issued": 1,
       "by_label": {
         "bts-ontime/real": 0,
-        "united-anchor/real": 0,
+        "bts-ontime/mixed": 0,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 6,
         "generated/synthetic": 28
       },
-      "real_percent": 0,
+      "real_or_mixed_percent": 0,
       "distinct_dates": 7
     },
     {
@@ -672,11 +784,12 @@
       "offers_issued": 0,
       "by_label": {
         "bts-ontime/real": 0,
-        "united-anchor/real": 0,
+        "bts-ontime/mixed": 0,
+        "united-anchor/mixed": 0,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 21
       },
-      "real_percent": 0,
+      "real_or_mixed_percent": 0,
       "distinct_dates": 9
     },
     {
@@ -694,11 +807,12 @@
       "offers_issued": 0,
       "by_label": {
         "bts-ontime/real": 0,
-        "united-anchor/real": 414,
+        "bts-ontime/mixed": 0,
+        "united-anchor/mixed": 414,
         "calibrated-network/synthetic": 4,
         "generated/synthetic": 27
       },
-      "real_percent": 93,
+      "real_or_mixed_percent": 93,
       "distinct_dates": 13
     }
   ],

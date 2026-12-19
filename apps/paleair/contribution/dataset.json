@@ -101,7 +101,8 @@
             ]
           },
           "labels": {
-            "real": "bts-ontime and united-anchor flights and status updates loaded into data/seed.json",
+            "real": "bts-ontime flight_state delay and cancellation updates loaded into data/seed.json (all fields observed)",
+            "mixed": "bts-ontime flights (filled-in fares, seats, aircraft placeholder, runtime gate) and united-anchor flights (filled-in seats, runtime gate, and unobserved fares on 290 flights)",
             "synthetic": "generated PaleAir network flights and every person, booking and payment"
           }
         }
@@ -110,7 +111,7 @@
     {
       "source_id": "united-anchor",
       "kind": "collected",
-      "description": "Real observed flights loaded directly into data/seed.json (schedule.flights) and used to calibrate the PaleAir network: public united.com pages read on 2026-12-08. 84 flight results pages on 18 routes for departures from 2026-12-09 to 2027-01-22 (one adult, one way, prices with taxes and fees), giving 589 nonstop flight observations, and 10 pages of published fees, time limits and rules. Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. No page text, image, branding or account data is stored. No seat counts appeared on the pages read, and united.com publishes no past schedules or fares.",
+      "description": "Observed flights loaded directly into data/seed.json (schedule.flights, labeled mixed) and used to calibrate the PaleAir network: public united.com pages read on 2026-12-08. 84 flight results pages on 18 routes for departures from 2026-12-09 to 2027-01-22 (one adult, one way, prices with taxes and fees), giving 589 nonstop flight observations, and 10 pages of published fees, time limits and rules. Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. No page text, image, branding or account data is stored. Loaded flight records are labeled mixed because united.com flight results pages do not publish remaining seat counts (generated on all 589 flights) or gates (runtime default), and 290 of the 589 flights had no observed basic fare (113 showed no basic fare, 171 showed only the lowest economy fare on the results row, and 6 showed no fare, so missing brand fares are derived or populated from calibrated route fares); united.com publishes no past schedules or fares.",
       "uri": "https://www.united.com",
       "license": "Factual values only (times, prices, fees and limits); no united.com text, images or branding is stored or redistributed.",
       "usage": "permitted",

@@ -113,13 +113,14 @@ node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui
 
 ## Evaluation dataset, 2025 to 2026
 
-`data/` is the delivered evaluation dataset, a data package in the layout Core's loader reads (`seed.json`, `dataset.json`, `catalog.json`, `assets/`, plus `clock.json`). Every loaded record in `data/seed.json` is labeled **real** or **synthetic**, stated per source in `data/dataset.json` and counted strictly from `data/seed.json` in `data/coverage.md`:
+`data/` is the delivered evaluation dataset, a data package in the layout Core's loader reads (`seed.json`, `dataset.json`, `catalog.json`, `assets/`, plus `clock.json`). Every loaded record in `data/seed.json` is labeled **real**, **mixed** (real record with filled-in fields named per `env-real-data`) or **synthetic**, stated per source in `data/dataset.json` and counted strictly from `data/seed.json` in `data/coverage.md`:
 
-- **Real (`bts-ontime`, loaded in `data/seed.json`):** 1,400 real U.S. DOT BTS Reporting Carrier On-Time Performance flights (70/month across 2025-01 through 2026-08 on the 11 domestic anchor routes) plus 313 real BTS delays (>= 15 min) and cancellations in `flight_state` (CC0-1.0, [`data/anchor/bts-2025-2026.json`](data/anchor/bts-2025-2026.json)).
-- **Real (`united-anchor`, loaded in `data/seed.json`):** 589 real nonstop flight observations read from public united.com pages on 2026-12-08 (2026-12 and 2027-01 departures, [`data/anchor/`](data/anchor/README.md)), each with its page URL, read time and page SHA-256.
+- **Real (`bts-ontime`, loaded in `data/seed.json`):** 313 real U.S. DOT BTS delays (>= 15 min) and cancellations in `flight_state` across 2025-01 through 2026-08 (CC0-1.0, [`data/anchor/bts-2025-2026.json`](data/anchor/bts-2025-2026.json); every stored field observed).
+- **Mixed (`bts-ontime`, loaded in `data/seed.json`):** 1,400 real U.S. DOT BTS operated flights (70/month across 2025-01 through 2026-08 on the 11 domestic anchor routes) with filled-in `fares`, `seats`, aircraft placeholder (`"Unspecified mainline aircraft"` / `"Unspecified regional aircraft"`) and runtime default `gate` (fields not published by BTS On-Time Performance).
+- **Mixed (`united-anchor`, loaded in `data/seed.json`):** 589 real nonstop flight observations read from public united.com pages on 2026-12-08 (2026-12 and 2027-01 departures, [`data/anchor/`](data/anchor/README.md)), each with its page URL, read time and page SHA-256; labeled `mixed` because `seats` (all 589 flights), runtime default `gate`, and missing/derived brand `fares` (290 flights without an observed basic fare: 113 with no basic fare shown, 171 with only the lowest economy fare shown, and 6 with no fare shown) are filled in.
 - **Synthetic (`calibrated-network` and `generated`):** 101 generated PaleAir flights referenced by past trips and 507 synthetic user trips, tickets, check-ins, payments, credits, offers and disruptions. No generated flight is labeled real or mixed.
 
-Overall, **2,302 of 2,910 loaded records (79.1 %)** and **95.2 % of loaded flights** in `data/seed.json` are real, covering 21 of 24 months (2026-09 through 2026-11 fall in BTS's 2–3 month reporting lag) and 600 distinct dates inside 2025–2026.
+Overall, **2,302 of 2,910 loaded records (79.1 %)** are real or mixed (313 real, 1,989 mixed) and **95.2 % of loaded flights** in `data/seed.json` are mixed from real sources, covering 21 of 24 months (2026-09 through 2026-11 fall in BTS's 2–3 month reporting lag) and 600 distinct dates inside 2025–2026.
 
 - **Content:**
   - Account `paleair-ana` with five saved travelers (Sofia is added in February 2025) and 54 trips.

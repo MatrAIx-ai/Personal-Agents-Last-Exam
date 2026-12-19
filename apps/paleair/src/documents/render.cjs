@@ -16,14 +16,15 @@ function fileObject(filename, mime, bytes) {
 
 const money = (cents) => (cents < 0 ? '-$' : '$') + dollars(Math.abs(cents)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-function localText(iso) {
-  // "2027-02-22T16:40:00-07:00" -> "Feb 22, 2027 4:40 PM (UTC-07:00)"
+function localText(iso, zoneLabel = null) {
+  // "2027-02-22T16:40:00-07:00" -> "Feb 22, 2027 4:40 PM (UTC-07:00)" or "(Harbor City time)"
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/);
   if (!m) return iso;
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const h = +m[4];
   const hour = h % 12 === 0 ? 12 : h % 12;
-  return months[+m[2] - 1] + ' ' + +m[3] + ', ' + m[1] + ' ' + hour + ':' + m[5] + ' ' + (h < 12 ? 'AM' : 'PM') + ' (UTC' + (m[6] === 'Z' ? '+00:00' : m[6]) + ')';
+  const zone = zoneLabel || ('UTC' + (m[6] === 'Z' ? '+00:00' : m[6]));
+  return months[+m[2] - 1] + ' ' + +m[3] + ', ' + m[1] + ' ' + hour + ':' + m[5] + ' ' + (h < 12 ? 'AM' : 'PM') + ' (' + zone + ')';
 }
 
 function receipt(data, trip, r) {

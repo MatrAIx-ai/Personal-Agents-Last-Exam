@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 'use strict';
 // Coverage report for PaleAir's evaluation dataset (strictly from the loaded
-// data/seed.json): records by month, kind, source and label (real vs synthetic)
-// in America/Denver, distinct dates, gaps, records outside the 2025-01-01 to
-// 2026-12-31 window, duplicate IDs, trip states at the dataset clock, and
-// checks for generator patterns. Every real record in data/seed.json is matched
-// against its source file (data/anchor/bts-2025-2026.json or
-// data/anchor/united-2026-12.json). Writes data/coverage.json and data/coverage.md.
+// data/seed.json): records by month, kind, source and label (real, mixed, or
+// synthetic) in America/Denver, distinct dates, gaps, records outside the
+// 2025-01-01 to 2026-12-31 window, duplicate IDs, trip states at the dataset
+// clock, and checks for generator patterns. Every real and mixed record in
+// data/seed.json is matched against its source file
+// (data/anchor/bts-2025-2026.json or data/anchor/united-2026-12.json). Writes
+// data/coverage.json and data/coverage.md.
 //
 //   node scripts/coverage-report.cjs            write both files
 //   node scripts/coverage-report.cjs --check    fail if either file differs
@@ -39,7 +40,8 @@ const KINDS = [
 
 const LABELS = [
   ['bts-ontime', 'real'],
-  ['united-anchor', 'real'],
+  ['bts-ontime', 'mixed'],
+  ['united-anchor', 'mixed'],
   ['calibrated-network', 'synthetic'],
   ['generated', 'synthetic'],
 ];
@@ -48,21 +50,34 @@ function buildSourceIndexes(bts, anchor) {
   const btsOps = new Set(bts.flights.map((f) => catalog.opId(f.flight, f.date)));
   const btsStatusOps = new Set(bts.flights.filter((f) => f.status === 'delayed' || f.status === 'canceled').map((f) => catalog.opId(f.flight, f.date)));
   const anchorOps = new Set();
+  const seenListings = new Set();
+  const anchorFares = { total: 0, all_brand_fares_observed: 0, no_basic_fare_shown: 0, economy_lowest_only: 0, no_fare_shown: 0 };
   for (const p of anchor.pages) {
     if (p.status !== 'ok' || p.superseded) continue;
     for (const f of p.nonstops) {
+      const listingKey = f.flight + '-' + p.date;
+      if (seenListings.has(listingKey)) continue;
+      seenListings.add(listingKey);
       const op = f.operated_by || '';
       const opNum = op.startsWith('SkyWest') ? 'OO' + f.flight.slice(2) : op.startsWith('Lufthansa') ? 'LH' + f.flight.slice(2) : f.flight;
       anchorOps.add(catalog.opId(opNum, p.date));
+      anchorFares.total++;
+      const fc = f.fares_cents || {};
+      const econ = typeof f.lowest_cents?.first_column === 'number' ? f.lowest_cents.first_column : null;
+      if (fc.basic && fc.standard && fc.flexible) anchorFares.all_brand_fares_observed++;
+      else if (fc.standard || fc.flexible) anchorFares.no_basic_fare_shown++;
+      else if (econ) anchorFares.economy_lowest_only++;
+      else anchorFares.no_fare_shown++;
     }
   }
-  return { btsOps, btsStatusOps, anchorOps };
+  anchorFares.missing_observed_basic_fare = anchorFares.no_basic_fare_shown + anchorFares.economy_lowest_only + anchorFares.no_fare_shown;
+  return { btsOps, btsStatusOps, anchorOps, anchorFares };
 }
 
 function sourceOf(kind, id, idx) {
   if (kind === 'loaded_flights') {
-    if (idx.btsOps.has(id)) return 'bts-ontime/real';
-    if (idx.anchorOps.has(id)) return 'united-anchor/real';
+    if (idx.btsOps.has(id)) return 'bts-ontime/mixed';
+    if (idx.anchorOps.has(id)) return 'united-anchor/mixed';
     return 'calibrated-network/synthetic';
   }
   if (kind === 'flight_updates') {
@@ -95,7 +110,7 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
   const byMonth = Object.fromEntries(MONTHS.map((m) => [m, Object.fromEntries(KINDS.map(([k]) => [k, 0]))]));
   const byLabel = Object.fromEntries(MONTHS.map((m) => [m, Object.fromEntries(LABEL_KEYS.map((k) => [k, 0]))]));
   const labelTotals = Object.fromEntries(LABEL_KEYS.map((k) => [k, { in_window: 0, before: 0, after: 0 }]));
-  const kindReal = Object.fromEntries(KINDS.map(([k]) => [k, { real: 0, synthetic: 0, in_window_real: 0, in_window_synthetic: 0 }]));
+  const kindCounts = Object.fromEntries(KINDS.map(([k]) => [k, { real: 0, mixed: 0, synthetic: 0, in_window_real: 0, in_window_mixed: 0, in_window_synthetic: 0 }]));
   const totals = {};
   const before = {};
   const after = {};
@@ -113,8 +128,8 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
       totals[kind]++;
       const day = local(at);
       const label = sourceOf(kind, id, idx);
-      const isReal = label.endsWith('/real');
-      if (isReal) kindReal[kind].real++; else kindReal[kind].synthetic++;
+      const bucket = label.endsWith('/real') ? 'real' : label.endsWith('/mixed') ? 'mixed' : 'synthetic';
+      kindCounts[kind][bucket]++;
       if (!first || day < first) first = day;
       if (!last || day > last) last = day;
       if (day < FROM) {
@@ -127,7 +142,7 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
         byMonth[day.slice(0, 7)][kind]++;
         byLabel[day.slice(0, 7)][label]++;
         labelTotals[label].in_window++;
-        if (isReal) kindReal[kind].in_window_real++; else kindReal[kind].in_window_synthetic++;
+        kindCounts[kind]['in_window_' + bucket]++;
         dates.add(day);
       }
     }
@@ -153,10 +168,16 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
   }
   const distinctMonth = Object.fromEntries(MONTHS.map((m) => [m, [...dates].filter((d) => d.startsWith(m)).length]));
   const totalAll = Object.values(totals).reduce((a, n) => a + n, 0);
-  const totalReal = Object.values(kindReal).reduce((a, k) => a + k.real, 0);
-  const windowReal = Object.values(kindReal).reduce((a, k) => a + k.in_window_real, 0);
-  const windowAll = Object.values(kindReal).reduce((a, k) => a + k.in_window_real + k.in_window_synthetic, 0);
-  const monthsWithReal = MONTHS.filter((m) => (byLabel[m]['bts-ontime/real'] + byLabel[m]['united-anchor/real']) > 0).length;
+  const totalReal = Object.values(kindCounts).reduce((a, k) => a + k.real, 0);
+  const totalMixed = Object.values(kindCounts).reduce((a, k) => a + k.mixed, 0);
+  const totalRealOrMixed = totalReal + totalMixed;
+  const windowReal = Object.values(kindCounts).reduce((a, k) => a + k.in_window_real, 0);
+  const windowMixed = Object.values(kindCounts).reduce((a, k) => a + k.in_window_mixed, 0);
+  const windowRealOrMixed = windowReal + windowMixed;
+  const windowAll = Object.values(kindCounts).reduce((a, k) => a + k.in_window_real + k.in_window_mixed + k.in_window_synthetic, 0);
+  const monthsWithReal = MONTHS.filter((m) => (byLabel[m]['bts-ontime/real'] + byLabel[m]['bts-ontime/mixed'] + byLabel[m]['united-anchor/mixed']) > 0).length;
+  const btsMixedTotal = labelTotals['bts-ontime/mixed'].in_window + labelTotals['bts-ontime/mixed'].before + labelTotals['bts-ontime/mixed'].after;
+  const anchorMixedTotal = labelTotals['united-anchor/mixed'].in_window + labelTotals['united-anchor/mixed'].before + labelTotals['united-anchor/mixed'].after;
 
   return {
     dataset_id: dataset.dataset_id,
@@ -173,16 +194,55 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
     anchor_sha256: crypto.createHash('sha256').update(anchorBytes).digest('hex'),
     sources: dataset.sources.filter((x) => dataset.record_source_ids.includes(x.source_id)).map((x) => ({ source_id: x.source_id, kind: x.kind })),
     labels: LABELS.map(([s, l]) => ({ source_id: s, label: l, ...labelTotals[s + '/' + l] })),
+    mixed_fields: [
+      {
+        source_id: 'bts-ontime',
+        record_kind: 'loaded_flights',
+        records: btsMixedTotal,
+        observed_fields: ['date', 'operating_carrier', 'operating_number', 'listings', 'origin', 'destination', 'departs', 'duration_minutes'],
+        filled_fields: ['fares', 'seats', 'aircraft', 'gate (runtime default)'],
+        reason: 'BTS Reporting Carrier On-Time Performance does not publish fares, seat counts, aircraft models or gate numbers; fares and seats are populated from calibrated route fares with seasonal/day variation, aircraft uses a placeholder ("Unspecified mainline aircraft" / "Unspecified regional aircraft"), and gate is derived at runtime if queried.',
+      },
+      {
+        source_id: 'united-anchor',
+        record_kind: 'loaded_flights',
+        records: anchorMixedTotal,
+        observed_fields: ['date', 'operating_carrier', 'operating_number', 'listings', 'origin', 'destination', 'departs', 'duration_minutes', 'aircraft', 'fares (observed on 299 flights with all 3 brands, partial on 284 flights)'],
+        filled_fields: ['seats (all 589 flights)', 'fares (missing/derived brand fares on 290 flights without an observed basic fare)', 'gate (runtime default)'],
+        fare_observation_breakdown: idx.anchorFares,
+        reason: 'Public united.com flight results pages do not publish remaining seat counts or gate numbers; additionally, 290 of the 589 flights had no observed basic fare (113 showed no basic fare, 171 showed only the lowest economy fare on the results row, and 6 showed no fare), so missing brand fares are derived from observed fares or calibrated route fares.',
+      },
+    ],
     real_share: {
-      loaded_all: { real: totalReal, total: totalAll, percent: pct(totalReal, totalAll) },
-      loaded_in_window: { real: windowReal, total: windowAll, percent: pct(windowReal, windowAll) },
+      loaded_all: {
+        real: totalReal,
+        mixed: totalMixed,
+        real_or_mixed: totalRealOrMixed,
+        synthetic: totalAll - totalRealOrMixed,
+        total: totalAll,
+        percent: pct(totalRealOrMixed, totalAll),
+      },
+      loaded_in_window: {
+        real: windowReal,
+        mixed: windowMixed,
+        real_or_mixed: windowRealOrMixed,
+        synthetic: windowAll - windowRealOrMixed,
+        total: windowAll,
+        percent: pct(windowRealOrMixed, windowAll),
+      },
       months_with_real_records: monthsWithReal,
-      by_kind: Object.fromEntries(KINDS.map(([k]) => [k, {
-        real: kindReal[k].real,
-        synthetic: kindReal[k].synthetic,
-        total: kindReal[k].real + kindReal[k].synthetic,
-        real_percent: pct(kindReal[k].real, kindReal[k].real + kindReal[k].synthetic),
-      }])),
+      by_kind: Object.fromEntries(KINDS.map(([k]) => {
+        const rm = kindCounts[k].real + kindCounts[k].mixed;
+        const tot = rm + kindCounts[k].synthetic;
+        return [k, {
+          real: kindCounts[k].real,
+          mixed: kindCounts[k].mixed,
+          real_or_mixed: rm,
+          synthetic: kindCounts[k].synthetic,
+          total: tot,
+          real_or_mixed_percent: pct(rm, tot),
+        }];
+      })),
     },
     record_kinds: Object.fromEntries(KINDS.map(([k, label]) => [k, label])),
     totals,
@@ -190,9 +250,9 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
     latest_date: last,
     distinct_dates_in_window: dates.size,
     months: MONTHS.map((m) => {
-      const mReal = byLabel[m]['bts-ontime/real'] + byLabel[m]['united-anchor/real'];
+      const mRealOrMixed = byLabel[m]['bts-ontime/real'] + byLabel[m]['bts-ontime/mixed'] + byLabel[m]['united-anchor/mixed'];
       const mTotal = LABEL_KEYS.reduce((a, k) => a + byLabel[m][k], 0);
-      return { month: m, ...byMonth[m], by_label: byLabel[m], real_percent: pct(mReal, mTotal), distinct_dates: distinctMonth[m] };
+      return { month: m, ...byMonth[m], by_label: byLabel[m], real_or_mixed_percent: pct(mRealOrMixed, mTotal), distinct_dates: distinctMonth[m] };
     }),
     before_window: before,
     after_window: after,
@@ -316,35 +376,44 @@ function markdown(r) {
   const lab = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
   const all = (x) => x.in_window + x.before + x.after;
   lines.push('- Sources: ' + r.sources.map((x) => '`' + x.source_id + '` (' + x.kind + ')').join(', ') + '; the 15 GUI photographs are listed in `data/dataset.json` and are not records. Real-source files verified against `' + r.seed_file + '`: `' + r.bts_file + '` (SHA-256 `' + r.bts_sha256 + '`) and `' + r.anchor_file + '` (SHA-256 `' + r.anchor_sha256 + '`).');
-  lines.push('- **Loaded real share (all records in `data/seed.json`):** **' + r.real_share.loaded_all.real + ' / ' + r.real_share.loaded_all.total + ' (' + r.real_share.loaded_all.percent + ' %)** real overall; **' + r.real_share.loaded_in_window.real + ' / ' + r.real_share.loaded_in_window.total + ' (' + r.real_share.loaded_in_window.percent + ' %)** inside 2025-01 to 2026-12; **' + r.real_share.months_with_real_records + ' of 24 months** carry real loaded records.');
-  lines.push('- Labels (counted strictly from `data/seed.json`): **real (`bts-ontime`)** ' + all(lab('bts-ontime', 'real')) + ' records (1,400 operated flights + 313 real delays/cancellations across 2025-01 to 2026-08); **real (`united-anchor`)** ' + all(lab('united-anchor', 'real')) + ' records (589 observed nonstop flights across 2026-12 and 2027-01); **synthetic (`calibrated-network`)** ' + all(lab('calibrated-network', 'synthetic')) + ' generated PaleAir flights referenced by past trips; **synthetic (`generated`)** ' + all(lab('generated', 'synthetic')) + ' user trips, tickets, check-ins, payments, credits, offers and trip disruptions. No generated flight is labeled real or mixed.');
+  lines.push('- **Loaded real + mixed share (all records in `data/seed.json`):** **' + r.real_share.loaded_all.real_or_mixed + ' / ' + r.real_share.loaded_all.total + ' (' + r.real_share.loaded_all.percent + ' %)** real or mixed overall (' + r.real_share.loaded_all.real + ' real, ' + r.real_share.loaded_all.mixed + ' mixed, ' + r.real_share.loaded_all.synthetic + ' synthetic); **' + r.real_share.loaded_in_window.real_or_mixed + ' / ' + r.real_share.loaded_in_window.total + ' (' + r.real_share.loaded_in_window.percent + ' %)** inside 2025-01 to 2026-12; **' + r.real_share.months_with_real_records + ' of 24 months** carry real or mixed loaded records.');
+  lines.push('- Labels (counted strictly from `data/seed.json`): **real (`bts-ontime`)** ' + all(lab('bts-ontime', 'real')) + ' records (313 real delays and cancellations in `flight_state` across 2025-01 to 2026-08; every stored field observed); **mixed (`bts-ontime`)** ' + all(lab('bts-ontime', 'mixed')) + ' records (1,400 operated flights with filled-in fares, seats, aircraft placeholder and runtime default gate); **mixed (`united-anchor`)** ' + all(lab('united-anchor', 'mixed')) + ' records (589 observed nonstop flights across 2026-12 and 2027-01 with filled-in seats, runtime default gate, and missing/derived fares on 290 flights without an observed basic fare); **synthetic (`calibrated-network`)** ' + all(lab('calibrated-network', 'synthetic')) + ' generated PaleAir flights referenced by past trips; **synthetic (`generated`)** ' + all(lab('generated', 'synthetic')) + ' user trips, tickets, check-ins, payments, credits, offers and trip disruptions. No generated flight is labeled real or mixed.');
   lines.push('- Earliest record date ' + r.earliest_date + ', latest ' + r.latest_date + '. Distinct dates with at least one loaded record inside the window: ' + r.distinct_dates_in_window + '.');
   lines.push('- Duplicate IDs: ' + (r.duplicate_ids.length ? r.duplicate_ids.join(', ') : 'none') + '.');
   lines.push('- Trip states at the dataset clock: ' + Object.entries(r.trip_status_at_clock).map(([k, v]) => k + ' ' + v).join(', ') + '.');
   lines.push('');
-  lines.push('## Loaded real share by record kind');
+  lines.push('## Loaded real and mixed share by record kind');
   lines.push('');
-  lines.push('| Record kind | Real | Synthetic | Total | Real share |');
-  lines.push('| --- | ---: | ---: | ---: | ---: |');
+  lines.push('| Record kind | Real | Mixed | Synthetic | Total | Real + Mixed share |');
+  lines.push('| --- | ---: | ---: | ---: | ---: | ---: |');
   for (const [k, label] of Object.entries(r.record_kinds)) {
     const x = r.real_share.by_kind[k];
-    lines.push('| ' + label + ' | ' + x.real + ' | ' + x.synthetic + ' | ' + x.total + ' | ' + x.real_percent + ' % |');
+    lines.push('| ' + label + ' | ' + x.real + ' | ' + x.mixed + ' | ' + x.synthetic + ' | ' + x.total + ' | ' + x.real_or_mixed_percent + ' % |');
   }
-  lines.push('| **All loaded records** | **' + r.real_share.loaded_all.real + '** | **' + (r.real_share.loaded_all.total - r.real_share.loaded_all.real) + '** | **' + r.real_share.loaded_all.total + '** | **' + r.real_share.loaded_all.percent + ' %** |');
+  lines.push('| **All loaded records** | **' + r.real_share.loaded_all.real + '** | **' + r.real_share.loaded_all.mixed + '** | **' + r.real_share.loaded_all.synthetic + '** | **' + r.real_share.loaded_all.total + '** | **' + r.real_share.loaded_all.percent + ' %** |');
+  lines.push('');
+  lines.push('## Mixed-record provenance (filled-in fields)');
+  lines.push('');
+  for (const m of r.mixed_fields) {
+    lines.push('- **`' + m.source_id + '` (`' + m.record_kind + '`, ' + m.records + ' records, labeled `mixed`):**');
+    lines.push('  - Observed fields: ' + m.observed_fields.join(', ') + '.');
+    lines.push('  - Filled-in fields: ' + m.filled_fields.join(', ') + '.');
+    lines.push('  - Reason: ' + m.reason);
+  }
   lines.push('');
   lines.push('## Loaded records by month, source and label');
   lines.push('');
-  lines.push('| Month | Real (`bts-ontime`) | Real (`united-anchor`) | Synthetic (`calibrated-network`) | Synthetic (`generated`) | All | Real share |');
-  lines.push('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
+  lines.push('| Month | Real (`bts-ontime`) | Mixed (`bts-ontime`) | Mixed (`united-anchor`) | Synthetic (`calibrated-network`) | Synthetic (`generated`) | All | Real + Mixed share |');
+  lines.push('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
   const keys = r.labels.map((x) => x.source_id + '/' + x.label);
   for (const m of r.months) {
     const mTotal = keys.reduce((a, k) => a + m.by_label[k], 0);
-    lines.push('| ' + m.month + ' | ' + keys.map((k) => m.by_label[k]).join(' | ') + ' | ' + mTotal + ' | ' + m.real_percent + ' % |');
+    lines.push('| ' + m.month + ' | ' + keys.map((k) => m.by_label[k]).join(' | ') + ' | ' + mTotal + ' | ' + m.real_or_mixed_percent + ' % |');
   }
   lines.push('| **2025 to 2026** | ' + r.labels.map((x) => '**' + x.in_window + '**').join(' | ') + ' | **' + r.real_share.loaded_in_window.total + '** | **' + r.real_share.loaded_in_window.percent + ' %** |');
   const afterTotal = r.labels.reduce((a, x) => a + x.after, 0);
-  const afterReal = r.labels.filter((x) => x.label === 'real').reduce((a, x) => a + x.after, 0);
-  lines.push('| After the window | ' + r.labels.map((x) => x.after).join(' | ') + ' | ' + afterTotal + ' | ' + pct(afterReal, afterTotal) + ' % |');
+  const afterRealOrMixed = r.labels.filter((x) => x.label === 'real' || x.label === 'mixed').reduce((a, x) => a + x.after, 0);
+  lines.push('| After the window | ' + r.labels.map((x) => x.after).join(' | ') + ' | ' + afterTotal + ' | ' + pct(afterRealOrMixed, afterTotal) + ' % |');
   lines.push('');
   lines.push('BTS Reporting Carrier On-Time Performance publishes with a 2–3 month reporting lag, so real BTS operated flights cover 2025-01 through 2026-08 (20 months) and real united.com nonstop observations cover 2026-12 and 2027-01. Months 2026-09 through 2026-11 fall in the BTS publication lag before the December united.com collection, so they carry only the synthetic account trips and their referenced PaleAir flights.');
   lines.push('');
@@ -404,6 +473,6 @@ if (require.main === module) {
     console.log('Coverage report matches data/seed.json.');
   } else {
     for (const [f, text] of files) fs.writeFileSync(path.join(ROOT, f), text);
-    console.log('Wrote data/coverage.json and data/coverage.md: ' + r.real_share.loaded_all.real + '/' + r.real_share.loaded_all.total + ' real (' + r.real_share.loaded_all.percent + '%), ' + r.distinct_dates_in_window + ' distinct dates, ' + r.duplicate_ids.length + ' duplicate IDs.');
+    console.log('Wrote data/coverage.json and data/coverage.md: ' + r.real_share.loaded_all.real_or_mixed + '/' + r.real_share.loaded_all.total + ' real+mixed (' + r.real_share.loaded_all.percent + '%: ' + r.real_share.loaded_all.real + ' real, ' + r.real_share.loaded_all.mixed + ' mixed), ' + r.distinct_dates_in_window + ' distinct dates, ' + r.duplicate_ids.length + ' duplicate IDs.');
   }
 }

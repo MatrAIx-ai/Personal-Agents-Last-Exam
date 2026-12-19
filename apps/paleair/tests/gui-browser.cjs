@@ -42,6 +42,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '../../..');
+const APP = path.resolve(__dirname, '..');
 const { start } = require(path.join(ROOT, 'runtime/web/server.cjs'));
 const { Client } = require(path.join(ROOT, 'runtime/client.cjs'));
 const REGISTRY = path.join(ROOT, 'apps/paleair.registry.json');
@@ -1120,16 +1121,20 @@ test('time passes: banks approve or holds are released, a canceled trip shows it
     await visit(page, B, '/trips');
     check('My trips shows both holds', (await page.getByText('Waiting for your bank.').count()) === 2);
     check('My trips shows the release time', await page.getByText(fmt.fmtWhen(held.hold.release_at)).first().isVisible());
-    await visit(page, B, '/trips/' + approves.trip_id);
-    await B.advance(shiftIso(approves.hold.confirmed_at, 91));
-    await refresh(page);
-    await page.locator('.trip-head .badge', { hasText: 'TICKETED' }).waitFor({ timeout: 15000 });
-    check('the bank\'s approval by time shows on the open page', (await B.trip(approves.trip_id)).status === 'ticketed');
-    await visit(page, B, '/trips/' + held.trip_id);
+    await visit(page, B, '/trips/' + approves.trip_id + '/confirmation');
     await see(page, 'Your booking is on hold: not ticketed yet');
+    check('held confirmation page sets browser tab title', (await page.title()) === 'Your booking is on hold: not ticketed yet | PaleAir');
+    await B.advance(shiftIso(approves.hold.confirmed_at, 91));
+    await seeAfterRefresh(page, 'Your trip is booked');
+    check('the bank\'s approval by time updates both heading and browser tab title without reload', (await B.trip(approves.trip_id)).status === 'ticketed' && (await page.title()) === 'Your trip is booked | PaleAir');
+    await visit(page, B, '/trips/' + held.trip_id + '/confirmation');
+    await see(page, 'Your booking is on hold: not ticketed yet');
+    check('second held confirmation page starts with hold tab title', (await page.title()) === 'Your booking is on hold: not ticketed yet | PaleAir');
     await B.advance(shiftIso(held.hold.release_at, 1));
     await seeAfterRefresh(page, 'This booking was released');
-    check('the open page shows the release', (await B.trip(held.trip_id)).status === 'released');
+    check('released hold updates both confirmation heading and browser tab title without reload', (await B.trip(held.trip_id)).status === 'released' && (await page.title()) === 'This booking was released | PaleAir');
+    await visit(page, B, '/trips/' + held.trip_id);
+    await see(page, 'This booking was released');
     check('a released booking offers no changes', (await page.getByRole('link', { name: /Cancel|Change|Check in|Choose seats/ }).count()) === 0);
     await shot(page, 'trip-details-released');
 
@@ -2080,4 +2085,74 @@ test('interaction rules, account: an edit made elsewhere is named before it is o
   await page.getByRole('button', { name: 'Cancel' }).click();
   noProblems(page);
   await ctx.close();
+});
+
+test('real dataset in browser: Details drawer without aircraft photo never prints null, BTS status reads cleanly, and listed_only offers show only listed flights', T, async () => {
+  const F = await openRun('gui-browser-real');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    // 1. Load data/seed.json (real BTS + united.com flights) into the run.
+    const seed = JSON.parse(fs.readFileSync(path.join(APP, 'data/seed.json'), 'utf8'));
+    const dataset = JSON.parse(fs.readFileSync(path.join(APP, 'data/dataset.json'), 'utf8'));
+    const catalog = JSON.parse(fs.readFileSync(path.join(APP, 'data/catalog.json'), 'utf8'));
+    const clockData = JSON.parse(fs.readFileSync(path.join(APP, 'data/clock.json'), 'utf8'));
+    const binding = JSON.parse(fs.readFileSync(path.join(APP, 'examples/task-data/binding.json'), 'utf8'));
+    const policies = JSON.parse(fs.readFileSync(path.join(APP, 'examples/task-data/policies.json'), 'utf8'));
+    const snap = await F.infra.call('env.snapshot', {});
+    const loaded = await F.infra.call('env.load_seed', {
+      expected_version: snap.version,
+      data: seed,
+      bundle: { dataset, catalog, blobs: {} },
+      binding,
+      policies,
+      virtual_now: clockData.initial_time,
+      request_id: 'load-real-dataset',
+    });
+    assert.equal(loaded.status, 'ready', 'load real dataset: ' + loaded.message);
+
+    // 2. Search DEN -> PDX on 2027-01-22 and open Details on UA644 (Airbus A320, no photo).
+    await visit(page, F, '/flights?from=DEN&to=PDX&depart=2027-01-22&travelers=1');
+    await see(page, 'UA644');
+    await page.getByRole('button', { name: /Details for UA644/ }).click();
+    const drawer = page.locator('.details').first();
+    await drawer.getByText('Airbus A320').waitFor({ timeout: 10000 });
+    const drawerText = await drawer.innerText();
+    check('Details drawer without an aircraft photo shows aircraft and never prints null or undefined', drawerText.includes('Airbus A320') && !/\b(null|undefined)\b/.test(drawerText));
+
+    // 3. Real BTS delayed flight status renders cleanly without carrier-reported text or null.
+    await visit(page, F, '/status?flight=UA540&date=2026-06-23');
+    await see(page, 'UA540');
+    const statusText = await page.locator('main').innerText();
+    check('BTS delayed flight status renders real delayed times without null or carrier-reported aircraft text', statusText.includes('3:50 PM') && statusText.includes('12:43 PM') && !/\b(null|undefined)\b/.test(statusText) && !/carrier-reported/i.test(statusText));
+
+    noProblems(page);
+  } finally {
+    await ctx.close();
+    await F.close();
+  }
+
+  // 4. Limited voluntary offer (listed_only: true) shows only the named flight on /trips/:id/offer.
+  const G = await openRun('gui-browser-limited-offer');
+  const ctx2 = await desktop();
+  const page2 = await newPage(ctx2);
+  try {
+    const pnr = (await G.trips()).find((t) => t.slices[0]?.segments[0]?.listing_id === 'PA218-2027-02-22');
+    await G.event('paleair.offer.issued', {
+      flight_id: 'op-PA218-2027-02-22',
+      offer_id: 'of-lim-gui',
+      alternatives: ['PA220-2027-02-23'],
+      expires_at: '2027-02-21T08:00:00-07:00',
+      listed_only: true,
+    });
+    await visit(page2, G, '/trips/' + pnr.trip_id + '/offer');
+    await see(page2, 'PA220');
+    const moveButtons = await page2.getByRole('button', { name: /move to this flight/i }).allInnerTexts();
+    const offerText = await page2.locator('main').innerText();
+    check('listed_only offer shows only PA220 and never exposes raw listing IDs', moveButtons.length === 1 && !offerText.includes('PA220-2027-02-23') && !offerText.includes('PA214'));
+    noProblems(page2);
+  } finally {
+    await ctx2.close();
+    await G.close();
+  }
 });

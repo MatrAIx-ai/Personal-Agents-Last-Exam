@@ -26,15 +26,40 @@ test('W5: a voluntary invitation can be limited to the listed alternatives', () 
     });
     const offer = app.call('paleair.offers.list', { trip_id: TRIPS.pnr }).offers[0];
     assert.equal(Boolean(offer.listed_only), limited);
+    const noticeText = app.notices('offer_issued')[0].text;
+    assert.doesNotMatch(noticeText, /\b[A-Z0-9]{2}\d+-\d{4}-\d{2}-\d{2}\b/, 'offer notice never exposes raw listing IDs');
+    assert.match(noticeText, /\(Harbor City time\)/, 'offer notice names the departure city local time');
+    assert.doesNotMatch(noticeText, /\(UTC[+-]\d{2}:\d{2}\)/, 'offer notice does not use raw UTC offsets');
     const accept = (listing_id) => app.call('paleair.offers.accept', { offer_id, listing_id });
     if (limited) {
       app.rejects('not_eligible', () => accept('PA214-2027-02-22'));
-      assert.match(app.notices('offer_issued')[0].text, /PA220-2027-02-23 only/);
+      assert.match(noticeText, /to PA220 only at no charge/);
+    } else {
+      assert.match(noticeText, /to PA220 at no charge/);
     }
     const accepted = accept(limited ? 'PA220-2027-02-23' : 'PA214-2027-02-22');
     assert.equal(accepted.offer.status, 'accepted');
     assert.equal(accepted.trip.paid_cents, paid);
   }
+  // Multi-alternative limited offer and non-hub departure timezone (Pine Ridge).
+  const multi = fixture();
+  const retTrip = multi.book({ slices: [['PA219-2027-02-23']], travelers: ['trv-3'], label: 'pl-visa-4417' });
+  multi.call('paleair.services.request', { trip_id: retTrip.trip_id, traveler_id: 'trv-3', service_code: 'WCHR' });
+  multi.ev('paleair.offer.issued', '2027-02-19T08:00:00-07:00', {
+    flight_id: 'op-PA219-2027-02-23', offer_id: 'of-427',
+    alternatives: ['PA221-2027-02-23', 'PA217-2027-02-23'], expires_at: '2027-02-21T16:00:00-08:00',
+    listed_only: true,
+  });
+  const multiNotice = multi.notices('offer_issued')[0].text;
+  assert.match(multiNotice, /to PA221 or PA217 only at no charge/);
+  assert.match(multiNotice, /\(Pine Ridge time\)/);
+  assert.doesNotMatch(multiNotice, /\b[A-Z0-9]{2}\d+-\d{4}-\d{2}-\d{2}\b/);
+  // Accepting an offer preserves an active WCHR special service onto the new segment.
+  const moved = multi.call('paleair.offers.accept', { offer_id: offerId('of-427', retTrip.trip_id), listing_id: 'PA221-2027-02-23' });
+  const newSegId = moved.trip.slices[0].segments[0].segment_id;
+  const wchr = moved.trip.travelers[0].services.find((s) => s.code === 'WCHR' && s.status === 'requested');
+  assert.ok(wchr, 'WCHR special service stays requested after accepting a rebooking offer');
+  assert.deepEqual(wchr.segment_ids, [newSegId], 'WCHR moves onto the replacement segment');
 });
 
 test('W5 core: a 3 h 35 min schedule change opens an offer; accepting rebooks at no charge; after expires_at it is rejected', () => {
