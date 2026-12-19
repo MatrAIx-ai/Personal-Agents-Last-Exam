@@ -1,0 +1,462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:turnrow:events:1",
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "sale.create"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "sale_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_ref": {
+              "type": "object",
+              "properties": {
+                "seller_account_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "show_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "seats": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                  },
+                  "maxItems": 100,
+                  "uniqueItems": true,
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "seller_account_id",
+                "show_id"
+              ],
+              "additionalProperties": false
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "buyer": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "\\S"
+                },
+                "transfer_to": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 200,
+                  "pattern": "^[^\\s@]+@[^\\s@]+$"
+                }
+              },
+              "required": [
+                "label",
+                "transfer_to"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "sale_id",
+            "listing_ref",
+            "quantity",
+            "buyer"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "purchase.deliver"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "purchase_ref": {
+              "type": "object",
+              "properties": {
+                "buyer_account_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "show_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "listing_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "buyer_account_id",
+                "show_id"
+              ],
+              "additionalProperties": false
+            },
+            "voided_seat_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "purchase_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "claim.decision"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "claim_ref": {
+              "type": "object",
+              "properties": {
+                "buyer_account_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "show_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "listing_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "buyer_account_id",
+                "show_id"
+              ],
+              "additionalProperties": false
+            },
+            "decision": {
+              "enum": [
+                "refund",
+                "replacement",
+                "denied"
+              ]
+            },
+            "replacement_seats": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+              },
+              "maxItems": 100,
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "claim_ref",
+            "decision",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "show.change"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "show_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "change": {
+              "enum": [
+                "cancelled",
+                "postponed",
+                "rescheduled"
+              ]
+            },
+            "new_starts_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "new_ends_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "show_id",
+            "change"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "market.update"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "changes": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "const": "add"
+                      },
+                      "listing_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "listing": {
+                        "type": "object",
+                        "properties": {
+                          "show_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "seller_label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "pattern": "\\S"
+                          },
+                          "section_id": {
+                            "type": "string",
+                            "pattern": "^[A-Z0-9]{1,8}$"
+                          },
+                          "row": {
+                            "type": "string",
+                            "pattern": "^[A-Z0-9]{1,3}$"
+                          },
+                          "seat_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true,
+                            "minItems": 1
+                          },
+                          "price_per_ticket_cents": {
+                            "type": "integer",
+                            "minimum": 100,
+                            "maximum": 10000000
+                          },
+                          "split_rule": {
+                            "enum": [
+                              "any",
+                              "all_together",
+                              "pairs_only",
+                              "no_single_left"
+                            ]
+                          },
+                          "delivery_method": {
+                            "enum": [
+                              "mobile_transfer",
+                              "instant"
+                            ]
+                          },
+                          "in_hand_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "show_id",
+                          "seller_label",
+                          "section_id",
+                          "row",
+                          "seat_ids",
+                          "price_per_ticket_cents",
+                          "split_rule",
+                          "delivery_method",
+                          "in_hand_at"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "listing_id",
+                      "listing"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "const": "reprice"
+                      },
+                      "listing_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "price_per_ticket_cents": {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 10000000
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "listing_id",
+                      "price_per_ticket_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "const": "remove"
+                      },
+                      "listing_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "listing_id"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxItems": 500,
+              "minItems": 1
+            }
+          },
+          "required": [
+            "changes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
