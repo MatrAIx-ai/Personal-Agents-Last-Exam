@@ -51,13 +51,24 @@ const bar = (el, title) => el('h3', {class:'bar'}, title);
 const facetGroup = (el, title, items) => el('div', {class:'facet'}, el('h3', {}, title, el('span', {'aria-hidden':'true'}, '–')), el('ul', {}, items));
 const facetItem = (el, {label, count, checked, onchange}) => el('li', {}, el('label', {}, el('input', {type:'checkbox', checked:checked, onchange}), el('span', {}, label, ' ', el('span', {class:'n'}, '(' + fmt.num(count) + ')'))));
 function pager(el, query, page, total) {
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE)); if (pages < 2) return null;
-  const link = (n, label = String(n)) => n === page ? el('span', {'aria-current':'page'}, label) : el('a', {href:qs(query, {page:n === 1 ? '' : n})}, label);
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE)); if (pages < 2 || page > pages) return null;
+  // Every link is a full path. A bare query would be empty for page 1 with no filter, and an empty link stays on the page it is on.
+  const link = (n, label = String(n)) => n === page ? el('span', {'aria-current':'page'}, label) : el('a', {href:location.pathname + qs(query, {page:n === 1 ? '' : n})}, label);
   const items = []; if (page > 1) items.push(link(page - 1, '‹ Previous'));
   for (let n = 1; n <= pages; n++) items.push(link(n));
   if (page < pages) items.push(link(page + 1, 'Next ›'));
   return el('nav', {class:'pager', 'aria-label':'Pagination'}, ...items);
 }
+// Pages run from 1 to the last page that holds a result. A page number past the last page is told so in plain words, with links
+// back; it is never reported as "nothing matches", because the filters did match.
+function paging(query, total) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE)), asked = Number(query.page), page = Number.isFinite(asked) && asked >= 1 ? Math.floor(asked) : 1;
+  return {page, pages, past:total > 0 && page > pages, slice:items => items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)};
+}
+const showing = ({page, pages, past}, total, one, many) => past ? fmt.plural(total, one, many) + ' on ' + fmt.plural(pages, 'page', 'pages')
+  : 'Showing ' + fmt.num((page - 1) * PAGE_SIZE + 1) + '–' + fmt.num(Math.min(page * PAGE_SIZE, total)) + ' of ' + fmt.plural(total, one, many);
+const pastEnd = (el, query, {page, pages}) => el('div', {class:'empty-results', 'data-past-end':'1'}, 'Page ' + fmt.num(page) + ' does not exist. ', el('a', {href:location.pathname + qs(query, {page:''})}, 'Go to page 1'),
+  ...(pages > 1 ? [' or ', el('a', {href:location.pathname + qs(query, {page:pages})}, 'go to the last page, page ' + fmt.num(pages))] : []), '.');
 const sortSelect = (el, query, options, current) => el('div', {class:'sort-by'}, el('label', {for:'sort'}, 'Sort by'), el('select', {id:'sort', onchange:e => {location.href !== null; e.target.dispatchEvent(new CustomEvent('navigate', {bubbles:true}));}, 'data-sort':'1'}, ...options.map(([v, t]) => el('option', {value:v, selected:v === current}, t))));
 
 function docketCard(ctx, d) {
@@ -160,7 +171,7 @@ function refineColumn(ctx, dockets, {heading, extra}) {
   const toggle = (key, value) => () => {const cur = list(query[key]); const next = cur.includes(value) ? cur.filter(x => x !== value) : [...cur, value]; navigate('/' + location.pathname.slice(1) + qs(query, {[key]:next.join(','), page:''}));};
   const count = f => dockets.filter(f).length;
   const agencyMap = new Map(); for (const d of dockets) agencyMap.set(d.agency.agency_id, d.agency.name);
-  const dates = el('div', {class:'date-row'}, el('label', {}, 'Closes on or after', el('input', {type:'date', name:'after', value:query.after || ''})), el('label', {}, 'Closes on or before', el('input', {type:'date', name:'before', value:query.before || ''})), el('button', {type:'button', class:'btn btn-outline', onclick:() => navigate('/' + location.pathname.slice(1) + qs(query, {after:dates.querySelector('[name=after]').value, before:dates.querySelector('[name=before]').value, page:''}))}, 'Apply dates'));
+  const dates = el('div', {class:'date-row'}, el('label', {}, 'Closes on or after', el('input', {type:'date', name:'after', value:dayOf(query.after)})), el('label', {}, 'Closes on or before', el('input', {type:'date', name:'before', value:dayOf(query.before)})), el('button', {type:'button', class:'btn btn-outline', onclick:() => navigate('/' + location.pathname.slice(1) + qs(query, {after:dates.querySelector('[name=after]').value, before:dates.querySelector('[name=before]').value, page:''}))}, 'Apply dates'));
   return el('aside', {class:'refine', 'aria-labelledby':'refine'}, el('h2', {id:'refine'}, heading), extra || null,
     facetGroup(el, 'Comment Period', [['open', 'Open for comment'], ['closing', 'Closing within 7 days'], ['extended', 'Extended'], ['closed', 'Closed']].map(([k, label]) => facetItem(el, {label, count:count(d => bucket(d)[k]), checked:statuses.includes(k), onchange:toggle('status', k)}))),
     facetGroup(el, 'Agency', [...agencyMap].map(([id, name]) => facetItem(el, {label:name, count:count(d => d.agency.agency_id === id), checked:agencies.includes(id), onchange:toggle('agency', id)}))),
@@ -174,39 +185,43 @@ function chips(ctx, labels) {
   const {el, query} = ctx; if (!labels.length) return null;
   return el('div', {class:'results-summary'}, el('div', {}, ...labels.map(([text, patch]) => el('span', {class:'chip'}, text, el('a', {href:'/' + location.pathname.slice(1) + qs(query, {...patch, page:''}), 'aria-label':'Remove ' + text}, '✕')))), el('a', {href:location.pathname}, 'Clear Filters'));
 }
+// A filter date is a real calendar day written YYYY-MM-DD. Anything else in the address is ignored, like an unknown status,
+// and a real one is shown like every other date on the pages.
+const dayOf = v => {const d = new Date((v || '') + 'T00:00:00Z'); return /^\d{4}-\d{2}-\d{2}$/.test(v || '') && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : '';};
+const dayLabel = v => fmt.date(v + 'T00:00:00Z', 'UTC');
+const closingArgs = query => ({...(dayOf(query.after) ? {closing_after:query.after} : {}), ...(dayOf(query.before) ? {closing_before:query.before} : {})});
 function activeChips(query) {
   const out = [];
   if (query.q) out.push(['“' + query.q + '”', {q:''}]);
   for (const s of list(query.status)) out.push([{open:'Open for comment', closing:'Closing within 7 days', extended:'Extended', closed:'Closed'}[s] || s, {status:list(query.status).filter(x => x !== s).join(',')}]);
   for (const a of list(query.agency)) out.push([a, {agency:list(query.agency).filter(x => x !== a).join(',')}]);
-  if (query.due) out.push(['Due within ' + query.due + ' days', {due:''}]);
-  if (query.after) out.push(['Closes on or after ' + query.after, {after:''}]);
-  if (query.before) out.push(['Closes on or before ' + query.before, {before:''}]);
+  if (query.due) out.push(['Due within ' + (Number(query.due) === 1 ? '1 day' : query.due + ' days'), {due:''}]);
+  if (dayOf(query.after)) out.push(['Closes on or after ' + dayLabel(query.after), {after:''}]);
+  if (dayOf(query.before)) out.push(['Closes on or before ' + dayLabel(query.before), {before:''}]);
   return out;
 }
 async function search(ctx) {
   const {el, call, query} = ctx;
-  const found = await call(T + 'dockets.search', {status:'all', query:query.q || '', ...(query.after ? {closing_after:query.after} : {}), ...(query.before ? {closing_before:query.before} : {})});
-  const shown = sortDockets(applyFilters(found.dockets, query), query.sort), page = Math.max(1, Number(query.page) || 1);
-  const slice = shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const found = await call(T + 'dockets.search', {status:'all', query:query.q || '', ...closingArgs(query)});
+  const shown = sortDockets(applyFilters(found.dockets, query), query.sort), pg = paging(query, shown.length), slice = pg.slice(shown);
   return el('div', {}, searchBand(ctx, 'dockets', {placeholder:'Search dockets by title, agency or ID', action:'/search', value:query.q}),
     el('div', {class:'container'}, el('a', {class:'back-link', href:'/'}, 'Back to Homepage'),
       el('div', {class:'two-col'}, refineColumn(ctx, found.dockets, {heading:'Refine Dockets Results'}),
         el('section', {'aria-label':'Search results'}, resultsHead(ctx, 'Search Results', SORTS), chips(ctx, activeChips(query)),
-          el('p', {class:'results-summary'}, el('span', {}, shown.length ? 'Showing ' + ((page - 1) * PAGE_SIZE + 1) + '–' + Math.min(page * PAGE_SIZE, shown.length) + ' of ' + fmt.plural(shown.length, 'docket', 'dockets') : 'No dockets match')),
-          ...(slice.length ? slice.map(d => docketCard(ctx, d)) : [el('div', {class:'empty-results'}, 'No dockets match these filters. ', el('a', {href:'/search'}, 'Clear the filters'), ' or search for another term.')]),
-          pager(el, query, page, shown.length)))));
+          el('p', {class:'results-summary'}, el('span', {}, shown.length ? showing(pg, shown.length, 'docket', 'dockets') : 'No dockets match')),
+          ...(pg.past ? [pastEnd(el, query, pg)] : slice.length ? slice.map(d => docketCard(ctx, d)) : [el('div', {class:'empty-results'}, 'No dockets match these filters. ', el('a', {href:'/search'}, 'Clear the filters'), ' or search for another term.')]),
+          pager(el, query, pg.page, shown.length)))));
 }
 async function searchDocuments(ctx) {
   const {el, call, query} = ctx;
-  const found = await call(T + 'dockets.search', {status:'all', query:query.q || '', ...(query.after ? {closing_after:query.after} : {}), ...(query.before ? {closing_before:query.before} : {})});
+  const found = await call(T + 'dockets.search', {status:'all', query:query.q || '', ...closingArgs(query)});
   const dockets = applyFilters(found.dockets, query), types = list(query.type);
   const full = await Promise.all(dockets.map(d => call(T + 'dockets.get', {id:d.docket_id}).then(r => r.docket)));
   let docs = full.flatMap(d => d.documents.map(x => ({d, x}))).filter(({x}) => !types.length || types.includes(x.kind));
   if (query.openonly) docs = docs.filter(({d}) => d.status !== 'closed');
   const sort = query.sort || 'posted';
   docs.sort((a, b) => sort === 'posted_asc' ? Date.parse(a.x.published_at) - Date.parse(b.x.published_at) : sort === 'title' ? a.x.title.localeCompare(b.x.title) : Date.parse(b.x.published_at) - Date.parse(a.x.published_at));
-  const page = Math.max(1, Number(query.page) || 1), slice = docs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pg = paging(query, docs.length), slice = pg.slice(docs);
   const allDocs = full.flatMap(d => d.documents);
   const extra = el('div', {}, el('div', {class:'facet-note'}, el('input', {type:'checkbox', id:'openonly', checked:!!query.openonly, onchange:e => ctx.navigate('/search/document' + qs(query, {openonly:e.target.checked ? '1' : '', page:''}))}), el('label', {for:'openonly'}, 'Only show documents open for comment (' + fmt.num(full.filter(d => d.status !== 'closed').reduce((n, d) => n + d.documents.length, 0)) + ')')),
     facetGroup(el, 'Document Type', Object.keys(KIND).map(k => facetItem(el, {label:KIND[k], count:allDocs.filter(x => x.kind === k).length, checked:types.includes(k), onchange:() => {const next = types.includes(k) ? types.filter(x => x !== k) : [...types, k]; ctx.navigate('/search/document' + qs(query, {type:next.join(','), page:''}));}}))));
@@ -214,9 +229,9 @@ async function searchDocuments(ctx) {
     el('div', {class:'container'}, el('a', {class:'back-link', href:'/'}, 'Back to Homepage'),
       el('div', {class:'two-col'}, refineColumn(ctx, found.dockets, {heading:'Refine Documents Results', extra}),
         el('section', {'aria-label':'Search results'}, resultsHead(ctx, 'Search Results', [['posted', 'Posted (Newer-Older)'], ['posted_asc', 'Posted (Older-Newer)'], ['title', 'Title (A-Z)']]), chips(ctx, [...activeChips(query), ...types.map(t => [KIND[t], {type:types.filter(x => x !== t).join(',')}]), ...(query.openonly ? [['Open for comment only', {openonly:''}]] : [])]),
-          el('p', {class:'results-summary'}, el('span', {}, docs.length ? 'Showing ' + ((page - 1) * PAGE_SIZE + 1) + '–' + Math.min(page * PAGE_SIZE, docs.length) + ' of ' + fmt.plural(docs.length, 'document', 'documents') : 'No documents match')),
-          ...(slice.length ? slice.map(({d, x}) => documentCard(ctx, d, x)) : [el('div', {class:'empty-results'}, 'No documents match these filters.')]),
-          pager(el, query, page, docs.length)))));
+          el('p', {class:'results-summary'}, el('span', {}, docs.length ? showing(pg, docs.length, 'document', 'documents') : 'No documents match')),
+          ...(pg.past ? [pastEnd(el, query, pg)] : slice.length ? slice.map(({d, x}) => documentCard(ctx, d, x)) : [el('div', {class:'empty-results'}, 'No documents match these filters.')]),
+          pager(el, query, pg.page, docs.length)))));
 }
 
 // ---- docket ----
@@ -326,11 +341,27 @@ function commentingBand(ctx, d, verb) {
     el('a', {class:'title-link', href:'/docket/' + encodeURIComponent(d.docket_id)}, d.title)));
 }
 const piiBlock = el => el('p', {class:'pii'}, el('span', {class:'mark', 'aria-hidden':'true'}, '!'), el('span', {}, 'Do not submit personal information you do not want on the public record. Anything in a submitted comment is published under the docket, with the name you give or as an anonymous submission, and a submitted comment cannot be withdrawn.'));
+// The draft a form or review page shows: the one the address names when it is on this docket, otherwise the member's draft on it.
+const draftOn = (mine, d, id) => mine.drafts.find(r => r.draft_id === id && r.docket_id === d.docket_id) || mine.drafts.find(r => r.docket_id === d.docket_id) || null;
+const submitterLine = s => s.kind === 'anonymous' ? 'Anonymous' : (s.name || 'No name given') + (s.organization ? ', ' + s.organization : '');
+// A draft on a docket whose period has closed can no longer be changed or submitted, but it is still the member's text. The form
+// address and the review address both show it read-only, and My Comments links here with "View Draft".
+const closedNotice = (ctx, d, {el} = ctx) => el('div', {'data-docket':d.docket_id}, commentingBand(ctx, d, 'viewing'), el('div', {class:'container form-page'}, notice(el, 'warn', 'The comment period has closed', 'The comment period for ' + d.docket_id + ' ended on ' + fmt.dateTime(d.closes_at, d.agency.timezone) + '. Comments can no longer be submitted on this docket.'), el('p', {}, el('a', {class:'btn btn-outline', href:'/docket/' + encodeURIComponent(d.docket_id)}, 'Back to the docket'))));
+function closedDraft(ctx, d, draft) {
+  const {el} = ctx, tz = d.agency.timezone;
+  return el('div', {'data-docket':d.docket_id, 'data-draft':draft.draft_id, 'data-closed-draft':'1'}, commentingBand(ctx, d, 'viewing'),
+    el('div', {class:'container form-page'},
+      el('h1', {}, 'Your Draft Comment'), el('hr'),
+      notice(el, 'warn', 'The comment period has closed', 'The comment period for ' + d.docket_id + ' ended on ' + fmt.dateTime(d.closes_at, tz) + '. This draft was not submitted, and it can no longer be changed or submitted on this docket.'),
+      el('div', {class:'review-facts'}, el('div', {}, el('strong', {}, 'Saved as'), submitterLine(draft.submitter)), el('div', {}, el('strong', {}, 'Comment period ended'), fmt.dateTime(d.closes_at, tz)), el('div', {}, el('strong', {}, 'Last saved'), fmt.dateTime(draft.updated_at, tz))),
+      el('div', {class:'field'}, el('span', {class:'label'}, 'Draft text (' + fmt.plural(draft.text.trim().length, 'character', 'characters') + (draft.supplemental ? ', marked supplemental' : '') + ')'), el('div', {class:'review-box', 'data-review':'1'}, draft.text)),
+      el('div', {class:'form-actions'}, el('a', {class:'btn btn-outline', href:'/docket/' + encodeURIComponent(d.docket_id)}, 'Back to the docket'), el('a', {class:'btn btn-primary', href:'/comments'}, 'Go to My Comments'))));
+}
 async function commentForm(ctx, docketId) {
   const {el, call, write, navigate, query} = ctx;
   const [d, mine] = await Promise.all([call(T + 'dockets.get', {id:docketId}).then(r => r.docket), call(T + 'comments.list_mine', {})]);
-  const existing = mine.drafts.find(r => r.draft_id === query.draft) || mine.drafts.find(r => r.docket_id === d.docket_id) || null;
-  if (d.status === 'closed') return el('div', {'data-docket':d.docket_id}, commentingBand(ctx, d, 'viewing'), el('div', {class:'container form-page'}, notice(el, 'warn', 'The comment period has closed', 'The comment period for ' + d.docket_id + ' ended on ' + fmt.dateTime(d.closes_at, d.agency.timezone) + '. Comments can no longer be submitted on this docket.'), el('p', {}, el('a', {class:'btn btn-outline', href:'/docket/' + encodeURIComponent(d.docket_id)}, 'Back to the docket'))));
+  const existing = draftOn(mine, d, query.draft);
+  if (d.status === 'closed') return existing ? closedDraft(ctx, d, existing) : closedNotice(ctx, d);
   // The version this page was rendered with, and what this form last saw saved on this docket (text, identity, supplemental),
   // so that a refused save can tell an unrelated change elsewhere from a change to the draft this form shows.
   const seen = r => JSON.stringify({text:r.text, submitter:{kind:r.submitter.kind, name:r.submitter.name ?? null, organization:r.submitter.organization ?? null}, supplemental:!!r.supplemental});
@@ -365,7 +396,8 @@ async function commentForm(ctx, docketId) {
     let out;
     try {out = await write(T + 'comments.draft', args, {version:state.version});}
     catch (e) {
-      if (e.code === 'not_found') {state.draftId = null; state.saved = null; throw e;}   // the draft was submitted or removed elsewhere; the next save starts a new one
+      // The draft was submitted (invalid_state) or removed (not_found) elsewhere; the next save starts a new one.
+      if (e.code === 'not_found' || e.code === 'invalid_state') {state.draftId = null; state.saved = null; throw Object.assign(new Error(PLAIN.not_found), {code:'not_found'});}
       if (e.code !== 'stale_version') throw e;
       const latest = await call(T + 'comments.list_mine', {});
       const current = state.draftId ? latest.drafts.find(r => r.draft_id === state.draftId) : latest.drafts.find(r => r.docket_id === d.docket_id);
@@ -393,7 +425,7 @@ async function commentForm(ctx, docketId) {
   };
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
   const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(e));} finally {busy(false);}}}, 'Save Draft');
-  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review'); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(e));} finally {busy(false);}}}, 'Review Comment');
+  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review?draft=' + encodeURIComponent(out.id)); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(e));} finally {busy(false);}}}, 'Review Comment');
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
     el('h1', {}, existing ? 'Continue Your Comment' : 'Write a Comment'),
     el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist'), el('a', {href:'/guidance'}, 'Public Comments on Proposed Rules')),
@@ -411,25 +443,26 @@ async function commentForm(ctx, docketId) {
   return el('div', {'data-docket':d.docket_id}, commentingBand(ctx, d, 'commenting on'), form);
 }
 async function review(ctx, docketId) {
-  const {el, call, write, navigate} = ctx;
+  const {el, call, write, navigate, query} = ctx;
   const [d, mine] = await Promise.all([call(T + 'dockets.get', {id:docketId}).then(r => r.docket), call(T + 'comments.list_mine', {})]);
-  const draft = mine.drafts.find(r => r.docket_id === d.docket_id), version = mine.version;   // this page submits only the draft it shows, at the version it showed
+  const draft = draftOn(mine, d, query.draft), version = mine.version;   // this page submits only the draft it shows, at the version it showed
+  if (d.status === 'closed') return draft ? closedDraft(ctx, d, draft) : closedNotice(ctx, d);
   if (!draft) return el('div', {}, commentingBand(ctx, d, 'reviewing a comment on'), el('div', {class:'container form-page'}, notice(el, 'warn', 'Nothing to review', 'There is no saved draft on ' + d.docket_id + '.'), el('a', {class:'btn btn-primary', href:'/commenton/' + encodeURIComponent(d.docket_id)}, 'Write a comment')));
   const ack = el('input', {type:'checkbox', 'data-field':'acknowledged', id:'acknowledged'});
   const feedback = el('div', {'data-feedback':'1'});
   const submit = el('button', {type:'button', class:'btn btn-primary', 'data-action':'submit', onclick:async () => {
     submit.disabled = true; feedback.replaceChildren();
-    try {const out = await write(T + 'comments.submit', {id:draft.draft_id, acknowledged:ack.checked}, {version}); await navigate('/comment/' + encodeURIComponent(out.id) + '?submitted=1'); window.scrollTo(0, 0);}
+    try {const out = await write(T + 'comments.submit', {id:draft.draft_id, acknowledged:ack.checked}, {version}); await navigate('/comment/' + encodeURIComponent(out.id) + (out.outcome === 'already_submitted' ? '' : '?submitted=1')); window.scrollTo(0, 0);}
     catch (e) {feedback.replaceChildren(refusal(el, e));}
     finally {submit.disabled = false;}
   }}, 'Submit Comment');
-  const who = draft.submitter.kind === 'anonymous' ? 'Anonymous' : draft.submitter.name + (draft.submitter.organization ? ', ' + draft.submitter.organization : '');
+  const who = submitterLine(draft.submitter);
   return el('div', {'data-docket':d.docket_id, 'data-draft':draft.draft_id}, commentingBand(ctx, d, 'reviewing your comment on'),
     el('div', {class:'container form-page'},
       el('h1', {}, 'Review Your Comment'), el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist')), el('hr'),
       draft.problems.length ? notice(el, 'warn', 'This draft cannot be submitted yet', draft.problems.map(p => p.message).join(' ')) : null,
       el('div', {class:'review-facts'}, el('div', {}, el('strong', {}, 'Submitting as'), who), el('div', {}, el('strong', {}, 'Docket'), d.docket_id + (draft.supplemental ? ' (supplemental)' : '')), el('div', {}, el('strong', {}, 'Comment period ends'), fmt.dateTime(d.closes_at, d.agency.timezone))),
-      el('div', {class:'field'}, el('span', {class:'label'}, 'Comment as it will be submitted (' + fmt.num(draft.text.trim().length) + ' characters)'), el('div', {class:'review-box', 'data-review':'1'}, draft.text)),
+      el('div', {class:'field'}, el('span', {class:'label'}, 'Comment as it will be submitted (' + fmt.plural(draft.text.trim().length, 'character', 'characters') + ')'), el('div', {class:'review-box', 'data-review':'1'}, draft.text)),
       el('label', {class:'check', for:'acknowledged'}, ack, el('span', {}, 'I acknowledge that this comment becomes part of the public record for docket ' + d.docket_id + ', is published ' + (draft.submitter.kind === 'anonymous' ? 'anonymously' : 'under the name given') + ', and cannot be withdrawn after submission.')),
       feedback, piiBlock(el),
       el('div', {class:'form-actions'}, el('a', {class:'btn btn-outline', href:'/commenton/' + encodeURIComponent(d.docket_id) + '?draft=' + encodeURIComponent(draft.draft_id)}, 'Edit Comment'), submit),
@@ -466,19 +499,22 @@ async function comment(ctx, id) {
 
 // ---- my comments ----
 async function myComments(ctx) {
-  const {el, call, query} = ctx, mine = await call(T + 'comments.list_mine', {});
-  const statuses = list(query.status), q = (query.q || '').toLowerCase();
+  const {el, call, query} = ctx, [mine, found] = await Promise.all([call(T + 'comments.list_mine', {}), call(T + 'dockets.search', {status:'all'})]);
+  const zone = new Map(found.dockets.map(d => [d.docket_id, d.agency.timezone]));   // a draft's times are shown in its agency's time zone, like every other time
+  const statuses = list(query.status), q = (query.q || '').toLowerCase(), any = mine.drafts.length + mine.comments.length > 0;
   const items = [...mine.drafts.map(r => ({kind:'draft', r, at:r.updated_at, status:'draft'})), ...mine.comments.map(x => ({kind:'comment', r:x, at:x.submitted_at, status:x.status}))]
     .filter(i => (!statuses.length || statuses.includes(i.status)) && (!query.docket || i.r.docket_id === query.docket) && (!q || (i.r.text + ' ' + i.r.docket_title + ' ' + i.r.docket_id + ' ' + (i.r.tracking_number || '')).toLowerCase().includes(q)));
   items.sort((a, b) => query.sort === 'oldest' ? Date.parse(a.at) - Date.parse(b.at) : Date.parse(b.at) - Date.parse(a.at));
-  const page = Math.max(1, Number(query.page) || 1), slice = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pg = paging(query, items.length), slice = pg.slice(items);
   const count = s => (s === 'draft' ? mine.drafts : mine.comments.filter(x => x.status === s)).length;
   const toggle = s => () => {const next = statuses.includes(s) ? statuses.filter(x => x !== s) : [...statuses, s]; ctx.navigate('/comments' + qs(query, {status:next.join(','), page:''}));};
-  const card = i => i.kind === 'draft'
-    ? el('article', {class:'result', 'data-id':i.r.draft_id, 'data-kind':'draft'}, badge('D', 'draft')(ctx), el('div', {class:'result-kind'}, 'Draft comment'),
-        el('h3', {class:'result-title'}, el('a', {href:'/commenton/' + encodeURIComponent(i.r.docket_id) + '?draft=' + encodeURIComponent(i.r.draft_id)}, 'Draft comment on ' + i.r.docket_title)),
-        el('div', {class:'result-meta'}, el('span', {}, el('strong', {}, 'Docket ID'), i.r.docket_id), el('span', {}, el('strong', {}, 'Last saved'), fmt.dateTime(i.r.updated_at)), el('span', {}, el('strong', {}, 'Ready'), i.r.ready ? 'Yes' : fmt.plural(i.r.problems.length, 'problem', 'problems') + ' to fix')),
-        el('div', {class:'result-foot'}, el('span', {class:'status-badge draft'}, 'Draft'), i.r.docket_status === 'closed' ? el('span', {class:'status-badge closed'}, 'Docket closed') : null, el('a', {class:'btn btn-primary', href:'/commenton/' + encodeURIComponent(i.r.docket_id) + '?draft=' + encodeURIComponent(i.r.draft_id)}, 'Continue Draft')))
+  // A draft on a closed docket can only be read: its card says so and offers "View Draft", never "Continue Draft".
+  const draftCard = (r, closed = r.docket_status === 'closed', href = '/commenton/' + encodeURIComponent(r.docket_id) + '?draft=' + encodeURIComponent(r.draft_id)) =>
+      el('article', {class:'result', 'data-id':r.draft_id, 'data-kind':'draft'}, badge('D', 'draft')(ctx), el('div', {class:'result-kind'}, 'Draft comment'),
+        el('h3', {class:'result-title'}, el('a', {href}, 'Draft comment on ' + r.docket_title)),
+        el('div', {class:'result-meta'}, el('span', {}, el('strong', {}, 'Docket ID'), r.docket_id), el('span', {}, el('strong', {}, 'Last saved'), fmt.dateTime(r.updated_at, zone.get(r.docket_id))), el('span', {}, el('strong', {}, 'Ready'), closed ? 'No, the comment period has closed' : r.ready ? 'Yes' : fmt.plural(r.problems.length, 'problem', 'problems') + ' to fix')),
+        el('div', {class:'result-foot'}, el('span', {class:'status-badge draft'}, 'Draft'), closed ? el('span', {class:'status-badge closed'}, 'Docket closed') : null, el('a', {class:closed ? 'btn btn-outline' : 'btn btn-primary', href, 'data-action':closed ? 'view-draft' : 'continue-draft'}, closed ? 'View Draft' : 'Continue Draft')));
+  const card = i => i.kind === 'draft' ? draftCard(i.r)
     : el('article', {class:'result', 'data-id':i.r.comment_id, 'data-kind':'comment'}, badge('C', 'cmt')(ctx), el('div', {class:'result-kind'}, 'Public submission'),
         el('h3', {class:'result-title'}, el('a', {href:'/comment/' + encodeURIComponent(i.r.comment_id)}, (i.r.submitter.kind === 'anonymous' ? 'Anonymous comment on ' : 'Comment on ') + i.r.docket_title)),
         el('div', {class:'result-meta'}, el('span', {}, el('strong', {}, 'Docket ID'), i.r.docket_id), el('span', {}, el('strong', {}, 'Tracking Number'), i.r.tracking_number), el('span', {}, el('strong', {}, 'Received'), fmt.dateTime(i.r.submitted_at, i.r.agency.timezone))),
@@ -491,9 +527,11 @@ async function myComments(ctx) {
           query.docket ? el('div', {class:'facet'}, el('h3', {}, 'Docket'), el('p', {}, query.docket, ' ', el('a', {href:'/comments' + qs(query, {docket:'', page:''})}, '✕ clear'))) : null),
         el('section', {'aria-label':'Your comments'}, resultsHead(ctx, 'Your Comments', [['newest', 'Date (Newer-Older)'], ['oldest', 'Date (Older-Newer)']]),
           chips(ctx, [...(query.q ? [['“' + query.q + '”', {q:''}]] : []), ...statuses.map(s => [CSTATUS[s], {status:statuses.filter(x => x !== s).join(',')}]), ...(query.docket ? [[query.docket, {docket:''}]] : [])]),
-          el('p', {class:'results-summary'}, el('span', {}, items.length ? 'Showing ' + ((page - 1) * PAGE_SIZE + 1) + '–' + Math.min(page * PAGE_SIZE, items.length) + ' of ' + fmt.plural(items.length, 'item', 'items') : 'No comments or drafts match')),
-          ...(slice.length ? slice.map(card) : [el('div', {class:'empty-results'}, 'No comments yet. ', el('a', {href:'/search?status=open'}, 'Find a docket open for comment'), '.')]),
-          pager(el, query, page, items.length)))));
+          el('p', {class:'results-summary'}, el('span', {}, items.length ? showing(pg, items.length, 'item', 'items') : any ? 'No comments or drafts match' : 'No comments or drafts yet')),
+          // "No comments yet" is only true for a member with no drafts and no comments; a filter that hides them says so and offers to clear it.
+          ...(pg.past ? [pastEnd(el, query, pg)] : slice.length ? slice.map(card) : any ? [el('div', {class:'empty-results', 'data-empty':'filtered'}, 'No comments or drafts match these filters. ', el('a', {href:'/comments'}, 'Clear the filters'), ' or search for another term.')]
+            : [el('div', {class:'empty-results', 'data-empty':'none'}, 'No comments yet. ', el('a', {href:'/search?status=open'}, 'Find a docket open for comment'), '.')]),
+          pager(el, query, pg.page, items.length)))));
 }
 
 // ---- guidance, errors ----

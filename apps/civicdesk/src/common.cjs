@@ -49,8 +49,9 @@ const closingSoon = (data, d, nowMs) => periodStatus(d, nowMs) !== 'closed' && d
 // ---- validation shared by validate, draft and submit ----
 function problems(data, d, {text, submitter, supplemental}, nowMs, {except = null} = {}) {
   const out = [], n = (text || '').trim().length, s = data.settings;
-  if (n < s.min_comment_chars) out.push({code:'too_short', message:'The comment has ' + n + ' characters; at least ' + s.min_comment_chars + ' are required.'});
-  if (n > s.max_comment_chars) out.push({code:'too_long', message:'The comment has ' + n + ' characters; at most ' + s.max_comment_chars + ' are allowed.'});
+  const chars = k => k + (k === 1 ? ' character' : ' characters'), are = k => k + (k === 1 ? ' is' : ' are');
+  if (n < s.min_comment_chars) out.push({code:'too_short', message:'The comment has ' + chars(n) + '; at least ' + are(s.min_comment_chars) + ' required.'});
+  if (n > s.max_comment_chars) out.push({code:'too_long', message:'The comment has ' + chars(n) + '; at most ' + are(s.max_comment_chars) + ' allowed.'});
   if (submitter.kind === 'named' && !(submitter.name && submitter.name.trim())) out.push({code:'name_required', message:'A named submission needs the submitter\'s name; choose anonymous to leave it off the public record.'});
   if (periodStatus(d, nowMs) === 'closed') out.push({code:'period_closed', message:'The comment period for ' + d.docket_id + ' closed on ' + closesLocal(data, d) + '.'});
   const mine = data.comments.filter(c => c.docket_id === d.docket_id && c.comment_id !== except);

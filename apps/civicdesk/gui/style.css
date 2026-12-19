@@ -101,9 +101,11 @@ input,select,textarea{font:inherit;color:inherit}
 .result-meta{font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:0 10px}
 .result-meta span+span{border-left:1px solid var(--line);padding-left:10px}
 .result-meta strong{color:var(--ink);margin-right:3px}
-.result-foot{display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:nowrap}
-.result-foot .btn{margin-left:auto}
-.status-badge{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:3px 10px;border-radius:2px}
+/* A crowded footer (status, deadline, "You commented" or "Draft saved", and the button) moves the button to a second line; no label breaks in two. */
+.result-foot{display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap}
+.result-foot .btn{margin-left:auto;white-space:nowrap}
+.result-foot .period-box>*{white-space:nowrap}
+.status-badge{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:3px 10px;border-radius:2px;white-space:nowrap}
 .status-badge.closed{background:#6b7280}.status-badge.extended{background:#8a5a00}.status-badge.posted{background:var(--ok)}.status-badge.received{background:var(--blue)}.status-badge.returned{background:var(--warn)}.status-badge.draft{background:#9b3a8c}
 .period-box{border:2px solid var(--blue);padding:8px 14px;font-size:15px;display:inline-flex;gap:8px;align-items:center}
 .period-box.muted{border-color:#c7ccd1;color:var(--muted)}

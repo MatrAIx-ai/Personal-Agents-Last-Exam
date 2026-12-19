@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-18T07:26:45.809Z",
+  "captured_at": "2026-12-19T00:36:34.100Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.110",
   "viewport": {
@@ -12,7 +12,7 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:51331"
+      "url": "http://127.0.0.1:59081"
     }
   ],
   "passed": true,
@@ -130,14 +130,14 @@
     {
       "id": "07-review",
       "file": "screenshots/07-review.png",
-      "url": "/commenton/EPA-HQ-OAR-2025-0163/review",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review?draft=draft-1",
       "workflow": "comments",
       "state": "intermediate",
       "description": "Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls",
       "control": "Review Comment",
       "checks": [
         {
-          "label": "Review route",
+          "label": "Review route, naming the draft it shows",
           "passed": true
         },
         {
@@ -149,7 +149,7 @@
     {
       "id": "08-submit-unacknowledged",
       "file": "screenshots/08-submit-unacknowledged.png",
-      "url": "/commenton/EPA-HQ-OAR-2025-0163/review",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review?draft=draft-1",
       "workflow": "comments",
       "state": "error",
       "description": "Submitting without the acknowledgment is refused on the review page with a plain sentence; nothing is submitted",
@@ -340,7 +340,7 @@
           "passed": true
         },
         {
-          "label": "All 53 internal links resolve",
+          "label": "All 56 internal links resolve",
           "passed": true
         },
         {
@@ -536,6 +536,279 @@
         },
         {
           "label": "The address names the new draft",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "26-repeated-submit-same-receipt",
+      "file": "screenshots/26-repeated-submit-same-receipt.png",
+      "url": "/comment/ETA-2026-0133-1035",
+      "workflow": "comments",
+      "state": "result",
+      "description": "The agent repeated the submit of a draft it had already submitted, over MCP with a new request ID: the tool returned the receipt of the comment the draft became, marked already_submitted, and changed nothing; an edit of that draft was refused and names the comment. Shown: the receipt page of that comment, unchanged, with one Submitted entry in its history",
+      "control": "comments.submit again, then comments.draft with the same draft ID (Agent MCP)",
+      "checks": [
+        {
+          "label": "Repeated submit returned the same comment and tracking number, outcome already_submitted",
+          "passed": true
+        },
+        {
+          "label": "MCP state: drafts and comments are unchanged by the repeat",
+          "passed": true
+        },
+        {
+          "label": "Edit of the submitted draft refused as invalid_state, naming the comment it became",
+          "passed": true
+        },
+        {
+          "label": "The receipt page shows one Submitted entry and no success banner",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "27-page-past-the-end",
+      "file": "screenshots/27-page-past-the-end.png",
+      "url": "/search?page=9",
+      "workflow": "interaction",
+      "state": "error",
+      "description": "A page number past the last page of the docket search (/search?page=9): the summary gives the count and the number of pages, the results area says the page does not exist and links to page 1 and to the last page; no backwards range, no \"No dockets match\", no pager with a Previous link to another empty page. The document search and My Comments behave the same",
+      "control": "Direct visit to a page past the last one",
+      "checks": [
+        {
+          "label": "Docket search: count and pages, \"Page 9 does not exist.\", no results and no pager",
+          "passed": true
+        },
+        {
+          "label": "Links lead to page 1 and to the last page",
+          "passed": true
+        },
+        {
+          "label": "Document search and My Comments say the same for their own counts",
+          "passed": true
+        },
+        {
+          "label": "All three fit 390 px (scrollWidth 390, 390, 390)",
+          "passed": true
+        },
+        {
+          "label": "The last page lists results, and its Previous link leads to the page before it",
+          "passed": true
+        },
+        {
+          "label": "From page 2 with no filter, the pager link \"1\" returns to page 1 (it used to stay on page 2)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "28-my-comments-filter-hides-all",
+      "file": "screenshots/28-my-comments-filter-hides-all.png",
+      "url": "/comments?status=returned",
+      "workflow": "comments",
+      "state": "error",
+      "description": "My Comments with the Returned filter, for a member who has comments but none returned: \"No comments or drafts match these filters.\" with a link that clears the filters; the same for a search with no hits. It no longer says \"No comments yet\"",
+      "control": "Direct visit to /comments?status=returned",
+      "checks": [
+        {
+          "label": "Says nothing matches the filters, with a Clear the filters link to /comments",
+          "passed": true
+        },
+        {
+          "label": "Does not say \"No comments yet\"; the member has 6 comments",
+          "passed": true
+        },
+        {
+          "label": "A search with no hits says the same",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "29-date-filter-chips",
+      "file": "screenshots/29-date-filter-chips.png",
+      "url": "/search?after=2026-12-01&before=2026-12-31",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "Docket search with both closing-date filters set through the date fields and Apply dates: the two filter chips read \"Closes on or after Dec 1, 2026\" and \"Closes on or before Dec 31, 2026\", like every other date on the pages",
+      "control": "Closes on or after, Closes on or before, Apply dates",
+      "checks": [
+        {
+          "label": "Filters applied through the URL",
+          "passed": true
+        },
+        {
+          "label": "Chips read like the other dates, with no YYYY-MM-DD",
+          "passed": true
+        },
+        {
+          "label": "A value that is not a real date is ignored: no error page, no chip, the full list",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "30-length-one-character",
+      "file": "screenshots/30-length-one-character.png",
+      "url": "/commenton/SAMHSA-2026-0002?draft=draft-5",
+      "workflow": "comments",
+      "state": "error",
+      "description": "A draft of one letter saved from the form: the length problem reads \"The comment has 1 character; at least 40 are required.\"; comments.validate returns the same sentence",
+      "control": "One letter in the comment field, then Save Draft",
+      "checks": [
+        {
+          "label": "The form says \"1 character\"",
+          "passed": true
+        },
+        {
+          "label": "comments.validate returns the same sentence",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "31-review-shows-the-named-draft",
+      "file": "screenshots/31-review-shows-the-named-draft.png",
+      "url": "/commenton/SAMHSA-2026-0002/review?draft=draft-8",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "A docket with two saved drafts (the member's one-letter draft and a second draft an agent saved over MCP): Continue Draft on the second one, then Review Comment, shows the second draft on the review page, and the review address names it",
+      "control": "The form of the second draft, then Review Comment",
+      "checks": [
+        {
+          "label": "MCP state: two drafts on this docket",
+          "passed": true
+        },
+        {
+          "label": "The form showed the draft its address names",
+          "passed": true
+        },
+        {
+          "label": "The review address names that draft",
+          "passed": true
+        },
+        {
+          "label": "The review page shows that draft, not the first one on the docket",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "32-closed-draft-in-my-comments",
+      "file": "screenshots/32-closed-draft-in-my-comments.png",
+      "url": "/comments?status=draft",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "My Comments after the clock passed the closing of the docket that holds a saved draft: that draft is marked Docket closed, reads \"Ready: No, the comment period has closed\" and offers View Draft; a draft on an open docket still offers Continue Draft. Draft times are shown in the agency's time zone",
+      "control": "env.advance_time past the closing, then My Comments with the Draft filter",
+      "checks": [
+        {
+          "label": "Clock moved past the closing of VA-2026-VBA-0430",
+          "passed": true
+        },
+        {
+          "label": "The closed draft offers View Draft, not Continue Draft, and says the period has closed",
+          "passed": true
+        },
+        {
+          "label": "A draft on an open docket still offers Continue Draft",
+          "passed": true
+        },
+        {
+          "label": "Last saved is shown in Eastern time, the agency's zone",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "33-closed-draft-view",
+      "file": "screenshots/33-closed-draft-view.png",
+      "url": "/commenton/VA-2026-VBA-0430?draft=draft-4",
+      "workflow": "comments",
+      "state": "result",
+      "description": "View Draft on a closed docket: the draft is shown read-only with who it was saved as, when the comment period ended, when it was last saved and its full text; it says the draft was not submitted and can no longer be changed or submitted; the only controls are Back to the docket and Go to My Comments. The review address shows the same page",
+      "control": "View Draft",
+      "checks": [
+        {
+          "label": "Opened the draft's own address",
+          "passed": true
+        },
+        {
+          "label": "The draft text is shown in full, as in MCP state",
+          "passed": true
+        },
+        {
+          "label": "Says it was not submitted and can no longer be changed or submitted",
+          "passed": true
+        },
+        {
+          "label": "Read-only: no text field, no Save Draft, no Submit; two links only",
+          "passed": true
+        },
+        {
+          "label": "The review address shows the same page and says \"Comment period ended\", not \"ends\"",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "34-phone-closed-draft-in-my-comments",
+      "file": "screenshots/34-phone-closed-draft-in-my-comments.png",
+      "url": "/comments?status=draft",
+      "workflow": "phone",
+      "state": "result",
+      "description": "My Comments at 390 px, at the draft on a closed docket: the Draft and Docket closed badges and the View Draft control under the draft's details",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "35-phone-closed-draft-view",
+      "file": "screenshots/35-phone-closed-draft-view.png",
+      "url": "/commenton/VA-2026-VBA-0430?draft=draft-4",
+      "workflow": "phone",
+      "state": "result",
+      "description": "The read-only draft on a closed docket at 390 px: the three facts in one column, the full text and the two links",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "36-phone-page-past-the-end",
+      "file": "screenshots/36-phone-page-past-the-end.png",
+      "url": "/search?page=9",
+      "workflow": "phone",
+      "state": "result",
+      "description": "A page number past the last page at 390 px: the count line and the \"Page 9 does not exist\" box with its two links",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
           "passed": true
         }
       ]
@@ -821,6 +1094,18 @@
       },
       {
         "href": "/docket/IRS-2026-1223",
+        "ok": true
+      },
+      {
+        "href": "/search?page=2",
+        "ok": true
+      },
+      {
+        "href": "/search?page=3",
+        "ok": true
+      },
+      {
+        "href": "/search?page=4",
         "ok": true
       },
       {

@@ -74,11 +74,17 @@ test('validate and draft report problems without submitting; a named draft needs
   const fixed = f.call(T + 'comments.draft', {id:d.id, docket_id:TARGET, text:TEXT, submitter:ANON});
   assert.equal(fixed.ready, true); assert.equal(fixed.id, d.id);
   assert.deepEqual(f.call(T + 'comments.list_mine', {}).drafts[0].submitter, ANON);
+  // The length message counts in plain English: "1 character", "10 characters".
+  const one = f.call(T + 'comments.validate', {docket_id:TARGET, text:'A', submitter:ANON}).problems[0].message;
+  assert.equal(one, 'The comment has 1 character; at least 40 are required.');
+  assert.ok(short.problems[0].message.startsWith('The comment has 10 characters;'), short.problems[0].message);
+  assert.equal(f.call(T + 'comments.draft', {id:d.id, docket_id:TARGET, text:' B ', submitter:ANON}).problems[0].message, one);
+  f.call(T + 'comments.draft', {id:d.id, docket_id:TARGET, text:TEXT, submitter:ANON});
   code(() => f.call(T + 'comments.draft', {id:d.id, docket_id:'APHIS-2026-0067', text:TEXT, submitter:ANON}), 'invalid_arguments');
   code(() => f.call(T + 'comments.draft', {docket_id:'EPA-HQ-OAR-2099-0001', text:TEXT, submitter:ANON}), 'unknown_docket');
 });
 
-test('submit: the acknowledgment gate, the receipt, idempotent resubmission, and the duplicate and closed-period refusals', () => {
+test('submit: the acknowledgment gate, the receipt, a repeated submit returns the same receipt, and the duplicate and closed-period refusals', () => {
   const f = fixture();
   const d = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:ANON});
   unchanged(f, () => f.call(T + 'comments.submit', {id:d.id, acknowledged:false}), /acknowledge/);
@@ -92,7 +98,19 @@ test('submit: the acknowledgment gate, the receipt, idempotent resubmission, and
   assert.equal(f.call(T + 'comments.list_mine', {}).drafts.length, 0);
   const after = f.call(T + 'dockets.get', {id:TARGET}).docket;
   assert.deepEqual(after.my_comment_ids, [s.id]); assert.equal(after.public_comment_count, 10550);
-  unchanged(f, () => f.call(T + 'comments.submit', {id:d.id, acknowledged:true}), /does not exist/);           // the draft was consumed
+  // The draft was consumed. A repeated submit, as after a lost reply, returns the receipt of the comment the draft became,
+  // marked already_submitted, and changes nothing: no second comment, no second "submitted" log entry.
+  const beforeRepeat = f.data, mark = f.logs.length, repeat = f.call(T + 'comments.submit', {id:d.id, acknowledged:true});
+  assert.equal(repeat.outcome, 'already_submitted'); assert.deepEqual({...repeat, outcome:'received'}, s);
+  assert.deepEqual(f.data, beforeRepeat);
+  assert.deepEqual(f.logs.slice(mark).map(l => l.step), ['civicdesk.already_submitted']);
+  assert.equal(f.call(T + 'comments.submit', {id:d.id, acknowledged:false}).id, s.id, 'nothing is left to acknowledge');
+  // An edit of the consumed draft is refused and names the comment it became; an ID no draft ever had is not found.
+  const gone = code(() => f.call(T + 'comments.draft', {id:d.id, docket_id:TARGET, text:TEXT, submitter:ANON}), 'invalid_state');
+  assert.ok(gone.includes(s.id) && gone.includes('Nothing was saved') && !gone.includes('does not exist'), gone);
+  unchanged(f, () => f.call(T + 'comments.draft', {id:d.id, docket_id:TARGET, text:TEXT, submitter:ANON}), /already submitted/);
+  unchanged(f, () => f.call(T + 'comments.submit', {id:'draft-99', acknowledged:true}), /Draft draft-99 does not exist/);
+  code(() => f.call(T + 'comments.draft', {id:'draft-99', docket_id:TARGET, text:TEXT, submitter:ANON}), 'not_found');
   const again = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT + ' Also, please publish the verification criteria.', submitter:ANON});
   assert.equal(d.id, 'draft-1'); assert.equal(again.id, 'draft-2', 'a consumed draft ID is never reused');   // a page still showing draft-1 can no longer name a newer draft
   assert.deepEqual(again.problems.map(p => p.code), ['possible_duplicate']);

@@ -8,7 +8,9 @@
 // reload and back/forward; every link reachable; no console errors or failed requests; an out-of-date review page in a
 // second tab is refused and publishes nothing; every route fits a 390 px phone width with no sideways scroll; a comment form
 // keeps the typed text when its save is refused, saves through an unrelated change elsewhere, and tells a draft that was changed
-// elsewhere from one that was submitted elsewhere. Reproduce with:
+// elsewhere from one that was submitted elsewhere; a repeated submit returns the same receipt; a page number past the last page,
+// a filter that hides every comment, the date filter chips, the "1 character" message and a draft on a closed docket each read
+// as they should. Reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
@@ -140,7 +142,7 @@ async function run() {
     await step(page, {id:'06-draft-problems', workflow:'comments', state:'error', description:'Comment form (identity cards, counter, supplemental option, public-record notice): a short draft as an individual without a name is saved but reported, too short and name required; nothing can be submitted yet', control:'Review Comment', checks:[['Both problems listed', (await page.has('[data-code="too_short"]')) && (await page.has('[data-code="name_required"]'))], ['MCP state: draft stored with two problems and no comment', data.drafts.length === 1 && data.drafts[0].docket_id === DOCKET && !data.comments.some(c => c.docket_id === DOCKET)]]});
     await page.type('[data-field="text"]', TEXT); await page.click('[data-kind="anonymous"]');
     await page.click('[data-action="review"]'); await page.ready(); await page.waitFor("document.querySelector('[data-review]')");
-    await step(page, {id:'07-review', workflow:'comments', state:'intermediate', description:'Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls', control:'Review Comment', checks:[['Review route', (await page.url()) === '/commenton/' + DOCKET + '/review'], ['Acknowledgment shown', (await page.text('.check')).includes('cannot be withdrawn')]]});
+    await step(page, {id:'07-review', workflow:'comments', state:'intermediate', description:'Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls', control:'Review Comment', checks:[['Review route, naming the draft it shows', (await page.url()) === '/commenton/' + DOCKET + '/review?draft=' + data.drafts.find(r => r.docket_id === DOCKET).draft_id && (await page.eval("document.querySelector('[data-draft]')?.dataset.draft")) === data.drafts.find(r => r.docket_id === DOCKET).draft_id], ['Acknowledgment shown', (await page.text('.check')).includes('cannot be withdrawn')]]});
     await page.click('[data-action="submit"]'); await page.waitFor("document.querySelector('[data-feedback] [role=alert]')");
     data = await snapshot();
     await step(page, {id:'08-submit-unacknowledged', workflow:'comments', state:'error', description:'Submitting without the acknowledgment is refused on the review page with a plain sentence; nothing is submitted', control:'Submit Comment (unticked)', checks:[['Refused in plain words, no argument name', (await page.text('[data-feedback] [role=alert]')).includes('Check the acknowledgment box to submit.') && !(await page.text('[data-feedback] [role=alert]')).includes('acknowledged:')], ['MCP state: still no comment on the docket', !data.comments.some(c => c.docket_id === DOCKET)]]});
@@ -246,6 +248,125 @@ async function run() {
     await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .problems li')"); data = await snapshot();
     const fresh = data.drafts.filter(r => r.docket_id === FORM);
     await step(page, {id:'25-form-saved-as-new-draft', workflow:'comments', state:'result', description:'A second Save Draft after that refusal saves the typed text as a new draft; the form reports it as a possible duplicate of the comment already submitted on this docket', control:'Save Draft again', checks:[['Saved as a new draft, with the possible-duplicate problem listed', (await page.text('[data-feedback]')).includes('Your draft is saved with 1 problem') && (await page.has('[data-feedback] li[data-code="possible_duplicate"]'))], ['MCP state: one new draft on this docket holds the typed text; the submitted comment is unchanged', fresh.length === 1 && fresh[0].draft_id !== kept.draft_id && fresh[0].text === LATER && data.comments.find(r => r.comment_id === sentElsewhere.id).text === KEPT + ' A second paragraph typed in the form.'], ['The address names the new draft', (await page.url()) === '/commenton/' + FORM + '?draft=' + fresh[0].draft_id]]});
+
+    // Re-review of 2026-12-18, six small fixes. Each step below repeats the reviewer's steps for one of them.
+    const fits390 = async () => {await page.viewport(390, 844); const w = await page.eval('document.documentElement.scrollWidth'); await page.viewport(1280, 900); await page.eval('window.scrollTo(0, 0)'); return w;};
+    const anon = {kind:'anonymous', name:null, organization:null};
+
+    // (5) A draft is submitted once. The agent repeats the submit of the draft it already submitted (a retry after a lost reply,
+    // with a new request ID): it gets the same receipt back, marked already_submitted, and nothing changes. An edit of that draft
+    // is refused with the comment it became. Neither call says the draft "does not exist".
+    const beforeRepeat = await snapshot(); agentV = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const repeat = await host.client.call(T + 'comments.submit', {id:kept.draft_id, acknowledged:true, expected_version:agentV, request_id:'capture-agent-submit-2'});
+    agentV = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const editGone = await host.client.call(T + 'comments.draft', {id:kept.draft_id, docket_id:FORM, text:KEPT, submitter:anon, expected_version:agentV, request_id:'capture-agent-draft-4'});
+    data = await snapshot();
+    await page.goto(host.url + '/comment/' + sentElsewhere.id);
+    await step(page, {id:'26-repeated-submit-same-receipt', workflow:'comments', state:'result', description:'The agent repeated the submit of a draft it had already submitted, over MCP with a new request ID: the tool returned the receipt of the comment the draft became, marked already_submitted, and changed nothing; an edit of that draft was refused and names the comment. Shown: the receipt page of that comment, unchanged, with one Submitted entry in its history', control:'comments.submit again, then comments.draft with the same draft ID (Agent MCP)', checks:[
+      ['Repeated submit returned the same comment and tracking number, outcome already_submitted', repeat.status === 'committed' && repeat.outcome === 'already_submitted' && repeat.id === sentElsewhere.id && repeat.tracking_number === sentElsewhere.tracking_number],
+      ['MCP state: drafts and comments are unchanged by the repeat', JSON.stringify(data.comments) === JSON.stringify(beforeRepeat.comments) && JSON.stringify(data.drafts) === JSON.stringify(beforeRepeat.drafts)],
+      ['Edit of the submitted draft refused as invalid_state, naming the comment it became', editGone.status === 'invalid_state' && editGone.message.includes(sentElsewhere.id) && !/does not exist/.test(editGone.message)],
+      ['The receipt page shows one Submitted entry and no success banner', (await page.count('.history li')) === 1 && !(await page.has('[data-submitted]'))]]});
+
+    // (1) A page number past the last page says so and links back. It no longer shows a range that runs backwards, "No dockets
+    // match", or a Previous link to another empty page. The same on the document search and on My Comments.
+    const pastEndOf = async p => {await page.goto(host.url + p); return {summary:await page.text('p.results-summary'), box:await page.text('[data-past-end]'), links:await page.eval("[...document.querySelectorAll('[data-past-end] a')].map(a => a.getAttribute('href'))"), pager:await page.has('.pager'), results:await page.count('.result'), width:await fits390()};};
+    const pastDocs = await pastEndOf('/search/document?page=20'), pastMine = await pastEndOf('/comments?page=9'), pastSearch = await pastEndOf('/search?page=9');
+    const lastHref = pastSearch.links[1] || '';
+    await step(page, {id:'27-page-past-the-end', workflow:'interaction', state:'error', description:'A page number past the last page of the docket search (/search?page=9): the summary gives the count and the number of pages, the results area says the page does not exist and links to page 1 and to the last page; no backwards range, no "No dockets match", no pager with a Previous link to another empty page. The document search and My Comments behave the same', control:'Direct visit to a page past the last one', checks:[
+      ['Docket search: count and pages, "Page 9 does not exist.", no results and no pager', /^\d+ dockets on \d+ pages$/.test(pastSearch.summary) && pastSearch.box.startsWith('Page 9 does not exist.') && pastSearch.results === 0 && !pastSearch.pager && !/No dockets match|Showing/.test(pastSearch.summary + pastSearch.box)],
+      ['Links lead to page 1 and to the last page', pastSearch.links[0] === '/search' && /^\/search\?page=\d+$/.test(lastHref)],
+      ['Document search and My Comments say the same for their own counts', /^\d+ documents on \d+ pages$/.test(pastDocs.summary) && pastDocs.box.startsWith('Page 20 does not exist.') && /^\d+ items on 1 page$/.test(pastMine.summary) && pastMine.box === 'Page 9 does not exist. Go to page 1.' && !/No comments yet/.test(pastMine.box)],
+      ['All three fit 390 px (scrollWidth ' + [pastSearch.width, pastDocs.width, pastMine.width].join(', ') + ')', [pastSearch, pastDocs, pastMine].every(r => r.width <= 390)]]});
+    await page.goto(host.url + lastHref); const lastCount = await page.count('.result'), lastSummary = await page.text('p.results-summary');
+    await page.click('.pager a'); await page.ready(); const previousUrl = await page.url();   // "‹ Previous", the first pager link on the last page
+    await page.goto(host.url + '/search?page=2'); await page.click('.pager a + a'); await page.ready(); const firstUrl = await page.url(), firstSummary = await page.text('p.results-summary');   // the link "1"
+    steps[steps.length - 1].checks.push({label:'The last page lists results, and its Previous link leads to the page before it', passed:lastCount > 0 && /^Showing /.test(lastSummary) && /page=\d+$/.test(previousUrl) && previousUrl !== lastHref},
+      {label:'From page 2 with no filter, the pager link "1" returns to page 1 (it used to stay on page 2)', passed:firstUrl === '/search' && firstSummary.startsWith('Showing 1–10 of ')});
+
+    // (2) My Comments with a filter that hides every item says that nothing matches the filters and offers to clear them. "No
+    // comments yet" is kept for a member with no drafts and no comments.
+    await page.goto(host.url + '/comments?status=returned');
+    const hidden = {summary:await page.text('p.results-summary'), box:await page.text('.empty-results'), link:await page.eval("document.querySelector('.empty-results a')?.getAttribute('href')"), width:await fits390()};
+    await page.goto(host.url + '/comments?q=zzz'); const noHit = await page.text('.empty-results');
+    await page.goto(host.url + '/comments?status=returned');
+    await step(page, {id:'28-my-comments-filter-hides-all', workflow:'comments', state:'error', description:'My Comments with the Returned filter, for a member who has comments but none returned: "No comments or drafts match these filters." with a link that clears the filters; the same for a search with no hits. It no longer says "No comments yet"', control:'Direct visit to /comments?status=returned', checks:[
+      ['Says nothing matches the filters, with a Clear the filters link to /comments', hidden.summary === 'No comments or drafts match' && hidden.box.startsWith('No comments or drafts match these filters.') && hidden.link === '/comments'],
+      ['Does not say "No comments yet"; the member has ' + data.comments.length + ' comments', !/No comments yet/.test(hidden.box) && data.comments.length > 0],
+      ['A search with no hits says the same', noHit.startsWith('No comments or drafts match these filters.')],
+      ['Fits 390 px (scrollWidth ' + hidden.width + ')', hidden.width <= 390]]});
+
+    // (6) The two closing-date filters are shown like every other date on the pages, not as raw YYYY-MM-DD. A value in the
+    // address that is not a real date is ignored, like an unknown status, and no longer ends on the error page.
+    await page.goto(host.url + '/search?after=abc&before=2026-02-31'); const badDates = {error:await page.has('[data-error]'), chips:await page.count('.chip'), summary:await page.text('p.results-summary')};
+    await page.goto(host.url + '/search'); await page.eval("(function(){const set=(n,v)=>{const i=document.querySelector('[name='+n+']');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));};set('after','2026-12-01');set('before','2026-12-31');})()");
+    await page.click('Apply dates'); await page.ready();
+    const chipTexts = await page.eval("[...document.querySelectorAll('.chip')].map(c => c.firstChild.textContent)"), chipsWidth = await fits390();
+    await step(page, {id:'29-date-filter-chips', workflow:'dockets', state:'result', description:'Docket search with both closing-date filters set through the date fields and Apply dates: the two filter chips read "Closes on or after Dec 1, 2026" and "Closes on or before Dec 31, 2026", like every other date on the pages', control:'Closes on or after, Closes on or before, Apply dates', checks:[
+      ['Filters applied through the URL', (await page.url()).includes('after=2026-12-01') && (await page.url()).includes('before=2026-12-31')],
+      ['Chips read like the other dates, with no YYYY-MM-DD', JSON.stringify(chipTexts) === JSON.stringify(['Closes on or after Dec 1, 2026', 'Closes on or before Dec 31, 2026'])],
+      ['A value that is not a real date is ignored: no error page, no chip, the full list', !badDates.error && badDates.chips === 0 && /^Showing 1–10 of /.test(badDates.summary)],
+      ['Fits 390 px (scrollWidth ' + chipsWidth + ')', chipsWidth <= 390]]});
+
+    // (3) The length check counts in plain English: "1 character", not "1 characters". Typed into the form over the agent's draft.
+    await page.goto(host.url + '/commenton/' + ELSEWHERE); await page.type('[data-field="text"]', 'A'); await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .problems li')");
+    const oneChar = await page.text('[data-feedback] li[data-code="too_short"]'); agentV = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const oneTool = await host.client.call(T + 'comments.validate', {docket_id:ELSEWHERE, text:'A', submitter:anon});
+    await step(page, {id:'30-length-one-character', workflow:'comments', state:'error', description:'A draft of one letter saved from the form: the length problem reads "The comment has 1 character; at least 40 are required."; comments.validate returns the same sentence', control:'One letter in the comment field, then Save Draft', checks:[
+      ['The form says "1 character"', oneChar === 'The comment has 1 character; at least 40 are required.'],
+      ['comments.validate returns the same sentence', oneTool.problems.some(x => x.code === 'too_short' && x.message === oneChar)]]});
+
+    // Found while repeating the steps above: a docket can hold two drafts when an agent saves a second one over MCP. The form and
+    // the review page now show the draft their address names, so the member reviews the draft she opened, not the first one on
+    // the docket.
+    const second = await host.client.call(T + 'comments.draft', {docket_id:ELSEWHERE, text:KEPT, submitter:anon, expected_version:agentV, request_id:'capture-agent-draft-5'});
+    data = await snapshot(); const firstOn = data.drafts.find(r => r.docket_id === ELSEWHERE && r.draft_id !== second.id);
+    await page.goto(host.url + '/commenton/' + ELSEWHERE + '?draft=' + second.id); const formShows = await typed();
+    await page.click('[data-action="review"]'); await page.ready(); await page.waitFor("document.querySelector('[data-review]')");
+    await step(page, {id:'31-review-shows-the-named-draft', workflow:'comments', state:'intermediate', description:'A docket with two saved drafts (the member\'s one-letter draft and a second draft an agent saved over MCP): Continue Draft on the second one, then Review Comment, shows the second draft on the review page, and the review address names it', control:'The form of the second draft, then Review Comment', checks:[
+      ['MCP state: two drafts on this docket', second.status === 'committed' && !!firstOn && data.drafts.filter(r => r.docket_id === ELSEWHERE).length === 2],
+      ['The form showed the draft its address names', formShows === KEPT],
+      ['The review address names that draft', (await page.url()) === '/commenton/' + ELSEWHERE + '/review?draft=' + second.id],
+      ['The review page shows that draft, not the first one on the docket', (await page.eval("document.querySelector('[data-draft]')?.dataset.draft")) === second.id && (await page.text('[data-review]')) === KEPT && firstOn.text !== KEPT]]});
+
+    // (4) A draft on a docket whose period has closed. The clock moves past the closing of the docket that holds the agent's
+    // named draft. My Comments then marks that draft "Docket closed" and offers "View Draft", not "Continue Draft"; the link
+    // opens the draft read-only with its text, and the review address shows the same page with "Comment period ended".
+    const closing = (await host.client.call(T + 'dockets.get', {id:OTHER})).docket.closes_at, after = new Date(Date.parse(closing) + 9 * 3600000).toISOString().replace('.000Z', 'Z');
+    const moved = await infra.call('env.advance_time', {expected_version:(await infra.call('env.snapshot')).version, virtual_now:after, request_id:'capture-clock-1'});
+    data = await snapshot(); const closedOne = data.drafts.find(r => r.docket_id === OTHER);
+    await page.goto(host.url + '/comments?status=draft');
+    const cardOf = id => page.eval("(function(){const c=document.querySelector('.result[data-id=\"" + id + "\"]');return c?{text:c.textContent,button:c.querySelector('.result-foot a')?.textContent,href:c.querySelector('.result-foot a')?.getAttribute('href')}:null;})()");
+    const closedCard = await cardOf(closedOne.draft_id), openCard = await cardOf(data.drafts.find(r => r.docket_id === FORM).draft_id), cardsWidth = await fits390();
+    await step(page, {id:'32-closed-draft-in-my-comments', workflow:'comments', state:'intermediate', description:'My Comments after the clock passed the closing of the docket that holds a saved draft: that draft is marked Docket closed, reads "Ready: No, the comment period has closed" and offers View Draft; a draft on an open docket still offers Continue Draft. Draft times are shown in the agency\'s time zone', control:'env.advance_time past the closing, then My Comments with the Draft filter', checks:[
+      ['Clock moved past the closing of ' + OTHER, moved.status === 'committed' && Date.parse(moved.virtual_now) > Date.parse(closing)],
+      ['The closed draft offers View Draft, not Continue Draft, and says the period has closed', !!closedCard && closedCard.button === 'View Draft' && closedCard.text.includes('Docket closed') && closedCard.text.includes('No, the comment period has closed') && !closedCard.text.includes('Continue Draft')],
+      ['A draft on an open docket still offers Continue Draft', !!openCard && openCard.button === 'Continue Draft'],
+      ['Last saved is shown in Eastern time, the agency\'s zone', /Last saved[A-Z][a-z]{2} \d+, \d{4} at \d+:\d\d [AP]M E[SD]T/.test(closedCard.text)],
+      ['Fits 390 px (scrollWidth ' + cardsWidth + ')', cardsWidth <= 390]]});
+    await page.click('.result[data-id="' + closedOne.draft_id + '"] .result-foot a'); await page.ready();
+    const closedView = {url:await page.url(), text:await page.text('[data-review]'), page:await page.text('.form-page'), controls:await page.eval("[...document.querySelectorAll('.form-page textarea, .form-page button, .form-page input, .form-page .form-actions a')].map(n => n.tagName + ':' + n.textContent.trim())"), width:await fits390()};
+    await page.goto(host.url + '/commenton/' + OTHER + '/review'); const reviewClosed = {same:(await page.has('[data-closed-draft]')) && (await page.text('[data-review]')) === closedView.text, facts:await page.text('.review-facts')};
+    await page.goto(host.url + closedView.url);
+    await step(page, {id:'33-closed-draft-view', workflow:'comments', state:'result', description:'View Draft on a closed docket: the draft is shown read-only with who it was saved as, when the comment period ended, when it was last saved and its full text; it says the draft was not submitted and can no longer be changed or submitted; the only controls are Back to the docket and Go to My Comments. The review address shows the same page', control:'View Draft', checks:[
+      ['Opened the draft\'s own address', closedView.url === '/commenton/' + OTHER + '?draft=' + closedOne.draft_id],
+      ['The draft text is shown in full, as in MCP state', closedView.text === closedOne.text],
+      ['Says it was not submitted and can no longer be changed or submitted', closedView.page.includes('This draft was not submitted, and it can no longer be changed or submitted on this docket.')],
+      ['Read-only: no text field, no Save Draft, no Submit; two links only', JSON.stringify(closedView.controls) === JSON.stringify(['A:Back to the docket', 'A:Go to My Comments'])],
+      ['The review address shows the same page and says "Comment period ended", not "ends"', reviewClosed.same && reviewClosed.facts.includes('Comment period ended') && !reviewClosed.facts.includes('Comment period ends')],
+      ['Fits 390 px (scrollWidth ' + closedView.width + ')', closedView.width <= 390]]});
+
+    // The new states at phone width, shown as well as measured: each screenshot is scrolled to the part that changed.
+    await page.viewport(390, 844);
+    const phoneShot = async (id, p, selector, what) => {
+      await page.goto(host.url + p); const w = await page.eval('document.documentElement.scrollWidth');
+      await page.eval("document.querySelector(" + JSON.stringify(selector) + ").scrollIntoView({block:'center'})"); await sleep(150);
+      return step(page, {id, workflow:'phone', state:'result', description:what, checks:[['Fits 390 px with no sideways scroll (scrollWidth ' + w + ')', w <= 390]]});
+    };
+    await phoneShot('34-phone-closed-draft-in-my-comments', '/comments?status=draft', '.result[data-id="' + closedOne.draft_id + '"]', 'My Comments at 390 px, at the draft on a closed docket: the Draft and Docket closed badges and the View Draft control under the draft\'s details');
+    await phoneShot('35-phone-closed-draft-view', closedView.url, '[data-review]', 'The read-only draft on a closed docket at 390 px: the three facts in one column, the full text and the two links');
+    await phoneShot('36-phone-page-past-the-end', '/search?page=9', '[data-past-end]', 'A page number past the last page at 390 px: the count line and the "Page 9 does not exist" box with its two links');
+    await page.viewport(1280, 900);
 
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,
