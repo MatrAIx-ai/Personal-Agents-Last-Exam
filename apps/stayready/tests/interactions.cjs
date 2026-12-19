@@ -600,6 +600,86 @@ async function serviceClock() {
   pass('service-time', 'Hotel-local cutoffs reject elapsed reviews and old tokens, preserve tomorrow and close all three services after check-out');
 }
 
+async function preferenceRemoval() {
+  await load('remove-preference');
+  await page.setViewportSize(phone);
+  await visit('/services/breakfast/2');
+  await follow('Remove preference', '/services/breakfast/2/remove');
+  await page.locator('dialog button[type=submit]').click();
+  await ready('/services/breakfast/2');
+  assert.equal(await page.locator('#status').innerText(), 'Preference removed.');
+  const empty = async () => {
+    const text = await page.locator('.detail').innerText();
+    assert.match(text, /No preference selected/);
+    assert.doesNotMatch(text, /Preferences saved for/);
+  };
+  await empty();
+  const saved = await inspect();
+  const access = saved.view.needs.find(n => n.id === 'need-access-person-2');
+  const cleared = await agent.call('stayready.need.save', {
+    need_id:access.id, conditions:null, source_ids:[], expected_version:saved.version, request_id:'remove-access'
+  });
+  assert.equal(cleared.status, 'committed');
+  await visit('/services/access/2');
+  await empty();
+  await follow('Edit preferences', '/services/access/2/edit');
+  await follow('Save preferences', '/services/access/2');
+  const result = await inspect();
+  assert.deepEqual(result.view.history.map(h => h.outcome), ['removed','removed','saved']);
+  await visit('/activity');
+  assert.deepEqual(await page.locator('.activity-timeline li > span').allTextContents(), [
+    'Preferences saved · Step-free access for Jamie Chen',
+    'Preference removed · Step-free access for Jamie Chen',
+    'Preference removed · Breakfast for Jamie Chen'
+  ]);
+  await capture('preference-removed.png');
+  pass('removed', 'GUI and MCP removals remain distinct in Activity after a later save and leave no empty saved section');
+}
+
+async function pastRequests() {
+  const stale = /awaiting hotel|waiting for|will confirm|new request replaces|No hotel reply yet|not yet confirmed|Hotel needs clarification/i;
+  for (const [status, explanation] of [
+    ['submitted', 'Your stay ended before the hotel replied.'],
+    ['acknowledged', 'The hotel received your request.'],
+    ['needs_clarification', 'The hotel asked for more information.']
+  ]) {
+    await load('past-' + status);
+    await visit('/services/access/2/review');
+    await follow('Send to hotel', '/requests/1');
+    assert.match(await page.locator('.detail').innerText(), /Sent · awaiting hotel/);
+    const sent = await inspect();
+    if (status !== 'submitted') {
+      const request = sent.view.requests[0], at = '2026-12-01T18:05:00Z';
+      const reply = await infra.call('env.apply_event', {expected_version:sent.version, event:{
+        event_id:'reply-' + status, at, operation:'stayready.hotel_reply',
+        payload:{outcome:status, target:{need_id:request.need_id, action:request.action,
+          request_conditions:request.conditions, submitted_in:{from:initial, until:at}}}
+      }});
+      assert.equal(reply.status, 'committed');
+    }
+    const open = await inspect();
+    assert.equal(open.view.requests[0].status, status);
+    const end = await infra.call('env.advance_time', {expected_version:open.version,
+      virtual_now:'2026-12-04T10:00:00Z', request_id:'end-' + status});
+    assert.equal(end.status, 'committed');
+    const past = await inspect();
+    assert.deepEqual(past.view.requests, open.view.requests);
+    assert.deepEqual(past.view.history, open.view.history);
+    await follow('Refresh', '/requests/1');
+    assert.doesNotMatch(await page.locator('main').innerText(), stale);
+    assert((await page.locator('.request-guidance').innerText()).includes(explanation));
+    assert.equal(await page.locator('.hotel-reply').count(), status === 'submitted' ? 0 : 1);
+    if (status === 'submitted') await capture('past-request.png');
+    await visit('/services/access/2');
+    const service = await page.locator('.detail').innerText();
+    assert(service.includes(explanation));
+    assert.doesNotMatch(service, stale);
+    if (status === 'submitted') await capture('past-service.png');
+    assert.deepEqual(await inspect(), past);
+  }
+  pass('past-requests', 'After check-out the inbox, thread and service distinguish no reply, receipt and clarification without changing the request');
+}
+
 async function pastBooking() {
   await load('past-booking');
   const clear = need_id => ({need_id, conditions:null, source_ids:[]});
@@ -614,20 +694,35 @@ async function pastBooking() {
     payload:{source_id:'source-arrival', expected_source_version:1, source_version:2, arrival_at:'2026-12-01T20:45:00Z'}
   }});
   assert.equal(changed.status, 'committed');
+  await visit('/services/arrival/review', page, '/services/arrival');
+  assert.match(await page.locator('.detail').innerText(), /20:45/);
+  assert.equal(await byName('Edit preferences').count(), 1);
+  assert.equal(await byName('Review request').count(), 0);
   // The new source time has passed, but the saved 21:30 is still ahead.
   const between = await infra.call('env.advance_time', {
     expected_version:changed.version, virtual_now:'2026-12-01T21:00:00Z', request_id:'between-arrivals'
   });
   assert.equal(between.status, 'committed');
-  await visit('/services/arrival');
+  await visit('/services/arrival/review', page, '/services/arrival');
+  const notice = await page.locator('.detail .preference-notice').innerText();
+  assert.match(notice, /arrival time changed.*20:45.*already passed/i);
+  assert.match(notice, /remove this preference or contact reception/i);
+  assert.equal(await page.locator('#status[data-error], .request-review').count(), 0);
+  await page.reload();
+  await ready('/services/arrival');
+  assert.equal(await page.locator('.detail .preference-notice').innerText(), notice);
+  await capture('changed-arrival.png');
   assert.equal(await byName('Review request').count(), 0);
   await follow('View preferences', '/services/arrival/edit');
   const choice = page.locator('input[name=preference]');
   assert(await choice.isChecked() && await choice.isDisabled());
-  const upcoming = await page.locator('dialog').innerText();
+  const upcoming = await page.locator('dialog .choice-list').innerText();
   assert.match(upcoming, /21:30/);
   assert.doesNotMatch(upcoming, /20:45|Past|has passed/);
+  assert((await page.locator('dialog').innerText()).includes(notice));
   await follow('Close', '/services/arrival');
+  assert.deepEqual((await inspect()).version, between.version);
+  pass('changed-arrival', 'An elapsed arrival update redirects a stale review and explains the saved choice, removal and reception options');
   const tick = await infra.call('env.advance_time', {
     expected_version:between.version, virtual_now:'2026-12-04T10:00:00Z', request_id:'past-booking-clock'
   });
@@ -723,6 +818,8 @@ async function restrictedPolicy() {
     await freshStay();
     await confirmedReviews();
     await serviceClock();
+    await preferenceRemoval();
+    await pastRequests();
     await pastBooking();
     await restrictedPolicy();
     assert.deepEqual(report.errors, []);

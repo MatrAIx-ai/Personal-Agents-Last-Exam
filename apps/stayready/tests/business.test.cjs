@@ -280,6 +280,21 @@ test('an earlier check-out closes every request at the boundary but never invali
   assert.equal(historical.data.requests[0].status,'confirmed');
 });
 
+test('removing and restoring a preference keep distinct history without changing an arrangement', () => {
+  const f=fixture(), before=f.data, need=before.needs.find(n=>n.id==='need-access-person-1');
+  const need_id=need.id;
+  f.call('need.save',{need_id,conditions:null,source_ids:[]});
+  const cleared=f.call('inspect').view;
+  assert.equal(cleared.needs.find(n=>n.id===need_id).conditions,null);
+  assert.equal(cleared.history.at(-1).outcome,'removed');
+  f.call('need.save',{need_id,conditions:need.conditions,source_ids:need.source_ids});
+  const restored=f.call('inspect').view;
+  assert.deepEqual(restored.history.slice(before.history.length).map(h=>[h.operation,h.target_id,h.outcome]),
+    [['stayready.need.save',need_id,'removed'],['stayready.need.save',need_id,'saved']]);
+  assert.deepEqual(f.data.commitments,before.commitments);
+  assert.deepEqual(f.data.requests,before.requests);
+});
+
 test('check-out freezes the guest list and saved preferences at the same instant', () => {
   const replace={old_person_id:'person-2',new_person_id:'person-3'};
   const clear={need_id:'need-breakfast-person-1',conditions:null,source_ids:[]};

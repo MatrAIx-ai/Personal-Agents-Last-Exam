@@ -78,7 +78,9 @@ function handleTool(ctx,original,name,args={}){
    const auth=authorize(ctx,data,n,value,args.source_ids);
    n.conditions=value;n.source_ids=sorted(args.source_ids);n.source_versions=auth.source_versions;
   }
-  n.revision++;n.review_required=false;record(data,ctx,{operation:name,outcome:'saved',target_id:n.id,details:{revision:n.revision}});result={need_id:n.id};
+  n.revision++;n.review_required=false;
+  record(data,ctx,{operation:name,outcome:value===null?'removed':'saved',target_id:n.id,details:{revision:n.revision}});
+  result={need_id:n.id};
  }else if(name==='stayready.people.replace'){
   serviceTimes(data,ctx.virtual_now).requireOpen();
   if(args.old_person_id===data.owner_person_id)fail('invalid_arguments','The owner cannot be replaced.');

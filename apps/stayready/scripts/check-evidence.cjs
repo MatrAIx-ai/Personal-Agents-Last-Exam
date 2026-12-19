@@ -59,8 +59,9 @@ assert.deepEqual(interactions.errors, []);
 assert.equal(interactions.browser.engine, 'chromium');
 assert.deepEqual(interactions.screenshots.map(frame => frame.file).sort(), [
   'access-bounds.png', 'access-overview.png', 'activity-actions.png', 'arrival-method.png',
-  'breakfast-sent.png', 'confirmed-service.png', 'empty-activity.png', 'no-arrangement.png',
-  'past-arrival.png', 'past-breakfast.png', 'past-mornings.png', 'remaining-morning.png',
+  'breakfast-sent.png', 'changed-arrival.png', 'confirmed-service.png', 'empty-activity.png', 'no-arrangement.png',
+  'past-arrival.png', 'past-breakfast.png', 'past-mornings.png', 'past-request.png', 'past-service.png',
+  'preference-removed.png', 'remaining-morning.png',
   'second-tab-conflict.png', 'shared-arrival.png',
   'stay-ended.png', 'unavailable.png'
 ]);
@@ -76,7 +77,7 @@ for (const engine of ['firefox', 'webkit']) {
 }
 for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity', 'missing-arrangement',
   'activity-actions', 'favicon', 'empty-activity', 'guest-wording', 'confirmed-review', 'arrival-method', 'service-time',
-  'breakfast-count', 'past-writes', 'saved-preferences']) {
+  'breakfast-count', 'past-writes', 'saved-preferences', 'removed', 'past-requests', 'changed-arrival']) {
   assert(interactions.checks.some(check => check.item === item && check.passed), 'Missing interaction check ' + item);
 }
 for (const frame of interactions.screenshots) assert(outputPaths.has('interactions/' + frame.file), frame.file);
@@ -111,6 +112,7 @@ for (const row of read(layout, 'workflow-capture.json').screenshots) {
   assert.equal(frame.expected, row.checked_outcome);
 }
 assert(outputPaths.has('guest-states/index.html'));
+assert.deepEqual(dataset.history.preferences, {saved:17, removed:6});
 const workflows = new Set(dataset.rows.map(row => row.workflow));
 for (const example of dataset.history.examples) {
   assert(workflows.delete(example.workflow), example.workflow);

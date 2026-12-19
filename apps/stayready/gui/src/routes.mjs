@@ -19,6 +19,23 @@ export function currentCommitment(state, needId) {
   return state.commitments.find(c => c.need_id === needId && c.status === 'active');
 }
 
+export function preferenceSources(state, need, field) {
+  return state.sources.filter(s => s.readable !== false && (s.person_id == null || need.person_ids.includes(s.person_id))
+    && s.fields?.[field] !== undefined);
+}
+
+// The saved time can still be in the future when the latest travel update has
+// already passed. Use the same options for the editor and direct review links.
+export function arrivalOptions(state, need) {
+  const sources = preferenceSources(state, need, 'arrival_at');
+  const now = Date.parse(state.virtual_now);
+  const editable = !sources.length || sources.some(s => Date.parse(s.fields.arrival_at) > now);
+  if (!need.review_required || !need.conditions || state.stay_phase === 'ended') return {editable};
+  const update = sources.find(s => need.source_versions.some(v => v.source_id === s.id && v.version < s.version)
+    && Date.parse(s.fields.arrival_at) !== Date.parse(need.conditions.arrival_at));
+  return {editable, update};
+}
+
 export function requestPath(state, id) {
   const number = numberOf(state.requests, id);
   return number ? '/requests/' + number : '/requests';
@@ -96,7 +113,8 @@ export function resolveRoute(path, state, photos, hasMap) {
   if (kind !== 'review' && !predecessor)
     return {...parent, notice:'There is no confirmed arrangement to ' + kind + '.'};
   const expired = kind === 'cancel' ? predecessor.time_error : need.time_error;
-  // The service page already explains the elapsed time alongside the dates.
-  if (expired) return parent;
+  // A changed arrival needs a new save before preview. Only the service
+  // page can offer that edit or explain why the updated time has passed.
+  if (expired || (arrival && kind !== 'cancel' && arrivalOptions(state, need).update)) return parent;
   return surface(parent, kind, kind, {need, predecessor});
 }

@@ -58,7 +58,7 @@ function historyChecks(out, report) {
   const gallery = path.join(out,'guest-states');
   fs.mkdirSync(gallery, {recursive:true});
   const totals = report.history = {threads:0,replies:0,commitments:0,activities:0,routes:0,examples:[],
-    submissions:{arrange:0, change:0, cancel:0}};
+    submissions:{arrange:0, change:0, cancel:0},preferences:{saved:0,removed:0}};
   const captured = new Set();
 
   async function check(page, host, row, data, entry, liveCommitments) {
@@ -168,6 +168,11 @@ function historyChecks(out, report) {
     })));
     assert.deepEqual(activity.map(item => item.at), events.map(h => h.at));
     for (const [i, event] of events.entries()) {
+      if (event.operation === 'stayready.need.save') {
+        assert(['saved','removed'].includes(event.outcome), entry.scenario_id);
+        assert.equal(activity[i].label, event.outcome === 'removed' ? 'Preference removed' : 'Preferences saved', entry.scenario_id);
+        totals.preferences[event.outcome]++;
+      }
       if (event.operation !== 'stayready.request.submit') continue;
       const request = data.requests.find(r => r.id === event.target_id);
       assert.equal(activity[i].label, sentLabels[request.action], entry.scenario_id + ' ' + request.id);
@@ -184,6 +189,7 @@ function historyChecks(out, report) {
     assert.equal(totals.threads,expected('requests'));
     assert.equal(totals.commitments,expected('commitments'));
     assert.equal(totals.activities,expected('history'));
+    assert.deepEqual(totals.preferences, {saved:17, removed:6});
     assert.equal(Object.values(totals.submissions).reduce((sum, n) => sum + n, 0), totals.threads);
     assert.equal(totals.replies,require('../datasets/coverage.json').prior_history.replies);
     const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
