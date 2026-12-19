@@ -1,0 +1,41 @@
+:root{--accent:#245b6e;--soft:#e7f4f8;--line:#dce7ec}
+.detail article{max-width:990px}
+.detail article>h2{margin-bottom:8px}
+.deck-heading,.review-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.study-deck,.review-entry,.queue-items,[aria-label="Card details"]:not(:empty){border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:14px 0;background:#fff}
+.deck-heading h3,.queue-items h3{font-size:16px}
+.review-entry{background:#f2f9fb}.review-entry strong{font-size:18px;display:block}.review-entry small{color:#526775}
+.queue-list,.study-deck ul{list-style:none;padding:0;margin:8px 0 0}
+.queue-list li,.study-deck li{border-top:1px solid var(--line);padding:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+[aria-label="Card details"]:empty{display:none}
+[aria-label="Card details"] h3{font-size:16px;margin-bottom:8px}
+[aria-label="Card details"] label{display:block;margin:8px 0}
+.app-shell{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.sidebar{display:flex;flex-direction:row;align-items:center;gap:20px;padding:10px max(14px,calc((100vw - 1140px)/2));border-right:0;border-bottom:1px solid var(--line);background:#eef1f4}
+.sidebar .brand{padding:0;flex:none}
+.sidebar nav{flex-direction:row;overflow-x:auto;min-width:0}
+.sidebar nav button{flex:none;white-space:nowrap}
+.detail article{padding-top:18px}
+.detail:has(.review-panel){display:flex;flex-direction:column;background:#fff;min-width:0;padding-top:0;padding-bottom:0}
+.detail:has(.review-panel) #status,.detail:has(.review-panel) article>h2{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.detail:has(.review-panel) #status:not(:empty):not([data-routine]){position:sticky;top:0;z-index:2;width:auto;height:auto;padding:8px 12px;margin:0;overflow:visible;clip-path:none;white-space:normal;background:#fff5db}
+.detail:has(.review-panel) article{flex:1;display:flex;flex-direction:column;max-width:1110px;width:100%;padding:0;margin:0 auto}
+article:has(.review-panel) .queue-summary,article:has(.review-panel) .review-entry,article:has(.review-panel) .queue-items,article:has(.review-panel) .queue-workspace>p,article:has(.review-panel) .queue-workspace>.actions{display:none}
+.queue-workspace:has(.review-panel),[aria-label="Review card"]:has(.review-panel){flex:1;display:flex;flex-direction:column}
+.review-panel{display:flex;flex:1;flex-direction:column;min-height:385px}
+.review-toolbar{display:flex;align-items:start;justify-content:space-between;gap:10px;padding:14px 0 0}
+.review-toolbar .actions{margin:0;gap:6px}
+.review-toolbar .actions button{font-size:13px;min-height:35px;padding:6px 10px}
+.review-summary{font-size:13px;color:#526775;text-align:right;padding-top:8px}
+.review-content{margin:28px 0 12px;text-align:center;overflow-wrap:anywhere}
+.review-content h3,.review-content p{color:#172632;font-size:clamp(19px,2.2vw,23px);font-weight:500;line-height:1.42;margin:0;padding:10px 8px}
+.answer-block{border-top:1px solid #e4e9ec;margin:12px 0 0}
+.rating-buttons{position:sticky;bottom:0;display:flex;justify-content:center;gap:8px;margin:auto 0 0;padding:12px 0 16px;background:#fff}
+.rating-option{display:grid;gap:4px;justify-items:stretch;text-align:center;min-width:83px}
+.rating-interval{font-size:13px;line-height:18px;color:#425563}
+.rating-buttons button{min-height:44px;padding:6px 12px;font-size:15px;font-weight:650}
+.rating-again{color:#853818;background:#fff4ee;border-color:#eab59f}
+.rating-again:hover{background:#ffe8db;border-color:#d98b6d}
+.review-unavailable{text-align:center;color:#526775;margin:auto 0 16px}
+@media(max-width:600px){.study-deck,.review-entry,.queue-items,[aria-label="Card details"]:not(:empty){padding:12px}.queue-list li,.study-deck li{align-items:start;flex-wrap:wrap}.review-entry>button{width:100%}}
+@media(max-width:650px){.sidebar{align-items:start;flex-direction:column;gap:6px}.sidebar nav{max-width:100%}.review-toolbar{align-items:start}.review-toolbar .actions button{min-height:40px}.review-content{margin-top:20px}}
