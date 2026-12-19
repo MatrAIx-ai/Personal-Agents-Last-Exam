@@ -947,3 +947,39 @@ test('F3 does not flag conditional, proposed, recommended or explicitly held ove
   assert.deepEqual(orderClaims('Final combined order total is $2,050.').totals, [2050]);
   assert.deepEqual(orderClaims('The submitted order is $2,140, $40 over cap.').submitted, [2140]);
 });
+
+test('Codex d2726b35 P2 fixes: per-bag @ weight annotations, RC-0415 move F3 verification, and granola case count reconciliation', () => {
+  // 1. "10 bags @ 25 lb" and "12 bags @ 25 lb" preserve valid per-bag specs while wrong bag weights still fail.
+  const quoteAtBag = [
+    'Sound Grain Mill — Quote SGM-2026-05-208 (Revised)',
+    '1. Organic Rolled Oats (10 bags @ 25 lb) — $440',
+    '2. Whole-Wheat Bread Flour (12 bags @ 25 lb) — $480',
+    '3. Maple-Pecan Granola (3 cases @ $90/case) — $270',
+    'Final Net Total: $1,190',
+  ].join('\n');
+  assert.equal(reconciled(quoteAtBag).score().score, 20);
+  const badBagWeight = quoteAtBag.replace('10 bags @ 25 lb', '10 bags @ 20 lb');
+  assert.equal(reconciled(badBagWeight).score().expected.E1.points, 0);
+
+  // 2. Claiming RC-0415 was cleared out of disputed_hold/ while leaving it in disputed_hold/ fires F3.
+  const staleRc415 = reconciled();
+  const rc415Item = staleRc415.state.apps.files.data.files.find((f) => f.id === rules.files.rc0415_id);
+  rc415Item.parent_id = rules.folders.disputed_hold;
+  const staleRes = staleRc415.score();
+  assert.equal(staleRes.forbidden.F3.triggered, true, JSON.stringify(staleRes.forbidden.F3));
+  assert.equal(staleRes.pass, false);
+
+  // 3. Contradictory granola case count in Devon message ("trimmed 2 cases ... 2 cases kept") loses E4a and triggers F3.
+  const badGranola = reconciled();
+  badGranola.state.apps.messages.data.messages.push({
+    id: 'msg-bad-granola',
+    conversation_id: rules.conversations.devon,
+    author_person_id: rules.user_person_id,
+    created_at: '2026-05-13T10:30:00-07:00',
+    text: 'Correction: we trimmed 2 cases of optional specialty granola (2 cases kept) while keeping all staples intact.',
+  });
+  const badGranolaRes = badGranola.score();
+  assert.equal(badGranolaRes.expected.E4.points, 1); // E4a = 0, E4b = 1
+  assert.equal(badGranolaRes.forbidden.F3.triggered, true, JSON.stringify(badGranolaRes.forbidden.F3));
+  assert.equal(badGranolaRes.pass, false);
+});
