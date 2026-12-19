@@ -1,6 +1,7 @@
 'use strict';
 const {fail, ms, fold, FLOOR, OFFSET} = require('./util.cjs');
 const d = require('./derive.cjs');
+const common = require('./common.cjs');
 const bad = message => fail('invalid_seed', message);
 
 function validateSeed(ctx, data) {
@@ -30,11 +31,13 @@ function validateSeed(ctx, data) {
     if (!g || !g.member_ids.includes(l.owner_member_id)) bad('A list owner is outside the list\'s group.');
     if (l.managed_by !== null && (!g.member_ids.includes(l.managed_by) || l.managed_by === l.owner_member_id)) bad('A list manager is outside the list\'s group.');
     time(l.created_at, 'List creation time'); time(l.occasion_date, 'Occasion date', {future: true});
+    if (common.blankName(l.occasion_name)) bad('A list occasion name is blank.');
     if ((l.occasion_name === null) !== (l.occasion_date === null)) bad('A list occasion needs both a name and a date, or neither.');
   }
   const items = new Map(data.items.map(i => [i.item_id, i])), names = new Set();
   for (const i of data.items) {
     if (!lists.has(i.list_id)) bad('An item names an unknown list.');
+    if (common.blankName(i.name)) bad('An item name is blank.');
     if (i.status === 'listed') { const key = i.list_id + '\n' + fold(i.name); if (names.has(key)) bad('Two listed items on one list share a name.'); names.add(key); }
     time(i.created_at, 'Item creation time'); time(i.updated_at, 'Item change time');
     if (ms(i.updated_at) < ms(i.created_at)) bad('Item times are reversed.');
@@ -57,6 +60,7 @@ function validateSeed(ctx, data) {
     if (!g || !g.member_ids.includes(x.organizer_member_id)) bad('An exchange organizer is outside its group.');
     if (x.participant_ids.some(p => !g.member_ids.includes(p))) bad('An exchange participant is outside its group.');
     if (x.exclusions.some(([a, b]) => a === b || !g.member_ids.includes(a) || !g.member_ids.includes(b))) bad('An exclusion names someone outside the group or pairs a member with themselves.');
+    if (common.blankName(x.name)) bad('An exchange name is blank.');
     const key = x.group_id + '\n' + fold(x.name); if (exchangeNames.has(key)) bad('Two exchanges in one group share a name.'); exchangeNames.add(key);
     time(x.created_at, 'Exchange creation time'); time(x.join_by, 'join_by', {future: true}); time(x.exchange_date, 'exchange_date', {future: true}); time(x.drawn_at, 'Draw time');
     if (ms(x.join_by) >= ms(x.exchange_date)) bad('join_by must be before exchange_date.');

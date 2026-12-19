@@ -95,28 +95,31 @@ function read(s, data, name, args) {
 function write(ctx, s, data, name, args) {
   const now = s.now, done = (action, fields) => c.record(ctx, data, 'agent', action, {request_id: args.request_id, ...fields});
   const patch = () => { if (!Object.keys(args.patch).length) fail('invalid_arguments', 'The patch must contain a field.'); return args.patch; };
+  const named = (value, what) => { if (c.blankName(value)) fail('invalid_arguments', 'The ' + what + ' cannot be empty.'); return typeof value === 'string' ? value.trim() : value; };
   const quantity = q => { if (!c.quantityOk(q)) fail('invalid_quantity', 'A quantity is a whole number from 1 to 20.'); return q; };
   switch (name) {
     case 'lists.update': {
-      const l = s.editor(s.list(args.id)), p = patch(), replaced = Object.fromEntries(Object.keys(p).map(k => [k, l[k]]));
+      const l = s.editor(s.list(args.id)), p = {...patch()}, replaced = Object.fromEntries(Object.keys(p).map(k => [k, l[k]]));
+      if ('occasion_name' in p) p.occasion_name = named(p.occasion_name, 'occasion name');
       const next = {...l, ...p};
       if ((next.occasion_name === null) !== (next.occasion_date === null)) fail('incomplete_occasion', 'An occasion needs both a name and a date. Send both, or set both to null.');
       Object.assign(l, copy(p)); done(name, {object_id: l.list_id, list_id: l.list_id, replaced}); return {id: l.list_id};
     }
     case 'items.add': {
-      const l = s.editor(s.list(args.id)), f = args.item, q = quantity(f.quantity_wanted ?? 1);
+      const l = s.editor(s.list(args.id)), f = {...args.item, name: named(args.item.name, 'item name')}, q = quantity(f.quantity_wanted ?? 1);
       if (c.listedNameTaken(data, l.list_id, f.name)) fail('name_taken', 'A listed item on this list already has that name.');
       const item = {item_id: c.nextId(data, 'item'), list_id: l.list_id, name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, url: f.url ?? null, note: f.note ?? null,
         priority: f.priority ?? 'medium', quantity_wanted: q, status: 'listed', created_at: now, updated_at: now};
       data.items.push(item); done(name, {object_id: item.item_id, list_id: l.list_id}); return {id: item.item_id};
     }
     case 'items.update': {
-      const {item, list} = s.item(args.id); s.editor(list); const p = patch();
+      const {item, list} = s.item(args.id); s.editor(list); const p = {...patch()};
       if (item.status !== 'listed') fail('invalid_state', 'Restore the item before changing it.');
       if ('quantity_wanted' in p) quantity(p.quantity_wanted);
+      if ('name' in p) p.name = named(p.name, 'item name');
       if ('name' in p && c.listedNameTaken(data, list.list_id, p.name, item.item_id)) fail('name_taken', 'A listed item on this list already has that name.');
       const {replaced, material} = c.applyItemPatch(item, copy(p)); item.updated_at = now;
-      if (material.length) c.markClaims(data, item.item_id, material);
+      if (material.length) c.markClaims(data, item.item_id, material, s.my);
       done(name, {object_id: item.item_id, list_id: list.list_id, replaced}); return {id: item.item_id};
     }
     case 'items.remove': {
@@ -124,7 +127,7 @@ function write(ctx, s, data, name, args) {
       if (item.status !== 'listed') fail('invalid_state', 'The item is already removed.');
       item.status = 'removed'; item.updated_at = now;
       // The count goes to the activity row only; the result is the same with and without claims.
-      const touched = c.markClaims(data, item.item_id, ['removed']);
+      const touched = c.markClaims(data, item.item_id, ['removed'], s.my);
       done(name, {object_id: item.item_id, list_id: list.list_id, unreleased_claims: touched.length}); return {id: item.item_id};
     }
     case 'items.restore': {
@@ -174,7 +177,7 @@ function write(ctx, s, data, name, args) {
       done(name, {object_id: claim.claim_id, list_id: item.list_id, replaced}); return {id: claim.claim_id};
     }
     case 'exchanges.create': {
-      const g = s.group(args.id), f = args.exchange;
+      const g = s.group(args.id), f = {...args.exchange, name: named(args.exchange.name, 'exchange name')};
       if (c.exchangeNameTaken(data, g.group_id, f.name)) fail('name_taken', 'An exchange in this group already has that name.');
       if (ms(f.join_by) <= ms(now)) fail('invalid_window', 'The join-by date must be later than now. It is now ' + spoken(now) + '.');
       if (!c.windowOk(f.join_by, f.exchange_date)) fail('invalid_window', 'The join-by date must be before the exchange date.');
@@ -185,9 +188,10 @@ function write(ctx, s, data, name, args) {
       data.exchanges.push(x); done(name, {object_id: x.exchange_id, exchange_id: x.exchange_id}); return {id: x.exchange_id};
     }
     case 'exchanges.update': {
-      const x = s.exchange(args.id), p = patch(), g = data.groups.find(g => g.group_id === x.group_id);
+      const x = s.exchange(args.id), p = {...patch()}, g = data.groups.find(g => g.group_id === x.group_id);
       if (x.organizer_member_id !== s.my) fail('not_organizer', 'Only the organizer can change an exchange.');
       if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + ' and can no longer change.');
+      if ('name' in p) p.name = named(p.name, 'exchange name');
       if ('name' in p && c.exchangeNameTaken(data, x.group_id, p.name, x.exchange_id)) fail('name_taken', 'An exchange in this group already has that name.');
       // A new join-by date must still be ahead; sending back the stored one unchanged is allowed.
       if ('join_by' in p && ms(p.join_by) !== ms(x.join_by) && ms(p.join_by) <= ms(now)) fail('invalid_window', 'The join-by date must be later than now. It is now ' + spoken(now) + '.');

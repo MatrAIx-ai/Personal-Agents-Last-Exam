@@ -36,12 +36,15 @@ function cleanExclusions(group, pairs) {
   }
   return out;
 }
-// A material change (name, variant, price_cents, store) or a removal is recorded on every unreleased claim.
-function markClaims(data, itemId, fields) {
+// A material change (name, variant, price_cents, store) or a removal is recorded on every unreleased claim,
+// except the claim of the member who made the change: only changes by someone else are reported.
+function markClaims(data, itemId, fields, editorId = null) {
   const touched = [];
-  for (const c of data.claims) if (c.item_id === itemId && d.isUnreleased(c)) { c.changed_fields = [...new Set([...c.changed_fields, ...fields])]; touched.push(c); }
+  for (const c of data.claims) if (c.item_id === itemId && d.isUnreleased(c) && c.member_id !== editorId) { c.changed_fields = [...new Set([...c.changed_fields, ...fields])]; touched.push(c); }
   return touched;
 }
+// A name, title or occasion is trimmed; one made only of spaces is not a name.
+const blankName = value => typeof value === 'string' && value.trim() === '';
 function unmarkRemoved(data, itemId) { for (const c of data.claims) if (c.item_id === itemId) c.changed_fields = c.changed_fields.filter(f => f !== 'removed'); }
 function applyItemPatch(item, patch) {
   const replaced = {}, material = [];
@@ -53,4 +56,4 @@ function applyItemPatch(item, patch) {
   return {replaced, material};
 }
 const windowOk = (joinBy, exchangeDate) => ms(joinBy) < ms(exchangeDate);
-module.exports = {APP, fail, allIds, nextId, record, notify, listedNameTaken, exchangeNameTaken, quantityOk, cleanExclusions, markClaims, unmarkRemoved, applyItemPatch, windowOk};
+module.exports = {APP, fail, allIds, nextId, record, notify, listedNameTaken, exchangeNameTaken, quantityOk, cleanExclusions, markClaims, unmarkRemoved, blankName, applyItemPatch, windowOk};

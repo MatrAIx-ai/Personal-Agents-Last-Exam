@@ -45,6 +45,7 @@ function applyEvent(ctx, data, event) {
     const who = actor(list.group_id), f = p.item; editorOf(list, who);
     const q = f.quantity_wanted ?? 1;
     if (!c.quantityOk(q)) reject('A quantity is a whole number from 1 to 20.');
+    if (c.blankName(f.name)) reject('The item name cannot be empty.');
     if (c.listedNameTaken(data, list.list_id, f.name)) reject('A listed item on this list already has that name.');
     data.items.push({item_id: newId(f.item_id), list_id: list.list_id, name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, url: f.url ?? null, note: f.note ?? null,
       priority: f.priority ?? 'medium', quantity_wanted: q, status: 'listed', created_at: now, updated_at: now});
@@ -59,6 +60,7 @@ function applyEvent(ctx, data, event) {
       if (item.status !== 'listed') reject('A removed item must be restored before it changes.');
       if (!Object.keys(p.patch).length) reject('The patch must contain a field.');
       if ('quantity_wanted' in p.patch && !c.quantityOk(p.patch.quantity_wanted)) reject('A quantity is a whole number from 1 to 20.');
+      if ('name' in p.patch && c.blankName(p.patch.name)) reject('The item name cannot be empty.');
       if ('name' in p.patch && c.listedNameTaken(data, list.list_id, p.patch.name, item.item_id)) reject('A listed item on this list already has that name.');
       ({replaced, material} = c.applyItemPatch(item, copy(p.patch)));
     } else if (p.removed) {
@@ -99,6 +101,7 @@ function applyEvent(ctx, data, event) {
     done({object_id: claim.claim_id, list_id: list.list_id, replaced});
   } else if (name === 'exchange.opened') {
     const f = p.exchange, g = group(f.group_id), who = actor(g.group_id);
+    if (c.blankName(f.name)) reject('The exchange name cannot be empty.');
     if (c.exchangeNameTaken(data, g.group_id, f.name)) reject('An exchange in this group already has that name.');
     if (!c.windowOk(f.join_by, f.exchange_date)) reject('The join-by date must be before the exchange date.');
     const exclusions = c.cleanExclusions(g, f.exclusions ?? []);
