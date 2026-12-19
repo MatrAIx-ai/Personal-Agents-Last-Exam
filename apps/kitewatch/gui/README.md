@@ -38,7 +38,7 @@ A deep link opens the same page and state after a reload, and Back and Forward r
 **Signals for tests and assistive tools:**
 
 - `#app[data-renders]` counts completed renders;
-- `aria-busy` is true while a read or write is running;
+- `aria-busy` is true while a read or write is running, and `[data-write]` controls are disabled meanwhile: whichever of a write and a refresh finishes last releases the page (`loading(false)`), and `paint()` disables the write controls of anything it draws while one is still out;
 - `#toast` is the message at the bottom left, with its words in `#toast-text`. A confirmation hides after 4 s. After a refused write the toast carries Kitewatch's error code in `data-code` and stays until it is dismissed (`[data-action=dismiss-message]`), replaced, or another page opens;
 - `[data-load-error]` is the in-page message of a page that could not load, with `[data-action=retry]`; its value is the error's code, `busy` when the Host stayed busy (Core's lock) through every retry;
 - `[data-action=bell]` opens the notifications panel (`#notif-panel`), whose rows are `[data-panel-notice]`; the full page's rows are `[data-notice]`;

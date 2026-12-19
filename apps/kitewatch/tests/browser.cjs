@@ -2046,6 +2046,87 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         && drawer2.open2 === 'true' && drawer2.menu.guide === 'false' && drawer2.menu.menus === 1);
       return 'Bell: guide ' + (drawer2.bell.guide === 'false' ? 'closed' : 'OPEN') + ', panel open; ⋮: guide ' + (drawer2.menu.guide === 'false' ? 'closed' : 'OPEN') + ', ' + drawer2.menu.menus + ' menu open';
     });
+    // At 1360 px on Playlists: a second MCP client moves the version, so Create is refused as stale; its own re-read is held
+    // 1.5 s. During it Refresh waits (disabled), and History is clicked in the guide (that read held as well). While
+    // History's read is out the page stays busy with every write control disabled, and once History is drawn the refusal is
+    // said; nothing is created.
+    const staleRace = {};
+    {
+      await route(page, '#/playlists');
+      const lists = async () => (await a.read('playlists.list')).playlists.length;
+      let holdAccount = false; const spansR = [];
+      await page.route('**/api/call', async r => { const name = r.request().postDataJSON()?.name; const t0 = Date.now();
+        if (holdAccount && name === K('account.get')) await new Promise(res => setTimeout(res, 1500));
+        const resp = await r.fetch(); spansR.push({name, t0, t1: Date.now()}); return r.fulfill({response: resp}); });
+      // The New playlist panel is opened first: the 3-second check waits while a form is open, so it cannot redraw the page
+      // from the newer version before Create is sent.
+      await page.click('[data-new-playlist] > summary');
+      const target = (await a.read('playlists.list')).playlists.find(p => !p.system);
+      await a.write('playlists.update', {id: target.playlist_id, patch: {description: 'Moved by the second client.'}});
+      staleRace.before = await lists();
+      await page.evaluate(() => { window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll('#app [data-write]')].filter(b => b.offsetParent !== null);
+        window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length}); }, 20); });
+      holdAccount = true;
+      await page.fill('[data-new-playlist] input[name=name]', 'Refused at one race'); await page.click('[data-action=create-playlist]');
+      await page.waitForTimeout(700); staleRace.refreshDisabled = await page.evaluate(() => document.querySelector('[data-action=refresh]').disabled);
+      const clickAt = Date.now(); await page.click('nav a[href="#/history"]');
+      await page.waitForTimeout(3500); holdAccount = false; await settled(page); await page.waitForTimeout(300);
+      const samples = await page.evaluate(() => { clearInterval(window.kwBusyIv); return window.kwBusy; });
+      await page.unroute('**/api/call');
+      const own = spansR.filter(x => x.name === K('account.get') && x.t0 >= clickAt).sort((x, y) => x.t0 - y.t0)[0];
+      const inside = own ? samples.filter(x => x.t > own.t0 + 30 && x.t < own.t1 - 30) : [];
+      staleRace.inside = inside.length; staleRace.released = inside.filter(x => x.busy !== 'true' || x.enabled > 0).length;
+      staleRace.status = await page.evaluate(() => ({text: document.querySelector('#toast-text')?.textContent || '', shown: !document.querySelector('#toast')?.hidden, code: document.querySelector('#toast')?.dataset.code || null,
+        route: location.hash, history: !!document.querySelector('[data-history]')}));
+      staleRace.after = await lists();
+      console.log('S9 stale write overtaken by a page change: ' + JSON.stringify(staleRace));
+    }
+    await step(page, 'At 1360 px on Playlists, a second MCP client changes a playlist; then Create a playlist (refused as stale), and while its re-read is out click History in the guide (each read held 1.5 s).',
+      'Refresh waits (disabled) while the write is out; History’s read keeps the page busy with every write control disabled; once History is drawn the message says the change was not made (check, then try again), and no playlist is created.', async () => {
+      check('S9 a stale write overtaken by a page change keeps the page busy until the new page is drawn, then says the refusal; nothing is created',
+        staleRace.refreshDisabled && staleRace.inside > 20 && staleRace.released === 0 && staleRace.status.shown && staleRace.status.code === 'stale_version' && /Something changed elsewhere/.test(staleRace.status.text)
+        && !/up to date/i.test(staleRace.status.text) && staleRace.status.route === '#/history' && staleRace.status.history && staleRace.after === staleRace.before);
+      return 'Refresh ' + (staleRace.refreshDisabled ? 'disabled' : 'NOT disabled') + ' during the write; ' + staleRace.inside + ' samples during History’s read, ' + staleRace.released + ' with the page released; message “' + staleRace.status.text.slice(0, 60) + '…” (' + staleRace.status.code + ', ' + (staleRace.status.shown ? 'shown' : 'NOT shown') + ') over ' + staleRace.status.route + '; playlists ' + staleRace.before + ' then ' + staleRace.after;
+    });
+    // At 1360 px on Playlists: Create with its write held 5 s; during it, click Refresh (it waits: disabled), then the
+    // History link. The page stays busy with every write control disabled until the write is done, and the write's own
+    // result is said over History; the playlist is created.
+    const longWrite = {};
+    {
+      await route(page, '#/playlists');
+      longWrite.before = (await a.read('playlists.list')).playlists.length; const spansW = [];
+      await page.route('**/api/call', async r => { const name = r.request().postDataJSON()?.name; const t0 = Date.now();
+        if (name === K('playlists.create')) await new Promise(res => setTimeout(res, 5000));
+        const resp = await r.fetch(); spansW.push({name, t0, t1: Date.now()}); return r.fulfill({response: resp}); });
+      await page.evaluate(() => { window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll('#app [data-write]')].filter(b => b.offsetParent !== null);
+        window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length, toast: document.querySelector('#toast')?.hidden ? '' : document.querySelector('#toast-text')?.textContent}); }, 20); });
+      await page.click('[data-new-playlist] > summary'); await page.fill('[data-new-playlist] input[name=name]', 'Saved during a page change'); await page.click('[data-action=create-playlist]');
+      await page.waitForTimeout(400);
+      longWrite.refreshDisabled = await page.evaluate(() => document.querySelector('[data-action=refresh]').disabled);
+      longWrite.refreshReason = await page.getAttribute('[data-action=refresh]', 'title');
+      await page.evaluate(() => document.querySelector('[data-action=refresh]').click());
+      await page.waitForTimeout(300); await page.click('nav a[href="#/history"]');
+      await page.waitForTimeout(5500); await settled(page); await page.waitForTimeout(300);
+      const samples = await page.evaluate(() => { clearInterval(window.kwBusyIv); return window.kwBusy; });
+      await page.unroute('**/api/call');
+      const w = spansW.find(x => x.name === K('playlists.create'));
+      const inside = w ? samples.filter(x => x.t > w.t0 + 30 && x.t < w.t1 - 30) : [];
+      longWrite.inside = inside.length; longWrite.released = inside.filter(x => x.busy !== 'true' || x.enabled > 0).length;
+      longWrite.upToDate = samples.some(x => /up to date/i.test(x.toast || ''));
+      longWrite.status = await page.evaluate(() => ({text: document.querySelector('#toast-text')?.textContent || '', shown: !document.querySelector('#toast')?.hidden, route: location.hash,
+        history: !!document.querySelector('[data-history]'), refresh: document.querySelector('[data-action=refresh]').disabled}));
+      longWrite.after = (await a.read('playlists.list')).playlists.length;
+      console.log('S9 long write with Refresh and a page change: ' + JSON.stringify(longWrite));
+    }
+    await step(page, 'At 1360 px on Playlists, Create a playlist with its write held 5 s; during it, click Refresh, then History in the guide.',
+      'Refresh waits (disabled, with its reason); History opens; the page stays busy with every write control disabled until the write is done; then “Created …” is said over History, and the playlist exists.', async () => {
+      check('S9 during a long write Refresh waits, a page change keeps the page busy with its write controls disabled, and the write\'s own result is said after it',
+        longWrite.refreshDisabled && !!longWrite.refreshReason && longWrite.inside > 100 && longWrite.released === 0 && !longWrite.upToDate
+        && longWrite.status.shown && /^Created Saved during a page change/.test(longWrite.status.text) && longWrite.status.route === '#/history' && longWrite.status.history
+        && !longWrite.status.refresh && longWrite.after === longWrite.before + 1);
+      return 'Refresh ' + (longWrite.refreshDisabled ? 'disabled (“' + longWrite.refreshReason + '”)' : 'NOT disabled') + '; ' + longWrite.inside + ' samples during the write, ' + longWrite.released
+        + ' with the page released; then “' + longWrite.status.text + '” over ' + longWrite.status.route + '; playlists ' + longWrite.before + ' then ' + longWrite.after;
+    });
     await phoneA.evaluate(() => document.body.click());
     await phoneA.context().close();
 

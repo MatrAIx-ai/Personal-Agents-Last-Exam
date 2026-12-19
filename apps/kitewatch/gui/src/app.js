@@ -25,7 +25,7 @@ const root = document.querySelector('#app');
 let csrf = '', tools = new Set(), account = null;
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
 // elsewhere in the meantime (in another window, by the assistant, a new upload or time passing) is a conflict.
-let pageVersion = null, busy = false;
+let pageVersion = null, busy = false, staleAfterRedraw = null;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
 const ui = {}; // per-page choices that are not records: the history page size, an open reply box, the range preview
 
@@ -767,7 +767,12 @@ const guideDrawer = () => root.dataset.guide === 'open' && (PHONE.matches || roo
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && guideDrawer()) { setGuide(false, root.dataset.view); guideButton.focus(); } });
 // In the capture phase, so that a click on a control that keeps its click to itself (the bell, a card's ⋮) closes it too.
 document.addEventListener('click', e => { if (guideDrawer() && !nav.contains(e.target) && !guideButton.contains(e.target)) setGuide(false, root.dataset.view); }, true);
-const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
+// What is drawn while a read or a write is still out keeps its write controls disabled; whichever finishes last enables
+// them (loading(false)).
+const paint = (...xs) => {
+  page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
+  if (busy || refreshing) for (const b of page.querySelectorAll('[data-write]')) b.disabled = true;
+};
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
   el('header', {class: 'kw-top'}, el('div', {class: 'kw-progress', 'aria-hidden': 'true'}), guideButton,
@@ -867,6 +872,10 @@ async function write(tool, args, {done, then, box, focus} = {}) {
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; loading(true);
+  // Refresh waits for the change: it would read the page again before the change is saved.
+  const refreshButton = root.querySelector('[data-action=refresh]');
+  let refocus = null;
+  if (refreshButton) { refreshButton.disabled = true; refreshButton.title = 'Available once this change is saved'; }
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
     const payload = {...full, request_id: pending.get(signature)};
@@ -877,7 +886,7 @@ async function write(tool, args, {done, then, box, focus} = {}) {
     catch (error) { if (error.code !== 'connection_lost') throw error; result = await call(tool, payload); }
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
-    if (focus) page.querySelector(focus)?.focus();
+    refocus = focus;   // given back once the page is released (below): a disabled control cannot take the focus
     say(typeof done === 'function' ? done(result) : done || 'Saved.');
     return result;
   } catch (error) {
@@ -891,9 +900,17 @@ async function write(tool, args, {done, then, box, focus} = {}) {
       // that, in refresh's own words.
       pending.delete(signature);
       if (await refresh({keepStatus: true})) fail(page.querySelector('[data-not-found]') ? Object.assign(Error(MESSAGES.stale_gone), {code: 'stale_version'}) : error);
+      // A newer read (Refresh, a page change) took over the page before this one drew it: the refusal is said once that
+      // read has drawn the page, so the page never looks as if the change went through.
+      else if (refreshing) staleAfterRedraw = error;
     }
     return null;
-  } finally { busy = false; loading(false); }
+  } finally {
+    // The page is released by whichever finishes last: this write, or a read that is still out (it releases it itself).
+    busy = false; if (!refreshing) loading(false);
+    if (refreshButton) { refreshButton.disabled = false; refreshButton.removeAttribute('title'); }
+    if (refocus && !refreshing) page.querySelector(refocus)?.focus();
+  }
 }
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
   return new Promise(resolve => {
@@ -1805,9 +1822,15 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     if (!keepStatus && toast.dataset.error && toastSeq === shown) hideToast();
     rendered(quiet);
     syncState(true);
+    // A write refused as stale while this read was out: said now that the page shows the current state.
+    if (staleAfterRedraw) { const e = staleAfterRedraw; staleAfterRedraw = null;
+      fail(page.querySelector('[data-not-found]') ? Object.assign(Error(MESSAGES.stale_gone), {code: 'stale_version'}) : e); }
     return true;
   } catch (error) {
     if (mine !== ticket) return false;
+    // The page could not be read again, so it says that, in its own words; a stale refusal waiting for the redraw would
+    // claim the page shows the current state, so it is not said.
+    staleAfterRedraw = null;
     if (error.code === 'not_available') toolsKnown = false;   // read the tools again before the next try
     if (standing) {
       // The page stays as drawn: its address and the version its writes send go back to those it was drawn with, so a
@@ -1834,7 +1857,8 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     }
     return false;
   }
-  finally { refreshing--; if (mine === ticket) { loading(false); delete root.dataset.loading; } }
+  // The page is released by whichever finishes last: this read, or a write that is still out (it releases it itself).
+  finally { refreshing--; if (mine === ticket) { if (!busy) loading(false); delete root.dataset.loading; } }
 }
 
 // ---------- shared state, kept as Lyra keeps it ----------
