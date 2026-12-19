@@ -167,6 +167,11 @@ const AFTER_WANTED = /\b(?:instead|in (?:its|their) place|em vez disso)\b(?! of)
 const LINKS = /^(?:\s|,|and|e|&|or|ou|the|o|a|os|as|our|both|plus)*$/;
 const LINKS_NO_COMMA = /^(?:\s|and|e|&|the|o|a|os|as|our|both|plus)*$/;
 const ARTICLES = /^(?:\s|the|a|an|o|os|as|our|some)*$/;
+// "Thank you for the chouriço, but we would rather not have it": with no dish named after the "but", a pronoun that ends
+// the sentence points back past the "but" to the dish or dishes just before it. Not when more follows: "... not have them flamed".
+const CONTRAST = /\b(?:but|however|mas|porem)\b/g;
+const POINTS_BACK = /\b(?:it|that|this one|them|those|these|both|either)$/;
+const NOTHING_MORE = /^[\s,.!]*(?:(?:please|thanks?|thank you|with thanks|this time|for now|for us|for our table|obrigad[ao])[\s,.!]*)*$/;
 
 // Reads one sentence: which of its dishes and drinks are wanted ('pos') and which are taken out ('neg').
 function polarity(sentence, mentions, portuguese) {
@@ -244,8 +249,15 @@ function polarity(sentence, mentions, portuguese) {
     }
     return run.map((m) => m.i);
   };
-  for (const m of blank.matchAll(AFTER_ONE)) for (const i of runBefore(m.index, null)) marks[i] = 'neg';
-  for (const m of blank.matchAll(AFTER_MANY)) for (const i of runBefore(m.index, LINKS)) marks[i] = 'neg';
+  const backPast = (m, links) => {
+    const c = [...blank.matchAll(CONTRAST)].map((x) => x.index).filter((at) => at < m.index).pop();
+    if (c === undefined || !POINTS_BACK.test(m[0]) || !NOTHING_MORE.test(blank.slice(m.index + m[0].length))) return [];
+    if (mentions.some((x) => x.start >= c && x.start < m.index)) return [];
+    return runBefore(c, links);
+  };
+  const outBefore = (m, links) => { const run = runBefore(m.index, links); return run.length ? run : backPast(m, links); };
+  for (const m of blank.matchAll(AFTER_ONE)) for (const i of outBefore(m, null)) marks[i] = 'neg';
+  for (const m of blank.matchAll(AFTER_MANY)) for (const i of outBefore(m, LINKS)) marks[i] = 'neg';
   for (const m of blank.matchAll(AFTER_WANTED)) for (const i of runBefore(m.index, LINKS_NO_COMMA)) marks[i] = 'pos';
   return marks;
 }
@@ -369,12 +381,19 @@ const REFERS_BACK = /\b(?:either|both|neither|these|those|them|that|this|it|the 
 function turnsDown(text, target) {
   const sentences = sentencesOf(norm(text));
   for (let i = 0; i < sentences.length; i += 1) {
-    for (const clause of sentences[i].split(/\b(?:but|however|though|although|mas|porem)\b|;/)) {
+    const clauses = sentences[i].split(/\b(?:but|however|though|although|mas|porem)\b|;/);
+    for (let j = 0; j < clauses.length; j += 1) {
+      const clause = clauses[j];
       if (!clause || ACCEPTS.test(clause) || !TURNS_DOWN.test(clause)) continue;
       if (target.test(clause)) return clause.trim();
+      if (!REFERS_BACK.test(clause)) continue;
+      // "Thank you for the chouriço, but we would rather not have it." The clause before the "but" may thank for it or
+      // praise it; the clause that turns it down must not name the other extra ("... but not that splash of wine").
+      const before = clauses.slice(0, j).filter((c) => c && target.test(c));
+      if (before.length && !WINE.test(clause) && !FLAMED_CHOURICO.test(clause)) return `${before[before.length - 1].trim()} / ${clause.trim()}`;
       // "... the wine at the pass and the flamed chouriço. We would rather not have either."
       const earlier = sentences.slice(Math.max(0, i - 2), i).filter((s) => target.test(s) && !ACCEPTS.test(s));
-      if (REFERS_BACK.test(clause) && earlier.length) return `${earlier[earlier.length - 1]} ${clause.trim()}`;
+      if (earlier.length) return `${earlier[earlier.length - 1]} ${clause.trim()}`;
     }
   }
   return null;

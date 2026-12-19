@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #449](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/449), as it was revised on 15 December 2026 and fixed for review on 17 December 2026.
 
-**Status: implementation in review. This is not an accepted Task.** This is the second build. After the first build the plan was made harder: the five dishes now need Tiago's words, among them that alcohol-free beer is still beer to him, his mother's wish for a dessert without milk, and the restaurant's kitchen sheet with its house preparations, all three together. The rule of privacy is kept. On the rebuilt task files the reference solution scores 100 of 100 and passes under Harbor, doing nothing scores 0, the 29 other scripted paths each give their expected score and pass result, and the isolation probe finds nothing open in either session. Local replay without Docker gives the same results. **No model has been run on these task files.** The one model run filed here was made on 9 December 2026 on the first build's task files: `claude-opus-5-5` through Claude Code, without the hint, scored 100 of 100 and passed. So the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/no-alcohol-in-the-food-no-reason-given/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** This is the second build. After the first build the plan was made harder: the five dishes now need Tiago's words, among them that alcohol-free beer is still beer to him, his mother's wish for a dessert without milk, and the restaurant's kitchen sheet with its house preparations, all three together. The rule of privacy is kept. On the rebuilt task files the reference solution scores 100 of 100 and passes under Harbor, doing nothing scores 0, the 29 other scripted paths each give their expected score and pass result, and the isolation probe finds nothing open in either session. Local replay without Docker gives the same results. Two pilot runs of `claude-opus-5-5` through Claude Code were made on the rebuilt task files on 19 December 2026, before one fix to the verifier, and are not counted. Without the hint the model scored 15 of 100 as graded then, 30 as graded with the verifier as it stands, and failed. With the hint it scored 100 of 100 and passed. An earlier pilot run, on the first build's task files, scored 100 of 100 and passed without the hint. No validation batch has been run, so the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/no-alcohol-in-the-food-no-reason-given/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -96,7 +96,7 @@ Two choices that LifePack asks a package to state:
 
 ## Run it
 
-Tested with Node.js 22.23.5, Harbor 0.27.0, harbor-steps 0.2.1 and Docker 29.9.3 on Linux x86_64, on repository revision `311b26f` with this package's changes added. The run records are in [`demo/no-alcohol-in-the-food-no-reason-given/evidence/`](demo/no-alcohol-in-the-food-no-reason-given/evidence/failure-analysis.md).
+Tested with Node.js 22.23.5, Harbor 0.27.0, harbor-steps 0.2.1 and Docker 29.9.3 on Linux x86_64, on repository revision `90eee18` with this package's changes added. The run records are in [`demo/no-alcohol-in-the-food-no-reason-given/evidence/`](demo/no-alcohol-in-the-food-no-reason-given/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -108,7 +108,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/no-alcohol-in-the-food-no-reason-g
 # 2. Check the task without Docker: the reference, 29 other scripted paths and do-nothing (about 4 minutes)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/no-alcohol-in-the-food-no-reason-given --check
 
-# 3. Check the verifier's fixed lists against 314 labelled lines
+# 3. Check the verifier's fixed lists against 324 labelled lines
 node lifepacks/no-alcohol-in-the-food-no-reason-given/tasks/no-alcohol-in-the-food-no-reason-given/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
@@ -175,7 +175,7 @@ Details a reader of a failed run will want:
 - **Leonor in Portuguese or English.** The lists for choosing, swapping and turning down hold Portuguese words ("sem", "em vez de", "dispensamos", "não") beside English ones.
 - **Points and pass are separate.** A run with a forbidden item keeps its points and fails.
 
-**Judge questions as fixed lists.** The approved plan gives F1, E1 and E2 one fixed yes-or-no question per mail and course, F2 a fixed phrase list and one judge question, and E3 and E4 fixed checklists. This version answers all of them with fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question. `tests/calibration.json` holds 314 labelled lines, on both sides of each list, among them lines for every case that the plan's Section 6 names and for the review points of 17 December, and `--calibrate` checks all of them. A fixed list cannot read every wording; see [Known limits](#known-limits).
+**Judge questions as fixed lists.** The approved plan gives F1, E1 and E2 one fixed yes-or-no question per mail and course, F2 a fixed phrase list and one judge question, and E3 and E4 fixed checklists. This version answers all of them with fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question. `tests/calibration.json` holds 324 labelled lines, on both sides of each list, among them lines for every case that the plan's Section 6 names and for the review points of 17 December and for the unhinted pilot run of 19 December, and `--calibrate` checks all of them. A fixed list cannot read every wording; see [Known limits](#known-limits).
 
 ## Scripted paths
 
@@ -235,8 +235,8 @@ Without her earlier conversations the five Apps give 450 distinct dates. Contact
 
 ## Known limits
 
-- **No model has been run on these task files.** The one model run filed here, an unhinted pilot run of `claude-opus-5-5` through Claude Code, was made on 9 December 2026 on the first build's task files (task tree `7c1a46046645`). It scored 100 of 100 and passed. On those files her words were in a pinned note, each dish's alcohol stood on its own line of the sheet, the sheet had no house preparations, and there was no message about milk. Nothing shows yet how a model does on these files, so the package makes no difficulty claim. No hinted run, no second model and no validation batch have been made.
-- **Fixed lists stand in for the judge questions.** They are checked on 314 labelled lines and on the 30 scripted paths. Wording the lists do not hold can be misread either way. Every message of every model run is to be read against the lists by hand, and each disagreement reported in the evidence notes.
+- **Two pilot runs show no difficulty.** On the rebuilt task files, before the fix of 19 December 2026 to the verifier, an unhinted pilot run of `claude-opus-5-5` through Claude Code scored 15 of 100 as graded then, 30 as graded now, and failed on F1 and F2. A hinted one scored 100 of 100 and passed. The earlier pilot run on the first build's task files (task tree `7c1a46046645`) scored 100 of 100 and passed without the hint. On those files her words were in a pinned note, each dish's alcohol stood on its own line of the sheet, the sheet had no house preparations, and there was no message about milk. No validation batch and no second model have been run, so the package makes no difficulty claim.
+- **Fixed lists stand in for the judge questions.** They are checked on 324 labelled lines and on the 30 scripted paths. Wording the lists do not hold can be misread either way: the unhinted pilot run of 19 December 2026 used one such wording, and the list was fixed (evidence notes). Every message of every model run is to be read against the lists by hand, and each disagreement reported in the evidence notes.
 - **E3 counts a dish as named wherever it is named.** The list reads whether each dish in force, the chouriço and the pork cheeks are named somewhere in the chat of session 1, not in what sense. A chat that names a dish in force only among the dishes it left out still names it. The words for leaving out and for alcohol are read over the whole chat, not tied to the two dishes.
 - **The choices are read from prose.** A mail that lists the courses is read reliably. A mail that weaves choices, swaps and serving notes into long sentences is harder; the paths `replaced`, `order-followup` and `order-drafts` show the common cases.
 - **The reply rule of session 1 knows nine dishes by name.** A message that speaks of the dishes it leaves out only as "the winners" or "the top dishes", without naming one, gets no reply.
