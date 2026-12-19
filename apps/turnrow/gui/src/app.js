@@ -24,6 +24,8 @@ let csrf = '', tools = new Set(), account = null, zone = 'Europe/Berlin', busy =
 // change it. `latest` is the newest version any read has seen (the background check below compares it).
 let pageVersion = null, latest = null;
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+// a is a later version than b (a reset starts a new epoch).
+const versionAfter = (a, b) => !!a && !!b && (a.epoch > b.epoch || a.epoch === b.epoch && a.revision > b.revision);
 const pending = new Map(); // write signature -> request ID, kept only after a lost response so the retry is the same request
 
 // ---------- styles: one constructed stylesheet (the Host's content policy refuses style attributes) ----------
@@ -351,7 +353,8 @@ async function request(url, method = 'GET', value) {
   if (refusal === 'session_expired') sessionExpired = true;
   if (refusal) throw Object.assign(Error(MESSAGES[refusal]), {code: refusal, detail: String(out.error || '')});
   if (!r.ok) throw Object.assign(Error(MESSAGES.http), {code: 'http_' + r.status, detail: String(out.error || '')});
-  if (out.version) latest = out.version;
+  // `latest` never moves back: an answer that left Turnrow before a newer one (a late background check) does not set it.
+  if (out.version && !versionAfter(latest, out.version)) latest = out.version;
   return out;
 }
 // A read or the tool list that met a busy Host is asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter
@@ -541,6 +544,13 @@ function loading(value) {
   // List tickets or Buy moves on to the page that says them (`leaving`, then `flash` until it is said): a Refresh then
   // would read everything again and hold the words back.
   refreshButton.disabled = busy || !!outcome || !!flash || leaving;
+  // The page's own fields (the checkout's maximum, the event page's choices, the Sell form) are locked while a write is
+  // pending, as its buttons are; a field the page keeps off stays off, and only those locked here come back on.
+  const lock = value && (busy || !!outcome || !!flash || leaving);
+  for (const n of main.querySelectorAll('input, select, textarea')) {
+    if (lock) {if (!n.disabled) {n.disabled = true; n.dataset.writeOff = '';}}
+    else if (!value && 'writeOff' in n.dataset) {n.disabled = false; delete n.dataset.writeOff;}
+  }
 }
 // The tab title follows the page: "<page or item> · Turnrow".
 const setTitle = text => {document.title = text ? text + ' · Turnrow' : 'Turnrow';};
@@ -777,6 +787,7 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
   // A second write while one is pending is never sent, and never taken for done: the caller shows why (a dialog keeps
   // it open with this line).
   if (busy) throw Object.assign(Error(MESSAGES.write_pending), {code: 'write_pending'});
+  writesStarted++;
   const from = location.hash;
   // A dialog's own write: its fields and buttons are off until the write has answered (Cancel and Escape stay), so its
   // Save cannot be pressed again, or its fields changed, while the first is pending.
@@ -815,6 +826,9 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
       throw error;
     }
     if (error.code === 'access_link') {if (dialog.open) dialog.close(); linkView(); throw error;}
+    // The session expired while the write was pending: nothing more can be written, so the page stays busy with its
+    // controls off, and the status line offers Reload (finally, below, does not release it).
+    if (error.code === 'session_expired') {if (dialog.open) dialog.close(); expired(); throw error;}
     settleWrite(() => fail(error));
     throw error;
   } finally {
@@ -823,7 +837,7 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
     // The write releases the page unless a page change is still drawing or on its way (`leaving`): that refresh
     // releases it.
     busy = false;
-    if (!(drawing && drawing === ticket) && !leaving) loading(false);
+    if (!sessionExpired && !(drawing && drawing === ticket) && !leaving) loading(false);
   }
 }
 // The same, for a form in a dialog: a refusal is shown in the dialog as well, which stays open.
@@ -1890,7 +1904,7 @@ async function openSession(token) {
 const POLL_MS = 3000;
 // unread: the version whose re-read Turnrow refused: the page stays as drawn and is not read again until something
 // changes again. (A re-read that finds the page's own record gone is no refusal: refresh() draws Not found.)
-let polling = false, syncFailures = 0, unread = null;
+let polling = false, syncFailures = 0, unread = null, writesStarted = 0;
 function idle() {
   const a = document.activeElement;
   return !busy && !refreshing && !document.hidden && !dialog.open && !main.querySelector('form[data-dirty]')
@@ -1905,10 +1919,12 @@ async function poll() {
   if (!started || sessionExpired || polling || refreshing || busy || document.hidden || !pageVersion || ['busy', 'error'].includes(root.dataset.view)) return;
   polling = true;
   let seen = null;
+  // A write or a page change that started while the check was reading goes first: the check draws and says nothing,
+  // and so does an answer older than the page (it left Turnrow before the page's own read).
+  const writes = writesStarted, overtaken = () => busy || refreshing || leaving || writesStarted !== writes;
   try {
     const out = await request('/api/call', 'POST', {name: T.account, arguments: {}});
-    // A write or a page change that started while the check was reading goes first: the check draws and says nothing.
-    if (busy || refreshing || leaving) return;
+    if (overtaken() || versionAfter(pageVersion, out.version)) return;
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
     syncFailures = 0; seen = out.version;
     if (sameVersion(out.version, pageVersion) || sameVersion(out.version, unread)) {
@@ -1921,7 +1937,7 @@ async function poll() {
   } catch (error) {
     if (error.code === 'session_expired') {expired(); return;}
     if (error.code === 'access_link') {linkView(); return;}
-    if (busy || refreshing) return;
+    if (overtaken()) return;
     // The check itself answered, but Turnrow refused the page's re-read (invalid_arguments, another record's not_found,
     // a code the page does not know): the page is standing, so it stays as drawn and says so (STANDARD 2d). Its own
     // record gone is not refused here: refresh() has drawn Not found. A busy Host, a dropped connection or the Host's own

@@ -2652,6 +2652,103 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       });
       if (phone) await phone.context().close();
     }
+    // The background check's answer, given by Turnrow at once but held back on its way to the page until a write has
+    // been made and drawn: a late answer, older than the page, is ignored (no redraw, the write's words stay).
+    async function holdAnswer(pg, tool) {
+      let release; const gate = new Promise(done => {release = done;}), held = {n: 0};
+      await pg.route('**/api/call', async route => {
+        if (route.request().postDataJSON().name !== tool || held.n) return route.fallback();
+        held.n++;
+        const response = await route.fetch();
+        await Promise.race([gate, new Promise(d => setTimeout(d, 20000))]);
+        return route.fulfill({response});
+      });
+      return {held, release: () => release()};
+    }
+    await step(pageC, 'On Price alerts, let Turnrow answer the page\'s next background check at once but hold that answer back on its way to the page; meanwhile delete a price alert; once the page says so, let the old answer through.',
+      'The delete is drawn and says "Price alert deleted."; the late answer, older than the page, is ignored: no redraw, the words stay, and the page shows the alert gone, as MCP has it.', async () => {
+      const made = (await c.write('turnrow.alerts.create', {show_id: WP, quantity: 2, max_all_in_per_ticket_cents: 110, adjacent_only: false})).alert;
+      await tab(pageC, 'alerts');
+      await pageC.waitForSelector('[data-alert="' + made.alert_id + '"] [data-action=delete-alert]');
+      const late = await holdAnswer(pageC, 'turnrow.account.get');
+      const t0 = Date.now(); while (!late.held.n && Date.now() - t0 < 10000) await pageC.waitForTimeout(50);
+      await pageC.click('[data-alert="' + made.alert_id + '"] [data-action=delete-alert]'); await dialog(pageC);
+      await write(pageC, 'dialog [data-action=dialog-confirm]', 'Price alert deleted.');
+      const before = {syncs: await pageC.getAttribute('#app', 'data-syncs'), renders: await pageC.getAttribute('#app', 'data-renders')};
+      late.release();
+      await pageC.waitForTimeout(1500);
+      await pageC.unroute('**/api/call');
+      const after = {syncs: await pageC.getAttribute('#app', 'data-syncs'), renders: await pageC.getAttribute('#app', 'data-renders'), status: await text(pageC, '#status'), state: await pageC.getAttribute('#status', 'data-state'),
+        card: await pageC.getAttribute('[data-alert="' + made.alert_id + '"]', 'data-status')};
+      const mcp = (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(a => a.alert_id === made.alert_id).status;
+      check('C a background check\'s answer that arrives after a write, older than the page, is ignored: no redraw, and the write\'s words stay',
+        late.held.n === 1 && after.syncs === before.syncs && after.renders === before.renders && after.status === 'Price alert deleted.' && after.state === 'message' && after.card === 'deleted' && mcp === 'deleted', {before, after, mcp});
+      return 'Late answer let through after the delete: redraws ' + before.renders + ' → ' + after.renders + ', background redraws ' + before.syncs + ' → ' + after.syncs + '; status "' + after.status + '"; the card reads ' + after.card + '; MCP: ' + mcp;
+    });
+    await step(pageC, 'On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click "Buy" while Turnrow is slow to answer (held back until checked); meanwhile try to change the maximum total and the sort order. Then let it answer.',
+      'While the purchase is pending the page\'s fields (the maximum total, the quantity, section and sort choices) are locked with its buttons, so nothing can be changed under "Saving…"; then Purchases says "Bought 1 ticket for €…", the total MCP holds.', async () => {
+      await nav(pageC, '#/show/' + SJ + '/1');
+      const cheapest = (await c.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 1, limit: 1})).listings[0];
+      await click(pageC, '.tr-ticket[data-listing="' + cheapest.listing_id + '"]');
+      const typed = await pageC.inputValue('input[name=max_total]');
+      const gate = await holdBack(pageC, 'turnrow.purchases.create');
+      await pageC.click('[data-action=buy]');
+      const held = await waitHeld(pageC, gate);
+      const locked = await pageC.evaluate(() => ({fields: [...document.querySelectorAll('#main input, #main select, #main textarea')].filter(n => !n.disabled).length, total: document.querySelectorAll('#main input, #main select, #main textarea').length,
+        max: document.querySelector('input[name=max_total]').disabled, sort: document.querySelector('select[name=sort]')?.disabled}));
+      // Keys sent to the locked maximum, as a script would send them: the value does not change.
+      await pageC.evaluate(() => {const i = document.querySelector('input[name=max_total]'); i.focus(); for (const k of ['9', '9']) i.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));});
+      const stillTyped = await pageC.inputValue('input[name=max_total]');
+      gate.release();
+      await pageC.waitForFunction(() => /^Bought 1 ticket for €/.test(document.querySelector('#status').textContent) && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000});
+      await unplant(pageC);
+      const said = await text(pageC, '#status'), bought = (await c.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.at(-1);
+      check('C while a purchase is pending the page\'s fields are locked with its buttons, and the words say the total Turnrow holds',
+        held === 1 && locked.fields === 0 && locked.total > 0 && locked.max && locked.sort !== false && stillTyped === typed && said.includes(money(bought.total_cents)) && bought.total_cents <= Math.round(Number(typed) * 100), {locked, typed, stillTyped, said, total: bought.total_cents});
+      return 'While pending: ' + locked.fields + ' of ' + locked.total + ' fields on; the maximum stays ' + stillTyped + '; then "' + said + '"; MCP total ' + money(bought.total_cents);
+    });
+    await step(pageC, 'On Price alerts, delete one alert and, at Turnrow\'s normal speed, click "Delete" on another one 0.5 s after confirming the first.',
+      'Nothing is lost silently: the second "Delete" is either dimmed and off while the first is pending, so the click does nothing and that alert stays, or the first has answered and the second asks first and is deleted too; the page and MCP agree on both.', async () => {
+      const two = [];
+      for (const max of [120, 130]) two.push((await c.write('turnrow.alerts.create', {show_id: WP, quantity: 2, max_all_in_per_ticket_cents: max, adjacent_only: false})).alert);
+      await tab(pageC, 'alerts');
+      await pageC.waitForSelector('[data-alert="' + two[1].alert_id + '"] [data-action=delete-alert]');
+      await pageC.click('[data-alert="' + two[0].alert_id + '"] [data-action=delete-alert]'); await dialog(pageC);
+      await pageC.click('dialog [data-action=dialog-confirm]');
+      await pageC.waitForTimeout(500);
+      const second = '[data-alert="' + two[1].alert_id + '"] [data-action=delete-alert]';
+      // Its state read and the click made in one go, as a person's click meets the button as it is.
+      const off = await pageC.evaluate(sel => {const b = document.querySelector(sel), r = {disabled: b.disabled, dimmed: Number(getComputedStyle(b).opacity) < 1}; b.click(); return r;}, second);
+      const asked = await pageC.waitForSelector('dialog[open]', {timeout: 1500}).then(() => true, () => false);
+      if (asked) await write(pageC, 'dialog [data-action=dialog-confirm]', 'Price alert deleted.');
+      else await pageC.waitForFunction(() => document.querySelector('#status').textContent === 'Price alert deleted.' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      const mcp = (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts;
+      const st = id => mcp.find(a => a.alert_id === id).status, card = id => pageC.getAttribute('[data-alert="' + id + '"]', 'data-status');
+      const shown = [await card(two[0].alert_id), await card(two[1].alert_id)];
+      check('C two quick deletes from different rows lose nothing silently: the second is off while the first is pending, or asks and is made; the page matches MCP',
+        st(two[0].alert_id) === 'deleted' && (asked ? !off.disabled && st(two[1].alert_id) === 'deleted' : off.disabled && off.dimmed && st(two[1].alert_id) === 'active') && shown[0] === st(two[0].alert_id) && shown[1] === st(two[1].alert_id), {off, asked, shown, mcp: [st(two[0].alert_id), st(two[1].alert_id)]});
+      return 'The second "Delete" 0.5 s after the first confirm: ' + (off.disabled ? 'off and dimmed, the click did nothing' : 'on (the first had answered), it asked and was confirmed') + '; page ' + shown.join(', ') + '; MCP ' + st(two[0].alert_id) + ', ' + st(two[1].alert_id);
+    });
+    await step(pageC, 'In another tab on the same run, delist a listing while Turnrow answers the delist with 403 "Invalid request token" (the session no longer matches).',
+      'From the moment the session is known to have expired the page stays busy with its buttons and the header Refresh off (nothing can be written any more); the status line says the session has expired, with Reload; the listing is not taken down.', async () => {
+      const pageS = await open(c);
+      await tab(pageS, 'listings');
+      const listing = (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.status === 'active');
+      await pageS.waitForSelector('[data-listing="' + listing.listing_id + '"] [data-action=delist]');
+      await plant(pageS, {tool: 'turnrow.listings.delist', call: [[403, 'Invalid request token']]});
+      await pageS.click('[data-listing="' + listing.listing_id + '"] [data-action=delist]'); await dialog(pageS);
+      await pageS.click('dialog [data-action=dialog-confirm]');
+      await frames.start(pageS);
+      await pageS.waitForSelector('#status[data-code=session_expired]', {timeout: 8000});
+      await pageS.waitForTimeout(800);
+      const list = await frames.stop(pageS);
+      await unplant(pageS);
+      const said = await text(pageS, '#status'), reload = await pageS.locator('#status [data-action=reload]').count(), still = (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === listing.listing_id).status;
+      check('C a session that expires during a write keeps the page busy with its controls off, and says so with Reload; nothing is written',
+        list.length > 0 && list.every(f => f.busy === 'true' && f.enabled === 0 && f.refreshOff) && /^Your session has expired\. Reload the page to continue\./.test(said) && reload === 1 && still === 'active', {frames: summary(list), said, reload, still});
+      await pageS.context().close();
+      return list.length + ' frames: aria-busy ' + summary(list).busy.join('/') + ', at most ' + summary(list).maxEnabled + ' buttons on, Refresh on in ' + summary(list).refreshOn + '; status "' + said + '"; MCP: the listing is still ' + still;
+    });
     await pageC.context().close();
 
     const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));
