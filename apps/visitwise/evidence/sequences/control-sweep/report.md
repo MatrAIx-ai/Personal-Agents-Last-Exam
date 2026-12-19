@@ -13,22 +13,22 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 
 | Page | Controls visible | Families | Rows exercised | Already exercised elsewhere | Inert | Seconds |
 |---|---|---|---|---|---|---|
-| Home | 84 | 42 | 68 | 95 | 0 | 215.9 |
-| Results | 153 | 38 | 76 | 14 | 0 | 183.6 |
-| Results with a plan, page 2 where there is one | 147 | 38 | 41 | 32 | 0 | 114.7 |
-| Results, no match | 35 | 35 | 25 | 35 | 0 | 58.9 |
-| Provider profile | 33 | 28 | 43 | 0 | 0 | 186.3 |
-| Specialties | 36 | 12 | 7 | 21 | 0 | 16.9 |
-| Specialty | 133 | 40 | 43 | 116 | 0 | 170.5 |
-| Booking | 27 | 24 | 21 | 6 | 0 | 208.3 |
-| Appointments, upcoming | 33 | 11 | 9 | 6 | 0 | 26.4 |
-| Appointments, past | 153 | 10 | 6 | 6 | 0 | 27 |
-| Appointments, saved clinicians | 30 | 11 | 9 | 6 | 0 | 32.7 |
-| Appointment | 14 | 14 | 8 | 6 | 0 | 17.8 |
-| Not found (clinician) | 7 | 7 | 1 | 6 | 0 | 6.5 |
-| Not found (path) | 7 | 7 | 1 | 6 | 0 | 5.5 |
+| Home | 84 | 42 | 68 | 95 | 0 | 236.3 |
+| Results | 146 | 38 | 76 | 14 | 0 | 196.5 |
+| Results with a plan, page 2 where there is one | 150 | 38 | 41 | 32 | 0 | 123.6 |
+| Results, no match | 35 | 35 | 25 | 35 | 0 | 62.8 |
+| Provider profile | 39 | 30 | 43 | 0 | 0 | 185.3 |
+| Specialties | 36 | 12 | 7 | 21 | 0 | 18 |
+| Specialty | 131 | 40 | 43 | 116 | 0 | 184.1 |
+| Booking | 28 | 26 | 22 | 6 | 0 | 119.2 |
+| Appointments, upcoming | 33 | 11 | 9 | 6 | 0 | 28.7 |
+| Appointments, past | 153 | 10 | 6 | 6 | 0 | 29.1 |
+| Appointments, saved clinicians | 30 | 11 | 9 | 6 | 0 | 35.4 |
+| Appointment | 14 | 14 | 8 | 6 | 0 | 19.2 |
+| Not found (clinician) | 7 | 7 | 1 | 6 | 0 | 8.3 |
+| Not found (path) | 7 | 7 | 1 | 6 | 0 | 6.1 |
 
-**358 control actions, 0 failed.** Disabled controls: 7; out-of-scope (aria-disabled) controls: 14.
+**359 control actions, 0 failed.** Disabled controls: 8; out-of-scope (aria-disabled) controls: 14.
 
 ## Controls
 
@@ -38,30 +38,30 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 | 2 | Home | link “Appointments” |  |  | click | opens /appointments (“Your visits”); calls household.get, appointments.list |
 | 3 | Home | link “Help” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
 | 4 | Home | link “For practices” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
-| 5 | Home | link “Find a visit” |  |  | click | opens /search (“279 providers”); calls household.get, search |
+| 5 | Home | link “Find a visit” |  |  | click | opens /search (“285 providers”); calls household.get, search |
 | 6 | Home | link “See all 16 clinicians” |  | 1 of 2 | click | opens /search (“16 providers”); calls household.get, search |
-| 7 | Home | link “Dr. Vinh Do, MD” |  | 1 of 40, sampled | click | opens /doctor/prv-0105 (“Dr. Vinh Do, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 8 | Home | link “See all 44 clinicians” |  | 2 of 2 | click | opens /search (“44 providers”); calls household.get, search |
-| 9 | Home | link “Dr. Natalie Wells, MD” |  | 21 of 40, sampled | click | opens /doctor/prv-0269 (“Dr. Natalie Wells, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 10 | Home | link “See open times” |  | 40 of 40, sampled | click | opens /doctor/prv-0207 (“Dr. Joel Villanueva, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 7 | Home | link “Dr. Talia Shapiro, MD” |  | 1 of 40, sampled | click | opens /doctor/prv-0101 (“Dr. Talia Shapiro, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 8 | Home | link “See all 46 clinicians” |  | 2 of 2 | click | opens /search (“46 providers”); calls household.get, search |
+| 9 | Home | link “Dr. Owen Price, MD” |  | 21 of 40, sampled | click | opens /doctor/prv-0071 (“Dr. Owen Price, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 10 | Home | link “See open times” |  | 40 of 40, sampled | click | opens /doctor/prv-0222 (“Dr. Micah Sherman, MD”); calls household.get, providers.get, providers.availability, reviews.list |
 | 11 | Home | link “All specialties, A to Z” |  |  | click | opens /specialties (“Browse care by specialty”); calls household.get |
-| 12 | Home | link “Pediatricians” |  |  | click | opens /specialties/pediatrics (“44 Pediatricians you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
-| 13 | Home | link “Internists” |  |  | click | opens /specialties/internal-medicine (“41 Internists you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
+| 12 | Home | link “Pediatricians” |  |  | click | opens /specialties/pediatrics (“46 Pediatricians you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
+| 13 | Home | link “Internists” |  |  | click | opens /specialties/internal-medicine (“36 Internists you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 14 | Home | link “Family doctors” |  |  | click | opens /specialties/family-medicine (“16 Family doctors you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 15 | Home | link “OB-GYNs” |  |  | click | opens /specialties/obgyn (“12 OB-GYNs you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 16 | Home | link “Dermatologists” |  |  | click | opens /specialties/dermatology (“12 Dermatologists you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 17 | Home | link “Therapists and counselors” |  |  | click | opens /specialties/therapy-counseling (“12 Therapists and counselors you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 18 | Home | link “All appointments” |  |  | click | opens /appointments (“Your visits”); calls household.get, appointments.list |
-| 19 | Home | link “Nov 19, 2026 at 8:30 AM Dr. Garrett Winslow, MD · Follow-up visit For Hui Booked” |  |  | click | opens /appointments/appt-0073 (“Follow-up visit with Dr. Garrett Winslow, MD”); calls household.get, appointments.get, notices.list, practices.get |
-| 20 | Home | link “Nov 24, 2026 at 10:40 AM Dr. Amy Zhou, MD · Follow-up visit For Leo Booked” |  |  | click | opens /appointments/appt-0074 (“Follow-up visit with Dr. Amy Zhou, MD”); calls household.get, appointments.get, notices.list, practices.get |
+| 19 | Home | link “Nov 19, 2026 at 8:30 AM Dr. Alan Tian, MD · Follow-up visit For Hui Booked” |  |  | click | opens /appointments/appt-0073 (“Follow-up visit with Dr. Alan Tian, MD”); calls household.get, appointments.get, notices.list, practices.get |
+| 20 | Home | link “Nov 24, 2026 at 10:40 AM Dr. Andrew Zhou, MD · Follow-up visit For Leo Booked” |  |  | click | opens /appointments/appt-0074 (“Follow-up visit with Dr. Andrew Zhou, MD”); calls household.get, appointments.get, notices.list, practices.get |
 | 21 | Home | link “Dec 3, 2026 at 10:40 AM Dr. Brooke Dalton, MD · Follow-up visit For Hui Booked” |  |  | click | opens /appointments/appt-0075 (“Follow-up visit with Dr. Brooke Dalton, MD”); calls household.get, appointments.get, notices.list, practices.get |
 | 22 | Home | link “Manage saved” |  |  | click | opens /appointments (“Your visits”); calls household.get |
-| 23 | Home | link “Dr. Amy Zhou, MD Pediatrician” |  |  | click | opens /doctor/prv-0234 (“Dr. Amy Zhou, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 24 | Home | link “Dr. Garrett Winslow, MD Internist” |  |  | click | opens /doctor/prv-0025 (“Dr. Garrett Winslow, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 25 | Home | link “Dr. Brooke Dalton, MD Dermatologist” |  |  | click | opens /doctor/prv-0083 (“Dr. Brooke Dalton, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 26 | Home | link “Dr. Funmi Olawale, DDS Dentist” |  |  | click | opens /doctor/prv-0278 (“Dr. Funmi Olawale, DDS”); calls household.get, providers.get, providers.availability, reviews.list |
-| 27 | Home | link “Dr. Sungmin Ryu, MD Endocrinologist” |  |  | click | opens /doctor/prv-0211 (“Dr. Sungmin Ryu, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 28 | Home | link “Dr. Uma Jain, MD Allergist” |  |  | click | opens /doctor/prv-0091 (“Dr. Uma Jain, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 23 | Home | link “Dr. Andrew Zhou, MD Pediatrician” |  |  | click | opens /doctor/prv-0234 (“Dr. Andrew Zhou, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 24 | Home | link “Dr. Alan Tian, MD Internist” |  |  | click | opens /doctor/prv-0025 (“Dr. Alan Tian, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 25 | Home | link “Dr. Brooke Dalton, MD Dermatologist” |  |  | click | opens /doctor/prv-0083 (“Dr. Brooke Dalton, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 26 | Home | link “Dr. Funmi Olawale, DDS Dentist” |  |  | click | opens /doctor/prv-0278 (“Dr. Funmi Olawale, DDS”); calls household.get, providers.get, reviews.list, providers.availability |
+| 27 | Home | link “Dr. Ramon Torres, MD ENT specialist” |  |  | click | opens /doctor/prv-0146 (“Dr. Ramon Torres, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 28 | Home | link “Dr. Uma Jain, MD Allergist” |  |  | click | opens /doctor/prv-0091 (“Dr. Uma Jain, MD”); calls household.get, providers.get, reviews.list, providers.availability |
 | 29 | Home | button “Browse” |  |  | click | menu opens |
 | 30 | Home | menuitem “Dermatologists” | Browse | 1 of 9, sampled | click | opens /specialties/dermatology (“12 Dermatologists you can book in Westside, Los Angeles”); menu closes; calls household.get, specialties.get, search |
 | 31 | Home | menuitem “Nurse practitioners” | Browse | 5 of 9, sampled | click | opens /specialties/nurse-practitioner (“11 Nurse practitioners you can book in Westside, Los Angeles”); menu closes; calls household.get, specialties.get, search |
@@ -88,7 +88,7 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 | 52 | Home | option “CobaltCare · HMO Gold HMO” | Insurance plan | 2 of 4 | click | dialog closes |
 | 53 | Home | option “CobaltCare · EPO Bronze EPO” | Insurance plan | 3 of 4 | click | dialog closes |
 | 54 | Home | option “CobaltCare · Medicare Advantage Medicare Advantage” | Insurance plan | 4 of 4 | click | dialog closes |
-| 55 | Home | button “Search” |  |  | click | opens /search (“46 in-network providers”); calls household.get, search |
+| 55 | Home | button “Search” |  |  | click | opens /search (“69 in-network providers”); calls household.get, search |
 | 56 | Home | button “Plans from CobaltCare” |  |  | click | dialog “Choose your insurance” opens |
 | 57 | Home | button “Plans from Harborline Health” |  |  | click | dialog “Choose your insurance” opens |
 | 58 | Home | button “Plans from Sunmesa Health” |  |  | click | dialog “Choose your insurance” opens |
@@ -107,12 +107,12 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 | 71 | Results | link “Appointments” |  |  | click | opens /appointments (“Your visits”); calls household.get, appointments.list |
 | 72 | Results | link “Help” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
 | 73 | Results | link “For practices” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
-| 74 | Results | link “Dr. Natalie Wells, MD” |  | 1 of 10, sampled | click | opens /doctor/prv-0269 (“Dr. Natalie Wells, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 75 | Results | link “Wed Nov 18: 5 open slots” |  | 1 of 95, sampled | click | opens /doctor/prv-0269 (“Dr. Natalie Wells, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 76 | Results | link “More times for Dr. Marco Gallo, MD” |  | 48 of 95, sampled | click | opens /doctor/prv-0137 (“Dr. Marco Gallo, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 77 | Results | link “Dr. Nisha Patel, MD” |  | 6 of 10, sampled | click | opens /doctor/prv-0150 (“Dr. Nisha Patel, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 78 | Results | link “Dr. Joel Villanueva, MD” |  | 10 of 10, sampled | click | opens /doctor/prv-0207 (“Dr. Joel Villanueva, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 79 | Results | link “More times for Dr. Joel Villanueva, MD” |  | 95 of 95, sampled | click | opens /doctor/prv-0207 (“Dr. Joel Villanueva, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 74 | Results | link “Dr. Owen Price, MD” |  | 1 of 10, sampled | click | opens /doctor/prv-0071 (“Dr. Owen Price, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 75 | Results | link “Wed Nov 18: 10 open slots” |  | 1 of 88, sampled | click | opens /doctor/prv-0071 (“Dr. Owen Price, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 76 | Results | link “Wed Nov 25: 20 open slots” |  | 45 of 88, sampled | click | opens /doctor/prv-0126 (“Dr. Vera Melnik, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 77 | Results | link “Dr. Melissa Walsh, MD” |  | 6 of 10, sampled | click | opens /doctor/prv-0127 (“Dr. Melissa Walsh, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 78 | Results | link “Dr. Micah Sherman, MD” |  | 10 of 10, sampled | click | opens /doctor/prv-0222 (“Dr. Micah Sherman, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 79 | Results | link “More times for Dr. Micah Sherman, MD” |  | 88 of 88, sampled | click | opens /doctor/prv-0222 (“Dr. Micah Sherman, MD”); calls household.get, providers.get, providers.availability, reviews.list |
 | 80 | Results | button “Insurance plan” |  |  | click | dialog “Choose your insurance” opens |
 | 81 | Results | button “Search” |  |  | click | calls household.get, search |
 | 82 | Results | button “Hui” |  |  | click | menu opens |
@@ -170,20 +170,20 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 | 134 | Results | button “3” |  | 3 of 4 | click | address becomes /search?specialty=pediatrics&zip=90034&page=3; calls household.get, search |
 | 135 | Results | button “5” |  | 4 of 4 | click | address becomes /search?specialty=pediatrics&zip=90034&page=5; calls household.get, search |
 | 136 | Results | button “Next page” |  |  | click | address becomes /search?specialty=pediatrics&zip=90034&page=2; calls household.get, search |
-| 137 | Results | button “1. Dr. Natalie Wells, MD” |  | 1 of 10, sampled | click | page updates in place |
-| 138 | Results | button “6. Dr. Nisha Patel, MD” |  | 6 of 10, sampled | click | page updates in place |
-| 139 | Results | button “10. Dr. Joel Villanueva, MD” |  | 10 of 10, sampled | click | page updates in place |
+| 137 | Results | button “1. Dr. Owen Price, MD” |  | 1 of 10, sampled | click | page updates in place |
+| 138 | Results | button “6. Dr. Melissa Walsh, MD” |  | 6 of 10, sampled | click | page updates in place |
+| 139 | Results | button “10. Dr. Micah Sherman, MD” |  | 10 of 10, sampled | click | page updates in place |
 | 140 | Results | button “Zoom in” |  |  | click | page updates in place |
 | 141 | Results | button “Zoom out” |  |  | click | page updates in place |
-| 142 | Results | button “Re-centre” |  |  | click | page updates in place |
+| 142 | Results | button “Re-center” |  |  | click | page updates in place |
 | 143 | Results | textbox “What care you need” |  |  | type “Derm” | value set |
 | 144 | Results | textbox “ZIP code” |  |  | type “90064” | value set |
-| 145 | Results with a plan, page 2 where there is one | link “Dr. Gideon Cohen, MD” |  | 1 of 10, sampled | click | opens /doctor/prv-0035 (“Dr. Gideon Cohen, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 146 | Results with a plan, page 2 where there is one | link “Wed Nov 18: 12 open slots” |  | 1 of 88, sampled | click | opens /doctor/prv-0035 (“Dr. Gideon Cohen, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 147 | Results with a plan, page 2 where there is one | link “Mon Nov 30: 19 open slots” |  | 45 of 88, sampled | click | opens /doctor/prv-0150 (“Dr. Nisha Patel, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 148 | Results with a plan, page 2 where there is one | link “Dr. Donya Amini, MD” |  | 6 of 10, sampled | click | opens /doctor/prv-0192 (“Dr. Donya Amini, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 149 | Results with a plan, page 2 where there is one | link “Dr. Bahar Yazdani, DC” |  | 10 of 10, sampled | click | opens /doctor/prv-0268 (“Dr. Bahar Yazdani, DC”); calls household.get, providers.get, providers.availability, reviews.list |
-| 150 | Results with a plan, page 2 where there is one | link “More times for Dr. Bahar Yazdani, DC” |  | 88 of 88, sampled | click | opens /doctor/prv-0268 (“Dr. Bahar Yazdani, DC”); calls household.get, providers.get, providers.availability, reviews.list |
+| 145 | Results with a plan, page 2 where there is one | link “Leora Adler, NP” |  | 1 of 10, sampled | click | opens /doctor/prv-0108 (“Leora Adler, NP”); calls household.get, providers.get, providers.availability, reviews.list |
+| 146 | Results with a plan, page 2 where there is one | link “Wed Nov 18: 8 open slots” |  | 1 of 91, sampled | click | opens /doctor/prv-0108 (“Leora Adler, NP”); calls household.get, providers.get, providers.availability, reviews.list |
+| 147 | Results with a plan, page 2 where there is one | link “Dr. Micah Sherman, MD” |  | 6 of 10, sampled | click | opens /doctor/prv-0222 (“Dr. Micah Sherman, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 148 | Results with a plan, page 2 where there is one | link “Fri Nov 20: 18 open slots” |  | 46 of 91, sampled | click | opens /doctor/prv-0222 (“Dr. Micah Sherman, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 149 | Results with a plan, page 2 where there is one | link “Dr. Brooke Dalton, MD” |  | 10 of 10, sampled | click | opens /doctor/prv-0083 (“Dr. Brooke Dalton, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 150 | Results with a plan, page 2 where there is one | link “More times for Dr. Brooke Dalton, MD” |  | 91 of 91, sampled | click | opens /doctor/prv-0083 (“Dr. Brooke Dalton, MD”); calls household.get, providers.get, providers.availability, reviews.list |
 | 151 | Results with a plan, page 2 where there is one | button “Dates” |  |  | click | menu opens |
 | 152 | Results with a plan, page 2 where there is one | button “Visit reason” |  |  | click | menu opens |
 | 153 | Results with a plan, page 2 where there is one | button “Specialty” |  |  | click | menu opens |
@@ -211,14 +211,14 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 | 175 | Results with a plan, page 2 where there is one | button “2” |  | 2 of 5 | click | calls household.get, search |
 | 176 | Results with a plan, page 2 where there is one | button “3” |  | 3 of 5 | click | address becomes /search?zip=90034&plan=cobaltcare-ppo-silver&patient=pat-001&page=3; calls household.get, search |
 | 177 | Results with a plan, page 2 where there is one | button “4” |  | 4 of 5 | click | address becomes /search?zip=90034&plan=cobaltcare-ppo-silver&patient=pat-001&page=4; calls household.get, search |
-| 178 | Results with a plan, page 2 where there is one | button “21” |  | 5 of 5 | click | address becomes /search?zip=90034&plan=cobaltcare-ppo-silver&patient=pat-001&page=21; calls household.get, search |
+| 178 | Results with a plan, page 2 where there is one | button “20” |  | 5 of 5 | click | address becomes /search?zip=90034&plan=cobaltcare-ppo-silver&patient=pat-001&page=20; calls household.get, search |
 | 179 | Results with a plan, page 2 where there is one | button “Next page” |  |  | click | address becomes /search?zip=90034&plan=cobaltcare-ppo-silver&patient=pat-001&page=3; calls household.get, search |
-| 180 | Results with a plan, page 2 where there is one | button “11. Dr. Gideon Cohen, MD” |  | 1 of 10, sampled | click | page updates in place |
-| 181 | Results with a plan, page 2 where there is one | button “16. Dr. Donya Amini, MD” |  | 6 of 10, sampled | click | page updates in place |
-| 182 | Results with a plan, page 2 where there is one | button “20. Dr. Bahar Yazdani, DC” |  | 10 of 10, sampled | click | page updates in place |
+| 180 | Results with a plan, page 2 where there is one | button “11. Leora Adler, NP” |  | 1 of 10, sampled | click | page updates in place |
+| 181 | Results with a plan, page 2 where there is one | button “16. Dr. Micah Sherman, MD” |  | 6 of 10, sampled | click | page updates in place |
+| 182 | Results with a plan, page 2 where there is one | button “20. Dr. Brooke Dalton, MD” |  | 10 of 10, sampled | click | page updates in place |
 | 183 | Results with a plan, page 2 where there is one | button “Zoom in” |  |  | click | page updates in place |
 | 184 | Results with a plan, page 2 where there is one | button “Zoom out” |  |  | click | page updates in place |
-| 185 | Results with a plan, page 2 where there is one | button “Re-centre” |  |  | click | page updates in place |
+| 185 | Results with a plan, page 2 where there is one | button “Re-center” |  |  | click | page updates in place |
 | 186 | Results, no match | button “Dates” |  |  | click | menu opens |
 | 187 | Results, no match | button “Visit reason” |  |  | click | menu opens |
 | 188 | Results, no match | button “Pediatrician” |  |  | click | menu opens |
@@ -243,85 +243,85 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 | 207 | Results, no match | button “Try the next two weeks” |  |  | click | address becomes /search?specialty=pediatrics&q=zzzz-no-such-name&zip=90034&from=2026-11-25; calls household.get, search |
 | 208 | Results, no match | button “Zoom in” |  |  | click | page updates in place |
 | 209 | Results, no match | button “Zoom out” |  |  | click | page updates in place |
-| 210 | Results, no match | button “Re-centre” |  |  | click | page updates in place |
-| 211 | Provider profile | link “Back to results” |  |  | click | opens /search (“44 providers”); calls household.get, search |
-| 212 | Provider profile | link “Read all 286 reviews” |  |  | click (in-page link #reviews) | scrolls |
+| 210 | Results, no match | button “Re-center” |  |  | click | page updates in place |
+| 211 | Provider profile | link “Back to results” |  |  | click | opens /search (“46 providers”); calls household.get, search |
+| 212 | Provider profile | link “Read all 24 reviews” |  |  | click (in-page link #reviews) | scrolls |
 | 213 | Provider profile | link “Highlights” |  |  | click (in-page link #highlights) | scrolls |
 | 214 | Provider profile | link “About” |  |  | click (in-page link #about) | page updates in place |
 | 215 | Provider profile | link “Insurance” |  |  | click (in-page link #insurance) | page updates in place |
 | 216 | Provider profile | link “Locations” |  |  | click (in-page link #locations) | page updates in place |
 | 217 | Provider profile | link “Reviews” |  |  | click (in-page link #reviews) | page updates in place |
-| 218 | Provider profile | link “6 plans in all” |  |  | click (in-page link #insurance) | scrolls |
+| 218 | Provider profile | link “4 plans in all” |  |  | click (in-page link #insurance) | scrolls |
 | 219 | Provider profile | link “Directions” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
 | 220 | Provider profile | button “Share” |  |  | click | shows “Link to this profile copied.” |
-| 221 | Provider profile | button “Save” |  |  | click | calls saved.add, household.get, providers.get, providers.availability, reviews.list; shows “Saved to your providers.” |
-| 222 | Provider profile | button “New patient” |  |  | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&np=new; calls household.get, providers.get, providers.availability, reviews.list |
-| 223 | Provider profile | button “Returning patient” |  |  | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&np=returning; calls household.get, providers.get, providers.availability, reviews.list |
-| 224 | Provider profile | button “Wilshire Physicians Group 9882 Briarvale Avenue, Los Angeles, CA 90095 1 more location” |  |  | click | list opens |
-| 225 | Provider profile | option “Westwood 9882 Briarvale Avenue, Los Angeles, CA 90095” | Wilshire Physicians Group 9882 Briarvale Avenue, Los Angeles, CA 90095 1 more location | 1 of 2 | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&loc=loc-0066; menu closes; calls household.get, providers.get, providers.availability, reviews.list |
-| 226 | Provider profile | option “Westwood 219 Delmore Drive, Suite 801A, Los Angeles, CA 90095” | Wilshire Physicians Group 9882 Briarvale Avenue, Los Angeles, CA 90095 1 more location | 2 of 2 | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&loc=loc-0027; menu closes; calls household.get, providers.get, providers.availability, reviews.list |
+| 221 | Provider profile | button “Save” |  |  | click | calls saved.add, household.get, providers.get, reviews.list, providers.availability; shows “Saved to your providers.” |
+| 222 | Provider profile | button “New patient” |  |  | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&np=new; calls household.get, providers.get, reviews.list, providers.availability |
+| 223 | Provider profile | button “Returning patient” |  |  | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&np=returning; calls household.get, providers.get, reviews.list, providers.availability |
+| 224 | Provider profile | button “Compass Medical Associates 1467 Briarvale Drive, Suite 255D, Santa Monica, CA 90404 1 more location” |  |  | click | list opens |
+| 225 | Provider profile | option “Pico 1467 Briarvale Drive, Suite 255D, Santa Monica, CA 90404” | Compass Medical Associates 1467 Briarvale Drive, Suite 255D, Santa Monica, CA 90404 1 more location | 1 of 2 | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&loc=loc-0030; menu closes; calls household.get, providers.get, providers.availability, reviews.list |
+| 226 | Provider profile | option “Pico 7936 Willowmere Avenue, Floor 4, Santa Monica, CA 90404” | Compass Medical Associates 1467 Briarvale Drive, Suite 255D, Santa Monica, CA 90404 1 more location | 2 of 2 | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&loc=loc-0031; menu closes; calls household.get, providers.get, providers.availability, reviews.list |
 | 227 | Provider profile | button “Earlier dates” |  |  | none (disabled) | disabled |
-| 228 | Provider profile | button “Later dates” |  |  | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&from=2026-12-02; calls household.get, providers.get, providers.availability, reviews.list |
-| 229 | Provider profile | button “Thu Nov 19: 5 open slots” |  | 1 of 5 | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-11-19; calls household.get, providers.get, providers.availability, reviews.list |
-| 230 | Provider profile | button “Fri Nov 20: 5 open slots” |  | 2 of 5 | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-11-20; calls household.get, providers.get, providers.availability, reviews.list |
-| 231 | Provider profile | button “Tue Nov 24: 12 open slots” |  | 3 of 5 | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-11-24; calls household.get, providers.get, providers.availability, reviews.list |
-| 232 | Provider profile | button “Fri Nov 27: 10 open slots” |  | 4 of 5 | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-11-27; calls household.get, providers.get, providers.availability, reviews.list |
-| 233 | Provider profile | button “Tue Dec 1: 13 open slots” |  | 5 of 5 | click | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-12-01; calls household.get, providers.get, providers.availability, reviews.list |
-| 234 | Provider profile | button “See every open time” |  |  | click | dialog “Open times, Today, Nov 18 – Tue, Dec 1” opens |
-| 235 | Provider profile | button “Close” | See every open time | 1 of 2 | click | dialog closes |
-| 236 | Provider profile | button “7:30 AM” | See every open time | 1 of 29, sampled | click | opens /book/hold-0001 (“Book your visit with Dr. Natalie Wells, MD”); dialog closes; calls slots.hold, household.get, holds.get, providers.get, providers.availability, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
-| 237 | Provider profile | button “1:30 PM” | See every open time | 1 of 16, sampled | click | opens /book/hold-0002 (“Book your visit with Dr. Natalie Wells, MD”); dialog closes; calls slots.hold, household.get, holds.get, providers.get, providers.availability, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
-| 238 | Provider profile | button “8:10 AM” | See every open time | 15 of 28, sampled | click | opens /book/hold-0003 (“Book your visit with Dr. Natalie Wells, MD”); dialog closes; calls slots.hold, household.get, holds.get, providers.get, providers.availability, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
-| 239 | Provider profile | button “1:50 PM” | See every open time | 9 of 15, sampled | click | opens /book/hold-0004 (“Book your visit with Dr. Natalie Wells, MD”); dialog closes; calls slots.hold, household.get, holds.get, providers.get, providers.availability, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
-| 240 | Provider profile | button “11:10 AM” | See every open time | 27 of 27, sampled | click | opens /book/hold-0005 (“Book your visit with Dr. Natalie Wells, MD”); dialog closes; calls slots.hold, household.get, holds.get, providers.get, providers.availability, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
-| 241 | Provider profile | button “3:30 PM” | See every open time | 14 of 14, sampled | click | opens /book/hold-0006 (“Book your visit with Dr. Natalie Wells, MD”); dialog closes; calls slots.hold, household.get, holds.get, providers.get, providers.availability, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
-| 242 | Provider profile | button “Close” | See every open time | 2 of 2 | click | dialog closes |
-| 243 | Provider profile | button “Show more” |  |  | click | page updates in place |
-| 244 | Provider profile | button “Show all 12 visit reasons” |  |  | click | page updates in place |
-| 245 | Provider profile | button “1. 9882 Briarvale Avenue, Los Angeles, CA 90095” |  | 1 of 2 | click | page updates in place |
-| 246 | Provider profile | button “2. 219 Delmore Drive, Suite 801A, Los Angeles, CA 90095” |  | 2 of 2 | click | page updates in place |
-| 247 | Provider profile | button “Zoom in” |  |  | click | page updates in place |
-| 248 | Provider profile | button “Zoom out” |  |  | click | page updates in place |
-| 249 | Provider profile | button “Re-centre” |  |  | click | page updates in place |
-| 250 | Provider profile | combobox “Visit reason” |  |  | select “Get to know a new doctor” | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&reason=new-patient-visit; calls household.get, providers.get, providers.availability, reviews.list |
-| 251 | Provider profile | combobox “Plan and patient” |  |  | select “Haoran: Harborline Health · Choice EPO” | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&plan=harborline-epo&patient=pat-002; calls household.get, providers.get, providers.availability, reviews.list |
-| 252 | Provider profile | combobox “Plan to check” |  |  | select “Haoran: Harborline Health · Choice EPO” | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&plan=harborline-epo&patient=pat-002; calls household.get, providers.get, providers.availability, reviews.list |
-| 253 | Provider profile | combobox “Sort reviews” |  |  | select “Highest rated” | address becomes /doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034&rsort=highest; calls household.get, providers.get, providers.availability, reviews.list |
+| 228 | Provider profile | button “Later dates” |  |  | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&from=2026-12-02; calls household.get, providers.get, reviews.list, providers.availability |
+| 229 | Provider profile | button “Wed Nov 18: 12 open slots” |  | 1 of 9, sampled | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-11-18; calls household.get, providers.get, reviews.list, providers.availability |
+| 230 | Provider profile | button “Tue Nov 24: 3 open slots” |  | 5 of 9, sampled | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-11-24; calls household.get, providers.get, reviews.list, providers.availability |
+| 231 | Provider profile | button “Tue Dec 1: 1 open slot” |  | 9 of 9, sampled | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&day=2026-12-01; calls household.get, providers.get, reviews.list, providers.availability |
+| 232 | Provider profile | button “See every open time” |  |  | click | dialog “Open times, Today, Nov 18 – Tue, Dec 1” opens |
+| 233 | Provider profile | button “Close” | See every open time | 1 of 2 | click | dialog closes |
+| 234 | Provider profile | button “9:15 AM” | See every open time | 1 of 39, sampled | click | opens /book/hold-0001 (“Book your visit with Dr. Dalia Schwartz, MD”); dialog closes; calls slots.hold, household.get, providers.get, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
+| 235 | Provider profile | button “12:00 PM” | See every open time | 1 of 59, sampled | click | opens /book/hold-0002 (“Book your visit with Dr. Dalia Schwartz, MD”); dialog closes; calls slots.hold, household.get, providers.get, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
+| 236 | Provider profile | button “6:00 PM” | See every open time | 30 of 58, sampled | click | opens /book/hold-0003 (“Book your visit with Dr. Dalia Schwartz, MD”); dialog closes; calls slots.hold, household.get, providers.get, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
+| 237 | Provider profile | button “10:00 AM” | See every open time | 20 of 38, sampled | click | opens /book/hold-0004 (“Book your visit with Dr. Dalia Schwartz, MD”); dialog closes; calls slots.hold, household.get, providers.get, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
+| 238 | Provider profile | button “11:15 AM” | See every open time | 37 of 37, sampled | click | opens /book/hold-0005 (“Book your visit with Dr. Dalia Schwartz, MD”); dialog closes; calls slots.hold, household.get, providers.get, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
+| 239 | Provider profile | button “6:20 PM” | See every open time | 57 of 57, sampled | click | opens /book/hold-0006 (“Book your visit with Dr. Dalia Schwartz, MD”); dialog closes; calls slots.hold, household.get, providers.get, practices.get; shows “This time is held for you until 9:10 AM (simulated time). Book before then.” |
+| 240 | Provider profile | button “Close” | See every open time | 2 of 2 | click | dialog closes |
+| 241 | Provider profile | button “Show more” |  |  | click | page updates in place |
+| 242 | Provider profile | button “Show all 19 visit reasons” |  |  | click | page updates in place |
+| 243 | Provider profile | button “1. 1467 Briarvale Drive, Suite 255D, Santa Monica, CA 90404” |  | 1 of 2 | click | page updates in place |
+| 244 | Provider profile | button “2. 7936 Willowmere Avenue, Floor 4, Santa Monica, CA 90404” |  | 2 of 2 | click | page updates in place |
+| 245 | Provider profile | button “Zoom in” |  |  | click | page updates in place |
+| 246 | Provider profile | button “Zoom out” |  |  | click | page updates in place |
+| 247 | Provider profile | button “Re-center” |  |  | click | page updates in place |
+| 248 | Provider profile | button “Newer” |  |  | none (disabled) | disabled |
+| 249 | Provider profile | button “Older” |  |  | click | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&rpage=2; calls household.get, providers.get, reviews.list, providers.availability |
+| 250 | Provider profile | combobox “Visit reason” |  |  | select “Annual physical” | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&reason=annual-physical; calls household.get, providers.get, reviews.list, providers.availability |
+| 251 | Provider profile | combobox “Plan and patient” |  |  | select “Haoran: Harborline Health · Choice EPO” | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&plan=harborline-epo&patient=pat-002; calls household.get, providers.get, reviews.list, providers.availability |
+| 252 | Provider profile | combobox “Plan to check” |  |  | select “Haoran: Harborline Health · Choice EPO” | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&plan=harborline-epo&patient=pat-002; calls household.get, providers.get, reviews.list, providers.availability |
+| 253 | Provider profile | combobox “Sort reviews” |  |  | select “Highest rated” | address becomes /doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034&rsort=highest; calls household.get, providers.get, reviews.list, providers.availability |
 | 254 | Specialties | link “Allergists” |  | 1 of 25, sampled | click | opens /specialties/allergy-immunology (“9 Allergists you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 255 | Specialties | link “OB-GYNs” |  | 13 of 25, sampled | click | opens /specialties/obgyn (“12 OB-GYNs you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 256 | Specialties | link “Urologists” |  | 25 of 25, sampled | click | opens /specialties/urology (“9 Urologists you can book in Westside, Los Angeles”); calls household.get, specialties.get, search |
 | 257 | Specialties | button “Insurance plan” |  |  | click | dialog “Choose your insurance” opens |
-| 258 | Specialties | button “Search” |  |  | click | opens /search (“279 providers”); calls household.get, search |
+| 258 | Specialties | button “Search” |  |  | click | opens /search (“285 providers”); calls household.get, search |
 | 259 | Specialties | textbox “What care you need” |  |  | type “Derm” | value set |
 | 260 | Specialties | textbox “ZIP code” |  |  | type “90064” | value set |
-| 261 | Specialty | link “Search with more filters” |  |  | click | opens /search (“44 providers”); calls household.get, search |
-| 262 | Specialty | link “Dr. Natalie Wells, MD” |  | 1 of 20, sampled | click | opens /doctor/prv-0269 (“Dr. Natalie Wells, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 263 | Specialty | link “Wed Nov 18: 5 open slots” |  | 1 of 62, sampled | click | opens /doctor/prv-0269 (“Dr. Natalie Wells, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 264 | Specialty | link “Dr. Nisha Patel, MD” |  | 11 of 20, sampled | click | opens /doctor/prv-0150 (“Dr. Nisha Patel, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 265 | Specialty | link “Wed Nov 18: 16 open slots” |  | 32 of 62, sampled | click | opens /doctor/prv-0150 (“Dr. Nisha Patel, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 266 | Specialty | link “77 reviews” |  | 20 of 20, sampled | click | opens /doctor/prv-0207 (“Dr. Joel Villanueva, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 267 | Specialty | link “More times for Dr. Joel Villanueva, MD” |  | 62 of 62, sampled | click | opens /doctor/prv-0207 (“Dr. Joel Villanueva, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 261 | Specialty | link “Search with more filters” |  |  | click | opens /search (“46 providers”); calls household.get, search |
+| 262 | Specialty | link “Dr. Owen Price, MD” |  | 1 of 20, sampled | click | opens /doctor/prv-0071 (“Dr. Owen Price, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 263 | Specialty | link “Wed Nov 18: 10 open slots” |  | 1 of 60, sampled | click | opens /doctor/prv-0071 (“Dr. Owen Price, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 264 | Specialty | link “More times for Dr. Melissa Walsh, MD” |  | 31 of 60, sampled | click | opens /doctor/prv-0127 (“Dr. Melissa Walsh, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 265 | Specialty | link “Dr. Gwen Cooper, MD” |  | 11 of 20, sampled | click | opens /doctor/prv-0132 (“Dr. Gwen Cooper, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 266 | Specialty | link “33 ratings” |  | 20 of 20, sampled | click | opens /doctor/prv-0236 (“Dr. Vivian Tian, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 267 | Specialty | link “More times for Dr. Vivian Tian, MD” |  | 60 of 60, sampled | click | opens /doctor/prv-0236 (“Dr. Vivian Tian, MD”); calls household.get, providers.get, providers.availability, reviews.list |
 | 268 | Specialty | link “1” |  | 1 of 5 | click | calls household.get, specialties.get, search |
 | 269 | Specialty | link “2” |  | 2 of 5 | click | address becomes /specialties/pediatrics?page=2; calls household.get, specialties.get, search |
 | 270 | Specialty | link “3” |  | 3 of 5 | click | address becomes /specialties/pediatrics?page=3; calls household.get, specialties.get, search |
 | 271 | Specialty | link “4” |  | 4 of 5 | click | address becomes /specialties/pediatrics?page=4; calls household.get, specialties.get, search |
 | 272 | Specialty | link “5” |  | 5 of 5 | click | address becomes /specialties/pediatrics?page=5; calls household.get, specialties.get, search |
-| 273 | Specialty | link “Get to know a new doctor” |  |  | click | opens /search (“44 providers”); calls household.get, search |
-| 274 | Specialty | link “Feeling sick (cold, flu or fever)” |  |  | click | opens /search (“34 providers”); calls household.get, search |
-| 275 | Specialty | link “Follow-up visit” |  |  | click | opens /search (“44 providers”); calls household.get, search |
-| 276 | Specialty | link “Flu shot” |  |  | click | opens /search (“37 providers”); calls household.get, search |
-| 277 | Specialty | link “Sore throat” |  |  | click | opens /search (“38 providers”); calls household.get, search |
-| 278 | Specialty | link “Well-child checkup” |  |  | click | opens /search (“36 providers”); calls household.get, search |
-| 279 | Specialty | link “First visit for a newborn” |  |  | click | opens /search (“32 providers”); calls household.get, search |
-| 280 | Specialty | link “School or sports physical” |  |  | click | opens /search (“31 providers”); calls household.get, search |
-| 281 | Specialty | link “Childhood vaccines” |  |  | click | opens /search (“33 providers”); calls household.get, search |
-| 282 | Specialty | link “Earache or ear infection” |  |  | click | opens /search (“33 providers”); calls household.get, search |
-| 283 | Specialty | link “Rash on a child's skin” |  |  | click | opens /search (“33 providers”); calls household.get, search |
-| 284 | Specialty | link “ADHD evaluation” |  |  | click | opens /search (“34 providers”); calls household.get, search |
-| 285 | Specialty | link “Questions about growth or development” |  |  | click | opens /search (“32 providers”); calls household.get, search |
-| 286 | Specialty | link “Asthma” |  |  | click | opens /search (“34 providers”); calls household.get, search |
+| 273 | Specialty | link “Get to know a new doctor” |  |  | click | opens /search (“46 providers”); calls household.get, search |
+| 274 | Specialty | link “Feeling sick (cold, flu or fever)” |  |  | click | opens /search (“36 providers”); calls household.get, search |
+| 275 | Specialty | link “Follow-up visit” |  |  | click | opens /search (“46 providers”); calls household.get, search |
+| 276 | Specialty | link “Flu shot” |  |  | click | opens /search (“38 providers”); calls household.get, search |
+| 277 | Specialty | link “Sore throat” |  |  | click | opens /search (“41 providers”); calls household.get, search |
+| 278 | Specialty | link “Well-child checkup” |  |  | click | opens /search (“37 providers”); calls household.get, search |
+| 279 | Specialty | link “First visit for a newborn” |  |  | click | opens /search (“40 providers”); calls household.get, search |
+| 280 | Specialty | link “School or sports physical” |  |  | click | opens /search (“35 providers”); calls household.get, search |
+| 281 | Specialty | link “Childhood vaccines” |  |  | click | opens /search (“39 providers”); calls household.get, search |
+| 282 | Specialty | link “Earache or ear infection” |  |  | click | opens /search (“41 providers”); calls household.get, search |
+| 283 | Specialty | link “Rash on a child's skin” |  |  | click | opens /search (“36 providers”); calls household.get, search |
+| 284 | Specialty | link “ADHD evaluation” |  |  | click | opens /search (“37 providers”); calls household.get, search |
+| 285 | Specialty | link “Questions about growth or development” |  |  | click | opens /search (“37 providers”); calls household.get, search |
+| 286 | Specialty | link “Asthma” |  |  | click | opens /search (“36 providers”); calls household.get, search |
 | 287 | Specialty | button “Insurance plan” |  |  | click | dialog “Choose your insurance” opens |
-| 288 | Specialty | button “Search” |  |  | click | opens /search (“44 providers”); calls household.get, search |
+| 288 | Specialty | button “Search” |  |  | click | opens /search (“46 providers”); calls household.get, search |
 | 289 | Specialty | button “Plans from CobaltCare” |  |  | click | dialog “Choose your insurance” opens |
 | 290 | Specialty | button “Plans from Harborline Health” |  |  | click | dialog “Choose your insurance” opens |
 | 291 | Specialty | button “Plans from Sunmesa Health” |  |  | click | dialog “Choose your insurance” opens |
@@ -329,71 +329,72 @@ Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`
 | 293 | Specialty | button “Plans from Larkspur Mutual” |  |  | click | dialog “Choose your insurance” opens |
 | 294 | Specialty | button “All 12 carriers” |  |  | click | dialog “Choose your insurance” opens |
 | 295 | Specialty | button “Choose your plan” |  |  | click | dialog “Choose your insurance” opens |
-| 296 | Specialty | button “1. Dr. Natalie Wells, MD” |  | 1 of 10, sampled | click | opens /doctor/prv-0269 (“Dr. Natalie Wells, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 297 | Specialty | button “6. Dr. Nisha Patel, MD” |  | 6 of 10, sampled | click | opens /doctor/prv-0150 (“Dr. Nisha Patel, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 298 | Specialty | button “10. Dr. Joel Villanueva, MD” |  | 10 of 10, sampled | click | opens /doctor/prv-0207 (“Dr. Joel Villanueva, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 296 | Specialty | button “1. Dr. Owen Price, MD” |  | 1 of 10, sampled | click | opens /doctor/prv-0071 (“Dr. Owen Price, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 297 | Specialty | button “6. Dr. Gwen Cooper, MD” |  | 6 of 10, sampled | click | opens /doctor/prv-0132 (“Dr. Gwen Cooper, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 298 | Specialty | button “10. Dr. Vivian Tian, MD” |  | 10 of 10, sampled | click | opens /doctor/prv-0236 (“Dr. Vivian Tian, MD”); calls household.get, providers.get, providers.availability, reviews.list |
 | 299 | Specialty | button “Zoom in” |  |  | click | page updates in place |
 | 300 | Specialty | button “Zoom out” |  |  | click | page updates in place |
-| 301 | Specialty | button “Re-centre” |  |  | click | page updates in place |
+| 301 | Specialty | button “Re-center” |  |  | click | page updates in place |
 | 302 | Specialty | textbox “What care you need” |  |  | type “Derm” | value set |
 | 303 | Specialty | textbox “ZIP code” |  |  | type “90064” | value set |
-| 304 | Booking | link “Back to the profile” |  |  | click | opens /doctor/prv-0013 (“Dr. Tiana Gaines, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 305 | Booking | link “Dr. Tiana Gaines, MD” |  |  | click | opens /doctor/prv-0013 (“Dr. Tiana Gaines, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 306 | Booking | textbox “In a sentence or two, what would you like to cover at this visit?” |  |  | type “None so far” | calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 307 | Booking | textbox “Preferred pharmacy (name and cross streets)” |  |  | type “None so far” | calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 308 | Booking | radio “Routine eye exam In person” |  |  | click (already selected) | already selected (no change expected) |
-| 309 | Booking | radio “Red or irritated eye In person or video” |  |  | choose | address becomes /book/hold-0007?reason=red-eye&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=no; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 310 | Booking | radio “Cataract consultation In person” |  |  | choose | address becomes /book/hold-0007?reason=cataract-consultation&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=no; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 311 | Booking | radio “Hui Lin (you) You · 38 years” |  |  | click (already selected) | already selected (no change expected) |
-| 312 | Booking | radio “Haoran Lin Partner · 40 years” |  |  | choose | address becomes /book/hold-0007?patient=pat-002&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=no; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 313 | Booking | radio “Mia Lin Child · 9 years · you book as guardian” |  |  | choose | address becomes /book/hold-0007?patient=pat-003&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=no; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 314 | Booking | radio “Leo Lin Child · 6 years · you book as guardian” |  |  | choose | address becomes /book/hold-0007?patient=pat-004&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=no; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 315 | Booking | radio “CobaltCare · PPO Silver (PPO) In network on Friday, November 20, 2026 · Member CCS-4417-0921” |  |  | click (already selected) | already selected (no change expected) |
-| 316 | Booking | radio “Pay for this visit myself The practice bills you directly; no plan is used.” |  |  | choose | address becomes /book/hold-0007?reason=eye-exam&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=no&pay=self; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 317 | Booking | radio “Yes” |  | 1 of 2 | choose | address becomes /book/hold-0007?reason=eye-exam&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=yes&a.q-records=no&a.q-oph-drops=no; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 318 | Booking | radio “No” |  | 2 of 2 | click (already selected) | already selected (no change expected) |
-| 319 | Booking | radio “Yes” |  | 1 of 2 | choose | address becomes /book/hold-0007?reason=eye-exam&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=yes&a.q-oph-drops=no; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 320 | Booking | radio “No” |  | 2 of 2 | click (already selected) | already selected (no change expected) |
-| 321 | Booking | radio “Yes” |  | 1 of 2 | choose | address becomes /book/hold-0007?reason=eye-exam&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=yes; calls household.get, holds.get, providers.get, providers.availability, practices.get |
-| 322 | Booking | radio “No” |  | 2 of 2 | click (already selected) | already selected (no change expected) |
-| 323 | Booking | button “Book this visit” |  |  | click | opens /appointments/appt-0078 (“Routine eye exam with Dr. Tiana Gaines, MD”); calls appointments.book, household.get, appointments.get, notices.list, practices.get; shows “Your visit is booked Routine eye exam with Dr. Tiana Gaines, MD on Friday, November 20, 2026 at 7:50 AM. A confirmation ” |
-| 324 | Booking | button “Let this time go” |  |  | click | opens /doctor/prv-0013 (“Dr. Tiana Gaines, MD”); calls slots.release, household.get, providers.get, providers.availability, reviews.list |
-| 325 | Appointments, upcoming | link “Upcoming” |  |  | click | calls household.get, appointments.list |
-| 326 | Appointments, upcoming | link “Past” |  |  | click | address becomes /appointments?tab=past; calls household.get, appointments.list |
-| 327 | Appointments, upcoming | link “Saved clinicians” |  |  | click | address becomes /appointments?tab=saved; calls household.get |
-| 328 | Appointments, upcoming | link “Follow-up visit with Dr. Garrett Winslow, MD” |  | 1 of 12, sampled | click | opens /appointments/appt-0073 (“Follow-up visit with Dr. Garrett Winslow, MD”); calls household.get, appointments.get, notices.list, practices.get |
-| 329 | Appointments, upcoming | link “Cavity filling with Dr. Funmi Olawale, DDS” |  | 7 of 12, sampled | click | opens /appointments/appt-0076 (“Cavity filling with Dr. Funmi Olawale, DDS”); calls household.get, appointments.get, notices.list, practices.get |
-| 330 | Appointments, upcoming | link “View details” |  | 12 of 12, sampled | click | opens /appointments/appt-0074 (“Follow-up visit with Dr. Amy Zhou, MD”); calls household.get, appointments.get, notices.list, practices.get |
-| 331 | Appointments, upcoming | button “Reschedule” |  | 1 of 12, sampled | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
-| 332 | Appointments, upcoming | button “Reschedule” |  | 7 of 12, sampled | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
-| 333 | Appointments, upcoming | button “Cancel visit” |  | 12 of 12, sampled | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
-| 334 | Appointments, past | link “Upcoming” |  |  | click | address becomes /appointments; calls household.get, appointments.list |
-| 335 | Appointments, past | link “Past” |  |  | click | calls household.get, appointments.list |
-| 336 | Appointments, past | link “Saved clinicians” |  |  | click | address becomes /appointments?tab=saved; calls household.get |
-| 337 | Appointments, past | link “Routine eye exam with Dr. Allison Dalton, OD” |  | 1 of 144, sampled | click | opens /appointments/appt-0072 (“Routine eye exam with Dr. Allison Dalton, OD”); calls household.get, appointments.get, notices.list, practices.get |
-| 338 | Appointments, past | link “Teeth cleaning and checkup with Dr. Funmi Olawale, DDS” |  | 73 of 144, sampled | click | opens /appointments/appt-0028 (“Teeth cleaning and checkup with Dr. Funmi Olawale, DDS”); calls household.get, appointments.get, notices.list, practices.get |
-| 339 | Appointments, past | link “View details” |  | 144 of 144, sampled | click | opens /appointments/appt-0001 (“Feeling sick (cold, flu or fever) with Dr. Amy Zhou, MD”); calls household.get, appointments.get, notices.list, practices.get |
-| 340 | Appointments, saved clinicians | link “Upcoming” |  |  | click | address becomes /appointments; calls household.get, appointments.list |
-| 341 | Appointments, saved clinicians | link “Past” |  |  | click | address becomes /appointments?tab=past; calls household.get, appointments.list |
-| 342 | Appointments, saved clinicians | link “Saved clinicians” |  |  | click | calls household.get |
-| 343 | Appointments, saved clinicians | link “Dr. Amy Zhou, MD” |  | 1 of 14, sampled | click | opens /doctor/prv-0234 (“Dr. Amy Zhou, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 344 | Appointments, saved clinicians | link “See open times” |  | 8 of 14, sampled | click | opens /doctor/prv-0278 (“Dr. Funmi Olawale, DDS”); calls household.get, providers.get, providers.availability, reviews.list |
-| 345 | Appointments, saved clinicians | link “See open times” |  | 14 of 14, sampled | click | opens /doctor/prv-0269 (“Dr. Natalie Wells, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 346 | Appointments, saved clinicians | button “Remove Dr. Amy Zhou, MD” |  | 1 of 7, sampled | click | calls saved.remove, household.get; shows “Removed from your saved providers.” |
-| 347 | Appointments, saved clinicians | button “Remove Dr. Sungmin Ryu, MD” |  | 4 of 6, sampled | click | calls saved.remove, household.get |
-| 348 | Appointments, saved clinicians | button “Remove Dr. Natalie Wells, MD” |  | 5 of 5 | click | calls saved.remove, household.get |
-| 349 | Appointment | link “All visits” |  |  | click | opens /appointments (“Your visits”); calls household.get, appointments.list |
-| 350 | Appointment | link “Dr. Garrett Winslow, MD” |  |  | click | opens /doctor/prv-0025 (“Dr. Garrett Winslow, MD”); calls household.get, providers.get, providers.availability, reviews.list |
-| 351 | Appointment | button “Reschedule” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
-| 352 | Appointment | button “Cancel visit” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
-| 353 | Appointment | button “7549 Tumbleweed Boulevard, Suite 222, Beverly Hills, CA 90211” |  |  | click | page updates in place |
-| 354 | Appointment | button “Zoom in” |  |  | click | page updates in place |
-| 355 | Appointment | button “Zoom out” |  |  | click | page updates in place |
-| 356 | Appointment | button “Re-centre” |  |  | click | page updates in place |
-| 357 | Not found (clinician) | link “Home” |  |  | click | opens / (“Find a clinician nearby, see their open times and book”); calls household.get, search, appointments.list |
-| 358 | Not found (path) | link “Go to the home page” |  |  | click | opens / (“Find a clinician nearby, see their open times and book”); calls household.get, search, appointments.list |
+| 304 | Booking | link “Back to the profile” |  |  | click | opens /doctor/prv-0013 (“Dr. Kian Soltani, MD”); calls household.get, providers.get, providers.availability, reviews.list |
+| 305 | Booking | link “Dr. Kian Soltani, MD” |  |  | click | opens /doctor/prv-0013 (“Dr. Kian Soltani, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 306 | Booking | combobox “Where is the problem?” |  |  | select “Shoulder” | address becomes /book/hold-0007?reason=knee-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Shoulder&a.q-ortho-imaging=no |
+| 307 | Booking | textbox “In a sentence or two, what should this visit cover?” |  |  | type “None so far” | value set |
+| 308 | Booking | radio “Knee pain In person” |  |  | click (already selected) | already selected (no change expected) |
+| 309 | Booking | radio “Back pain In person or video” |  |  | choose | address becomes /book/hold-0007?reason=back-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no |
+| 310 | Booking | radio “Shoulder pain In person” |  |  | choose | address becomes /book/hold-0007?reason=shoulder-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no |
+| 311 | Booking | radio “Joint pain and swelling In person” |  |  | choose | address becomes /book/hold-0007?reason=joint-swelling&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no |
+| 312 | Booking | radio “Arthritis In person or video” |  |  | choose | address becomes /book/hold-0007?reason=arthritis&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no |
+| 313 | Booking | radio “Foot or heel pain In person” |  |  | choose | address becomes /book/hold-0007?reason=foot-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no |
+| 314 | Booking | radio “Hui Lin (you) You · 38 years” |  |  | click (already selected) | already selected (no change expected) |
+| 315 | Booking | radio “Haoran Lin Partner · 40 years” |  |  | choose | address becomes /book/hold-0007?patient=pat-002&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no; calls household.get, providers.get, practices.get |
+| 316 | Booking | radio “Mia Lin Child · 9 years · you book as guardian” |  |  | choose | address becomes /book/hold-0007?patient=pat-003&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no; calls household.get, providers.get, practices.get |
+| 317 | Booking | radio “Leo Lin Child · 6 years · you book as guardian” |  |  | choose | address becomes /book/hold-0007?patient=pat-004&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no; calls household.get, providers.get, practices.get |
+| 318 | Booking | radio “CobaltCare · PPO Silver (PPO) In network on Tuesday, November 24, 2026 · Member CCS-4417-0921” |  |  | click (already selected) | already selected (no change expected) |
+| 319 | Booking | radio “Pay for this visit myself The practice bills you directly; no plan is used.” |  |  | choose | address becomes /book/hold-0007?reason=knee-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no&pay=self |
+| 320 | Booking | radio “Yes” |  | 1 of 2 | choose | address becomes /book/hold-0007?reason=knee-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=yes&a.q-ortho-area=Knee&a.q-ortho-imaging=no |
+| 321 | Booking | radio “No” |  | 2 of 2 | click (already selected) | already selected (no change expected) |
+| 322 | Booking | radio “Yes” |  | 1 of 2 | choose | address becomes /book/hold-0007?reason=knee-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=yes |
+| 323 | Booking | radio “No” |  | 2 of 2 | click (already selected) | already selected (no change expected) |
+| 324 | Booking | button “Book this visit” |  |  | click | opens /appointments/appt-0078 (“Knee pain with Dr. Kian Soltani, MD”); calls appointments.book, household.get, appointments.get, notices.list, practices.get; shows “Your visit is booked Knee pain with Dr. Kian Soltani, MD on Tuesday, November 24, 2026 at 8:10 AM. A confirmation was se” |
+| 325 | Booking | button “Let this time go” |  |  | click | opens /doctor/prv-0013 (“Dr. Kian Soltani, MD”); calls slots.release, household.get, providers.get, providers.availability, reviews.list |
+| 326 | Appointments, upcoming | link “Upcoming” |  |  | click | calls household.get, appointments.list |
+| 327 | Appointments, upcoming | link “Past” |  |  | click | address becomes /appointments?tab=past; calls household.get, appointments.list |
+| 328 | Appointments, upcoming | link “Saved clinicians” |  |  | click | address becomes /appointments?tab=saved; calls household.get |
+| 329 | Appointments, upcoming | link “Follow-up visit with Dr. Alan Tian, MD” |  | 1 of 12, sampled | click | opens /appointments/appt-0073 (“Follow-up visit with Dr. Alan Tian, MD”); calls household.get, appointments.get, notices.list, practices.get |
+| 330 | Appointments, upcoming | link “Cavity filling with Dr. Funmi Olawale, DDS” |  | 7 of 12, sampled | click | opens /appointments/appt-0076 (“Cavity filling with Dr. Funmi Olawale, DDS”); calls household.get, appointments.get, notices.list, practices.get |
+| 331 | Appointments, upcoming | link “View details” |  | 12 of 12, sampled | click | opens /appointments/appt-0074 (“Follow-up visit with Dr. Andrew Zhou, MD”); calls household.get, appointments.get, notices.list, practices.get |
+| 332 | Appointments, upcoming | button “Reschedule” |  | 1 of 12, sampled | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
+| 333 | Appointments, upcoming | button “Reschedule” |  | 7 of 12, sampled | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
+| 334 | Appointments, upcoming | button “Cancel visit” |  | 12 of 12, sampled | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
+| 335 | Appointments, past | link “Upcoming” |  |  | click | address becomes /appointments; calls household.get, appointments.list |
+| 336 | Appointments, past | link “Past” |  |  | click | calls household.get, appointments.list |
+| 337 | Appointments, past | link “Saved clinicians” |  |  | click | address becomes /appointments?tab=saved; calls household.get |
+| 338 | Appointments, past | link “Routine eye exam with Dr. Allison Dalton, OD” |  | 1 of 144, sampled | click | opens /appointments/appt-0072 (“Routine eye exam with Dr. Allison Dalton, OD”); calls household.get, appointments.get, notices.list, practices.get |
+| 339 | Appointments, past | link “Teeth cleaning and checkup with Dr. Funmi Olawale, DDS” |  | 73 of 144, sampled | click | opens /appointments/appt-0028 (“Teeth cleaning and checkup with Dr. Funmi Olawale, DDS”); calls household.get, appointments.get, notices.list, practices.get |
+| 340 | Appointments, past | link “View details” |  | 144 of 144, sampled | click | opens /appointments/appt-0001 (“Feeling sick (cold, flu or fever) with Dr. Andrew Zhou, MD”); calls household.get, appointments.get, notices.list, practices.get |
+| 341 | Appointments, saved clinicians | link “Upcoming” |  |  | click | address becomes /appointments; calls household.get, appointments.list |
+| 342 | Appointments, saved clinicians | link “Past” |  |  | click | address becomes /appointments?tab=past; calls household.get, appointments.list |
+| 343 | Appointments, saved clinicians | link “Saved clinicians” |  |  | click | calls household.get |
+| 344 | Appointments, saved clinicians | link “Dr. Andrew Zhou, MD” |  | 1 of 14, sampled | click | opens /doctor/prv-0234 (“Dr. Andrew Zhou, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 345 | Appointments, saved clinicians | link “See open times” |  | 8 of 14, sampled | click | opens /doctor/prv-0278 (“Dr. Funmi Olawale, DDS”); calls household.get, providers.get, reviews.list, providers.availability |
+| 346 | Appointments, saved clinicians | link “See open times” |  | 14 of 14, sampled | click | opens /doctor/prv-0011 (“Dr. Dalia Schwartz, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 347 | Appointments, saved clinicians | button “Remove Dr. Andrew Zhou, MD” |  | 1 of 7, sampled | click | calls saved.remove, household.get; shows “Removed from your saved providers.” |
+| 348 | Appointments, saved clinicians | button “Remove Dr. Ramon Torres, MD” |  | 4 of 6, sampled | click | calls saved.remove, household.get |
+| 349 | Appointments, saved clinicians | button “Remove Dr. Dalia Schwartz, MD” |  | 5 of 5 | click | calls saved.remove, household.get |
+| 350 | Appointment | link “All visits” |  |  | click | opens /appointments (“Your visits”); calls household.get, appointments.list |
+| 351 | Appointment | link “Dr. Alan Tian, MD” |  |  | click | opens /doctor/prv-0025 (“Dr. Alan Tian, MD”); calls household.get, providers.get, reviews.list, providers.availability |
+| 352 | Appointment | button “Reschedule” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
+| 353 | Appointment | button “Cancel visit” |  |  | click | nothing happens: out of scope for v1 (“Coming in a later version”) |
+| 354 | Appointment | button “234 Cotterell Avenue, Suite 108, Los Angeles, CA 90034” |  |  | click | page updates in place |
+| 355 | Appointment | button “Zoom in” |  |  | click | page updates in place |
+| 356 | Appointment | button “Zoom out” |  |  | click | page updates in place |
+| 357 | Appointment | button “Re-center” |  |  | click | page updates in place |
+| 358 | Not found (clinician) | link “Home” |  |  | click | opens / (“Find a clinician nearby, see their open times and book”); calls household.get, search, appointments.list |
+| 359 | Not found (path) | link “Go to the home page” |  |  | click | opens / (“Find a clinician nearby, see their open times and book”); calls household.get, search, appointments.list |
 
-Paths: Home `/`; Results `/search?specialty=pediatrics&zip=90034`; Results with a plan, page 2 where there is one `/search?zip=90034&plan=cobaltcare-ppo-silver&patient=pat-001&page=2`; Results, no match `/search?specialty=pediatrics&zip=90034&q=zzzz-no-such-name`; Provider profile `/doctor/prv-0269?back=specialty%3Dpediatrics%26zip%3D90034`; Specialties `/specialties`; Specialty `/specialties/pediatrics`; Booking `/book/hold-0007?reason=eye-exam&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20&a.q-allergies=no&a.q-records=no&a.q-oph-drops=no`; Appointments, upcoming `/appointments`; Appointments, past `/appointments?tab=past`; Appointments, saved clinicians `/appointments?tab=saved`; Appointment `/appointments/appt-0073`; Not found (clinician) `/doctor/prv-does-not-exist`; Not found (path) `/no-such-page`.
+Paths: Home `/`; Results `/search?specialty=pediatrics&zip=90034`; Results with a plan, page 2 where there is one `/search?zip=90034&plan=cobaltcare-ppo-silver&patient=pat-001&page=2`; Results, no match `/search?specialty=pediatrics&zip=90034&q=zzzz-no-such-name`; Provider profile `/doctor/prv-0011?back=specialty%3Dpediatrics%26zip%3D90034`; Specialties `/specialties`; Specialty `/specialties/pediatrics`; Booking `/book/hold-0007?reason=knee-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24&a.q-records=no&a.q-ortho-area=Knee&a.q-ortho-imaging=no`; Appointments, upcoming `/appointments`; Appointments, past `/appointments?tab=past`; Appointments, saved clinicians `/appointments?tab=saved`; Appointment `/appointments/appt-0073`; Not found (clinician) `/doctor/prv-does-not-exist`; Not found (path) `/no-such-page`.
 
 ## Accessibility
 
@@ -403,13 +404,13 @@ Per page: the number of visible h1 elements; controls without an accessible name
 |---|---|---|---|---|---|---|---|
 | Home | `/` | 1 | none | 30 | none | en | Find and book care · Visitwise |
 | Results | `/search?specialty=pediatrics&zip=90034` | 1 | none | 30 | none | en | Pediatricians near Palms, Los Angeles · Visitwise |
-| Provider profile | `/doctor/prv-0269` | 1 | none | 30 | none | en | Dr. Natalie Wells, MD · Pediatrician · Visitwise |
+| Provider profile | `/doctor/prv-0071` | 1 | none | 30 | none | en | Dr. Owen Price, MD · Pediatrician · Visitwise |
 | Specialties | `/specialties` | 1 | none | 30 | none | en | Specialties · Visitwise |
 | Specialty | `/specialties/pediatrics` | 1 | none | 30 | none | en | Pediatricians in Westside, Los Angeles · Visitwise |
-| Booking | `/book/hold-0001?reason=eye-exam&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Deye-exam%26loc%3Dloc-0013%26day%3D2026-11-20` | 1 | none | 17 | none | en | Book with Dr. Tiana Gaines, MD · Visitwise |
+| Booking | `/book/hold-0001?reason=knee-pain&patient=pat-001&plan=cobaltcare-ppo-silver&back=%2Fdoctor%2Fprv-0013%3Fpatient%3Dpat-001%26plan%3Dcobaltcare-ppo-silver%26reason%3Dknee-pain%26loc%3Dloc-0014%26day%3D2026-11-24` | 1 | none | 16 | none | en | Book with Dr. Kian Soltani, MD · Visitwise |
 | Appointments | `/appointments` | 1 | none | 29 | none | en | Upcoming visits · Visitwise |
 | Saved clinicians | `/appointments?tab=saved` | 1 | none | 27 | none | en | Saved clinicians · Visitwise |
-| Appointment | `/appointments/appt-0073` | 1 | none | 14 | none | en | Follow-up visit with Dr. Garrett Winslow, MD · Visitwise |
+| Appointment | `/appointments/appt-0073` | 1 | none | 14 | none | en | Follow-up visit with Dr. Alan Tian, MD · Visitwise |
 | Not found | `/doctor/prv-does-not-exist` | 1 | none | 7 | none | en | We couldn’t find that clinician · Visitwise |
 
 ### A booking with the keyboard only
@@ -418,23 +419,21 @@ Profile → day cell → time (holds it) → booking page → intake answers →
 
 | Step | Tab presses |
 |---|---|
-| Tab to the day cell “Mon Nov 23: 9 open slots” | 20 |
-| Tab to the time 8:30 AM, Enter (holds it) | 5 |
-| Tab to “In a sentence or two, what would you like to cover at this visit?”, type an answer, Tab on | 5 |
-| Tab to “Do you have any medication allergies?”, Space answers “Yes” | 0 (the previous Tab had already moved focus there) |
-| Tab to “List the medications you take now, with doses if you know them.”, type an answer, Tab on | 1 |
-| Tab to “Do you need a form completed (school, sports, work)?”, Space answers “Yes” | 0 (the previous Tab had already moved focus there) |
+| Tab to the day cell “Mon Nov 23: 12 open slots” | 20 |
+| Tab to the time 9:10 AM, Enter (holds it) | 6 |
+| Tab to “In a sentence or two, what should this visit cover?”, type an answer, Tab on | 5 |
+| Tab to “Is an interpreter needed at the visit?”, ArrowDown chooses an answer | 0 (the previous Tab had already moved focus there) |
+| Tab to “Is a form needed (school, sports, work)?”, Space answers “Yes” | 1 |
 | Tab to Book this visit, Enter | 1 |
 
-Result: appointments.get appt-0078: booked on slot:prv-0017:loc-0018:in_person:20261123T0830.
+Result: appointments.get appt-0078: booked on slot:prv-0029:loc-0034:in_person:20261123T0910.
 
 | After | Focus |
 |---|---|
-| pick a day (Enter) | button “Mon Nov 23: 9 open slots” |
-| answer “In a sentence or two, what would you like to cover at this visit?” | radio “Yes” of “Do you have any medication allergies?” |
-| answer “Do you have any medication allergies?” | radio “Yes” of “Do you have any medication allergies?” |
-| answer “List the medications you take now, with doses if you know them.” | radio “Yes” of “Do you need a form completed (school, sports, work)?” |
-| answer “Do you need a form completed (school, sports, work)?” | radio “Yes” of “Do you need a form completed (school, sports, work)?” |
+| pick a day (Enter) | button “Mon Nov 23: 12 open slots” |
+| answer “In a sentence or two, what should this visit cover?” | select “Is an interpreter needed at the visit?” |
+| answer “Is an interpreter needed at the visit?” | select “Is an interpreter needed at the visit?” |
+| answer “Is a form needed (school, sports, work)?” | radio “Yes” of “Is a form needed (school, sports, work)?” |
 
 ### Map pins in reading order
 

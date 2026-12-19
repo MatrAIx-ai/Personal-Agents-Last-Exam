@@ -23,10 +23,11 @@ Delivery never changes Visitwise. The booking stays `booked` whatever the Router
 | Mail | `examples/apps/mail` 1.3.0, the receiver of `channel.email` (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`) |
 | Visitwise | `apps/visitwise` 1.0.0, a publish-only declaration of `channel.email` in `contribution/contribution.json` |
 | Visitwise wire schema | `schemas/router-message.schema.json`, byte-identical to Mail's copy (checked in `tests/mcp/mail.test.cjs`) |
-| Revision | `env-proposal/visitwise` at `e411afc0` (App code identical to `d1436543`), run from a clean `git archive` export |
-| Node | v22.24.0 (traces); the same tests also pass on v18.20.8 (`node:18-bookworm`) |
+| Code commit | `env-proposal/visitwise` at `62fb11650445a5279e041a3e10a388c821243ed0`, run in a clean clone checked out at that commit |
+| Package sha256 | `a92011b564180695c20cc579d57606c3b1817a1f9119fb7ea64c392f0b228246` (`app:verify` on Node 22 and Node 18, 53/53 checks) |
+| Node | v22.24.0 (traces); `tests/mcp/mail.test.cjs` also passes on v18.20.8 (`node:18-bookworm`) |
 
-The traces were regenerated on that export with the commands below. Apart from timestamps, they are identical to the earlier run made before the package was committed.
+The traces were made in that clone with the commands below, on 2026-12-19, and are kept in [`mail-booking.traces.json`](mail-booking.traces.json) with the commit and package sha256. Apart from timestamps, they are identical to the traces of the earlier commits. The run log is in [`../runs/ci-checks.log`](../runs/ci-checks.log), and the MCP test logs are in [`../runs/`](../runs/README.md).
 
 ## Commands (repository root)
 
