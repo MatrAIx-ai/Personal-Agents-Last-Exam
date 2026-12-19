@@ -8,9 +8,9 @@
 const path = require('node:path'), fs = require('node:fs');
 const [repo, port, outFile] = process.argv.slice(2);
 const {chromium} = require('playwright');
-const {startKinodex} = require(path.join(repo, 'apps/kinodex/examples/web.cjs'));
-const SEED = require(path.join(repo, 'apps/kinodex/data/evaluation/seed.json'));
-const REAL = [...require(path.join(repo, 'apps/kinodex/data/real/films.json')).films, ...require(path.join(repo, 'apps/kinodex/data/real/series.json')).series];
+const {startKinodex} = require(path.resolve(repo, 'apps/kinodex/examples/web.cjs'));
+const SEED = require(path.resolve(repo, 'apps/kinodex/data/evaluation/seed.json'));
+const REAL = [...require(path.resolve(repo, 'apps/kinodex/data/real/films.json')).films, ...require(path.resolve(repo, 'apps/kinodex/data/real/series.json')).series];
 const role = r => { const x = REAL.find(y => y.role === r); return SEED.titles.find(t => t.name === x.name && (t.kind === 'series' || t.year === x.year)).title_id; };
 const LH = role('lantern-hill'), HL = role('harbor-lights');
 const PAGES = [['Titles (home)', '#/titles'], ['Title page', '#/title/' + LH], ['Series episodes', '#/title/' + HL + '/episodes/1'], ['Where to watch', '#/watch'],
