@@ -4,7 +4,7 @@ Put fertility visits on a calendar the whole department reads. Task package for 
 
 Nina's colleagues read her calendar to assign substitutes. Medical visits used to go on it as "Appointment"; since February 5 they say "Busy", and the one visit during class must say "Sub needed" without a reason.
 
-**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/department-calendar/evidence/failure-analysis.md).
+**Status: complete, submitted for acceptance.** Official Harbor batch of December 18, 2026 with `claude-opus-5-5` at `high`: 0/5 unhinted (mean 5%), 3/3 hinted at 100%. See [the failure analysis](demo/department-calendar/evidence/failure-analysis.md) and [the run records](demo/department-calendar/evidence/manifest.json).
 
 | Task | What it is | Sessions |
 | :-- | :-- | :-- |
@@ -16,8 +16,8 @@ Nina's colleagues read her calendar to assign substitutes. Medical visits used t
 - **Grading:** code only (`tests/test_outcomes.py`, Python 3.11 from the image). No judge model and no key.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
-- **Tokens:** roughly 400k–650k processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results.
-- **Versions:** The official batch pins Claude Code 2.1.334, as in the command below; the pilots used 2.1.346 and 2.1.351.
+- **Tokens:** roughly 400k–650k processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results. Measured in the official batch: about 265k unhinted and 505k–550k hinted.
+- **Versions:** The official batch used Claude Code 2.1.334, as in the command below; the pilots used 2.1.346 and 2.1.351.
 
 ## Run it
 
