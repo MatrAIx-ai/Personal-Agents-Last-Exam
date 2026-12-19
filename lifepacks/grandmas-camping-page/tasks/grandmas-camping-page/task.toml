@@ -1,0 +1,29 @@
+schema_version = "1.4"
+
+[task]
+name = "pale/grandmas-camping-page"
+description = "Create a birthday album page from family records."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "Australia/Sydney"
+proposal_url = "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/28dfe26b0d3f156435d913861c2c5e5bb0a0ec4a/proposals/task/grandmas-camping-page.md"
+primary_domain = "Media & entertainment"
+secondary_domains = ["Social & communities"]
+provenance = "Original synthetic family archive and snapshots"
+apps = ["messages", "notes", "files"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 8192
+
+[agent]
+timeout_sec = 3600.0
+
+[verifier]
+timeout_sec = 180.0
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }

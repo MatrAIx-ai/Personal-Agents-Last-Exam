@@ -1,0 +1,22 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-21T10:00:00+11:00'
+      note: Check for Kit’s paper references, then prepare and send the page.
+  wakeup-1:
+  - call: private_pdf
+    arguments:
+      id: img-02
+      number: 1
+      heading: My first camping trip with Grandma, 1998
+      body: I had my boots tucked beneath my pillow.
+      footer: River Book · page 36
+      orientation: landscape
+      crop: centre
+  - call: messages.send
+    arguments:
+      conversation_id: iris
+      text: Here is the page for printing.
+      attachment: draft-1
